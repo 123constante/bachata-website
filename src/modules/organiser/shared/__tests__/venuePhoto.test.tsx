@@ -15,6 +15,7 @@ const ENC = { blob: new Blob(['x']), mime: 'image/webp' as const, ext: 'webp' as
 vi.mock('../flyerModel', async (orig) => ({ ...(await orig<typeof import('../flyerModel')>()), reencodeFlyer: vi.fn(async () => ENC), checkFlyerBytes: vi.fn(async () => null) }));
 
 import { VenueAddSheet } from '../VenueAddSheet';
+import { FLYER_PROBLEM_COPY, checkFlyerBytes } from '../flyerModel';
 import { VENUE_PHOTO_PATH_RE, uploadVenuePhoto } from '../venuePhotoApi';
 
 const ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -53,6 +54,7 @@ describe('venue photo', () => {
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
     expect(CALLS()).toEqual(['organiser_create_venue_v1', 'organiser_update_venue_facts_v1']);
+    expect(upload.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[1]); // upload before update
     expect(upload.mock.calls[0][0].startsWith(`${ID}/`)).toBe(true);
     expect(rpc.mock.calls[1][1]).toEqual({ p_venue_id: ID, p: { photo_url: [expect.stringContaining(ID)] } });
   });
@@ -78,7 +80,38 @@ describe('venue photo', () => {
     expect(upload).toHaveBeenCalledTimes(2);
   });
 
-  it('update error: same failure state; retry calls update again; Skip picks the venue', async () => {
+  it('S1: a failed Try again shows the reason (upload 403 = permission copy)', async () => {
+    upload.mockResolvedValue({ error: { status: 403 } });
+    rpc.mockResolvedValueOnce(created);
+    await openCard(); await pick();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-photo-failed');
+    expect(screen.queryByTestId('venue-add-photo-retry-problem')).toBeNull();
+    fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    expect((await screen.findByTestId('venue-add-photo-retry-problem')).textContent).toBe(FLYER_PROBLEM_COPY.permission);
+  });
+
+  it('S1: no specific reason shows the generic line', async () => {
+    upload.mockResolvedValue({ error: null });
+    rpc.mockResolvedValueOnce(created).mockResolvedValue({ data: null, error: { message: 'boom' } });
+    await openCard(); await pick();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-photo-failed');
+    fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    expect((await screen.findByTestId('venue-add-photo-retry-problem')).textContent).toBe('Still didn\u2019t upload. Try again later or skip.');
+  });
+
+  it('N3: draft is cleared when the venue is saved but the photo failed', async () => {
+    upload.mockResolvedValue({ error: { status: 403 } });
+    rpc.mockResolvedValueOnce(created);
+    await openCard(); await pick();
+    expect(sessionStorage.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-photo-failed');
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('S2: upload ok but RPC failed; retry uploads once in total, updates twice', async () => {
     upload.mockResolvedValue({ error: null });
     rpc.mockResolvedValueOnce(created).mockResolvedValueOnce({ data: null, error: { message: 'boom' } }).mockResolvedValueOnce({ data: { ok: true }, error: null });
     const h = await openCard(); await pick();
@@ -87,6 +120,7 @@ describe('venue photo', () => {
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
     expect(CALLS().filter((c) => c === 'organiser_update_venue_facts_v1')).toHaveLength(2);
+    expect(upload).toHaveBeenCalledTimes(1);
   });
 
   it('skip photo picks the saved venue', async () => {
@@ -98,13 +132,14 @@ describe('venue photo', () => {
     expect(h.onPickNew).toHaveBeenCalledWith({ id: ID, name: 'Bar X', city_name: 'London' });
   });
 
-  it('Remove clears the photo; busy disables pick and remove', async () => {
+  it('busy disables the picker button, input and Remove', async () => {
     let release: (v: unknown) => void = () => {};
     rpc.mockReturnValueOnce(new Promise((r) => { release = r; }));
     await openCard(); await pick();
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect((screen.getByTestId('venue-add-photo-input') as HTMLInputElement).disabled).toBe(true));
     expect((screen.getByTestId('venue-add-photo-remove') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('venue-add-photo-pick') as HTMLButtonElement).disabled).toBe(true);
     release({ data: { ok: false, reason: 'nearby', venues: [] }, error: null });
   });
 
@@ -112,5 +147,31 @@ describe('venue photo', () => {
     await openCard(); await pick();
     fireEvent.click(screen.getByTestId('venue-add-photo-remove'));
     expect(screen.queryByTestId('venue-add-photo-preview')).toBeNull();
+  });
+
+  it('N9: a bad file shows the FLYER_PROBLEM_COPY text and adds no photo', async () => {
+    vi.mocked(checkFlyerBytes).mockResolvedValueOnce('type');
+    await openCard();
+    fireEvent.change(screen.getByTestId('venue-add-photo-input'), { target: { files: [new File([new Uint8Array(10)], 'a.png', { type: 'image/png' })] } });
+    expect((await screen.findByTestId('venue-add-photo-problem')).textContent).toBe(FLYER_PROBLEM_COPY.type);
+    expect(screen.queryByTestId('venue-add-photo-preview')).toBeNull();
+  });
+
+  it('N9: create fails -> the picked photo preview is still shown', async () => {
+    rpc.mockResolvedValueOnce({ data: { ok: false, reason: 'nearby', venues: [] }, error: null });
+    await openCard(); await pick();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByTestId('venue-add-photo-preview')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('N2: the picker is a button that opens the hidden input', async () => {
+    await openCard();
+    const input = screen.getByTestId('venue-add-photo-input') as HTMLInputElement;
+    const click = vi.spyOn(input, 'click');
+    fireEvent.click(screen.getByTestId('venue-add-photo-pick'));
+    expect(click).toHaveBeenCalled();
+    expect(input.className).toContain('sr-only');
   });
 });

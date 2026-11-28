@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
@@ -17,6 +17,8 @@ const norm = (s: string) => s.toLowerCase();
 interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
+const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
+
 export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }: Props) {
   const draft = useRef(loadDraft()).current;
   const qc = useQueryClient();
@@ -35,8 +37,14 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
   // Set once the venue exists but its photo did not go up. The venue is never created twice.
   const [savedVenue, setSavedVenue] = useState<PickedVenue | null>(null);
-  const photoUrl = useMemo(() => (photo && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(photo.blob) : null), [photo]);
+  // Public URL of an upload that worked, kept so a retry never uploads a second object.
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
+  const [retryProblem, setRetryProblem] = useState<string | null>(null);
+  // Preview object URL: made in the pick handler (not in render), revoked by the effect when it changes or the sheet unmounts.
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   useEffect(() => () => { if (photoUrl && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+  const setPicked = (enc: EncodedFlyer | null) => { setPhoto(enc); setPhotoUrl(enc && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(enc.blob) : null); setUploadedUrl(null); };
+  const fileRef = useRef<HTMLInputElement>(null);
   const dSeq = useRef(0);
   const box = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
@@ -100,21 +108,25 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
     try {
       const bad = checkFlyerFile(file) ?? await checkFlyerBytes(file);
       if (bad) { setPhotoProblem(FLYER_PROBLEM_COPY[bad]); return; }
-      setPhoto(await reencodeFlyer(file));
+      setPicked(await reencodeFlyer(file));
     } catch (e) { setPhotoProblem(FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'not_image']); } finally { setBusy(false); }
   }
 
   const finish = (v: PickedVenue) => { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
-  /** Upload then attach. false = the venue stays saved but has no photo yet. */
-  async function attachPhoto(v: PickedVenue, enc: EncodedFlyer): Promise<boolean> {
-    try { return await setVenuePhoto(v.id, await uploadVenuePhoto(v.id, enc)); } catch { return false; }
+  /** Upload (only if no upload has worked yet) then attach. null = done; a string = why the venue still has no photo. */
+  async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
+    let url = have;
+    if (!url) {
+      try { url = await uploadVenuePhoto(v.id, enc); setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
+    }
+    return (await setVenuePhoto(v.id, url)) ? null : STILL_FAILED;
   }
   async function retryPhoto() {
     if (!savedVenue || !photo || busy) return;
-    setBusy(true);
-    const ok = await attachPhoto(savedVenue, photo);
+    setBusy(true); setRetryProblem(null);
+    const why = await attachPhoto(savedVenue, photo, uploadedUrl);
     setBusy(false);
-    if (ok) finish(savedVenue);
+    if (why === null) finish(savedVenue); else setRetryProblem(why);
   }
 
   async function save(confirmNew: boolean) {
@@ -122,9 +134,10 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
     setError(null); setBusy(true);
     const r = await createVenue(place, confirmNew, details);
     if (r.kind === 'ok' && photo && r.venue.id) {
-      const ok = await attachPhoto(r.venue, photo);
+      const why = await attachPhoto(r.venue, photo, null);
       setBusy(false);
-      if (ok) finish(r.venue); else { setSavedVenue(r.venue); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
+      // Saved but no photo: clear the draft so reopening the sheet cannot create the venue twice.
+      if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
       return;
     }
     setBusy(false);
@@ -140,6 +153,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
       {savedVenue ? (
         <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-photo-failed">
           <strong>Venue saved. The photo didn&rsquo;t upload.</strong>
+          {retryProblem && <p className="p3-error" data-testid="venue-add-photo-retry-problem">{retryProblem}</p>}
           <button type="button" className="p3-btn" style={TAP} disabled={busy} onClick={() => void retryPhoto()} data-testid="venue-add-photo-retry">Try again</button>
           <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => finish(savedVenue)} data-testid="venue-add-photo-skip">Skip photo</button>
         </div>
@@ -149,7 +163,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           {nearby.map((near) => (
             <div key={near.id} className="p3-stack-s" data-testid="venue-add-nearby-row">
               <p>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}.</p>
-              <button type="button" className="p3-btn" style={TAP} disabled={busy} onClick={() => { clearDraft(); onPickNearby(near); }} data-testid="venue-add-use-nearby">{nearby.length === 1 ? 'Yes, use that one' : 'Yes, use this one'}</button>
+              <button type="button" className="p3-btn" style={TAP} disabled={busy} onClick={() => { clearDraft(); onPickNearby(near); /* a photo picked on this card is dropped on purpose: the existing venue keeps its own */ }} data-testid="venue-add-use-nearby">{nearby.length === 1 ? 'Yes, use that one' : 'Yes, use this one'}</button>
             </div>
           ))}
           <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => void save(true)} data-testid="venue-add-confirm-new">No, it&rsquo;s a different place</button>
@@ -190,11 +204,9 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           <div className="p3-row-s" style={{ display: 'flex', alignItems: 'center', gap: 8 }} data-testid="venue-add-photo-row">
             {photoUrl && <img src={photoUrl} alt="Venue photo preview" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} data-testid="venue-add-photo-preview" />}
             {photo && !photoUrl && <span data-testid="venue-add-photo-preview">Photo added</span>}
-            <label className={`p3-btn p3-btn-line${busy ? ' is-disabled' : ''}`} style={{ ...TAP, display: 'inline-flex', alignItems: 'center' }}>
-              {photo ? 'Change photo' : 'Add a photo'}
-              <input type="file" accept={FLYER_ACCEPT} disabled={busy} style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickPhoto(f); }} data-testid="venue-add-photo-input" />
-            </label>
-            {photo && <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => { setPhoto(null); setPhotoProblem(null); }} data-testid="venue-add-photo-remove">Remove</button>}
+            <input ref={fileRef} type="file" accept={FLYER_ACCEPT} disabled={busy} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickPhoto(f); }} data-testid="venue-add-photo-input" />
+            <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => fileRef.current?.click()} data-testid="venue-add-photo-pick">{photo ? 'Change photo' : 'Add a photo'}</button>
+            {photo && <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => { setPicked(null); setPhotoProblem(null); }} data-testid="venue-add-photo-remove">Remove</button>}
           </div>
           {photoProblem && <p className="p3-error" data-testid="venue-add-photo-problem">{photoProblem}</p>}
           <label className="p3-row-s" style={{ ...TAP, display: 'flex', alignItems: 'center', gap: 8 }}>
