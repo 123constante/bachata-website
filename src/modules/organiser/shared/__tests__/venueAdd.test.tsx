@@ -12,7 +12,7 @@ vi.mock('../publicVenues', async (orig) => ({
 }));
 
 import { VenueAddSheet } from '../VenueAddSheet';
-import { classifyVenueInput, lookupErrorCopy, saveErrorCopy, loadDraft, SAVE_FAILED_COPY, LOOKUP_FAILED_COPY, lookupSearch } from '../venueAdd';
+import { classifyVenueInput, lookupErrorCopy, saveErrorCopy, loadDraft, factsPayload, INVALID_PAYLOAD_COPY, SAVE_FAILED_COPY, LOOKUP_FAILED_COPY, lookupSearch } from '../venueAdd';
 import { COPY } from '../../p3/new/model';
 
 const LINKS = ['https://maps.app.goo.gl/abc123', 'maps.app.goo.gl/abc', 'https://www.google.com/maps/place/X', 'google.co.uk/maps/@51,0,15z', 'http://example.com'];
@@ -38,7 +38,7 @@ describe('error copy', () => {
   ])('lookup: %s', (r, copy) => expect(lookupErrorCopy(r)).toBe(copy));
   it.each([
     ['permission_denied: not an organiser', 'Only organisers can add a venue.'],
-    ['rate limit: 10 per day', "You've added 10 venues today. Try again tomorrow."],
+    ['rate_limited', "You've added 10 venues today. Try again tomorrow."],
     ['invalid_payload: name is too long', 'name is too long'],
     ['unauthorised', SAVE_FAILED_COPY],
     ['bad_input', SAVE_FAILED_COPY],
@@ -228,6 +228,98 @@ describe('review fixes', () => {
     setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     expect((await screen.findByTestId('venue-add-city') as HTMLInputElement).maxLength).toBe(80);
     expect((screen.getByTestId('venue-add-postcode') as HTMLInputElement).maxLength).toBe(10);
+  });
+});
+
+describe('quick taps and review nits', () => {
+  const deferred = () => { let res!: (v: unknown) => void; const p = new Promise((r) => { res = r; }); return { p, res }; };
+  async function toCard() {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const s = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    return s;
+  }
+  const sent = () => rpc.mock.calls[0][1].p as Record<string, unknown>;
+  const OK = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
+
+  it.each([
+    ['floor', 'Wood', 'floor_type', 'Wood'], ['floor', 'Sprung', 'floor_type', 'Sprung'], ['floor', 'Tiles', 'floor_type', 'Tiles'], ['floor', 'Concrete', 'floor_type', 'Concrete'],
+    ['cloakroom', 'Yes', 'cloakroom_available', true], ['cloakroom', 'No', 'cloakroom_available', false],
+    ['bar', 'Yes', 'bar_available', true], ['bar', 'No', 'bar_available', false],
+    ['water', 'Yes', 'water_situation', 'Free water'], ['water', 'No', 'water_situation', 'No free water'],
+  ])('chip %s/%s sends %s', async (k, t, key, val) => {
+    rpc.mockResolvedValue(OK); await toCard();
+    fireEvent.click(screen.getByTestId(`venue-add-fact-${k}-${t}`));
+    expect(screen.getByTestId(`venue-add-fact-${k}-${t}`).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(sent()[key as string]).toBe(val);
+  });
+
+  it('no taps sends no fact keys', async () => {
+    rpc.mockResolvedValue(OK); await toCard();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(Object.keys(sent()).sort()).toEqual(['address', 'city_name', 'lat', 'lng', 'name', 'postcode']);
+  });
+
+  it('tapping a chip twice clears it', async () => {
+    rpc.mockResolvedValue(OK); await toCard();
+    const c = screen.getByTestId('venue-add-fact-bar-Yes');
+    fireEvent.click(c); fireEvent.click(c);
+    expect(c.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(Object.keys(sent())).not.toContain('bar_available');
+  });
+
+  it('facts survive an error and reopen from the draft', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    const first = await toCard();
+    fireEvent.click(screen.getByTestId('venue-add-fact-floor-Tiles')); fireEvent.click(screen.getByTestId('venue-add-fact-cloakroom-No'));
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-error');
+    expect(screen.getByTestId('venue-add-fact-floor-Tiles').getAttribute('aria-pressed')).toBe('true');
+    first.unmount(); setup();
+    expect(screen.getByTestId('venue-add-fact-floor-Tiles').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('venue-add-fact-cloakroom-No').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('old draft without facts loads with empty facts; bad values are dropped', () => {
+    const base = { name: 'A', street: '', city: '', postcode: '', lat: 1, lng: 2 };
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: '', place: base }));
+    expect(loadDraft()?.place?.facts).toEqual({});
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: '', place: { ...base, facts: { floor: 'Marble', cloakroom: 'yes', bar: false, water: 'Free water!' } } }));
+    expect(loadDraft()?.place?.facts).toEqual({ bar: false });
+    expect(factsPayload(undefined)).toEqual({});
+  });
+
+  it('invalid_payload data answer says the details look wrong', async () => {
+    rpc.mockResolvedValue({ data: { ok: false, reason: 'invalid_payload' }, error: null }); await toCard();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect((await screen.findByTestId('venue-add-error')).textContent).toBe(INVALID_PAYLOAD_COPY);
+    expect(INVALID_PAYLOAD_COPY).toBe("Those details don't look right. Check the pin and try again.");
+  });
+
+  it('nearby Yes is disabled while a save is in flight', async () => {
+    rpc.mockResolvedValueOnce({ data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old', address: null, postcode: null, distance_m: 5 }] }, error: null });
+    await toCard(); fireEvent.click(screen.getByTestId('venue-add-save'));
+    const yes = await screen.findByTestId('venue-add-use-nearby');
+    expect((yes as HTMLButtonElement).disabled).toBe(false);
+    const d = deferred(); rpc.mockReturnValueOnce(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    expect((screen.getByTestId('venue-add-use-nearby') as HTMLButtonElement).disabled).toBe(true);
+    d.res(OK);
+  });
+
+  it('r1: an old search that fails after the box changed to a link shows no error', async () => {
+    const a = deferred(); invoke.mockReturnValueOnce(a.p);
+    setup(); typeBox('some bar');
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    typeBox('https://maps.app.goo.gl/new');
+    a.res({ data: { ok: false, reason: 'slow_down' }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('venue-add-error')).toBeNull();
   });
 });
 
