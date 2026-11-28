@@ -115,6 +115,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const done = useRef(false);
   // Set when the sheet is closed (or unmounted) before anything is saved: a save that lands later must not hand the venue back.
   const closed = useRef(false);
+  const inFlight = useRef(new Map<string, Promise<string>>());
   useEffect(() => { closed.current = false; return () => { closed.current = true; }; }, []);
   // Once only: Skip, a good retry and closing the sheet all end here, so the venue is never handed back twice.
   const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
@@ -124,7 +125,15 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
     let url = have;
     if (!url) {
-      try { url = await withTimeout(uploadVenuePhoto(v.id, enc), PHOTO_TIMEOUT_MS); if (!closed.current) setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
+      // An upload that timed out may still land: keep its promise per venue so Try again waits for it instead of uploading a second object.
+      let up = inFlight.current.get(v.id);
+      if (!up) {
+        up = uploadVenuePhoto(v.id, enc);
+        inFlight.current.set(v.id, up);
+        const mine = up;
+        mine.then((u) => { if (!closed.current) setUploadedUrl(u); }, () => { if (inFlight.current.get(v.id) === mine) inFlight.current.delete(v.id); });
+      }
+      try { url = await withTimeout(up, PHOTO_TIMEOUT_MS); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
     }
     try { return (await withTimeout(setVenuePhoto(v.id, url), PHOTO_TIMEOUT_MS)) ? null : STILL_FAILED; } catch { return STILL_FAILED; }
   }
@@ -184,6 +193,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
       ) : nearby && nearby.length > 0 ? (
         <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-nearby">
           <strong>{nearby.length === 1 ? `Is it ${nearby[0].name}?` : 'Is it one of these?'}</strong>
+          {photo && <p data-testid="venue-add-nearby-photo-note">Your photo is only added to a new venue.</p>}
           {nearby.map((near) => (
             <div key={near.id} className="p3-stack-s" data-testid="venue-add-nearby-row">
               <p>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}.</p>

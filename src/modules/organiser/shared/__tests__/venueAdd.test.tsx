@@ -134,7 +134,7 @@ describe('VenueAddSheet', () => {
 
   it('failed save shows the error and the draft restores on reopen', async () => {
     invoke.mockResolvedValue({ data: PIN, error: null });
-    rpc.mockResolvedValue({ data: null, error: { message: 'permission_denied: no' } });
+    rpc.mockResolvedValue({ data: null, error: { message: 'permission_denied: no' }, status: 403 });
     const first = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'Kept Name' } });
     fireEvent.click(screen.getByTestId('venue-add-save'));
@@ -831,5 +831,65 @@ describe('W7j-fix no double create after an uncertain "different place" save', (
 
   it('e: clear 400 (resolved) -> next tap still sends confirm_new', async () => {
     await resolvedErrorCase({ data: null, error: { message: 'bad request' }, status: 400 }, true);
+  });
+
+  it('W7j-fix3 b: boundary, 500 is a clear error (confirm_new kept), 502 is uncertain (dropped)', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'Internal' }, status: 500 }, true);
+    cleanup(); rpc.mockReset(); sessionStorage.clear();
+    await resolvedErrorCase({ data: null, error: { message: 'Bad Gateway' }, status: 502 }, false);
+  });
+
+  it('W7j-fix3 a: a 502 gateway page that mentions "limit" shows the plain failed copy, not the 10-venues copy', async () => {
+    await toNearby();
+    rpc.mockResolvedValueOnce({ data: null, error: { message: '<html>rate limit gateway</html>' }, status: 502 });
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    const e = await screen.findByTestId('venue-add-error');
+    expect(e.textContent).toBe(SAVE_FAILED_COPY);
+    expect(e.textContent).not.toContain('10 venues');
+  });
+});
+
+describe('W7j-fix3 photo note and photo retry', () => {
+  const NEARBY = { data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old Bar', address: '2 Rd', postcode: 'E8 2BB', distance_m: 30 }] }, error: null };
+  const OKV = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  async function toCard(photo: boolean) {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const h = { onPickListed: vi.fn(), onPickNew: vi.fn(), onPickNearby: vi.fn(), onClose: vi.fn() };
+    render(<QueryClientProvider client={new QueryClient()}><VenueAddSheet {...h} /></QueryClientProvider>);
+    typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'My Venue' } });
+    if (photo) {
+      fireEvent.change(screen.getByTestId('venue-add-photo-input'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+      await screen.findByTestId('venue-add-photo-preview');
+    }
+    return h;
+  }
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('c: nearby card shows the photo note only when a photo is picked', async () => {
+    await toCard(true);
+    rpc.mockResolvedValueOnce(NEARBY); fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect((await screen.findByTestId('venue-add-nearby-photo-note')).textContent).toBe('Your photo is only added to a new venue.');
+    cleanup(); rpc.mockReset(); sessionStorage.clear();
+    await toCard(false);
+    rpc.mockResolvedValueOnce(NEARBY); fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-nearby');
+    expect(screen.queryByTestId('venue-add-nearby-photo-note')).toBeNull();
+  });
+
+  it('d: a photo upload that finishes after the timeout is reused by Try again (one upload only)', async () => {
+    await toCard(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let late!: (u: string) => void;
+    rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tick(45500);
+    expect(screen.getByTestId('venue-add-photo-failed')).toBeTruthy();
+    await act(async () => { late('https://img/late.jpg'); });
+    fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    await tick(100);
+    expect(photoApi.up).toHaveBeenCalledTimes(1);
+    expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/late.jpg');
   });
 });
