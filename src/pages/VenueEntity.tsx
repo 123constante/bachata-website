@@ -243,6 +243,22 @@ export function pickHeroPhotos(
   return best ? [best.poster] : [];
 }
 
+/**
+ * Single source for the hero/lightbox list and the JSON-LD image. Real photos
+ * only feed JSON-LD; the flyer fallback never does.
+ */
+export function buildVenueImageModel(
+  photos: string[],
+  events: Parameters<typeof pickHeroPhotos>[1],
+) {
+  const heroPhotos = pickHeroPhotos(photos, events);
+  return {
+    heroPhotos,
+    jsonLdImage: photos.length > 0 ? photos : null,
+    isFlyerFallback: photos.length === 0 && heroPhotos.length > 0,
+  };
+}
+
 // ============================================================
 // Inline lightbox - fullscreen photo viewer
 // ============================================================
@@ -251,9 +267,10 @@ interface VenueLightboxProps {
   index: number | null;
   onClose: () => void;
   onStep: (delta: number) => void;
+  isFlyer?: boolean;
 }
 
-function VenueLightbox({ photos, index, onClose, onStep }: VenueLightboxProps) {
+function VenueLightbox({ photos, index, onClose, onStep, isFlyer }: VenueLightboxProps) {
   useEffect(() => {
     if (index === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -301,7 +318,7 @@ function VenueLightbox({ photos, index, onClose, onStep }: VenueLightboxProps) {
       >
         <img
           src={src}
-          alt={`Photo ${index + 1}`}
+          alt={isFlyer ? 'Event poster' : `Photo ${index + 1}`}
           loading="lazy"
           className="h-full w-full object-contain"
         />
@@ -380,7 +397,7 @@ const VenueEntity = () => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const { data: events } = useQuery({
+  const { data: eventsData } = useQuery({
     queryKey: ['venue-upcoming-events', id, fromEventId, fromOccurrenceId],
     queryFn: async () => {
       const now = new Date().toISOString();
@@ -399,10 +416,12 @@ const VenueEntity = () => {
         : fromEventId
         ? rows.filter((r) => r.event_id !== fromEventId)
         : rows;
-      return filtered.slice(0, 12);
+      return { all: rows, list: filtered.slice(0, 12) };
     },
     enabled: mounted && !!id && !!venue,
   });
+
+  const events = eventsData?.list;
 
   // No useSeo() here: VenueEntity renders only under app/routes/venue-entity.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
@@ -444,7 +463,8 @@ const VenueEntity = () => {
   // Band 1 at-a-glance derived facts.
   const whatsOn = events ?? [];
   // Hero + lightbox only: real photos, else earliest upcoming event poster.
-  const heroPhotos = pickHeroPhotos(photos, events);
+  // Unfiltered rows so a visit from the only event still finds its flyer.
+  const { heroPhotos, jsonLdImage, isFlyerFallback } = buildVenueImageModel(photos, eventsData?.all);
   const capacityLabel =
     venue?.capacity != null
       ? venue.capacity <= 80
@@ -548,7 +568,7 @@ const VenueEntity = () => {
   const jsonLd = buildVenueJsonLd({
     name: venue.name,
     description: venue.description ?? null,
-    image: photos.length > 0 ? photos : null,
+    image: jsonLdImage,
     address: venue.address ?? null,
     postcode: venue.postcode ?? null,
     city_name: venue.city_name ?? null,
@@ -588,6 +608,7 @@ const VenueEntity = () => {
             <VenueHeroMosaic
               name={venue.name}
               photos={heroPhotos}
+              isFlyerFallback={isFlyerFallback}
               onPhoto={(idx) =>
                 setLightboxIndex(Math.min(idx, Math.max(0, heroPhotos.length - 1)))
               }
@@ -776,6 +797,7 @@ const VenueEntity = () => {
         index={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onStep={stepLightbox}
+        isFlyer={isFlyerFallback}
       />
     </GlobalLayout>
   );
