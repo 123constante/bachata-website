@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Sheet } from '../p3/screens/Sheet';
+import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
+import {
+  EMPTY_PLACE, addProblem, classifyVenueInput, clearDraft, createVenue, errorCopy, formatAddress, loadDraft, lookupLink, lookupPostcode,
+  lookupSearch, saveDraft, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+} from './venueAdd';
+
+const TAP = { minHeight: 48 } as const;
+const norm = (s: string) => s.toLowerCase();
+
+interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void }
+
+/** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
+export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }: Props) {
+  const draft = useRef(loadDraft()).current;
+  const qc = useQueryClient();
+  const venues = useVenueOptions();
+  const [q, setQ] = useState(draft?.q ?? '');
+  const [place, setPlace] = useState<Place | null>(draft?.place ?? null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<MapResult[] | null>(null);
+  const [nearby, setNearby] = useState<NearbyVenue[] | null>(null);
+  const [typeThis, setTypeThis] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const seq = useRef(0);
+
+  useEffect(() => { if (q || place) saveDraft({ q, place }); }, [q, place]);
+
+  const kind = classifyVenueInput(q);
+  useEffect(() => {
+    setResults(null);
+    if (kind !== 'search' || place) return;
+    const mine = ++seq.current;
+    const t = setTimeout(async () => {
+      const r = await lookupSearch(q.trim());
+      if (mine !== seq.current) return;
+      if (r.ok) { setResults(r.value); setError(null); } else { setResults([]); setError(errorCopy(r.reason)); }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [q, kind, place]);
+
+  const listed = kind === 'search' ? (venues.data ?? []).filter((v) => norm(v.name).includes(norm(q.trim()))).slice(0, 5) : [];
+
+  async function go() {
+    setError(null); setHint(null); setBusy(true);
+    const r = kind === 'link' ? await lookupLink(q.trim()) : await lookupPostcode(q.trim());
+    setBusy(false);
+    if (!r.ok) { setError(errorCopy(r.reason)); return; }
+    setPlace(r.value); setTypeThis(kind === 'postcode');
+  }
+  const fromResult = (r: MapResult) => { setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng }); setTypeThis(false); setError(null); };
+  const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
+  const edit = (patch: Partial<Place>) => setPlace((p) => (p ? { ...p, ...patch } : p));
+
+  async function save(confirmNew: boolean) {
+    if (!place || busy) return;
+    setError(null); setBusy(true);
+    const r = await createVenue(place, confirmNew);
+    setBusy(false);
+    if (r.kind === 'ok') { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(r.venue); }
+    else if (r.kind === 'nearby') setNearby(r.venues);
+    else setError(r.message);
+  }
+
+  const problem = place ? addProblem(place) : null;
+  const near = nearby?.[0];
+  return (
+    <Sheet title="Add a venue" onClose={onClose}>
+      {near ? (
+        <div className="p3-card p3-stack-s" role="alert" style={{ background: '#3a3000', border: '1px solid #e5c100' }} data-testid="venue-add-nearby">
+          <strong>Is it {near.name}?</strong>
+          <p>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{formatAddress(near) ? `, ${formatAddress(near)}` : ''}.</p>
+          <button type="button" className="p3-btn" style={TAP} onClick={() => { clearDraft(); onPickNearby(near); }} data-testid="venue-add-use-nearby">Yes, use that one</button>
+          <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => void save(true)} data-testid="venue-add-confirm-new">No, it&rsquo;s a different place</button>
+          {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
+        </div>
+      ) : place ? (
+        <div className="p3-stack-s" data-testid="venue-add-card">
+          <label className="p3-field" htmlFor="va-name">Name</label>
+          <input id="va-name" className="p3-in" style={TAP} value={place.name} maxLength={120} onChange={(e) => edit({ name: e.target.value })} data-testid="venue-add-name" />
+          {typeThis && !place.name && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
+          <label className="p3-field" htmlFor="va-street">Number and street</label>
+          <input id="va-street" className="p3-in" style={TAP} value={place.street} maxLength={300} onChange={(e) => edit({ street: e.target.value })} data-testid="venue-add-street" />
+          {typeThis && !place.street && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
+          <label className="p3-field" htmlFor="va-city">City</label>
+          <input id="va-city" className="p3-in" style={TAP} value={place.city} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
+          <label className="p3-field" htmlFor="va-post">Postcode</label>
+          <input id="va-post" className="p3-in" style={TAP} value={place.postcode} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
+          {place.lat !== null && <p className="p3-note" data-testid="venue-add-pin">Pin placed</p>}
+          {problem && <p className="p3-note" data-testid="venue-add-reason">{problem}</p>}
+          {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
+          <button type="button" className="p3-btn" style={TAP} disabled={!!problem || busy} onClick={() => void save(false)} data-testid="venue-add-save">Save venue</button>
+          <button type="button" className="p3-btn p3-btn-line" style={TAP} onClick={() => setPlace(null)}>Start again</button>
+        </div>
+      ) : (
+        <div className="p3-stack-s">
+          <label className="p3-field" htmlFor="va-q">Where is it?</label>
+          <input id="va-q" ref={box} className="p3-in" style={TAP} value={q} placeholder="Venue name, Google Maps link or postcode" onChange={(e) => { setQ(e.target.value); setError(null); }} data-testid="venue-add-box" />
+          {hint && <p className="p3-note" data-testid="venue-add-hint">{hint}</p>}
+          {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
+          {(kind === 'link' || kind === 'postcode') && (
+            <button type="button" className="p3-btn" style={TAP} disabled={busy} onClick={() => void go()} data-testid="venue-add-go">{kind === 'link' ? 'Check this link' : 'Check this postcode'}</button>
+          )}
+          {kind === 'search' && (
+            <>
+              {listed.length > 0 && (
+                <ul className="p3-card p3-list" aria-label="On Bachata Calendar" data-testid="venue-add-listed">
+                  <li><strong className="p3-row-s">On Bachata Calendar</strong></li>
+                  {listed.map((v) => <li key={v.id}><button type="button" className="p3-new-row" style={TAP} onClick={() => onPickListed(v)}><span className="p3-row-t">{v.name}</span></button></li>)}
+                </ul>
+              )}
+              {results && results.length > 0 && (
+                <ul className="p3-card p3-list" aria-label="Map results" data-testid="venue-add-results">
+                  <li><strong className="p3-row-s">Map results</strong></li>
+                  {results.map((r, i) => (
+                    <li key={i}><button type="button" className="p3-new-row" style={TAP} onClick={() => fromResult(r)}>
+                      <span className="p3-row-t">{r.name || r.street}</span> <span className="p3-row-s">{[r.street, r.postcode, r.city].filter(Boolean).join(', ')}</span>
+                    </button></li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {kind !== 'short' && kind !== 'link' && kind !== 'postcode' && (
+            <ul className="p3-card p3-list" aria-label="Not there?">
+              <li><strong className="p3-row-s">Not there?</strong></li>
+              <li><button type="button" className="p3-new-row" style={TAP} onClick={() => focusBox('Paste the Google Maps link in the box above.')}>Paste a Google Maps link</button></li>
+              <li><button type="button" className="p3-new-row" style={TAP} onClick={() => focusBox('Type the postcode in the box above.')}>Use postcode instead</button></li>
+            </ul>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}

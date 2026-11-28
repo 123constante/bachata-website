@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { VenueAddSheet } from '../../shared/VenueAddSheet';
+import { venueAddEnabled } from '../../shared/venueAdd';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { MAX_PASSES, newPriceRow, type PriceRow } from '../../events/seriesExtras';
@@ -21,7 +23,10 @@ import {
 export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null) => void; onClose: () => void }) {
   const venues = useVenueOptions();
   const [term, setTerm] = useState('');
+  const [adding, setAdding] = useState(false);
+  const addOn = venueAddEnabled();
   const shown = venueMatches(venues.data ?? [], term);
+  const addBtn = <button type="button" className="p3-btn" style={{ minHeight: 48 }} onClick={() => setAdding(true)} data-testid="p3-new-venue-add">Not listed? Add it</button>;
   let body;
   if (venues.isPending) body = <StateCard title={COPY.venueLoading} testId="p3-new-venue-loading">This takes a second.</StateCard>;
   else if (venues.isError) {
@@ -35,7 +40,8 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
     body = (
       <div className="p3-card p3-state" data-testid="p3-new-venue-none">
         <strong>{term.trim() ? COPY.venueNone(term) : 'No venues listed'}</strong>
-        <p>{COPY.venueNoneBody}</p>
+        <p>{addOn ? COPY.venueNoneBodyAdd : COPY.venueNoneBody}</p>
+        {addOn && addBtn}
         <P3Link to={P3_PATHS.youHelp} testId="p3-new-venue-help">Open Help</P3Link>
       </div>
     );
@@ -56,11 +62,19 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
       </ul>
     );
   }
+  if (adding) {
+    const pick = (id: string, name: string, city: string | null) => onPick({ id, name, place: city, cityName: city });
+    return (
+      <VenueAddSheet onClose={() => setAdding(false)} onPickListed={(v) => onPick(venueOf(v))} onPickNew={(v) => pick(v.id, v.name, v.city_name)}
+        onPickNearby={(v) => pick(v.id, v.name, null)} />
+    );
+  }
   return (
     <Sheet title="Where is it?" onClose={onClose}>
       <label className="p3-field" htmlFor="p3-new-venue-q">Search venues</label>
       <input id="p3-new-venue-q" className="p3-in" type="search" value={term} placeholder="Venue name or area" onChange={(e) => setTerm(e.target.value)} data-testid="p3-new-venue-search" />
       {body}
+      {addOn && shown.length > 0 && addBtn}
       <button type="button" className="p3-btn p3-btn-line" onClick={() => onPick(null)} data-testid="p3-new-venue-skip">Skip for now</button>
       <p className="p3-note">Skip for now keeps the draft without a venue. Going live needs one.</p>
     </Sheet>

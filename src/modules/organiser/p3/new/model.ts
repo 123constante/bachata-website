@@ -212,6 +212,7 @@ export const COPY = {
   capNote: 'We list the next 30 dates and add more as they pass. Stop it any time from the event page.',
   venueNone: (term: string) => `No venue matches \u201c${term.trim()}\u201d`,
   venueNoneBody: 'Try another word from its name. Not listed yet? Tap Skip for now: the draft saves without a venue, and you can add it later from the event page once we have it. To ask us to add it, open Help.',
+  venueNoneBodyAdd: 'Not listed yet? Tap Not listed? Add it. It takes a minute.',
   venueLoading: 'Loading venues\u2026',
   venueError: 'We could not load the venue list. Check your signal and try again.',
   photoNote: 'JPEG, PNG or WebP under 10 MB.',
