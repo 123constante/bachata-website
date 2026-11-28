@@ -148,7 +148,7 @@ export type CreateResult =
   | { kind: 'error'; message: string; uncertain?: true };
 
 // organiser_create_venue_v1 is not in the generated Database type yet; one narrow cast, delete it when the types land.
-type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null; status?: number }> };
 
 export const SAVE_TIMEOUT_MS = 20000;
 export const PHOTO_TIMEOUT_MS = 45000;
@@ -170,7 +170,11 @@ export async function createVenue(p: Place, confirmNew = false, det: Details | n
   if (confirmNew) args.confirm_new = true;
   let res;
   try { res = await withTimeout((supabase as unknown as UntypedRpc).rpc('organiser_create_venue_v1', { p: args }), SAVE_TIMEOUT_MS); } catch (e) { return { kind: 'error', message: e instanceof Error && e.message === 'timeout' ? SAVE_TIMEOUT_COPY : saveErrorCopy(''), uncertain: true }; }
-  if (res.error) return { kind: 'error', message: saveErrorCopy(res.error.message) };
+  if (res.error) {
+    // status 0/undefined = dropped connection, >=502 = gateway: the server may have committed, so the next tap must not re-create.
+    const uncertain = res.status === undefined || res.status === 0 || res.status >= 502;
+    return uncertain ? { kind: 'error', message: saveErrorCopy(res.error.message), uncertain: true } : { kind: 'error', message: saveErrorCopy(res.error.message) };
+  }
   const d = res.data as Record<string, unknown> | null;
   if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null } };
   if (d?.ok === false && d.reason === 'nearby' && Array.isArray(d.venues)) {

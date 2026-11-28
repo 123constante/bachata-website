@@ -806,4 +806,30 @@ describe('W7j-fix no double create after an uncertain "different place" save', (
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
     expect(rpc.mock.calls[2][1].p.confirm_new).toBe(true);
   });
+
+  async function resolvedErrorCase(res: unknown, expectConfirm: boolean) {
+    await toNearby();
+    rpc.mockResolvedValueOnce(res);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(screen.getByTestId('venue-add-error')).toBeTruthy());
+    expect((screen.getByTestId('venue-add-nearby') as HTMLElement).textContent).toContain('Is it Old Bar?');
+    rpc.mockResolvedValueOnce(NEARBY);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(rpc.mock.calls[2][1].p.name).toBe('New Bar');
+    if (expectConfirm) expect(rpc.mock.calls[2][1].p.confirm_new).toBe(true);
+    else expect(rpc.mock.calls[2][1].p.confirm_new).toBeUndefined();
+  }
+
+  it('c: dropped connection (resolved status 0) -> next tap sends NO confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }, false);
+  });
+
+  it('d: gateway 504 (resolved) -> next tap sends NO confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'Gateway Timeout' }, status: 504 }, false);
+  });
+
+  it('e: clear 400 (resolved) -> next tap still sends confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'bad request' }, status: 400 }, true);
+  });
 });
