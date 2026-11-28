@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setVenueSaveInFlight, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
@@ -124,9 +124,9 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
     let url = have;
     if (!url) {
-      try { url = await uploadVenuePhoto(v.id, enc); if (!closed.current) setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
+      try { url = await withTimeout(uploadVenuePhoto(v.id, enc), PHOTO_TIMEOUT_MS); if (!closed.current) setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
     }
-    return (await setVenuePhoto(v.id, url)) ? null : STILL_FAILED;
+    try { return (await withTimeout(setVenuePhoto(v.id, url), PHOTO_TIMEOUT_MS)) ? null : STILL_FAILED; } catch { return STILL_FAILED; }
   }
   async function retryPhoto() {
     if (!savedVenue || !photo || busy) return;
@@ -136,12 +136,16 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
     if (why === null) finish(savedVenue); else setRetryProblem(why);
   }
 
-  async function save(confirmNew: boolean) {
+  // A "different place" save that timed out or threw may still have committed: the next save lets the server's nearby check run so it finds our own venue instead of making a second one.
+  const confirmNewUncertain = useRef(false);
+  async function save(wantConfirmNew: boolean) {
     if (!place || busy) return;
+    const confirmNew = wantConfirmNew && !confirmNewUncertain.current;
     setError(null); setBusy(true);
     setVenueSaveInFlight(true);
     try {
       const r = await createVenue(place, confirmNew, details);
+      confirmNewUncertain.current = r.kind === 'error' && !!r.uncertain && (confirmNew || confirmNewUncertain.current);
       // Closed while saving: the venue (if made) still lands in "your venues", the draft is cleared so reopening cannot create it twice, and a chosen photo is still attached. No UI.
       const walkedAway = async () => {
         if (r.kind !== 'ok') return;

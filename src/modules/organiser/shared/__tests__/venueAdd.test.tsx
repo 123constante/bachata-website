@@ -698,3 +698,138 @@ describe('W7i walk nits', () => {
     errSpy.mockRestore();
   });
 });
+
+describe('W7j save and photo time limits (P239)', () => {
+  const OKV = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
+  const never = () => new Promise(() => {});
+  const mk = () => {
+    const h = { onPickListed: vi.fn(), onPickNew: vi.fn(), onPickNearby: vi.fn(), onClose: vi.fn() };
+    const r = render(<QueryClientProvider client={new QueryClient()}><VenueAddSheet {...h} /></QueryClientProvider>);
+    return { h, ...r };
+  };
+  async function toCard(photo = false) {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const m = mk(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'My Venue' } });
+    if (photo) {
+      fireEvent.change(screen.getByTestId('venue-add-photo-input'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+      await screen.findByTestId('venue-add-photo-preview');
+    }
+    return m;
+  }
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a: RPC never answers -> after 20 s the too-long message, typed name kept, flag off', async () => {
+    const { venueSaveInFlight } = await import('../venueAdd');
+    await toCard();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    rpc.mockReturnValue(never());
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect(venueSaveInFlight()).toBe(true);
+    await tick(19000); expect(venueSaveInFlight()).toBe(true);
+    await tick(1500);
+    expect(screen.getByTestId('venue-add-error').textContent).toBe('Saving is taking too long. Check your signal and try again.');
+    expect((screen.getByTestId('venue-add-name') as HTMLInputElement).value).toBe('My Venue');
+    expect(venueSaveInFlight()).toBe(false);
+  });
+
+  it('b: create ok, upload never answers -> after 45 s the photo retry card, flag off', async () => {
+    const { venueSaveInFlight } = await import('../venueAdd');
+    await toCard(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(never());
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tick(44000); expect(screen.queryByTestId('venue-add-photo-failed')).toBeNull();
+    await tick(1500);
+    expect(screen.getByTestId('venue-add-photo-failed')).toBeTruthy();
+    expect(venueSaveInFlight()).toBe(false);
+  });
+
+  it('c: closed mid-save and the RPC hangs -> after 20 s flag off, no warning, no onPickNew', async () => {
+    const { venueSaveInFlight } = await import('../venueAdd');
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { h } = await toCard();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    rpc.mockReturnValue(never());
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    fireEvent.click(screen.getByText('Close'));
+    expect(venueSaveInFlight()).toBe(true);
+    await tick(20500);
+    expect(venueSaveInFlight()).toBe(false);
+    expect(h.onPickNew).not.toHaveBeenCalled();
+    expect(errSpy.mock.calls.flat().join(' ')).not.toMatch(/state update|not wrapped in act/i);
+    errSpy.mockRestore();
+  });
+});
+
+describe('W7j-fix no double create after an uncertain "different place" save', () => {
+  const NEARBY = { data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old Bar', address: '2 Rd', postcode: 'E8 2BB', distance_m: 30 }] }, error: null };
+  const never = () => new Promise(() => {});
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  async function toNearby() {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    rpc.mockResolvedValueOnce(NEARBY);
+    const h = { onPickListed: vi.fn(), onPickNew: vi.fn(), onPickNearby: vi.fn(), onClose: vi.fn() };
+    render(<QueryClientProvider client={new QueryClient()}><VenueAddSheet {...h} /></QueryClientProvider>);
+    typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'New Bar' } });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-nearby');
+    return h;
+  }
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a: different place times out -> next tap sends NO confirm_new', async () => {
+    await toNearby();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    rpc.mockReturnValueOnce(never());
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    expect(rpc.mock.calls[1][1].p.confirm_new).toBe(true);
+    await tick(20500);
+    expect(screen.getByTestId('venue-add-nearby').textContent).toContain('Is it Old Bar?');
+    expect(screen.getByTestId('venue-add-error').textContent).toBe('Saving is taking too long. Check your signal and try again.');
+    rpc.mockResolvedValueOnce(NEARBY);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc.mock.calls[2][1].p.confirm_new).toBeUndefined();
+    expect(rpc.mock.calls[2][1].p.name).toBe('New Bar');
+  });
+
+  it('b: different place gets a clear server error -> next tap still sends confirm_new', async () => {
+    await toNearby();
+    rpc.mockResolvedValueOnce({ data: { ok: false, reason: 'invalid_payload' }, error: null });
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(screen.getByTestId('venue-add-error')).toBeTruthy());
+    rpc.mockResolvedValueOnce(NEARBY);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(rpc.mock.calls[2][1].p.confirm_new).toBe(true);
+  });
+
+  async function resolvedErrorCase(res: unknown, expectConfirm: boolean) {
+    await toNearby();
+    rpc.mockResolvedValueOnce(res);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(screen.getByTestId('venue-add-error')).toBeTruthy());
+    expect((screen.getByTestId('venue-add-nearby') as HTMLElement).textContent).toContain('Is it Old Bar?');
+    rpc.mockResolvedValueOnce(NEARBY);
+    fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(rpc.mock.calls[2][1].p.name).toBe('New Bar');
+    if (expectConfirm) expect(rpc.mock.calls[2][1].p.confirm_new).toBe(true);
+    else expect(rpc.mock.calls[2][1].p.confirm_new).toBeUndefined();
+  }
+
+  it('c: dropped connection (resolved status 0) -> next tap sends NO confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }, false);
+  });
+
+  it('d: gateway 504 (resolved) -> next tap sends NO confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'Gateway Timeout' }, status: 504 }, false);
+  });
+
+  it('e: clear 400 (resolved) -> next tap still sends confirm_new', async () => {
+    await resolvedErrorCase({ data: null, error: { message: 'bad request' }, status: 400 }, true);
+  });
+});
