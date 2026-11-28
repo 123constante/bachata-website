@@ -10,3 +10,5 @@ Line numbers are current main plus this change.
 
 GAPs: no full-page render test (page needs router/query/supabase); S1 goes through the exported helper the page uses. The lightbox alt is not asserted by a test (inline component, not exported).
 Coverage: 3 findings, 3 mapped, 4 new tests.
+
+Handover: done = S1, N1, N2 + tests (PR #2539). Left = phone walk at 390x844, full lint chain. tsc run on 5807dd6: 0 errors in branch files.
