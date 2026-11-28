@@ -1,5 +1,7 @@
 # Review PR #2536 r1 (head e5fbf0509e735a3597d8eb99fb1a77aed97bd0c2), Opus
 
+## Verdict: PASS WITH NITS
+
 VERDICT: PASS WITH NITS (flag off; no blocker). Fix S1+S2 before the flag goes on.
 
 Checked OK: order create -> upload -> RPC; venue never re-created on retry; typed input + photo kept when create fails; path `<lowercased uuid>/<32 hex>.<webp|jpg>` matches W8 regex exactly; upsert false; RPC arg shape `(p_venue_id, p:{photo_url:[url]})` matches admin `organiser_update_venue_facts_v1` (returns ok:false on not_found/not_yours, handled); re-encode always (strips EXIF, output <= 2 MB so under the 5 MB bucket cap; input cap 10 MB; MIME + byte sniff); HEIC via FLYER_ACCEPT on iPhone, refused with copy elsewhere; busy guards pick/remove/save/retry (double tap safe); object URL revoked on change/unmount; JSX copy uses &rsquo;; tap targets 48px explicit; only mounted from p3/new/sheets.tsx behind existing flag.
