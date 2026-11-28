@@ -46,6 +46,7 @@ Before building, write docs/briefs/INVENTORY-venue-add-w7b.md: every field, stat
 - `aria-live="polite"` on the facts list so a screen reader hears when station / parking arrive.
 
 ## Files (max 5, ~400 lines)
+Size: 5 files, ~390 lines (incl. INVENTORY doc)
 1. `src/modules/organiser/shared/venueAdd.ts` (details call + parse, osm, facts payload, draft keys, website/phone cleaners)
 2. `src/modules/organiser/shared/VenueAddSheet.tsx` (facts list rows, inputs, tick, mismatch note, busy to map)
 3. `src/modules/organiser/shared/VenueMiniMap.tsx` (nits 1, 2)
