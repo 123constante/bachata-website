@@ -892,4 +892,55 @@ describe('W7j-fix3 photo note and photo retry', () => {
     expect(photoApi.up).toHaveBeenCalledTimes(1);
     expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/late.jpg');
   });
+
+  it('d2: Try again while upload still running', async () => {
+    await toCard(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let late!: (u: string) => void;
+    rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tick(45500);
+    expect(screen.getByTestId('venue-add-photo-failed')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    await tick(10);
+    await act(async () => { late('https://img/late.jpg'); });
+    await tick(100);
+    expect(photoApi.up).toHaveBeenCalledTimes(1);
+    expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/late.jpg');
+  });
+
+  it('e: rejected upload clears the in-flight entry', async () => {
+    await toCard(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    rpc.mockResolvedValue(OKV); photoApi.set.mockResolvedValue(true);
+    photoApi.up.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('https://img/new.jpg');
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tick(100);
+    expect(screen.getByTestId('venue-add-photo-failed')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    await tick(100);
+    expect(photoApi.up).toHaveBeenCalledTimes(2);
+    expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/new.jpg');
+  });
+
+  it('f: sheet closed while the photo uploads still gets the late photo', async () => {
+    const h = await toCard(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let late!: (u: string) => void;
+    rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tick(100);
+    fireEvent.click(screen.getByText('Close'));
+    expect(h.onClose).toHaveBeenCalled();
+    await tick(45500);
+    expect(photoApi.set).not.toHaveBeenCalled();
+    await act(async () => { late('https://img/late.jpg'); });
+    await tick(100);
+    expect(photoApi.up).toHaveBeenCalledTimes(1);
+    expect(photoApi.set).toHaveBeenCalledTimes(1);
+    expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/late.jpg');
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
 });
