@@ -18,6 +18,7 @@ vi.mock('../publicVenues', async (orig) => ({
 import { VenueAddSheet } from '../VenueAddSheet';
 import { classifyVenueInput, lookupErrorCopy, saveErrorCopy, loadDraft, factsPayload, INVALID_PAYLOAD_COPY, SAVE_FAILED_COPY, LOOKUP_FAILED_COPY, lookupSearch } from '../venueAdd';
 import { COPY } from '../../p3/new/model';
+import { needsRecentre } from '../recentre';
 
 const LINKS = ['https://maps.app.goo.gl/abc123', 'maps.app.goo.gl/abc', 'https://www.google.com/maps/place/X', 'google.co.uk/maps/@51,0,15z', 'http://example.com'];
 const POSTCODES = ['E8 3PN', 'e83pn', 'SW1A 1AA', 'M1 1AE', 'W1D 4AB'];
@@ -411,7 +412,8 @@ describe('W7b facts list', () => {
 
   it('details found: rows, prefill, tick and payload', async () => {
     route(DET()); rpc.mockResolvedValue(OK); await toCard();
-    expect(screen.getByTestId('venue-add-station').textContent).toContain('Looking');
+    expect(screen.getByTestId('venue-add-station').textContent).toBe('Nearest station: Looking\u2026');
+    expect(screen.getByTestId('venue-add-parking').textContent).toBe('Parking nearby: Looking\u2026');
     await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('London Bridge · 12 min walk'));
     expect(screen.getByTestId('venue-add-parking').textContent).toContain('Paid car park 4 min walk');
     expect((screen.getByTestId('venue-add-website') as HTMLInputElement).value).toBe('x.com/a');
@@ -499,5 +501,50 @@ describe('W7b facts list', () => {
     expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(false);
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(true));
+  });
+});
+
+describe('W7b fix r1', () => {
+  const DET2 = (venue: Record<string, unknown>) => ({ ok: true, details: { station: null, parking: null, venue, postcodeMismatch: false } });
+  const mk = (det: unknown) => invoke.mockImplementation(async (_n: string, o: { body: { mode: string } }) => (o.body.mode === 'details' ? { data: det, error: null } : { data: PIN, error: null }));
+  async function toCard() {
+    setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+  }
+
+  it('website, phone and tick are disabled while saving', async () => {
+    mk(DET2({ website: null, phone: null, wheelchair: null })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
+    for (const id of ['website', 'phone', 'step']) expect((screen.getByTestId('venue-add-' + id) as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect((screen.getByTestId('venue-add-website') as HTMLInputElement).disabled).toBe(true));
+    expect((screen.getByTestId('venue-add-phone') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByTestId('venue-add-step') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('bad website message only after the organiser touched the field', async () => {
+    mk(DET2({ website: 'https://a.com; https://b.com', phone: null, wheelchair: null })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
+    await waitFor(() => expect((screen.getByTestId('venue-add-website') as HTMLInputElement).value).toContain('a.com;'));
+    expect(screen.queryByTestId('venue-add-website-bad')).toBeNull();
+    fireEvent.change(screen.getByTestId('venue-add-website'), { target: { value: 'not a site' } });
+    expect(screen.getByTestId('venue-add-website-bad')).toBeTruthy();
+  });
+
+  it('editing the postcode re-runs details with the new postcode', async () => {
+    mk(DET2({ website: null, phone: null, wheelchair: null })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[1].body.mode === 'details').length).toBe(1));
+    fireEvent.change(screen.getByTestId('venue-add-postcode'), { target: { value: 'N1 9GU' } });
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[1].body.mode === 'details').length).toBe(2));
+    expect(invoke.mock.calls.filter((c) => c[1].body.mode === 'details')[1][1].body.postcode).toBe('N1 9GU');
+  });
+});
+
+describe('needsRecentre (mini-map 1e-6 tolerance)', () => {
+  it('a 6-dp drag rounding does not re-centre', () => {
+    expect(needsRecentre({ lat: 51.5000004, lng: -0.1234564 }, 51.5, -0.123456)).toBe(false);
+    expect(needsRecentre({ lat: 51.5, lng: -0.123456 }, 51.5, -0.123456)).toBe(false);
+  });
+  it('a new place re-centres', () => {
+    expect(needsRecentre({ lat: 51.5, lng: -0.12 }, 51.5000021, -0.12)).toBe(true);
+    expect(needsRecentre({ lat: 51.5, lng: -0.12 }, 51.5, -0.1200021)).toBe(true);
   });
 });

@@ -40,18 +40,17 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   // Station, parking, website, phone, wheelchair for the pin. Never blocks: failure = "None found nearby".
   const pinLat = place?.lat ?? null; const pinLng = place?.lng ?? null; const pinOsm = place?.osm;
   const pinPost = place?.postcode;
-  const postRef = useRef(pinPost); postRef.current = pinPost;
   useEffect(() => {
     if (pinLat === null || pinLng === null || nearby) return;
     const mine = ++dSeq.current;
     setLoadingDetails(true); setDetails(null);
     const t = setTimeout(async () => {
-      const r = await lookupDetails({ name: '', street: '', city: '', postcode: postRef.current ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
+      const r = await lookupDetails({ name: '', street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
       if (mine !== dSeq.current) return;
       setDetails(r); setLoadingDetails(false);
     }, 600);
     return () => { clearTimeout(t); dSeq.current++; };
-  }, [pinLat, pinLng, pinOsm, nearby]);
+  }, [pinLat, pinLng, pinOsm, pinPost, nearby]);
 
   const kind = classifyVenueInput(q);
   useEffect(() => {
@@ -132,16 +131,16 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           <input id="va-post" className="p3-in" style={TAP} value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
           <div className="p3-stack-s" aria-live="polite" data-testid="venue-add-facts-list">
             <p className="p3-field">Around the venue</p>
-            <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking&hellip;' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : 'None found nearby'}</p>
-            <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking&hellip;' : details?.parking ?? 'None found nearby'}</p>
+            <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : 'None found nearby'}</p>
+            <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking\u2026' : details?.parking ?? 'None found nearby'}</p>
           </div>
           <label className="p3-field" htmlFor="va-web">Website (optional)</label>
-          <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
-          {cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
+          <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
+          {ex.touched?.includes('website') && cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
           <label className="p3-field" htmlFor="va-phone">Phone (optional)</label>
-          <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
+          <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
           <label className="p3-row-s" style={{ ...TAP, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" style={{ width: 24, height: 24 }} checked={ex.step ?? details?.wheelchair ?? false} onChange={(e) => setExtra({ step: e.target.checked }, 'step')} data-testid="venue-add-step" />
+            <input type="checkbox" disabled={busy} style={{ width: 24, height: 24 }} checked={ex.step ?? details?.wheelchair ?? false} onChange={(e) => setExtra({ step: e.target.checked }, 'step')} data-testid="venue-add-step" />
             Step-free / wheelchair access
           </label>
           <p className="p3-field">Quick taps for dancers</p>

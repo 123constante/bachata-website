@@ -30,3 +30,10 @@ Dancer event page reads the same columns today (not changed here; out of scope).
 - Dancer-page rendering of the new columns not re-verified.
 
 Coverage: 20 of 22 state cells covered by tests (2 gaps above).
+
+## Where the dancer pages read these facts today (file:line)
+
+- website / phone: read from the venue row by the venue page (`src/pages/VenueEntity.tsx`).
+- parking (`parking_json.nearby_parking_notes`): `src/pages/VenueEntity.tsx:190-196`
+- transport (`transport_json.nearest_stations`): `src/components/venue/sections/GettingHereSection.tsx:9-27` and `src/modules/event-page/bento/blocks/VenueBlock.tsx:33-36`
+- accessibility: `src/components/venue/VenueGoodToKnow.tsx:67`

@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ATTR, TILE_MAX_NATIVE_ZOOM, TILE_URL } from '@/modules/home-map/basemapTiles';
 import { MapDisposer } from '@/lib/leaflet-safety';
+import { needsRecentre } from './recentre';
 
 interface Props { lat: number; lng: number; onMove: (lat: number, lng: number) => void; busy?: boolean }
 
@@ -49,7 +50,7 @@ export default function VenueMiniMap({ lat, lng, onMove, busy = false }: Props) 
     const m = markerRef.current; const map = mapRef.current;
     if (!m || !map) return;
     const cur = m.getLatLng();
-    if (Math.abs(cur.lat - lat) > 1e-6 || Math.abs(cur.lng - lng) > 1e-6) { m.setLatLng([lat, lng]); map.setView([lat, lng]); }
+    if (needsRecentre(cur, lat, lng)) { m.setLatLng([lat, lng]); map.setView([lat, lng]); }
   }, [lat, lng]);
 
   return <div ref={host} role="img" aria-label="Map showing the venue pin" data-testid="venue-add-map" style={{ height: 120, width: '100%', borderRadius: 8, overflow: 'hidden', background: 'var(--card2)' }} />;
