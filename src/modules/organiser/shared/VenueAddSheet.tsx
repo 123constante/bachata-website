@@ -136,12 +136,16 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
     if (why === null) finish(savedVenue); else setRetryProblem(why);
   }
 
-  async function save(confirmNew: boolean) {
+  // A "different place" save that timed out or threw may still have committed: the next save lets the server's nearby check run so it finds our own venue instead of making a second one.
+  const confirmNewUncertain = useRef(false);
+  async function save(wantConfirmNew: boolean) {
     if (!place || busy) return;
+    const confirmNew = wantConfirmNew && !confirmNewUncertain.current;
     setError(null); setBusy(true);
     setVenueSaveInFlight(true);
     try {
       const r = await createVenue(place, confirmNew, details);
+      confirmNewUncertain.current = r.kind === 'error' && !!r.uncertain && (confirmNew || confirmNewUncertain.current);
       // Closed while saving: the venue (if made) still lands in "your venues", the draft is cleared so reopening cannot create it twice, and a chosen photo is still attached. No UI.
       const walkedAway = async () => {
         if (r.kind !== 'ok') return;

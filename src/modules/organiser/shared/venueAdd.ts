@@ -145,14 +145,14 @@ export function detailsPayload(p: Place, d: Details | null): Record<string, unkn
 export type CreateResult =
   | { kind: 'ok'; venue: PickedVenue }
   | { kind: 'nearby'; venues: NearbyVenue[] }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string; uncertain?: true };
 
 // organiser_create_venue_v1 is not in the generated Database type yet; one narrow cast, delete it when the types land.
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
 export const SAVE_TIMEOUT_MS = 20000;
 export const PHOTO_TIMEOUT_MS = 45000;
-export const SAVE_TIMEOUT_COPY = 'Saving is taking too long. Check your signal and tap Save again.';
+export const SAVE_TIMEOUT_COPY = 'Saving is taking too long. Check your signal and try again.';
 
 /** Rejects with Error('timeout') after ms; the timer is cleared when p settles. */
 export function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
@@ -169,7 +169,7 @@ export async function createVenue(p: Place, confirmNew = false, det: Details | n
   };
   if (confirmNew) args.confirm_new = true;
   let res;
-  try { res = await withTimeout((supabase as unknown as UntypedRpc).rpc('organiser_create_venue_v1', { p: args }), SAVE_TIMEOUT_MS); } catch (e) { return { kind: 'error', message: e instanceof Error && e.message === 'timeout' ? SAVE_TIMEOUT_COPY : saveErrorCopy('') }; }
+  try { res = await withTimeout((supabase as unknown as UntypedRpc).rpc('organiser_create_venue_v1', { p: args }), SAVE_TIMEOUT_MS); } catch (e) { return { kind: 'error', message: e instanceof Error && e.message === 'timeout' ? SAVE_TIMEOUT_COPY : saveErrorCopy(''), uncertain: true }; }
   if (res.error) return { kind: 'error', message: saveErrorCopy(res.error.message) };
   const d = res.data as Record<string, unknown> | null;
   if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null } };
