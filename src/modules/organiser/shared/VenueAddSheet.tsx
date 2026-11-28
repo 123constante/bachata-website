@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, saveDraft, setPin, floorLabel, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
@@ -27,12 +27,30 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const [results, setResults] = useState<MapResult[] | null>(null);
   const [nearby, setNearby] = useState<NearbyVenue[] | null>(null);
   const [typeThis, setTypeThis] = useState(false);
+  const [details, setDetails] = useState<Details | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const dSeq = useRef(0);
   const box = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const qRef = useRef(q);
   qRef.current = q;
 
   useEffect(() => { if (q || place) saveDraft({ q, place }); else clearDraft(); }, [q, place]);
+
+  // Station, parking, website, phone, wheelchair for the pin. Never blocks: failure = "None found nearby".
+  const pinLat = place?.lat ?? null; const pinLng = place?.lng ?? null; const pinOsm = place?.osm;
+  const pinPost = place?.postcode;
+  useEffect(() => {
+    if (pinLat === null || pinLng === null || nearby) return;
+    const mine = ++dSeq.current;
+    setLoadingDetails(true); setDetails(null);
+    const t = setTimeout(async () => {
+      const r = await lookupDetails({ name: '', street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
+      if (mine !== dSeq.current) return;
+      setDetails(r); setLoadingDetails(false);
+    }, 600);
+    return () => { clearTimeout(t); dSeq.current++; };
+  }, [pinLat, pinLng, pinOsm, pinPost, nearby]);
 
   const kind = classifyVenueInput(q);
   useEffect(() => {
@@ -58,21 +76,23 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
     if (!r.ok) { setError(lookupErrorCopy(r.reason)); return; }
     setPlace(r.value); setTypeThis(kind === 'postcode');
   }
-  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng }); setTypeThis(false); setError(null); };
+  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng, ...(r.osm ? { osm: r.osm } : {}) }); setTypeThis(false); setError(null); };
   const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
   const setFact = (patch: Facts) => setPlace((p) => (p ? { ...p, facts: { ...p.facts, ...patch } } : p));
+  const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
   const edit = (patch: Partial<Place>) => setPlace((p) => (p ? { ...p, ...patch } : p));
 
   async function save(confirmNew: boolean) {
     if (!place || busy) return;
     setError(null); setBusy(true);
-    const r = await createVenue(place, confirmNew);
+    const r = await createVenue(place, confirmNew, details);
     setBusy(false);
     if (r.kind === 'ok') { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(r.venue); }
     else if (r.kind === 'nearby') setNearby(r.venues);
     else setError(r.message);
   }
 
+  const ex = place?.extras ?? {};
   const problem = place ? addProblem(place) : null;
   return (
     <Sheet title="Add a venue" onClose={onClose}>
@@ -93,9 +113,10 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           {place.lat !== null && place.lng !== null && (
             <>
               <Suspense fallback={<div style={{ height: 120 }} aria-hidden="true" />}>
-                <VenueMiniMap lat={place.lat} lng={place.lng} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
+                <VenueMiniMap lat={place.lat} lng={place.lng} busy={busy} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
               </Suspense>
               <p className="p3-note">Drag the pin if it&rsquo;s in the wrong spot</p>
+              {details?.postcodeMismatch && details.postcodeDistanceM !== null && <p className="p3-note" data-testid="venue-add-mismatch">The pin is {Math.round(details.postcodeDistanceM)} m from the postcode. Drag it if it&rsquo;s wrong.</p>}
             </>
           )}
           <label className="p3-field" htmlFor="va-name">Name</label>
@@ -108,6 +129,20 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           <input id="va-city" className="p3-in" style={TAP} value={place.city} maxLength={80} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
           <label className="p3-field" htmlFor="va-post">Postcode</label>
           <input id="va-post" className="p3-in" style={TAP} value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
+          <div className="p3-stack-s" aria-live="polite" data-testid="venue-add-facts-list">
+            <p className="p3-field">Around the venue</p>
+            <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : 'None found nearby'}</p>
+            <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking\u2026' : details?.parking ?? 'None found nearby'}</p>
+          </div>
+          <label className="p3-field" htmlFor="va-web">Website (optional)</label>
+          <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
+          {ex.touched?.includes('website') && cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
+          <label className="p3-field" htmlFor="va-phone">Phone (optional)</label>
+          <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
+          <label className="p3-row-s" style={{ ...TAP, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="checkbox" disabled={busy} style={{ width: 24, height: 24 }} checked={ex.step ?? details?.wheelchair ?? false} onChange={(e) => setExtra({ step: e.target.checked }, 'step')} data-testid="venue-add-step" />
+            Step-free / wheelchair access
+          </label>
           <p className="p3-field">Quick taps for dancers</p>
           {([
             ['Floor', 'floor', FLOORS.map((v) => [floorLabel(v), v] as const)],

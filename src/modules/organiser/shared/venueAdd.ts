@@ -22,7 +22,9 @@ export const floorLabel = (f: Floor): string => (f === 'Tile' ? 'Tiles' : f);
 export const WATER_FREE = 'Free water';
 export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts }
+/** Typed facts (website, phone, wheelchair tick). `touched` = the organiser edited it, so a map prefill must not overwrite it. */
+export interface Extras { website?: string; phone?: string; step?: boolean; touched?: ('website' | 'phone' | 'step')[] }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras }
 /** Move the pin; rounded to 6 decimals. */
 export const setPin = (p: Place, lat: number, lng: number): Place => ({ ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 });
 export const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
@@ -49,7 +51,7 @@ export function factsPayload(f: Facts | undefined): Record<string, unknown> {
   if (c.water !== undefined) o.water_situation = c.water;
   return o;
 }
-export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number }
+export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number; osm?: string }
 export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; distance_m: number }
 export interface PickedVenue { id: string; name: string; city_name: string | null }
 
@@ -74,7 +76,7 @@ export async function lookupSearch(q: string): Promise<LookupResult<MapResult[]>
   const rows = Array.isArray(d.results) ? (d.results as Record<string, unknown>[]) : [];
   const value = rows.flatMap((r) => {
     const lat = num(r.lat); const lng = num(r.lng);
-    return lat === null || lng === null ? [] : [{ name: str(r.name), street: [str(r.housenumber), str(r.street)].filter(Boolean).join(' '), postcode: str(r.postcode), city: str(r.city), lat, lng }];
+    return lat === null || lng === null ? [] : [{ name: str(r.name), street: [str(r.housenumber), str(r.street)].filter(Boolean).join(' '), postcode: str(r.postcode), city: str(r.city), lat, lng, ...(str(r.osm) ? { osm: str(r.osm) } : {}) }];
   });
   return { ok: true, value, reason: '' };
 }
@@ -91,6 +93,55 @@ async function lookupPlace(body: Record<string, unknown>): Promise<LookupResult<
 export const lookupLink = (url: string) => lookupPlace({ mode: 'link', url });
 export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcode', postcode });
 
+// ---- details: station, parking, website, phone, wheelchair for the pin (never blocks anything) ----
+export interface Station { name: string; walkMinutes: number; lines: string[] }
+export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean }
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+
+/** The answer never throws; null = no usable answer (rows say "None found nearby"). */
+export async function lookupDetails(p: Place): Promise<Details | null> {
+  if (p.lat === null || p.lng === null) return null;
+  const body: Record<string, unknown> = { mode: 'details', lat: p.lat, lng: p.lng };
+  if (p.postcode.trim()) body.postcode = p.postcode.trim();
+  if (p.osm) body.osm = p.osm;
+  const slow = new Promise<null>((r) => setTimeout(() => r(null), 8000));
+  const d = await Promise.race([invokeLookup(body), slow]);
+  if (!d || d.ok !== true || !isObj(d.details)) return null;
+  const x = d.details; const st = isObj(x.station) ? x.station : null; const pk = isObj(x.parking) ? x.parking : null; const v = isObj(x.venue) ? x.venue : null;
+  const stName = st ? str(st.name).trim() : ''; const walk = st ? num(st.walkMinutes) : null;
+  const dist = pk ? num(pk.distanceM) : null;
+  let parking: string | null = null;
+  if (pk && dist !== null) parking = `${pk.fee === 'yes' ? 'Paid ' : ''}${str(pk.name).trim() || (pk.fee === 'yes' ? 'car park' : 'Car park')} ${Math.max(1, Math.round(dist * 1.3 / 80))} min walk`;
+  return {
+    station: stName && walk !== null ? { name: stName, walkMinutes: walk, lines: Array.isArray(st?.lines) ? (st.lines as unknown[]).filter((l): l is string => typeof l === 'string' && !!l) : [] } : null,
+    parking, website: v ? str(v.website) : '', phone: v ? str(v.phone) : '', wheelchair: v?.wheelchair === 'yes',
+    postcodeDistanceM: num(x.postcodeDistanceM), postcodeMismatch: x.postcodeMismatch === true,
+  };
+}
+
+/** Website: trim, add https:// when no scheme; null when it still does not look like a link. '' = nothing typed. */
+export function cleanWebsite(raw: string): string | null {
+  const t = raw.trim();
+  if (!t) return '';
+  const u = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
+  return /^https?:\/\/\S+$/.test(u) && u.length <= 300 ? u : null;
+}
+export const cleanPhone = (raw: string): string => { const t = raw.trim(); return t.length <= 40 ? t : ''; };
+export const WHEELCHAIR_TEXT = 'Step-free / wheelchair access';
+
+/** Facts keys to send: only what has a value. Auto rows are the answer `d`; typed values win over prefill. */
+export function detailsPayload(p: Place, d: Details | null): Record<string, unknown> {
+  const o: Record<string, unknown> = {}; const e = p.extras ?? {}; const t = e.touched ?? [];
+  if (d?.station) o.transport_json = { nearest_stations: [{ station: d.station.name, line_names: d.station.lines, walking_distance_minutes: d.station.walkMinutes }] };
+  if (d?.parking) o.parking_json = { parking_available: true, nearby_parking_notes: d.parking };
+  const web = cleanWebsite(t.includes('website') ? e.website ?? '' : e.website ?? d?.website ?? '');
+  if (web) o.website = web;
+  const ph = cleanPhone(t.includes('phone') ? e.phone ?? '' : e.phone ?? d?.phone ?? '');
+  if (ph) o.phone = ph;
+  if (t.includes('step') ? e.step === true : e.step ?? d?.wheelchair) o.accessibility = WHEELCHAIR_TEXT;
+  return o;
+}
+
 export type CreateResult =
   | { kind: 'ok'; venue: PickedVenue }
   | { kind: 'nearby'; venues: NearbyVenue[] }
@@ -99,10 +150,10 @@ export type CreateResult =
 // organiser_create_venue_v1 is not in the generated Database type yet; one narrow cast, delete it when the types land.
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
-export async function createVenue(p: Place, confirmNew = false): Promise<CreateResult> {
+export async function createVenue(p: Place, confirmNew = false, det: Details | null = null): Promise<CreateResult> {
   const args: Record<string, unknown> = {
     name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.city.trim(),
-    ...factsPayload(p.facts),
+    ...factsPayload(p.facts), ...detailsPayload(p, det),
   };
   if (confirmNew) args.confirm_new = true;
   let res;
@@ -156,6 +207,16 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...cleanExtras((pl as Partial<Place>).extras) } : null };
   } catch { return null; }
+}
+
+function cleanExtras(raw: unknown): { extras?: Extras } {
+  if (!isObj(raw)) return {};
+  const o: Extras = {};
+  if (typeof raw.website === 'string') o.website = raw.website;
+  if (typeof raw.phone === 'string') o.phone = raw.phone;
+  if (typeof raw.step === 'boolean') o.step = raw.step;
+  if (Array.isArray(raw.touched)) o.touched = raw.touched.filter((k): k is 'website' | 'phone' | 'step' => k === 'website' || k === 'phone' || k === 'step');
+  return Object.keys(o).length ? { extras: o } : {};
 }
