@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { FlyerError, randomFlyerToken, type EncodedFlyer } from './flyerModel';
+import { FlyerError, flyerObjectPath, randomFlyerToken, type EncodedFlyer } from './flyerModel';
 import { flyerUploadProblem } from './flyerUploadApi';
 
 // CONTRACT with admin W8 (policy venues_insert_own_venue_photo):
@@ -11,7 +11,7 @@ export const VENUE_PHOTO_BUCKET = 'venues';
 export const VENUE_PHOTO_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{32}\.(jpg|png|webp)$/;
 
 export function venuePhotoPath(venueId: string, ext: EncodedFlyer['ext'], token: string = randomFlyerToken()): string {
-  return `${venueId.toLowerCase()}/${token}.${ext}`;
+  return flyerObjectPath(venueId, ext, token);
 }
 
 /** Upload a re-encoded photo and return its public URL. Never overwrites. */
