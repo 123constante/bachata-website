@@ -15,6 +15,13 @@ vi.mock('../publicVenues', async (orig) => ({
   useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Ritmo Club', neighbourhood: null, city_name: 'London', address: null, postcode: null }], isPending: false, isError: false }),
 }));
 
+const photoApi = vi.hoisted(() => ({ up: vi.fn(), set: vi.fn() }));
+vi.mock('../venuePhotoApi', () => ({ uploadVenuePhoto: photoApi.up, setVenuePhoto: photoApi.set }));
+vi.mock('../flyerModel', async (orig) => ({
+  ...(await orig<typeof import('../flyerModel')>()),
+  checkFlyerFile: () => null, checkFlyerBytes: async () => null, reencodeFlyer: async () => ({ blob: new Blob(['x']), width: 1, height: 1 }),
+}));
+
 import { VenueAddSheet } from '../VenueAddSheet';
 import { classifyVenueInput, lookupErrorCopy, saveErrorCopy, loadDraft, factsPayload, INVALID_PAYLOAD_COPY, SAVE_FAILED_COPY, LOOKUP_FAILED_COPY, lookupSearch } from '../venueAdd';
 import { COPY } from '../../p3/new/model';
@@ -62,7 +69,7 @@ function setup() {
 }
 const typeBox = (v: string) => fireEvent.change(screen.getByTestId('venue-add-box'), { target: { value: v } });
 
-beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); invoke.mockReset(); });
+beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); invoke.mockReset(); photoApi.up.mockReset(); photoApi.set.mockReset(); });
 afterEach(cleanup);
 
 describe('VenueAddSheet', () => {
@@ -73,7 +80,8 @@ describe('VenueAddSheet', () => {
     expect(invoke).toHaveBeenCalledWith('venue-lookup', { body: { mode: 'postcode', postcode: 'E8 3PN' } });
     expect((screen.getByTestId('venue-add-postcode') as HTMLInputElement).value).toBe('E8 3PN');
     expect((screen.getByTestId('venue-add-name') as HTMLInputElement).value).toBe('');
-    expect(screen.getAllByText(/postcodes don.t include streets/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/postcodes don.t include streets/).length).toBe(1);
+    expect(screen.getByText('Type the venue name')).toBeTruthy();
     expect(screen.getByTestId('venue-add-pin')).toBeTruthy();
     expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('venue-add-reason').textContent).toMatch(/name/);
@@ -427,12 +435,24 @@ describe('W7b facts list', () => {
     });
   });
 
-  it.each([['ok:false', { ok: false }], ['network', null]])('details %s: None found nearby and today payload', async (_n, ans) => {
+  it.each([['ok:false', { ok: false }], ['network', null]])('details %s (counts as degraded): we add it after save, today payload', async (_n, ans) => {
     route(ans); rpc.mockResolvedValue(OK); await toCard();
-    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('None found nearby'));
-    expect(screen.getByTestId('venue-add-parking').textContent).toContain('None found nearby');
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('We\u2019ll add this after you save'));
+    expect(screen.getByTestId('venue-add-parking').textContent).toContain('We\u2019ll add this after you save');
     await save();
     expect(Object.keys(sentP()).sort()).toEqual(['address', 'city_name', 'lat', 'lng', 'name', 'postcode']);
+  });
+
+  it('degraded:true with nothing found says we add it after save', async () => {
+    route({ ok: true, details: { station: null, parking: null, venue: null, degraded: true } }); rpc.mockResolvedValue(OK); await toCard();
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toBe('Nearest station: We\u2019ll add this after you save'));
+    expect(screen.getByTestId('venue-add-parking').textContent).toBe('Parking nearby: We\u2019ll add this after you save');
+  });
+
+  it('a real answer that is not degraded and has nothing says None found nearby', async () => {
+    route({ ok: true, details: { station: null, parking: null, venue: null } }); rpc.mockResolvedValue(OK); await toCard();
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toBe('Nearest station: None found nearby'));
+    expect(screen.getByTestId('venue-add-parking').textContent).toBe('Parking nearby: None found nearby');
   });
 
   it('slow details (> 8 s) give up and Save still works', async () => {
@@ -440,7 +460,7 @@ describe('W7b facts list', () => {
     try {
       route(() => new Promise(() => {})); rpc.mockResolvedValue(OK); await toCard();
       await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
-      expect(screen.getByTestId('venue-add-station').textContent).toContain('None found nearby');
+      expect(screen.getByTestId('venue-add-station').textContent).toContain('We\u2019ll add this after you save');
       await save(); expect(sentP().transport_json).toBeUndefined();
     } finally { vi.useRealTimers(); }
   });
@@ -599,5 +619,82 @@ describe('closing the sheet while the first save is in flight (W7h)', () => {
     d.res({ data: { ok: false, reason: 'rate_limited' }, error: null });
     await flush();
     expect(screen.queryByTestId('venue-add-error')).toBeNull();
+  });
+});
+
+describe('W7i walk nits', () => {
+  const deferred = () => { let res!: (v: unknown) => void; const p = new Promise((r) => { res = r; }); return { p, res }; };
+  const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  const OKV = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
+  const mk = (initialQuery?: string) => {
+    const h = { onPickListed: vi.fn(), onPickNew: vi.fn(), onPickNearby: vi.fn(), onClose: vi.fn() };
+    const qc = new QueryClient();
+    const r = render(<QueryClientProvider client={qc}><VenueAddSheet {...h} initialQuery={initialQuery} /></QueryClientProvider>);
+    return { h, ...r };
+  };
+  async function toCardWithPhoto() {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const m = mk();
+    typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    fireEvent.change(screen.getByTestId('venue-add-photo-input'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+    await screen.findByTestId('venue-add-photo-preview');
+    return m;
+  }
+
+  it('P233: the search-box text starts the add box', () => {
+    mk('Ritmo Club'); expect((screen.getByTestId('venue-add-box') as HTMLInputElement).value).toBe('Ritmo Club');
+  });
+  it('P233: a restored draft wins over the search-box text', () => {
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: 'From draft', place: null }));
+    const d = loadDraft(); expect(d?.q).toBe('From draft');
+    mk('Ritmo Club'); expect((screen.getByTestId('venue-add-box') as HTMLInputElement).value).toBe('From draft');
+  });
+
+  it('P230a: closed during save, the chosen photo is still attached, no UI, no handback', async () => {
+    const { h } = await toCardWithPhoto();
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    photoApi.up.mockResolvedValue('https://img/x.jpg'); photoApi.set.mockResolvedValue(true);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    fireEvent.click(screen.getByText('Close'));
+    d.res(OKV); await flush(); await flush();
+    expect(photoApi.up).toHaveBeenCalledTimes(1);
+    expect(photoApi.set).toHaveBeenCalledWith('x', 'https://img/x.jpg');
+    expect(h.onPickNew).not.toHaveBeenCalled();
+  });
+  it('P230a: a photo error after close is swallowed', async () => {
+    await toCardWithPhoto();
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    photoApi.up.mockRejectedValue(new Error('boom'));
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    fireEvent.click(screen.getByText('Close'));
+    d.res(OKV); await flush(); await flush();
+    expect(photoApi.up).toHaveBeenCalledTimes(1);
+  });
+
+  it('P230b: the in-flight flag is on during a save and off after, even when it fails', async () => {
+    const { venueSaveInFlight } = await import('../venueAdd');
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    mk(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect(venueSaveInFlight()).toBe(true);
+    d.res(Promise.reject(new Error('net'))); await flush();
+    expect(venueSaveInFlight()).toBe(false);
+  });
+
+  it('P230d: unmounting mid-save gives no state-update warning and no onPickNew', async () => {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { h, unmount } = mk(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    unmount();
+    d.res(OKV); await flush();
+    expect(h.onPickNew).not.toHaveBeenCalled();
+    expect(errSpy.mock.calls.flat().join(' ')).not.toMatch(/state update|not wrapped in act/i);
+    errSpy.mockRestore();
   });
 });

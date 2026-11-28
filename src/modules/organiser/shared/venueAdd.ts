@@ -95,10 +95,10 @@ export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcod
 
 // ---- details: station, parking, website, phone, wheelchair for the pin (never blocks anything) ----
 export interface Station { name: string; walkMinutes: number; lines: string[] }
-export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean }
+export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean; degraded: boolean }
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
-/** The answer never throws; null = no usable answer (rows say "None found nearby"). */
+/** The answer never throws; null = no usable answer (counts as degraded: rows say "We\u2019ll add this after you save"). */
 export async function lookupDetails(p: Place): Promise<Details | null> {
   if (p.lat === null || p.lng === null) return null;
   const body: Record<string, unknown> = { mode: 'details', lat: p.lat, lng: p.lng };
@@ -115,7 +115,7 @@ export async function lookupDetails(p: Place): Promise<Details | null> {
   return {
     station: stName && walk !== null ? { name: stName, walkMinutes: walk, lines: Array.isArray(st?.lines) ? (st.lines as unknown[]).filter((l): l is string => typeof l === 'string' && !!l) : [] } : null,
     parking, website: v ? str(v.website) : '', phone: v ? str(v.phone) : '', wheelchair: v?.wheelchair === 'yes',
-    postcodeDistanceM: num(x.postcodeDistanceM), postcodeMismatch: x.postcodeMismatch === true,
+    postcodeDistanceM: num(x.postcodeDistanceM), postcodeMismatch: x.postcodeMismatch === true, degraded: x.degraded === true,
   };
 }
 
@@ -220,3 +220,10 @@ function cleanExtras(raw: unknown): { extras?: Extras } {
   if (Array.isArray(raw.touched)) o.touched = raw.touched.filter((k): k is 'website' | 'phone' | 'step' => k === 'website' || k === 'phone' || k === 'step');
   return Object.keys(o).length ? { extras: o } : {};
 }
+
+// ---- one save at a time: a save started by a sheet the organiser already closed keeps running, so "Not listed? Add it" waits for it ----
+let saveInFlight = false;
+const saveListeners = new Set<() => void>();
+export const venueSaveInFlight = (): boolean => saveInFlight;
+export function setVenueSaveInFlight(on: boolean): void { if (saveInFlight === on) return; saveInFlight = on; saveListeners.forEach((f) => f()); }
+export function subscribeVenueSave(fn: () => void): () => void { saveListeners.add(fn); return () => { saveListeners.delete(fn); }; }
