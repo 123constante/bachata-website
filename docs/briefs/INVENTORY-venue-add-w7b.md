@@ -37,3 +37,5 @@ Coverage: 20 of 22 state cells covered by tests (2 gaps above).
 - parking (`parking_json.nearby_parking_notes`): `src/pages/VenueEntity.tsx:190-196`
 - transport (`transport_json.nearest_stations`): `src/components/venue/sections/GettingHereSection.tsx:9-27` and `src/modules/event-page/bento/blocks/VenueBlock.tsx:33-36`
 - accessibility: `src/components/venue/VenueGoodToKnow.tsx:67`
+- website / phone readers (verified 2026-11-28): `src/pages/VenueEntity.tsx:503` (has-contact check), `:534` (`telephone` in structured data), `:691-693` (phone/website props to the contact block), `:738` (phone prop)
+- photo (W7c): written to `photo_url` via `organiser_update_venue_facts_v1` after save; dancer-page display is W7d, not changed here.
