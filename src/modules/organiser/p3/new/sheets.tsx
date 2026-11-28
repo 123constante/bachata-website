@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { VenueAddSheet } from '../../shared/VenueAddSheet';
-import { venueAddEnabled } from '../../shared/venueAdd';
+import { subscribeVenueSave, venueAddEnabled, venueSaveInFlight } from '../../shared/venueAdd';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { MAX_PASSES, newPriceRow, type PriceRow } from '../../events/seriesExtras';
@@ -25,8 +25,9 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
   const [term, setTerm] = useState('');
   const [adding, setAdding] = useState(false);
   const addOn = venueAddEnabled();
+  const saving = useSyncExternalStore(subscribeVenueSave, venueSaveInFlight, venueSaveInFlight);
   const shown = venueMatches(venues.data ?? [], term);
-  const addBtn = <button type="button" className="p3-btn" style={{ minHeight: 48 }} onClick={() => setAdding(true)} data-testid="p3-new-venue-add">Not listed? Add it</button>;
+  const addBtn = <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={saving} onClick={() => setAdding(true)} data-testid="p3-new-venue-add">{saving ? 'Saving your last venue\u2026' : 'Not listed? Add it'}</button>;
   let body;
   if (venues.isPending) body = <StateCard title={COPY.venueLoading} testId="p3-new-venue-loading">This takes a second.</StateCard>;
   else if (venues.isError) {
@@ -65,7 +66,7 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
   if (adding) {
     const pick = (id: string, name: string, city: string | null) => onPick({ id, name, place: city, cityName: city });
     return (
-      <VenueAddSheet onClose={() => setAdding(false)} onPickListed={(v) => onPick(venueOf(v))} onPickNew={(v) => pick(v.id, v.name, v.city_name)}
+      <VenueAddSheet initialQuery={term.trim()} onClose={() => setAdding(false)} onPickListed={(v) => onPick(venueOf(v))} onPickNew={(v) => pick(v.id, v.name, v.city_name)}
         onPickNearby={(v) => pick(v.id, v.name, v.city_name)} />
     );
   }

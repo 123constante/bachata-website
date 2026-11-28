@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
 import L from 'leaflet';
-import { PIN_ICON, PIN_SIZE } from '../VenueMiniMap';
+import VenueMiniMap, { PIN_ICON, PIN_SIZE } from '../VenueMiniMap';
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('VenueMiniMap pin icon', () => {
   it('has a 44 x 44 px tap/drag area', () => {
@@ -13,8 +16,12 @@ describe('VenueMiniMap pin icon', () => {
     expect(PIN_ICON.iconAnchor).toEqual([PIN_ICON.iconSize[0] / 2, PIN_ICON.iconSize[1]]);
   });
 
-  it('the divIcon keeps the options and a 22 px visual pin at the bottom', () => {
-    const icon = L.divIcon({ html: '', className: '', ...PIN_ICON });
+  it('the icon the component really passes to leaflet is 44 x 44, tip-anchored', () => {
+    const spy = vi.spyOn(L, 'marker');
+    render(<VenueMiniMap lat={51.5} lng={-0.06} busy={false} onMove={() => {}} />);
+    expect(spy).toHaveBeenCalled();
+    const opts = spy.mock.calls[0][1] as L.MarkerOptions;
+    const icon = opts.icon as L.DivIcon;
     expect(icon.options.iconSize).toEqual([44, 44]);
     expect(icon.options.iconAnchor).toEqual([22, 44]);
   });

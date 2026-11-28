@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setVenueSaveInFlight, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
@@ -14,16 +14,16 @@ const TAP = { minHeight: 48 } as const;
 const tap = (on: boolean) => `p3-btn${on ? '' : ' p3-btn-line'}`;
 const norm = (s: string) => s.toLowerCase();
 
-interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void }
+interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
 const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
-export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }: Props) {
+export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery }: Props) {
   const draft = useRef(loadDraft()).current;
   const qc = useQueryClient();
   const venues = useVenueOptions();
-  const [q, setQ] = useState(draft?.q ?? '');
+  const [q, setQ] = useState(draft ? draft.q : (initialQuery ?? ''));
   const [place, setPlace] = useState<Place | null>(draft?.place ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,24 +139,33 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   async function save(confirmNew: boolean) {
     if (!place || busy) return;
     setError(null); setBusy(true);
-    const r = await createVenue(place, confirmNew, details);
-    // Closed while saving: the venue (if made) still lands in "your venues" and the draft is cleared so reopening cannot create it twice. Nothing else.
-    const walkedAway = () => { if (r.kind === 'ok') { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); } };
-    if (closed.current) { walkedAway(); return; }
-    if (r.kind === 'ok' && photo && r.venue.id) {
-      const why = await attachPhoto(r.venue, photo, null);
-      if (closed.current) { walkedAway(); return; }
+    setVenueSaveInFlight(true);
+    try {
+      const r = await createVenue(place, confirmNew, details);
+      // Closed while saving: the venue (if made) still lands in "your venues", the draft is cleared so reopening cannot create it twice, and a chosen photo is still attached. No UI.
+      const walkedAway = async () => {
+        if (r.kind !== 'ok') return;
+        clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey });
+        if (photo && r.venue.id) { try { await attachPhoto(r.venue, photo, null); } catch { /* best effort */ } }
+      };
+      if (closed.current) { await walkedAway(); return; }
+      if (r.kind === 'ok' && photo && r.venue.id) {
+        const why = await attachPhoto(r.venue, photo, null);
+        if (closed.current) return;
+        setBusy(false);
+        // Saved but no photo: clear the draft so reopening the sheet cannot create the venue twice.
+        if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); setRetryProblem(why === STILL_FAILED ? null : why); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
+        return;
+      }
       setBusy(false);
-      // Saved but no photo: clear the draft so reopening the sheet cannot create the venue twice.
-      if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); setRetryProblem(why === STILL_FAILED ? null : why); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
-      return;
-    }
-    setBusy(false);
-    if (r.kind === 'ok') finish(r.venue);
-    else if (r.kind === 'nearby') setNearby(r.venues);
-    else setError(r.message);
+      if (r.kind === 'ok') finish(r.venue);
+      else if (r.kind === 'nearby') setNearby(r.venues);
+      else setError(r.message);
+    } finally { setVenueSaveInFlight(false); }
   }
 
+  // A missing or degraded answer means the map service did not answer: the server fills these after save. Only a real, empty answer says none.
+  const notDone = !details || details.degraded ? <>We&rsquo;ll add this after you save</> : 'None found nearby';
   const ex = place?.extras ?? {};
   const problem = place ? addProblem(place) : null;
   return (
@@ -193,7 +202,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           )}
           <label className="p3-field" htmlFor="va-name">Name</label>
           <input id="va-name" className="p3-in" style={TAP} value={place.name} maxLength={120} onChange={(e) => edit({ name: e.target.value })} data-testid="venue-add-name" />
-          {typeThis && !place.name && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
+          {typeThis && !place.name && <p className="p3-note">Type the venue name</p>}
           <label className="p3-field" htmlFor="va-street">Number and street</label>
           <input id="va-street" className="p3-in" style={TAP} value={place.street} maxLength={300} onChange={(e) => edit({ street: e.target.value })} data-testid="venue-add-street" />
           {typeThis && !place.street && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
@@ -203,8 +212,8 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           <input id="va-post" className="p3-in" style={TAP} value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
           <div className="p3-stack-s" aria-live="polite" data-testid="venue-add-facts-list">
             <p className="p3-field">Around the venue</p>
-            <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : 'None found nearby'}</p>
-            <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking\u2026' : details?.parking ?? 'None found nearby'}</p>
+            <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : notDone}</p>
+            <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</p>
           </div>
           <label className="p3-field" htmlFor="va-web">Website (optional)</label>
           <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
