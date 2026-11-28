@@ -9,7 +9,7 @@ Design: owner-picked mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ
 Read the review first: `git fetch origin claude/review-2535-r1 && git show FETCH_HEAD:docs/review/2535-r1.md`.
 
 ## Must fix
-1. `src/modules/organiser/shared/VenueAddSheet.tsx:135-136`: `'Looking&hellip;'` is a JS string inside `{}`, so it renders the literal text `Looking&hellip;`. Use `'Lookingâ€¦'` (JS escape, not raw Unicode). Make the test assert the exact rendered text (`Lookingâ€¦` via `â€¦`), not `toContain('Looking')`.
+1. `src/modules/organiser/shared/VenueAddSheet.tsx:135-136`: `'Looking&hellip;'` is a JS string inside `{}`, so it renders the literal text `Looking&hellip;`. Use the JS escape `'Looking…'` (backslash-u-2026 typed as six ASCII characters, never the raw ellipsis character). Make the test assert the exact rendered text (build the expected string with the same `…` escape), not `toContain('Looking')`.
 
 ## Fix in the same push
 2. Website, phone and wheelchair inputs (`VenueAddSheet.tsx` ~139/142/144): add `disabled={busy}` like the quick taps, so nothing typed during a save is lost.
