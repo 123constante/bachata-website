@@ -390,3 +390,114 @@ describe('flag', () => {
     expect(COPY.venueNoneBody).toMatch(/Skip for now/);
   });
 });
+
+describe('W7b facts list', () => {
+  const DET = (o: Record<string, unknown> = {}) => ({ ok: true, details: { station: { name: 'London Bridge', distanceM: 700, walkMinutes: 12, lines: ['Jubilee'] }, parking: { name: null, distanceM: 250, fee: 'yes' }, venue: { website: 'x.com/a', phone: '020 1', wheelchair: 'yes' }, ...o } });
+  const OK = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
+  const sentP = () => rpc.mock.calls[0][1].p as Record<string, unknown>;
+  const detCalls = () => invoke.mock.calls.filter((c) => c[1].body.mode === 'details');
+  function route(det: unknown, search?: unknown) {
+    invoke.mockImplementation(async (_n: string, o: { body: { mode: string } }) => {
+      if (o.body.mode === 'details') return typeof det === 'function' ? (det as () => unknown)() : { data: det, error: null };
+      if (o.body.mode === 'search') return { data: search ?? { ok: true, results: [] }, error: null };
+      return { data: PIN, error: null };
+    });
+  }
+  async function toCard() {
+    setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+  }
+  const save = async () => { fireEvent.click(screen.getByTestId('venue-add-save')); await waitFor(() => expect(rpc).toHaveBeenCalled()); };
+
+  it('details found: rows, prefill, tick and payload', async () => {
+    route(DET()); rpc.mockResolvedValue(OK); await toCard();
+    expect(screen.getByTestId('venue-add-station').textContent).toContain('Looking');
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('London Bridge · 12 min walk'));
+    expect(screen.getByTestId('venue-add-parking').textContent).toContain('Paid car park 4 min walk');
+    expect((screen.getByTestId('venue-add-website') as HTMLInputElement).value).toBe('x.com/a');
+    expect((screen.getByTestId('venue-add-step') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId('venue-add-facts-list').getAttribute('aria-live')).toBe('polite');
+    await save();
+    expect(sentP()).toMatchObject({
+      transport_json: { nearest_stations: [{ station: 'London Bridge', line_names: ['Jubilee'], walking_distance_minutes: 12 }] },
+      parking_json: { parking_available: true, nearby_parking_notes: 'Paid car park 4 min walk' },
+      website: 'https://x.com/a', phone: '020 1', accessibility: 'Step-free / wheelchair access',
+    });
+  });
+
+  it.each([['ok:false', { ok: false }], ['network', null]])('details %s: None found nearby and today payload', async (_n, ans) => {
+    route(ans); rpc.mockResolvedValue(OK); await toCard();
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('None found nearby'));
+    expect(screen.getByTestId('venue-add-parking').textContent).toContain('None found nearby');
+    await save();
+    expect(Object.keys(sentP()).sort()).toEqual(['address', 'city_name', 'lat', 'lng', 'name', 'postcode']);
+  });
+
+  it('slow details (> 8 s) give up and Save still works', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      route(() => new Promise(() => {})); rpc.mockResolvedValue(OK); await toCard();
+      await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
+      expect(screen.getByTestId('venue-add-station').textContent).toContain('None found nearby');
+      await save(); expect(sentP().transport_json).toBeUndefined();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it.each([['limited'], ['no'], [null]])('wheelchair %s: unticked, no accessibility key', async (w) => {
+    route(DET({ venue: { website: null, phone: null, wheelchair: w } })); rpc.mockResolvedValue(OK); await toCard();
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('London Bridge'));
+    expect((screen.getByTestId('venue-add-step') as HTMLInputElement).checked).toBe(false);
+    await save(); expect(Object.keys(sentP())).not.toContain('accessibility');
+  });
+
+  it('typed website is not overwritten by prefill; untouched prefill is saved', async () => {
+    route(DET()); rpc.mockResolvedValue(OK); await toCard();
+    fireEvent.change(screen.getByTestId('venue-add-website'), { target: { value: 'mine.org' } });
+    fireEvent.click(screen.getByTestId('venue-add-step')); fireEvent.click(screen.getByTestId('venue-add-step'));
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('London Bridge'));
+    expect((screen.getByTestId('venue-add-website') as HTMLInputElement).value).toBe('mine.org');
+    expect((screen.getByTestId('venue-add-step') as HTMLInputElement).checked).toBe(false);
+    await save(); expect(sentP().website).toBe('https://mine.org'); expect(Object.keys(sentP())).not.toContain('accessibility');
+  });
+
+  it('bad website is not sent and says so; long phone is not sent', async () => {
+    route(DET({ venue: null })); rpc.mockResolvedValue(OK); await toCard();
+    fireEvent.change(screen.getByTestId('venue-add-website'), { target: { value: 'not a site' } });
+    expect(screen.getByTestId('venue-add-website-bad').textContent).toMatch(/doesn.t look right/);
+    fireEvent.change(screen.getByTestId('venue-add-phone'), { target: { value: '1'.repeat(41) } });
+    await save(); expect(Object.keys(sentP())).not.toContain('website'); expect(Object.keys(sentP())).not.toContain('phone');
+  });
+
+  it('osm survives the draft and goes to details; stale answer ignored; drag re-fetches', async () => {
+    let n = 0; const first = { p: null as unknown as (v: unknown) => void };
+    route(() => (++n === 1 ? new Promise((r) => { first.p = r; }) : { data: DET({ station: { name: 'Second', distanceM: 80, walkMinutes: 1, lines: [] } }), error: null }),
+      { ok: true, results: [{ name: 'Bar X', street: 'High St', housenumber: '1', postcode: 'E8 1AA', city: 'London', lat: 51, lng: 0, osm: 'N123' }] });
+    setup(); typeBox('bar x');
+    fireEvent.click(await screen.findByText('Bar X', {}, { timeout: 2000 }));
+    await waitFor(() => expect(detCalls().length).toBe(1));
+    expect(detCalls()[0][1].body).toMatchObject({ mode: 'details', lat: 51, lng: 0, osm: 'N123', postcode: 'E8 1AA' });
+    expect(loadDraft()?.place?.osm).toBe('N123');
+    act(() => mapProps.cur!.onMove(51.001, 0.001));
+    await waitFor(() => expect(screen.getByTestId('venue-add-station').textContent).toContain('Second'));
+    expect(detCalls().length).toBe(2);
+    await act(async () => { first.p({ data: DET(), error: null }); });
+    expect(screen.getByTestId('venue-add-station').textContent).toContain('Second');
+  });
+
+  it('draft keeps website, phone, tick and touched; old drafts load', async () => {
+    route(DET({ venue: null })); await toCard();
+    fireEvent.change(screen.getByTestId('venue-add-phone'), { target: { value: '07' } });
+    fireEvent.click(screen.getByTestId('venue-add-step'));
+    expect(loadDraft()?.place?.extras).toEqual({ phone: '07', step: true, touched: ['phone', 'step'] });
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: 'a', place: { name: 'A', lat: 1, lng: 2 } }));
+    expect(loadDraft()?.place?.extras).toBeUndefined();
+  });
+
+  it('postcode mismatch note; busy map (nit 1)', async () => {
+    route(DET({ postcodeMismatch: true, postcodeDistanceM: 842.4 })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
+    expect((await screen.findByTestId('venue-add-mismatch')).textContent).toBe('The pin is 842 m from the postcode. Drag it if it’s wrong.');
+    expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(false);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(true));
+  });
+});
