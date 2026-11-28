@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. New branch from main: `feat/venue-add-sheet-nits`. Add-venue sheet stays behind `VITE_ENABLE_VENUE_ADD` (off).
 
-Size: 3 files, under 150 lines (`src/modules/organiser/shared/VenueAddSheet.tsx`, `src/modules/organiser/shared/__tests__/venuePhoto.test.tsx`, new `docs/briefs/INVENTORY-venue-add-w7g.md`).
+Size: 3 files, 150 lines max (`src/modules/organiser/shared/VenueAddSheet.tsx`, `src/modules/organiser/shared/__tests__/venuePhoto.test.tsx`, new `docs/briefs/INVENTORY-venue-add-w7g.md`).
 
 Owner approved ("build this", 2026-11-28; mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ). Review of W7d: `docs/review/review-2538-r1.md` on branch `claude/review-2538-r1`. Read it first; ids below are its nits.
 
