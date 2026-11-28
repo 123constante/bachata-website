@@ -173,7 +173,8 @@ export async function createVenue(p: Place, confirmNew = false, det: Details | n
   if (res.error) {
     // status 0/undefined = dropped connection, >=502 = gateway: the server may have committed, so the next tap must not re-create.
     const uncertain = res.status === undefined || res.status === 0 || res.status >= 502;
-    return uncertain ? { kind: 'error', message: saveErrorCopy(res.error.message), uncertain: true } : { kind: 'error', message: saveErrorCopy(res.error.message) };
+    // An uncertain body is a gateway page or a socket error, not our server's words: never read it for "limit".
+    return uncertain ? { kind: 'error', message: saveErrorCopy(''), uncertain: true } : { kind: 'error', message: saveErrorCopy(res.error.message) };
   }
   const d = res.data as Record<string, unknown> | null;
   if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null } };
