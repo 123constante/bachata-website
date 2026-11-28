@@ -113,15 +113,18 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   }
 
   const done = useRef(false);
+  // Set when the sheet is closed (or unmounted) before anything is saved: a save that lands later must not hand the venue back.
+  const closed = useRef(false);
+  useEffect(() => { closed.current = false; return () => { closed.current = true; }; }, []);
   // Once only: Skip, a good retry and closing the sheet all end here, so the venue is never handed back twice.
   const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
   // After the venue is saved, closing the sheet any way is the same as Skip photo.
-  const closeSheet = () => { if (savedVenue) finish(savedVenue); else onClose(); };
+  const closeSheet = () => { if (savedVenue) finish(savedVenue); else { closed.current = true; onClose(); } };
   /** Upload (only if no upload has worked yet) then attach. null = done; a string = why the venue still has no photo. */
   async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
     let url = have;
     if (!url) {
-      try { url = await uploadVenuePhoto(v.id, enc); setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
+      try { url = await uploadVenuePhoto(v.id, enc); if (!closed.current) setUploadedUrl(url); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
     }
     return (await setVenuePhoto(v.id, url)) ? null : STILL_FAILED;
   }
@@ -137,8 +140,12 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
     if (!place || busy) return;
     setError(null); setBusy(true);
     const r = await createVenue(place, confirmNew, details);
+    // Closed while saving: the venue (if made) still lands in "your venues" and the draft is cleared so reopening cannot create it twice. Nothing else.
+    const walkedAway = () => { if (r.kind === 'ok') { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); } };
+    if (closed.current) { walkedAway(); return; }
     if (r.kind === 'ok' && photo && r.venue.id) {
       const why = await attachPhoto(r.venue, photo, null);
+      if (closed.current) { walkedAway(); return; }
       setBusy(false);
       // Saved but no photo: clear the draft so reopening the sheet cannot create the venue twice.
       if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); setRetryProblem(why === STILL_FAILED ? null : why); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }

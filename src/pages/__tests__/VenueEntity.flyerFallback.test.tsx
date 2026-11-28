@@ -1,8 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+const h = vi.hoisted(() => ({ venue: {} as Record<string, unknown>, rows: [] as Array<Record<string, unknown>> }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
+vi.mock('@/lib/seo', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/seo')>()),
+  useSeo: () => {},
+  useEntitySlugOrId: (raw: string) => ({ id: raw, slug: null, arrivedViaUuid: false }),
+  useCanonicalReplaceState: () => {},
+}));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: vi.fn(async () => ({ data: h.rows, error: null })) },
+}));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('@/services/venuePublicService', () => ({ fetchPublicVenue: async () => h.venue }));
+
 import VenueHeroMosaic from '@/components/venue/VenueHeroMosaic';
-import { pickHeroPhotos, buildVenueImageModel } from '@/pages/VenueEntity';
+import VenueEntityPage, { pickHeroPhotos, buildVenueImageModel } from '@/pages/VenueEntity';
 import { buildVenueJsonLd } from '@/lib/buildVenueJsonLd';
 
 const ev = (poster_url: string | null, instance_start: string) => ({ poster_url, instance_start });
@@ -47,5 +65,61 @@ describe('pickHeroPhotos', () => {
     expect(html(true)).toContain('Club event poster');
     expect(html(true)).not.toContain('Club cover photo');
     expect(html()).toContain('Club cover photo');
+  });
+});
+
+// Full-page renders (real VenueEntity). Each assertion fails if the line it pins is changed.
+const EVENT_ID = '11111111-2222-3333-4444-555555555555';
+const venueRow = (over: Record<string, unknown>) => ({ id: 'v1', slug: 'v1', name: 'Salle Test', address: '12 Rue X', postcode: null, city_name: 'Paris', country: 'France', ...over });
+const row = (over: Record<string, unknown>) => ({ event_id: EVENT_ID, occurrence_id: null, poster_url: 'https://img.test/poster.jpg', instance_start: '2026-12-01T20:00:00Z', ...over });
+
+async function renderPage(search = '') {
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/venue-entity/v1' + search]}>
+        <Routes><Route path="/venue-entity/:id" element={<VenueEntityPage />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { level: 1 });
+  return container;
+}
+const jsonLd = (c: HTMLElement) => JSON.parse(c.ownerDocument.querySelector('script[type="application/ld+json"]')!.textContent ?? '{}');
+
+describe('VenueEntity page: flyer fallback', () => {
+  afterEach(cleanup);
+
+  it('N1: visiting from the only event (filtered list empty) still shows its poster', async () => {
+    h.venue = venueRow({});
+    h.rows = [row({})];
+    await renderPage(`?from=event:${EVENT_ID}`);
+    await waitFor(() => expect(screen.getByAltText('Salle Test event poster')).toBeTruthy());
+  });
+
+  it('lightbox alt: flyer fallback says "Event poster"', async () => {
+    h.venue = venueRow({});
+    h.rows = [row({})];
+    await renderPage();
+    fireEvent.click((await screen.findByAltText('Salle Test event poster')).closest('button')!);
+    expect(screen.getByRole('dialog', { name: 'Photo viewer' }).querySelector('img')!.getAttribute('alt')).toBe('Event poster');
+  });
+
+  it('lightbox alt: real photos say "Photo 1"', async () => {
+    h.venue = venueRow({ image_url: ['https://img.test/a.jpg', 'https://img.test/b.jpg'] });
+    h.rows = [row({})];
+    await renderPage();
+    fireEvent.click((await screen.findByAltText('Salle Test cover photo')).closest('button')!);
+    expect(screen.getByRole('dialog', { name: 'Photo viewer' }).querySelector('img')!.getAttribute('alt')).toBe('Photo 1');
+  });
+
+  it('S1: JSON-LD image is the venue photos, never the poster (jsonLdImage, not heroPhotos)', async () => {
+    h.venue = venueRow({});
+    h.rows = [row({})];
+    const c = await renderPage();
+    await screen.findByAltText('Salle Test event poster'); // events loaded, hero shows the poster
+    expect(JSON.stringify(jsonLd(c))).not.toContain('poster.jpg');
+    cleanup();
+    h.venue = venueRow({ image_url: ['https://img.test/a.jpg'] });
+    expect(JSON.stringify(jsonLd(await renderPage()))).toContain('a.jpg');
   });
 });

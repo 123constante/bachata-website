@@ -548,3 +548,56 @@ describe('needsRecentre (mini-map 1e-6 tolerance)', () => {
     expect(needsRecentre({ lat: 51.5, lng: -0.12 }, 51.5, -0.1200021)).toBe(true);
   });
 });
+
+describe('closing the sheet while the first save is in flight (W7h)', () => {
+  const deferred = () => { let res!: (v: unknown) => void; const p = new Promise((r) => { res = r; }); return { p, res }; };
+  async function toCard() {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const h = { onPickListed: vi.fn(), onPickNew: vi.fn(), onPickNearby: vi.fn(), onClose: vi.fn() };
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, 'invalidateQueries');
+    render(<QueryClientProvider client={qc}><VenueAddSheet {...h} /></QueryClientProvider>);
+    typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    return { h, spy };
+  }
+  const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+  it('save lands after close: venue not handed back, list refreshed, draft cleared', async () => {
+    const { h, spy } = await toCard();
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect(loadDraft()).not.toBeNull();
+    fireEvent.click(screen.getByText('Close'));
+    expect(h.onClose).toHaveBeenCalledTimes(1);
+    d.res({ data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null });
+    await flush();
+    expect(h.onPickNew).not.toHaveBeenCalled();
+    expect(h.onClose).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['organiser-venue-options'] });
+    expect(loadDraft()).toBeNull();
+  });
+
+  it('nearby answer after close: no nearby card, no error, nothing handed back', async () => {
+    const { h } = await toCard();
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    fireEvent.click(screen.getByText('Close'));
+    d.res({ data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old Bar', address: null, postcode: null, distance_m: 12 }] }, error: null });
+    await flush();
+    expect(screen.queryByTestId('venue-add-nearby')).toBeNull();
+    expect(screen.queryByTestId('venue-add-error')).toBeNull();
+    expect(h.onPickNew).not.toHaveBeenCalled();
+    expect(h.onPickNearby).not.toHaveBeenCalled();
+  });
+
+  it('failed save after close: no error shown', async () => {
+    await toCard();
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    fireEvent.click(screen.getByText('Close'));
+    d.res({ data: { ok: false, reason: 'rate_limited' }, error: null });
+    await flush();
+    expect(screen.queryByTestId('venue-add-error')).toBeNull();
+  });
+});
