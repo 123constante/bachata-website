@@ -15,19 +15,25 @@ export function classifyVenueInput(raw: string): InputKind {
 }
 
 /** The four quick facts. A key that is absent = not chosen = not sent. */
-export type Floor = 'Wood' | 'Sprung' | 'Tiles' | 'Concrete';
-export const FLOORS: readonly Floor[] = ['Wood', 'Sprung', 'Tiles', 'Concrete'];
+export type Floor = 'Wood' | 'Sprung' | 'Tile' | 'Concrete';
+export const FLOORS: readonly Floor[] = ['Wood', 'Sprung', 'Tile', 'Concrete'];
+/** Chip label: the saved value is "Tile" (dancer label maps key on lower-case `tile`) but the chip reads "Tiles". */
+export const floorLabel = (f: Floor): string => (f === 'Tile' ? 'Tiles' : f);
 export const WATER_FREE = 'Free water';
 export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
 export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts }
+/** Move the pin; rounded to 6 decimals. */
+export const setPin = (p: Place, lat: number, lng: number): Place => ({ ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 });
 export const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
 
 /** Keep only values inside the allowed sets; anything else is dropped. */
 export function cleanFacts(raw: unknown): Facts {
   const f = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: Facts = {};
-  if (FLOORS.includes(f.floor as Floor)) out.floor = f.floor as Floor;
+  // Old drafts saved the chip label "Tiles"; it loads as "Tile".
+  const fl = f.floor === 'Tiles' ? 'Tile' : f.floor;
+  if (FLOORS.includes(fl as Floor)) out.floor = fl as Floor;
   if (typeof f.cloakroom === 'boolean') out.cloakroom = f.cloakroom;
   if (typeof f.bar === 'boolean') out.bar = f.bar;
   if (f.water === WATER_FREE || f.water === WATER_NONE) out.water = f.water;

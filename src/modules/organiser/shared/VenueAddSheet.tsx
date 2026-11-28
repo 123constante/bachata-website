@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, saveDraft, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, saveDraft, setPin, floorLabel, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 
+const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
 const TAP = { minHeight: 48 } as const;
 const tap = (on: boolean) => `p3-btn${on ? '' : ' p3-btn-line'}`;
 const norm = (s: string) => s.toLowerCase();
@@ -89,6 +90,14 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
         </div>
       ) : place ? (
         <div className="p3-stack-s" data-testid="venue-add-card">
+          {place.lat !== null && place.lng !== null && (
+            <>
+              <Suspense fallback={<div style={{ height: 120 }} aria-hidden="true" />}>
+                <VenueMiniMap lat={place.lat} lng={place.lng} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
+              </Suspense>
+              <p className="p3-note">Drag the pin if it&rsquo;s in the wrong spot</p>
+            </>
+          )}
           <label className="p3-field" htmlFor="va-name">Name</label>
           <input id="va-name" className="p3-in" style={TAP} value={place.name} maxLength={120} onChange={(e) => edit({ name: e.target.value })} data-testid="venue-add-name" />
           {typeThis && !place.name && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
@@ -99,9 +108,9 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           <input id="va-city" className="p3-in" style={TAP} value={place.city} maxLength={80} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
           <label className="p3-field" htmlFor="va-post">Postcode</label>
           <input id="va-post" className="p3-in" style={TAP} value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
-          <p className="p3-field" id="va-facts">Quick taps for dancers</p>
+          <p className="p3-field">Quick taps for dancers</p>
           {([
-            ['Floor', 'floor', FLOORS.map((v) => [v, v] as const)],
+            ['Floor', 'floor', FLOORS.map((v) => [floorLabel(v), v] as const)],
             ['Cloakroom', 'cloakroom', [['Yes', true], ['No', false]] as const],
             ['Bar', 'bar', [['Yes', true], ['No', false]] as const],
             ['Free water', 'water', [['Yes', WATER_FREE], ['No', WATER_NONE]] as const],
@@ -111,7 +120,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {(opts as readonly (readonly [string, unknown])[]).map(([text, val]) => {
                   const on = place.facts?.[key] === val;
-                  return <button key={text} type="button" className={tap(on)} style={TAP} aria-pressed={on} onClick={() => setFact({ [key]: on ? undefined : val } as Facts)} data-testid={`venue-add-fact-${key}-${text}`}>{text}</button>;
+                  return <button key={text} type="button" className={tap(on)} style={TAP} aria-pressed={on} disabled={busy} onClick={() => setFact({ [key]: on ? undefined : val } as Facts)} data-testid={`venue-add-fact-${key}-${text}`}>{text}</button>;
                 })}
               </div>
             </div>

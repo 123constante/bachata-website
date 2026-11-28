@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const rpc = vi.hoisted(() => vi.fn());
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, functions: { invoke } } }));
+const mapProps = vi.hoisted(() => ({ cur: null as null | { lat: number; lng: number; onMove: (a: number, b: number) => void } }));
+vi.mock('../VenueMiniMap', () => ({
+  default: (p: { lat: number; lng: number; onMove: (a: number, b: number) => void }) => { mapProps.cur = p; return <div data-testid="fake-map" />; },
+}));
 vi.mock('../publicVenues', async (orig) => ({
   ...(await orig<typeof import('../publicVenues')>()),
   useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Ritmo Club', neighbourhood: null, city_name: 'London', address: null, postcode: null }], isPending: false, isError: false }),
@@ -170,7 +174,7 @@ describe('review fixes', () => {
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalledTimes(1));
   });
 
-  it('stale search answer cannot fill the list after the box changed (out of order)', async () => {
+  it('out-of-order search answers: the older answer cannot replace the newer list (the two seq guards are redundant, so this proves the behaviour, not each guard)', async () => {
     const a = deferred(); const b = deferred();
     invoke.mockReturnValueOnce(a.p).mockReturnValueOnce(b.p);
     setup(); typeBox('first');
@@ -243,7 +247,7 @@ describe('quick taps and review nits', () => {
   const OK = { data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null };
 
   it.each([
-    ['floor', 'Wood', 'floor_type', 'Wood'], ['floor', 'Sprung', 'floor_type', 'Sprung'], ['floor', 'Tiles', 'floor_type', 'Tiles'], ['floor', 'Concrete', 'floor_type', 'Concrete'],
+    ['floor', 'Wood', 'floor_type', 'Wood'], ['floor', 'Sprung', 'floor_type', 'Sprung'], ['floor', 'Tiles', 'floor_type', 'Tile'], ['floor', 'Concrete', 'floor_type', 'Concrete'],
     ['cloakroom', 'Yes', 'cloakroom_available', true], ['cloakroom', 'No', 'cloakroom_available', false],
     ['bar', 'Yes', 'bar_available', true], ['bar', 'No', 'bar_available', false],
     ['water', 'Yes', 'water_situation', 'Free water'], ['water', 'No', 'water_situation', 'No free water'],
@@ -256,7 +260,46 @@ describe('quick taps and review nits', () => {
     expect(sent()[key as string]).toBe(val);
   });
 
-  it('no taps sends no fact keys', async () => {
+  it('pin moved -> payload and draft carry the new lat/lng; unmoved -> today payload', async () => {
+    rpc.mockResolvedValue(OK); await toCard();
+    await screen.findByTestId('fake-map');
+    expect(screen.getByText(/Drag the pin/)).toBeTruthy();
+    act(() => mapProps.cur!.onMove(51.512345678, -0.0612345678));
+    expect(JSON.parse(sessionStorage.getItem('venue-add-draft')!).place).toMatchObject({ lat: 51.512346, lng: -0.061235 });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ lat: 51.512346, lng: -0.061235 });
+  });
+
+  it('pin not moved sends the looked-up lat/lng', async () => {
+    rpc.mockResolvedValue(OK); await toCard();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ lat: 51.5, lng: -0.06 });
+  });
+
+  it('no pin -> no map', () => {
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: '', place: { name: 'A', street: '', city: '', postcode: '', lat: null, lng: null } }));
+    setup();
+    expect(screen.queryByTestId('fake-map')).toBeNull();
+    expect(screen.getByTestId('venue-add-reason')).toBeTruthy();
+  });
+
+  it('fact chips are disabled while saving', async () => {
+    const d = deferred(); rpc.mockReturnValue(d.p); await toCard();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect((screen.getByTestId('venue-add-fact-bar-Yes') as HTMLButtonElement).disabled).toBe(true));
+    d.res(OK);
+  });
+
+  it('old draft floor "Tiles" loads as "Tile"', () => {
+    sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: '', place: { name: 'A', street: '', city: '', postcode: '', lat: 1, lng: 2, facts: { floor: 'Tiles' } } }));
+    expect(loadDraft()?.place?.facts).toEqual({ floor: 'Tile' });
+    setup();
+    expect(screen.getByTestId('venue-add-fact-floor-Tiles').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('no tap sends no fact keys', async () => {
     rpc.mockResolvedValue(OK); await toCard();
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect(rpc).toHaveBeenCalled());
