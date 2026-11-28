@@ -1,11 +1,15 @@
-# Brief: W7b fix (website#2535 r1 BLOCK)
+﻿# Brief: W7b fix (website#2535 r1 BLOCK)
 
 Repo 123constante/bachata-website. Branch: `feat/venue-add-facts-list` (EXISTING, PR #2535 open; push fixes there, same PR). Feature behind `VITE_ENABLE_VENUE_ADD` (off).
+
+Size: 4 files, 150 lines (VenueAddSheet.tsx, VenueMiniMap.tsx or its pure helper, venueAdd.test.tsx, INVENTORY-venue-add-w7b.md).
+
+Design: owner-picked mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ (DESIGN-REGISTRY rows VENUE ADD DANCER FACTS / VENUE ADD PRO); no look change in this fix.
 
 Read the review first: `git fetch origin claude/review-2535-r1 && git show FETCH_HEAD:docs/review/2535-r1.md`.
 
 ## Must fix
-1. `src/modules/organiser/shared/VenueAddSheet.tsx:135-136`: `'Looking&hellip;'` is a JS string inside `{}`, so it renders the literal text `Looking&hellip;`. Use `'Looking…'` (JS escape, not raw Unicode). Make the test assert the exact rendered text (`Looking…` via `…`), not `toContain('Looking')`.
+1. `src/modules/organiser/shared/VenueAddSheet.tsx:135-136`: `'Looking&hellip;'` is a JS string inside `{}`, so it renders the literal text `Looking&hellip;`. Use `'Lookingâ€¦'` (JS escape, not raw Unicode). Make the test assert the exact rendered text (`Lookingâ€¦` via `â€¦`), not `toContain('Looking')`.
 
 ## Fix in the same push
 2. Website, phone and wheelchair inputs (`VenueAddSheet.tsx` ~139/142/144): add `disabled={busy}` like the quick taps, so nothing typed during a save is lost.
