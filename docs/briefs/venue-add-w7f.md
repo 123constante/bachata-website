@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. New branch from main: `feat/venue-flyer-nits`. Look-only change on the public venue page (no flag; same as W7e, website#2537 merged).
 
-Size: 4 files, under 200 lines (`src/pages/VenueEntity.tsx`, `src/components/venue/VenueHeroMosaic.tsx`, `src/pages/__tests__/VenueEntity.flyerFallback.test.tsx`, new `docs/briefs/INVENTORY-venue-add-w7f.md`).
+Size: 4 files, 200 lines max (`src/pages/VenueEntity.tsx`, `src/components/venue/VenueHeroMosaic.tsx`, `src/pages/__tests__/VenueEntity.flyerFallback.test.tsx`, new `docs/briefs/INVENTORY-venue-add-w7f.md`).
 
 Owner approved ("build this", 2026-11-28; mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ). Review of W7e: `docs/review/review-2537-r1.md` on branch `claude/review-2537-r1`. Read it first; ids below are its findings.
 
