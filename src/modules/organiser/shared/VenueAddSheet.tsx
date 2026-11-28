@@ -121,6 +121,8 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
   // After the venue is saved, closing the sheet any way is the same as Skip photo.
   const closeSheet = () => { if (savedVenue) finish(savedVenue); else { closed.current = true; onClose(); } };
+  /** Sheet already closed and the upload timed out: nobody is left to tap Try again, so attach the photo if the same upload lands later. Best effort, no state. */
+  const lateAttach = (v: PickedVenue, up: Promise<string>) => { up.then((u) => setVenuePhoto(v.id, u)).catch(() => { /* best effort */ }); };
   /** Upload (only if no upload has worked yet) then attach. null = done; a string = why the venue still has no photo. */
   async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
     let url = have;
@@ -133,7 +135,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
         const mine = up;
         mine.then((u) => { if (!closed.current) setUploadedUrl(u); }, () => { if (inFlight.current.get(v.id) === mine) inFlight.current.delete(v.id); });
       }
-      try { url = await withTimeout(up, PHOTO_TIMEOUT_MS); } catch (e) { return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
+      try { url = await withTimeout(up, PHOTO_TIMEOUT_MS); } catch (e) { if (closed.current) lateAttach(v, up); return e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : STILL_FAILED; }
     }
     try { return (await withTimeout(setVenuePhoto(v.id, url), PHOTO_TIMEOUT_MS)) ? null : STILL_FAILED; } catch { return STILL_FAILED; }
   }
