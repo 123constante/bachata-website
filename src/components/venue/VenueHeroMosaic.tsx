@@ -5,6 +5,8 @@ interface VenueHeroMosaicProps {
   name: string;
   photos: string[];
   onPhoto: (index: number) => void;
+  /** Hero is showing an event flyer, not a venue photo (alt text only). */
+  isFlyerFallback?: boolean;
 }
 
 const PLACEHOLDER_GRADIENTS = [
@@ -91,6 +93,7 @@ export default function VenueHeroMosaic({
   name,
   photos,
   onPhoto,
+  isFlyerFallback = false,
 }: VenueHeroMosaicProps) {
   const { main, accent } = splitNameForAccent(name);
   const overflow = Math.max(0, photos.length - 3);
@@ -126,7 +129,7 @@ export default function VenueHeroMosaic({
           src={photos[0] ?? null}
           fallbackGrad={PLACEHOLDER_GRADIENTS[0]}
           fallbackLabel="Cover photo"
-          alt={`${name} cover photo`}
+          alt={isFlyerFallback ? `${name} event poster` : `${name} cover photo`}
           onClick={() => onPhoto(0)}
           style={{ gridRow: '1 / span 2' }}
         />
