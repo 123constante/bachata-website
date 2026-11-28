@@ -14,8 +14,35 @@ export function classifyVenueInput(raw: string): InputKind {
   return t.length >= 2 ? 'search' : 'short';
 }
 
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null }
+/** The four quick facts. A key that is absent = not chosen = not sent. */
+export type Floor = 'Wood' | 'Sprung' | 'Tiles' | 'Concrete';
+export const FLOORS: readonly Floor[] = ['Wood', 'Sprung', 'Tiles', 'Concrete'];
+export const WATER_FREE = 'Free water';
+export const WATER_NONE = 'No free water';
+export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts }
 export const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
+
+/** Keep only values inside the allowed sets; anything else is dropped. */
+export function cleanFacts(raw: unknown): Facts {
+  const f = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out: Facts = {};
+  if (FLOORS.includes(f.floor as Floor)) out.floor = f.floor as Floor;
+  if (typeof f.cloakroom === 'boolean') out.cloakroom = f.cloakroom;
+  if (typeof f.bar === 'boolean') out.bar = f.bar;
+  if (f.water === WATER_FREE || f.water === WATER_NONE) out.water = f.water;
+  return out;
+}
+
+/** Payload keys for the chosen facts only (never null). */
+export function factsPayload(f: Facts | undefined): Record<string, unknown> {
+  const c = cleanFacts(f); const o: Record<string, unknown> = {};
+  if (c.floor !== undefined) o.floor_type = c.floor;
+  if (c.cloakroom !== undefined) o.cloakroom_available = c.cloakroom;
+  if (c.bar !== undefined) o.bar_available = c.bar;
+  if (c.water !== undefined) o.water_situation = c.water;
+  return o;
+}
 export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number }
 export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; distance_m: number }
 export interface PickedVenue { id: string; name: string; city_name: string | null }
@@ -69,6 +96,7 @@ type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike
 export async function createVenue(p: Place, confirmNew = false): Promise<CreateResult> {
   const args: Record<string, unknown> = {
     name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.city.trim(),
+    ...factsPayload(p.facts),
   };
   if (confirmNew) args.confirm_new = true;
   let res;
@@ -79,9 +107,11 @@ export async function createVenue(p: Place, confirmNew = false): Promise<CreateR
   if (d?.ok === false && d.reason === 'nearby' && Array.isArray(d.venues)) {
     return { kind: 'nearby', venues: (d.venues as Record<string, unknown>[]).map((v) => ({ id: str(v.id), name: str(v.name), address: str(v.address) || null, postcode: str(v.postcode) || null, city_name: str(v.city_name) || null, distance_m: num(v.distance_m) ?? 0 })) };
   }
+  if (d?.ok === false && d.reason === 'invalid_payload') return { kind: 'error', message: INVALID_PAYLOAD_COPY };
   return { kind: 'error', message: saveErrorCopy('') };
 }
 
+export const INVALID_PAYLOAD_COPY = "Those details don't look right. Check the pin and try again.";
 export const SAVE_FAILED_COPY = "Couldn't save. Check your signal and try again.";
 export const LOOKUP_FAILED_COPY = 'The map search is not answering. Use postcode instead.';
 
@@ -120,6 +150,6 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts) } : null };
   } catch { return null; }
 }
