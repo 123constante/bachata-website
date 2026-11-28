@@ -66,7 +66,7 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
     const pick = (id: string, name: string, city: string | null) => onPick({ id, name, place: city, cityName: city });
     return (
       <VenueAddSheet onClose={() => setAdding(false)} onPickListed={(v) => onPick(venueOf(v))} onPickNew={(v) => pick(v.id, v.name, v.city_name)}
-        onPickNearby={(v) => pick(v.id, v.name, null)} />
+        onPickNearby={(v) => pick(v.id, v.name, v.city_name)} />
     );
   }
   return (

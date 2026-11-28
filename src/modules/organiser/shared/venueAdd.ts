@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { VENUE_ADD_ENABLED } from '@/lib/formatVenueAddress';
+import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
 
 export const venueAddEnabled = VENUE_ADD_ENABLED;
 
@@ -17,7 +17,7 @@ export function classifyVenueInput(raw: string): InputKind {
 export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null }
 export const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
 export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number }
-export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; distance_m: number }
+export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; distance_m: number }
 export interface PickedVenue { id: string; name: string; city_name: string | null }
 
 // Not a discriminated union: this project's tsconfig is not strict, so `ok` would not narrow.
@@ -41,7 +41,7 @@ export async function lookupSearch(q: string): Promise<LookupResult<MapResult[]>
   const rows = Array.isArray(d.results) ? (d.results as Record<string, unknown>[]) : [];
   const value = rows.flatMap((r) => {
     const lat = num(r.lat); const lng = num(r.lng);
-    return lat === null || lng === null ? [] : [{ name: str(r.name), street: str(r.street), postcode: str(r.postcode), city: str(r.city), lat, lng }];
+    return lat === null || lng === null ? [] : [{ name: str(r.name), street: [str(r.housenumber), str(r.street)].filter(Boolean).join(' '), postcode: str(r.postcode), city: str(r.city), lat, lng }];
   });
   return { ok: true, value, reason: '' };
 }
@@ -68,37 +68,46 @@ type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike
 
 export async function createVenue(p: Place, confirmNew = false): Promise<CreateResult> {
   const args: Record<string, unknown> = {
-    name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.city.trim(), country: 'United Kingdom',
+    name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.city.trim(),
   };
   if (confirmNew) args.confirm_new = true;
   let res;
-  try { res = await (supabase as unknown as UntypedRpc).rpc('organiser_create_venue_v1', { p: args }); } catch { return { kind: 'error', message: errorCopy('lookup_unavailable') }; }
-  if (res.error) return { kind: 'error', message: errorCopy(res.error.message) };
+  try { res = await (supabase as unknown as UntypedRpc).rpc('organiser_create_venue_v1', { p: args }); } catch { return { kind: 'error', message: saveErrorCopy('') }; }
+  if (res.error) return { kind: 'error', message: saveErrorCopy(res.error.message) };
   const d = res.data as Record<string, unknown> | null;
   if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null } };
   if (d?.ok === false && d.reason === 'nearby' && Array.isArray(d.venues)) {
-    return { kind: 'nearby', venues: (d.venues as Record<string, unknown>[]).map((v) => ({ id: str(v.id), name: str(v.name), address: str(v.address) || null, postcode: str(v.postcode) || null, distance_m: num(v.distance_m) ?? 0 })) };
+    return { kind: 'nearby', venues: (d.venues as Record<string, unknown>[]).map((v) => ({ id: str(v.id), name: str(v.name), address: str(v.address) || null, postcode: str(v.postcode) || null, city_name: str(v.city_name) || null, distance_m: num(v.distance_m) ?? 0 })) };
   }
-  return { kind: 'error', message: errorCopy('lookup_unavailable') };
+  return { kind: 'error', message: saveErrorCopy('') };
 }
 
-/** A lookup reason, or an RPC error message, to plain words. */
-export function errorCopy(reasonOrMessage: string): string {
-  const m = reasonOrMessage.trim();
+export const SAVE_FAILED_COPY = "Couldn't save. Check your signal and try again.";
+export const LOOKUP_FAILED_COPY = 'The map search is not answering. Use postcode instead.';
+
+/** A LOOKUP reason (venue-lookup edge function) to plain words. */
+export function lookupErrorCopy(reason: string): string {
+  const m = reason.trim();
   if (m === 'slow_down') return 'Too many lookups. Wait a minute and try again.';
   if (m === 'bad_link' || m === 'no_pin_in_link') return 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.';
-  if (m === 'postcode_not_found') return 'We can’t find that postcode. Check it, or paste a Google Maps link.';
+  if (m === 'postcode_not_found') return "We can't find that postcode. Check it, or paste a Google Maps link.";
+  return LOOKUP_FAILED_COPY;
+}
+
+/** A SAVE failure (RPC error message, or '' for a network throw / odd answer) to plain words. */
+export function saveErrorCopy(message: string): string {
+  const m = message.trim();
   if (/^permission_denied/.test(m)) return 'Only organisers can add a venue.';
-  if (/rate.?limit|too many|10 per day|limit/i.test(m) && !/^invalid_payload/.test(m)) return 'You’ve added 10 venues today. Try again tomorrow.';
   const inv = /^invalid_payload:\s*(.+)$/s.exec(m);
   if (inv) return inv[1].trim();
-  return 'The map search is not answering. Use postcode instead.';
+  if (/rate.?limit|too many|10 per day|limit/i.test(m)) return "You've added 10 venues today. Try again tomorrow.";
+  return SAVE_FAILED_COPY;
 }
 
 export const addProblem = (p: Place): string | null =>
   !p.name.trim() ? 'Add the venue name to save.' : p.lat === null || p.lng === null ? 'This place has no map pin yet. Pick a result, paste a link or use a postcode.' : null;
 
-export const formatAddress = (v: { address: string | null; postcode: string | null }): string => [v.address, v.postcode].filter(Boolean).join(', ');
+export const nearbyAddress = (v: { address: string | null; postcode: string | null }): string => formatVenueAddress({ address: v.address, postcode: v.postcode }) ?? '';
 
 // ---- draft: typed input survives any error until saved ----
 const DRAFT_KEY = 'venue-add-draft';

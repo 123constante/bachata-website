@@ -12,7 +12,7 @@ vi.mock('../publicVenues', async (orig) => ({
 }));
 
 import { VenueAddSheet } from '../VenueAddSheet';
-import { classifyVenueInput, errorCopy, loadDraft } from '../venueAdd';
+import { classifyVenueInput, lookupErrorCopy, saveErrorCopy, loadDraft, SAVE_FAILED_COPY, LOOKUP_FAILED_COPY, lookupSearch } from '../venueAdd';
 import { COPY } from '../../p3/new/model';
 
 const LINKS = ['https://maps.app.goo.gl/abc123', 'maps.app.goo.gl/abc', 'https://www.google.com/maps/place/X', 'google.co.uk/maps/@51,0,15z', 'http://example.com'];
@@ -26,18 +26,27 @@ describe('classifyVenueInput', () => {
   it.each(['', ' ', 'a'])('short: "%s"', (s) => expect(classifyVenueInput(s)).toBe('short'));
 });
 
-describe('errorCopy', () => {
+describe('error copy', () => {
   it.each([
     ['slow_down', 'Too many lookups. Wait a minute and try again.'],
-    ['lookup_unavailable', 'The map search is not answering. Use postcode instead.'],
+    ['lookup_unavailable', LOOKUP_FAILED_COPY],
     ['bad_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
     ['no_pin_in_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
-    ['postcode_not_found', 'We can’t find that postcode. Check it, or paste a Google Maps link.'],
+    ['postcode_not_found', "We can't find that postcode. Check it, or paste a Google Maps link."],
+    ['network down', LOOKUP_FAILED_COPY],
+    ['', LOOKUP_FAILED_COPY],
+  ])('lookup: %s', (r, copy) => expect(lookupErrorCopy(r)).toBe(copy));
+  it.each([
     ['permission_denied: not an organiser', 'Only organisers can add a venue.'],
-    ['rate limit: 10 per day', 'You’ve added 10 venues today. Try again tomorrow.'],
+    ['rate limit: 10 per day', "You've added 10 venues today. Try again tomorrow."],
     ['invalid_payload: name is too long', 'name is too long'],
-    ['network down', 'The map search is not answering. Use postcode instead.'],
-  ])('%s', (r, copy) => expect(errorCopy(r)).toBe(copy));
+    ['unauthorised', SAVE_FAILED_COPY],
+    ['bad_input', SAVE_FAILED_COPY],
+    ['too_large', SAVE_FAILED_COPY],
+    ['network down', SAVE_FAILED_COPY],
+    ['', SAVE_FAILED_COPY],
+  ])('save: %s', (r, copy) => expect(saveErrorCopy(r)).toBe(copy));
+  it('save copy never mentions the map search', () => expect(SAVE_FAILED_COPY).not.toMatch(/map/));
 });
 
 const PIN = { ok: true, place: { postcode: 'E8 3PN', city: 'London', lat: 51.5, lng: -0.06 } };
@@ -80,6 +89,7 @@ describe('VenueAddSheet', () => {
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalledWith({ id: 'new1', name: 'Bar X', city_name: 'London' }));
     expect(rpc).toHaveBeenCalledWith('organiser_create_venue_v1', { p: expect.objectContaining({ name: 'Bar X', lat: 51, lng: 0, address: '1 High St' }) });
+    expect(Object.keys(rpc.mock.calls[0][1].p)).not.toContain('country');
     expect(loadDraft()).toBeNull();
   });
 
@@ -92,6 +102,7 @@ describe('VenueAddSheet', () => {
     fireEvent.click(screen.getByTestId('venue-add-save'));
     expect((await screen.findByTestId('venue-add-nearby')).textContent).toContain('Is it Old Bar?');
     expect(screen.getByTestId('venue-add-nearby').textContent).toContain('30 m away: Old Bar, 2 Rd, E8 2BB');
+    expect(rpc).toHaveBeenCalledTimes(1);
     rpc.mockResolvedValueOnce({ data: { ok: true, id: 'z', name: 'New Bar', city_name: 'London' }, error: null });
     fireEvent.click(screen.getByTestId('venue-add-confirm-new'));
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
@@ -125,6 +136,116 @@ describe('VenueAddSheet', () => {
     setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     expect((await screen.findByTestId('venue-add-error')).textContent).toMatch(/can.t find that postcode/);
     expect((screen.getByTestId('venue-add-box') as HTMLInputElement).value).toBe('E8 3PN');
+  });
+});
+
+describe('review fixes', () => {
+  const deferred = () => { let res!: (v: unknown) => void; const p = new Promise((r) => { res = r; }); return { p, res }; };
+
+  it('search keeps the house number', async () => {
+    invoke.mockResolvedValue({ data: { ok: true, results: [{ name: 'Bar', housenumber: '12', street: 'High St', postcode: 'E8 1AA', city: 'London', lat: 51, lng: 0 }] }, error: null });
+    const r = await lookupSearch('bar');
+    expect(r.value[0].street).toBe('12 High St');
+  });
+
+  it('a save network throw and unknown errors say Couldn\'t save, not the map line', async () => {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    rpc.mockRejectedValue(new Error('offline'));
+    setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    expect((await screen.findByTestId('venue-add-error')).textContent).toBe(SAVE_FAILED_COPY);
+    expect((screen.getByTestId('venue-add-name') as HTMLInputElement).value).toBe('N');
+  });
+
+  it('double tap Save sends one RPC', async () => {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    const d = deferred(); rpc.mockReturnValue(d.p);
+    const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    const save = screen.getByTestId('venue-add-save');
+    fireEvent.click(save); fireEvent.click(save);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    d.res({ data: { ok: true, id: 'x', name: 'N', city_name: 'London' }, error: null });
+    await waitFor(() => expect(h.onPickNew).toHaveBeenCalledTimes(1));
+  });
+
+  it('stale search answer cannot fill the list after the box changed (out of order)', async () => {
+    const a = deferred(); const b = deferred();
+    invoke.mockReturnValueOnce(a.p).mockReturnValueOnce(b.p);
+    setup(); typeBox('first');
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    typeBox('second');
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2), { timeout: 2000 });
+    b.res({ data: { ok: true, results: [{ name: 'Second Bar', street: '', postcode: '', city: '', lat: 1, lng: 1 }] }, error: null });
+    await screen.findByText('Second Bar');
+    a.res({ data: { ok: true, results: [{ name: 'First Bar', street: '', postcode: '', city: '', lat: 1, lng: 1 }] }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText('First Bar')).toBeNull();
+    expect(screen.getByText('Second Bar')).toBeTruthy();
+  });
+
+  it('a link answer for old box text is ignored; the box stays editable', async () => {
+    const a = deferred(); invoke.mockReturnValue(a.p);
+    setup(); typeBox('https://maps.app.goo.gl/old'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    typeBox('https://maps.app.goo.gl/new');
+    a.res({ data: PIN, error: null });
+    await waitFor(() => expect((screen.getByTestId('venue-add-go') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByTestId('venue-add-card')).toBeNull();
+    expect((screen.getByTestId('venue-add-box') as HTMLInputElement).value).toBe('https://maps.app.goo.gl/new');
+  });
+
+  it('draft is cleared when the box is emptied', () => {
+    setup(); typeBox('abc'); expect(loadDraft()).not.toBeNull();
+    typeBox(''); expect(loadDraft()).toBeNull();
+  });
+
+  it('draft is cleared when a listed venue is picked', async () => {
+    invoke.mockResolvedValue({ data: { ok: true, results: [] }, error: null });
+    setup(); typeBox('ritmo');
+    expect(loadDraft()).not.toBeNull();
+    fireEvent.click(await screen.findByText('Ritmo Club'));
+    expect(loadDraft()).toBeNull();
+  });
+
+  it('all nearby venues are listed, each with its own button, passing the city', async () => {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    rpc.mockResolvedValue({ data: { ok: false, reason: 'nearby', venues: [
+      { id: 'n1', name: 'A', address: null, postcode: null, city_name: 'London', distance_m: 5 },
+      { id: 'n2', name: 'B', address: null, postcode: null, distance_m: 9 },
+    ] }, error: null });
+    const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    const btns = await screen.findAllByTestId('venue-add-use-nearby');
+    expect(btns).toHaveLength(2);
+    fireEvent.click(btns[0]);
+    expect(h.onPickNearby).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', city_name: 'London' }));
+  });
+
+  it('city and postcode inputs are length-capped', async () => {
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    expect((await screen.findByTestId('venue-add-city') as HTMLInputElement).maxLength).toBe(80);
+    expect((screen.getByTestId('venue-add-postcode') as HTMLInputElement).maxLength).toBe(10);
+  });
+});
+
+describe('sheets.tsx mapping into the draft', () => {
+  it('onPickNew maps id, name and city into CreateVenue', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
+    const { VenueSheet } = await import('../../p3/new/sheets');
+    const { MemoryRouter } = await import('react-router-dom');
+    invoke.mockResolvedValue({ data: PIN, error: null });
+    rpc.mockResolvedValue({ data: { ok: true, id: 'new1', name: 'N', city_name: 'London' }, error: null });
+    const onPick = vi.fn();
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={onPick} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+    fireEvent.click(screen.getByTestId('p3-new-venue-add'));
+    typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
+    fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(onPick).toHaveBeenCalledWith({ id: 'new1', name: 'N', place: 'London', cityName: 'London' }));
+    vi.unstubAllEnvs();
   });
 });
 
