@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
@@ -6,6 +6,8 @@ import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
   lookupSearch, lookupDetails, cleanWebsite, saveDraft, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
+import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
+import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
 const TAP = { minHeight: 48 } as const;
@@ -27,8 +29,14 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const [results, setResults] = useState<MapResult[] | null>(null);
   const [nearby, setNearby] = useState<NearbyVenue[] | null>(null);
   const [typeThis, setTypeThis] = useState(false);
-  const [details, setDetails] = useState<Details | null>(null);
-  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [answer, setAnswer] = useState<{ key: string; value: Details | null } | null>(null);
+  // The photo is picked and re-encoded on the card. The draft keeps text only (a blob is not stored); a failed create keeps it in state.
+  const [photo, setPhoto] = useState<EncodedFlyer | null>(null);
+  const [photoProblem, setPhotoProblem] = useState<string | null>(null);
+  // Set once the venue exists but its photo did not go up. The venue is never created twice.
+  const [savedVenue, setSavedVenue] = useState<PickedVenue | null>(null);
+  const photoUrl = useMemo(() => (photo && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(photo.blob) : null), [photo]);
+  useEffect(() => () => { if (photoUrl && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const dSeq = useRef(0);
   const box = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
@@ -40,14 +48,18 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   // Station, parking, website, phone, wheelchair for the pin. Never blocks: failure = "None found nearby".
   const pinLat = place?.lat ?? null; const pinLng = place?.lng ?? null; const pinOsm = place?.osm;
   const pinPost = place?.postcode;
+  // "Loading" is derived: the last answer is for another pin/postcode than the current one.
+  const detailsKey = pinLat === null || pinLng === null ? null : `${pinLat},${pinLng},${pinOsm ?? ''},${pinPost ?? ''}`;
+  const details = answer && answer.key === detailsKey ? answer.value : null;
+  const loadingDetails = detailsKey !== null && answer?.key !== detailsKey;
   useEffect(() => {
     if (pinLat === null || pinLng === null || nearby) return;
     const mine = ++dSeq.current;
-    setLoadingDetails(true); setDetails(null);
+    const key = `${pinLat},${pinLng},${pinOsm ?? ''},${pinPost ?? ''}`;
     const t = setTimeout(async () => {
       const r = await lookupDetails({ name: '', street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
       if (mine !== dSeq.current) return;
-      setDetails(r); setLoadingDetails(false);
+      setAnswer({ key, value: r });
     }, 600);
     return () => { clearTimeout(t); dSeq.current++; };
   }, [pinLat, pinLng, pinOsm, pinPost, nearby]);
@@ -82,12 +94,41 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
   const edit = (patch: Partial<Place>) => setPlace((p) => (p ? { ...p, ...patch } : p));
 
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoProblem(null); setBusy(true);
+    try {
+      const bad = checkFlyerFile(file) ?? await checkFlyerBytes(file);
+      if (bad) { setPhotoProblem(FLYER_PROBLEM_COPY[bad]); return; }
+      setPhoto(await reencodeFlyer(file));
+    } catch (e) { setPhotoProblem(FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'not_image']); } finally { setBusy(false); }
+  }
+
+  const finish = (v: PickedVenue) => { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
+  /** Upload then attach. false = the venue stays saved but has no photo yet. */
+  async function attachPhoto(v: PickedVenue, enc: EncodedFlyer): Promise<boolean> {
+    try { return await setVenuePhoto(v.id, await uploadVenuePhoto(v.id, enc)); } catch { return false; }
+  }
+  async function retryPhoto() {
+    if (!savedVenue || !photo || busy) return;
+    setBusy(true);
+    const ok = await attachPhoto(savedVenue, photo);
+    setBusy(false);
+    if (ok) finish(savedVenue);
+  }
+
   async function save(confirmNew: boolean) {
     if (!place || busy) return;
     setError(null); setBusy(true);
     const r = await createVenue(place, confirmNew, details);
+    if (r.kind === 'ok' && photo && r.venue.id) {
+      const ok = await attachPhoto(r.venue, photo);
+      setBusy(false);
+      if (ok) finish(r.venue); else { setSavedVenue(r.venue); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
+      return;
+    }
     setBusy(false);
-    if (r.kind === 'ok') { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(r.venue); }
+    if (r.kind === 'ok') finish(r.venue);
     else if (r.kind === 'nearby') setNearby(r.venues);
     else setError(r.message);
   }
@@ -96,7 +137,13 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const problem = place ? addProblem(place) : null;
   return (
     <Sheet title="Add a venue" onClose={onClose}>
-      {nearby && nearby.length > 0 ? (
+      {savedVenue ? (
+        <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-photo-failed">
+          <strong>Venue saved. The photo didn&rsquo;t upload.</strong>
+          <button type="button" className="p3-btn" style={TAP} disabled={busy} onClick={() => void retryPhoto()} data-testid="venue-add-photo-retry">Try again</button>
+          <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => finish(savedVenue)} data-testid="venue-add-photo-skip">Skip photo</button>
+        </div>
+      ) : nearby && nearby.length > 0 ? (
         <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-nearby">
           <strong>{nearby.length === 1 ? `Is it ${nearby[0].name}?` : 'Is it one of these?'}</strong>
           {nearby.map((near) => (
@@ -139,6 +186,17 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
           {ex.touched?.includes('website') && cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
           <label className="p3-field" htmlFor="va-phone">Phone (optional)</label>
           <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
+          <p className="p3-field">Photo (optional)</p>
+          <div className="p3-row-s" style={{ display: 'flex', alignItems: 'center', gap: 8 }} data-testid="venue-add-photo-row">
+            {photoUrl && <img src={photoUrl} alt="Venue photo preview" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} data-testid="venue-add-photo-preview" />}
+            {photo && !photoUrl && <span data-testid="venue-add-photo-preview">Photo added</span>}
+            <label className={`p3-btn p3-btn-line${busy ? ' is-disabled' : ''}`} style={{ ...TAP, display: 'inline-flex', alignItems: 'center' }}>
+              {photo ? 'Change photo' : 'Add a photo'}
+              <input type="file" accept={FLYER_ACCEPT} disabled={busy} style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickPhoto(f); }} data-testid="venue-add-photo-input" />
+            </label>
+            {photo && <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => { setPhoto(null); setPhotoProblem(null); }} data-testid="venue-add-photo-remove">Remove</button>}
+          </div>
+          {photoProblem && <p className="p3-error" data-testid="venue-add-photo-problem">{photoProblem}</p>}
           <label className="p3-row-s" style={{ ...TAP, display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" disabled={busy} style={{ width: 24, height: 24 }} checked={ex.step ?? details?.wheelchair ?? false} onChange={(e) => setExtra({ step: e.target.checked }, 'step')} data-testid="venue-add-step" />
             Step-free / wheelchair access
