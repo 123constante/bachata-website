@@ -490,7 +490,7 @@ const VenueEntity = () => {
 
   // Single display address: street + city + postcode joined with commas.
   const addressDisplay = VENUE_ADD_ENABLED()
-    ? (formatVenueAddress({ address: venue.address, postcode: venue.postcode, cityName: venue.city_name }) ?? '')
+    ? (formatVenueAddress({ address: venue.address, postcode: venue.postcode, cityName: venue.city_name, country: venue.country }) ?? '')
     : [venue.address, venue.city_name, venue.postcode].filter(Boolean).join(', ');
 
   const addressLine = [venue.address, venue.postcode].filter(Boolean).join(', ');

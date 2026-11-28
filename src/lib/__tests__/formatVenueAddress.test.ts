@@ -24,6 +24,8 @@ const cases: Array<[string, Parameters<typeof formatVenueAddress>[0], string | n
   ['Budapest no country in address', { address: 'The Aquincum Hotel Budapest', postcode: '1036', cityName: 'Budapest', country: 'HU' }, 'The Aquincum Hotel Budapest, Budapest 1036'],
   ['Tunis own country value', { address: 'Les Cotes de Carthage, BP 720, Tunisia', postcode: '2070', cityName: 'Tunis', country: 'Tunisia' }, 'Les Cotes de Carthage, BP 720, Tunis 2070'],
   ['city mid-address not appended', { address: 'Calle 1, Madrid, Centro', postcode: null, cityName: 'Madrid' }, 'Calle 1, Madrid, Centro'],
+  ['France is outside the fixed list: country arg strips it', { address: '12 Rue X, France', postcode: null, cityName: 'Paris', country: 'France' }, '12 Rue X, Paris'],
+  ['France without the country arg keeps it (why callers must pass it)', { address: '12 Rue X, France', postcode: null, cityName: 'Paris' }, '12 Rue X, France, Paris'],
   ['all empty', { address: ' ', postcode: '', cityName: undefined }, null],
 ];
 
