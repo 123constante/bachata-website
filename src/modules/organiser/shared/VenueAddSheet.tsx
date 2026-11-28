@@ -112,7 +112,11 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
     } catch (e) { setPhotoProblem(FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'not_image']); } finally { setBusy(false); }
   }
 
-  const finish = (v: PickedVenue) => { clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
+  const done = useRef(false);
+  // Once only: Skip, a good retry and closing the sheet all end here, so the venue is never handed back twice.
+  const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
+  // After the venue is saved, closing the sheet any way is the same as Skip photo.
+  const closeSheet = () => { if (savedVenue) finish(savedVenue); else onClose(); };
   /** Upload (only if no upload has worked yet) then attach. null = done; a string = why the venue still has no photo. */
   async function attachPhoto(v: PickedVenue, enc: EncodedFlyer, have: string | null): Promise<string | null> {
     let url = have;
@@ -137,7 +141,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
       const why = await attachPhoto(r.venue, photo, null);
       setBusy(false);
       // Saved but no photo: clear the draft so reopening the sheet cannot create the venue twice.
-      if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
+      if (why === null) finish(r.venue); else { clearDraft(); setSavedVenue(r.venue); setRetryProblem(why === STILL_FAILED ? null : why); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); }
       return;
     }
     setBusy(false);
@@ -149,7 +153,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose }
   const ex = place?.extras ?? {};
   const problem = place ? addProblem(place) : null;
   return (
-    <Sheet title="Add a venue" onClose={onClose}>
+    <Sheet title="Add a venue" onClose={closeSheet}>
       {savedVenue ? (
         <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-photo-failed">
           <strong>Venue saved. The photo didn&rsquo;t upload.</strong>

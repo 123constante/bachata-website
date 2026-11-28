@@ -86,8 +86,8 @@ describe('venue photo', () => {
     await openCard(); await pick();
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await screen.findByTestId('venue-add-photo-failed');
-    expect(screen.queryByTestId('venue-add-photo-retry-problem')).toBeNull();
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
     expect((await screen.findByTestId('venue-add-photo-retry-problem')).textContent).toBe(FLYER_PROBLEM_COPY.permission);
   });
 
@@ -99,6 +99,30 @@ describe('venue photo', () => {
     await screen.findByTestId('venue-add-photo-failed');
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
     expect((await screen.findByTestId('venue-add-photo-retry-problem')).textContent).toBe('Still didn\u2019t upload. Try again later or skip.');
+  });
+
+  it('N1: the first failed upload shows its reason before any retry', async () => {
+    upload.mockResolvedValue({ error: { status: 403 } });
+    rpc.mockResolvedValueOnce(created);
+    await openCard(); await pick();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-photo-failed');
+    expect(screen.getByTestId('venue-add-photo-retry-problem').textContent).toBe(FLYER_PROBLEM_COPY.permission);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('N2: saved but photo failed, closing the sheet picks the venue once', async () => {
+    upload.mockResolvedValue({ error: { status: 403 } });
+    rpc.mockResolvedValueOnce(created);
+    const h = await openCard(); await pick();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await screen.findByTestId('venue-add-photo-failed');
+    fireEvent.click(screen.getByText('Close'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(h.onPickNew).toHaveBeenCalledTimes(1);
+    expect(h.onPickNew).toHaveBeenCalledWith({ id: ID, name: 'Bar X', city_name: 'London' });
+    expect(h.onClose).not.toHaveBeenCalled();
+    expect(CALLS().filter((c) => c === 'organiser_create_venue_v1')).toHaveLength(1);
   });
 
   it('N3: draft is cleared when the venue is saved but the photo failed', async () => {
