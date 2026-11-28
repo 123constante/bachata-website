@@ -2,9 +2,9 @@
 
 Repo 123constante/bachata-website. SAME branch as the open PR #2543: `feat/venue-add-save-timeout` (push new commits on top; do NOT open a new PR, do NOT rebase/force-push). Everything stays behind `VITE_ENABLE_VENUE_ADD` (default OFF).
 
-Size: 3 files, max 150 lines (`src/modules/organiser/shared/venueAdd.ts`, `src/modules/organiser/shared/VenueAddSheet.tsx`, `src/modules/organiser/shared/__tests__/venueAdd.test.tsx`).
+Size: 3 files, 150 lines (`src/modules/organiser/shared/venueAdd.ts`, `src/modules/organiser/shared/VenueAddSheet.tsx`, `src/modules/organiser/shared/__tests__/venueAdd.test.tsx`).
 
-Owner approved ("build this", 2026-11-28). Source: independent review of #2543, BLOCK: `docs/review/2543-r1.md` on branch `claude/review-2543-r1` (read it first).
+Owner approved ("build this", 2026-11-28; mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ). Source: independent review of #2543, BLOCK: `docs/review/2543-r1.md` on branch `claude/review-2543-r1` (read it first).
 
 ## Fix
 1. BLOCK (review finding 1). On the nearby card, "No, it's a different place" calls `save(true)` which sends `confirm_new: true`, and the server then skips its nearby check (admin migration 20261128134038). If that call times out (or throws a network error) on the phone but commits on the server, a second tap sends `confirm_new: true` again and creates a SECOND venue at the same pin.
