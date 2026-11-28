@@ -7,7 +7,10 @@ import { needsRecentre } from './recentre';
 
 interface Props { lat: number; lng: number; onMove: (lat: number, lng: number) => void; busy?: boolean }
 
-const PIN_HTML = '<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--gold-fg);border:2px solid var(--fg);box-sizing:border-box"></span>';
+// 44 x 44 px tap/drag area (phone html font-size is ~13.5px, so explicit px). The 22 px pin sits centred at the bottom; its tip is the anchor.
+export const PIN_SIZE = 44;
+export const PIN_ICON = { iconSize: [PIN_SIZE, PIN_SIZE] as [number, number], iconAnchor: [PIN_SIZE / 2, PIN_SIZE] as [number, number] };
+const PIN_HTML = '<span style="display:flex;width:44px;height:44px;align-items:flex-end;justify-content:center"><span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--gold-fg);border:2px solid var(--fg);box-sizing:border-box"></span></span>';
 
 /** Small map with one draggable pin. Loaded lazily so Leaflet stays out of the organiser first load. */
 export default function VenueMiniMap({ lat, lng, onMove, busy = false }: Props) {
@@ -26,7 +29,7 @@ export default function VenueMiniMap({ lat, lng, onMove, busy = false }: Props) 
     const marker = L.marker([lat, lng], {
       draggable: true,
       keyboard: false,
-      icon: L.divIcon({ html: PIN_HTML, className: '', iconSize: [22, 22], iconAnchor: [11, 22] }),
+      icon: L.divIcon({ html: PIN_HTML, className: '', ...PIN_ICON }),
     }).addTo(map);
     markerRef.current = marker;
     marker.on('dragend', () => {
