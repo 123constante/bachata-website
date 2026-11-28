@@ -14,6 +14,8 @@ export const flags = {
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',
   organiserDetail:     import.meta.env.VITE_ENABLE_ORGANISER_DETAIL === 'true',
   venueDetail:         import.meta.env.VITE_ENABLE_VENUE_DETAIL === 'true',
+  // Venue add (organiser one box + address format). The live check is VENUE_ADD_ENABLED() in formatVenueAddress.ts, which reads the same env var at call time so tests can stub it; this property is what release tooling looks for.
+  venueAdd:            import.meta.env.VITE_ENABLE_VENUE_ADD === 'true',
   // Standalone /raffles landing page. NOT a listing-request gate — when false
   // the route redirects home (see AnimatedRoutes), it does not render
   // ComingSoonGate. Default true in dev, false in prod until the public
