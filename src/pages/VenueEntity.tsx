@@ -223,6 +223,26 @@ function extractPhotos(venue: PublicVenue): string[] {
   return Array.from(new Set(raw));
 }
 
+/**
+ * Hero/lightbox photo list. Real venue photos always win; with none, fall back
+ * to the poster of the earliest upcoming event already fetched (no new fetch).
+ * JSON-LD `image` deliberately keeps using the real photos only.
+ */
+export function pickHeroPhotos(
+  photos: string[],
+  events: ReadonlyArray<Pick<VenueWhatsOnEvent, 'poster_url' | 'instance_start'>> | null | undefined,
+): string[] {
+  if (photos.length > 0) return photos;
+  let best: { poster: string; start: string } | null = null;
+  for (const e of events ?? []) {
+    const poster = typeof e.poster_url === 'string' ? e.poster_url.trim() : '';
+    if (!poster) continue;
+    const start = e.instance_start ?? '';
+    if (!best || start < best.start) best = { poster: e.poster_url as string, start };
+  }
+  return best ? [best.poster] : [];
+}
+
 // ============================================================
 // Inline lightbox - fullscreen photo viewer
 // ============================================================
@@ -423,6 +443,8 @@ const VenueEntity = () => {
 
   // Band 1 at-a-glance derived facts.
   const whatsOn = events ?? [];
+  // Hero + lightbox only: real photos, else earliest upcoming event poster.
+  const heroPhotos = pickHeroPhotos(photos, events);
   const capacityLabel =
     venue?.capacity != null
       ? venue.capacity <= 80
@@ -515,11 +537,11 @@ const VenueEntity = () => {
   };
 
   const stepLightbox = (delta: number) => {
-    if (photos.length === 0) return;
+    if (heroPhotos.length === 0) return;
     setLightboxIndex((i) =>
       i === null
         ? 0
-        : (i + delta + photos.length) % photos.length,
+        : (i + delta + heroPhotos.length) % heroPhotos.length,
     );
   };
 
@@ -565,9 +587,9 @@ const VenueEntity = () => {
           <section className="va-bento-hero">
             <VenueHeroMosaic
               name={venue.name}
-              photos={photos}
+              photos={heroPhotos}
               onPhoto={(idx) =>
-                setLightboxIndex(Math.min(idx, Math.max(0, photos.length - 1)))
+                setLightboxIndex(Math.min(idx, Math.max(0, heroPhotos.length - 1)))
               }
             />
             {(tonightEvent || venue.floor_type || capacityLabel || transport.station) ? (
@@ -750,7 +772,7 @@ const VenueEntity = () => {
       />
 
       <VenueLightbox
-        photos={photos}
+        photos={heroPhotos}
         index={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onStep={stepLightbox}
