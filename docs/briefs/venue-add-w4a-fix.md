@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. Branch `feat/venue-add-organiser-box` (EXISTING branch of open PR #2531; check it out, add commits on top, push to the same branch; do NOT open a new PR). Read this brief with `git fetch origin brief/venue-add-w4a-fix && git show FETCH_HEAD:docs/briefs/venue-add-w4a-fix.md`. NEVER run `gh api` (it stalls on a permission prompt here).
 
-Source: review `docs/review/2531-r1.md` on branch `claude/review-2531-r1` (verdict BLOCK, head 33c2dc8c). Read it first: `git fetch origin claude/review-2531-r1 && git show FETCH_HEAD:docs/review/2531-r1.md`. Original brief: `docs/briefs/venue-add-w4a.md` on `brief/venue-add-w4a`. Still behind `VITE_ENABLE_VENUE_ADD` (off); flag off = today's screens exactly.
+Source: review `docs/review/2531-r1.md` on branch `claude/review-2531-r1` (verdict BLOCK, head 33c2dc8c). Read it first: `git fetch origin claude/review-2531-r1 && git show FETCH_HEAD:docs/review/2531-r1.md`. Original brief: `docs/briefs/venue-add-w4a.md` on `brief/venue-add-w4a`. Design: owner-approved mockup v2 https://claude.ai/artifact/JUNjaPaSYWgPq5rCEjsxmJ (DESIGN-REGISTRY row "Venue add + addresses"); no design change in this fix. Still behind `VITE_ENABLE_VENUE_ADD` (off); flag off = today's screens exactly.
 
 Size: 4 files, 200 lines
 
