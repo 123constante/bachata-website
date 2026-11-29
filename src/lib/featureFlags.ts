@@ -125,6 +125,8 @@ export const flags = {
   // only after #1577 is applied.
   organiserGuestListLive: import.meta.env.VITE_ENABLE_ORGANISER_GUEST_LIST_LIVE === 'true',
   organiserTicketing:  import.meta.env.VITE_ENABLE_ORGANISER_TICKETING === 'true',
+  // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
+  claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
   // OFF = the inline search box and Add button, exactly as before. Turn on with
   // VITE_ENABLE_ORGANISER_PEOPLE_PICKER=true (Vercel env) -- no code change.
