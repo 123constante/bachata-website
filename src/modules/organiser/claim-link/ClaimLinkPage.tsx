@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { flags } from '@/lib/featureFlags';
+import { getPaidStartPath } from '@/modules/organiser/p3/tickets/paths';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { fetchOrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import NotFound from '@/pages/NotFound';
@@ -80,12 +82,24 @@ export default function ClaimLinkPage() {
   }
 
   if (step === 'done') {
+    const payoutsId = flags.claimDoneGetPaid && flags.organiserTicketing && outcome?.kind === 'success' ? outcome.organiserId : null;
     return shell(
       <>
         <h1 className="text-[26px] font-bold leading-tight" data-testid="claim-done-line">You&rsquo;re all set</h1>
         {pageName && <p className="text-[18px] font-semibold" data-testid="claim-done-page-name">{pageName}</p>}
-        <p className="text-[14px] text-muted-foreground">Your page is live. Welcome aboard.</p>
-        <Link to={ORGANISER_HOME_PATH} className={BTN} data-testid="claim-open-page">Open my page</Link>
+        {payoutsId ? (
+          <>
+            <h2 className="text-[16px] font-semibold" data-testid="claim-sell-heading">Sell your tickets here</h2>
+            <p className="text-[14px] text-muted-foreground">Connect payments and people can buy their tickets right here.</p>
+            <Link to={getPaidStartPath(payoutsId)} className={BTN} data-testid="claim-set-up-payouts">Set up payouts</Link>
+            <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="claim-open-page">Open my page</Link>
+          </>
+        ) : (
+          <>
+            <p className="text-[14px] text-muted-foreground">Your page is live. Welcome aboard.</p>
+            <Link to={ORGANISER_HOME_PATH} className={BTN} data-testid="claim-open-page">Open my page</Link>
+          </>
+        )}
       </>,
     );
   }
