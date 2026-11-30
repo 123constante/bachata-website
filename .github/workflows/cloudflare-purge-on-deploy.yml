@@ -82,6 +82,9 @@ jobs:
       (github.event.deployment_status.state == 'success' &&
        github.event.deployment_status.environment == 'Production')
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     steps:
       - name: Purge Cloudflare HTML cache (twice, 60s apart)

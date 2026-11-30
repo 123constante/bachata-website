@@ -31,6 +31,9 @@ permissions:
 jobs:
   digest:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 8
 
     steps:
