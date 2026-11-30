@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { OpenNight } from '../model';
+import { flags } from '@/lib/featureFlags';
 import {
   canvasToPng, downloadPng, posterFileName, posterText, renderPoster, sharePosterFile,
 } from '../sharePoster';
@@ -29,6 +30,8 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
   }, [firstName, night, dancersInDraw, link]);
   const [readyFor, setReadyFor] = useState<typeof text | null>(null);
   const ready = readyFor === text;
+  const fixes = flags.raffleWinFixes;
+  const [shareFailed, setShareFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -38,13 +41,16 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
 
   const png = async () => (ref.current ? canvasToPng(ref.current) : null);
   const save = async () => {
+    setShareFailed(false);
     const b = await png();
     if (b) downloadPng(b, posterFileName(text.title));
   };
   const share = async () => {
+    setShareFailed(false);
     const b = await png();
     if (!b) return;
     const r = await sharePosterFile(b, text);
+    if (fixes && r === 'failed') setShareFailed(true);
     if (r === 'shared') onDone(); // cancelled / failed / downloaded: stay on this step
   };
 
@@ -63,15 +69,30 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
           className={`mx-auto aspect-[4/5] w-[232px] rounded-[16px] shadow-lg transition-opacity ${ready ? '' : 'opacity-35'}`}
         />
         {ready ? null : <p role="status" className="text-center text-[13.5px] text-[rgba(247,236,217,.68)]">Drawing your poster&hellip;</p>}
+        {fixes && <p className="text-center text-[13.5px] text-[rgba(247,236,217,.68)]">Your QR is saved in your dashboard and emailed to you.</p>}
+        {fixes && shareFailed && (
+          <p role="alert" data-testid="share-failed" className="text-center text-[13.5px] font-semibold text-[#ff5470]">Couldn&rsquo;t share. Try Save image.</p>
+        )}
       </main>
-      <footer className="flex flex-col gap-[10px] px-[20px] pb-[22px] pt-[12px]">
-        <button type="button" disabled={!ready} onClick={() => void share()}
-          className={`${btn} bg-[#ec3458] text-white disabled:opacity-40`}>Share</button>
-        <button type="button" disabled={!ready} onClick={() => void save()}
-          className={`${btn} border-[1.5px] border-[rgba(247,236,217,.16)] disabled:opacity-40`}>Save image</button>
-        <button type="button" onClick={onDone}
-          className="min-h-[44px] text-[15px] font-semibold text-[rgba(247,236,217,.68)] underline underline-offset-4">Skip, show my QR</button>
-      </footer>
+      {fixes ? (
+        <footer className="flex flex-col gap-[10px] px-[20px] pb-[22px] pt-[12px]">
+          <button type="button" data-testid="share-show-qr" onClick={onDone}
+            className={`${btn} bg-[#ec3458] text-white`}>Show my QR</button>
+          <button type="button" disabled={!ready} onClick={() => void share()}
+            className={`${btn} border-[1.5px] border-[rgba(247,236,217,.16)] disabled:opacity-40`}>Share</button>
+          <button type="button" disabled={!ready} onClick={() => void save()}
+            className="min-h-[44px] text-[15px] font-semibold text-[rgba(247,236,217,.68)] underline underline-offset-4 disabled:opacity-40">Save image</button>
+        </footer>
+      ) : (
+        <footer className="flex flex-col gap-[10px] px-[20px] pb-[22px] pt-[12px]">
+          <button type="button" disabled={!ready} onClick={() => void share()}
+            className={`${btn} bg-[#ec3458] text-white disabled:opacity-40`}>Share</button>
+          <button type="button" disabled={!ready} onClick={() => void save()}
+            className={`${btn} border-[1.5px] border-[rgba(247,236,217,.16)] disabled:opacity-40`}>Save image</button>
+          <button type="button" onClick={onDone}
+            className="min-h-[44px] text-[15px] font-semibold text-[rgba(247,236,217,.68)] underline underline-offset-4">Skip, show my QR</button>
+        </footer>
+      )}
     </div>
   );
 }
