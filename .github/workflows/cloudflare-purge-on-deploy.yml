@@ -48,9 +48,27 @@ name: Cloudflare purge on deploy
 # SAFETY. No checkout, no repository code runs, no actions are used (nothing to
 # pin). permissions: contents + deployments read -- only to find the previous
 # successful Production deployment and list the files changed since it.
+# The `dispatch` job (TRIGGER CHAIN below) instead has only actions: write, to
+# start the purge run, and reads no secret.
 # The Cloudflare token and the GitHub token are only ever passed as HTTP headers
 # and never echoed. Without the secrets the job is a green no-op with a log line
 # saying so.
+#
+# TRIGGER CHAIN (P144 W4b). CLOUDFLARE_API_TOKEN lives in GitHub environment
+# `trusted`, whose deployment-branch policy admits main only. A
+# deployment_status run's ref is the deployment SHA (GITHUB_REF empty), so the
+# environment REFUSES it. So the work is split in two runs of this workflow:
+#   1. `dispatch` (deployment_status, success + Production): tokenless; reads no
+#      secret and checks nothing out; it only runs `gh workflow run` for this
+#      file on main, forwarding the deployment's sha/id/url/creator as inputs.
+#      GITHUB_TOKEN may start workflow_dispatch runs (GitHub's documented
+#      exception to "events from GITHUB_TOKEN start no new runs").
+#   2. `purge` (workflow_dispatch on main only): the only job that reads the
+#      token, under environment `trusted`. Inputs are caller-controlled text, so
+#      the script validates them before anything else.
+# Cost: ~10-20 s of extra latency before pass 1 (one more run to queue and
+# start). The 60s second pass is unchanged. A manual run (Actions > Run
+# workflow, no deploy_* inputs) behaves as before.
 #
 # Owner setup (one-time): secret CLOUDFLARE_API_TOKEN (Zone > Cache Purge >
 # Purge, zone bachatacalendar.co.uk only) and variable CLOUDFLARE_ZONE_ID.
@@ -64,6 +82,24 @@ on:
         type: choice
         options: [html, everything]
         default: html
+      # Set by the `dispatch` job below (a deployment_status listener); empty on
+      # a manual run. Caller-controlled text: validated at the top of the script.
+      deploy_sha:
+        description: "Deployment commit SHA (set by the deployment_status listener)"
+        type: string
+        default: ''
+      deploy_id:
+        description: "GitHub deployment id (set by the listener)"
+        type: string
+        default: ''
+      deploy_url:
+        description: "Deployment URL (set by the listener)"
+        type: string
+        default: ''
+      creator:
+        description: "Login that created the deployment (set by the listener)"
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -71,17 +107,55 @@ permissions:
 
 # Serialise purges; never cancel one in flight (two quick merges = two deploys,
 # and the later purge must still run after the later deploy).
+# P144 W4b: only the purge (workflow_dispatch) runs share the serialised group;
+# each deployment_status listener run gets its own, so a listener never waits
+# behind a 2-minute purge, and a queued listener can never replace (cancel) a
+# queued purge run as the newest pending run of a shared group would.
 concurrency:
-  group: cloudflare-purge-on-deploy
+  group: cloudflare-purge-on-deploy${{ github.event_name == 'deployment_status' && format('-listener-{0}', github.event.deployment.id) || '' }}
   cancel-in-progress: false
 
 jobs:
-  purge:
+  # Tokenless listener (TRIGGER CHAIN above): no secrets, no checkout. Its own
+  # concurrency group so it never queues behind a 2-minute purge in the
+  # workflow-level group.
+  dispatch:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       github.event.deployment_status.environment == 'Production')
+      github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment_status.environment == 'Production'
     runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    concurrency:
+      group: cloudflare-purge-on-deploy-dispatch-${{ github.event.deployment.id }}
+      cancel-in-progress: false
+    steps:
+      - name: Dispatch the purge run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEPLOY_SHA: ${{ github.event.deployment.sha }}
+          DEPLOY_ID: ${{ github.event.deployment.id }}
+          DEPLOY_URL: ${{ github.event.deployment_status.environment_url }}
+          CREATOR: ${{ github.event.deployment_status.creator.login }}
+        run: |
+          set -euo pipefail
+          echo "Deployment ${DEPLOY_ID} (${DEPLOY_SHA}) by ${CREATOR}: dispatching the purge run on main."
+          gh workflow run cloudflare-purge-on-deploy.yml --ref main \
+            -f scope=html \
+            -f deploy_sha="${DEPLOY_SHA}" \
+            -f deploy_id="${DEPLOY_ID}" \
+            -f deploy_url="${DEPLOY_URL}" \
+            -f creator="${CREATOR}"
+
+  purge:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     steps:
       - name: Purge Cloudflare HTML cache (twice, 60s apart)
@@ -91,12 +165,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SCOPE: ${{ inputs.scope || 'html' }}
-          CREATOR: ${{ github.event.deployment_status.creator.login || github.actor }}
-          DEPLOY_URL: ${{ github.event.deployment_status.environment_url || 'manual run' }}
-          SHA: ${{ github.event.deployment.sha || github.sha }}
-          DEPLOY_ID: ${{ github.event.deployment.id }}
+          CREATOR: ${{ inputs.creator || github.actor }}
+          DEPLOY_URL: ${{ inputs.deploy_url || 'manual run' }}
+          SHA: ${{ inputs.deploy_sha || github.sha }}
+          DEPLOY_ID: ${{ inputs.deploy_id }}
         run: |
           set -euo pipefail
+          # Inputs are caller-controlled text (TRIGGER CHAIN above): validate first.
+          # grep -E matches per line, so reject any line break before the regexes.
+          case "${SHA}${DEPLOY_ID}${DEPLOY_URL}${CREATOR}" in
+            *$'\n'*|*$'\r'*)
+              echo "::error::a deploy input contains a line break."
+              exit 1
+              ;;
+          esac
+          if ! printf '%s' "${SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::deploy_sha is not a 40-character lowercase hex commit SHA."
+            exit 1
+          fi
+          if [ -n "${DEPLOY_ID}" ] && ! printf '%s' "${DEPLOY_ID}" | grep -Eq '^[0-9]+$'; then
+            echo "::error::deploy_id is not empty or digits."
+            exit 1
+          fi
+          if [ -n "${DEPLOY_URL}" ] && [ "${DEPLOY_URL}" != "manual run" ] \
+            && ! printf '%s' "${DEPLOY_URL}" | grep -Eq '^https://[A-Za-z0-9.-]+(/.*)?$'; then
+            echo "::error::deploy_url is not empty, 'manual run' or an https:// URL."
+            exit 1
+          fi
+          if ! printf '%s' "${CREATOR}" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$'; then
+            echo "::error::creator is not a GitHub login."
+            exit 1
+          fi
           echo "Trigger: ${GITHUB_EVENT_NAME} by ${CREATOR}; deployment ${DEPLOY_URL} (${SHA})"
           if [ -z "${CF_TOKEN}" ] || [ -z "${CF_ZONE}" ]; then
             echo "::notice::Cloudflare purge SKIPPED: CLOUDFLARE_API_TOKEN secret and/or CLOUDFLARE_ZONE_ID variable not set (see docs/ops/cloudflare-purge.md)."

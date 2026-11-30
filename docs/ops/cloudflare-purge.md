@@ -92,6 +92,28 @@ production that is after the production domains point at it. Measured for
 second, 08:23:15Z, by `vercel[bot]`, with environment `Production`. The second
 purge 60s later catches any request that raced the alias switch.
 
+### Two runs per deploy: the listener and the purge (P144 W4b)
+
+`CLOUDFLARE_API_TOKEN` is read from GitHub environment `trusted`, which admits
+runs on `main` only. A `deployment_status` run's ref is the deployment SHA, so
+the environment refuses it. Each production deploy therefore makes two runs of
+"Cloudflare purge on deploy" in the Actions list:
+
+1. **Listener** (event `deployment_status`, job `dispatch`, a few seconds): no
+   secret, no checkout. Its log says `Deployment <id> (<sha>) by <creator>:
+   dispatching the purge run on main.` It starts run 2 with `gh workflow run`.
+   Preview deploys also make a listener run; its `dispatch` job is skipped.
+2. **Purge** (event `workflow_dispatch`, branch `main`, job `purge`, about two
+   minutes): the run described above. Its `Trigger:` line names the deployment
+   URL and SHA forwarded by the listener (a manual run says `manual run`), and
+   it ends with `Done. Path taken: ...`. The inputs are validated first; a bad
+   value is an `::error::` and a red run.
+
+The hop adds about 10-20 s before pass 1; the 60s second pass is unchanged.
+Listener runs never queue behind a purge (each has its own concurrency group);
+purge runs stay serialised. A green listener with no purge run after it means
+the dispatch did not start: read the listener's log.
+
 ### URLs purged per content write
 
 Each page is purged as `https://www.bachatacalendar.co.uk<path>` and as
