@@ -497,6 +497,41 @@ describe('TicketPickerB1 as a sheet (flags.eventSheetBar)', () => {
     expect(back).not.toHaveBeenCalled();
     expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('');
   });
+  it('backdrop click then Back click goes back once', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    fireEvent.click(screen.getByTestId('ticket-picker-b1'));
+    fireEvent.click(screen.getByTestId('tickets-back'));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it('drag-close then Back click goes back once', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    drag(SHEET_DRAG_CLOSE_PX + 20);
+    fireEvent.click(screen.getByTestId('tickets-back'));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it('pointer down on Back, drift 6px, up: Back fires once and the panel never drags away', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    const b = screen.getByTestId('tickets-back');
+    fireEvent.pointerDown(b, { clientY: 100 });
+    fireEvent.pointerMove(b, { clientY: 106 });
+    expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('translateY(6px)');
+    fireEvent.pointerUp(b, { clientY: 106 });
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('');
+  });
+  it('Back: a 3px wobble then the click goes back once', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    const b = screen.getByTestId('tickets-back');
+    fireEvent.pointerDown(b, { clientY: 100 });
+    fireEvent.pointerMove(b, { clientY: 103 });
+    fireEvent.pointerUp(b, { clientY: 103 });
+    fireEvent.click(b);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
   it('flag off: the outer box is the full white page, no panel, no handle', async () => {
     flags.eventSheetBar = false;
     mount();

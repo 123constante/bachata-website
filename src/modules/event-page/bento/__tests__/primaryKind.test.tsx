@@ -48,6 +48,7 @@ type BarRow = { name: string; types: PublicTicketType[]; link: string | null; di
 const barRows: BarRow[] = [
   { name: 'buy', types: [mk()], link: U, dir: U, ticketing: true, kind: 'buy' },
   { name: 'quiet', types: [mk({ status: 'sold_out', remaining: 0 })], link: U, dir: U, ticketing: true, kind: 'quiet' },
+  { name: 'choose-night', types: [mk({ needsNight: true })], link: U, dir: U, ticketing: true, kind: 'choose-night' },
   { name: 'ticket-link', types: [], link: U, dir: U, ticketing: true, kind: 'ticket-link' },
   { name: 'directions', types: [], link: null, dir: U, ticketing: false, kind: 'directions' },
   { name: 'none', types: [], link: null, dir: null, ticketing: false, kind: 'none' },
@@ -114,6 +115,25 @@ describe('bar, flag ON: one big button', () => {
       expect(!!screen.queryByText(/directions/i)).toBe(r.kind === 'directions');
     }
     expect(seen[seen.length - 1]).toBe(r.kind);
+  });
+});
+
+describe('bar, flag ON: pending while the probe has not answered', () => {
+  it('reports pending, then settles on the real kind (no Directions button meanwhile)', async () => {
+    h.flag.eventSheetBar = true;
+    let release: (v: PublicTicketType[]) => void = () => {};
+    api.fetchPublicTicketTypes.mockImplementation(() => new Promise<PublicTicketType[]>((r) => { release = r; }));
+    const seen: PrimaryKind[] = [];
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <EventStickyActionBar eventId="e1" directionsUrl={U} ticketUrl={null} inSiteTicketing shareTitle="t" shareSubtitle={null} canAddToCalendar onAddToCalendar={() => {}} onPrimaryKind={(k) => seen.push(k)} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(seen).toContain('pending'));
+    expect(seen).not.toContain('directions');
+    release([mk()]);
+    await waitFor(() => expect(seen[seen.length - 1]).toBe('buy'));
   });
 });
 

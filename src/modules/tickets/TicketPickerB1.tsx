@@ -60,6 +60,8 @@ const SHEET_CSS = '@keyframes pb1-up{from{transform:translateY(100%)}to{transfor
   + '@media (prefers-reduced-motion:reduce){.pb1-sheet{animation:none}}';
 /** A downward drag past this many px on the pick stage closes the sheet. */
 export const SHEET_DRAG_CLOSE_PX = 80;
+/** A drag takes pointer capture only past this, so a tap that drifts a few px still clicks Back. */
+export const SHEET_DRAG_CAPTURE_PX = 10;
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* no vibration here */ } };
 
 function Trust({ compact = false }: { compact?: boolean }) {
@@ -357,23 +359,30 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const sheet = flags.eventSheetBar;
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef<number | null>(null);
+  const dragOnBack = useRef(false);
+  const closingRef = useRef(false);
+  // One close: two fast closes (backdrop then Back, drag then tap) must call history.back() once. Popstate unmounts the sheet.
+  const closeSheet = () => { if (closingRef.current) return; closingRef.current = true; window.history.back(); };
   const onDragDown = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
-    if (stage === 'pick' && (t.closest('[data-sheet-handle]') || t.closest('nav'))) dragStart.current = e.clientY;
+    if (stage === 'pick' && (t.closest('[data-sheet-handle]') || t.closest('nav'))) { dragStart.current = e.clientY; dragOnBack.current = !!t.closest('[data-testid="tickets-back"]'); }
   };
   const onDragMove = (e: React.PointerEvent) => {
     if (dragStart.current === null) return;
     const dy = Math.max(0, e.clientY - dragStart.current);
     // Capture only once it is a real drag, so a plain tap on Back still clicks Back.
-    if (dy > 4 && !e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (dy > SHEET_DRAG_CAPTURE_PX && !e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.setPointerCapture?.(e.pointerId);
     setDragY(dy);
   };
   const dragReset = () => { dragStart.current = null; setDragY(0); };
   const onDragEnd = (e: React.PointerEvent) => {
     if (dragStart.current === null) return;
     const dy = e.clientY - dragStart.current;
+    const fromBack = dragOnBack.current;
     dragReset();
-    if (dy > SHEET_DRAG_CLOSE_PX && stage === 'pick') window.history.back();
+    if (stage !== 'pick') return;
+    // A tap on Back that drifted (capture took the click) still closes, once.
+    if (dy > SHEET_DRAG_CLOSE_PX || fromBack) closeSheet();
   };
   // A stage change mid-drag (the handle unmounts) leaves no offset behind.
   useEffect(() => { dragReset(); }, [stage]);
@@ -384,7 +393,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     <>
       <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
         <nav className="flex shrink-0 items-center justify-between px-[18px] pb-[6px] pt-[14px] text-[13px]" style={sheet && stage === 'pick' ? { color: SUB, touchAction: 'none' } : { color: SUB }}>
-          <button type="button" onClick={() => window.history.back()} data-testid="tickets-back" className="-my-[10px] min-h-[40px] pr-3" style={{ color: SUB }}>&lsaquo; Back</button>
+          <button type="button" onClick={sheet ? closeSheet : () => window.history.back()} data-testid="tickets-back" className="-my-[10px] min-h-[40px] pr-3" style={{ color: SUB }}>&lsaquo; Back</button>
           <span data-testid="picker-step">Step 1 of 2</span>
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-6 pt-[6px]">
@@ -553,7 +562,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
         role="dialog" aria-modal="true" aria-label="Tickets" data-testid="ticket-picker-b1" className="fixed inset-0 z-[65]"
         style={{ background: 'rgba(10,18,14,0.55)', color: INK }}
         // Backdrop tap closes only on the pick stage: a typed email or code is never thrown away.
-        onClick={(e) => { if (e.target === e.currentTarget && stage === 'pick') window.history.back(); }}
+        onClick={(e) => { if (e.target === e.currentTarget && stage === 'pick') closeSheet(); }}
       >
         <style>{MOTION_CSS + SHEET_CSS}</style>
         <div
