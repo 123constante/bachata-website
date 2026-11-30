@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type MouseEvent } from "react";
+import { useCallback, useMemo, useState, useEffect, type MouseEvent } from "react";
 import { PageErrorBoundary } from "@/components/ErrorBoundary";
 import { motion } from "framer-motion";
 import { Users, Home, Car, Heart, ChevronRight, Plane, Music, Star } from "lucide-react";
@@ -9,7 +9,7 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/Scroll
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { useListImpressions } from '@/lib/listImpressions';
 import { FESTIVALS_LIST_QUERY_KEY, fetchPublicFestivalsList, filterUpcomingFestivals, type FestivalListItem } from "@/lib/festivalsList";
-import { londonTodayKey } from "@/lib/londonDate";
+import { useLondonToday } from "@/hooks/useLondonToday";
 import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { GOING_CHECKIN_ENABLED } from "@/lib/goingCheckin";
 import { festivalCountLabel } from "@/pages/festivalCountLabel";
@@ -41,7 +41,10 @@ const ConfettiParticle = ({ delay, startX }: { delay: number; startX: number }) 
   </motion.div>
 );
 
-const FestivalHubInner = () => {
+const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
+  // First render pinned to the day the server filtered on (hydration-safe), then
+  // re-anchored by the hook on mount and at London midnight.
+  const todayKey = useLondonToday(serverTodayKey);
   const trackImpression = useListImpressions('festivals');
   // No useSeo() here: FestivalHub renders only under app/routes/festivals.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
@@ -75,6 +78,11 @@ const FestivalHubInner = () => {
     return `${days}d ${hours}h`;
   };
 
+  const selectUpcoming = useCallback(
+    (rows: FestivalListItem[]) => filterUpcomingFestivals(rows, todayKey),
+    [todayKey],
+  );
+
   const { data: festivals = [] } = useQuery({
     queryKey: FESTIVALS_LIST_QUERY_KEY,
     queryFn: fetchPublicFestivalsList,
@@ -85,7 +93,7 @@ const FestivalHubInner = () => {
     staleTime: 1000 * 60 * 60,
     // The RPC returns every public festival, past included; the shared rule (as the
     // home rail) keeps upcoming only. select re-runs on render, so London midnight rolls over.
-    select: (rows: FestivalListItem[]) => filterUpcomingFestivals(rows, londonTodayKey()),
+    select: selectUpcoming,
   });
 
   const festivalIds = useMemo(() => festivals.map((festival) => festival.id), [festivals]);
@@ -283,9 +291,9 @@ const FestivalHubInner = () => {
   );
 };
 
-const FestivalHub = () => (
+const FestivalHub = ({ serverTodayKey }: { serverTodayKey?: string }) => (
   <PageErrorBoundary>
-    <FestivalHubInner />
+    <FestivalHubInner serverTodayKey={serverTodayKey} />
   </PageErrorBoundary>
 );
 
