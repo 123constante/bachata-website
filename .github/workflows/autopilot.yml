@@ -80,6 +80,9 @@ jobs:
   arming:
     if: ${{ !github.event.repository.fork }}
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     permissions:
       contents: read
@@ -109,6 +112,9 @@ jobs:
     if: ${{ !github.event.repository.fork }}
     # Website: GitHub-hosted, like every other Website workflow.
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 20
     permissions:
       contents: read
@@ -146,6 +152,9 @@ jobs:
     needs: [arming, autopilot]
     if: failure() && github.event_name == 'schedule' && needs.arming.outputs.autopilot_live == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     permissions:
       contents: read
       issues: write
