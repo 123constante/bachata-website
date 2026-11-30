@@ -28,3 +28,34 @@ No other job in these 4 files reads a Tier A secret. `contract-check` / `live-db
 - `p3-live` has no "Announce failure" step. Before this change a scheduled `--live` failure was announced by contract-check's notifier. Today the secret is unset, so the step always skips. Add a notifier before the owner sets P3_RULES_DB_URL.
 - actionlint was not run locally because the binary download was refused in the sandbox. The CI workflow-lint job is the proof.
 - Trusted jobs on main are proven only after merge.
+
+## PR body (ready to paste; both PR-body checkers exit 0 on it)
+
+This worker could not edit the PR body: the brief forbids `gh api`. Paste the text below over the bot stub.
+
+````markdown
+## Summary
+P144 W6: four Website workflows split so no Tier A secret is read by a `pull_request` run. The Tier A part runs only on main/schedule/dispatch with environment `trusted` (`deployment: false`); the PR part runs without it. No secret, environment or settings changes.
+
+| file | job | trigger | action | why |
+|---|---|---|---|---|
+| sitemap-submit.yml | sitemap-submit | push main | env added | GSC_SERVICE_ACCOUNT_KEY |
+| types-drift.yml | types-drift | schedule, dispatch | gated (not PR) + env added | SUPABASE_ACCESS_TOKEN; ran gen:types from PR code (R4) |
+| types-drift.yml | types-drift-pr (new) | pull_request | split, no env | notice only: drift checked daily on main + types-drift-autoheal |
+| db-contract-check.yml | contract-check (step 73) | all | split | keeps --self-test; drops P3_RULES_DB_URL + --live |
+| db-contract-check.yml | p3-live (new) | push, schedule, dispatch | env added | P3_RULES_DB_URL --live half, skip-if-unset unchanged |
+| bom-check.yml | route | push | gated (push only) + env added | WEB_RUNNER_READ_TOKEN |
+| bom-check.yml | route-pr (new) | pull_request | split, no env | PRs always hosted (target=hosted, runner=ubuntu-latest) |
+| bom-check.yml | bom-check-routed, bom-check | all | needs [route, route-pr], combined outputs, !cancelled() | read whichever route ran; trust condition unchanged |
+
+No other job in these files reads a Tier A secret (VITE_*, CI_BYPASS_HEADER are Tier B).
+
+P144 W6, plan: P144-env-secrets-plan.md
+
+Handover: docs/handover-p144-w6-trusted-env.md
+
+## Verified on real data
+- Shapes surveyed: YAML only; no data path touched, no DB read needed.
+- Checks run: check-secrets-register (OK, routed job trust-gated) + its --self-test (41 cases pass); check-script-conventions, check-workflow-artifact-policy, check-migration-stamps green; lint-workflow-notification red on main too (seo-recheck-2026-12-25.yml, not touched here); YAML parses; check:mojibake clean.
+- NOT verified: main-side runs of the new/changed trusted jobs (sitemap-submit, types-drift, p3-live, route) are only proven after merge; actionlint not run locally (binary download refused in sandbox), CI workflow-lint is the proof; p3-live has no failure notifier (secret unset today, so it always skips).
+````
