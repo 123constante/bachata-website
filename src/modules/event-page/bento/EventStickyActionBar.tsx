@@ -5,6 +5,7 @@ import { recordEventLinkClick } from '@/lib/eventLinkClicks';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { flags } from '@/lib/featureFlags';
 import { shareEvent } from '@/modules/event-page/bento/utils/eventActions';
+import { primaryKind, type PrimaryKind } from './primaryKind';
 
 // Lazy so the tickets module stays out of the event page's first load.
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
@@ -40,6 +41,8 @@ type EventStickyActionBarProps = {
   onTicketingPending?: (pending: boolean, occurrenceId: string | null) => void;
   /** The event has "Pay at the door" ticked: a plain Sold out then reads as sold out online (flag waysInV2). */
   doorToo?: boolean;
+  /** Called when the big button's kind changes (flag eventSheetBar: the page hides its small Directions). */
+  onPrimaryKind?: (k: PrimaryKind) => void;
 };
 
 const SOURCE = 'bento_action_bar';
@@ -119,6 +122,7 @@ export const EventStickyActionBar = ({
   accentColor,
   onTicketingPending,
   doorToo = false,
+  onPrimaryKind,
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -164,6 +168,12 @@ export const EventStickyActionBar = ({
   useEffect(() => {
     onTicketingPending?.(pending, occurrenceId);
   }, [onTicketingPending, pending, occurrenceId]);
+  const kind = primaryKind({ inSite, quiet, quietLabel, pending, ticketUrl, directionsUrl });
+  useEffect(() => {
+    onPrimaryKind?.(kind);
+  }, [onPrimaryKind, kind]);
+  // Flag eventSheetBar: one big button only; no button at all (and no bar element) when there is none.
+  const oneButton = flags.eventSheetBar;
   if (!mounted || typeof document === 'undefined') return null;
 
   // Tickets owns the primary slot whenever a link exists; otherwise Directions
@@ -171,7 +181,7 @@ export const EventStickyActionBar = ({
   // When the event sells in-site, the in-site buy action leads and the external link
   // is hidden (TICKET_LEAD_IN_SITE): ours is the only way in. It returns when the night is
   // sold out, closed or not yet open (quiet).
-  const directionsIsPrimary = !ticketUrl && !inSite && !quiet && !pending;
+  const directionsIsPrimary = kind === 'directions';
 
   const ticketPrimaryStyle: React.CSSProperties = accentColor
     ? {
@@ -214,6 +224,19 @@ export const EventStickyActionBar = ({
     void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, source: SOURCE });
   };
 
+  if (oneButton && kind === 'none') {
+    return createPortal(
+      <>
+        {inSiteTicketing && eventId && (
+          <Suspense fallback={null}>
+            <InSiteTicketProbe seriesId={eventId} occurrenceId={occurrenceId} onResult={onProbe} />
+          </Suspense>
+        )}
+      </>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <>
     {inSiteTicketing && eventId && (
@@ -251,7 +274,7 @@ export const EventStickyActionBar = ({
           </div>
         )}
         <div className="pointer-events-auto flex items-center gap-2">
-          {inSite && (
+          {kind === 'buy' && (
             <button
               type="button"
               onClick={handleBuyInSite}
@@ -265,7 +288,7 @@ export const EventStickyActionBar = ({
             </button>
           )}
 
-          {quiet && quietLabel === 'Choose a night' ? (
+          {kind === 'choose-night' ? (
             // A per-night ticket and no night on screen: open the Tickets page, which lists the
             // nights (the Dates tile only exists for courses, so it is never the target).
             <button
@@ -281,7 +304,7 @@ export const EventStickyActionBar = ({
               <Ticket className="h-[17px] w-[17px]" strokeWidth={2.2} />
               {quietLabel}
             </button>
-          ) : quiet && (
+          ) : kind === 'quiet' && (
             <button
               type="button"
               disabled
@@ -294,7 +317,7 @@ export const EventStickyActionBar = ({
             </button>
           )}
 
-          {pending && (
+          {kind === 'pending' && (
             <div
               aria-hidden="true"
               data-testid="buy-pending"
@@ -303,7 +326,7 @@ export const EventStickyActionBar = ({
             />
           )}
 
-          {!inSite && !quiet && !pending && ticketUrl && (
+          {kind === 'ticket-link' && ticketUrl && (
             <a
               href={ticketUrl}
               target="_blank"
@@ -318,7 +341,7 @@ export const EventStickyActionBar = ({
             </a>
           )}
 
-          {directionsUrl && (
+          {directionsUrl && (!oneButton || directionsIsPrimary) && (
             <a
               href={directionsUrl}
               target="_blank"
@@ -333,7 +356,7 @@ export const EventStickyActionBar = ({
             </a>
           )}
 
-          {canAddToCalendar && (
+          {!oneButton && canAddToCalendar && (
             <button
               type="button"
               onClick={onAddToCalendar}
@@ -345,6 +368,7 @@ export const EventStickyActionBar = ({
             </button>
           )}
 
+          {!oneButton && (
           <button
             type="button"
             onClick={handleShare}
@@ -354,6 +378,7 @@ export const EventStickyActionBar = ({
           >
             <Share2 className="h-[18px] w-[18px]" strokeWidth={2.2} />
           </button>
+          )}
         </div>
       </div>
     </div>

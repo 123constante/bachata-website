@@ -174,7 +174,7 @@ export const flags = {
   // (edge v5 path), "Price rises on <date>" on the card, price_changed confirm. OFF = the old body
   // and the v2 read, exactly as before. Turn on with VITE_ENABLE_TICKET_PRICE_STEPS=true.
   ticketPriceSteps:    import.meta.env.VITE_ENABLE_TICKET_PRICE_STEPS === 'true',
-  // Ticket picker B1 (docs/briefs/ticket-buyer-picker.md): the white checkout (pick, email, 6-digit code,
+  // Ticket picker B1 (docs/briefs/ticket-buyer-picker.md): the white checkout (pick, email, 8-digit code,
   // Stripe) behind "Get tickets". Needs publicTicketing. OFF = the Tickets page is exactly as before.
   // Turn on with VITE_ENABLE_TICKET_PICKER_B1=true (Vercel env) -- no code change.
   ticketPickerB1:      import.meta.env.VITE_ENABLE_TICKET_PICKER_B1 === 'true',
@@ -254,6 +254,8 @@ export const flags = {
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',
+  // Event page: one big button in the bottom bar, Directions/Calendar/Share row above the grid, our tickets open as a sheet. OFF = today.
+  eventSheetBar:       import.meta.env.VITE_ENABLE_EVENT_SHEET_BAR === 'true',
   // Ways in rebuild (W1): first setup becomes a short three-question guide. Needs waysInV2. OFF = exactly as before.
   // Turn on with VITE_ENABLE_WAYS_IN_REBUILD=true (Vercel env) -- no code change.
   waysInRebuild:       import.meta.env.VITE_ENABLE_WAYS_IN_REBUILD === 'true',
