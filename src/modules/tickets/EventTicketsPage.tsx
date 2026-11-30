@@ -15,7 +15,8 @@ import { closesAt } from './ticketCheckoutModel';
 /**
  * The one Tickets page behind the sticky bar's "Buy tickets" (mockups-7). A full-screen
  * page, not a sheet or wizard: back, the night, Good to know chips, then the shared
- * TicketsBlock (all checkout state and money logic stay there, unchanged).
+ * TicketsBlock (all checkout state and money logic stay there, unchanged). The B1 white
+ * page (TicketPickerB1) renders as a sheet over the event page when flags.eventSheetBar is on.
  */
 export interface EventTicketsPageProps {
   seriesId: string;

@@ -7,6 +7,8 @@ export type CodeBoxColors = { ink: string; line: string; bad: string; bg: string
 /** The account-link code is OUR 6-digit code (confirm_account_link_v1, lpad 6), not a Supabase
  * sign-in code (8). The box count always follows the host's digits array. */
 export const LINK_CODE_LENGTH = 6;
+/** The default 6 is the account-link code ONLY. A host that takes a Supabase sign-in code must
+ * pass OTP_CODE_LENGTH (8, src/lib/auth-otp-routing.ts). */
 export const emptyDigits = (n: number = LINK_CODE_LENGTH): string[] => Array(n).fill('');
 
 /**

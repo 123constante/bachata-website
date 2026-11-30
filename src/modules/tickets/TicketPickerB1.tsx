@@ -54,6 +54,12 @@ const MOTION_CSS = '@keyframes pb1-unfold{from{opacity:0;transform:scaleY(.4)}to
   + '@keyframes pb1-roll{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
   + '.pb1-unfold{transform-origin:top;animation:pb1-unfold .38s cubic-bezier(.2,.8,.2,1)}.pb1-roll{display:inline-block;animation:pb1-roll .45s cubic-bezier(.2,.8,.2,1)}'
   + '@media (prefers-reduced-motion:reduce){.pb1-unfold,.pb1-roll{animation:none}}';
+/** Flag eventSheetBar: the white page opens as a sheet over the event page; slide-up off for reduced motion. */
+const SHEET_CSS = '@keyframes pb1-up{from{transform:translateY(100%)}to{transform:none}}'
+  + '.pb1-sheet{top:10vh;top:10dvh;animation:pb1-up .26s ease-out}'
+  + '@media (prefers-reduced-motion:reduce){.pb1-sheet{animation:none}}';
+/** A downward drag past this many px on the pick stage closes the sheet. */
+export const SHEET_DRAG_CLOSE_PX = 80;
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* no vibration here */ } };
 
 function Trust({ compact = false }: { compact?: boolean }) {
@@ -347,14 +353,37 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       <b className="shrink-0 tabular-nums">{formatPence(payPence)}</b>
     </div>
   );
+  // Flag eventSheetBar: every close is history.back(), so popstate -> onClose stays the one exit.
+  const sheet = flags.eventSheetBar;
+  const [dragY, setDragY] = useState(0);
+  const dragStart = useRef<number | null>(null);
+  const onDragDown = (e: React.PointerEvent) => {
+    const t = e.target as HTMLElement;
+    if (stage === 'pick' && (t.closest('[data-sheet-handle]') || t.closest('nav'))) dragStart.current = e.clientY;
+  };
+  const onDragMove = (e: React.PointerEvent) => {
+    if (dragStart.current === null) return;
+    const dy = Math.max(0, e.clientY - dragStart.current);
+    // Capture only once it is a real drag, so a plain tap on Back still clicks Back.
+    if (dy > 4 && !e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragY(dy);
+  };
+  const dragReset = () => { dragStart.current = null; setDragY(0); };
+  const onDragEnd = (e: React.PointerEvent) => {
+    if (dragStart.current === null) return;
+    const dy = e.clientY - dragStart.current;
+    dragReset();
+    if (dy > SHEET_DRAG_CLOSE_PX && stage === 'pick') window.history.back();
+  };
+  // A stage change mid-drag (the handle unmounts) leaves no offset behind.
+  useEffect(() => { dragReset(); }, [stage]);
+
   const backToTickets = <button type="button" onClick={() => setStage('pick')} className="mx-auto mt-2 block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>;
 
-  return createPortal(
-    // z-[65]: above the site header (GlobalHeader / FocusHeader are fixed z-[60]), below search (70) and toasts (100).
-    <div role="dialog" aria-modal="true" aria-label="Tickets" data-testid="ticket-picker-b1" className="fixed inset-0 z-[65] flex flex-col" style={{ background: '#fff', color: INK }}>
-      <style>{MOTION_CSS}</style>
+  const body = (
+    <>
       <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
-        <nav className="flex shrink-0 items-center justify-between px-[18px] pb-[6px] pt-[14px] text-[13px]" style={{ color: SUB }}>
+        <nav className="flex shrink-0 items-center justify-between px-[18px] pb-[6px] pt-[14px] text-[13px]" style={sheet && stage === 'pick' ? { color: SUB, touchAction: 'none' } : { color: SUB }}>
           <button type="button" onClick={() => window.history.back()} data-testid="tickets-back" className="-my-[10px] min-h-[40px] pr-3" style={{ color: SUB }}>&lsaquo; Back</button>
           <span data-testid="picker-step">Step 1 of 2</span>
         </nav>
@@ -514,7 +543,39 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
           {!freeOnly && <div className="flex items-center gap-[6px] text-[12px]" style={{ color: SUB }}><Lock aria-hidden="true" width={14} height={14} /><span>Secure payment by Stripe</span></div>}
         </div>
       )}
-    </div>,
+    </>
+  );
+
+  return createPortal(
+    // z-[65]: above the site header (GlobalHeader / FocusHeader are fixed z-[60]), below search (70) and toasts (100).
+    sheet ? (
+      <div
+        role="dialog" aria-modal="true" aria-label="Tickets" data-testid="ticket-picker-b1" className="fixed inset-0 z-[65]"
+        style={{ background: 'rgba(10,18,14,0.55)', color: INK }}
+        // Backdrop tap closes only on the pick stage: a typed email or code is never thrown away.
+        onClick={(e) => { if (e.target === e.currentTarget && stage === 'pick') window.history.back(); }}
+      >
+        <style>{MOTION_CSS + SHEET_CSS}</style>
+        <div
+          data-testid="ticket-sheet-panel"
+          className="pb1-sheet absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[430px] flex-col overflow-hidden rounded-t-[16px] bg-white"
+          style={dragY ? { transform: `translateY(${dragY}px)` } : undefined}
+          onPointerDown={onDragDown} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={dragReset}
+        >
+          {stage === 'pick' && (
+            <div data-sheet-handle data-testid="ticket-sheet-handle" className="flex shrink-0 touch-none justify-center pt-2">
+              <span aria-hidden="true" className="block h-[5px] w-[40px] rounded-full" style={{ background: LINE }} />
+            </div>
+          )}
+          {body}
+        </div>
+      </div>
+    ) : (
+    <div role="dialog" aria-modal="true" aria-label="Tickets" data-testid="ticket-picker-b1" className="fixed inset-0 z-[65] flex flex-col" style={{ background: '#fff', color: INK }}>
+      <style>{MOTION_CSS}</style>
+      {body}
+    </div>
+    ),
     document.body,
   );
 }

@@ -11,7 +11,8 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatu
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
-import { TicketPickerB1 } from '../TicketPickerB1';
+import { SHEET_DRAG_CLOSE_PX, TicketPickerB1 } from '../TicketPickerB1';
+import { flags } from '@/lib/featureFlags';
 import { basketTotals, buildPickerBody, cleanBasket, dateOnly, heldFrom, isEmail, perLine, sendCodeError, verifyCodeError } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
 import { pickerPromoKey } from '../pickerPromo';
@@ -427,5 +428,87 @@ describe('TicketPickerB1', () => {
     await screen.findByText('Full Experience');
     expect(screen.getByTestId('picker-cancelled').textContent).toBe('Payment cancelled. You weren\u2019t charged.');
     expect(screen.getByTestId('picker-count').textContent).toBe('2 tickets');
+  });
+});
+
+describe('TicketPickerB1 as a sheet (flags.eventSheetBar)', () => {
+  let back: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => { flags.eventSheetBar = true; back = vi.spyOn(window.history, 'back').mockImplementation(() => {}); });
+  afterEach(() => { flags.eventSheetBar = false; back.mockRestore(); });
+  const toEmail = () => { live(); add('Full Experience'); fireEvent.click(screen.getByTestId('picker-continue')); };
+  const drag = (dy: number) => {
+    const handle = screen.getByTestId('ticket-sheet-handle');
+    fireEvent.pointerDown(handle, { clientY: 100 });
+    fireEvent.pointerMove(handle, { clientY: 100 + dy });
+    fireEvent.pointerUp(handle, { clientY: 100 + dy });
+  };
+
+  it('renders the dim backdrop and a white panel; the dialog keeps its role, label and z', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    const outer = screen.getByTestId('ticket-picker-b1');
+    expect(outer.getAttribute('role')).toBe('dialog');
+    expect(outer.getAttribute('aria-modal')).toBe('true');
+    expect(outer.getAttribute('aria-label')).toBe('Tickets');
+    expect(outer.className).toContain('z-[65]');
+    expect(outer.style.background).toBe('rgba(10, 18, 14, 0.55)');
+    const panel = screen.getByTestId('ticket-sheet-panel');
+    expect(panel.className).toContain('pb1-sheet');
+    expect(panel.className).toContain('rounded-t-[16px]');
+    expect(panel.className).toContain('max-w-[430px]');
+    expect(document.querySelector('style')?.textContent).toContain('10dvh');
+    expect(document.querySelector('style')?.textContent).toContain('prefers-reduced-motion:reduce){.pb1-sheet{animation:none}');
+  });
+  it('backdrop tap on the pick stage goes back once; a tap inside the panel does not', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    fireEvent.click(screen.getByTestId('ticket-sheet-panel'));
+    expect(back).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('ticket-picker-b1'));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it('backdrop tap on the email stage does nothing and the typed email stays; no handle there', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    toEmail();
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'dancer@example.com' } });
+    expect(screen.queryByTestId('ticket-sheet-handle')).toBeNull();
+    fireEvent.click(screen.getByTestId('ticket-picker-b1'));
+    expect(back).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Email address') as HTMLInputElement).value).toBe('dancer@example.com');
+    expect(sessionStorage.length === 0 || !JSON.stringify({ ...sessionStorage }).includes('dancer@example.com')).toBe(true);
+  });
+  it(`drag down more than ${SHEET_DRAG_CLOSE_PX}px on the pick stage goes back; less snaps back`, async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    drag(SHEET_DRAG_CLOSE_PX - 20);
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('');
+    drag(SHEET_DRAG_CLOSE_PX + 20);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it('an interrupted drag (pointercancel) past the threshold does not close', async () => {
+    mount();
+    await screen.findByText('Full Experience');
+    const handle = screen.getByTestId('ticket-sheet-handle');
+    fireEvent.pointerDown(handle, { clientY: 100 });
+    fireEvent.pointerMove(handle, { clientY: 100 + SHEET_DRAG_CLOSE_PX + 40 });
+    fireEvent.pointerCancel(handle, { clientY: 100 + SHEET_DRAG_CLOSE_PX + 40 });
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('');
+  });
+  it('flag off: the outer box is the full white page, no panel, no handle', async () => {
+    flags.eventSheetBar = false;
+    mount();
+    await screen.findByText('Full Experience');
+    const outer = screen.getByTestId('ticket-picker-b1');
+    expect(outer.className).toBe('fixed inset-0 z-[65] flex flex-col');
+    expect(outer.getAttribute('style')).toBe('background: rgb(255, 255, 255); color: rgb(23, 33, 28);');
+    expect(outer.firstElementChild?.tagName).toBe('STYLE');
+    expect(outer.children[1]?.className).toBe('mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col');
+    expect(screen.queryByTestId('ticket-sheet-panel')).toBeNull();
+    expect(screen.queryByTestId('ticket-sheet-handle')).toBeNull();
+    fireEvent.click(outer);
+    expect(back).not.toHaveBeenCalled();
   });
 });

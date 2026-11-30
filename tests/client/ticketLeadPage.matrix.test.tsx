@@ -24,6 +24,9 @@ const h = vi.hoisted(() => {
     rows: true,
     past: false,
     occurrence: 'o1' as string,
+    // Flag eventSheetBar rows: a venue (for Directions) and a cancelled night.
+    venue: false,
+    cancelled: false,
     // ticket_types_public_v2 rows by night; a function returning a promise lets a row hang.
     types: (_occ: string | null): Promise<unknown[]> => Promise.resolve([]),
   };
@@ -39,7 +42,7 @@ const h = vi.hoisted(() => {
     ends_at: state.past ? '2020-01-01T23:00:00+00:00' : '2099-01-01T23:00:00+00:00',
     local_date: state.past ? '2020-01-01' : '2099-01-01',
     timezone: 'Europe/London',
-    is_cancelled: false,
+    is_cancelled: state.cancelled,
     is_past: state.past,
     is_upcoming: !state.past,
     is_live: false,
@@ -62,7 +65,7 @@ const h = vi.hoisted(() => {
       video_urls: [],
       music_styles: [],
     },
-    location_default: {},
+    location_default: state.venue ? { venue: { id: 'v1', name: 'Test Hall', google_maps_link: 'https://maps.example.test/v1' } } : {},
     attendance: { going_count: 0, interested_count: 0, preview: [] },
     organisers: [],
     occurrences: [occ('o1'), occ('o2')],
@@ -82,14 +85,15 @@ const h = vi.hoisted(() => {
   const fakeClient = new Proxy({ rpc } as Record<string | symbol, unknown>, {
     get: (t, prop) => (prop === 'then' ? undefined : prop in t ? t[prop] : chain()),
   });
-  return { rpc, fakeClient, state };
+  const flags: Record<string, boolean> = {};
+  return { rpc, fakeClient, state, flags };
 });
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: h.fakeClient }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => h.fakeClient }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: { ...m.flags, publicTicketing: true } };
+  return { ...m, flags: Object.assign(h.flags, m.flags, { publicTicketing: true }) };
 });
 vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
@@ -172,6 +176,9 @@ beforeEach(() => {
   h.state.rows = true;
   h.state.past = false;
   h.state.occurrence = 'o1';
+  h.state.venue = false;
+  h.state.cancelled = false;
+  h.flags.eventSheetBar = false;
   h.rpc.mockClear();
   watch();
 });
@@ -354,5 +361,64 @@ describe('JSON-LD offers for a pure in-site event (no organiser rows) -- queue #
     await waitFor(() => expect(offerNodes()).toEqual([]));
     await act(async () => { resolveO2([row({ occurrence_id: 'o2', name: 'N2', price_pence: 2000 })]); });
     await waitFor(() => expect(offerNodes()).toEqual([{ '@type': 'Offer', url: OURS, name: 'N2', price: '20.00', priceCurrency: 'GBP' }]));
+  });
+});
+
+/** Flag eventSheetBar: the Directions / Calendar / Share row above the grid, per prod shape (2026-11-30 survey). */
+describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
+  const rowLabels = () => {
+    const el = document.querySelector('[data-testid="event-quick-actions"]');
+    return el ? Array.from(el.querySelectorAll('a,button')).map((b) => (b.textContent ?? '').trim()) : null;
+  };
+  const ALL = ['Directions', 'Calendar', 'Share'];
+  const NO_DIR = ['Calendar', 'Share'];
+  type RowShape = { name: string; link: string | null; rows?: boolean; types: (occ: string | null) => Promise<unknown[]>; want: string[] };
+  const rowShapes: RowShape[] = [
+    { name: 'outside link only', link: LINK, rows: true, types: ok([]), want: ALL },
+    { name: 'no tickets at all (Directions is the big button)', link: null, rows: false, types: ok([]), want: NO_DIR },
+    { name: 'ours, on sale', link: null, rows: false, types: ok([row({})]), want: ALL },
+    { name: 'ours + outside link', link: LINK, rows: true, types: ok([row({})]), want: ALL },
+    { name: 'ours, not open yet', link: null, rows: false, types: ok([row({ sales_open_at: FUTURE })]), want: ALL },
+    { name: 'ours, sales closed', link: null, rows: false, types: ok([row({ sales_close_at: PAST })]), want: ALL },
+    // A paused type is not buyable; with no link the big button falls to Directions.
+    { name: 'ours, paused (no link)', link: null, rows: false, types: ok([row({ status: 'paused' })]), want: NO_DIR },
+    { name: 'ours, paused + outside link', link: LINK, rows: true, types: ok([row({ status: 'paused' })]), want: ALL },
+    { name: 'ours, free (price 0)', link: null, rows: false, types: ok([row({ price_pence: 0 })]), want: ALL },
+    { name: 'ours, per-night type', link: null, rows: false, types: (occ) => Promise.resolve([row({ occurrence_id: occ })]), want: ALL },
+  ];
+  for (const s of rowShapes) {
+    it(`upcoming night, ${s.name}: ${s.want.join(' / ')}`, async () => {
+      h.flags.eventSheetBar = true;
+      h.state.venue = true;
+      h.state.link = s.link;
+      h.state.rows = s.rows ?? true;
+      h.state.types = s.types;
+      render(page('o1'));
+      await waitFor(() => expect(barKinds()).not.toContain('placeholder'), { timeout: 3000 });
+      await waitFor(() => expect(rowLabels()).toEqual(s.want), { timeout: 3000 });
+    });
+  }
+  it('ended (past) night: Share only, and the bar has no Directions button', async () => {
+    h.flags.eventSheetBar = true;
+    h.state.venue = true; h.state.past = true; h.state.link = null; h.state.rows = false;
+    h.state.types = ok([row({})]);
+    render(page('o1'));
+    await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
+    expect(barKinds()).toEqual([]);
+  });
+  it('cancelled night: Share only', async () => {
+    h.flags.eventSheetBar = true;
+    h.state.venue = true; h.state.cancelled = true; h.state.link = LINK;
+    h.state.types = ok([row({})]);
+    render(page('o1'));
+    await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
+    expect(barKinds()).toEqual([]);
+  });
+  it('flag off: no row', async () => {
+    h.state.venue = true;
+    h.state.types = ok([row({})]);
+    render(page('o1'));
+    await waitFor(() => expect(barKinds()).toEqual(['ours']), { timeout: 3000 });
+    expect(rowLabels()).toBeNull();
   });
 });

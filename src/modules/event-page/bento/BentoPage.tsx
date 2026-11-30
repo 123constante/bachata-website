@@ -43,6 +43,8 @@ import { SignupRuleBlock } from '@/modules/event-page/bento/blocks/SignupRuleBlo
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
+import { EventQuickActions } from '@/modules/event-page/bento/EventQuickActions';
+import type { PrimaryKind } from '@/modules/event-page/bento/primaryKind';
 import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
 import { EventPausedBanner } from '@/modules/event-page/bento/EventPausedBanner';
@@ -212,6 +214,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
+  // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
+  const [primary, setPrimary] = useState<PrimaryKind | null>(null);
   // TICKET_LEAD_IN_SITE: false on server + first render (hydration-safe); the sticky bar's probe flips it.
   // The series' ticket types are not in the page snapshot (only the organiser's own offers are), so
   // server HTML keeps her URL: open owner decision, see the design record.
@@ -283,6 +287,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   // was already written this way, on exactly this reasoning; its siblings were
   // not, and the comment on the ticket line asserted the coincidence held.
   const over = past || isEnded;
+  // One copy for the bar and the quick row.
+  const shareSubtitle =
+    [pageModel.schedule.dateLabel, pageModel.location.venueName].filter(Boolean).join(' at ') || null;
 
   // Night notes (flag-gated, brief #2148). Per-night truth: the occurrence on screen, not the series.
   // Whole-series cancelled, paused and ended pages keep today's banners.
@@ -834,6 +841,20 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
 
         {state === 'ready' && !over && <TapHintSticker />}
 
+        {/* Flag eventSheetBar: small Directions / Calendar / Share row; the bar keeps one big button.
+            Ended or cancelled = Share only. */}
+        {flags.eventSheetBar && state === 'ready' && (
+          <EventQuickActions
+            eventId={eventId}
+            directionsUrl={over || occurrence?.isCancelled ? null : buildDirectionsUrl(pageModel.location)}
+            showDirections={primary !== 'directions'}
+            canAddToCalendar={!over && !occurrence?.isCancelled && !!occurrence?.startsAt}
+            onAddToCalendar={() => setCalendarOpen(true)}
+            shareTitle={pageModel.identity.title}
+            shareSubtitle={shareSubtitle}
+          />
+        )}
+
         <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />
 
         {/* Tickets page: opened by the sticky bar's Buy tickets; same suppression as the bar. */}
@@ -939,7 +960,12 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
       <EventStickyActionBar
         eventId={eventId}
         occurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
-        directionsUrl={buildDirectionsUrl(pageModel.location)}
+        // Flag eventSheetBar: an ended/cancelled/paused night has no big button (kind 'none').
+        directionsUrl={
+          flags.eventSheetBar && (over || !!occurrence?.isCancelled || pageModel.page.isPaused)
+            ? null
+            : buildDirectionsUrl(pageModel.location)
+        }
         // isEnded is listed even though `past` is true for every ended series
         // today: they are different facts, and relying on the coincidence would
         // make ticket suppression depend on the occurrence clock rather than on
@@ -954,13 +980,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         onTicketingLive={onTicketingLive}
         doorToo={parsePayment(pageModel.eventInfo.paymentMethods).includes('door')}
         shareTitle={pageModel.identity.title}
-        shareSubtitle={
-          [pageModel.schedule.dateLabel, pageModel.location.venueName]
-            .filter(Boolean)
-            .join(' at ') || null
-        }
+        shareSubtitle={shareSubtitle}
         canAddToCalendar={!over && !!occurrence?.startsAt}
         onAddToCalendar={() => setCalendarOpen(true)}
+        onPrimaryKind={setPrimary}
       />
 
       {eventJsonLd && (
