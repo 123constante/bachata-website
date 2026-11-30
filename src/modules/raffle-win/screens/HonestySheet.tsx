@@ -1,5 +1,6 @@
 // Winner journey W4a: "One last thing" honesty sheet. Controlled: the parent owns tick, busy and the lock call.
 import type { OpenNight } from '../model';
+import { flags } from '@/lib/featureFlags';
 
 const WDS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -30,6 +31,8 @@ export default function HonestySheet({ night, ticked, busy, nudge, onTick, onCon
   const needsTick = night.needsTick !== false;
   const orgTick = night.tickOrganiser === true && !!night.organiserName;
   const confirmBlocked = (needsTick && !ticked) || busy;
+  const fixes = flags.raffleWinFixes;
+  const warn = fixes && nudge && !ticked;
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/65" onClick={busy ? undefined : onBack} aria-hidden="true" />
@@ -53,13 +56,14 @@ export default function HonestySheet({ night, ticked, busy, nudge, onTick, onCon
           aria-checked={ticked}
           disabled={busy}
           onClick={onTick}
-          className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-[18px] border-2 px-3.5 py-3 text-left text-[17px] font-bold ${ticked ? 'border-[#3ddbb4] bg-[#3ddbb4]/10' : 'border-[#f7ecd9]/35'}`}
+          className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-[18px] border-2 px-3.5 py-3 text-left text-[17px] font-bold ${ticked ? 'border-[#3ddbb4] bg-[#3ddbb4]/10' : warn ? 'border-[#ff5470] bg-[#ff5470]/10' : 'border-[#f7ecd9]/35'}`}
         >
-          <span aria-hidden="true" className={`flex h-8 w-8 flex-none items-center justify-center rounded-[10px] border-[2.5px] text-[20px] ${ticked ? 'border-[#3ddbb4] bg-[#3ddbb4] text-[#150a1c]' : 'border-[#f7ecd9]/60 text-transparent'}`} data-testid="honesty-tick">&#10003;</span>
+          <span aria-hidden="true" className={`flex h-8 w-8 flex-none items-center justify-center rounded-[10px] border-[2.5px] text-[20px] ${ticked ? 'border-[#3ddbb4] bg-[#3ddbb4] text-[#150a1c]' : warn ? 'border-[#ff5470] text-transparent' : 'border-[#f7ecd9]/60 text-transparent'}`} data-testid="honesty-tick">&#10003;</span>
           <span className="min-w-0 break-words">{orgTick ? <>I&rsquo;ve never been to any event by {night.organiserName}</> : 'I have never been to this event.'}</span>
         </button>
         ) : null}
-        <p id="honesty-hint" role={nudge ? 'alert' : undefined} className={`text-center text-[13.5px] ${nudge ? 'font-bold text-[#ff5470]' : 'text-[#f7ecd9]/70'}`}>
+        {warn ? <p role="alert" data-testid="honesty-nudge" className="text-center text-[13.5px] font-bold text-[#ff5470]">Tick the box to confirm.</p> : null}
+        <p id="honesty-hint" role={nudge && !fixes ? 'alert' : undefined} className={`text-center text-[13.5px] ${nudge && !fixes ? 'font-bold text-[#ff5470]' : 'text-[#f7ecd9]/70'}`}>
           Once you lock it, only the organiser can change it.
         </p>
         <button
