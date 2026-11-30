@@ -75,6 +75,9 @@ jobs:
     # what exercises a change to the rules.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     # One measurement at a time: every call is authenticated against a single
     # token's rate limit, and the deployment list is paginated, so two

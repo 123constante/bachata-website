@@ -81,6 +81,9 @@ jobs:
     # branch commit would spend PAT rate limit on the same answer.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     # One sweep at a time, and ONLY this job. Every call is authenticated against
     # a single PAT rate limit and the sweep makes one call per workflow run, so
