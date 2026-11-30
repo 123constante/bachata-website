@@ -240,8 +240,17 @@ const PREVIEW_ORIGIN = previewCheckoutOrigin(
   import.meta.env?.VITE_TICKET_PREVIEW_ORIGIN,
 );
 
+/**
+ * An event's own sub-address (P254): www/apex /event/<id> 301s to https://<label>.bachatacalendar.co.uk,
+ * so the ticket picker opens there. One DNS label, https, no port. The edge function accepts the same
+ * pattern (admin half of P254). Look-alikes (a.b.<domain>, <domain>.evil.com, http) never match.
+ */
+export const EVENT_SUBDOMAIN_ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.bachatacalendar\.co\.uk$/;
+
 export const checkoutOriginOk = (origin: string, previewOrigin: string = PREVIEW_ORIGIN) =>
-  CHECKOUT_ORIGINS.includes(origin) || (previewOrigin !== '' && origin === previewOrigin);
+  CHECKOUT_ORIGINS.includes(origin) ||
+  EVENT_SUBDOMAIN_ORIGIN_RE.test(origin) ||
+  (previewOrigin !== '' && origin === previewOrigin);
 
 /** Shared with the ticket picker B1: one wording for each Buy-off reason. */
 export const PREVIEW_ORIGIN_REASON = 'Checkout only works on bachatacalendar.co.uk, not on this preview.';
