@@ -418,3 +418,4 @@ export default function HomeRoute({ loaderData, params }: Route.ComponentProps) 
     </HydrationBoundary>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
