@@ -215,8 +215,17 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
   // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
-  const [primary, setPrimary] = useState<PrimaryKind | null>(null);
-  const onPrimaryKind = useCallback((k: PrimaryKind) => setPrimary((prev) => keepResolvedKind(prev, k)), []);
+  // P260: the kind is stored WITH its night. The callback closes over nightKey (new identity per night),
+  // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
+  const barNight = occurrenceId ?? snapshot?.occurrenceId ?? null;
+  const nightKey = `${eventId}|${barNight ?? ''}`;
+  const [primaryState, setPrimaryState] = useState<{ key: string; kind: PrimaryKind } | null>(null);
+  const onPrimaryKind = useCallback(
+    (k: PrimaryKind) =>
+      setPrimaryState((prev) => ({ key: nightKey, kind: keepResolvedKind(prev?.key === nightKey ? prev.kind : null, k) })),
+    [nightKey],
+  );
+  const primary = primaryState?.key === nightKey ? primaryState.kind : null;
   // TICKET_LEAD_IN_SITE: false on server + first render (hydration-safe); the sticky bar's probe flips it.
   // The series' ticket types are not in the page snapshot (only the organiser's own offers are), so
   // server HTML keeps her URL: open owner decision, see the design record.
@@ -961,7 +970,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           framer-motion transform ancestors. */}
       <EventStickyActionBar
         eventId={eventId}
-        occurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
+        occurrenceId={barNight}
         // Flag eventSheetBar: an ended/cancelled/paused night has no big button (kind 'none').
         directionsUrl={
           flags.eventSheetBar && (over || !!occurrence?.isCancelled || pageModel.page.isCancelled || pageModel.page.isPaused)
