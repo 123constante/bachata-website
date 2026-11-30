@@ -252,6 +252,8 @@ export const flags = {
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',
+  // Event page: one big button in the bottom bar, Directions/Calendar/Share row above the grid, our tickets open as a sheet. OFF = today.
+  eventSheetBar:       import.meta.env.VITE_ENABLE_EVENT_SHEET_BAR === 'true',
   // Ways in rebuild (W1): first setup becomes a short three-question guide. Needs waysInV2. OFF = exactly as before.
   // Turn on with VITE_ENABLE_WAYS_IN_REBUILD=true (Vercel env) -- no code change.
   waysInRebuild:       import.meta.env.VITE_ENABLE_WAYS_IN_REBUILD === 'true',
