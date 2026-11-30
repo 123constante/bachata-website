@@ -52,6 +52,9 @@ permissions:
 jobs:
   autoheal:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 15
     env:
       TYPES_FILE: src/integrations/supabase/types.ts

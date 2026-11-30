@@ -24,6 +24,9 @@ permissions:
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     env:
       SENTRY_READ_TOKEN: ${{ secrets.SENTRY_READ_TOKEN }}

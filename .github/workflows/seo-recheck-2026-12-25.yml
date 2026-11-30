@@ -17,6 +17,9 @@ permissions:
 jobs:
   recheck:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     steps:
       - name: Year guard

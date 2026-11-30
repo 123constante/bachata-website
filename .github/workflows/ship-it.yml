@@ -54,6 +54,9 @@ jobs:
       github.event.comment.user.login == '123constante' &&
       contains(github.event.comment.body, 'ship it')
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 8
     permissions:
       contents: write
@@ -249,6 +252,9 @@ jobs:
       github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     permissions:
       contents: write
