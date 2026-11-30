@@ -72,3 +72,5 @@ export default function EventNightRoute(props: { loaderData?: unknown; params: {
   if (!props.loaderData) return <CatchAll />;
   return <EventRoute {...(props as unknown as Parameters<typeof EventRoute>[0])} />;
 }
+
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

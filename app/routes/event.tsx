@@ -452,3 +452,5 @@ export default function EventRoute({ loaderData, params }: Route.ComponentProps)
     </HydrationBoundary>
   );
 }
+
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

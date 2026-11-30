@@ -118,3 +118,5 @@ export default function RootIndex(props: { loaderData?: unknown }) {
   }
   return <EventRoute {...(props as unknown as Parameters<typeof EventRoute>[0])} />;
 }
+
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
