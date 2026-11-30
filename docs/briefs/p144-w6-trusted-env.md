@@ -65,7 +65,7 @@ At job level, directly after `runs-on:` (same indent):
   Fill every TO FILL line of the bot template (Verified on real data: YAML only; Phone QA: n/a, no UI path). Add a
   "Not verified" line: main-side runs of the new/changed trusted jobs are only proven after merge.
 - Write docs/handover-p144-w6-trusted-env.md (short: what changed per file, what to check on the first main run).
-- Size: 4 workflow files + 1 doc, ~120 lines (estimate).
+Size: 5 files, 120 lines (4 workflows + 1 handover doc; estimate).
 
 ## Done when
 PR open, CI green (incl. bom-check, db-contract-check), PR body table complete, no TO FILL left.
