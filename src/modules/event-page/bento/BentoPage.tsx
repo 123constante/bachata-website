@@ -846,9 +846,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         {flags.eventSheetBar && state === 'ready' && (
           <EventQuickActions
             eventId={eventId}
-            directionsUrl={over || occurrence?.isCancelled ? null : buildDirectionsUrl(pageModel.location)}
-            showDirections={primary !== 'directions'}
-            canAddToCalendar={!over && !occurrence?.isCancelled && !!occurrence?.startsAt}
+            directionsUrl={over || occurrence?.isCancelled || pageModel.page.isCancelled ? null : buildDirectionsUrl(pageModel.location)}
+            showDirections={primary !== null && primary !== 'pending' && primary !== 'directions'}
+            canAddToCalendar={!over && !occurrence?.isCancelled && !pageModel.page.isCancelled && !!occurrence?.startsAt}
             onAddToCalendar={() => setCalendarOpen(true)}
             shareTitle={pageModel.identity.title}
             shareSubtitle={shareSubtitle}
@@ -962,7 +962,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         occurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
         // Flag eventSheetBar: an ended/cancelled/paused night has no big button (kind 'none').
         directionsUrl={
-          flags.eventSheetBar && (over || !!occurrence?.isCancelled || pageModel.page.isPaused)
+          flags.eventSheetBar && (over || !!occurrence?.isCancelled || pageModel.page.isCancelled || pageModel.page.isPaused)
             ? null
             : buildDirectionsUrl(pageModel.location)
         }

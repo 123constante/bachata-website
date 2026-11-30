@@ -414,6 +414,28 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
     expect(barKinds()).toEqual([]);
   });
+  it('Directions never shows then hides: once the row renders, a buy/ticket-link page keeps it', async () => {
+    h.flags.eventSheetBar = true;
+    h.state.venue = true; h.state.link = LINK; h.state.types = ok([row({})]);
+    const seenLabels: string[][] = [];
+    const mo = new MutationObserver(() => { const l = rowLabels(); if (l) seenLabels.push(l); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    render(page('o1'));
+    await waitFor(() => expect(rowLabels()).toEqual(ALL), { timeout: 3000 });
+    mo.disconnect();
+    // Directions may appear once the kind resolves, but is never shown and then hidden.
+    const firstWith = seenLabels.findIndex((l) => l.includes('Directions'));
+    expect(firstWith).toBeGreaterThan(-1);
+    expect(seenLabels.slice(firstWith).every((l) => l.includes('Directions'))).toBe(true);
+  });
+  it('cancelled series (page cancelled): Share only, no big button', async () => {
+    h.flags.eventSheetBar = true;
+    h.state.venue = true; h.state.cancelled = true; h.state.link = null; h.state.rows = false;
+    h.state.types = ok([row({})]);
+    render(page('o1'));
+    await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
+    expect(barKinds()).toEqual([]);
+  });
   it('flag off: no row', async () => {
     h.state.venue = true;
     h.state.types = ok([row({})]);
