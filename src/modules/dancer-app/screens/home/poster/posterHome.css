@@ -1,0 +1,37 @@
+/* Gig Poster part 1, S3: after-pay Home. Ported from docs/design/gig-poster-part1.md; every rule scoped to the poster look. */
+.dancer-app[data-look="poster"] .ph{--b-bg:#f2eadb;--b-ink:#151311;--b-mute:#6b6257;--b-red:#e23a24;--b-stub:#fffaf0;--b-tint:#e7dcc7;--b-dim:#a79e90;color:var(--b-ink);font-family:"Bricolage Grotesque",sans-serif;padding-bottom:16px}
+.dancer-app[data-look="poster"] .ph .hero{padding:16px 16px 4px;position:relative}
+.dancer-app[data-look="poster"] .ph .kick{font:800 12px/1 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--b-red)}
+.dancer-app[data-look="poster"] .ph .stamp{display:inline-block;transform:rotate(-4deg);border:3px solid var(--b-red);color:var(--b-red);font-weight:800;font-size:21px;letter-spacing:-.01em;padding:3px 12px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(226,58,36,.25)}
+.dancer-app[data-look="poster"] .ph .ename{font-size:36px;line-height:.96;font-weight:800;letter-spacing:-.035em;margin-top:10px;overflow-wrap:anywhere}
+.dancer-app[data-look="poster"] .ph .ename.long{font-size:29px}
+.dancer-app[data-look="poster"] .ph .when{font-family:Fraunces,serif;font-style:italic;font-weight:700;font-size:20px;margin-top:8px}
+.dancer-app[data-look="poster"] .ph .hint{font-size:13px;color:var(--b-mute);padding:10px 16px 0;font-weight:500;line-height:1.35}
+.dancer-app[data-look="poster"] .ph .nudge{margin:16px 16px 0;border-top:3px solid var(--b-ink);border-bottom:3px solid var(--b-ink);padding:12px 0;display:flex;gap:12px;align-items:flex-start}
+.dancer-app[data-look="poster"] .ph .pct{font-size:38px;font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--b-red);flex:none}
+.dancer-app[data-look="poster"] .ph .pct small{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--b-ink);margin-top:4px;text-transform:uppercase}
+.dancer-app[data-look="poster"] .ph .nudge p{font-size:14.5px;line-height:1.33;font-weight:500}
+.dancer-app[data-look="poster"] .ph .nudge.slim{align-items:center;padding:8px 0}
+.dancer-app[data-look="poster"] .ph .nudge.slim .pct{font-size:28px}
+.dancer-app[data-look="poster"] .ph .nudge.slim p{flex:1;font-size:14px}
+.dancer-app[data-look="poster"] .ph .nudge.slim a{font-weight:800;font-size:14px;color:var(--b-red);min-height:44px;display:flex;align-items:center;gap:2px}
+.dancer-app[data-look="poster"] .ph .btn{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:6px;padding:0 18px;background:var(--b-red);color:#fff;font-weight:800;font-size:15px;border-radius:23px;border:2px solid var(--b-red)}
+.dancer-app[data-look="poster"] .ph .btn.ink{background:var(--b-ink);border-color:var(--b-ink);color:var(--b-bg)}
+.dancer-app[data-look="poster"] .ph .btn.ghost{background:transparent;color:var(--b-ink);border-color:var(--b-ink)}
+.dancer-app[data-look="poster"] .ph .plans{padding:14px 16px 8px}
+.dancer-app[data-look="poster"] .ph .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1.5px solid var(--b-ink);width:100%;text-align:left}
+.dancer-app[data-look="poster"] .ph .row .k{flex:1;font-size:15.5px;font-weight:700;line-height:1.2;min-width:0}
+.dancer-app[data-look="poster"] .ph .row .v{font-size:30px;font-weight:800;letter-spacing:-.04em}
+.dancer-app[data-look="poster"] .ph .ratewrap{margin:16px 16px 0;border-top:3px solid var(--b-ink);border-bottom:3px solid var(--b-ink);padding:8px 0}
+.dancer-app[data-look="poster"] .ph .pay{margin:12px 16px 0;border:2px dashed var(--b-ink);border-radius:4px;padding:14px;display:flex;gap:14px;align-items:center;background:rgba(255,250,240,.7)}
+.dancer-app[data-look="poster"] .ph .pay>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.dancer-app[data-look="poster"] .ph .spin{width:46px;height:46px;border-radius:50%;border:5px solid var(--b-tint);border-top-color:var(--b-red);flex:none;animation:ph-sp 1s linear infinite}
+@keyframes ph-sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dancer-app[data-look="poster"] .ph .spin{animation:none}}
+.dancer-app[data-look="poster"] .ph .pay b{font-size:18px;font-weight:800;letter-spacing:-.02em;display:block;line-height:1.1}
+.dancer-app[data-look="poster"] .ph .pay span{font-size:13.5px;color:var(--b-mute);display:block;margin-top:3px;line-height:1.3}
+.dancer-app[data-look="poster"] .ph .fail{margin:12px 16px 0;border:3px solid var(--b-ink);background:var(--b-stub);padding:14px;box-shadow:5px 5px 0 var(--b-ink)}
+.dancer-app[data-look="poster"] .ph .fail .x{display:inline-block;transform:rotate(-3deg);border:3px solid var(--b-ink);font-weight:800;font-size:18px;padding:2px 10px;border-radius:6px}
+.dancer-app[data-look="poster"] .ph .fail p{font-size:14.5px;font-weight:500;margin-top:10px;line-height:1.35}
+.dancer-app[data-look="poster"] .ph .fail .acts{display:flex;gap:10px;margin-top:12px}
+.dancer-app[data-look="poster"] .ph .fail .acts .btn{flex:1}

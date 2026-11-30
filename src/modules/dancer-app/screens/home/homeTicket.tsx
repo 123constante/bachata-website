@@ -11,7 +11,7 @@ import { useTicketCard } from '../tickets/useTicketCard';
 const TicketCard = lazyWithRetry(() => import('../tickets/TicketCard'));
 
 /** Golden home: the one-line words per non-QR state (CARD_COPY, shortened to one line). */
-const rowLine = (v: Exclude<CardView, { kind: 'tickets' }>): string => {
+export const rowLine = (v: Exclude<CardView, { kind: 'tickets' }>): string => {
   switch (v.kind) {
     case 'loading': return CARD_COPY.loading;
     case 'none': return 'No order found yet';

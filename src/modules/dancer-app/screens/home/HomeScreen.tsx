@@ -1,5 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { isOrderId } from '@/modules/tickets/ticketCheckoutModel';
+import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { Card } from '@/modules/organiser/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
@@ -58,6 +60,9 @@ const HomeRaffleWin = lazyWithRetry(() => import('./homeRaffleWin'));
 // Layout C "Your ticket": the Tickets tab's card, lazy so no ticket read rides the first load.
 const HomeTicket = lazyWithRetry(() => import('./homeTicket'));
 
+// Gig Poster look (S3): the after-pay Home, lazy so the poster code stays off the first load.
+const PosterHome = lazyWithRetry(() => import('./poster/PosterHome'));
+
 /** Option B's loading / error cards: B on, or layout C on (C is built on B). */
 const B_CARDS = DANCER_DASH_B_ENABLED || DANCER_LAYOUT_C_ENABLED;
 
@@ -92,6 +97,8 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
   const { user } = useAuth();
   const numbers = useMyNumbers();
   const [noticeGone, setNoticeGone] = useState(() => (user?.id ? readFlag('local', noticeKey(user.id)) : true));
+  const [params] = useSearchParams();
+  const posterAfterPay = GIG_POSTER_ENABLED && flags.publicTicketing && !TICKET_TEASER_ENABLED && isOrderId(params.get('o'));
 
   const alerts = (
     <>
@@ -126,6 +133,18 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
       )}
     </>
   );
+
+  if (posterAfterPay) {
+    return (
+      <Suspense fallback={null}>
+        <PosterHome
+          profile={profile}
+          went={numbers.data ? numbers.data.went : null}
+          rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
+        />
+      </Suspense>
+    );
+  }
 
   if (DANCER_LAYOUT_C_ENABLED) {
     // Layout C wins over the A/B switch: h1, alerts, then Get ready / Go out / Be found.
