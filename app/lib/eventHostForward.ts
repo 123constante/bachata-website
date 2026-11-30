@@ -6,6 +6,7 @@ import { EVENT_SUBDOMAIN_DOMAIN, parseEventHost, parseNightPath } from "./eventS
 // the request host + URL.
 
 const EXEMPT_PREFIXES = ["/assets/", "/api/", "/_vercel/"];
+const THANKS_RE = /^\/tickets\/thanks\/?$/;
 const STATIC_FILE_RE = /\.(?:png|jpe?g|ico|svg|webp|avif|gif|woff2?|webmanifest|txt|xml|js|css|map)$/i;
 
 /** www URL to 302 to, or null when the request must be served as is. */
@@ -17,6 +18,9 @@ export function eventHostForwardUrl(
   const host = parseEventHost(rawHost);
   if (host.kind === "none") return null;
   if (pathname === "/" || parseNightPath(pathname)) return null;
+  // Ticket checkout started here returns here (P254): the order id sits in this
+  // origin's sessionStorage, so the thank-you page must be served on this host.
+  if (THANKS_RE.test(pathname)) return null;
   if (EXEMPT_PREFIXES.some((p) => pathname.startsWith(p))) return null;
   if (STATIC_FILE_RE.test(pathname)) return null;
   // React Router single-fetch data requests (/x.data, /_root.data): never forward,
