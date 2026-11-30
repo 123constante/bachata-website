@@ -9,6 +9,7 @@ READ THIS BRIEF WITH: `git fetch origin brief/top-nav-v2-bar-fix1 && git show FE
 NEVER run `gh api` in this repo (it sits on a permission prompt forever).
 
 ## Goal
+Design: owner-approved mockup v6 https://claude.ai/artifact/By5MSavbL7xk81BqKzi3qs (unchanged; this fix adds no visible change).
 Independent review of PR #2560 (head 5ff27cab0) passed with three findings. Fix all three in this PR.
 
 ## What main lacks
@@ -20,6 +21,10 @@ Independent review of PR #2560 (head 5ff27cab0) passed with three findings. Fix 
 - src/components/__tests__/GlobalHeaderNavV2.test.tsx
 
 ## What to build
+0. Write INVENTORY.md first (do not commit it): every header control and state the three findings touch
+   (preload trigger, phone search button, menu button, HeaderSearch wrapper under searchV5 on/off), file:line cited,
+   each mapped to the test case that covers it; list GAPs. End your report with the coverage count
+   (items covered / total).
 1. GlobalHeader.tsx `preloadMenuSheet` (around line 74) calls `void import('@/modules/home-polish/MenuSheet')` with no catch:
    a failed chunk load on a flaky phone throws an unhandled rejection on every hover/focus (reported as client error
    noise) and skips stale-chunk recovery. Change to
