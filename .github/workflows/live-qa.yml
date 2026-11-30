@@ -52,6 +52,9 @@ concurrency:
 jobs:
   live-qa:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 30
     permissions:
       contents: read
