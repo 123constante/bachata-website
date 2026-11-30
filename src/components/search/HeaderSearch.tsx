@@ -20,6 +20,8 @@ import { buildCityPath } from '@/lib/cityPath';
 import type { SearchKind } from '@/lib/searchRpc';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { personAriaLabel } from '@/lib/searchEntities';
+import { flags } from '@/lib/featureFlags';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 // Inline header omnibox (approach: omnibox typeahead). Lives in GlobalHeader;
 // the magnifier expands into a field that fills the bar, and a typeahead panel
@@ -110,6 +112,7 @@ interface HeaderSearchProps {
 
 export const HeaderSearch = ({ expanded, onExpandedChange }: HeaderSearchProps) => {
   const navigate = useNavigate();
+  const isMobileNav = useIsMobile();
   const { citySlug } = useCity();
   const reduceMotion = usePrefersReducedMotion();
   const [q, setQ] = useState('');
@@ -170,8 +173,9 @@ export const HeaderSearch = ({ expanded, onExpandedChange }: HeaderSearchProps) 
 
   // Focus the input synchronously once it has mounted (no setTimeout race).
   useLayoutEffect(() => {
-    if (expanded) inputRef.current?.focus();
-  }, [expanded]);
+    // Nav v2 on a phone: do not pop the keyboard open over the rows.
+    if (expanded && !(flags.navV2 && isMobileNav)) inputRef.current?.focus();
+  }, [expanded, isMobileNav]);
 
   // Lock body scroll while the panel is open (restored on close).
   useEffect(() => {

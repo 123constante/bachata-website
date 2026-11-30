@@ -18,6 +18,9 @@ import { recordSearchResultClick } from '@/lib/searchClickTelemetry';
 import { DiscoveryPanel } from './DiscoveryPanel';
 import type { SearchResult } from '@/lib/searchRpc';
 import { optimizedImageUrl } from '@/lib/imageCdn';
+import { flags } from '@/lib/featureFlags';
+import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
+import { DiscoveryRows } from './DiscoveryRows';
 
 const ELLIPSIS = '...';
 
@@ -58,6 +61,15 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [q, setQ] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const navV2 = flags.navV2;
+  const skipFocus = navV2 && isMobile;
+  const ownEntry = useRef(false);
+  const [hintIdx, setHintIdx] = useState(0);
+  const rowsQuery = useSearchDiscoveryRows(citySlug);
+  const hintNames = useMemo(
+    () => (navV2 ? [...(rowsQuery.data?.people ?? []).map((p) => p.name), ...(rowsQuery.data?.events ?? []).map((e) => e.name)].filter(Boolean) : []),
+    [navV2, rowsQuery.data],
+  );
 
   const { results, isLoading, term, hasQuery } = usePublicSearch(q, citySlug);
 
@@ -73,15 +85,41 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
 
   const reset = useCallback(() => { setQ(''); setActiveIndex(0); }, []);
-  const close = useCallback(() => { reset(); onClose(); }, [reset, onClose]);
+  const close = useCallback(() => { ownEntry.current = false; reset(); onClose(); }, [reset, onClose]);
+  // X / Escape / backdrop: with our history entry on top, step back (popstate closes).
+  const dismiss = useCallback(() => {
+    if (navV2 && ownEntry.current) window.history.back();
+    else close();
+  }, [navV2, close]);
+  const go = useCallback((to: string) => {
+    close();
+    navigate(to, navV2 ? { replace: true } : undefined);
+  }, [close, navigate, navV2]);
+
+  useEffect(() => {
+    if (!navV2) return;
+    if (!open) { ownEntry.current = false; return; }
+    if (!ownEntry.current) {
+      window.history.pushState({ searchOverlay: true }, '');
+      ownEntry.current = true;
+    }
+    const onPop = () => { if (ownEntry.current) { ownEntry.current = false; reset(); onClose(); } };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [navV2, open, reset, onClose]);
+
+  useEffect(() => {
+    if (!open || !navV2 || q || reduceMotion || hintNames.length < 2) return;
+    const t = setInterval(() => setHintIdx((i) => (i + 1) % hintNames.length), 3000);
+    return () => clearInterval(t);
+  }, [open, navV2, q, reduceMotion, hintNames.length]);
 
   const submitSearch = useCallback(() => {
     const t = q.trim();
     if (!t) return;
     pushRecent(t);
-    close();
-    navigate(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`);
-  }, [q, citySlug, navigate, close]);
+    go(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`);
+  }, [q, citySlug, go]);
 
   const goTo = useCallback(
     (r: SearchResult, position: number) => {
@@ -90,13 +128,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         pushRecent(t);
         recordSearchResultClick({ query: t, kind: r.telemetryKind ?? r.kind, id: r.id, position });
       }
-      close();
-      navigate(r.href);
+      go(r.href);
     },
-    [q, term, navigate, close],
+    [q, term, go],
   );
 
-  useLayoutEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
+  useLayoutEffect(() => { if (open && !skipFocus) inputRef.current?.focus(); }, [open, skipFocus]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,7 +157,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       if (picked) goTo(picked, activeIndex); else submitSearch();
     } else if (e.key === 'Escape') {
       e.preventDefault();
-      if (q) reset(); else close();
+      if (q) reset(); else dismiss();
     }
   };
 
@@ -142,7 +179,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         aria-controls="search-overlay-listbox"
         aria-autocomplete="list"
         aria-label="Search events, venues and people"
-        placeholder={`Search events, venues, people${ELLIPSIS}`}
+        placeholder={navV2 && !q && hintNames.length > 0 ? hintNames[(reduceMotion ? 0 : hintIdx) % hintNames.length] : `Search events, venues, people${ELLIPSIS}`}
         enterKeyHint="search"
         autoComplete="off"
         autoCorrect="off"
@@ -150,7 +187,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
       />
       {isLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" /> : null}
-      <button type="button" onClick={close} aria-label="Close search" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground">
+      <button type="button" onClick={dismiss} aria-label="Close search" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground">
         <X className="h-4 w-4" />
       </button>
     </div>
@@ -172,7 +209,14 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       </button>
 
       {flatRows.length === 0 && !isLoading ? (
-        <p className="px-3 py-3 text-sm text-muted-foreground">No matches. Press Enter to search all.</p>
+        navV2 ? (
+          <div className="px-3 py-3 text-sm text-muted-foreground">
+            <p className="text-foreground">Nothing found for &quot;{q.trim()}&quot;</p>
+            <p>Check the spelling, or try a teacher, DJ or venue name.</p>
+          </div>
+        ) : (
+          <p className="px-3 py-3 text-sm text-muted-foreground">No matches. Press Enter to search all.</p>
+        )
       ) : (
         grouped.map((g) => (
           <div key={g.label}>
@@ -212,8 +256,10 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         ))
       )}
     </div>
+  ) : navV2 ? (
+    <DiscoveryRows data={rowsQuery.data} isLoading={rowsQuery.isLoading} onNavigate={close} />
   ) : (
-    <DiscoveryPanel citySlug={citySlug} onPickTerm={(t) => { setQ(t); inputRef.current?.focus(); }} onNavigate={close} />
+    <DiscoveryPanel citySlug={citySlug} onPickTerm={(t) => { setQ(t); if (!skipFocus) inputRef.current?.focus(); }} onNavigate={close} />
   );
 
   if (isMobile) {
@@ -228,7 +274,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   return createPortal(
     <div className="fixed inset-0 z-[70]">
-      <div className={cn('absolute inset-0 bg-black/60 backdrop-blur-[2px]', fadeAnim)} onMouseDown={close} aria-hidden="true" />
+      <div className={cn('absolute inset-0 bg-black/60 backdrop-blur-[2px]', fadeAnim)} onMouseDown={dismiss} aria-hidden="true" />
       <div className="absolute inset-x-0 top-[10vh] px-3">
         <div className={cn('mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl', panelAnim)} role="dialog" aria-modal="true" aria-label="Search">
           {inputBar}
