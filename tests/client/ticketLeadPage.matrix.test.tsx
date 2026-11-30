@@ -428,13 +428,29 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     expect(firstWith).toBeGreaterThan(-1);
     expect(seenLabels.slice(firstWith).every((l) => l.includes('Directions'))).toBe(true);
   });
-  it('cancelled series (page cancelled): Share only, no big button', async () => {
+  it('cancelled-night shape (defensive check; page.isCancelled implies the night is cancelled): Share only, no big button', async () => {
     h.flags.eventSheetBar = true;
     h.state.venue = true; h.state.cancelled = true; h.state.link = null; h.state.rows = false;
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
     expect(barKinds()).toEqual([]);
+  });
+  it('directions-kind page: the quick row never lists Directions, at first render, pending or resolved', async () => {
+    h.flags.eventSheetBar = true;
+    h.state.venue = true; h.state.link = null; h.state.rows = false;
+    h.state.types = ok([]);
+    const seen: string[][] = [];
+    const snap = () => { const l = rowLabels(); if (l) seen.push(l); };
+    const mo = new MutationObserver(snap);
+    mo.observe(document.body, { childList: true, subtree: true });
+    render(page('o1'));
+    snap();
+    await waitFor(() => expect(barKinds()).toEqual(['directions']), { timeout: 3000 });
+    snap();
+    mo.disconnect();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((l) => !l.includes('Directions'))).toBe(true);
   });
   it('flag off: no row', async () => {
     h.state.venue = true;

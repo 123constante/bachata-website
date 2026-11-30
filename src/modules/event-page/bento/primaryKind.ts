@@ -21,3 +21,8 @@ export function primaryKind(i: {
   if (i.directionsUrl) return 'directions';
   return 'none';
 }
+
+/** Night switch: the bar resets to 'pending'; keep the last resolved kind so the quick-row Directions pill does not flicker. */
+export function keepResolvedKind(prev: PrimaryKind | null, next: PrimaryKind): PrimaryKind {
+  return next === 'pending' && prev !== null ? prev : next;
+}

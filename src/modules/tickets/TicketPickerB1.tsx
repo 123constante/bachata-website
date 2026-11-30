@@ -62,6 +62,8 @@ const SHEET_CSS = '@keyframes pb1-up{from{transform:translateY(100%)}to{transfor
 export const SHEET_DRAG_CLOSE_PX = 80;
 /** A drag takes pointer capture only past this, so a tap that drifts a few px still clicks Back. */
 export const SHEET_DRAG_CAPTURE_PX = 10;
+/** A Back-start gesture that releases within this many px of where it began still counts as a tap. */
+export const SHEET_BACK_DRIFT_PX = 24;
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* no vibration here */ } };
 
 function Trust({ compact = false }: { compact?: boolean }) {
@@ -360,29 +362,33 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef<number | null>(null);
   const dragOnBack = useRef(false);
+  const dragStartX = useRef(0);
+  const dragCaptured = useRef(false);
   const closingRef = useRef(false);
   // One close: two fast closes (backdrop then Back, drag then tap) must call history.back() once. Popstate unmounts the sheet.
   const closeSheet = () => { if (closingRef.current) return; closingRef.current = true; window.history.back(); };
   const onDragDown = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
-    if (stage === 'pick' && (t.closest('[data-sheet-handle]') || t.closest('nav'))) { dragStart.current = e.clientY; dragOnBack.current = !!t.closest('[data-testid="tickets-back"]'); }
+    if (e.button !== 0) return; // right/middle button never starts a gesture
+    if (stage === 'pick' && (t.closest('[data-sheet-handle]') || t.closest('nav'))) { dragStart.current = e.clientY; dragStartX.current = e.clientX; dragCaptured.current = false; dragOnBack.current = !!t.closest('[data-testid="tickets-back"]'); }
   };
   const onDragMove = (e: React.PointerEvent) => {
     if (dragStart.current === null) return;
     const dy = Math.max(0, e.clientY - dragStart.current);
     // Capture only once it is a real drag, so a plain tap on Back still clicks Back.
-    if (dy > SHEET_DRAG_CAPTURE_PX && !e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (dy > SHEET_DRAG_CAPTURE_PX && !e.currentTarget.hasPointerCapture?.(e.pointerId)) { e.currentTarget.setPointerCapture?.(e.pointerId); dragCaptured.current = true; }
     setDragY(dy);
   };
   const dragReset = () => { dragStart.current = null; setDragY(0); };
   const onDragEnd = (e: React.PointerEvent) => {
     if (dragStart.current === null) return;
     const dy = e.clientY - dragStart.current;
-    const fromBack = dragOnBack.current;
+    const dx = e.clientX - dragStartX.current;
+    // A tap on Back that drifted (capture took the click) still closes, once; a deliberate slide-away or upward drag does not.
+    const backTap = dragOnBack.current && dragCaptured.current && e.button === 0 && Math.abs(dy) <= SHEET_BACK_DRIFT_PX && Math.abs(dx) <= SHEET_BACK_DRIFT_PX;
     dragReset();
     if (stage !== 'pick') return;
-    // A tap on Back that drifted (capture took the click) still closes, once.
-    if (dy > SHEET_DRAG_CLOSE_PX || fromBack) closeSheet();
+    if (dy > SHEET_DRAG_CLOSE_PX || backTap) closeSheet();
   };
   // A stage change mid-drag (the handle unmounts) leaves no offset behind.
   useEffect(() => { dragReset(); }, [stage]);

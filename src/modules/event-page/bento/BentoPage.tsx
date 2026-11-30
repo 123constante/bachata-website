@@ -44,7 +44,7 @@ import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
 import { EventQuickActions } from '@/modules/event-page/bento/EventQuickActions';
-import type { PrimaryKind } from '@/modules/event-page/bento/primaryKind';
+import { keepResolvedKind, type PrimaryKind } from '@/modules/event-page/bento/primaryKind';
 import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
 import { EventPausedBanner } from '@/modules/event-page/bento/EventPausedBanner';
@@ -216,6 +216,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const [ticketsOpen, setTicketsOpen] = useState(false);
   // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
   const [primary, setPrimary] = useState<PrimaryKind | null>(null);
+  const onPrimaryKind = useCallback((k: PrimaryKind) => setPrimary((prev) => keepResolvedKind(prev, k)), []);
   // TICKET_LEAD_IN_SITE: false on server + first render (hydration-safe); the sticky bar's probe flips it.
   // The series' ticket types are not in the page snapshot (only the organiser's own offers are), so
   // server HTML keeps her URL: open owner decision, see the design record.
@@ -846,6 +847,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         {flags.eventSheetBar && state === 'ready' && (
           <EventQuickActions
             eventId={eventId}
+            // defensive: page.isCancelled implies occurrence cancelled today
             directionsUrl={over || occurrence?.isCancelled || pageModel.page.isCancelled ? null : buildDirectionsUrl(pageModel.location)}
             showDirections={primary !== null && primary !== 'pending' && primary !== 'directions'}
             canAddToCalendar={!over && !occurrence?.isCancelled && !pageModel.page.isCancelled && !!occurrence?.startsAt}
@@ -983,7 +985,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         shareSubtitle={shareSubtitle}
         canAddToCalendar={!over && !!occurrence?.startsAt}
         onAddToCalendar={() => setCalendarOpen(true)}
-        onPrimaryKind={setPrimary}
+        onPrimaryKind={onPrimaryKind}
       />
 
       {eventJsonLd && (
