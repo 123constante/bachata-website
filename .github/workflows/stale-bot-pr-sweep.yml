@@ -34,6 +34,9 @@ concurrency:
 jobs:
   sweep:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
