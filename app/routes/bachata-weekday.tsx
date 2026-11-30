@@ -67,3 +67,4 @@ export default function BachataWeekdayRoute({ loaderData }: Route.ComponentProps
     </HydrationBoundary>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
