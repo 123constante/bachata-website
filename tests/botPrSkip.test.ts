@@ -1,3 +1,4 @@
+// P144 W7: the skip moved to bot-pr-trigger.yml's `signal` job (bot-pr.yml now runs on workflow_run).
 // bot-pr.yml opens NO PR for review reports (claude/review-*) or "nothing to change" markers
 // (claude/done-*): owner click 2026-11-04 (docs/briefs/bot-pr-skip-review-done.md). This test
 // evaluates the REAL `jobs.open-pr.if` expression with a tiny evaluator for exactly the subset
@@ -7,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 
-const YML = path.resolve(__dirname, '../.github/workflows/bot-pr.yml');
+const YML = path.resolve(__dirname, '../.github/workflows/bot-pr-trigger.yml');
+const BOT_PR = path.resolve(__dirname, '../.github/workflows/bot-pr.yml');
 
 type Ctx = { ref_name: string; deleted: boolean };
 type Val = string | boolean;
@@ -56,7 +58,7 @@ export function evalIf(expr: string, ctx: Ctx): boolean {
   return truthy(v);
 }
 
-const realIf = (text = readFileSync(YML, 'utf8')) => String(parse(text).jobs['open-pr'].if);
+const realIf = (text = readFileSync(YML, 'utf8')) => String(parse(text).jobs.signal.if);
 
 const ROWS: [string, boolean, boolean][] = [
   ['claude/review-x', false, false],
@@ -73,7 +75,7 @@ const ROWS: [string, boolean, boolean][] = [
 /** Which rows the expression gets wrong. Empty = correct. */
 const wrongRows = (expr: string) => ROWS.filter(([ref, del, opens]) => evalIf(expr, { ref_name: ref, deleted: del }) !== opens).map(([r, d]) => `${r}${d ? ' (deleted)' : ''}`);
 
-describe('bot-pr.yml job if: skips claude/review-* and claude/done-*', () => {
+describe('bot-pr-trigger.yml signal job if: skips claude/review-* and claude/done-*', () => {
   const expr = realIf();
   for (const [ref, deleted, opens] of ROWS) {
     it(`${ref}${deleted ? ' deleted' : ''} -> ${opens ? 'opens' : 'no PR'}`, () => {
@@ -84,6 +86,23 @@ describe('bot-pr.yml job if: skips claude/review-* and claude/done-*', () => {
     const on = parse(readFileSync(YML, 'utf8')).on;
     expect(on.push['branches-ignore']).toBeUndefined();
     expect(on.push.branches).toEqual(['claude/**', 'ccr-*']);
+  });
+});
+
+describe('P144 W7: bot-pr.yml runs on workflow_run in the trusted env; the trigger is tokenless', () => {
+  it('bot-pr.yml listens only to "Bot PR trigger" and its open-pr job uses env trusted with the guard if:', () => {
+    const doc = parse(readFileSync(BOT_PR, 'utf8'));
+    expect(Object.keys(doc.on)).toEqual(['workflow_run']);
+    expect(doc.on.workflow_run.workflows).toEqual(['Bot PR trigger']);
+    const job = doc.jobs['open-pr'];
+    expect(job.environment.name).toBe('trusted');
+    expect(job.environment.deployment).toBe(false);
+    const cond = String(job.if);
+    for (const s of ["'claude/review-'", "'claude/done-'", "conclusion == 'success'", "event == 'push'"]) expect(cond).toContain(s);
+    expect(parse(readFileSync(YML, 'utf8')).name).toBe('Bot PR trigger');
+  });
+  it('bot-pr-trigger.yml reads no secret', () => {
+    expect(readFileSync(YML, 'utf8')).not.toMatch(/secrets\./);
   });
 });
 

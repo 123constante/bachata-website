@@ -80,7 +80,8 @@ describe('the register file (.github/automation/secrets-register.json)', () => {
       expect(e.grandfathered[w], w).toMatch(/2026-11-\d\d/);
     }
     // auto-merge-on-open.yml is pull_request_target + checkout of main (slice 4b): no untrusted grandfather.
-    expect(Object.keys(e.untrusted_trigger_grandfathered)).toEqual(['bot-pr.yml']);
+    // P144 W7: bot-pr.yml runs on workflow_run (main context), so it is no longer push-reachable.
+    expect(Object.keys(e.untrusted_trigger_grandfathered)).toEqual([]);
     expect(Object.keys(e.grandfathered).sort()).toEqual(['auto-merge-on-open.yml', 'autopilot.yml', 'bot-automerge.yml', 'pr-auto-rebase.yml', 'queue-daily-report.yml', 'queue-merge.yml', 'queue-watchdog.yml', 'queue-worker.yml', 'revert-on-red.yml', 'ship-it.yml', 'stale-bot-pr-sweep.yml']);
   });
   it('the owner PC gh session is recorded as NOT an automation credential and no workflow can name it', () => {
@@ -204,9 +205,16 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
     expect(checkRegister({ register, measured }).violations).toContain('(c) AUTOMERGE_TOKEN: br.yml reads it and is reachable from push (branches: claude/**) (not grandfathered)');
   });
   it('(c) removing a grandfather for an untrusted reader turns it red; a stale untrusted grandfather is refused too', () => {
-    const { register, measured } = base();
-    delete entry(register, 'BOT_PR_TOKEN').untrusted_trigger_grandfathered['bot-pr.yml'];
-    expect(checkRegister({ register, measured }).violations.some((v: string) => v.startsWith('(c) BOT_PR_TOKEN: bot-pr.yml reads it and is reachable from push'))).toBe(true);
+    // P144 W7 left no real push-reachable BOT_PR_TOKEN reader, so build a fake one.
+    const { register } = base();
+    const e = entry(register, 'BOT_PR_TOKEN');
+    e.readers_allowed.push('br.yml');
+    e.contract_readers.push('br.yml');
+    e.untrusted_trigger_grandfathered['br.yml'] = 'fake reader for this test 2026-11-30';
+    const measured = measureWorkflows([...WORKFLOWS, wf('br.yml', 'on: { push: { branches: ["claude/**"] } }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { X: "${{ secrets.BOT_PR_TOKEN }}" }\n        run: "true"\n')]);
+    expect(checkRegister({ register, measured }).violations.filter((v: string) => v.startsWith('(c)'))).toEqual([]);
+    delete e.untrusted_trigger_grandfathered['br.yml'];
+    expect(checkRegister({ register, measured }).violations).toContain('(c) BOT_PR_TOKEN: br.yml reads it and is reachable from push (branches: claude/**) (not grandfathered)');
     const r2 = base().register;
     entry(r2, 'BOT_PR_TOKEN').untrusted_trigger_grandfathered['autopilot.yml'] = 'stale 2026-11-04';
     expect(checkRegister({ register: r2, measured }).violations).toContain('(c) BOT_PR_TOKEN: untrusted_trigger_grandfathered autopilot.yml is not reachable from an untrusted trigger (stale)');

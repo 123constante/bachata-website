@@ -15,20 +15,31 @@ name: Bot PR for cloud branches
 # real-data-verified and phone-qa-section report that as PENDING (a notice), not red, and
 # no merge path accepts it. Sessions REPLACE the TO FILL lines; a second section is red
 # ("appears 2 times"). If the generator fails the PR still opens with a minimal body.
+#
+# P144 W7 trigger chain: push to claude/** or ccr-* -> bot-pr-trigger.yml ("Bot PR trigger",
+# tokenless, holds the review-*/done-*/deleted skip) -> workflow_run here. This run is in MAIN
+# context (default-branch workflow file and ref), so the `trusted` environment, which only `main`
+# may use, releases BOT_PR_TOKEN. The if: re-checks the branch prefix as defence in depth: any
+# branch can add a workflow named "Bot PR trigger".
 
 on:
-  push:
-    branches: ["claude/**", "ccr-*"]
+  workflow_run:
+    workflows: ["Bot PR trigger"]
+    types: [completed]
 
 concurrency:
-  group: bot-pr-${{ github.ref }}
+  group: bot-pr-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
   open-pr:
     # Owner click 2026-11-04: no PR for claude/review-* or claude/done-* (dash included).
-    if: ${{ !github.event.deleted && !startsWith(github.ref_name, 'claude/review-') && !startsWith(github.ref_name, 'claude/done-') }}
+    # The skip itself is in bot-pr-trigger.yml; a skipped trigger run is not 'success'.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && (startsWith(github.event.workflow_run.head_branch, 'claude/') || startsWith(github.event.workflow_run.head_branch, 'ccr-')) && !startsWith(github.event.workflow_run.head_branch, 'claude/review-') && !startsWith(github.event.workflow_run.head_branch, 'claude/done-') }}
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     permissions:
       contents: read
@@ -45,9 +56,9 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_PR_TOKEN }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
           BASE: ${{ github.event.repository.default_branch }}
-          SUBJECT: ${{ github.event.head_commit.message }}
+          SUBJECT: ${{ github.event.workflow_run.head_commit.message }}
         run: |
           set -euo pipefail
           [ -n "${BOT_TOKEN:-}" ] || { echo "::error::secret BOT_PR_TOKEN is not set"; exit 1; }
