@@ -29,7 +29,14 @@ concurrency:
 
 jobs:
   types-drift:
+    # P144: the DB token lives in the main-only `trusted` environment, so PR
+    # runs never get it (and never run PR code with it). types-drift-pr below
+    # stands in on pull_request.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
@@ -54,3 +61,11 @@ jobs:
             exit 1
           fi
           echo 'types.ts is in sync with the live schema.'
+
+  types-drift-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Explain why the PR run does not regenerate types
+        run: echo "::notice::types.ts drift vs the live schema is checked daily on main (06:17 UTC) and by types-drift-autoheal; PR runs have no DB token (P144 trusted env)"
