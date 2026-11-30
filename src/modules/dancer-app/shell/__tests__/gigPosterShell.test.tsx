@@ -6,7 +6,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ on: false }));
+const h = vi.hoisted(() => ({ on: false, layoutC: false }));
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -14,6 +14,7 @@ vi.mock('../gigPosterFlag', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   get GIG_POSTER_ENABLED() { return h.on; },
 }));
+vi.mock('../../screens/home/layoutCFlag', () => ({ get DANCER_LAYOUT_C_ENABLED() { return h.layoutC; } }));
 vi.mock('../bellFlag', () => ({ get DANCER_BELL_ENABLED() { return false; } }));
 vi.mock('@/lib/featureFlags', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -32,6 +33,7 @@ afterEach(() => {
   cleanup();
   resetShell();
   h.on = false;
+  h.layoutC = false;
 });
 
 describe('flag OFF: the shell as today', () => {
@@ -104,5 +106,16 @@ describe('flag ON: poster top bar and torn strip', () => {
     expect(me.textContent).toBe('Me');
     fireEvent.click(screen.getByTestId('dancer-app-tab-me'));
     expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('a view-only buyer keeps Tickets: the strip renders 4 tabs and the active one has aria-current', async () => {
+    h.on = true;
+    h.layoutC = true;
+    renderInShell({ path: '/app/tickets', backend: { gate: { open: false, allowed: false } } });
+    const nav = await screen.findByTestId('dancer-app-tabs');
+    await waitFor(() => expect(nav.querySelectorAll('.da-tab')).toHaveLength(4));
+    expect(screen.getByTestId('dancer-app-tab-tickets').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByTestId('dancer-app-tab-home').getAttribute('aria-current')).toBeNull();
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 });
