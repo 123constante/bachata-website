@@ -1,4 +1,4 @@
-﻿import { Suspense, memo, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
+﻿import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -215,8 +215,21 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
   // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
-  const [primary, setPrimary] = useState<PrimaryKind | null>(null);
-  const onPrimaryKind = useCallback((k: PrimaryKind) => setPrimary((prev) => keepResolvedKind(prev, k)), []);
+  // The kind is stored WITH the night it is about (props, not the snapshot, so first load does not reset),
+  // so a previous night's kind is never shown on a new night.
+  const nightKey = `${eventId}|${occurrenceId ?? ''}`;
+  const [primaryState, setPrimaryState] = useState<{ key: string; kind: PrimaryKind } | null>(null);
+  const nightKeyRef = useRef(nightKey);
+  nightKeyRef.current = nightKey;
+  const onPrimaryKind = useCallback(
+    (k: PrimaryKind) =>
+      setPrimaryState((prev) => {
+        const key = nightKeyRef.current;
+        return { key, kind: keepResolvedKind(prev?.key === key ? prev.kind : null, k) };
+      }),
+    [],
+  );
+  const primary = primaryState?.key === nightKey ? primaryState.kind : null;
   // TICKET_LEAD_IN_SITE: false on server + first render (hydration-safe); the sticky bar's probe flips it.
   // The series' ticket types are not in the page snapshot (only the organiser's own offers are), so
   // server HTML keeps her URL: open owner decision, see the design record.
