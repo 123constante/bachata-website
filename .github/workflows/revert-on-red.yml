@@ -60,6 +60,9 @@ jobs:
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     env:
       SHA: ${{ github.event.workflow_run.head_sha || github.event.inputs.sha }}
