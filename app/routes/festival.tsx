@@ -258,3 +258,4 @@ export default function FestivalRoute({ loaderData, params }: Route.ComponentPro
     </HydrationBoundary>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
