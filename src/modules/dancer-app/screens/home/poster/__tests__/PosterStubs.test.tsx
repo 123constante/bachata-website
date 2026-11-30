@@ -6,11 +6,11 @@ const h = vi.hoisted(() => ({ doorCode: true }));
 vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ get ticketDoorCode() { return h.doorCode; } }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
 
-import PosterStubs from '../PosterStubs';
+import PosterStubs, { stubStatusAt } from '../PosterStubs';
 import type { CardTicket } from '../../../tickets/model';
 
 const mk = (n: number, o: Partial<CardTicket> = {}): CardTicket => ({
-  typeName: 'General entry', qrToken: `tok${n}`, shortCode: `ABC${n}XYZ`, checkedIn: false, eventTitle: 'Night', eventDate: '2099-01-01', ...o,
+  ticketId: `t${n}`, typeName: 'General entry', qrToken: `tok${n}`, shortCode: `ABC${n}XYZ`, checkedIn: false, eventTitle: 'Night', eventDate: '2099-01-01', ...o,
 } as CardTicket);
 const many = (n: number) => Array.from({ length: n }, (_, i) => mk(i + 1));
 
@@ -63,13 +63,57 @@ describe('PosterStubs coverage matrix', () => {
     expect(screen.getAllByTestId('poster-stub-code')).toHaveLength(1);
     expect(container.querySelector('.stub.void')).toBeTruthy();
     expect(screen.getByText('Refunded')).toBeTruthy();
-    expect(screen.getByText('Not valid at the door')).toBeTruthy();
+    expect(screen.getByText('This ticket was refunded')).toBeTruthy();
   });
 
   it('1 used: used stub with the stamp', () => {
     const { container } = render(<PosterStubs tickets={[mk(1, { checkedIn: true })]} />);
     expect(container.querySelector('.stub.used')).toBeTruthy();
     expect(screen.getByText(/Used\s.*checked in/)).toBeTruthy();
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(0);
+    expect(screen.queryAllByTestId('poster-stub-code')).toHaveLength(0);
+  });
+
+  const NOW = new Date('2099-01-01T12:00:00Z');
+  const none = () => {
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(0);
+    expect(screen.queryAllByTestId('poster-stub-code')).toHaveLength(0);
+  };
+
+  it('cancelled night: no QR, no code, Cancelled', () => {
+    const { container } = render(<PosterStubs tickets={[mk(1, { eventCancelled: true })]} />);
+    none();
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(container.querySelector('.stub.void')).toBeTruthy();
+    expect(screen.getByText('This night was cancelled')).toBeTruthy();
+  });
+
+  it('past night: no QR, no code, Past', () => {
+    const { container } = render(<PosterStubs tickets={[mk(1, { eventDate: '2000-01-01' })]} />);
+    none();
+    expect(screen.getByText('Past')).toBeTruthy();
+    expect(container.querySelector('.stub.used')).toBeTruthy();
+    expect(screen.getByText('This night has passed')).toBeTruthy();
+  });
+
+  it('refunded with a token still set: no QR, no code', () => {
+    render(<PosterStubs tickets={[mk(1, { refunded: true })]} />);
+    none();
+    expect(screen.getByText('Refunded')).toBeTruthy();
+  });
+
+  it('refunded FIRST of 2: starts fanned, the valid one shows its QR, refunded none', () => {
+    const { container } = render(<PosterStubs tickets={[mk(1, { refunded: true }), mk(2)]} />);
+    expect(container.querySelector('[data-fanned="true"]')).toBeTruthy();
+    expect(screen.getAllByTestId('ticket-qr')).toHaveLength(1);
+    expect(screen.getAllByTestId('poster-stub-code')).toHaveLength(1);
+    expect(container.querySelectorAll('.stub.void')).toHaveLength(1);
+  });
+
+  it('stubStatusAt: shared rule, no token is refunded, fixed now', () => {
+    expect(stubStatusAt(mk(1), NOW)).toBe('valid');
+    expect(stubStatusAt(mk(1, { qrToken: null }), NOW)).toBe('refunded');
+    expect(stubStatusAt(mk(1, { eventDate: '2098-12-30' }), NOW)).toBe('passed');
   });
 
   it('ghost: aria-hidden, no QR, no data', () => {
