@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { ChevronLeft, Menu, Search, UserRound } from 'lucide-react';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { lazyWithRetry, safeDynamicImport } from '@/lib/lazyWithRetry';
 import bachataCalendarLogo from '@/assets/brand/bachata-calendar-logo.png';
 import { HeaderSearch } from '@/components/search/HeaderSearch';
 import { SearchTrigger } from '@/components/search/SearchTrigger';
@@ -71,7 +71,13 @@ const PhoneSearchButton = () => {
   );
 };
 
-const preloadMenuSheet = () => { void import('@/modules/home-polish/MenuSheet'); };
+// Once per page load; a failed chunk load is swallowed (the real open path retries via lazyWithRetry).
+let menuSheetPreloaded = false;
+const preloadMenuSheet = () => {
+  if (menuSheetPreloaded) return;
+  menuSheetPreloaded = true;
+  safeDynamicImport(() => import('@/modules/home-polish/MenuSheet')).catch(() => {});
+};
 
 export const GlobalHeader = () => {
   const v2 = flags.navV2;

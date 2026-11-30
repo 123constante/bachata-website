@@ -7,6 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
+const safeImport = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('@/lib/lazyWithRetry', async (orig) => ({
+  ...(await orig<typeof import('@/lib/lazyWithRetry')>()),
+  safeDynamicImport: (f: () => Promise<unknown>) => safeImport.fn(f),
+}));
+
 type AuthStatus = 'resolving' | 'ready' | 'unavailable';
 const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false, authStatus: 'ready' as AuthStatus } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
@@ -19,7 +25,8 @@ const openSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/components/search/SearchProvider', () => ({ useSearch: () => ({ openSearch }) }));
 vi.mock('@/modules/home-polish/MenuSheet', () => ({ default: () => <div data-testid="menu-sheet" /> }));
 
-import { GlobalHeader } from '../GlobalHeader';
+import { GlobalHeader as GlobalHeaderStatic } from '../GlobalHeader';
+let GlobalHeader = GlobalHeaderStatic;
 
 const mount = (at = '/') => render(<MemoryRouter initialEntries={[at]}><GlobalHeader /></MemoryRouter>);
 const q = (id: string) => screen.queryByTestId(id);
@@ -28,6 +35,8 @@ beforeEach(() => {
   auth.value = { user: null, isLoading: false, authStatus: 'ready' };
   Object.assign(flags, { organiserSelfServe: true, searchV5: true, homePolish: false, navV2: true });
   openSearch.mockClear();
+  safeImport.fn.mockReset();
+  safeImport.fn.mockResolvedValue({});
 });
 afterEach(cleanup);
 
@@ -96,6 +105,59 @@ describe('GlobalHeader navV2 on', () => {
   it('logo shrinks, buttons never do', () => {
     mount();
     expect(screen.getByLabelText('Bachata Calendar home').className).toContain('min-w-0');
+  });
+});
+
+describe('GlobalHeader navV2 on, searchV5 off', () => {
+  it('HeaderSearch wrapper shows on phone; no phone search button', () => {
+    flags.searchV5 = false;
+    const { container } = mount();
+    expect(q('header-search-phone')).toBeNull();
+    const wrap = Array.from(container.querySelectorAll('nav > div')).find((d) => d.className.split(' ').includes('contents'));
+    expect(wrap).toBeTruthy();
+    expect(wrap?.className).not.toContain('max-md:hidden');
+  });
+});
+
+describe('GlobalHeader navV2 phone buttons and menu preload', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    GlobalHeader = (await import('../GlobalHeader')).GlobalHeader;
+  });
+  afterEach(() => { GlobalHeader = GlobalHeaderStatic; });
+
+  it('phone search and menu buttons never shrink', () => {
+    mount();
+    expect(q('header-search-phone')?.className).toContain('shrink-0');
+    expect(q('header-menu-button')?.className).toContain('shrink-0');
+  });
+
+  it('pointerenter starts the preload once; repeats do nothing', () => {
+    mount();
+    const menu = q('header-menu-button')!;
+    fireEvent.pointerEnter(menu);
+    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+    fireEvent.pointerEnter(menu);
+    fireEvent.focus(menu);
+    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('focus alone starts the preload', () => {
+    mount();
+    fireEvent.focus(q('header-menu-button')!);
+    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejected preload does not throw or leave an unhandled rejection', async () => {
+    safeImport.fn.mockImplementation(() => Promise.reject(new Error('chunk')));
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    mount();
+    fireEvent.pointerEnter(q('header-menu-button')!);
+    await new Promise((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(safeImport.fn).toHaveBeenCalledTimes(1);
   });
 });
 
