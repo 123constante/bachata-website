@@ -102,18 +102,6 @@ describe('GlobalHeader navV2 on', () => {
     expect(q('header-search-phone')).not.toBeNull();
   });
 
-  it('flag off, homePolish on: sign-in, account and search wrapper keep max-md:hidden', () => {
-    flags.navV2 = false;
-    flags.homePolish = true;
-    mount();
-    expect(q('header-sign-in-link')?.className).toContain('max-md:hidden');
-    cleanup();
-    auth.value = { user: { id: 'me' }, isLoading: false, authStatus: 'ready' };
-    mount();
-    expect(q('header-account-link')?.className).toContain('max-md:hidden');
-    expect(q('search-trigger')?.parentElement?.className).toContain('max-md:hidden');
-  });
-
   it('/event/:id keeps the All events back link in place of the logo', () => {
     mount('/event/abc');
     expect(screen.getByText('All events')).toBeTruthy();
@@ -127,6 +115,20 @@ describe('GlobalHeader navV2 on', () => {
   });
 });
 
+describe('GlobalHeader navV2 off, homePolish on', () => {
+  it('flag off, homePolish on: sign-in, account and search wrapper keep max-md:hidden', () => {
+    flags.navV2 = false;
+    flags.homePolish = true;
+    mount();
+    expect(q('header-sign-in-link')?.className).toContain('max-md:hidden');
+    cleanup();
+    auth.value = { user: { id: 'me' }, isLoading: false, authStatus: 'ready' };
+    mount();
+    expect(q('header-account-link')?.className).toContain('max-md:hidden');
+    expect(q('search-trigger')?.parentElement?.className).toContain('max-md:hidden');
+  });
+});
+
 describe('GlobalHeader navV2 on, searchV5 off', () => {
   it('HeaderSearch wrapper shows on phone; no phone search button', () => {
     flags.searchV5 = false;
@@ -135,6 +137,9 @@ describe('GlobalHeader navV2 on, searchV5 off', () => {
     const wrap = Array.from(container.querySelectorAll('nav > div')).find((d) => d.className.split(' ').includes('contents'));
     expect(wrap).toBeTruthy();
     expect(wrap?.className).not.toContain('max-md:hidden');
+    // Only the HeaderSearch pill grows on phone: the spacer is phone-hidden.
+    const spacer = Array.from(container.querySelectorAll('nav > div')).find((d) => d.className.includes('flex-1') && d.children.length === 0);
+    expect(spacer?.className).toContain('hidden md:block');
   });
 });
 

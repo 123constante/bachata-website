@@ -158,6 +158,38 @@ describe('SearchOverlay nav v2', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('X then parent closes before popstate: history.back once (N2)', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const { rerender } = render(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(screen.getByLabelText('Close search'));
+    expect(back).toHaveBeenCalledTimes(1);
+    rerender(<MemoryRouter><SearchOverlay open={false} onClose={vi.fn()} /></MemoryRouter>);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmount while open removes our entry once (N3)', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const { unmount } = render(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    expect(back).not.toHaveBeenCalled();
+    unmount();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('X then unmount before popstate: history.back once in total (N3)', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const { unmount } = render(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(screen.getByLabelText('Close search'));
+    unmount();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-render with a new onClose does not back (N3 effect split)', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const { rerender } = render(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    rerender(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it('X is at least 44px with navV2 on, h-8 w-8 off', () => {
     mount();
     expect(screen.getByLabelText('Close search').className).toContain('h-[44px]');
