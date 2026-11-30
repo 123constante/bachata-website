@@ -4,13 +4,15 @@
  */
 import { BOOKING_FEE_PENCE, MAX_PER_ORDER, THANKS_PATH, cancelReturnPath, formatPence, maxQuantity, type PublicTicketType } from './ticketCheckoutModel';
 import type { BasketCheckoutBody, PriceChanged } from './priceSteps';
+import { OTP_CODE_LENGTH } from '@/lib/auth-otp-routing';
 
 export type Basket = Record<string, number>;
 
 export const CANCELLED_NOTE = 'Payment cancelled. You weren\u2019t charged.';
 export const TRUST_LINE_BOLD = 'Secure payment by Stripe.';
 export const TRUST_LINE_REST = 'We never see your card.';
-export const CODE_LENGTH = 6;
+/** Digits in the emailed code: the ONE site-wide value (Supabase mailer_otp_length, prod 8). Was a hard 6, so every 8-digit code failed. */
+export const CODE_LENGTH = OTP_CODE_LENGTH;
 
 /** The server caps the WHOLE order (all lines) at this many tickets, not each type. */
 export const ORDER_CAP_NOTE = `${MAX_PER_ORDER} tickets is the most for one order.`;

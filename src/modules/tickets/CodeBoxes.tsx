@@ -1,16 +1,18 @@
 import type { MutableRefObject } from 'react';
-import { CODE_LENGTH } from './pickerModel';
 
 /** The checkout picker's look; other hosts pass their own (e.g. the dark dancer sheet). */
 export const CODE_BOX_COLORS = { ink: '#17211c', line: '#e3e9e6', bad: '#b3261e', bg: '#fff' } as const;
 export type CodeBoxColors = { ink: string; line: string; bad: string; bg: string };
 
-export const emptyDigits = (): string[] => Array(CODE_LENGTH).fill('');
+/** The account-link code is OUR 6-digit code (confirm_account_link_v1, lpad 6), not a Supabase
+ * sign-in code (8). The box count always follows the host's digits array. */
+export const LINK_CODE_LENGTH = 6;
+export const emptyDigits = (n: number = LINK_CODE_LENGTH): string[] => Array(n).fill('');
 
 /**
- * The 6-box code entry, extracted from the B1 checkout picker so the account-link sheet
+ * The code entry (one box per entry in the host's digits array), extracted from the B1 checkout picker so the account-link sheet
  * reuses the SAME behaviour: one digit per box, focus moves on, Backspace steps back,
- * paste / one-time-code autofill fills every box, and the 6th digit calls onComplete.
+ * paste / one-time-code autofill fills every box, and the last digit calls onComplete.
  * The host owns the digits, the error and the shake (it decides what "wrong" means).
  */
 export function CodeBoxes({ digits, onDigits, onComplete, busy, bad, shake, boxes, colors = CODE_BOX_COLORS, testId = 'code-boxes' }: {
@@ -24,18 +26,19 @@ export function CodeBoxes({ digits, onDigits, onComplete, busy, bad, shake, boxe
   colors?: CodeBoxColors;
   testId?: string;
 }) {
+  const len = digits.length;
   function onDigit(i: number, raw: string) {
     let d = raw.replace(/\D/g, '');
     // Typing into a box that already holds a digit gives two characters: keep the new one, not a paste.
     if (d.length === 2 && digits[i]) d = d[0] === digits[i] ? d[1] : d[0];
     if (d.length > 1) { // paste or autofill
-      const next = d.slice(0, CODE_LENGTH).split('');
-      onDigits(Array.from({ length: CODE_LENGTH }, (_, k) => next[k] ?? ''));
-      if (next.length === CODE_LENGTH) onComplete(next.join(''));
+      const next = d.slice(0, len).split('');
+      onDigits(Array.from({ length: len }, (_, k) => next[k] ?? ''));
+      if (next.length === len) onComplete(next.join(''));
       return;
     }
     const next = digits.slice(); next[i] = d; onDigits(next);
-    if (d && i < CODE_LENGTH - 1) boxes.current[i + 1]?.focus();
+    if (d && i < len - 1) boxes.current[i + 1]?.focus();
     if (next.every(Boolean)) { (document.activeElement as HTMLElement | null)?.blur(); onComplete(next.join('')); }
   }
   return (
