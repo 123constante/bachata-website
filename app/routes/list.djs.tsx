@@ -34,3 +34,4 @@ export default function DJsListRoute() {
     </InitialVisiblePageTransition>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

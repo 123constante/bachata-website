@@ -36,3 +36,4 @@ export default function TeachersListRoute() {
     </InitialVisiblePageTransition>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

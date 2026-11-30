@@ -35,3 +35,4 @@ export default function OrganisersListRoute() {
     </InitialVisiblePageTransition>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

@@ -34,3 +34,4 @@ export default function VendorsRoute() {
     </InitialVisiblePageTransition>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

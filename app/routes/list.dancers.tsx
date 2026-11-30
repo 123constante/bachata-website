@@ -34,3 +34,4 @@ export default function DancersListRoute() {
     </InitialVisiblePageTransition>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
