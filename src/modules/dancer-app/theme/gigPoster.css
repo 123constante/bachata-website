@@ -1,0 +1,130 @@
+/*
+ * Gig Poster look, part 1 slice S1 (brief #2596): poster top bar + torn bottom strip.
+ * Ported from docs/design/gig-poster-part1.md (the approved mockup). EVERYTHING is scoped under
+ * .dancer-app[data-look="poster"], which only the flag-on shell sets, so flag OFF changes nothing.
+ * Sizes are explicit px (the site sets html font-size ~13.5px on phones). The poster stays LIGHT in
+ * dark mode: there is deliberately no dark override of the --b-* tokens.
+ */
+.dancer-app[data-look="poster"] {
+  --b-bg: #f2eadb;
+  --b-ink: #151311;
+  --b-mute: #6b6257;
+  --b-red: #e23a24;
+  --b-line: #151311;
+  --b-stub: #fffaf0;
+  --b-tint: #e7dcc7;
+  --b-dim: #a79e90;
+  --b-ok: #1d6b3a;
+  background-color: var(--b-bg);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  color: var(--b-ink);
+  font-family: "Bricolage Grotesque", sans-serif;
+  color-scheme: light;
+}
+
+/* top bar */
+.dancer-app[data-look="poster"] .da-header {
+  gap: 4px;
+  min-height: 52px;
+  padding-left: 14px;
+  padding-right: 10px;
+  /* gp-header-paper: the header is position: sticky (theme/dancer.css), so a transparent background
+     lets scrolled content show under the bar. Paint the same paper + dots as the root rule. */
+  background-color: var(--b-bg);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  border-bottom: 3px solid var(--b-line);
+}
+.dancer-app[data-look="poster"] .gp-site {
+  height: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.dancer-app[data-look="poster"] .gp-site svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dancer-app[data-look="poster"] .da-type-label {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+/* bottom torn strip */
+.dancer-app[data-look="poster"] .gp-bbw {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  filter: drop-shadow(0 -2px 0 var(--b-ink)) drop-shadow(0 -6px 10px rgba(0, 0, 0, 0.12));
+}
+.dancer-app[data-look="poster"] .gp-bb {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 14px 10px calc(24px + env(safe-area-inset-bottom));
+  background: var(--b-stub);
+  clip-path: polygon(0 9px, 3% 4px, 7% 10px, 11% 3px, 16% 8px, 21% 2px, 26% 9px, 31% 5px, 36% 10px, 41% 2px, 46% 7px, 51% 3px, 56% 10px, 61% 4px, 66% 8px, 71% 1px, 76% 9px, 81% 4px, 86% 10px, 90% 3px, 95% 8px, 100% 4px, 100% 100%, 0 100%);
+}
+.dancer-app[data-look="poster"] .gp-bb .da-tab {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 0 10px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--b-dim);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.dancer-app[data-look="poster"] .gp-bb .da-tab[aria-current="page"] {
+  height: 46px;
+  color: var(--b-red);
+  border: 3px solid var(--b-red);
+  border-radius: 6px;
+  background: rgba(226, 58, 36, 0.06);
+  transform: rotate(-3deg);
+}
+/* four tabs (view-only buyer keeps Tickets) must fit 390px */
+.dancer-app[data-look="poster"] .gp-bb:has(> :nth-child(4)) .da-tab {
+  font-size: 22px;
+  padding: 0 4px;
+}
+/* the old orange gradient bar (dancer-color.css ::before) must not draw inside the red stamp */
+.dancer-app[data-look="poster"] .gp-bb .da-tab::before,
+.dancer-app[data-look="poster"] .gp-bb .da-tab::after {
+  content: none;
+}
+.dancer-app[data-look="poster"] .gp-bb .dt-tab-locked {
+  opacity: 0.7;
+}
+.dancer-app[data-look="poster"] .da-content {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+}

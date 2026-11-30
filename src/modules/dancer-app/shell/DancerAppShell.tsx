@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react';
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { House, Lock, Moon, SlidersHorizontal, Ticket, UserRound } from 'lucide-react';
@@ -12,6 +12,7 @@ import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import '../theme/dancer.css';
 import '../theme/dancer-color.css';
+import '../theme/gigPoster.css';
 import { fetchMyDancerEdit } from '../api/rpc';
 import { myDancerEditKey } from '../api/useMyDancerEdit';
 import { DancerApiError } from '../api/errors';
@@ -21,6 +22,7 @@ import '../screens/tickets/tickets.css';
 import { TeaserContext, teaserState } from '../screens/teaser/teaserGate';
 import '../screens/teaser/teaser.css';
 import { DANCER_BELL_ENABLED } from './bellFlag';
+import { GIG_POSTER_ENABLED, loadGigPosterFonts } from './gigPosterFlag';
 import { mayBeFocus, requiredDone, shellChrome } from './focusChrome';
 import { ProfileSheetProvider, useProfileSheet } from './profileSheet';
 import { activeTabFor, isPartyChatPath, shellTabs, type DancerTab } from './routes';
@@ -99,19 +101,39 @@ export const DancerAppShell = () => {
   // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
   const chatFocus = isPartyChatPath(pathname);
   const guardRef = useRef<LeaveGuard | null>(null);
+  // Gig Poster look (S1): flag OFF loads nothing; ON adds the one font link.
+  useEffect(() => {
+    if (GIG_POSTER_ENABLED) loadGigPosterFonts();
+  }, []);
+  const typeLabel = !focus && (
+    <span className="da-type-label" data-testid="dancer-app-type-label">
+      Dancer
+    </span>
+  );
   return (
-    <EmberWorld data-profile="dancer" className="dancer-app" data-testid="dancer-app-shell" data-chrome={focus ? 'focus' : chatFocus ? 'chat' : 'full'}>
+    <EmberWorld data-profile="dancer" className="dancer-app" data-testid="dancer-app-shell" data-chrome={focus ? 'focus' : chatFocus ? 'chat' : 'full'} data-look={GIG_POSTER_ENABLED ? 'poster' : undefined}>
       <LeaveGuardProvider guardRef={guardRef}>
       <ProfileSheetProvider incomplete={incomplete} viewOnly={viewOnly} person={profile.data ?? null}>
       {!chatFocus && (
       <header className="da-header" data-testid="dancer-app-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <SiteHomeLink onBeforeLeave={() => (guardRef.current ? guardRef.current('/') : true)} />
-          {!focus && (
-            <span className="da-type-label" data-testid="dancer-app-type-label">
-              Dancer
-            </span>
+          {GIG_POSTER_ENABLED ? (
+            <Link
+              to="/"
+              onClick={(e) => {
+                if (guardRef.current && !guardRef.current('/')) e.preventDefault();
+              }}
+              className="gp-site"
+              data-testid="site-home-link"
+              aria-label="Bachata Calendar home"
+            >
+              Bachata Calendar
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+            </Link>
+          ) : (
+            <SiteHomeLink onBeforeLeave={() => (guardRef.current ? guardRef.current('/') : true)} />
           )}
+          {!GIG_POSTER_ENABLED && typeLabel}
         </div>
         {focus ? (
           <Link to={notNowTo} className="da-tap da-not-now" data-testid="dancer-app-not-now">
@@ -136,6 +158,7 @@ export const DancerAppShell = () => {
                 </Suspense>
               </ErrorBoundary>
             )}
+            {GIG_POSTER_ENABLED && typeLabel}
             <ErrorBoundary fallback={<></>}>
               <Suspense fallback={null}>
                 <SwitcherGate />
@@ -155,10 +178,11 @@ export const DancerAppShell = () => {
         </TeaserContext.Provider>
       </div>
       {!focus && !chatFocus && (
+        <PosterStrip>
         <nav
-          className={ticketsOn && !teaser && !DANCER_LAYOUT_C_ENABLED ? 'da-tabs dt-tabs-5' : 'da-tabs'}
+          className={GIG_POSTER_ENABLED ? 'gp-bb' : ticketsOn && !teaser && !DANCER_LAYOUT_C_ENABLED ? 'da-tabs dt-tabs-5' : 'da-tabs'}
           // Layout C: three tabs, so three columns (the sheet's default grid is four).
-          style={DANCER_LAYOUT_C_ENABLED ? { gridTemplateColumns: `repeat(${keepTicketsTab ? 4 : 3}, 1fr)` } : undefined}
+          style={DANCER_LAYOUT_C_ENABLED && !GIG_POSTER_ENABLED ? { gridTemplateColumns: `repeat(${keepTicketsTab ? 4 : 3}, 1fr)` } : undefined}
           aria-label="Dancer app"
           data-testid="dancer-app-tabs"
         >
@@ -166,6 +190,7 @@ export const DancerAppShell = () => {
             <ShellTab key={tab.id} tab={tab} isActive={active === tab.id} locked={tabsLocked && tab.id !== 'tickets'} marked={teaser && tab.id === 'me'} guardRef={guardRef} />
           ))}
         </nav>
+        </PosterStrip>
       )}
       <ShellToast />
       </ProfileSheetProvider>
@@ -181,6 +206,7 @@ export const DancerAppShell = () => {
 const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: DancerTab; isActive: boolean; locked: boolean; marked?: boolean; guardRef: { current: LeaveGuard | null } }) => {
   const sheet = useProfileSheet();
   const Icon = TAB_ICON[tab.id];
+  const poster = GIG_POSTER_ENABLED;
   if (locked) {
     return (
       <button
@@ -191,10 +217,12 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
         data-testid={`dancer-app-tab-${tab.id}`}
         data-locked="true"
       >
-        <span className="dt-tab-icon">
-          <Icon aria-hidden="true" style={{ width: 20, height: 20 }} />
-          <Lock aria-hidden="true" className="dt-tab-lock" style={{ width: 11, height: 11 }} />
-        </span>
+        {!poster && (
+          <span className="dt-tab-icon">
+            <Icon aria-hidden="true" style={{ width: 20, height: 20 }} />
+            <Lock aria-hidden="true" className="dt-tab-lock" style={{ width: 11, height: 11 }} />
+          </span>
+        )}
         <span>{tab.label}</span>
       </button>
     );
@@ -209,11 +237,15 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
       aria-current={isActive ? 'page' : undefined}
       data-testid={`dancer-app-tab-${tab.id}`}
     >
-      <Icon aria-hidden="true" style={{ width: 20, height: 20 }} />
-      {marked && <Lock aria-hidden="true" className="tz-tab-lock" style={{ width: 11, height: 11 }} />}
+      {!poster && <Icon aria-hidden="true" style={{ width: 20, height: 20 }} />}
+      {marked && !poster && <Lock aria-hidden="true" className="tz-tab-lock" style={{ width: 11, height: 11 }} />}
       <span>{tab.label}</span>
     </Link>
   );
 };
+
+/** Flag ON: the torn poster strip wraps the nav. Flag OFF: no wrapper, the nav renders as today. */
+const PosterStrip = ({ children }: { children: ReactNode }) =>
+  GIG_POSTER_ENABLED ? <div className="gp-bbw">{children}</div> : <>{children}</>;
 
 export default DancerAppShell;
