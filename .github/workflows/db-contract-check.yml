@@ -1277,18 +1277,13 @@ jobs:
       #     the step SKIPS with one line (exit 0), never fails. Secret set but no
       #     psql on the runner: the script says so and exits 2 (a fault, not a
       #     skip; psqlFailureLine, canary case 23). Canary first.
+      #     P144 W6: the --live half moved to job p3-live (trusted env, never on PRs).
       - name: Run P3 refusal codes live drift check
         if: always()
         timeout-minutes: 2
-        env:
-          P3_RULES_DB_URL: ${{ secrets.P3_RULES_DB_URL }}
         run: |
           node scripts/check-p3-refusal-reasons.mjs --self-test
-          if [ -z "$P3_RULES_DB_URL" ]; then
-            echo "SKIP p3-refusal-reasons --live: secret P3_RULES_DB_URL is not set (static half still runs in architecture-guard.yml)"
-            exit 0
-          fi
-          node scripts/check-p3-refusal-reasons.mjs --live
+          echo "p3-refusal-reasons --live runs in job p3-live (trusted environment, not on pull_request; P144)"
 
       # 74. LIVE-NOW SNAPSHOT VERSION (2026-11-06, docs/handovers/live-now-s2web.md).
       #     event_view_p5(snapshot_compat) must carry a top-level `version`
@@ -1388,3 +1383,36 @@ jobs:
                 owner, repo, issue_number: issue.number, state: 'closed',
               });
             }
+
+  # P144 W6: the --live half of check 73 (P3 refusal codes vs LIVE). Split out
+  # of contract-check so P3_RULES_DB_URL (a DB password URL, Tier A) lives in
+  # the main-only `trusted` environment and is never read by a pull_request
+  # run. Checks out the triggering ref (main / schedule / dispatch only; the
+  # environment refuses any other ref). No npm install: the script imports only
+  # node built-ins and scripts/lib/entry-point.mjs. Secret set but no psql on
+  # the runner: the script says so and exits 2 (a fault, not a skip;
+  # psqlFailureLine, canary case 23).
+  p3-live:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run P3 refusal codes live drift check (--live)
+        timeout-minutes: 2
+        env:
+          P3_RULES_DB_URL: ${{ secrets.P3_RULES_DB_URL }}
+        run: |
+          if [ -z "$P3_RULES_DB_URL" ]; then
+            echo "SKIP p3-refusal-reasons --live: secret P3_RULES_DB_URL is not set (static half still runs in architecture-guard.yml)"
+            exit 0
+          fi
+          node scripts/check-p3-refusal-reasons.mjs --live

@@ -28,8 +28,13 @@ permissions:
 
 jobs:
   route:
-    if: vars.WEB_RUNNER_LABEL != ''
+    # P144 W6: push only. WEB_RUNNER_READ_TOKEN lives in the main-only `trusted` environment;
+    # PRs get route-pr below (always hosted, no token).
+    if: vars.WEB_RUNNER_LABEL != '' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 2
     permissions:
       contents: read
@@ -59,13 +64,30 @@ jobs:
         # A missing/broken script (e.g. the base predates it) means hosted, never red.
         run: node scripts/ci/route-runner.mjs route || { echo "target=hosted"; echo "runner=ubuntu-latest"; } >> "$GITHUB_OUTPUT"
 
+  # P144 W6: the PR side of route. No environment, no secrets: PR runs are always GitHub-hosted.
+  route-pr:
+    if: vars.WEB_RUNNER_LABEL != '' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      target: ${{ steps.route.outputs.target }}
+      runner: ${{ steps.route.outputs.runner }}
+    steps:
+      - name: Route (PRs always hosted)
+        id: route
+        run: |
+          echo "::notice::PRs run bom-check GitHub-hosted (P144: no runner-read token on PRs)"
+          { echo "target=hosted"; echo "runner=ubuntu-latest"; } >> "$GITHUB_OUTPUT"
+
   bom-check-routed:
-    needs: route
+    needs: [route, route-pr]
     # Trust is checked THREE times: route script, this if: (scripts/check-secrets-register.mjs
     # rule (e-routed) parses it and fails unless it implies trust), and the runner's job-started
     # hook (workflow blob == main's, actor on the trust list).
-    if: needs.route.outputs.target == 'self' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["kiki-claude-bot","123constante"]'), github.event.pull_request.user.login)))
-    runs-on: ${{ needs.route.outputs.runner }}
+    if: ${{ !cancelled() && (needs.route.outputs.target || needs.route-pr.outputs.target) == 'self' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["kiki-claude-bot","123constante"]'), github.event.pull_request.user.login))) }}
+    runs-on: ${{ needs.route.outputs.runner || needs.route-pr.outputs.runner }}
     # Budget: gate wait <= 180 s (hook) + check <= 240 s (timeout(1) below) + slack. bom-check
     # stops waiting after 660 s and runs hosted, so a slow side machine costs nothing but time.
     timeout-minutes: 10
@@ -110,7 +132,7 @@ jobs:
           exit 1
 
   bom-check:
-    needs: route
+    needs: [route, route-pr]
     # !cancelled(), not always(): runs when route is SKIPPED (label empty) or failed, so the
     # required check is never skipped-as-success; it does not wait for the routed job.
     if: ${{ !cancelled() }}
@@ -132,7 +154,7 @@ jobs:
       - name: Wait for the side machine (poll only; never cancels)
         id: fb
         env:
-          TARGET: ${{ needs.route.outputs.target }}
+          TARGET: ${{ needs.route.outputs.target || needs.route-pr.outputs.target }}
           GITHUB_TOKEN: ${{ github.token }}
           WATCH_JOB_NAME: bom-check-routed
           QUEUE_BUDGET_S: '120'
