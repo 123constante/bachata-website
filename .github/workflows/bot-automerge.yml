@@ -45,6 +45,9 @@ jobs:
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     steps:
       # The BASE branch, never the PR head: only main's classifier may judge a PR.

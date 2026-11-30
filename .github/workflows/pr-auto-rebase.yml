@@ -31,6 +31,9 @@ concurrency:
 jobs:
   rebase:
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 10
     steps:
       - name: Checkout
