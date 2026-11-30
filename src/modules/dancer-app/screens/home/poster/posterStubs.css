@@ -1,0 +1,38 @@
+/* Gig Poster part 1, S2: ticket stubs. Ported from docs/design/gig-poster-part1.md; every rule scoped to the poster look. */
+.dancer-app[data-look="poster"] .stubs{--b-bg:#f2eadb;--b-ink:#151311;--b-mute:#6b6257;--b-red:#e23a24;--b-stub:#fffaf0;--b-tint:#e7dcc7;--b-dim:#a79e90;padding:10px 16px 0;position:relative;color:var(--b-ink);max-width:100%;overflow-x:hidden}
+.dancer-app[data-look="poster"] .stub{display:flex;background:var(--b-stub);border:2px solid var(--b-ink);border-radius:4px;position:relative;box-shadow:5px 5px 0 var(--b-ink);min-width:0}
+.dancer-app[data-look="poster"] .stub .q{padding:10px;border-right:2px dashed var(--b-ink);display:grid;place-items:center;position:relative;width:144px;flex:none}
+.dancer-app[data-look="poster"] .stub .q::before,.dancer-app[data-look="poster"] .stub .q::after{content:"";position:absolute;right:-9px;width:16px;height:16px;border-radius:50%;background:var(--b-bg);border:2px solid var(--b-ink)}
+.dancer-app[data-look="poster"] .stub .q::before{top:-9px;clip-path:inset(50% 0 0 0)}
+.dancer-app[data-look="poster"] .stub .q::after{bottom:-9px;clip-path:inset(0 0 50% 0)}
+.dancer-app[data-look="poster"] .stub .q svg{width:124px;height:124px;display:block}
+.dancer-app[data-look="poster"] .stub .t{padding:10px 10px 10px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;flex:1;overflow-wrap:anywhere}
+.dancer-app[data-look="poster"] .stub small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--b-mute)}
+.dancer-app[data-look="poster"] .stub .n{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.dancer-app[data-look="poster"] .stub .n span{color:var(--b-red)}
+.dancer-app[data-look="poster"] .stub .code{font:800 20px/1 "JetBrains Mono",monospace;letter-spacing:.02em}
+.dancer-app[data-look="poster"] .stub .for{font-family:Fraunces,serif;font-style:italic;font-size:14px;color:var(--b-mute)}
+.dancer-app[data-look="poster"] .stub .tt{font-size:13px;font-weight:700;line-height:1.2;margin-top:2px}
+.dancer-app[data-look="poster"] .pile{position:relative;margin-bottom:12px}
+.dancer-app[data-look="poster"] .pile::before,.dancer-app[data-look="poster"] .pile::after{content:"";position:absolute;inset:0;background:var(--b-stub);border:2px solid var(--b-ink);border-radius:4px}
+.dancer-app[data-look="poster"] .pile::before{transform:translate(12px,12px) rotate(1.6deg)}
+.dancer-app[data-look="poster"] .pile::after{transform:translate(6px,6px) rotate(-1deg)}
+.dancer-app[data-look="poster"] .pile .stub{z-index:1;box-shadow:none}
+.dancer-app[data-look="poster"] .count{display:inline-flex;align-items:center;gap:6px;background:var(--b-red);color:#fff;font-weight:800;font-size:14px;height:30px;padding:0 10px;border-radius:4px;transform:rotate(-2deg);align-self:flex-start}
+.dancer-app[data-look="poster"] .fanbtn{margin:16px 0 0;width:100%;min-height:46px;border:2px solid var(--b-ink);border-radius:23px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--b-stub);color:var(--b-ink)}
+.dancer-app[data-look="poster"] .fan{display:flex;flex-direction:column;gap:10px}
+.dancer-app[data-look="poster"] .fan .stub:nth-child(1){transform:rotate(-1deg)}
+.dancer-app[data-look="poster"] .fan .stub:nth-child(2){transform:rotate(.8deg);margin-left:6px}
+.dancer-app[data-look="poster"] .fan .stub:nth-child(3){transform:rotate(-.6deg)}
+.dancer-app[data-look="poster"] .fan .stub .q{width:124px}
+.dancer-app[data-look="poster"] .fan .stub .q svg{width:104px;height:104px}
+.dancer-app[data-look="poster"] .stub.void .q svg,.dancer-app[data-look="poster"] .stub.used .q svg{opacity:.18;filter:grayscale(1)}
+.dancer-app[data-look="poster"] .stub.void{background:repeating-linear-gradient(135deg,var(--b-stub) 0 10px,var(--b-tint) 10px 12px);box-shadow:5px 5px 0 var(--b-dim);border-color:var(--b-mute)}
+.dancer-app[data-look="poster"] .stub.void .n{text-decoration:line-through;text-decoration-thickness:3px;color:var(--b-mute)}
+.dancer-app[data-look="poster"] .vstamp{position:absolute;left:22px;top:50%;transform:translateY(-50%) rotate(-12deg);border:3px solid var(--b-red);color:var(--b-red);background:rgba(255,250,240,.85);font-weight:800;font-size:19px;padding:2px 10px;border-radius:5px;z-index:2;white-space:nowrap}
+.dancer-app[data-look="poster"] .vstamp.ink{border-color:var(--b-ink);color:var(--b-ink);font-size:15px;left:12px}
+.dancer-app[data-look="poster"] .vnote{font-size:13px;font-weight:600;color:var(--b-mute);margin-top:2px}
+.dancer-app[data-look="poster"] .stubs.ghost .stub{border-style:dashed;border-color:var(--b-dim);box-shadow:5px 5px 0 var(--b-tint);color:var(--b-dim)}
+.dancer-app[data-look="poster"] .stubs.ghost .stub .q{border-right-color:var(--b-dim)}
+.dancer-app[data-look="poster"] .stubs.ghost .qph{width:124px;height:124px;background:repeating-linear-gradient(45deg,var(--b-tint) 0 6px,transparent 6px 12px);border:2px dashed var(--b-dim)}
+.dancer-app[data-look="poster"] .stubs.ghost .bar0{height:12px;background:var(--b-tint);border-radius:2px;margin-top:6px}
