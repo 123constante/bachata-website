@@ -13,11 +13,13 @@ type Props = {
   nights: OpenNight[];
   selection: PickSelection;
   banner: ShownRefusal | null;
+  bannerText?: string | null;
+  photoNote?: boolean;
   onSelect: (selection: PickSelection) => void;
   onLock: (night: OpenNight) => void;
 };
 
-export function PickScreen({ nights, selection, banner, onSelect, onLock }: Props) {
+export function PickScreen({ nights, selection, banner, bannerText, photoNote, onSelect, onLock }: Props) {
   const [q, setQ] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
@@ -42,6 +44,9 @@ export function PickScreen({ nights, selection, banner, onSelect, onLock }: Prop
     <div className="flex min-h-full flex-col gap-3 px-5 pb-6 pt-2 text-[#f7ecd9]">
       <h1 className="text-[24px] font-extrabold leading-tight">{PICK_TITLE}</h1>
       <p className="text-[13.5px] opacity-70">{PICK_INTRO}</p>
+      {photoNote ? (
+        <div data-testid="pick-photo-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
+      ) : null}
       <label className="flex h-[46px] items-center gap-[10px] rounded-[14px] border-[1.5px] border-white/15 bg-white/10 px-[14px]">
         <Search className="h-[18px] w-[18px] flex-none opacity-70" aria-hidden="true" />
         <input
@@ -57,6 +62,11 @@ export function PickScreen({ nights, selection, banner, onSelect, onLock }: Prop
         <div role="status" data-testid="pick-banner" className="flex items-start gap-[10px] rounded-[16px] border border-[#ff5470]/50 bg-[#ff5470]/15 px-[14px] py-[13px] text-[15px] font-semibold">
           <TriangleAlert className="mt-[1px] h-[20px] w-[20px] flex-none text-[#ff5470]" aria-hidden="true" />
           <span>{REFUSAL_LINES[banner]}</span>
+        </div>
+      ) : bannerText ? (
+        <div role="status" data-testid="pick-banner-text" className="flex items-start gap-[10px] rounded-[16px] border border-[#ff5470]/50 bg-[#ff5470]/15 px-[14px] py-[13px] text-[15px] font-semibold">
+          <TriangleAlert className="mt-[1px] h-[20px] w-[20px] flex-none text-[#ff5470]" aria-hidden="true" />
+          <span>{bannerText}</span>
         </div>
       ) : null}
       <div className="flex flex-col gap-2">

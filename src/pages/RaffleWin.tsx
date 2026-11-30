@@ -6,12 +6,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchRaffleBoard } from '@/hooks/useRaffleBoard';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { flags } from '@/lib/featureFlags';
 import {
   parseClaim, parseLock, screenForClaim, type OpenNight, type WinScreen,
 } from '@/modules/raffle-win/model';
 import { missingProfileFields, type ProfileField } from '@/modules/raffle-win/profileFields';
 import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pickModel';
-import type { PickRefusal, ShownRefusal } from '@/modules/raffle-win/pick/pickCopy';
+import { FALLBACK_TITLE, type PickRefusal, type ShownRefusal } from '@/modules/raffle-win/pick/pickCopy';
 import { PickScreen } from '@/modules/raffle-win/pick/PickScreen';
 import { ProfileSteps, type ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
@@ -69,6 +70,9 @@ export default function RaffleWin() {
   const [nights, setNights] = useState<OpenNight[]>([]);
   const [selection, setSelection] = useState<PickSelection>(null);
   const [banner, setBanner] = useState<ShownRefusal | null>(null);
+  const [bannerText, setBannerText] = useState<string | null>(null);
+  const [photoNote, setPhotoNote] = useState(false);
+  const photoChecked = useRef(false);
   const [night, setNight] = useState<OpenNight | null>(null);
   const [ticked, setTicked] = useState(false);
   const [nudge, setNudge] = useState(false);
@@ -112,6 +116,18 @@ export default function RaffleWin() {
     void claim();
   }, [isLoading, signedIn, claim]);
 
+  // Photo notice: first time the pick list shows, peek at the profile (fire and forget).
+  useEffect(() => {
+    if (!flags.raffleWinFixes || step !== 'pick' || photoChecked.current) return;
+    photoChecked.current = true;
+    void (async () => {
+      try {
+        const row = await readProfile();
+        if (typeof row?.avatar_url === 'string' && row.avatar_url !== '') setPhotoNote(true);
+      } catch { /* no note */ }
+    })();
+  }, [step]);
+
   useEffect(() => {
     if (step !== 'share') return;
     let live = true;
@@ -135,12 +151,16 @@ export default function RaffleWin() {
     setNights(r.nights); setFirstName(r.firstName);
     const fresh = night ? r.nights.find((n) => n.occurrenceId === night.occurrenceId) : undefined;
     if (fresh) { setNight(fresh); setTicked(false); setStep('honest'); return; }
-    setNight(null); setSelection(null); setBanner(null); setTicked(false);
+    if (flags.raffleWinFixes && night) {
+      setBannerText(`${night.title || FALLBACK_TITLE} on ${nightParts(night.startLocal).long} just filled. Pick another night.`);
+      setBanner(null);
+    } else setBanner(null);
+    setNight(null); setSelection(null); setTicked(false);
     setStep('pick');
   };
 
   const onLockTap = async (n: OpenNight) => {
-    setNight(n); setTicked(false); setNudge(false);
+    setNight(n); setTicked(false); setNudge(false); setBannerText(null);
     if (profileDone.current) { setStep('honest'); return; }
     setStep('loading');
     const row = await readProfile();
@@ -166,6 +186,11 @@ export default function RaffleWin() {
       out = res.error ? ({ kind: 'error' } as const) : parseLock(res.data);
     } catch { out = { kind: 'error' } as const; }
     setBusy(false);
+    if (flags.raffleWinFixes && out.kind === 'back-to-pick' && out.reason === 'honesty_required') {
+      setTicked(false); setNudge(true);
+      if (night.needsTick === false) setNight({ ...night, needsTick: true });
+      setStep('honest'); return;
+    }
     if (out.kind === 'qr') {
       const won = out.night ?? night;
       setNight(won); if (out.firstName) setFirstName(out.firstName);
@@ -177,6 +202,7 @@ export default function RaffleWin() {
       if (key) {
         const a = applyRefusal(nights, key, night); left = a.nights; setNights(a.nights); setSelection(a.selection);
         setBanner(key === 'already_been_to_event' ? null : key); // that one is silent
+        if (key !== 'already_been_to_event') setBannerText(null);
       }
       setStep(left.length === 0 ? 'none' : 'pick'); return;
     }
@@ -191,7 +217,7 @@ export default function RaffleWin() {
   } else if (step === 'claim') body = <GateScreen token={token} />;
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} />;
   else if (step === 'pick') {
-    body = <PickScreen nights={nights} selection={selection} banner={banner} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
+    body = <PickScreen nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
   } else if (step === 'profile' && user) {
     body = (
       <ProfileSteps missing={missing} isNewAccount={isNew} userId={user.id} initial={initial}
