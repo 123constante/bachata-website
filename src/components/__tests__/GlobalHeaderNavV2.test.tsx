@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const safeImport = vi.hoisted(() => ({ fn: vi.fn() }));
-vi.mock('@/lib/lazyWithRetry', async (orig) => ({
-  ...(await orig<typeof import('@/lib/lazyWithRetry')>()),
-  safeDynamicImport: (f: () => Promise<unknown>) => safeImport.fn(f),
+const sheet = vi.hoisted(() => ({ loads: 0, reject: false }));
+const reload = vi.hoisted(() => ({ fn: vi.fn(() => true) }));
+vi.mock('@/lib/staleChunk', async (orig) => ({
+  ...(await orig<typeof import('@/lib/staleChunk')>()),
+  attemptChunkReloadOnce: () => reload.fn(),
 }));
 
 type AuthStatus = 'resolving' | 'ready' | 'unavailable';
@@ -23,20 +24,26 @@ vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null })
 vi.mock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => <div data-testid="search-trigger" /> }));
 const openSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/components/search/SearchProvider', () => ({ useSearch: () => ({ openSearch }) }));
-vi.mock('@/modules/home-polish/MenuSheet', () => ({ default: () => <div data-testid="menu-sheet" /> }));
+vi.mock('@/modules/home-polish/MenuSheet', () => {
+  sheet.loads += 1;
+  if (sheet.reject) throw new TypeError('Failed to fetch dynamically imported module');
+  return { default: () => <div data-testid="menu-sheet" /> };
+});
 
 import { GlobalHeader as GlobalHeaderStatic } from '../GlobalHeader';
 let GlobalHeader = GlobalHeaderStatic;
 
 const mount = (at = '/') => render(<MemoryRouter initialEntries={[at]}><GlobalHeader /></MemoryRouter>);
+const flush = () => new Promise((r) => setTimeout(r, 0));
 const q = (id: string) => screen.queryByTestId(id);
 
 beforeEach(() => {
   auth.value = { user: null, isLoading: false, authStatus: 'ready' };
   Object.assign(flags, { organiserSelfServe: true, searchV5: true, homePolish: false, navV2: true });
   openSearch.mockClear();
-  safeImport.fn.mockReset();
-  safeImport.fn.mockResolvedValue({});
+  sheet.loads = 0;
+  sheet.reject = false;
+  reload.fn.mockClear();
 });
 afterEach(cleanup);
 
@@ -95,6 +102,18 @@ describe('GlobalHeader navV2 on', () => {
     expect(q('header-search-phone')).not.toBeNull();
   });
 
+  it('flag off, homePolish on: sign-in, account and search wrapper keep max-md:hidden', () => {
+    flags.navV2 = false;
+    flags.homePolish = true;
+    mount();
+    expect(q('header-sign-in-link')?.className).toContain('max-md:hidden');
+    cleanup();
+    auth.value = { user: { id: 'me' }, isLoading: false, authStatus: 'ready' };
+    mount();
+    expect(q('header-account-link')?.className).toContain('max-md:hidden');
+    expect(q('search-trigger')?.parentElement?.className).toContain('max-md:hidden');
+  });
+
   it('/event/:id keeps the All events back link in place of the logo', () => {
     mount('/event/abc');
     expect(screen.getByText('All events')).toBeTruthy();
@@ -122,6 +141,12 @@ describe('GlobalHeader navV2 on, searchV5 off', () => {
 describe('GlobalHeader navV2 phone buttons and menu preload', () => {
   beforeEach(async () => {
     vi.resetModules();
+    // Fresh factory per test: the registry caches a factory result, so counting needs doMock after the reset.
+    vi.doMock('@/modules/home-polish/MenuSheet', () => {
+      sheet.loads += 1;
+      if (sheet.reject) throw new TypeError('Failed to fetch dynamically imported module');
+      return { default: () => null };
+    });
     GlobalHeader = (await import('../GlobalHeader')).GlobalHeader;
   });
   afterEach(() => { GlobalHeader = GlobalHeaderStatic; });
@@ -132,24 +157,27 @@ describe('GlobalHeader navV2 phone buttons and menu preload', () => {
     expect(q('header-menu-button')?.className).toContain('shrink-0');
   });
 
-  it('pointerenter starts the preload once; repeats do nothing', () => {
+  it('pointerenter starts the preload once; repeats do nothing', async () => {
     mount();
     const menu = q('header-menu-button')!;
     fireEvent.pointerEnter(menu);
-    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(sheet.loads).toBe(1);
     fireEvent.pointerEnter(menu);
     fireEvent.focus(menu);
-    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(sheet.loads).toBe(1);
   });
 
-  it('focus alone starts the preload', () => {
+  it('focus alone starts the preload', async () => {
     mount();
     fireEvent.focus(q('header-menu-button')!);
-    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(sheet.loads).toBe(1);
   });
 
-  it('a rejected preload does not throw or leave an unhandled rejection', async () => {
-    safeImport.fn.mockImplementation(() => Promise.reject(new Error('chunk')));
+  it('a rejected preload does not throw, leave an unhandled rejection, or reload the page', async () => {
+    sheet.reject = true;
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     mount();
@@ -157,7 +185,8 @@ describe('GlobalHeader navV2 phone buttons and menu preload', () => {
     await new Promise((r) => setTimeout(r, 0));
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
-    expect(safeImport.fn).toHaveBeenCalledTimes(1);
+    expect(sheet.loads).toBe(1);
+    expect(reload.fn).not.toHaveBeenCalled();
   });
 });
 

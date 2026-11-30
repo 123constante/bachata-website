@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { ChevronLeft, Menu, Search, UserRound } from 'lucide-react';
-import { lazyWithRetry, safeDynamicImport } from '@/lib/lazyWithRetry';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import bachataCalendarLogo from '@/assets/brand/bachata-calendar-logo.png';
 import { HeaderSearch } from '@/components/search/HeaderSearch';
 import { SearchTrigger } from '@/components/search/SearchTrigger';
@@ -71,12 +71,13 @@ const PhoneSearchButton = () => {
   );
 };
 
-// Once per page load; a failed chunk load is swallowed (the real open path retries via lazyWithRetry).
+// Once per page load. A preload must never reload the page (hover/focus is not a click, typed input must
+// survive), so it uses a bare import() and swallows failure; the tap path heals stale chunks via lazyWithRetry.
 let menuSheetPreloaded = false;
 const preloadMenuSheet = () => {
   if (menuSheetPreloaded) return;
   menuSheetPreloaded = true;
-  safeDynamicImport(() => import('@/modules/home-polish/MenuSheet')).catch(() => {});
+  import('@/modules/home-polish/MenuSheet').catch(() => {});
 };
 
 export const GlobalHeader = () => {
