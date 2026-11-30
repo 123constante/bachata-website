@@ -17,6 +17,9 @@ jobs:
   report:
     if: vars.QUEUE_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7

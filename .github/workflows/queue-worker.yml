@@ -35,6 +35,9 @@ jobs:
          contains(github.event.issue.labels.*.name, 'owner-turn'))
       )
     runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
     timeout-minutes: 60
     env:
       EXTEND: ${{ github.event_name == 'issue_comment' && 'true' || 'false' }}
