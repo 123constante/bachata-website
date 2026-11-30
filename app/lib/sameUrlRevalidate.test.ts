@@ -28,8 +28,8 @@ describe('sameUrlNoRevalidate', () => {
   });
 });
 
-describe('event page routes export it', () => {
-  it.each(['event', 'index', 'event-night'])('app/routes/%s.tsx', (r) => {
+describe('ticket view routes export it', () => {
+  it.each(['event', 'index', 'event-night', 'festival'])('app/routes/%s.tsx', (r) => {
     const src = readFileSync(`app/routes/${r}.tsx`, 'utf8');
     expect(src).toMatch(/export \{ sameUrlNoRevalidate as shouldRevalidate \} from "\.\.\/lib\/sameUrlRevalidate";/);
   });
