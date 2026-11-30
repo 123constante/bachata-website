@@ -254,7 +254,8 @@ export const GlobalHeader = () => {
           </>
         )}
 
-        <div className={v2 ? 'flex-1' : 'hidden md:block flex-1'} />
+        {/* navV2 + searchV5 off: the phone HeaderSearch pill is itself flex-1, so only it grows there (a second flex-1 halves its width and adds a gap). */}
+        <div className={v2 && flags.searchV5 ? 'flex-1' : 'hidden md:block flex-1'} />
 
         {/* homePolish: phone search lives in the menu sheet; desktop keeps the old header search (owner N2, 2026-11-19). */}
         {v2 && flags.searchV5 && !searching && <PhoneSearchButton />}

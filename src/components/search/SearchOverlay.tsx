@@ -105,7 +105,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     if (!navV2) return;
     if (!open) {
       // Closed by some other path while our entry is still on top: remove it, once.
-      if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; window.history.back(); }
+      // Skip the back when X already stepped back (dismissing): popstate is on its way.
+      if (ownEntry.current) {
+        const needBack = !dismissing.current;
+        ownEntry.current = false; dismissing.current = false;
+        if (needBack) window.history.back();
+      }
       return;
     }
     if (!ownEntry.current) {
@@ -118,6 +123,11 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [navV2, open, reset, onClose]);
+
+  // Unmounted while open: remove the entry we pushed. Unmount-only (empty deps), so re-renders never back.
+  useEffect(() => () => {
+    if (ownEntry.current && !dismissing.current) { ownEntry.current = false; window.history.back(); }
+  }, []);
 
   useEffect(() => {
     if (!open || !navV2 || q || reduceMotion || hintNames.length < 2) return;
