@@ -12,6 +12,7 @@ NEVER run `gh api` in this repo (it sits on a permission prompt forever).
 Start: `git fetch origin claude/top-nav-v2-search-rows && git checkout -B claude/top-nav-v2-search-rows origin/claude/top-nav-v2-search-rows`. Merge origin/main in if it conflicts (it should not).
 
 ## Goal
+Design: owner-approved mockup v6 (unchanged by this fix): https://claude.ai/artifact/By5MSavbL7xk81BqKzi3qs
 Fix every finding in docs/review/2567-r1.md F1-F8 so the re-review can PASS. Flag OFF must stay byte-for-byte today's behaviour.
 
 ## What to change
