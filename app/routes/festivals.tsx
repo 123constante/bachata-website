@@ -1,6 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createServerQueryClient } from "@/App";
 import { FESTIVALS_LIST_QUERY_KEY, fetchPublicFestivalsList } from "@/lib/festivalsList";
+import { pinDayAndBound } from "@/lib/londonDate";
 import { buildSeoForRoute } from "@/lib/seo";
 import FestivalHub from "@/pages/FestivalHub";
 import { stampFestivalsList } from "../cacheTags";
@@ -31,7 +32,15 @@ export const loader = withSsrLoaderTimeout("festivals-loader", async function lo
     staleTime: 1000 * 60 * 2,
   });
 
-  return taggedData({ dehydratedState: dehydrate(qc) }, stampFestivalsList());
+  // Pin the server's London day and bound the edge copy to it: the list is
+  // filtered by this day, so the cached document must stop being served at
+  // London midnight, and the client's first render must filter with the SAME
+  // day (serverTodayKey) or hydration breaks. Derived below every await.
+  const { dayKey: todayKey, boundSeconds } = pinDayAndBound("Europe/London");
+
+  return taggedData({ dehydratedState: dehydrate(qc), todayKey }, stampFestivalsList(), {
+    edgeTtlBoundSeconds: boundSeconds,
+  });
 });
 
 export const meta: Route.MetaFunction = () => seoInputToMeta(buildSeoForRoute("festivals"));
@@ -46,7 +55,7 @@ export default function FestivalsRoute({ loaderData }: Route.ComponentProps) {
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition>
-        <FestivalHub />
+        <FestivalHub serverTodayKey={loaderData.todayKey} />
       </InitialVisiblePageTransition>
     </HydrationBoundary>
   );
