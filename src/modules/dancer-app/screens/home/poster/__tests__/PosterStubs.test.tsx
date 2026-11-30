@@ -47,7 +47,7 @@ describe('PosterStubs coverage matrix', () => {
       render(<PosterStubs tickets={many(3)} />);
       fireEvent.keyDown(screen.getByRole('button', { name: '3 tickets. Tap to see each ticket' }), { key });
       expect(screen.getAllByTestId('ticket-qr')).toHaveLength(3);
-      expect(screen.getByText('for a friend', { selector: '.for' }).textContent).toBe('for a friend');
+      expect(screen.getAllByText('for a friend')).toHaveLength(2);
       cleanup();
     }
     render(<PosterStubs tickets={many(3)} />);
