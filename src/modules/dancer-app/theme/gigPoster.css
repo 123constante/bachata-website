@@ -21,6 +21,8 @@
   color: var(--b-ink);
   font-family: "Bricolage Grotesque", sans-serif;
   color-scheme: light;
+  /* measured strip height (14 + 52 + 24px): StickyActions and .da-content follow it */
+  --da-tabs-h: 90px;
 }
 
 /* top bar */
@@ -103,6 +105,10 @@
   font-size: 27px;
   font-weight: 800;
   letter-spacing: -0.035em;
+  /* never overflow the column, also where :has() is unsupported */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
 }
 .dancer-app[data-look="poster"] .gp-bb .da-tab[aria-current="page"] {
   height: 46px;
@@ -117,6 +123,12 @@
   font-size: 22px;
   padding: 0 4px;
 }
+/* five tabs (Layout C off + ticketing on): "Tickets"/"Options" must fit a 74px column at 390px */
+.dancer-app[data-look="poster"] .gp-bb:has(> :nth-child(5)) .da-tab {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  padding: 0 2px;
+}
 /* the old orange gradient bar (dancer-color.css ::before) must not draw inside the red stamp */
 .dancer-app[data-look="poster"] .gp-bb .da-tab::before,
 .dancer-app[data-look="poster"] .gp-bb .da-tab::after {
@@ -125,6 +137,6 @@
 .dancer-app[data-look="poster"] .gp-bb .dt-tab-locked {
   opacity: 0.7;
 }
-.dancer-app[data-look="poster"] .da-content {
-  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+.dancer-app[data-look="poster"] .da-toast {
+  bottom: calc(env(safe-area-inset-bottom) + 100px);
 }
