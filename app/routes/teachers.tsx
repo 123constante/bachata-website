@@ -120,3 +120,4 @@ export default function TeacherRoute({ loaderData, params }: Route.ComponentProp
     <HydrationBoundary state={loaderData.dehydratedState}>{gate}</HydrationBoundary>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

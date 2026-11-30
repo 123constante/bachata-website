@@ -263,3 +263,4 @@ export default function OrganiserRoute({ loaderData, params }: Route.ComponentPr
   if (!loaderData || !("dehydratedState" in loaderData)) return gate;
   return <HydrationBoundary state={loaderData.dehydratedState}>{gate}</HydrationBoundary>;
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
