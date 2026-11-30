@@ -102,3 +102,4 @@ export default function VenueEntityRoute({ loaderData, params }: Route.Component
     <HydrationBoundary state={loaderData.dehydratedState}>{gate}</HydrationBoundary>
   );
 }
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
