@@ -57,7 +57,7 @@ export function DiscoveryRows({ data, isLoading, onNavigate }: Props) {
                 className="flex min-h-[44px] w-[72px] shrink-0 snap-start flex-col items-center gap-1"
               >
                 <span className="h-[64px] w-[64px] overflow-hidden rounded-full bg-surface-hover">
-                  {p.avatar_url ? <img src={optimizedImageUrl(p.avatar_url, 128)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                  {p.avatar_url ? <img src={optimizedImageUrl(p.avatar_url, 160)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
                 </span>
                 <span className="w-full truncate text-center text-[12px] text-foreground">{p.name}</span>
               </Link>
@@ -78,7 +78,7 @@ export function DiscoveryRows({ data, isLoading, onNavigate }: Props) {
                 className="flex min-h-[44px] w-[140px] shrink-0 snap-start flex-col gap-1"
               >
                 <span className="block h-[88px] w-full overflow-hidden rounded-lg bg-surface-hover">
-                  {e.cover_url ? <img src={optimizedImageUrl(e.cover_url, 280)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                  {e.cover_url ? <img src={optimizedImageUrl(e.cover_url, 320)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
                 </span>
                 <span className="line-clamp-2 text-[13px] font-semibold leading-tight text-foreground">{e.name}</span>
                 <span className="truncate text-[12px] text-muted-foreground">{[dayLabel(e.next_start_utc), e.city_name].filter(Boolean).join(' \u00b7 ')}</span>
