@@ -1,0 +1,26 @@
+name: Bot PR trigger
+
+# P144 W7 (plan: P144-env-secrets-plan.md). BOT_PR_TOKEN now lives in the `trusted` environment,
+# which only `main` may use. A `push` run's ref is the pushed branch, so the env refuses it; this
+# tokenless listener takes the push and bot-pr.yml (which matches this file by its NAME,
+# "Bot PR trigger") runs on `workflow_run` in main context, where the env is allowed.
+# Keep this file TOKENLESS: reads no secret, no checkout, `permissions: {}`. Any branch can edit it.
+# The skip rules (review-*/done-*/deleted) live HERE, tested by tests/botPrSkip.test.ts.
+
+on:
+  push:
+    branches: ["claude/**", "ccr-*"]
+
+permissions: {}
+
+jobs:
+  signal:
+    # Owner click 2026-11-04: no PR for claude/review-* or claude/done-* (dash included).
+    if: ${{ !github.event.deleted && !startsWith(github.ref_name, 'claude/review-') && !startsWith(github.ref_name, 'claude/done-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Signal bot-pr.yml for this branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: echo "Push to $BRANCH; bot-pr.yml opens the PR if it has none."
