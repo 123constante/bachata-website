@@ -11,7 +11,7 @@ export default function WonScreen({ onChoose }: { onChoose: () => void }) {
         title="Free entry to a bachata night. Pick which one."
         stub={<div className="flex items-center gap-3"><span>Night</span><span className="flex-1 border-b-2 border-dashed border-[#24121f]/35 text-[13px] font-medium text-[#6d5560]">your pick goes here</span></div>}
       />
-      <p className="self-start rounded-full bg-[#3ddbb4]/15 px-3 py-2 text-[13.5px] font-semibold text-[#3ddbb4]">You are signed in, so no WhatsApp needed.</p>
+      {flags.raffleWinFixes ? null : <p className="self-start rounded-full bg-[#3ddbb4]/15 px-3 py-2 text-[13.5px] font-semibold text-[#3ddbb4]">You are signed in, so no WhatsApp needed.</p>}
       {polish ? <p className="text-[15px] font-semibold">Your photo is how the venue recognises you at the door.</p> : null}
       <button type="button" onClick={onChoose} className="h-[56px] w-full rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white">Choose my night</button>
       {polish
