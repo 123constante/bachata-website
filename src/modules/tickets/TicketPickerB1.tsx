@@ -29,7 +29,7 @@ import {
 
 /**
  * Ticket picker B1 (flag ticketPickerB1; docs/briefs/ticket-buyer-picker.md). A white checkout:
- * pick, Continue, email card, 6-digit code card, "Opening secure payment", Stripe.
+ * pick, Continue, email card, emailed-code card, "Opening secure payment", Stripe.
  * Promo: an always-open box priced by the classic page's preview RPC, line by line (pickerPromo.ts).
  * Valid = a ticket-stub row (code, minus amount, Remove), old total struck beside the new one.
  */
@@ -493,7 +493,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
               </form>
             ) : (
               <div>
-                <h2 id="picker-card-title" className="mb-1 text-[17px] font-semibold" style={{ color: INK }}>Enter the 6-digit code</h2>
+                <h2 id="picker-card-title" className="mb-1 text-[17px] font-semibold" style={{ color: INK }}>Enter the {CODE_LENGTH}-digit code</h2>
                 <p className="mb-[14px] break-words" style={{ color: SUB }}>We sent it to {email.trim()}.</p>
                 <CodeBoxes digits={digits} onDigits={(n) => { setDigits(n); setCodeErr(''); }} onComplete={(c) => void checkCode(c)} busy={busy} bad={Boolean(codeErr)} shake={shake} boxes={boxes} />
                 <div role="alert" data-testid="code-error" className="mt-[6px] min-h-[34px] text-[12px]" style={{ color: BAD }}>{codeErr}</div>
