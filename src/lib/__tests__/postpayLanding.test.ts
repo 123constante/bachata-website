@@ -28,4 +28,8 @@ describe('postpayLandingPath', () => {
       });
     }
   }
+  it('URL-encodes an order id that needs it', async () => {
+    const fn = await load(false, false);
+    expect(fn({ orderId: 'a b&c/d', free: false })).toBe('/app/tickets?o=a+b%26c%2Fd');
+  });
 });

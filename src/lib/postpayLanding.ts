@@ -4,7 +4,7 @@ import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 // Local copies: the tickets module (the caller) may not import from dancer-app
 // (check-dancer-area-isolation rule c), and this file sits beside it.
 const DANCER_TICKETS = '/app/tickets';
-const DANCER_HOME_PATH = '/app/home';
+const APP_HOME_PATH = '/app/home';
 
 /**
  * THE one place that decides where a signed-in buyer lands after paying (or after a free order).
@@ -19,6 +19,6 @@ const DANCER_HOME_PATH = '/app/home';
 export function postpayLandingPath({ orderId, free }: { orderId: string; free: boolean }): string {
   const q = new URLSearchParams({ o: orderId });
   if (free) q.set('free', '1');
-  const base = BUYER_ONBOARDING_ENABLED && !POSTPAY_TICKETS_TAB_ENABLED ? DANCER_HOME_PATH : DANCER_TICKETS;
+  const base = BUYER_ONBOARDING_ENABLED && !POSTPAY_TICKETS_TAB_ENABLED ? APP_HOME_PATH : DANCER_TICKETS;
   return `${base}?${q.toString()}`;
 }
