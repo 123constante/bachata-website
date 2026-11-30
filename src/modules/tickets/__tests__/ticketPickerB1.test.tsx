@@ -323,14 +323,16 @@ describe('TicketPickerB1', () => {
     expect(await screen.findByText('Enter a valid email, like you@example.com.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'me@x.co' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Continue' }).pop()!);
-    await screen.findByText('Enter the 6-digit code');
+    // Supabase emails an 8-digit code (OTP_CODE_LENGTH); a 6-box page could never take it (2026-11-30 buyer report).
+    await screen.findByText('Enter the 8-digit code');
+    expect(screen.getAllByLabelText(/^Digit \d+$/)).toHaveLength(8);
     expect(sb.signInWithOtp).toHaveBeenCalledWith({ email: 'me@x.co', options: { shouldCreateUser: true } });
     expect(screen.getByText('Send a new code in 60s')).toBeTruthy();
     sb.verifyOtp.mockResolvedValueOnce({ error: { status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' } });
-    typeCode('000000');
+    typeCode('00000000');
     await waitFor(() => expect(screen.getByTestId('code-error').textContent).toBe('That code is wrong or expired.'));
-    typeCode('418027');
-    await waitFor(() => expect(sb.verifyOtp).toHaveBeenLastCalledWith({ email: 'me@x.co', token: '418027', type: 'email' }));
+    typeCode('41802755');
+    await waitFor(() => expect(sb.verifyOtp).toHaveBeenLastCalledWith({ email: 'me@x.co', token: '41802755', type: 'email' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x'));
     expect(screen.getByTestId('picker-opening').textContent).toMatch(/Opening secure payment/);
     // The FULL wire body: the basket on screen, its expected prices and total, and no promo_code.

@@ -2,11 +2,12 @@ import { Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
-import { ChevronLeft, Menu, UserRound } from 'lucide-react';
+import { ChevronLeft, Menu, Search, UserRound } from 'lucide-react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import bachataCalendarLogo from '@/assets/brand/bachata-calendar-logo.png';
 import { HeaderSearch } from '@/components/search/HeaderSearch';
 import { SearchTrigger } from '@/components/search/SearchTrigger';
+import { useSearch } from '@/components/search/SearchProvider';
 import { cn } from '@/lib/utils';
 import { flags } from '@/lib/featureFlags';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
@@ -45,7 +46,43 @@ const NAV_ITEMS: {
   { label: 'Community',  emoji: null,                 fixedPath: WHATSAPP_GROUP_URL,  external: true,  duration: 2.0 },
 ];
 
+// navV2 computer bar: Tonight, Festivals, Venues, Community. Organisers leaves the bar (it is in the menu).
+const NAV_ITEMS_V2: typeof NAV_ITEMS = [
+  { label: 'Tonight',   emoji: '\u{1F319}',         segment: 'tonight',     external: false, duration: 1.4 },
+  { label: 'Festivals', emoji: '\u{1F389}',         fixedPath: '/festivals', external: false, duration: 1.6 },
+  { label: 'Venues',    emoji: '\u{1F3DB}\u{FE0F}', segment: 'venues',      external: false, duration: 1.8 },
+  { label: 'Community', emoji: null,                 fixedPath: WHATSAPP_GROUP_URL, external: true, duration: 2.0 },
+];
+
+// navV2 phone search: a 44px icon (explicit px, the site html font-size is ~13.5px on phones).
+// Its own component so useSearch() is only called when the flag is on.
+const PhoneSearchButton = () => {
+  const { openSearch } = useSearch();
+  return (
+    <button
+      type="button"
+      onClick={openSearch}
+      aria-label="Search events, venues, people"
+      data-testid="header-search-phone"
+      className="inline-flex md:hidden items-center justify-center w-[44px] h-[44px] rounded-md shrink-0 text-muted-foreground transition-colors hover:text-foreground hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <Search className="w-5 h-5" aria-hidden="true" />
+    </button>
+  );
+};
+
+// Once per page load. A preload must never reload the page (hover/focus is not a click, typed input must
+// survive), so it uses a bare import() and swallows failure; the tap path heals stale chunks via lazyWithRetry.
+let menuSheetPreloaded = false;
+const preloadMenuSheet = () => {
+  if (menuSheetPreloaded) return;
+  menuSheetPreloaded = true;
+  import('@/modules/home-polish/MenuSheet').catch(() => {});
+};
+
 export const GlobalHeader = () => {
+  const v2 = flags.navV2;
+  const navItems = v2 ? NAV_ITEMS_V2 : NAV_ITEMS;
   const [scrolled, setScrolled] = useState(false);
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,6 +137,22 @@ export const GlobalHeader = () => {
     setMenuOpen(false);
   }, [pathname]);
 
+  const menuButton = (
+    <button
+      type="button"
+      onClick={() => setMenuOpen(true)}
+      onPointerEnter={v2 ? preloadMenuSheet : undefined}
+      onFocus={v2 ? preloadMenuSheet : undefined}
+      aria-label="Open menu"
+      aria-haspopup="dialog"
+      aria-expanded={menuOpen}
+      data-testid="header-menu-button"
+      className={cn('inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-md shrink-0 text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !v2 && 'md:hidden')}
+    >
+      <Menu className="w-6 h-6" aria-hidden="true" />
+    </button>
+  );
+
   // The 0.3s fade between these two states is #app-header's CSS transition.
   const blur = scrolled ? 'blur(20px) saturate(180%)' : 'blur(8px) saturate(100%)';
 
@@ -132,7 +185,7 @@ export const GlobalHeader = () => {
             <span className="text-sm font-semibold">All events</span>
           </Link>
         ) : (
-          <Link to={homePath} className="flex items-center shrink-0 no-underline self-stretch" aria-label="Bachata Calendar home">
+          <Link to={homePath} className={cn('flex items-center no-underline self-stretch', v2 ? 'min-w-0 shrink' : 'shrink-0')} aria-label="Bachata Calendar home">
             {/* Intrinsic 1639x192 so the aspect ratio is known pre-load (no header
                 CLS). No fetchpriority="high": a 20px-tall logo must not outbid
                 the real LCP content for bandwidth. */}
@@ -141,7 +194,7 @@ export const GlobalHeader = () => {
               alt="Bachata Calendar"
               width={1639}
               height={192}
-              className="h-5 w-auto"
+              className={v2 ? 'h-5 w-auto min-w-0 max-w-full object-contain object-left' : 'h-5 w-auto'}
               loading="eager"
               decoding="async"
             />
@@ -151,7 +204,7 @@ export const GlobalHeader = () => {
         {/* Desktop nav links with animated emojis */}
         {!searching && (
           <div className="hidden md:flex items-center gap-0.5 ml-4">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const href = item.fixedPath ?? buildCityPath(citySlug, item.segment);
               const isActive = !item.external && (pathname === href || pathname.startsWith(href + '/'));
 
@@ -194,36 +247,38 @@ export const GlobalHeader = () => {
           </div>
         )}
 
-        {flags.homePolish && (
+        {flags.homePolish && !v2 && (
           <>
             <div className="flex-1" />
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-              data-testid="header-menu-button"
-              className="inline-flex md:hidden items-center justify-center w-[44px] h-[44px] -mr-2 rounded-md shrink-0 text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <Menu className="w-6 h-6" aria-hidden="true" />
-            </button>
+            {menuButton}
           </>
         )}
 
-        <div className="hidden md:block flex-1" />
+        <div className={v2 ? 'flex-1' : 'hidden md:block flex-1'} />
 
         {/* homePolish: phone search lives in the menu sheet; desktop keeps the old header search (owner N2, 2026-11-19). */}
-        <div className={flags.homePolish ? "max-md:hidden md:contents" : "contents"}>
+        {v2 && flags.searchV5 && !searching && <PhoneSearchButton />}
+        <div className={(v2 ? flags.searchV5 : flags.homePolish) ? "max-md:hidden md:contents" : "contents"}>
           {flags.searchV5 ? <SearchTrigger /> : <HeaderSearch expanded={searching} onExpandedChange={setSearching} />}
         </div>
+
+        {v2 && !searching && (
+          <Link
+            to="/for-organisers"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium no-underline shrink-0 text-muted-foreground hover:text-foreground hover:bg-primary/5 transition-colors"
+            data-testid="header-sell-tickets"
+          >
+            <span className="chrome-bob-sm text-sm leading-none" style={{ '--bob-dur': '2.2s' } as CSSProperties}>{'\u{1F39F}\u{FE0F}'}</span>
+            <span>Sell tickets</span>
+          </Link>
+        )}
 
         {showAccount && (
           <Link
             to={ACCOUNT_HOME_PATH}
             className={cn(
               'inline-flex items-center justify-center w-[44px] h-[44px] rounded-md shrink-0 transition-colors',
-              flags.homePolish && 'max-md:hidden',
+              flags.homePolish && !v2 && 'max-md:hidden',
               isAccountPath(pathname) ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground hover:bg-primary/5',
             )}
             aria-label="Your account"
@@ -236,12 +291,14 @@ export const GlobalHeader = () => {
         {showSignIn && (
           <Link
             to={buildSignInHref(here)}
-            className={cn("inline-flex items-center justify-center h-[44px] min-w-[44px] px-2 sm:px-3 rounded-md shrink-0 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary/10", flags.homePolish && "max-md:hidden")}
+            className={cn("inline-flex items-center justify-center h-[44px] min-w-[44px] px-2 sm:px-3 rounded-md shrink-0 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary/10", flags.homePolish && !v2 && "max-md:hidden")}
             data-testid="header-sign-in-link"
           >
             Sign in
           </Link>
         )}
+
+        {v2 && menuButton}
       </nav>
 
       {menuOpen && (
