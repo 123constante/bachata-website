@@ -1,6 +1,7 @@
 # Brief: ticket sheet review nits P259 (WEBSITE, flag stays off)
 
 Follow-up to merged website#2561 (flag `VITE_ENABLE_EVENT_SHEET_BAR` / `flags.eventSheetBar`, OFF in prod).
+Design: owner-approved mockup (no look change in this brief): https://claude.ai/artifact/YDwHcAx2ao3hG5wSDyZ7ix
 Review that found these: `git fetch origin claude/review-2561-r1 && git show FETCH_HEAD:docs/review/2561-r1.md` (section "Nits").
 Branch: `claude/ticket-sheet-nits` from `origin/main`. One PR, ready (not draft). Do not merge.
 
@@ -8,6 +9,12 @@ Read this brief with `git fetch origin brief/ticket-sheet-nits && git show FETCH
 NEVER run `gh api` (it sits on a permission prompt forever in this repo).
 
 Size: 4 files, 120 lines
+
+## Step 0: inventory first
+Before any code, write `docs/briefs/ticket-sheet-nits/INVENTORY.md` on the branch: every state and option these 4 fixes touch
+(PrimaryKind values, row buttons per kind, every sheet close path per stage, page vs night cancelled/paused/ended), file:line cited from
+the current Website (public event page) and the admin app where it sets cancelled. List GAPs. End with a coverage count
+(N states inventoried, N covered by tests). Then build.
 
 ## Rule for every fix
 All changes are ONLY under `flags.eventSheetBar`. With the flag OFF the rendered DOM and behaviour are byte-identical to main
