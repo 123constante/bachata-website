@@ -2,7 +2,7 @@ import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 
 // Local copies: the tickets module (the caller) may not import from dancer-app
-// (check-dancer-area-isolation rule c), and this file sits beside it.
+// (check-dancer-area-isolation rule c), so this file lives in src/lib, shared by both sides.
 const DANCER_TICKETS = '/app/tickets';
 const APP_HOME_PATH = '/app/home';
 
@@ -11,7 +11,10 @@ const APP_HOME_PATH = '/app/home';
  * Any change to where buyers land goes HERE, not in TicketThanksPage.
  *
  * This is only the first hop. The rest of the chain, which can move the buyer on again:
- *  - LAYOUT_C_REDIRECTS (shell/routes.ts) turns tickets -> home for a finished profile.
+ *  - LAYOUT_C_REDIRECTS (shell/routes.ts) sends EVERY non-view-only visitor from tickets to home while
+ *    Layout C is on; view-only buyers stay on /app/tickets.
+ *  - Without Layout C, DancerAppRoutes.tsx (~l.83) hops home -> tickets when buyer onboarding is on,
+ *    the teaser is off and `?o=` is present.
  *  - ScreenOrTeaser (DancerAppRoutes.tsx) decides screen vs teaser once the dancer area gate answers.
  * Buyer onboarding ON and the Tickets-tab flag OFF: Home (the order card with the QR shows there).
  * Otherwise: the Tickets tab. `?o=<id>` always rides along; `&free=1` for a free order.
