@@ -140,6 +140,7 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
         <PosterHome
           profile={profile}
           went={numbers.data ? numbers.data.went : null}
+          alerts={alerts}
           rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
         />
       </Suspense>

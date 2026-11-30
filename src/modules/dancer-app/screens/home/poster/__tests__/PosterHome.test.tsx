@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 /** PosterHome (Gig Poster S3): coverage matrix for cases A-H plus the HomeScreen wiring. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { CardTicket, CardView } from '../../../tickets/model';
+import { CARD_COPY, type CardTicket, type CardView } from '../../../tickets/model';
+import { HELP_MESSAGE, messageUsUrl } from '../../../options/optionsModel';
 
 const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, retry: vi.fn(), poster: true, ticketing: true }));
+const teaser = vi.hoisted(() => ({ on: false }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: h.retry }) }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
 vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ ticketDoorCode: true }));
@@ -14,7 +17,7 @@ vi.mock('../../../../shell/gigPosterFlag', () => ({ get GIG_POSTER_ENABLED() { r
 vi.mock('../../layoutCFlag', () => ({ DANCER_LAYOUT_C_ENABLED: true }));
 vi.mock('../../dashBFlag', () => ({ DANCER_DASH_B_ENABLED: false }));
 vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: false }));
-vi.mock('../../../teaser/teaserFlag', () => ({ TICKET_TEASER_ENABLED: false }));
+vi.mock('../../../teaser/teaserFlag', () => ({ get TICKET_TEASER_ENABLED() { return teaser.on; } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'publicTicketing' ? h.ticketing : t[k as string]) }) };
@@ -43,8 +46,8 @@ const mk = (n: number, o: Partial<CardTicket> = {}): CardTicket => ({
 const many = (n: number, o: Partial<CardTicket> = {}) => Array.from({ length: n }, (_, i) => mk(i + 1, o));
 const tickets = (ts: CardTicket[]): CardView => ({ kind: 'tickets', tickets: ts });
 
-const show = (profile = PROFILE, went: number | null = 13) =>
-  render(<MemoryRouter><PosterHome profile={profile} went={went} rate={RATE} /></MemoryRouter>);
+const show = (profile = PROFILE, went: number | null = 13, rate: ReactNode = RATE, alerts: ReactNode = null) =>
+  render(<MemoryRouter><PosterHome profile={profile} went={went} rate={rate} alerts={alerts} /></MemoryRouter>);
 
 const FULL = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
 
@@ -102,8 +105,86 @@ describe('PosterHome coverage matrix', () => {
   });
 });
 
+describe('PosterHome N2 fixes', () => {
+  beforeEach(() => { h.retry.mockReset(); h.poster = true; h.ticketing = true; });
+  afterEach(cleanup);
+
+  it('passed night without check-in is a finished night: no stamp, no QR, rate + went shown', () => {
+    h.view = tickets(many(1, { eventDate: '2000-01-01' }));
+    show();
+    expect(screen.queryByText(/You.re booked/)).toBeNull();
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(0);
+    expect(screen.getByText('Last night out')).toBeTruthy();
+    expect(screen.getByTestId('rate-node')).toBeTruthy();
+  });
+  it('went null and no rate node: neither the nights row nor the rate block renders', () => {
+    h.view = tickets(many(1, { checkedIn: true }));
+    show(PROFILE, null, null);
+    expect(screen.queryByText('nights attended')).toBeNull();
+    expect(screen.queryByTestId('poster-home-rate')).toBeNull();
+  });
+  it('mix of used + valid keeps the booked stamp and is not "Last night out"', () => {
+    h.view = tickets([mk(1, { checkedIn: true }), mk(2)]);
+    show();
+    expect(screen.getByText(/You.re booked/)).toBeTruthy();
+    expect(screen.queryByText('Last night out')).toBeNull();
+  });
+  it('two nights: hero and stubs are the first night only, no "for a friend" from another night', () => {
+    h.view = tickets([mk(1), mk(2, { eventTitle: 'Other Night', eventDate: '2099-12-12' })]);
+    show();
+    expect(screen.getByText('Bachata Lounge')).toBeTruthy();
+    expect(screen.queryByText('Other Night')).toBeNull();
+    expect(screen.queryByText('for a friend')).toBeNull();
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(1);
+  });
+  it('date has no year', () => {
+    h.view = tickets(many(1));
+    show();
+    expect(screen.getByText('Saturday 5 December')).toBeTruthy();
+  });
+  it('free pending: free words, no payment words', () => {
+    h.view = { kind: 'pending', free: true };
+    show();
+    expect(screen.getByText(CARD_COPY.pendingFree)).toBeTruthy();
+    expect(screen.queryByText(/payment|pay again/i)).toBeNull();
+  });
+  it('free failed: free words, no payment or charged words', () => {
+    h.view = { kind: 'failed', eventId: 'ev1', free: true };
+    show();
+    expect(screen.getByText(CARD_COPY.failedFree)).toBeTruthy();
+    expect(screen.queryByText(/payment|charged/i)).toBeNull();
+  });
+  it('Get help uses the dancer app message-us link', () => {
+    h.view = { kind: 'failed', eventId: null, free: false };
+    show();
+    expect(screen.getByRole('link', { name: 'Get help' }).getAttribute('href')).toBe(messageUsUrl(HELP_MESSAGE));
+  });
+  it.each([['A', many(1)], ['B1', many(3)], ['C', many(2)], ['F', [mk(1), mk(2, { refunded: true, qrToken: null })]]])('case %s shows the full nudge with a Finish profile button', (_n, ts) => {
+    h.view = tickets(ts as CardTicket[]);
+    show();
+    const nudge = screen.getByTestId('poster-home-profile');
+    expect(nudge.classList.contains('slim')).toBe(false);
+    expect(nudge.querySelector('.pct')).toBeTruthy();
+    const btn = screen.getByRole('link', { name: 'Finish profile' });
+    expect(btn.classList.contains('btn')).toBe(true);
+    expect(btn.getAttribute('href')).toBe('/app/me');
+  });
+  it('case H (100%) has no nudge', () => {
+    h.view = tickets(many(1));
+    show(FULL);
+    expect(screen.queryByTestId('poster-home-profile')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Finish profile' })).toBeNull();
+  });
+  it('renders the alerts above the poster body', () => {
+    h.view = tickets(many(1));
+    show(PROFILE, 13, RATE, <div data-testid="alerts-node">alert</div>);
+    const a = screen.getByTestId('alerts-node');
+    expect(a.compareDocumentPosition(screen.getByText(/You.re booked/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe('HomeScreen wiring', () => {
-  beforeEach(() => { h.view = tickets(many(1)); h.poster = true; h.ticketing = true; });
+  beforeEach(() => { h.view = tickets(many(1)); h.poster = true; h.ticketing = true; teaser.on = false; });
   afterEach(cleanup);
   const home = async (url: string) => {
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><HomeScreen /></MemoryRouter></QueryClientProvider>);
@@ -121,6 +202,18 @@ describe('HomeScreen wiring', () => {
   it('flag on + invalid ?o= renders the old Home', async () => {
     await home('/app/home?o=nope');
     expect(await screen.findByTestId('home-c-ticket')).toBeTruthy();
+    expect(screen.queryByTestId('poster-home')).toBeNull();
+  });
+  it('ticketing off + ?o= renders the old Home', async () => {
+    h.ticketing = false;
+    await home(`/app/home?o=${ORDER}`);
+    expect((await screen.findAllByRole('link')).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('poster-home')).toBeNull();
+  });
+  it('teaser on + ?o= renders the old Home', async () => {
+    teaser.on = true;
+    await home(`/app/home?o=${ORDER}`);
+    expect((await screen.findAllByRole('link')).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('poster-home')).toBeNull();
   });
   it('flag off + ?o= renders the old Home', async () => {
