@@ -11,7 +11,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatu
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
-import { SHEET_DRAG_CLOSE_PX, TicketPickerB1 } from '../TicketPickerB1';
+import { SHEET_BACK_DRIFT_PX, SHEET_DRAG_CLOSE_PX, TicketPickerB1 } from '../TicketPickerB1';
 import { flags } from '@/lib/featureFlags';
 import { basketTotals, buildPickerBody, cleanBasket, dateOnly, heldFrom, isEmail, perLine, sendCodeError, verifyCodeError } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
@@ -519,8 +519,27 @@ describe('TicketPickerB1 as a sheet (flags.eventSheetBar)', () => {
     fireEvent.pointerMove(b, { clientY: 106 });
     expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('translateY(6px)');
     fireEvent.pointerUp(b, { clientY: 106 });
+    fireEvent.click(b); // no capture below the threshold, so the native click closes
     expect(back).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('ticket-sheet-panel').style.transform).toBe('');
+  });
+  describe('Back-start gesture closes only on a near-start primary release', () => {
+    const backGesture = async (moveY: number, opts: { button?: number; upX?: number } = {}) => {
+      mount();
+      await screen.findByText('Full Experience');
+      const b = screen.getByTestId('tickets-back');
+      b.setPointerCapture = vi.fn();
+      fireEvent.pointerDown(b, { clientY: 100, clientX: 50, button: opts.button ?? 0 });
+      fireEvent.pointerMove(b, { clientY: 100 + moveY, clientX: 50 });
+      fireEvent.pointerUp(b, { clientY: 100 + moveY, clientX: opts.upX ?? 50, button: opts.button ?? 0 });
+    };
+    it('tap (0px) closes once', async () => { await backGesture(0); fireEvent.click(screen.getByTestId('tickets-back')); expect(back).toHaveBeenCalledTimes(1); });
+    it('drift 15px down then up closes once', async () => { await backGesture(15); expect(back).toHaveBeenCalledTimes(1); });
+    it(`drift past ${SHEET_BACK_DRIFT_PX}px then release does not close`, async () => { await backGesture(40); expect(back).not.toHaveBeenCalled(); });
+    it('upward drag 30px does not close', async () => { await backGesture(-30); expect(back).not.toHaveBeenCalled(); });
+    it('sideways slide-away does not close', async () => { await backGesture(15, { upX: 120 }); expect(back).not.toHaveBeenCalled(); });
+    it('button 2 does not close', async () => { await backGesture(15, { button: 2 }); expect(back).not.toHaveBeenCalled(); });
+    it('100px drag from Back closes once', async () => { await backGesture(100); expect(back).toHaveBeenCalledTimes(1); });
   });
   it('Back: a 3px wobble then the click goes back once', async () => {
     mount();

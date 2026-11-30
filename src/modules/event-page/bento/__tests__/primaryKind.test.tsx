@@ -18,7 +18,7 @@ vi.mock('@/modules/tickets/ticketCheckoutApi', async (orig) => ({
   ...api,
 }));
 
-import { primaryKind, type PrimaryKind } from '../primaryKind';
+import { keepResolvedKind, primaryKind, type PrimaryKind } from '../primaryKind';
 import { EventStickyActionBar } from '../EventStickyActionBar';
 import { EventQuickActions } from '../EventQuickActions';
 import type { PublicTicketType } from '@/modules/tickets/ticketCheckoutModel';
@@ -38,6 +38,21 @@ const kinds: Array<[string, Partial<typeof base>, PrimaryKind]> = [
 describe('primaryKind', () => {
   it.each(kinds)('%s', (_n, patch, want) => {
     expect(primaryKind({ ...base, ...patch })).toBe(want);
+  });
+});
+
+describe('keepResolvedKind (night switch keeps the Directions pill steady)', () => {
+  const showDirections = (k: PrimaryKind | null) => k !== null && k !== 'pending' && k !== 'directions';
+  it('resolved buy then pending keeps the last kind, so Directions stays shown', () => {
+    const after = keepResolvedKind(keepResolvedKind(null, 'buy'), 'pending');
+    expect(after).toBe('buy');
+    expect(showDirections(after)).toBe(true);
+  });
+  it('first report of pending (nothing resolved) stays pending', () => {
+    expect(keepResolvedKind(null, 'pending')).toBe('pending');
+  });
+  it('resolved then directions hides the pill', () => {
+    expect(showDirections(keepResolvedKind('buy', 'directions'))).toBe(false);
   });
 });
 
