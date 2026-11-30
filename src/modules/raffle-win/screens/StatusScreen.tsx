@@ -1,11 +1,21 @@
 // Winner journey W4a: status screens (none, error, other, cancel). Controlled, unrouted.
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
+import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
 
 export type StatusKind = 'none' | 'error' | 'other' | 'cancel';
 
-const COPY: Record<StatusKind, { icon: string; h: string; p: string }> = {
+// One honest dead end (raffleWinFixes): the server sends the same link_not_found for a
+// broken, used and cancelled link, so the page cannot tell them apart.
+const DEAD_COPY = {
+  icon: '?',
+  h: <>This link can&rsquo;t be used</>,
+  p: 'It may be incomplete, already used or cancelled. If you locked a night, your QR is in your dashboard.',
+};
+
+const COPY: Record<StatusKind, { icon: string; h: ReactNode; p: string }> = {
   none: { icon: '☾', h: 'No nights open right now', p: 'Check back soon. Your prize is kept.' },
   error: { icon: '⚠', h: 'Something went wrong', p: 'Check your connection and try again.' },
   other: { icon: '🔒', h: 'Already claimed', p: 'This prize was claimed by a different account. Message the organiser if that was not you.' },
@@ -24,8 +34,10 @@ const primary = 'flex h-[56px] w-full items-center justify-center rounded-[18px]
 const quiet = 'flex h-[44px] w-full items-center justify-center text-[15px] font-semibold text-[#f7ecd9]/70 underline underline-offset-4';
 
 export default function StatusScreen({ kind, afterLock, onAction }: Props) {
-  const c = COPY[kind];
-  const bad = kind !== 'none';
+  const fix = flags.raffleWinFixes;
+  const dead = fix && kind === 'cancel';
+  const c = dead ? DEAD_COPY : COPY[kind];
+  const bad = kind !== 'none' && !dead;
   return (
     <main className="flex min-h-[100dvh] flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]" data-testid={`win-status-${kind}`}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
@@ -36,7 +48,19 @@ export default function StatusScreen({ kind, afterLock, onAction }: Props) {
       </div>
       {kind === 'none' ? <button type="button" className={primary} onClick={onAction}>Check again</button> : null}
       {kind === 'error' ? <button type="button" className={primary} onClick={onAction}>Retry</button> : null}
-      {(kind === 'other' || kind === 'cancel') && flags.raffleWinPolish ? (
+      {dead ? <Link to="/app/home" className={`${primary} mb-2`} data-testid="win-go-dashboard">Go to my dashboard</Link> : null}
+      {fix && (kind === 'other' || kind === 'cancel') ? (
+        <a
+          href={dancerMessageUsUrl('Hi! I need help with my raffle prize link.')}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${primary} mb-2 !bg-[#25d366] !text-[#0b2e17]`}
+          data-testid="win-message-whatsapp"
+        >
+          Message us on WhatsApp
+        </a>
+      ) : null}
+      {!fix && (kind === 'other' || kind === 'cancel') && flags.raffleWinPolish ? (
         <a
           href={`mailto:${ACCOUNT_CONTACT_EMAIL}?subject=${encodeURIComponent('My raffle prize')}`}
           className={`${primary} mb-2`}
@@ -45,7 +69,7 @@ export default function StatusScreen({ kind, afterLock, onAction }: Props) {
           Message the organiser
         </a>
       ) : null}
-      {kind === 'other' || kind === 'cancel' ? <Link to="/" className={quiet}>See what is on</Link> : null}
+      {(kind === 'other' || kind === 'cancel') && !dead ? <Link to="/" className={quiet}>See what is on</Link> : null}
     </main>
   );
 }

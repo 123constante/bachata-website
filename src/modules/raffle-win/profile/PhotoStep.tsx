@@ -77,6 +77,9 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
       )}
+      {featureFlags.raffleWinFixes && (
+        <div data-testid="photo-door-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
+      )}
       <div className="flex gap-[10px]">
         <button type="button" className={btn} disabled={busy} onClick={() => camera.current?.click()}>
           {has ? 'Retake photo' : 'Take a photo'}
