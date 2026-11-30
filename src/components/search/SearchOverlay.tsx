@@ -64,6 +64,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const navV2 = flags.navV2;
   const skipFocus = navV2 && isMobile;
   const ownEntry = useRef(false);
+  const dismissing = useRef(false);
   const [hintIdx, setHintIdx] = useState(0);
   const rowsQuery = useSearchDiscoveryRows(citySlug);
   const hintNames = useMemo(
@@ -85,11 +86,15 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
 
   const reset = useCallback(() => { setQ(''); setActiveIndex(0); }, []);
-  const close = useCallback(() => { ownEntry.current = false; reset(); onClose(); }, [reset, onClose]);
+  const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); onClose(); }, [reset, onClose]);
   // X / Escape / backdrop: with our history entry on top, step back (popstate closes).
   const dismiss = useCallback(() => {
-    if (navV2 && ownEntry.current) window.history.back();
-    else close();
+    if (navV2 && ownEntry.current) {
+      // One step back only: a second X / backdrop tap before popstate must not back out of the page.
+      if (dismissing.current) return;
+      dismissing.current = true;
+      window.history.back();
+    } else close();
   }, [navV2, close]);
   const go = useCallback((to: string) => {
     close();
@@ -98,12 +103,18 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   useEffect(() => {
     if (!navV2) return;
-    if (!open) { ownEntry.current = false; return; }
-    if (!ownEntry.current) {
-      window.history.pushState({ searchOverlay: true }, '');
-      ownEntry.current = true;
+    if (!open) {
+      // Closed by some other path while our entry is still on top: remove it, once.
+      if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; window.history.back(); }
+      return;
     }
-    const onPop = () => { if (ownEntry.current) { ownEntry.current = false; reset(); onClose(); } };
+    if (!ownEntry.current) {
+      // Keep React Router's idx/key/usr so its popstate handling sees a known entry.
+      window.history.pushState({ ...window.history.state, searchOverlay: true }, '');
+      ownEntry.current = true;
+      dismissing.current = false;
+    }
+    const onPop = () => { if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; reset(); onClose(); } };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [navV2, open, reset, onClose]);
@@ -187,7 +198,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
       />
       {isLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" /> : null}
-      <button type="button" onClick={dismiss} aria-label="Close search" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground">
+      <button type="button" onClick={dismiss} aria-label="Close search" className={cn('flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground', navV2 ? 'h-[44px] w-[44px]' : 'h-8 w-8')}>
         <X className="h-4 w-4" />
       </button>
     </div>
@@ -259,7 +270,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   ) : navV2 ? (
     <DiscoveryRows data={rowsQuery.data} isLoading={rowsQuery.isLoading} onNavigate={close} />
   ) : (
-    <DiscoveryPanel citySlug={citySlug} onPickTerm={(t) => { setQ(t); if (!skipFocus) inputRef.current?.focus(); }} onNavigate={close} />
+    <DiscoveryPanel citySlug={citySlug} onPickTerm={(t) => { setQ(t); inputRef.current?.focus(); }} onNavigate={close} />
   );
 
   if (isMobile) {

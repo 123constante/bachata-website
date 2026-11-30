@@ -52,6 +52,7 @@ export function DiscoveryRows({ data, isLoading, onNavigate }: Props) {
               <Link
                 key={p.id}
                 to={hrefFor('person', p.id)}
+                replace
                 onClick={onNavigate}
                 className="flex min-h-[44px] w-[72px] shrink-0 snap-start flex-col items-center gap-1"
               >
@@ -72,6 +73,7 @@ export function DiscoveryRows({ data, isLoading, onNavigate }: Props) {
               <Link
                 key={e.public_event_id}
                 to={hrefFor('event', e.public_event_id)}
+                replace
                 onClick={onNavigate}
                 className="flex min-h-[44px] w-[140px] shrink-0 snap-start flex-col gap-1"
               >

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { useState } from 'react';
+import { render, screen, fireEvent, act, cleanup, waitFor } from '@testing-library/react';
+import { MemoryRouter, BrowserRouter, useLocation } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   flags: { navV2: true },
@@ -90,8 +91,14 @@ describe('SearchOverlay nav v2', () => {
     expect(input().placeholder).toBe('Ritmo de Bachata Festival');
     act(() => { vi.advanceTimersByTime(3000); });
     expect(input().placeholder).toBe('Ana Ruiz');
+    const clear = vi.spyOn(globalThis, 'clearInterval');
     fireEvent.change(input(), { target: { value: 'zzz' } });
     expect(input().value).toBe('zzz');
+    expect(clear).toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(10000); });
+    fireEvent.change(input(), { target: { value: '' } });
+    // typing cleared the timer: after 10 s the hint did not advance past where it stopped
+    expect(input().placeholder).toBe('Ana Ruiz');
   });
 
   it('no results keeps typed text and shows the tip', () => {
@@ -114,7 +121,7 @@ describe('SearchOverlay nav v2', () => {
   it('opening pushes one history entry; popstate closes without navigating', () => {
     const push = vi.spyOn(window.history, 'pushState');
     const onClose = mount();
-    expect(push).toHaveBeenCalledWith({ searchOverlay: true }, '');
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ searchOverlay: true }), '');
     act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(h.navigate).not.toHaveBeenCalled();
@@ -128,11 +135,70 @@ describe('SearchOverlay nav v2', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('keeps the router state (idx/key) on the pushed entry', () => {
+    window.history.replaceState({ idx: 3, key: 'k', usr: null }, '');
+    const push = vi.spyOn(window.history, 'pushState');
+    mount();
+    expect(push).toHaveBeenCalledWith({ idx: 3, key: 'k', usr: null, searchOverlay: true }, '');
+  });
+
+  it('two fast X taps call history.back once', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    mount();
+    const x = screen.getByLabelText('Close search');
+    fireEvent.click(x);
+    fireEvent.click(x);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('open going false by another path removes our entry once', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const { rerender } = render(<MemoryRouter><SearchOverlay open onClose={vi.fn()} /></MemoryRouter>);
+    rerender(<MemoryRouter><SearchOverlay open={false} onClose={vi.fn()} /></MemoryRouter>);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('X is at least 44px with navV2 on, h-8 w-8 off', () => {
+    mount();
+    expect(screen.getByLabelText('Close search').className).toContain('h-[44px]');
+    cleanup();
+    h.flags.navV2 = false;
+    mount();
+    expect(screen.getByLabelText('Close search').className).toContain('h-8');
+  });
+
   it('row tap closes and Enter-search navigates with replace', () => {
     const onClose = mount();
     fireEvent.change(input(), { target: { value: 'ana' } });
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(h.navigate).toHaveBeenCalledWith('/city/london/search?q=ana', { replace: true });
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+// Real browser history (BrowserRouter on jsdom): a row tap must REPLACE the overlay's
+// entry, so history grows by exactly one (the overlay entry becomes the target page).
+describe('SearchOverlay nav v2 row tap under a real history', () => {
+  function Probe() {
+    return <span data-testid="loc">{useLocation().pathname}</span>;
+  }
+  function Harness() {
+    const [open, setOpen] = useState(true);
+    return (<><Probe /><SearchOverlay open={open} onClose={() => setOpen(false)} /></>);
+  }
+  it.each([
+    ['person', 'Ana Ruiz', '/people/p1'],
+    ['event', 'Ritmo de Bachata Festival', '/event/e1'],
+  ])('tapping a %s row lands on the page, closes the overlay, adds no dead history step', async (_n, label, path) => {
+    window.history.pushState(null, '', '/start'); // at the tip, so length is stable
+    const before = window.history.length;
+    render(<BrowserRouter><Harness /></BrowserRouter>);
+    expect(window.history.length).toBe(before + 1); // overlay's own entry
+    fireEvent.click(screen.getByText(label));
+    expect(screen.getByTestId('loc').textContent).toBe(path);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.history.length).toBe(before + 1); // replaced, not pushed on top
+    window.history.back();
+    await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('/start'));
   });
 });
