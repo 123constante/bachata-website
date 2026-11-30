@@ -158,6 +158,7 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   // Plain effect, not react-query: Home renders in tests and shells without a QueryClientProvider.
   const [card, setCard] = useState<RaffleWinCard | null>(null);
   const [tick, setTick] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const userId = user?.id;
   useEffect(() => {
     if (!signedIn) { setCard(null); return; }
@@ -165,9 +166,9 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
     void (async () => {
       try {
         const { data, error } = await rpcLoose('raffle_my_wins_v1');
-        if (live) setCard(error ? null : parseMyWins(data));
+        if (live) { setCard(error ? null : parseMyWins(data)); setLoadFailed(!!error); }
       } catch {
-        if (live) setCard(null);
+        if (live) { setCard(null); setLoadFailed(true); }
       }
     })();
     return () => { live = false; };
@@ -177,6 +178,18 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   useEffect(() => { setWinShown(shown); return () => setWinShown(false); }, [shown]);
   useEffect(() => { if (fresh && hasCard) fireConfetti(); }, [fresh, hasCard]);
 
+  if (flags.raffleWinFixes && signedIn && !card && loadFailed && fresh) {
+    return (
+      <section data-testid="raffle-win-load-failed" style={{ display: 'grid', gap: 8 }}>
+        <h1 style={{ margin: 0, fontSize: 24 }}>Your dashboard</h1>
+        <div role="alert" style={{ padding: 12, borderRadius: 14, border: '1px solid var(--da-border)' }}>
+          Your QR didn&rsquo;t load. Check your connection.
+        </div>
+        <button type="button" className="da-tap" data-testid="raffle-win-retry" style={{ ...linkBtn, minHeight: 44 }}
+          onClick={() => { setLoadFailed(false); setTick((t) => t + 1); }}>Retry</button>
+      </section>
+    );
+  }
   if (!signedIn || !card) return null;
   if (flags.raffleGoldenTicket) return <GoldenWin card={card} fresh={fresh} onRetry={() => setTick((t) => t + 1)} onShare={onShare} />;
   if (door) return <RaffleDoorView token={card.qrToken} onBack={() => setDoor(false)} />;
