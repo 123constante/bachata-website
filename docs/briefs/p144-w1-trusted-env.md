@@ -33,7 +33,7 @@ SUPABASE_ACCESS_TOKEN, VERCEL_TOKEN, CLOUDFLARE_API_TOKEN, ANTHROPIC_API_KEY, SE
 - No other edits. No secret/env/settings changes. Keep comments.
 - actionlint must pass. If the repo's pinned actionlint rejects `deployment: false`, bump the pin in the same PR and say so.
 - PR body: table `file | job | trigger | action` + one line "P144 W1, plan: P144-env-secrets-plan.md".
-- Size: about 30 changed lines.
+- Size: 5 files, 30 lines (estimate).
 
 ## Done when
 PR open, CI green, PR body table complete.
