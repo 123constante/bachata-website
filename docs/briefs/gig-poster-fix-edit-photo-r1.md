@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. Work ON the existing branch `claude/gig-poster-fix-edit-photo` (PR #2664, head 794ba7a). Push new commits to it; never force-push, never open a new PR, never merge. Never run `gh api` (read briefs with `git fetch origin <branch> && git show FETCH_HEAD:<path>`).
 
-Size: max 4 files, under 200 lines. LOOK ONLY: CSS + tests. Do NOT change any handler, state, submit, upload, validation, disabled logic or navigation. Do NOT edit shared components (`src/components/forms/PhoneInput.tsx`, `src/modules/organiser/ui`, `LanguagePicker.tsx` logic). If a hook is truly missing, a `data-testid` or className addition in `LanguagePicker.tsx` is allowed (no logic change).
+Size: 4 files, 200 lines. LOOK ONLY: CSS + tests. Do NOT change any handler, state, submit, upload, validation, disabled logic or navigation. Do NOT edit shared components (`src/components/forms/PhoneInput.tsx`, `src/modules/organiser/ui`, `LanguagePicker.tsx` logic). If a hook is truly missing, a `data-testid` or className addition in `LanguagePicker.tsx` is allowed (no logic change).
 
 Design: approved poster design https://claude.ai/artifact/ALPpq3FdfgEAjBMYwPLCLw . Tokens in `src/modules/dancer-app/theme/gigPoster.css` (`--b-ink`, `--b-mute`, `--b-stub`, `--b-bg`, `--b-red`, `--b-ok`). Every rule scoped under `.dancer-app[data-look="poster"]`; no `prefers-color-scheme`. Explicit px sizes.
 
