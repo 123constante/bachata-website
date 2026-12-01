@@ -1,7 +1,7 @@
 # Brief: Person template S3-2b: DJ page on the template (flag off)
 Brief-version: 2
 Branch: claude/person-template-s3-2b-dj-page
-Size: 3 files, ~220 lines
+Size: 4 files, ~240 lines
 Model: sonnet (page wiring behind a flag that is OFF; reads only, no saves)
 Design: owner-approved mockup canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN ("Person page template", boards J-dj / J-dancer, K-dancer, Main); look source https://claude.ai/artifact/HuZq8dc1RKUwbstWvj42wd board M1-list; spec docs/person-page/ARC.md.
 
@@ -13,10 +13,11 @@ Person page template (spec: `docs/person-page/ARC.md`, switch `VITE_ENABLE_PERSO
 - extends: About on the template must read `dancer_profiles.bio` (the dancer's own words), never `get_public_dj_v1.bio` (the admin Description) -- src/pages/DJProfile.tsx
 
 ## Files
-Only these 3:
+Only these 4:
 1. `src/pages/DJProfile.tsx`
 2. `src/components/dj/__tests__/djTemplatePage.test.tsx` (new; copy the harness of `djRolePage.test.tsx` in the same folder)
-3. `docs/person-page/ARC.md` (Slices: mark S3-2 done with this PR; S3-3 next)
+3. `src/modules/person-page/template/__tests__/views.test.tsx` (review 2680-r1 nit 1 only: in `describe('DjCard on real shapes')` add one row built via `personTemplateModel({ role: 'dj' })`: no dj_name, genres ['Bachata'], no gigs, loaded -> genre chips shown, no top border on the genres block, 'No gigs coming up'. Prove it bites: change the chips condition to `card.djName && card.genres.length`, run, see it fail, revert.)
+4. `docs/person-page/ARC.md` (Slices: mark S3-2 done with this PR; S3-3 next)
 
 ## What to build
 0. Inventory first: the DJ template's field list is the ARC Sources rows TOP, tabs, "DJ card" and About (`docs/person-page/ARC.md` Sources table) and the `PersonTemplateInput` fields in `src/modules/person-page/template/model.ts`. That list is the INVENTORY.md for this slice (no new file); report coverage (covered / total) in the PR body.
