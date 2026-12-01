@@ -18,7 +18,7 @@ import { SessionSheetV2 } from './SessionSheetV2';
 import { addSession, allItems, buildDays, programCommand, profileTypeOf, removeSession, updateItem, validateTree, type PItem, type PTree } from '../../events/programmeSeriesModel';
 import { seriesTree } from '../data/sessions';
 import { isEditableRole, sessionLevels, type DraftSession, type PeopleRole } from '../../shared/programmeModel';
-import { WhereSheet, savedLabel } from './WhereSheet';
+import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { NameSheet } from './NameSheet';
@@ -143,11 +143,13 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     if (r.ok) setSheet(null);
     return r;
   };
-  const saveVenue = async (id: string) => {
-    const patch = await venueOverridePatch(id, venues.data);
+  const saveVenue = async (id: string, picked?: PickedCity) => {
+    // A just-added or nearby venue is not in the cached list yet: its city comes with the pick, never a silent null.
+    const patch = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
     const city = patch.city_id;
     const oldCity = (s as unknown as SeriesBits).default_city_id ?? null;
-    await send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
+    // The result goes back to WhereSheet: a failed save shows its error line there.
+    return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
   const saveName = async (v: string) => { await send(E.name, { name: v }, {}); };
