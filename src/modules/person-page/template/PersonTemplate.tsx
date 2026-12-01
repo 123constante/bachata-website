@@ -16,6 +16,8 @@ export const cardStyle: CSSProperties = { background: t.card.bg, border: `1px so
 export const labelStyle: CSSProperties = {
   fontSize: t.label.size, letterSpacing: t.label.tracking, fontWeight: t.label.weight, textTransform: t.label.transform, color: t.muted,
 };
+/** Always-on link underline (owner 2026-12-01). Pairs: tokens accent on card bg = 6.4:1; ink on card bg = 17:1. */
+export const LINK_UNDERLINE: CSSProperties = { textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'currentColor' };
 const ABOUT_LINES = 6;
 const LINE_PX = 13 * 1.45;
 
@@ -142,7 +144,7 @@ function Row({ label, children, href, rel }: { label: string; children: ReactNod
     return (
       <a href={href} target="_blank" rel={rel} data-testid="pt-link-row" className={`flex flex-col justify-center gap-0.5 py-2 ${PT_FOCUS}`} style={{ borderTop: `1px solid ${t.rowLine}`, minHeight: t.tap, color: t.ink }}>
         <span style={labelStyle}>{label}</span>
-        <span className="break-all font-semibold" style={{ color: t.accent }}>{children}</span>
+        <span data-testid="pt-link-value" className="break-all font-semibold" style={{ color: t.accent, ...LINK_UNDERLINE }}>{children}</span>
       </a>
     );
   }

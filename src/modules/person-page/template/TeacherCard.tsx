@@ -3,7 +3,7 @@
 import { Link } from 'react-router-dom';
 import { tokens as t } from './tokens';
 import type { RoleCard } from './model';
-import { PT_FOCUS, cardStyle, labelStyle } from './PersonTemplate';
+import { LINK_UNDERLINE, PT_FOCUS, cardStyle, labelStyle } from './PersonTemplate';
 
 type Teacher = Extract<RoleCard, { kind: 'teacher' }>;
 
@@ -11,6 +11,8 @@ export type ClassesState = 'loaded' | 'loading' | 'error';
 
 export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; classesState?: ClassesState }) {
   const settled = classesState === 'loaded';
+  // Julian shape (no styles/details): the loaded card ends as one empty-note line, so load as one line too.
+  const oneLineLoading = classesState === 'loading' && Boolean(card.emptyNote);
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.accent, color: t.onAccent }}>
@@ -33,8 +35,12 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
               </div>
             ) : null}
             <div className="flex flex-col py-2" style={{ borderTop: card.styles.length ? `1px solid ${t.rowLine}` : undefined }}>
-              <span style={labelStyle}>Next classes</span>
-              {classesState === 'loading' ? (
+              {oneLineLoading ? null : <span style={labelStyle}>Next classes</span>}
+              {oneLineLoading ? (
+                <div data-testid="pt-classes-loading" aria-busy="true" className="flex items-center py-3" style={{ minHeight: 19 }}>
+                  <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
+                </div>
+              ) : classesState === 'loading' ? (
                 <div data-testid="pt-classes-loading" aria-busy="true" className="flex items-center gap-3 py-2" style={{ minHeight: t.tap }}>
                   <div className="animate-pulse" style={{ width: 40, height: 40, borderRadius: 8, background: t.rowLine }} />
                   <div className="flex flex-col gap-1">
@@ -51,7 +57,7 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
                       <Link to={`/event/${c.eventId}`} className={`flex items-center gap-3 py-2 ${PT_FOCUS}`} style={{ minHeight: t.tap, color: t.ink }}>
                         <span aria-hidden className="flex shrink-0 flex-col items-center justify-center" style={{ width: 40, height: 40, borderRadius: 8, background: t.chip.bg, color: t.chip.ink, fontWeight: 700, fontSize: 16 }}>{c.day}</span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="truncate" style={{ fontWeight: 600 }}>{c.name}</span>
+                          <span data-testid="pt-class-name" className="truncate" style={{ fontWeight: 600, ...LINK_UNDERLINE }}>{c.name}</span>
                           <span className="truncate" style={{ fontSize: 12, color: t.muted }}>
                             {[c.date, c.time, c.venue].filter(Boolean).map((part, k) => (
                               <span key={k}>{k ? <> &middot; </> : null}{part}</span>
