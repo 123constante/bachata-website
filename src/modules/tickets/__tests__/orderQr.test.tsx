@@ -41,8 +41,8 @@ describe('parseOrderQr', () => {
   it('keeps good rows, drops bad ones', () => {
     const bad = [null, 'x', { ticket_id: 1, ticket_type_name: 'a', qr_token: tok(1), checked_in: false }, { ticket_id: 'a', ticket_type_name: 'a', qr_token: 'short', checked_in: false }, { ticket_id: 'a', ticket_type_name: 'a', qr_token: tok(1), checked_in: 'no' }, { ticket_id: 'a', qr_token: tok(1), checked_in: false }];
     expect(parseOrderQr({ tickets: [ticket(1), ...bad, ticket(2, true)] })).toEqual([
-      { ticketId: 't1', typeName: 'Type 1', qrToken: tok(11), checkedIn: false, shortCode: null },
-      { ticketId: 't2', typeName: 'Type 2', qrToken: tok(12), checkedIn: true, shortCode: null },
+      { ticketId: 't1', typeName: 'Type 1', qrToken: tok(11), checkedIn: false, shortCode: null, occurrenceId: null },
+      { ticketId: 't2', typeName: 'Type 2', qrToken: tok(12), checkedIn: true, shortCode: null, occurrenceId: null },
     ]);
   });
   it.each([[null], ['x'], [[]], [{}], [{ tickets: 'no' }]])('malformed envelope %j is an error (null)', (raw) => expect(parseOrderQr(raw)).toBeNull());
@@ -51,6 +51,18 @@ describe('parseOrderQr', () => {
     const r = parseOrderQr({ tickets: [{ ...ticket(1), ...extra }] })!;
     expect(r).toHaveLength(1);
     expect(r[0].shortCode === null ? null : formatShortCode(r[0].shortCode)).toBe(want);
+  });
+  it.each([
+    ['string', { occurrence_id: 'occ-1' }, 'occ-1'],
+    ['padded string', { occurrence_id: '  occ-1 ' }, 'occ-1'],
+    ['missing key', {}, null],
+    ['null', { occurrence_id: null }, null],
+    ['empty string', { occurrence_id: '' }, null],
+    ['number', { occurrence_id: 42 }, null],
+  ])('occurrence_id %s: row kept, occurrenceId parsed', (_l, extra, want) => {
+    const r = parseOrderQr({ tickets: [{ ...ticket(1), ...extra }] })!;
+    expect(r).toHaveLength(1);
+    expect(r[0].occurrenceId).toBe(want);
   });
   it('formatter groups 3 + 3', () => expect(formatShortCode('K7M2QX')).toBe('K7M 2QX'));
 });
