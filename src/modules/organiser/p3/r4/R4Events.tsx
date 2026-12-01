@@ -5,6 +5,8 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { R4Chevron } from './R4Shell';
 import { r4EventsOf, type R4EventRow } from './r4EventsModel';
+import { R4EventsV2 } from './R4EventsV2';
+import { flags } from '@/lib/featureFlags';
 
 function EventRow({ row }: { row: R4EventRow }) {
   return (
@@ -38,6 +40,7 @@ export function R4Events() {
   const [showPast, setShowPast] = useState(false);
   const m = useMemo(() => r4EventsOf(c.rows, c.today), [c.rows, c.today]);
 
+  if (flags.organiserLookEvents) return <R4EventsV2 c={c} redirect={r} confirmation={confirmation} />;
   if (r.to) return <Navigate to={r.to} replace />;
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4-skel" /><div className="r4-skel" /></div>;
 
