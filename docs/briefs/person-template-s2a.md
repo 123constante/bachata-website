@@ -1,5 +1,22 @@
 # WEBSITE: Person page template S2a -- model fixes (switch OFF)
 
+Brief-version: 2
+Branch: feat/person-template-s2a
+
+## What main lacks
+- extends: the About Instagram row must take an instagram.com website link and drop a same-handle website -- src/modules/person-page/template/model.ts
+- a written S2 decisions section (profile views on tab taps, bot body, website rule) -- grep: S2 decisions
+
+## Files
+- src/modules/person-page/template/model.ts
+- src/modules/person-page/template/__tests__/model.test.ts
+- docs/person-page/ARC.md
+
+
+## Context
+
+INVENTORY.md not needed: fixes on screens already in the owner-approved canvas.
+
 Repo 123constante/bachata-website. Branch `feat/person-template-s2a` from origin/main. One PR.
 Never run `gh api` (it hangs on a permission prompt). Read files on other branches with
 `git fetch origin <branch> && git show FETCH_HEAD:<path>`.
@@ -55,7 +72,7 @@ unfixed code first and say in the PR which failed.
 
 No migration, no RPC change, no save path, no admin screen. Switch OFF; prod unchanged.
 
-## Done
+## Done when
 
 - `npm run test:unit -- template` green; `npx tsc --noEmit -p tsconfig.app.json` 0 errors;
   `npm run lint` links green (say which links are red on main too and not yours); `npm run pre-ship` green.
