@@ -122,11 +122,8 @@ jobs:
           echo "turns=$([ "$EXTEND" = "true" ] && echo 80 || echo 40)" >> "$GITHUB_OUTPUT"
           echo "minutes=$([ "$EXTEND" = "true" ] && echo 55 || echo 30)" >> "$GITHUB_OUTPUT"
 
-      # P144 R4: the agent needs node_modules in the branch tree. No secrets in this step's env, and
-      # --ignore-scripts so no branch lifecycle code runs and no .githooks get wired.
-      - name: Install branch deps (no secrets, no scripts)
-        if: steps.claim.outputs.found == 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      # P144 R4 fix 2: NO step between "Prepare the branch" and the run step executes branch-tree code
+      # (no npm ci there: a branch .npmrc `git=` runs despite --ignore-scripts). The agent installs deps itself.
 
       # Agent SDK, not anthropics/claude-code-action: the API credit on this account covers the
       # Agent SDK / API product, not Claude Code (run 43518771917: billing_error). docs/queue.md.
@@ -178,8 +175,9 @@ jobs:
           capped=false; api_err=""
           [ "$OUTCOME" = "success" ] || capped=true
           # P144 R4: core.hooksPath=/dev/null on commit and push: no branch .githooks run with GH_TOKEN in env.
-          if [ -n "$(git status --porcelain)" ]; then
-            git add -A && git -c core.hooksPath=/dev/null commit -m "WIP: checkpoint (cap hit)" && capped=true
+          # Fix 2: status and add get the same override plus core.fsmonitor=false (no agent-set fsmonitor runs).
+          if [ -n "$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false status --porcelain)" ]; then
+            git -c core.hooksPath=/dev/null -c core.fsmonitor=false add -A && git -c core.hooksPath=/dev/null commit -m "WIP: checkpoint (cap hit)" && capped=true
           fi
           git rev-parse --verify -q HEAD >/dev/null && git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$BRANCH" || echo "::warning::push failed or nothing to push"
           stat="$(git diff --stat origin/main...HEAD 2>/dev/null | tail -20)"

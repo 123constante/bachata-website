@@ -37,29 +37,27 @@ function violations(src: string, runner = RUNNER): string[] {
   }
   const cmd = lines(runStep?.run).find((l) => /^node\b.*queue-sdk-worker\.mjs/.test(l)) ?? '';
   if (!/^node "?\$RUNNER_TEMP\//.test(cmd)) out.push(`worker command not from $RUNNER_TEMP: ${cmd || '(none)'}`);
-  // Invariant over every step after the branch checkout: no branch script, no branch lifecycle code.
+  // Invariant over every step after the branch checkout (fix 2): nothing runs from the branch tree.
+  // npm/npx/node only with --prefix "$RUNNER_TEMP or a $RUNNER_TEMP script path (a branch .npmrc
+  // `git=` runs even under --ignore-scripts), and no write to $GITHUB_ENV / $GITHUB_PATH.
   for (const s of prep < 0 ? [] : steps.slice(prep + 1)) {
     for (const l of lines(s.run)) {
-      if (/\bnode\b[^#]*\bscripts\//.test(l) && !/\bnode "?\$RUNNER_TEMP\//.test(l)) {
-        out.push(`step "${s.name}": branch script run: ${l}`);
+      if (/\b(npm|npx|node)\b/.test(l) && !/--prefix "\$RUNNER_TEMP/.test(l) && !/\b(npm|npx|node) "?\$RUNNER_TEMP\//.test(l)) {
+        out.push(`step "${s.name}": npm/npx/node outside $RUNNER_TEMP: ${l}`);
       }
-      if (/\bnpm (i|ci|install|run)\b/.test(l)) {
-        const temp = /--prefix "\$RUNNER_TEMP/.test(l);
-        const noScripts = /--ignore-scripts/.test(l) && !hasSecret(s);
-        if (!temp && !noScripts) out.push(`step "${s.name}": npm without --prefix "$RUNNER_TEMP or a secret-free --ignore-scripts: ${l}`);
-      }
+      if (/\$\{?(GITHUB_ENV|GITHUB_PATH)\b/.test(l)) out.push(`step "${s.name}": writes $GITHUB_ENV/$GITHUB_PATH after the branch checkout: ${l}`);
     }
-  }
-  const branchDeps = idx((s) => s.name === 'Install branch deps (no secrets, no scripts)');
-  const firstSecretAfterPrep = idx((s) => hasSecret(s) && steps.indexOf(s) > prep);
-  if (branchDeps < 0 || branchDeps < prep || (firstSecretAfterPrep >= 0 && branchDeps > firstSecretAfterPrep)) {
-    out.push('no secret-free "Install branch deps" step between "Prepare the branch" and the first secret step');
   }
   // Checkpoint: the workflow's own commit/push must not run branch .githooks (GH_TOKEN in env).
   const ckpt = steps.find((s) => /^Checkpoint and report/.test(s.name ?? ''));
   for (const l of lines(ckpt?.run)) {
     if (/\bgit\b.*\b(commit|push)\b/.test(l) && !/git -c core\.hooksPath=\/dev\/null (commit|push)\b/.test(l)) {
       out.push(`checkpoint git without core.hooksPath=/dev/null: ${l}`);
+    }
+    for (const verb of ['status', 'add']) {
+      if (new RegExp(`\\bgit\\b[^|&;]*\\b${verb}\\b`).test(l) && !new RegExp(`git -c core\\.hooksPath=/dev/null -c core\\.fsmonitor=false ${verb}\\b`).test(l)) {
+        out.push(`checkpoint git ${verb} without hooksPath/fsmonitor override: ${l}`);
+      }
     }
   }
   // The SDK must not load the branch checkout's .claude/settings.json (its hooks run branch code).
@@ -81,7 +79,7 @@ describe('queue-worker.yml runs the main copy of the runner (P144 R4)', () => {
     const mutant = SRC.replace('node "$RUNNER_TEMP/queue-runner/queue-sdk-worker.mjs"', 'node scripts/queue-sdk-worker.mjs');
     expect(mutant).not.toBe(SRC);
     expect(violations(mutant).join('\n')).toMatch(/worker command not from \$RUNNER_TEMP/);
-    expect(violations(mutant).join('\n')).toMatch(/branch script run/);
+    expect(violations(mutant).join('\n')).toMatch(/npm\/npx\/node outside \$RUNNER_TEMP: node scripts\//);
   });
 
   it('rejects the old install line (branch tree, lifecycle scripts on)', () => {
@@ -105,21 +103,27 @@ describe('queue-worker.yml runs the main copy of the runner (P144 R4)', () => {
     expect(violations(SRC, runner).join('\n')).toMatch(/missing copy line: .*lib\/new\.mjs/);
   });
 
-  it('rejects branch deps installed with lifecycle scripts on, or with a secret in env', () => {
-    const noFlag = SRC.replace('npm ci --ignore-scripts --no-audit --no-fund', 'npm ci --no-audit --no-fund');
-    expect(noFlag).not.toBe(SRC);
-    expect(violations(noFlag).join('\n')).toMatch(/npm without --prefix/);
-    const withSecret = SRC.replace(
-      /(- name: Install branch deps \(no secrets, no scripts\)\r?\n)/,
-      '$1        env:\n          GH_TOKEN: ${{ secrets.BOT_PR_TOKEN }}\n',
+  it('rejects re-adding a branch npm ci step (fix 2)', () => {
+    const mutant = SRC.replace(
+      /(\r?\n)( {6}- name: Install the Agent SDK)/,
+      '$1      - name: Install branch deps (no secrets, no scripts)$1        run: npm ci --ignore-scripts --no-audit --no-fund$1$1$2',
     );
-    expect(withSecret).not.toBe(SRC);
-    expect(violations(withSecret).join('\n')).toMatch(/npm without --prefix/);
+    expect(mutant).not.toBe(SRC);
+    expect(violations(mutant).join('\n')).toMatch(/Install branch deps.*npm\/npx\/node outside \$RUNNER_TEMP/);
   });
 
-  it('rejects a missing branch deps step', () => {
-    const mutant = SRC.replace('Install branch deps (no secrets, no scripts)', 'Install deps');
-    expect(violations(mutant).join('\n')).toMatch(/no secret-free "Install branch deps"/);
+  it('rejects npx or a branch node script after the branch checkout', () => {
+    const mutant = SRC.replace('node "$RUNNER_TEMP/queue-runner/queue-sdk-worker.mjs"', '$&\n          npx vitest run');
+    expect(mutant).not.toBe(SRC);
+    expect(violations(mutant).join('\n')).toMatch(/npm\/npx\/node outside \$RUNNER_TEMP: npx vitest run/);
+  });
+
+  it('rejects a $GITHUB_ENV or $GITHUB_PATH write after the branch checkout', () => {
+    for (const f of ['GITHUB_ENV', 'GITHUB_PATH']) {
+      const mutant = SRC.replace('echo "execution_file=$EXEC_FILE" >> "$GITHUB_OUTPUT"', `$&\n          echo "X=1" >> "$${f}"`);
+      expect(mutant).not.toBe(SRC);
+      expect(violations(mutant).join('\n')).toMatch(/writes \$GITHUB_ENV\/\$GITHUB_PATH/);
+    }
   });
 
   it('rejects a checkpoint commit or push without core.hooksPath=/dev/null', () => {
@@ -127,6 +131,14 @@ describe('queue-worker.yml runs the main copy of the runner (P144 R4)', () => {
       const mutant = SRC.replace(`git -c core.hooksPath=/dev/null ${verb}`, `git ${verb}`);
       expect(mutant).not.toBe(SRC);
       expect(violations(mutant).join('\n')).toMatch(/checkpoint git without core\.hooksPath/);
+    }
+  });
+
+  it('rejects checkpoint status or add without the hooksPath/fsmonitor override', () => {
+    for (const verb of ['status --porcelain', 'add -A']) {
+      const mutant = SRC.replace(`git -c core.hooksPath=/dev/null -c core.fsmonitor=false ${verb}`, `git ${verb}`);
+      expect(mutant).not.toBe(SRC);
+      expect(violations(mutant).join('\n')).toMatch(/without hooksPath\/fsmonitor override/);
     }
   });
 
