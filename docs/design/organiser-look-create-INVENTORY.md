@@ -37,3 +37,29 @@ Coverage: 24 rows; 24 kept or moved, 0 GAPs.
 
 Fix list (review of #2696): teachers picker + prefill (rows 9, 24); Stripe nudge (rows 12, 24); leave guard on Back/Cancel/phone back/tab close (rows 21, 24); scroll lock behind an open sheet; "Party, no times yet" label; step 1 kind note; `&hellip;` and `\u2013` escapes (no raw punctuation).
 Not verified: admin app create and the public event page (not in this clone); real-data shapes (orchestrator walks).
+
+## Part B: steps 2 and 3 in the new look
+
+Source: `CreateStepsV2.tsx` (CS), `CreateFlow.tsx`, `sheets.tsx`, `model.ts`. Admin app create and public event page NOT read (not in this clone). Line numbers are the pre-change CS lines of part A.
+
+| # | Control (today, CS line) | Part B |
+|---|---|---|
+| B1 | Name, max 120, problem line, Check this mark (272-276) | kept, restyled: step 2 Field "Name", first |
+| B2 | Single date input `p3-new-first`, whenLine, Starts/Date label (302-307) | kept, restyled: Field "Date" (label "Starts" when repeating), second |
+| B3 | Dates list, add, remove, empty state (283-300) | kept, restyled: same position, same behaviour |
+| B4 | Sessions row, "Party, no times yet", SessionsSheet(Look) (312) | kept, restyled: row titled "Doors", third |
+| B5 | Flyer session ticks (314-324) | kept, restyled: under Doors |
+| B6 | Venue row + VenueSheet, "Flyer says" note (279-281) | kept, restyled: row titled "Place", fourth |
+| B7 | Repeats row + RepeatSheetNew (310) | kept, restyled: extra row below Place, repeating kinds only |
+| B8 | Cover photo add, change, remove, error, note (327-337) | kept, restyled: extra block at the end of step 2 |
+| B9 | Step 2 problem lines (when, sessions) | kept, restyled |
+| B10 | Price row + PriceSheet (343-345) | kept, restyled: extra row on step 3; tile "Paid tickets" opens the same sheet (Stripe nudge, payouts gate unchanged) |
+| B11 | Free pay choice in PriceSheet | kept: tile "Free, with a list" does the same `togglePay(.., 'free')` |
+| B12 | Ticket link (inside PriceSheet) | kept in the sheet; new extra row "Ticket link" shows it and opens the sheet |
+| B13 | Description row + DescriptionSheet (346) | kept, restyled: extra row |
+| B14 | Raffle switch (348-359) | kept, restyled card, same switch and testids |
+| B15 | Next, disabled with reason (378-382) | kept; on step 3 an empty pay choice becomes Free when Next is tapped (the tile shows Free selected by default) |
+
+GAP: the mockup draws a "Places" field. There is no places value in the draft, the price model or the save (quantity is admin-only, `seriesExtras.ts:34`), so the field is shown disabled with the reason "Places are set by the team for now". It sends nothing.
+
+Coverage: 15 rows; 15 kept, 0 dropped, 1 GAP (Places, disabled with reason).

@@ -16,6 +16,47 @@ export const bigBtn: CSSProperties = { width: '100%', minHeight: 52, borderRadiu
 export const quietBtn: CSSProperties = { ...bigBtn, background: '#fff', border: `1px solid ${LOOK.line}`, color: LOOK.ink };
 export const whyLine: CSSProperties = { fontSize: 14, color: LOOK.muted, margin: 0 };
 
+export const fieldLabel: CSSProperties = { fontSize: 13, color: LOOK.muted, display: 'block', marginBottom: 6 };
+export const fieldInput: CSSProperties = { width: '100%', minHeight: 52, borderRadius: 15, border: `1px solid ${LOOK.line}`, background: '#fff', color: LOOK.ink, fontSize: 17, padding: '0 16px', boxSizing: 'border-box' };
+export const problemLine: CSSProperties = { fontSize: 14, color: LOOK.accentText, margin: '6px 0 0' };
+
+/** A labelled field in the new look: label 13px above, the control, then an optional note line. */
+export function Field({ label, htmlFor, note, children }: { label: string; htmlFor?: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} style={fieldLabel}>{label}</label>
+      {children}
+      {note}
+    </div>
+  );
+}
+
+/** A choice tile (selected = 2px accent border), as the step 1 kind tiles. */
+export function ChoiceTile({ title, hint, selected, onClick, disabled, testId }: { title: string; hint: string; selected: boolean; onClick: () => void; disabled?: boolean; testId: string }) {
+  return (
+    <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick} data-testid={testId}
+      style={{ textAlign: 'left', minHeight: 64, padding: '12px 16px', borderRadius: 15, background: '#fff', color: LOOK.ink, cursor: 'pointer',
+        border: selected ? `2px solid ${LOOK.accent}` : `1px solid ${LOOK.line}` }}>
+      <span style={{ display: 'block', fontSize: 17, fontWeight: 700 }}>{title}</span>
+      <span style={{ display: 'block', fontSize: 13, color: LOOK.muted }}>{hint}</span>
+    </button>
+  );
+}
+
+/** A tappable summary row in the field look: label above, today's value, the action on the right. */
+export function LookRow({ title, value, action, onClick, testId, disabled }: { title: string; value: string; action: string; onClick: () => void; testId: string; disabled: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} data-testid={testId}
+      style={{ ...fieldInput, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left', padding: '8px 16px', cursor: 'pointer' }}>
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 13, color: LOOK.muted }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 17 }}>{value}</span>
+      </span>
+      <span style={{ fontSize: 16, color: LOOK.accentText, flexShrink: 0 }}>{action}</span>
+    </button>
+  );
+}
+
 export function Shell({ title, back, end, children, testId }: { title: string; back: { to: string; label: string }; end?: ReactNode; children: ReactNode; testId: string }) {
   return (
     <P3PushedShell title={title} back={back} topBarEnd={end} testId={testId}>

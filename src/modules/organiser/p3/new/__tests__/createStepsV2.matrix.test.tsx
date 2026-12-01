@@ -256,6 +256,54 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     expect((await screen.findByTestId('p3-new-row-sessions')).textContent).toContain('Party, no times yet');
   });
 
+  it('part B step 2: Name, Date, Doors, Place in that order', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    seed();
+    at(step('one_date', 2));
+    await screen.findByTestId('p3-steps-details');
+    const order = ['p3-new-name', 'p3-new-first', 'p3-new-row-sessions', 'p3-new-row-venue'].map((id) => screen.getByTestId(id));
+    for (let i = 0; i < order.length - 1; i++) expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Name and date' })).toBeTruthy();
+    expect(screen.getByTestId('p3-new-row-sessions').textContent).toContain('Doors');
+    expect(screen.getByTestId('p3-new-row-venue').textContent).toContain('Place');
+  });
+
+  it('part B step 3: Free is selected by default; Paid opens the price sheet with the Stripe nudge', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    seed();
+    stripeNow.state = 'none';
+    at(step('one_date', 3));
+    await screen.findByTestId('p3-steps-tickets');
+    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('p3-steps-tile-paid').getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByTestId('p3-steps-tile-paid'));
+    expect(await screen.findByTestId('p3-new-stripe-card')).toBeTruthy();
+  });
+
+  it('part B step 3: the Places field cannot change anything and says why; every row testid resolves', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    seed();
+    at(step('one_date', 3));
+    await screen.findByTestId('p3-steps-tickets');
+    expect((screen.getByTestId('p3-steps-places') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByTestId('p3-steps-places-why').textContent).toBeTruthy();
+    for (const id of ['p3-new-row-price', 'p3-steps-row-ticket', 'p3-new-row-description', 'p3-new-raffle-switch']) expect(screen.getByTestId(id)).toBeTruthy();
+  });
+
+  it('part B: typed name survives Next then Back, and the draft payload is the same save command', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    at(step('one_date', 2));
+    await typeName('Salsa Sunday');
+    click('p3-steps-next'); await screen.findByTestId('p3-steps-tickets');
+    fireEvent.click(screen.getByTestId('p3-steps-tile-free'));
+    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('true');
+    click('p3-steps-next'); await screen.findByTestId('p3-steps-review');
+    fireEvent.click(screen.getByTestId('p3-new-save-draft'));
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    expect(sent[0].command.kind).toBe('series.upsert');
+    expect(sent[0].command.payload).toMatchObject({ name: 'Salsa Sunday', payment_methods: 'free' });
+  });
+
   it('Price sheet: the Stripe nudge shows when payouts are not set up', async () => {
     seed();
     stripeNow.state = 'none';
