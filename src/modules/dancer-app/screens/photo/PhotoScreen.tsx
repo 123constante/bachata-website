@@ -24,6 +24,7 @@ import { PhotoFlowError, replacePhoto } from './photoFlow';
 import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
+import './posterPhoto.css';
 
 const BOX = 300; // CSS px of the square crop box
 const NUDGE = 12; // box px per arrow key press
@@ -237,11 +238,11 @@ const PhotoScreen = () => {
   // The bar sits OUTSIDE the Card: Card is overflow-hidden, which would stop it sticking.
   const hasStatus = profileQuery.isError || profileQuery.isLoading || !online;
   return (
-    <section data-testid="dancer-screen-photo" aria-labelledby="photo-title" className="grid gap-[12px]">
+    <section data-testid="dancer-screen-photo" aria-labelledby="photo-title" className="photo-poster grid gap-[12px]">
       <ScreenTitle id="photo-title">Your photo</ScreenTitle>
 
       {hasStatus && (
-        <Card variant="padded" className="p-[14px] [&>*:first-child]:mt-0">
+        <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
           {profileQuery.isError && (
             <div role="alert" className={NOTE}>
               <p className="m-0 text-[var(--danger)]">We could not load your profile, so we cannot save a photo yet. Check your connection and try again.</p>
@@ -261,7 +262,7 @@ const PhotoScreen = () => {
 
       {phase === 'pick' && (
         <div data-testid="photo-pick" className="grid gap-[12px]">
-          <Card variant="padded" className="p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
             <p className={NOTE_MUTED}>
               Head and shoulders, facing the camera. This is how people find you.
             </p>
@@ -295,7 +296,7 @@ const PhotoScreen = () => {
 
       {phase === 'crop' && decoded && (
         <div data-testid="photo-crop" className="grid gap-[12px]">
-          <Card variant="padded" className="p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
             <p className={NOTE_MUTED}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
             </p>
@@ -344,7 +345,7 @@ const PhotoScreen = () => {
 
       {(phase === 'preview' || phase === 'saving') && previewUrl && (
         <div data-testid="photo-preview" className="grid gap-[12px]">
-          <Card variant="padded" className="p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
             <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
               <img src={previewUrl} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             </div>

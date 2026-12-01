@@ -1,0 +1,158 @@
+/*
+ * Gig Poster live fix C: Edit my profile in the paper poster look. LOOK ONLY.
+ * EVERY rule is scoped under .dancer-app[data-look="poster"], so flag OFF changes nothing. Sizes are
+ * explicit px (phone html font-size is ~13.5px). Poster stays LIGHT: no prefers-color-scheme overrides.
+ * Portalled pickers / the discard sheet render outside .dancer-app and are out of scope.
+ */
+.dancer-app[data-look="poster"] .edit-poster { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster h1 {
+  color: var(--b-ink);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.dancer-app[data-look="poster"] .edit-poster-head a { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster-head svg { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster-note { color: var(--b-mute); font-size: 14px; }
+
+/* cards: top error + main card */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-top-error"],
+.dancer-app[data-look="poster"] .edit-poster .edit-poster-card {
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-top-error"] { border-color: var(--b-red); box-shadow: 5px 5px 0 var(--b-red); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-top-error"] p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-retry"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-discard"] {
+  min-height: 46px;
+  border: 2px solid var(--b-ink);
+  border-radius: 23px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+  opacity: 1;
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] a { color: var(--b-red); font-weight: 800; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] .da-ring-avatar,
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] img {
+  border: 2px solid var(--b-ink);
+  box-shadow: none;
+}
+
+/* labels, inputs, textarea, select, picker triggers */
+.dancer-app[data-look="poster"] .edit-poster label { color: var(--b-ink); font-weight: 700; }
+.dancer-app[data-look="poster"] .edit-poster input:not([type="checkbox"]):not([type="radio"]),
+.dancer-app[data-look="poster"] .edit-poster textarea,
+.dancer-app[data-look="poster"] .edit-poster select,
+.dancer-app[data-look="poster"] .edit-poster-card [id="based_city_id"],
+.dancer-app[data-look="poster"] .edit-poster-card [id="nationality"],
+.dancer-app[data-look="poster"] .edit-poster-card [id="languages"] button {
+  background: var(--b-bg);
+  color: var(--b-ink);
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  min-height: 48px;
+}
+.dancer-app[data-look="poster"] .edit-poster-card [id="based_city_id"]:hover,
+.dancer-app[data-look="poster"] .edit-poster-card [id="nationality"]:hover { background: var(--b-bg); color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster textarea { min-height: 96px; }
+.dancer-app[data-look="poster"] .edit-poster input::placeholder,
+.dancer-app[data-look="poster"] .edit-poster textarea::placeholder { color: var(--b-mute); opacity: 1; }
+.dancer-app[data-look="poster"] .edit-poster input:focus-visible,
+.dancer-app[data-look="poster"] .edit-poster textarea:focus-visible,
+.dancer-app[data-look="poster"] .edit-poster select:focus-visible,
+.dancer-app[data-look="poster"] .edit-poster-card button:focus-visible,
+.dancer-app[data-look="poster"] .edit-poster-card a:focus-visible {
+  outline: 3px solid var(--b-red);
+  outline-offset: 2px;
+  border-color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .edit-poster [aria-invalid="true"] { border-color: var(--b-red); }
+.dancer-app[data-look="poster"] .edit-poster-card svg { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="bio-count"] { color: var(--b-mute); }
+.dancer-app[data-look="poster"] .edit-poster-card [data-testid^="note-"],
+.dancer-app[data-look="poster"] .edit-poster-card [data-testid$="-help"] { color: var(--b-mute); }
+.dancer-app[data-look="poster"] .edit-poster-card [data-testid^="error-"],
+.dancer-app[data-look="poster"] .edit-poster-card [role="alert"] { color: var(--b-red); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster-card p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster-card [data-testid="edit-add-city"] { color: var(--b-ink); }
+
+/* chips */
+.dancer-app[data-look="poster"] .edit-poster-card [aria-pressed] {
+  background: var(--b-bg);
+  color: var(--b-ink);
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.dancer-app[data-look="poster"] .edit-poster-card [aria-pressed="true"] {
+  background: var(--b-ink);
+  color: var(--b-stub);
+  font-weight: 800;
+}
+.dancer-app[data-look="poster"] .edit-poster-card [aria-pressed="true"] svg { color: var(--b-stub); }
+
+/* hide-surname row (shared component): readable ink on the stub card */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] * { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="switch"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="switch"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-going-photo"] [role="switch"] {
+  border: 2px solid var(--b-ink);
+  background: var(--b-bg);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .edit-poster [role="switch"][aria-checked="true"] {
+  background: var(--b-ink);
+  color: var(--b-stub);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="switch"][aria-checked="true"] * { color: var(--b-stub); }
+.dancer-app[data-look="poster"] .edit-poster [role="switch"]:disabled { opacity: 0.6; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="alert"] { color: var(--b-red); }
+
+/* WhatsApp block */
+.dancer-app[data-look="poster"] .edit-poster .edit-poster-wa-row label { color: var(--b-ink); font-weight: 700; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="whatsapp-switch-reason"] { color: var(--b-red); font-weight: 600; }
+
+/* save area */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save"] {
+  min-height: 48px;
+  border: 2px solid var(--b-ink);
+  border-radius: 24px;
+  background: var(--b-ink);
+  color: var(--b-stub);
+  font-weight: 800;
+  opacity: 1;
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save"]:disabled {
+  background: var(--b-mute);
+  border-color: var(--b-mute);
+  color: var(--b-stub);
+  opacity: 1;
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save-error"] { color: var(--b-red); font-weight: 700; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save-reason"] { color: var(--b-mute); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-saved"] { color: var(--b-ok); font-weight: 700; }
+.dancer-app[data-look="poster"] .edit-poster .edit-poster-save > a {
+  min-height: 48px;
+  border: 2px solid var(--b-ink);
+  border-radius: 24px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+
+/* shared hide-surname box + its Radix switch thumb */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] {
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-bg);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] p { color: var(--b-mute); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] [role="switch"] > span { background: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] [role="switch"][aria-checked="true"] > span { background: var(--b-stub); }
