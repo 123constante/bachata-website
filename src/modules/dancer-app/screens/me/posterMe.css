@@ -1,0 +1,276 @@
+/*
+ * Gig Poster part 1b, slice S5: the Me tab in the poster look (mockup section 06).
+ * EVERY rule is scoped under .dancer-app[data-look="poster"], which only the flag-on shell sets, so
+ * flag OFF changes nothing. Hooks are the Me screen's own data-testids plus the .me-poster-* classes
+ * added in MeScreen.tsx. Sizes are explicit px (phone html font-size is ~13.5px). Poster stays LIGHT.
+ */
+.dancer-app[data-look="poster"] .me-poster { color: var(--b-ink); gap: 0; }
+.dancer-app[data-look="poster"] .me-poster > h1 {
+  color: var(--b-ink);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  padding: 2px 4px 0;
+}
+
+/* loading / error / paused cards on paper */
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] {
+  margin: 14px 0 0;
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="me-paused"] {
+  margin: 14px 0 0;
+  border: 3px solid var(--b-red);
+  border-radius: 4px;
+  background: var(--b-stub);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] [data-testid="me-paused"] p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="me-paused"] a,
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] a,
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] button {
+  min-height: 46px;
+  border: 2px solid var(--b-ink);
+  border-radius: 23px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+
+/* profile card */
+.dancer-app[data-look="poster"] [data-testid="me-card"] {
+  margin: 14px 0 0;
+  border: 3px solid var(--b-ink);
+  border-radius: 0;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  padding: 12px;
+  color: var(--b-ink);
+  gap: 0;
+}
+.dancer-app[data-look="poster"] [data-testid="me-card"] .da-ring-avatar {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, var(--b-tint) 0 6px, var(--b-bg) 6px 12px);
+  color: var(--b-mute);
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+  padding: 0;
+}
+.dancer-app[data-look="poster"] [data-testid="me-card"] .da-ring-avatar > * {
+  border-radius: 0 !important; /* PersonAvatar sets 50% inline */
+  box-shadow: none;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+.dancer-app[data-look="poster"] [data-testid="me-name"] {
+  color: var(--b-ink);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.dancer-app[data-look="poster"] [data-testid="me-role-city"] {
+  font-family: Fraunces, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--b-mute);
+  margin-top: 4px;
+}
+
+/* strength meter on the existing StrengthBar */
+.dancer-app[data-look="poster"] .me-poster-meter { margin-top: 12px; }
+.dancer-app[data-look="poster"] .me-poster-meter-l {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] [data-testid="me-strength-pct"] { color: var(--b-red); font-size: 14px; font-weight: 800; }
+.dancer-app[data-look="poster"] [data-testid="me-card"] [role="progressbar"] {
+  height: 12px;
+  border: 2px solid var(--b-ink);
+  border-radius: 0;
+  margin-top: 4px;
+  background: var(--b-bg);
+}
+.dancer-app[data-look="poster"] [data-testid="me-card"] [role="progressbar"] .da-bar-fill {
+  background: var(--b-red);
+  border-radius: 0;
+}
+.dancer-app[data-look="poster"] [data-testid="me-next-step"] {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--b-ink);
+  margin: 8px 0 10px;
+}
+
+/* main action: the poster .btn */
+.dancer-app[data-look="poster"] [data-testid="me-main-action"] {
+  display: inline-flex;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  background: var(--b-red);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  border-radius: 23px;
+  border: 2px solid var(--b-red);
+  text-decoration: none;
+}
+
+/* link rows: ink rule under each, arrow */
+.dancer-app[data-look="poster"] .me-poster-list {
+  margin: 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .me-poster-list > * { border-color: var(--b-ink); }
+.dancer-app[data-look="poster"] .me-poster-list > :not([hidden]) ~ :not([hidden]) { border-top-width: 0; }
+.dancer-app[data-look="poster"] .me-poster-list a,
+.dancer-app[data-look="poster"] .me-poster-list button {
+  min-height: 54px;
+  padding: 0;
+  gap: 10px;
+  border-bottom: 1.5px solid var(--b-ink);
+  background: transparent;
+  color: var(--b-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  width: 100%;
+  text-align: left;
+}
+.dancer-app[data-look="poster"] .me-poster-list a > span > span,
+.dancer-app[data-look="poster"] .me-poster-list button > span > span {
+  color: var(--b-ink);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.dancer-app[data-look="poster"] .me-poster-list a > span > span + span,
+.dancer-app[data-look="poster"] .me-poster-list button > span > span + span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--b-mute);
+}
+.dancer-app[data-look="poster"] .me-poster-list svg { width: 20px; height: 20px; color: var(--b-ink); }
+
+/* disabled public-page row with its reason */
+.dancer-app[data-look="poster"] .me-poster-list [data-testid="me-public-page"][disabled] {
+  opacity: 1;
+  color: var(--b-dim);
+  border-bottom-width: 0;
+  min-height: 44px;
+  cursor: not-allowed;
+}
+.dancer-app[data-look="poster"] .me-poster-list [data-testid="me-public-page"][disabled] > span > span { color: var(--b-dim); }
+.dancer-app[data-look="poster"] [data-testid="me-public-page-reason"] {
+  margin: 0;
+  padding: 0 0 10px;
+  border-bottom: 1.5px solid var(--b-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--b-mute);
+}
+
+/* section headings: poster h3 */
+.dancer-app[data-look="poster"] .me-poster-h {
+  margin: 14px 0 0;
+  padding: 0;
+  font-family: Fraunces, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 19px;
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .me-poster-note { color: var(--b-mute); font-size: 13px; }
+
+/* back to the website: .backsite */
+.dancer-app[data-look="poster"] .me-poster-back {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 2px solid var(--b-ink);
+  border-radius: 24px;
+  background: transparent;
+  overflow: hidden;
+}
+.dancer-app[data-look="poster"] .me-poster-back a {
+  height: 48px;
+  min-height: 48px;
+  justify-content: center;
+  border-bottom: 0;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--b-ink);
+  padding: 0 16px;
+}
+.dancer-app[data-look="poster"] .me-poster-back a > span { flex: none; }
+.dancer-app[data-look="poster"] .me-poster-back svg { display: none; }
+
+/* account-link panel (tickets.css dark colours) readable on paper: idle, linked list, failed */
+.dancer-app[data-look="poster"] [data-testid="account-link-panel"],
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] { margin-top: 14px; }
+.dancer-app[data-look="poster"] [data-testid="account-link-panel"] > .dt-quiet-link,
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-quiet-link,
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] .dt-quiet-link { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-linked-title { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-linked-email,
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] .dt-sheet-sub { color: var(--b-mute); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-link-bad {
+  color: var(--b-ink);
+  border-left: 3px solid var(--b-red);
+  padding-left: 8px;
+}
+
+/* no-profile way out (outside .me-poster) in the paper look */
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] {
+  margin: 14px 0 0;
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+  overflow: visible;
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button {
+  min-height: 46px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a > span > span,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button > span > span {
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button > span > span + span,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a > span > span + span,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] p { color: var(--b-mute); }
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] svg { color: var(--b-ink); }
