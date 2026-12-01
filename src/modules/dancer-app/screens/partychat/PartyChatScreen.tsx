@@ -279,7 +279,7 @@ const PartyChatScreen = () => {
         )}
       </header>
       <p data-testid="party-chat-notice" className="m-0 bg-[var(--card)] px-[12px] py-[6px] text-center text-[13px] text-[var(--mut)]">Admin can read this chat to keep it safe.</p>
-      {phase === 'ready' && people.members.length > 0 && <PartyChatStrip members={people.members} online={people.online} onOpen={() => setPeopleOpen(true)} />}
+      {phase === 'ready' && people.members.length > 0 && <PartyChatStrip members={people.members} online={people.online} partyDate={chat?.party_date ?? null} onOpen={() => setPeopleOpen(true)} />}
       {reportMode && (
         <div data-testid="party-chat-report-banner" className="flex items-center justify-between gap-[8px] bg-[var(--da-violet,#7c5cff)] px-[12px] text-[14px] font-bold text-[#14101f]">
           <span>Tap a message to report it</span>
@@ -338,7 +338,7 @@ const PartyChatScreen = () => {
       </footer>
       {toast && <div role="status" data-testid="party-chat-toast" className="fixed inset-x-[16px] bottom-[84px] z-30 rounded-[12px] bg-[var(--card)] px-[14px] py-[12px] text-center text-[14px] font-bold shadow-lg">{toast}</div>}
       {peopleOpen && phase === 'ready' && people.members.length > 0 && (
-        <PartyChatPeopleSheet members={people.members} online={people.online} onClose={() => setPeopleOpen(false)} onPick={(id) => nav(`/dancers/${id}`)} />
+        <PartyChatPeopleSheet members={people.members} online={people.online} partyDate={chat?.party_date ?? null} onClose={() => setPeopleOpen(false)} onPick={(id) => nav(`/dancers/${id}`)} />
       )}
       {notifOpen && (
         <SheetView open onOpenChange={(o) => { if (!o && !notifBusy) setNotifOpen(false); }} title="Notifications" testId="party-chat-notifications-sheet" closeLabel="Dismiss">
