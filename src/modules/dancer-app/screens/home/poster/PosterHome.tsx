@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CANCELLED_REFUND_LINE, ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
 import { messageUsUrl, HELP_MESSAGE } from '../../options/optionsModel';
+import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
+import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
 import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
@@ -18,6 +20,8 @@ const posterDate = (d: string | null): string | null => { const s = doorDate(d);
 const Arrow = () => (
   <svg className="ico ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const tabPath = (id: 'nights' | 'me') => DANCER_TABS.find((t) => t.id === id)?.path ?? '/app';
 
@@ -114,7 +118,15 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
       <>
         <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />
         <PosterStubs tickets={tickets} />
-        {anyValid && <AfterPartyBox occurrenceId={first.occurrenceId} />}
+        {anyValid && (PARTY_WEEK_ENABLED() ? (
+          <Suspense fallback={null}>
+            <PartyWeekPicker
+              where="home"
+              ticketDates={[...new Set(tickets.filter((t, k) => ticketQrShown(statuses[k]) && t.eventDate && DAY.test(t.eventDate)).map((t) => t.eventDate as string))]}
+              startDate={first.eventDate && DAY.test(first.eventDate) ? first.eventDate : null}
+            />
+          </Suspense>
+        ) : <AfterPartyBox occurrenceId={first.occurrenceId} />)}
         {hints.map((h) => <div className="hint" key={h} data-testid="poster-home-hint">{h}</div>)}
         {anyValid && pct < 100 && (
           <div className="nudge" data-testid="poster-home-profile">

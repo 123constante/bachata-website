@@ -123,7 +123,7 @@ describe('every state x where', () => {
       await ready();
       const pick = screen.getByTestId(`party-pick-${state}`);
       expect(pick.textContent).toMatch(text);
-      expect(pick.textContent).toMatch(/^Tonight · Tuesday 1 December/);
+      expect(pick.textContent).toMatch(/^Tonight \u00b7 Tuesday 1 December/);
       for (const b of buttons) expect(await screen.findByTestId(b)).toBeTruthy();
       expect(pick.querySelectorAll('button')).toHaveLength(buttons.length);
       if (state === 'in') expect(screen.getByText('You\u2019re in')).toBeTruthy();
@@ -266,14 +266,14 @@ describe('join', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('You\u2019re already in the Manchester group that night.');
     expect(screen.getByTestId('party-pick-in').textContent).toMatch(/Manchester group\./);
   });
-  it('double tap = one join; Joining… while sending', async () => {
+  it('double tap = one join; Joining\u2026 while sending', async () => {
     let release!: () => void;
     h.hold = new Promise<void>((r) => { release = r; });
     mount();
     const b = await screen.findByTestId('party-join-home');
     fireEvent.click(b);
     fireEvent.click(b);
-    await waitFor(() => expect(b.textContent).toBe('Joining…'));
+    await waitFor(() => expect(b.textContent).toBe('Joining\u2026'));
     expect((b as HTMLButtonElement).disabled).toBe(true);
     release();
     await waitFor(() => expect(count('get_party_week_v1')).toBe(2));
@@ -319,7 +319,7 @@ describe('load / fail / hidden', () => {
     h.week = [new Promise(() => undefined)];
     const { container } = mount();
     expect(screen.getAllByTestId('party-week-ghost')).toHaveLength(7);
-    expect(screen.getByText('Loading this week…')).toBeTruthy();
+    expect(screen.getByText('Loading this week\u2026')).toBeTruthy();
     expect(container.querySelectorAll('button')).toHaveLength(0);
   });
   it('week fail on home = nothing', async () => {

@@ -1,10 +1,12 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
 import { nextStepLine } from '../../../api/nextStep';
 import { dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
+import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
+import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
 import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
 import type { CardTicket } from '../../tickets/model';
@@ -18,6 +20,7 @@ import AfterPartyBox from './AfterPartyBox';
 import PosterStubs, { stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_STAMPS = 13;
 const TILT = [-8, 5, -3, 7, -6, 2, -10, 4, -4, 9, -7, 3, -5];
 const SHAPE = ['', ' ink', '', ' sq'];
@@ -73,6 +76,10 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     : [];
   const loading = view.kind === 'loading' || focusLoading;
 
+  const partyOn = PARTY_WEEK_ENABLED();
+  const ticketDates = [...new Set(tickets.filter((t) => ticketQrShown(stubStatusAt(t)) && t.eventDate && DAY.test(t.eventDate)).map((t) => t.eventDate as string))];
+  const startDate = ticketNight?.eventDate && DAY.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
+
   const nameClass = (s: string) => `ename${s.length > 40 ? ' long' : ''}`;
   let top: ReactNode = null;
   let planned = false;
@@ -91,7 +98,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
           {posterDate(ticketNight.eventDate) && <div className="when">{posterDate(ticketNight.eventDate)}</div>}
         </div>
         <PosterStubs tickets={tickets} />
-        {tickets.map((t) => stubStatusAt(t)).some(ticketQrShown) && <AfterPartyBox occurrenceId={ticketNight.occurrenceId} />}
+        {!partyOn && tickets.map((t) => stubStatusAt(t)).some(ticketQrShown) && <AfterPartyBox occurrenceId={ticketNight.occurrenceId} />}
       </>
     );
   } else if (night) {
@@ -196,6 +203,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     <div className="pp" data-testid="poster-home-plain">
       <div className="alerts">{alerts}</div>
       {top}
+      {!loading && partyOn && <Suspense fallback={null}><PartyWeekPicker where="home" ticketDates={ticketDates} startDate={startDate} /></Suspense>}
       {!loading && rate && (planned || !lastShown) && <div className="ratebox" data-testid="poster-plain-rate">{rate}</div>}
       {nudge}
       {!loading && (

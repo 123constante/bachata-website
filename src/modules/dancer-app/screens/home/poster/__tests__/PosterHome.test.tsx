@@ -8,8 +8,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CARD_COPY, type CardTicket, type CardView } from '../../../tickets/model';
 import { HELP_MESSAGE, messageUsUrl } from '../../../options/optionsModel';
 
-const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, retry: vi.fn(), poster: true, ticketing: true }));
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, retry: vi.fn(), poster: true, ticketing: true, week: false }));
 const teaser = vi.hoisted(() => ({ on: false }));
+vi.mock('../../../nights/partyWeekApi', () => ({ PARTY_WEEK_ENABLED: () => h.week }));
+vi.mock('../../../nights/partyWeekPickerLazy', () => ({
+  PartyWeekPicker: (p: { where: string; ticketDates?: string[]; startDate?: string | null }) => (
+    <section aria-label="After-party: pick a night" data-testid="party-week-picker" data-where={p.where} data-dates={JSON.stringify(p.ticketDates ?? [])} data-start={String(p.startDate ?? null)} />
+  ),
+}));
+vi.mock('../AfterPartyBox', () => ({ default: () => <section data-testid="after-party-box" /> }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: h.retry }) }));
 vi.mock('../../../nights/useMyNights', () => ({ useMyNights: () => ({ on: false, isLoading: false, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: [], past: [] }, goingCount: null }) }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
@@ -181,6 +188,32 @@ describe('PosterHome N2 fixes', () => {
     show(PROFILE, 13, RATE, <div data-testid="alerts-node">alert</div>);
     const a = screen.getByTestId('alerts-node');
     expect(a.compareDocumentPosition(screen.getByText(/You.re booked/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('PosterHome after-party picker (flag VITE_ENABLE_PARTY_WEEK)', () => {
+  beforeEach(() => { h.retry.mockReset(); h.poster = true; h.ticketing = true; });
+  afterEach(() => { cleanup(); h.week = false; });
+  const rows2: { name: string; week: boolean; view: CardView; picker: boolean; box: boolean; dates?: string[]; start?: string | null }[] = [
+    { name: 'on + valid ticket: picker, no box', week: true, view: tickets(many(2)), picker: true, box: false, dates: ['2099-12-05'], start: '2099-12-05' },
+    { name: 'on + one refunded + one valid: only the valid night date', week: true, view: tickets([mk(1, { refunded: true, qrToken: null }), mk(2)]), picker: true, box: false, dates: ['2099-12-05'], start: '2099-12-05' },
+    { name: 'on + bad date: empty dates, null start', week: true, view: tickets(many(1, { eventDate: 'soon' })), picker: true, box: false, dates: [], start: null },
+    { name: 'on + all refunded: neither', week: true, view: tickets([mk(1, { refunded: true, qrToken: null })]), picker: false, box: false },
+    { name: 'on + cancelled night: neither', week: true, view: tickets(many(1, { eventCancelled: true })), picker: false, box: false },
+    { name: 'off + valid ticket: box, no picker', week: false, view: tickets(many(1)), picker: false, box: true },
+    { name: 'off + all refunded: neither', week: false, view: tickets([mk(1, { refunded: true, qrToken: null })]), picker: false, box: false },
+  ];
+  it.each(rows2)('$name', async (r) => {
+    h.week = r.week; h.view = r.view;
+    show();
+    if (r.picker) {
+      const el = await screen.findByTestId('party-week-picker');
+      expect(screen.getByLabelText('After-party: pick a night')).toBe(el);
+      expect(el.getAttribute('data-where')).toBe('home');
+      expect(el.getAttribute('data-dates')).toBe(JSON.stringify(r.dates));
+      expect(el.getAttribute('data-start')).toBe(String(r.start));
+    } else expect(screen.queryByTestId('party-week-picker')).toBeNull();
+    expect(Boolean(screen.queryByTestId('after-party-box'))).toBe(r.box);
   });
 });
 
