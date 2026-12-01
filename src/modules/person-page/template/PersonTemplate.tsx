@@ -128,7 +128,7 @@ function AboutText({ bio }: { bio: string }) {
         {bio}
       </p>
       {long || open ? (
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`self-start font-semibold ${PT_FOCUS}`} style={{ minHeight: t.tap, fontSize: 13, color: t.accent }}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`self-start font-semibold ${PT_FOCUS}`} style={{ minHeight: t.tap, minWidth: t.tap, fontSize: 13, color: t.accent }}>
           {open ? 'Less' : 'More'}
         </button>
       ) : null}
@@ -136,7 +136,16 @@ function AboutText({ bio }: { bio: string }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children, href, rel }: { label: string; children: ReactNode; href?: string; rel?: string }) {
+  if (href) {
+    // Link row: the whole row is the link (44 px tall), so the value sits right under the label like plain rows.
+    return (
+      <a href={href} target="_blank" rel={rel} data-testid="pt-link-row" className={`flex flex-col justify-center gap-0.5 py-2 ${PT_FOCUS}`} style={{ borderTop: `1px solid ${t.rowLine}`, minHeight: t.tap, color: t.ink }}>
+        <span style={labelStyle}>{label}</span>
+        <span className="break-all font-semibold" style={{ color: t.accent }}>{children}</span>
+      </a>
+    );
+  }
   return (
     <div className="flex flex-col gap-0.5 py-2" style={{ borderTop: `1px solid ${t.rowLine}` }}>
       <span style={labelStyle}>{label}</span>
@@ -146,9 +155,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function About({ about }: { about: PersonTemplateModel['about'] }) {
-  const link = (l: NonNullable<PersonTemplateModel['about']['instagram']>) => (
-    <a href={l.href} target="_blank" rel={l.rel} className={`inline-flex items-center break-all font-semibold ${PT_FOCUS}`} style={{ minHeight: t.tap, color: t.accent }}>{l.label}</a>
-  );
   const any = about.bio || about.from || about.languages || about.instagram || about.website;
   if (!any) return null;
   return (
@@ -157,8 +163,8 @@ function About({ about }: { about: PersonTemplateModel['about'] }) {
       {about.bio ? <div className="pb-2"><AboutText bio={about.bio} /></div> : null}
       {about.from ? <Row label="From">{about.from}</Row> : null}
       {about.languages ? <Row label="Languages">{about.languages}</Row> : null}
-      {about.instagram ? <Row label="Instagram">{link(about.instagram)}</Row> : null}
-      {about.website ? <Row label="Website">{link(about.website)}</Row> : null}
+      {about.instagram ? <Row label="Instagram" href={about.instagram.href} rel={about.instagram.rel}>{about.instagram.label}</Row> : null}
+      {about.website ? <Row label="Website" href={about.website.href} rel={about.website.rel}>{about.website.label}</Row> : null}
     </section>
   );
 }
