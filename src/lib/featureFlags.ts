@@ -285,6 +285,9 @@ export const flags = {
   // After-party box under the Home ticket (/app/home): join the night's after-party chat. Also needs the party chat flag.
   // OFF = Home exactly as today. Turn on with VITE_ENABLE_PARTY_BOX=true (Vercel env) -- no code change.
   partyBox:            import.meta.env.VITE_ENABLE_PARTY_BOX === 'true',
+  // After-party 7-day picker on Home and Nights: pick a date in the next 7 days to join that night's city chat. Also needs the party chat flag.
+  // OFF = Home and Nights exactly as today. Turn on with VITE_ENABLE_PARTY_WEEK=true (Vercel env) -- no code change.
+  partyWeek:           import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
