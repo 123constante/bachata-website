@@ -260,6 +260,24 @@ export const goingNextModel = (nights: readonly GoingNextNight[] | undefined, on
   return { shown: cards.slice(0, 2), rest: cards.slice(2), total: cards.length, seeAll: cards.length > 2 };
 };
 
+/**
+ * Partner-practice years range as one line. min+max "2-5 years"; equal "5 years"; min only
+ * "2+ years"; max only "Up to 5 years"; none, both 0 or min > max = null (hide the line).
+ */
+export const partnerYearsLine = (min: number | null | undefined, max: number | null | undefined): string | null => {
+  const lo = typeof min === 'number' && Number.isFinite(min) && min >= 0 ? min : null;
+  const hi = typeof max === 'number' && Number.isFinite(max) && max >= 0 ? max : null;
+  if (lo === null && hi === null) return null;
+  if (!lo && !hi) return null;
+  const unit = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`;
+  if (lo !== null && hi !== null) {
+    if (lo > hi) return null;
+    return lo === hi ? unit(lo) : `${lo}-${hi} years`;
+  }
+  if (lo !== null) return lo > 0 ? `${lo}+ years` : null;
+  return `Up to ${unit(hi as number)}`;
+};
+
 export type PublicDancerPageModel = {
   /** The heading. "Dancer" only when no real name resolves (the head is still noindexed by the loader). */
   name: string;
@@ -267,6 +285,8 @@ export type PublicDancerPageModel = {
   shareTitle: string;
   avatarUrl: string | null;
   nationalityCode: string | null;
+  /** The nationality as stored (country name), for the M1 "From" row. */
+  nationality: string | null;
   /** "London, middle dot, Spain", or null. */
   place: string | null;
   role: string | null;
@@ -287,6 +307,8 @@ export type PublicDancerPageModel = {
     levels: string[];
     goals: string[];
     details: string | null;
+    /** partnerYearsLine of the stored range; null = hide. */
+    years: string | null;
   } | null;
   songs: string[];
   styles: string[];
@@ -331,6 +353,7 @@ export const buildPublicDancerPage = (
     shareTitle: view.displayName ? `${view.displayName} on Bachata Calendar` : NAMELESS_SHARE_TITLE,
     avatarUrl: view.avatarUrl,
     nationalityCode: view.nationalityCode,
+    nationality: view.nationality?.trim() || null,
     // Today prints the nationality only next to a city; v2 shows whichever exists.
     place: [view.city, view.nationality].filter(Boolean).join(' \u00b7 ') || null,
     role: view.partnerRole,
@@ -355,6 +378,7 @@ export const buildPublicDancerPage = (
           levels: view.partnerSearchLevel,
           goals: view.partnerPracticeGoals,
           details: view.partnerDetailsText || null,
+          years: partnerYearsLine(view.partnerYearsMin, view.partnerYearsMax),
         }
       : null,
     songs: view.favoriteSongs,

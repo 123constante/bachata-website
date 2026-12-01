@@ -7,6 +7,7 @@ import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { GOING_COPY } from '@/modules/going/goingCopy';
+import { DancerPageM1 } from './DancerPageM1';
 import { SHARE_MESSAGES, joinHref, shareDancerPage, type ContactLink, type GoingNextEvent, type GoingNextModel, type PublicDancerPageModel, type ShareOutcome } from './model';
 
 /**
@@ -210,6 +211,49 @@ export function PublicDancerPageV2({ model, extrasOk = true, pathname, embedded 
   // Embedded: the person page shows the city once in its own header, so only the role stays here.
   const roleCity = [model.role, embedded ? null : model.city].filter(Boolean).join(' \u00b7 ');
   const going = model.goingNext;
+
+  if (flags.dancerPageFields) {
+    // Going / Contact / Join keep their existing markup and logic; they sit in the teal panel so they stay legible.
+    // Brief: email and phone are never rendered by the M1 page, so those two contact kinds are left out here.
+    const contacts = model.contacts.filter((c) => c.kind !== 'email' && c.kind !== 'whatsapp');
+    const sections = (
+      <>
+        {going && <GoingNext going={going} />}
+        {contacts.length > 0 && (
+          <section aria-label="Contact" data-testid="dancer-connect">
+            <SectionTitle>Contact</SectionTitle>
+            <ul className="flex flex-col gap-2">
+              {contacts.map((c) => (
+                <li key={c.kind} className="flex items-center rounded-xl" style={{ background: TEAL.card, border: `1px solid ${TEAL.border}` }}>
+                  <a
+                    href={c.href}
+                    {...(c.kind === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                    className="flex-1 min-w-0 min-h-[50px] flex items-center gap-2 pl-3.5 text-[15px] font-bold underline underline-offset-4 decoration-[1.5px]"
+                    style={{ color: TEAL.accent }}
+                    data-testid={c.kind === 'whatsapp' ? 'dancer-whatsapp' : undefined}
+                  >
+                    <span className="truncate">{c.label}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                  </a>
+                  <CopyButton kind={c.kind} text={c.copyText} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {contacts.length === 0 && extrasOk && (
+          <p className="mt-6 text-[14px]" style={{ color: TEAL.muted }} data-testid="dancer-connect-empty">No public contacts yet. Use Share to send this page to a friend.</p>
+        )}
+        {showJoin && (
+          <p className="pt-6 text-center text-[13px]" style={{ color: TEAL.muted }} data-testid="dancer-join">
+            Dance bachata too?{' '}
+            <Link to={joinHref(pathname)} className="font-extrabold underline" style={{ color: TEAL.accent }}>Get your own card</Link>
+          </p>
+        )}
+      </>
+    );
+    return <DancerPageM1 model={model} embedded={embedded} back={back} slots={{ share: <ShareButton title={model.shareTitle} pathname={pathname} />, sections }} />;
+  }
 
   return (
     <div data-profile="dancer" data-testid="dancer-page-v2" className="relative z-10 rounded-[14px] overflow-hidden px-4 pb-6 pt-3" style={{ background: TEAL.page, color: TEAL.text, isolation: 'isolate' }}>

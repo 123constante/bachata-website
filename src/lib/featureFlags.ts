@@ -81,6 +81,9 @@ export const flags = {
   // One person-page template (top + role tabs + role card + About) on every role page; wins over personWorlds and personHub.
   // OFF = every role page exactly as before. Arc: docs/person-page/ARC.md. VITE_ENABLE_PERSON_TEMPLATE=true.
   personTemplate:      import.meta.env.VITE_ENABLE_PERSON_TEMPLATE === 'true',
+  // Public dancer page shows every saved public field in the light "M1" list look (DancerPageM1).
+  // OFF = the teal page exactly as before. VITE_ENABLE_DANCER_PAGE_FIELDS=true.
+  dancerPageFields:    import.meta.env.VITE_ENABLE_DANCER_PAGE_FIELDS === 'true',
   // An Organiser card on the person hub for each organiser page the person is on the public team
   // of (get_public_person_organisers_v1). OFF = the hub and its loader snapshot exactly as before.
   // Turn on with VITE_ENABLE_HUB_ORGANISER_CARD=true (Vercel env) -- no code change.
