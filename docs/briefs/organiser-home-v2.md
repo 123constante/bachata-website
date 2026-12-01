@@ -9,6 +9,10 @@ Lane: careful
 Owner "build this" 2026-12-01 on the Home mockup v2 (https://claude.ai/artifact/HiMLDAe9q85p9hzCQm3iAo, screens 1-5). Work on a NEW branch from `main`. NEVER run `gh api`. Read `.claude/rules/dashboard-look.md` first (it wins over design-density on this screen) and `plans/organiser-home-situations.md` if you can reach it (S1-S5).
 
 ## What main lacks
+- No Home v2: grep -rn organiserHomeV2 src returns nothing; there is no flag, no R4HomeV2.tsx, no r4HomeV2Model.ts.
+- Home still shows a money tile (r4Model.ts:53 moneyTileOf) and no sales-off hero card; Home never lists the next 3 nights with sold counts.
+
+Today:
 `src/modules/organiser/p3/r4/R4Home.tsx` (`R4Home`, l.280+) is the Home organisers see. It shows title, tiles (incl. a money tile from `r4HomeOf` in `r4Model.ts:53`), StripeStatusCard, going list, links, waiting list, teach and classes cards, in #C2410C + Inter. Reads you reuse (no new RPC): `useEventChoice`, `usePastNights`, `fetchDoorNight(seriesId, occurrenceId)` (`dash/pastNights.ts`, = ticket_door_list_v3: `totalCount` sold, `inCount` came in), `homeClockOf`, `nightLinkOf`/`shareText`/`captionOf`, `P3_PATHS.eventDoor`, `P3_PATHS.createFor`, `useStripe` + `stripeStateOf` (sales ON = state `connected`), `P3_TICKET_PATHS.getPaid`.
 
 ## Files
