@@ -113,7 +113,7 @@ describe('skeleton and tokens', () => {
     for (const f of ['PersonTemplate.tsx', 'TeacherCard.tsx']) {
       const src = readFileSync(resolve(__dirname, '..', f), 'utf8');
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-      expect(src, f).not.toMatch(/[^\u0000-\u007f]/);
+      expect([...src].filter((c) => c.charCodeAt(0) > 127), f).toEqual([]);
     }
   });
 });

@@ -27,7 +27,7 @@ import { resolvePublicName } from '@/lib/publicName';
 import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
 import { TeacherWorldLoading, TeacherWorldMissing, TeacherWorldPage } from '@/modules/person-page/worlds/teacher';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useProfileProgramAppearances } from '@/hooks/useProfileProgramAppearances';
 import { londonTodayKey } from '@/lib/londonDate';
 import { personCardPhoto } from '@/lib/seo/personCard';
@@ -75,11 +75,12 @@ type TeacherRow = {
  * teacher card, then About, built by personTemplateModel from the reads this page already makes.
  * Its own component so the flag-OFF page makes none of these reads.
  */
+const noSubscribe = () => () => {};
+
 function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow }) {
   const person = usePersonSnapshot(id);
   // The timeline is not dehydrated by the loader: read it after mount (server and first client render match).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const timeline = useProfileProgramAppearances('teacher', mounted ? id : undefined, 1000);
   const snap = person.snapshot;
   const model = useMemo(
