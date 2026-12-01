@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const st = vi.hoisted(() => ({ redirect: { loading: false, to: null as string | null }, choice: null as unknown }));
+const st = vi.hoisted(() => ({ redirect: { loading: false, to: null as string | null }, choice: null as unknown, flagOn: true }));
 vi.mock('../r4Notices', () => ({
   confirmationOf: () => null,
   HomeNotices: () => null,
@@ -13,10 +13,11 @@ vi.mock('../r4Notices', () => ({
 vi.mock('../EventChoice', () => ({ useEventChoice: () => st.choice }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserLookEvents' ? true : (t as Record<string | symbol, unknown>)[k]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserLookEvents' ? st.flagOn : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 import { R4Events } from '../R4Events';
 import { r4EventsOf } from '../r4EventsModel';
+import { dayBlock } from '../R4EventsV2';
 
 const row = (id: string, date: string | null, extra: Record<string, unknown> = {}) => ({
   id, name: `Ev ${id}`, lifecycle: 'live', kind: 'one_off', place: 'Soho', upcoming: 1,
@@ -26,7 +27,7 @@ const row = (id: string, date: string | null, extra: Record<string, unknown> = {
 const fin = (id: string) => row(id, null, { status: { key: 'finished', past: true, label: 'Finished' } });
 const setRows = (rows: unknown[]) => { st.choice = { loading: false, error: false, page: { id: 'o1' }, rows, today: '2026-12-01', retry: () => {} }; };
 const view = () => render(<MemoryRouter><R4Events /></MemoryRouter>);
-afterEach(() => { cleanup(); st.redirect = { loading: false, to: null }; });
+afterEach(() => { cleanup(); st.redirect = { loading: false, to: null }; st.flagOn = true; });
 
 describe('R4EventsV2 faces', () => {
   it('upcoming: big number equals rows shown in This week + Later', () => {
@@ -80,5 +81,42 @@ describe('R4EventsV2 faces', () => {
     view();
     expect(screen.getByTestId('r4-event-row').style.minHeight).toBe('56px');
     expect(screen.getByTestId('r4-events-add').style.minHeight).toBe('52px');
+  });
+  it('flag OFF renders the old screen, not the new look', () => {
+    st.flagOn = false;
+    setRows([row('a', '2026-12-02')]);
+    view();
+    expect(document.querySelector('[data-face]')).toBeNull();
+    expect(screen.queryByTestId('r4-events-card')).toBeNull();
+  });
+  it('redirect.to navigates away from the Events screen', () => {
+    st.redirect = { loading: false, to: '/organiser/new' };
+    setRows([row('a', '2026-12-02')]);
+    render(<MemoryRouter initialEntries={['/events']}><R4Events /></MemoryRouter>);
+    expect(screen.queryByTestId('r4-events')).toBeNull();
+  });
+  it('Selling and Sales off pills use different colours; list is bare', () => {
+    setRows([row('a', '2026-12-02'), row('b', '2026-12-03', { status: { key: 'paused', past: false, label: 'Sales off' } })]);
+    view();
+    const pills = screen.getAllByTestId('r4-event-pill') as HTMLElement[];
+    expect(pills).toHaveLength(2);
+    expect(pills[0].style.backgroundColor).not.toBe(pills[1].style.backgroundColor);
+    expect(pills[0].style.height).toBe('24px');
+    expect(pills[0].style.borderRadius).toBe('999px');
+    const rows = screen.getAllByTestId('r4-event-row') as HTMLElement[];
+    expect(rows[0].style.borderTop).toMatch(/^(0|none)/);
+    expect(rows[1].style.borderTop).toContain('1px solid');
+  });
+  it('Past nights: heading over one count row', () => {
+    setRows([row('a', '2026-12-02'), fin('p1')]);
+    view();
+    expect(screen.getByText('Past nights')).toBeTruthy();
+    expect(screen.getByTestId('r4-events-past-toggle').textContent).toBe('1 past night');
+  });
+  it('dayBlock only reads real weekday names', () => {
+    expect(dayBlock('Friday 20 November, 21:00')).toEqual({ wd: 'Fri', d: '20' });
+    expect(dayBlock('Sat 5 Dec, 9pm')).toEqual({ wd: 'Sat', d: '5' });
+    expect(dayBlock('Studio 68 London')).toBeNull();
+    expect(dayBlock('Sunrise 12 Club')).toBeNull();
   });
 });
