@@ -27,6 +27,14 @@ import { resolvePublicName } from '@/lib/publicName';
 import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
 import { TeacherWorldLoading, TeacherWorldMissing, TeacherWorldPage } from '@/modules/person-page/worlds/teacher';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
+import { useMemo, useSyncExternalStore } from 'react';
+import { useProfileProgramAppearances } from '@/hooks/useProfileProgramAppearances';
+import { londonTodayKey } from '@/lib/londonDate';
+import { personCardPhoto } from '@/lib/seo/personCard';
+import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
+import { personTemplateModel } from '@/modules/person-page/template/model';
+import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
+import { TeacherCard } from '@/modules/person-page/template/TeacherCard';
 
 type TeacherRow = {
   id: string;
@@ -58,7 +66,56 @@ type TeacherRow = {
   gallery_urls: string[] | null;
   person_entity_id: string | null;
   city: { name: string } | null;
+  /** dancer_profiles.bio (person template About me). Optional: only the template branch reads it. */
+  bio?: string | null;
 };
+
+/**
+ * /teachers/:id with flags.personTemplate ON (ARC docs/person-page/ARC.md): TOP, role tabs, the
+ * teacher card, then About, built by personTemplateModel from the reads this page already makes.
+ * Its own component so the flag-OFF page makes none of these reads.
+ */
+const noSubscribe = () => () => {};
+
+function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow }) {
+  const person = usePersonSnapshot(id);
+  // The timeline is not dehydrated by the loader: read it after mount (server and first client render match).
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const timeline = useProfileProgramAppearances('teacher', mounted ? id : undefined, 1000);
+  const snap = person.snapshot;
+  const model = useMemo(
+    () => personTemplateModel({
+      role: 'teacher',
+      id,
+      roles: snap?.heldRoles ?? snap?.roles ?? ['teacher'],
+      teacherPagesOpen: flags.teacherDetail,
+      team: snap?.organisers?.[0] ?? null,
+      row: {
+        entity_id: teacher.id,
+        first_name: teacher.first_name,
+        surname: teacher.surname,
+        city: teacher.city?.name ?? null,
+        nationality_code: teacher.nationality_code,
+        bio: teacher.bio ?? null,
+        languages: teacher.languages,
+        instagram: teacher.instagram,
+        website: teacher.website,
+        years_teaching: teacher.years_teaching,
+        teaching_styles: teacher.teaching_styles,
+      },
+      classes: timeline.data ?? [],
+      today: londonTodayKey(),
+    }),
+    [id, snap, teacher, timeline.data],
+  );
+  const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: model.top.name ?? undefined, isLoading: false });
+  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} /> : null;
+  return (
+    <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/teachers">
+      <PersonTemplate model={model} photo={personCardPhoto(null, teacher.photo_url)} roleCard={card} tabsPending={!person.answered} />
+    </PersonTemplateShell>
+  );
+}
 
 /* ── helpers ─────────────────────────────────────────── */
 
@@ -159,6 +216,7 @@ const TeacherProfile = () => {
             phone: string | null;
             /** Not in the generated types yet (the RPC returns it): optional so the cast still checks. */
             nationality_code?: string | null;
+            bio?: string | null;
           }
         | undefined;
       if (!row) throw new Error('Teacher not found');
@@ -192,6 +250,7 @@ const TeacherProfile = () => {
         gallery_urls: row.gallery_urls,
         person_entity_id: null,
         city: row.city ? { name: row.city } : null,
+        bio: row.bio ?? null,
       };
       return mapped;
     },
@@ -216,6 +275,18 @@ const TeacherProfile = () => {
   // shell, PersonFrame (Back, Share, role tabs) and the teacher world. Flag OFF, everything below is
   // unchanged (AlsoRoles stays only there).
   const embedded = useEmbeddedProfile();
+  // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls through to
+  // the existing not-found state below. Flag OFF: this block is skipped and the page is as before.
+  if (flags.personTemplate && !embedded && (isLoading || (teacher && id && !error))) {
+    if (isLoading || !teacher || !id) {
+      return (
+        <PersonTemplateShell breadcrumbs={buildBreadcrumbs('teacher.detail', { entityName: undefined, isLoading: true })} backHref="/teachers">
+          <PersonTemplateSkeleton />
+        </PersonTemplateShell>
+      );
+    }
+    return <TeacherTemplatePage id={id} teacher={teacher} />;
+  }
   if (flags.personWorlds && !embedded) {
     const name = teacher ? resolvePublicName({ id: teacher.id, first_name: teacher.first_name, surname: teacher.surname }) : null;
     const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: name ?? undefined, isLoading });
