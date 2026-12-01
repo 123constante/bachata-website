@@ -145,6 +145,7 @@ describe('onTicketingLive and JSON-LD offer URL: ours when live, hers otherwise'
       renderBar(r, (l) => seen.push(l));
       if (r.inSite) await screen.findByTestId('buy-in-site');
       else if (r.ticketingOn) await waitFor(() => expect(screen.queryByTestId('buy-pending')).toBeNull());
+      await waitFor(() => expect(seen[seen.length - 1]).toBe(r.inSite), { timeout: 3000 });
       const live = seen[seen.length - 1];
       expect(live).toBe(r.inSite);
       expect(ticketOfferUrl(live, PAGE, r.link)).toBe(r.inSite ? PAGE : r.link);
