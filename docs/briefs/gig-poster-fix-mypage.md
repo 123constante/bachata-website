@@ -3,6 +3,7 @@ Size: 3 files, ~200 lines
 Brief-version: 1
 Model: sonnet
 Lane: normal
+Design: owner-approved round-2 Gig Poster design (r2 v3) https://claude.ai/artifact/ALPpq3FdfgEAjBMYwPLCLw ; live S5 Me look (posterMe.css) is the built reference.
 
 # WEBSITE: Gig Poster LIVE fix B -- My page (/app/page) in the paper poster look
 
