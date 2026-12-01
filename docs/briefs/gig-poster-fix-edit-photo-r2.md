@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. Work ON the existing branch `claude/gig-poster-fix-edit-photo` (PR #2664, head 4b08d20). Push new commits to it; never force-push, never open a new PR, never merge. Never run `gh api` (read briefs with `git fetch origin <branch> && git show FETCH_HEAD:<path>`).
 
-Size: 2 files, 80 lines. LOOK ONLY: CSS + tests. Do NOT change any TSX, handler, state, submit, validation or navigation. Do NOT edit `src/components/forms/PhoneInput.tsx` or any shared component. Every rule scoped under `.dancer-app[data-look="poster"]`; no `prefers-color-scheme`.
+Size: 2 files, 80 lines. LOOK ONLY: CSS + tests. Do NOT change any TSX, handler, state, submit, validation or navigation. Do NOT edit `src/components/forms/PhoneInput.tsx` or any shared component. Design: approved poster design https://claude.ai/artifact/ALPpq3FdfgEAjBMYwPLCLw ; tokens in `src/modules/dancer-app/theme/gigPoster.css`. Every rule scoped under `.dancer-app[data-look="poster"]`; no `prefers-color-scheme`.
 
 ## Review block to close (file 2664-r2.md in the review folder on branch claude/review-2664-r2, section 3)
 Inside the poster, Ember tokens are still dark-theme values, so these PhoneInput lines inside `[data-testid="edit-whatsapp"]` are unreadable on paper:
