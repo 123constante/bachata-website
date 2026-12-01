@@ -78,7 +78,7 @@ describe.each([true, false])('Nights, poster flag %s', (poster) => {
       expect(within(empty).queryAllByRole('link')).toHaveLength(0);
       if (poster) {
         expect(empty.textContent).toContain('No nights yet.');
-        expect(empty.textContent).toContain('Buy a ticket or tap “Going” on any night on the calendar and it shows up here — upcoming at the top, past ones below.');
+        expect(empty.textContent).toContain('Buy a ticket or tap \u201CGoing\u201D on any night on the calendar and it shows up here \u2014 upcoming at the top, past ones below.');
         expect(empty.textContent).not.toMatch(/Find a night/i);
       } else {
         expect(empty.textContent).toMatch(/Bachata Calendar link at the top left/);
