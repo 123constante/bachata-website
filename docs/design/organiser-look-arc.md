@@ -1,4 +1,4 @@
-# Organiser look arc: contract (DRAFT, owner approves with "build this")
+# Organiser look arc: contract (APPROVED by owner click 2026-12-01: "Keep" = build from the all-journeys mockup)
 
 Owner words: "i want the new design you gave me in the mockup". Whole organiser dashboard, every journey. One mockup, one approval, then build and release group by group.
 The 2025 file docs/organiser-rebuild/ARC.md is the old rebuild; this file governs LOOK only.
@@ -32,7 +32,12 @@ Each group has its own switch, built off, one branch, one PR, independent review
 Rollback: owner says "roll back <group>" and that switch goes off within the hour.
 Teacher and DJ dashboards follow this arc after group 6, same rules.
 
-## 4. Open decisions for the mockup (owner taps)
-- Where Team lives (Night tools vs You). Inventory shows it under You/team today.
-- Editor v2 (organiserEditorV2) screens are outside r4/: restyle in group 4 or leave.
-- Group 5 money screens: look only, numbers untouched, deep review.
+## 4. Decisions (owner clicks 2026-12-01)
+- Mockup of record: https://claude.ai/artifact/81DGfam5pKXTUdjZJmKX5q (21 screens, 4 journeys). Owner chose "Keep": build from it as shown.
+- Bottom tabs: Home, Events, Tickets, You. Team moves inside You (replaces the Team tab in profile-dashboards-contract.md:38).
+- Editor v2 (organiserEditorV2) screens outside r4/ get the look in group 4. Group 5 money screens: look only, numbers untouched, deep review.
+- Accent text: button text stays dark (#1d0a03) on #f0703a; text on white uses the darker #a8461a. White text on #f0703a fails contrast (about 3:1).
+- Where the mockup is thinner than a picked board in DESIGN-REGISTRY.md (Event Editor sticky Save bar and 7 sections, Events card Edit/Guest list/Cancel, Tickets A5-A7: who bought, change a price, sell at the door), the FUNCTION of the picked board stays (every control, every state). Only the look changes. Never drop a working control to match the mockup.
+
+## 5. Inventory first (every group worker, before any screen is drawn or built)
+Write docs/design/organiser-look-<group>-INVENTORY.md BEFORE drawing or building: every field, state and option on the group's screens from the admin app, the current Website and the public page, each cited file:line, GAPs listed (anything the mockup does not show but today's screen does). End with a coverage count (screens covered / screens in the group). Build only after the count is complete.
