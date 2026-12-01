@@ -2,7 +2,7 @@
 
 Repo 123constante/bachata-website. Review branch `claude/review-2674-r1` from origin/main. Docs only: write `docs/review/2674-r1.md` there. Never edit the PR branch, never merge or approve. Never run `gh api`.
 
-Size: 1 file, under 120 lines (the review doc).
+Size: 1 files, 120 lines (the review doc).
 Design: S3-1 of the person page template (`docs/person-page/ARC.md` S3 on the PR branch). Pure model only, no view: `template/model.ts` builds a `dj` RoleCard (DJ name, genres, next 3 upcoming gigs, headline counts all upcoming gigs) and a `dancer` RoleCard (years dancing, dances as, styles, songs, achievements, partner block with years range + note, shown only when looking). About comes from `row.bio` only, never `get_public_dj_v1.bio`. Flag VITE_ENABLE_PERSON_TEMPLATE stays OFF. Also in scope: open-problem P275 N2 (dead cleanup/show lines in views.test.tsx).
 
 ## What to review
