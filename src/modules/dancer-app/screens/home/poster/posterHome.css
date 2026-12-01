@@ -11,10 +11,6 @@
 .dancer-app[data-look="poster"] .ph .pct{font-size:38px;font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--b-red);flex:none}
 .dancer-app[data-look="poster"] .ph .pct small{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--b-ink);margin-top:4px;text-transform:uppercase}
 .dancer-app[data-look="poster"] .ph .nudge p{font-size:14.5px;line-height:1.33;font-weight:500}
-.dancer-app[data-look="poster"] .ph .nudge.slim{align-items:center;padding:8px 0}
-.dancer-app[data-look="poster"] .ph .nudge.slim .pct{font-size:28px}
-.dancer-app[data-look="poster"] .ph .nudge.slim p{flex:1;font-size:14px}
-.dancer-app[data-look="poster"] .ph .nudge.slim a{font-weight:800;font-size:14px;color:var(--b-red);min-height:44px;display:flex;align-items:center;gap:2px}
 .dancer-app[data-look="poster"] .ph .btn{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:6px;padding:0 18px;background:var(--b-red);color:#fff;font-weight:800;font-size:15px;border-radius:23px;border:2px solid var(--b-red)}
 .dancer-app[data-look="poster"] .ph .btn.ink{background:var(--b-ink);border-color:var(--b-ink);color:var(--b-bg)}
 .dancer-app[data-look="poster"] .ph .btn.ghost{background:transparent;color:var(--b-ink);border-color:var(--b-ink)}
@@ -22,7 +18,8 @@
 .dancer-app[data-look="poster"] .ph .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1.5px solid var(--b-ink);width:100%;text-align:left}
 .dancer-app[data-look="poster"] .ph .row .k{flex:1;font-size:15.5px;font-weight:700;line-height:1.2;min-width:0}
 .dancer-app[data-look="poster"] .ph .row .v{font-size:30px;font-weight:800;letter-spacing:-.04em}
-.dancer-app[data-look="poster"] .ph .ratewrap{margin:16px 16px 0;border-top:3px solid var(--b-ink);border-bottom:3px solid var(--b-ink);padding:8px 0}
+.dancer-app[data-look="poster"] .ph .ratebox{margin:16px 16px 0;border-top:3px solid var(--b-ink);border-bottom:3px solid var(--b-ink);padding:8px 0;display:flex;align-items:center;gap:8px}
+.dancer-app[data-look="poster"] .ph .ratebox>*{flex:1;min-width:0}
 .dancer-app[data-look="poster"] .ph .pay{margin:12px 16px 0;border:2px dashed var(--b-ink);border-radius:4px;padding:14px;display:flex;gap:14px;align-items:center;background:rgba(255,250,240,.7)}
 .dancer-app[data-look="poster"] .ph .pay>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
 .dancer-app[data-look="poster"] .ph .spin{width:46px;height:46px;border-radius:50%;border:5px solid var(--b-tint);border-top-color:var(--b-red);flex:none;animation:ph-sp 1s linear infinite}
@@ -35,3 +32,8 @@
 .dancer-app[data-look="poster"] .ph .fail p{font-size:14.5px;font-weight:500;margin-top:10px;line-height:1.35}
 .dancer-app[data-look="poster"] .ph .fail .acts{display:flex;gap:10px;margin-top:12px}
 .dancer-app[data-look="poster"] .ph .fail .acts .btn{flex:1}
+.dancer-app[data-look="poster"] .ph .nudge .btn{margin-top:8px}
+.dancer-app[data-look="poster"] .ph .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dancer-app[data-look="poster"] .ph .row .ar{width:20px;height:20px}
+.dancer-app[data-look="poster"] .ph .alerts{display:grid;gap:12px;padding:12px 16px 0}
+.dancer-app[data-look="poster"] .ph .alerts:empty{display:none}
