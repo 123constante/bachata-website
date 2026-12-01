@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { BLANK_PHOTO_MESSAGE, isBlankImage, type BlankSampler } from '@/lib/blankness';
 import { reencodeFlyer, type ReencodeDeps, type ReencodeLimits } from '@/modules/organiser/shared/flyerModel';
 
 /** Proxy-mode caps enforced by `storage-sign-upload` (413 `file_too_large`). */
@@ -63,7 +64,7 @@ export async function uploadToR2(
   file: File | Blob,
   bucket: string,
   _path?: string,
-  opts: { deps?: ReencodeDeps } = {},
+  opts: { deps?: ReencodeDeps; sample?: BlankSampler } = {},
 ): Promise<string> {
   let body: File | Blob = file;
   let contentType = (file as File).type || 'application/octet-stream';
@@ -81,6 +82,11 @@ export async function uploadToR2(
       throw new Error(tooLargeMessage(file.size, false));
     }
     if (body.size > cap) throw new Error(tooLargeMessage(file.size, false));
+  }
+
+  // Profile pictures only: a flat or near-empty image is refused before it is stored (2026-12-01).
+  if (bucket === 'avatars' && contentType.startsWith('image/') && (await isBlankImage(body, opts.sample))) {
+    throw new Error(BLANK_PHOTO_MESSAGE);
   }
 
   const form = new FormData();
