@@ -17,7 +17,7 @@ Continue on the EXISTING branch `claude/organiser-home-v2` (head a5662f9, PR #26
 2. (HIGH) When `c.error` and no rows: render ONLY the error card with "Try again" as the one big button (as flag-off Home guards with `!c.error` before EmptyHome). Never show the "none" face on an error. Add a render test.
 3. (MED) While the Stripe read is pending (`stripe.query.isPending`) render a same-size card skeleton, not the selling face (no layout jump to the sales-off card). Stripe read FAILED stays "treated as sales on".
 4. (LOW) Tonight with a draft next night: "Open door scanner" is disabled with a reason ("Publish this night first.").
-5. (LOW) `r4HomeV2Model.ts:79,87,92,95`: replace raw `’` and `·` in string literals with `’` and `·`.
+5. (LOW) `r4HomeV2Model.ts:79,87,92,95`: raw curly apostrophes and middle dots in string literals must become JS escapes (backslash, u, 2019 and backslash, u, 00b7), or HTML entities in JSX. No raw non-ASCII punctuation.
 6. (LOW) Tests: add render tests for the tonight face, the day-after face, one button navigation, and one "same fixture for list count and Tickets-tab count" test (one fixture, both read through fetchDoorNight).
 
 ## Must hold
