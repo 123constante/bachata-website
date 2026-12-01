@@ -1,5 +1,23 @@
 # WEBSITE: Person page template S2b -- view fixes (switch OFF)
 
+Brief-version: 2
+Branch: feat/person-template-s2b
+
+## What main lacks
+- extends: the teacher card must hold the class area while the timeline loads and say so on error -- src/modules/person-page/template/TeacherCard.tsx
+- a classes-error line on the teacher card when the timeline fails -- grep: Classes could not load
+
+## Files
+- src/modules/person-page/template/PersonTemplate.tsx
+- src/modules/person-page/template/TeacherCard.tsx
+- src/pages/TeacherProfile.tsx
+- src/modules/person-page/template/__tests__/views.test.tsx
+
+
+## Context
+
+INVENTORY.md not needed: fixes on screens already in the owner-approved canvas.
+
 Repo 123constante/bachata-website. Branch `feat/person-template-s2b` from origin/main. One PR.
 Never run `gh api` (it hangs on a permission prompt). Read files on other branches with
 `git fetch origin <branch> && git show FETCH_HEAD:<path>`.
@@ -41,7 +59,7 @@ HTML entities in JSX, never raw Unicode punctuation. Colours only from `tokens.t
 
 No migration, no RPC change, no save path, no admin screen. Switch OFF; prod unchanged.
 
-## Done
+## Done when
 
 - `npm run test:unit -- template` green; `npx tsc --noEmit -p tsconfig.app.json` 0 errors;
   `npm run lint` links green (say which links are red on main too and not yours); `npm run pre-ship` green.
