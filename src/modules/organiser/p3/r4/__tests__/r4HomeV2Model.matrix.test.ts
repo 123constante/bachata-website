@@ -13,6 +13,31 @@ describe('r4HomeV2Of faces', () => {
     expect(m.card.button).toMatchObject({ label: 'Add a night', kind: 'add' });
     expect(m.empty).toBe('No nights yet.');
   });
+  it('only a past night, older than the after window: next-night copy', () => {
+    const m = r4HomeV2Of(IN({ nights: [], hadPast: true }));
+    expect(m.face).toBe('none');
+    expect(m.card.title).toBe('Add your next night');
+    expect(m.card.sub).toBe('It takes about two minutes.');
+    expect(m.card.button).toMatchObject({ label: 'Add a night', kind: 'add' });
+    expect(m.empty).toBe('No nights coming up.');
+  });
+  it('a past night in nights counts as a past night too', () => {
+    const m = r4HomeV2Of(IN({ nights: [N({ date: '2026-11-01' })] }));
+    expect(m.card.title).toBe('Add your next night');
+    expect(m.empty).toBe('No nights coming up.');
+  });
+  it('only a draft: still the first-night copy', () => {
+    const m = r4HomeV2Of(IN({ nights: [], hadPast: false }));
+    expect(m.card.title).toBe('Add your first night');
+    expect(m.empty).toBe('No nights yet.');
+  });
+  it('past nights plus clock night or after: faces unchanged', () => {
+    expect(r4HomeV2Of(IN({ clock: 'night', nights: [N({ date: '2026-12-01' })], hadPast: true })).face).toBe('tonight');
+    const a = r4HomeV2Of(IN({ clock: 'after', nights: [], hadPast: true, last: { seriesId: 's1', name: 'X', cameIn: 5, sold: 6 } }));
+    expect(a.face).toBe('after');
+    expect(a.card.button.label).toBe('Add your next night');
+    expect(a.empty).toBe('No nights coming up.');
+  });
   it('sales off hero comes first, owner only, tags every row', () => {
     const m = r4HomeV2Of(IN({ sales: 'off' }));
     expect(m.face).toBe('saleoff');
