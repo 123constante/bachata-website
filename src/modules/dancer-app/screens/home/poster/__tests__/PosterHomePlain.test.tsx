@@ -9,7 +9,14 @@ import type { CardTicket, CardView } from '../../../tickets/model';
 import type { HeroNight } from '../../homeParts';
 import type { Night } from '../../../nights/nightsModel';
 
-const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, on: true, poster: true, ticketing: true }));
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, on: true, poster: true, ticketing: true, week: false }));
+vi.mock('../../../nights/partyWeekApi', () => ({ PARTY_WEEK_ENABLED: () => h.week }));
+vi.mock('../../../nights/partyWeekPickerLazy', () => ({
+  PartyWeekPicker: (p: { where: string; ticketDates?: string[]; startDate?: string | null }) => (
+    <section aria-label="After-party: pick a night" data-testid="party-week-picker" data-where={p.where} data-dates={JSON.stringify(p.ticketDates ?? [])} data-start={String(p.startDate ?? null)} />
+  ),
+}));
+vi.mock('../AfterPartyBox', () => ({ default: () => <section data-testid="after-party-box" /> }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
 vi.mock('../../../nights/useMyNights', () => ({
   useMyNights: () => ({ on: h.on, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
@@ -214,6 +221,37 @@ describe('PosterHomePlain matrix', () => {
     expect(screen.getByText(/Saturday \u00B7 in \d+ days/)).toBeTruthy();
     expect(screen.getByText('Saturday 5 December')).toBeTruthy();
     expect(screen.queryByText(/booked/i)).toBeNull();
+  });
+});
+
+describe('PosterHomePlain after-party picker (flag VITE_ENABLE_PARTY_WEEK)', () => {
+  beforeEach(() => { h.poster = true; h.ticketing = true; h.loading = false; h.on = true; });
+  afterEach(() => { cleanup(); h.week = false; h.on = true; h.loading = false; });
+  type R = { name: string; view: CardView; past: number; props: Partial<Props>; on?: boolean; loading?: boolean; boxOff: boolean; dates: string[]; start: string | null };
+  const rows3: R[] = [
+    { name: 'loading', view: { kind: 'loading' }, past: 0, props: {}, loading: true, boxOff: false, dates: [], start: null },
+    { name: 'ticket night with QR', view: tickets(many(1)), past: 0, props: {}, boxOff: true, dates: ['2099-12-05'], start: '2099-12-05' },
+    { name: 'planned night', view: NONE, past: 3, props: { night: GOING, goingCount: 3 }, boxOff: false, dates: [], start: null },
+    { name: 'history', view: NONE, past: 5, props: { went: 5 }, boxOff: false, dates: [], start: null },
+    { name: 'brand new', view: NONE, past: 0, props: { went: 0 }, boxOff: false, dates: [], start: null },
+    { name: 'history error', view: NONE, past: 0, props: { went: null, wentError: true }, on: false, boxOff: false, dates: [], start: null },
+  ];
+  it.each(rows3)('$name: flag on', async (r) => {
+    h.week = true; h.view = r.view; h.past = pasts(r.past); h.upcoming = r.props.night ? [UPCOMING] : []; h.loading = r.loading ?? false; h.on = r.on ?? true;
+    show(r.props);
+    expect(screen.queryByTestId('after-party-box')).toBeNull();
+    if (r.loading) { expect(screen.queryByTestId('party-week-picker')).toBeNull(); return; }
+    const all = await screen.findAllByTestId('party-week-picker');
+    expect(all).toHaveLength(1);
+    expect(all[0].getAttribute('data-where')).toBe('home');
+    expect(all[0].getAttribute('data-dates')).toBe(JSON.stringify(r.dates));
+    expect(all[0].getAttribute('data-start')).toBe(String(r.start));
+  });
+  it.each(rows3)('$name: flag off', (r) => {
+    h.week = false; h.view = r.view; h.past = pasts(r.past); h.upcoming = r.props.night ? [UPCOMING] : []; h.loading = r.loading ?? false; h.on = r.on ?? true;
+    show(r.props);
+    expect(screen.queryByTestId('party-week-picker')).toBeNull();
+    expect(Boolean(screen.queryByTestId('after-party-box'))).toBe(r.boxOff);
   });
 });
 
