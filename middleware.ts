@@ -325,6 +325,10 @@ export default async function middleware(request: Request): Promise<Response> {
   let cacheTag: string | null = null;
   switch (kind) {
     case 'teachers': {
+      // Person template S1 (docs/person-page/ARC.md "SEO / sharing"): with the teacher page open, bots
+      // get the real SSR page (app/routes/teachers.tsx meta()); OFF keeps the bot card below. Read per
+      // request with a STATIC key, like gateEnv below. The matcher entry stays until S5.
+      if (process.env.VITE_ENABLE_TEACHER_DETAIL === 'true') return next();
       const ref = await resolveRef('dancer_profiles', id);
       meta = ref ? await fetchTeacherMeta(ref.id, canonicalUrl) : null;
       if (meta && ref) {

@@ -1,0 +1,61 @@
+// Teacher role card (ARC "The template", ROLE CARD). Renders model.roleCard for `teacher` only: green
+// header (role + years headline), styles chips (wrap, no "+N"), next classes (max 3, from the model).
+import { Link } from 'react-router-dom';
+import { tokens as t } from './tokens';
+import type { RoleCard } from './model';
+import { PT_FOCUS, cardStyle, labelStyle } from './PersonTemplate';
+
+type Teacher = Extract<RoleCard, { kind: 'teacher' }>;
+
+export function TeacherCard({ card }: { card: Teacher }) {
+  return (
+    <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
+      <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.accent, color: t.onAccent }}>
+        <h2 id="pt-role-h" className="m-0" style={{ fontFamily: t.fonts.heading, fontWeight: 600, fontSize: 15 }}>{card.title}</h2>
+        {card.headline ? <span data-testid="pt-headline" style={{ fontSize: 12, fontWeight: 600, color: t.onAccentSmall }}>{card.headline}</span> : null}
+      </div>
+      <div className="flex flex-col px-3 pb-1">
+        {card.emptyNote ? (
+          <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
+        ) : (
+          <>
+            {card.styles.length ? (
+              <div className="flex flex-col gap-1 py-2">
+                <span style={labelStyle}>Styles</span>
+                <ul data-testid="pt-styles" className="m-0 flex list-none flex-wrap gap-1 p-0">
+                  {card.styles.map((s) => (
+                    <li key={s} style={{ background: t.chip.bg, color: t.chip.ink, borderRadius: t.chip.radius, fontSize: t.chip.size, fontWeight: t.chip.weight, padding: '2px 10px' }}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="flex flex-col py-2" style={{ borderTop: card.styles.length ? `1px solid ${t.rowLine}` : undefined }}>
+              <span style={labelStyle}>Next classes</span>
+              {card.next.length ? (
+                <ul data-testid="pt-classes" className="m-0 flex list-none flex-col p-0">
+                  {card.next.map((c, i) => (
+                    <li key={`${c.eventId}-${i}`} style={{ borderTop: i ? `1px solid ${t.rowLine}` : undefined }}>
+                      <Link to={`/event/${c.eventId}`} className={`flex items-center gap-3 py-2 ${PT_FOCUS}`} style={{ minHeight: t.tap, color: t.ink }}>
+                        <span aria-hidden className="flex shrink-0 flex-col items-center justify-center" style={{ width: 40, height: 40, borderRadius: 8, background: t.chip.bg, color: t.chip.ink, fontWeight: 700, fontSize: 16 }}>{c.day}</span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate" style={{ fontWeight: 600 }}>{c.name}</span>
+                          <span className="truncate" style={{ fontSize: 12, color: t.muted }}>
+                            {[c.date, c.time, c.venue].filter(Boolean).map((part, k) => (
+                              <span key={k}>{k ? <> &middot; </> : null}{part}</span>
+                            ))}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p data-testid="pt-no-classes" className="m-0 py-2" style={{ color: t.muted }}>{card.noClassesNote}</p>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
