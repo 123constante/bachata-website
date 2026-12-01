@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const st = vi.hoisted(() => ({ redirect: { loading: false, to: null as string | null }, choice: null as unknown, flagOn: true }));
 vi.mock('../r4Notices', () => ({
@@ -17,7 +17,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 import { R4Events } from '../R4Events';
 import { r4EventsOf } from '../r4EventsModel';
-import { dayBlock } from '../R4EventsV2';
+import { dayBlock, secondLine } from '../R4EventsV2';
 
 const row = (id: string, date: string | null, extra: Record<string, unknown> = {}) => ({
   id, name: `Ev ${id}`, lifecycle: 'live', kind: 'one_off', place: 'Soho', upcoming: 1,
@@ -92,8 +92,10 @@ describe('R4EventsV2 faces', () => {
   it('redirect.to navigates away from the Events screen', () => {
     st.redirect = { loading: false, to: '/organiser/new' };
     setRows([row('a', '2026-12-02')]);
-    render(<MemoryRouter initialEntries={['/events']}><R4Events /></MemoryRouter>);
+    const Here = () => <span data-testid="landed">{useLocation().pathname}</span>;
+    render(<MemoryRouter initialEntries={['/events']}><Routes><Route path="/events" element={<R4Events />} /><Route path="*" element={<Here />} /></Routes></MemoryRouter>);
     expect(screen.queryByTestId('r4-events')).toBeNull();
+    expect(screen.getByTestId('landed').textContent).toBe('/organiser/new');
   });
   it('Selling and Sales off pills use different colours; list is bare', () => {
     setRows([row('a', '2026-12-02'), row('b', '2026-12-03', { status: { key: 'paused', past: false, label: 'Sales off' } })]);
@@ -112,6 +114,30 @@ describe('R4EventsV2 faces', () => {
     view();
     expect(screen.getByText('Past nights')).toBeTruthy();
     expect(screen.getByTestId('r4-events-past-toggle').textContent).toBe('1 past night');
+  });
+  it('no kicker, no row chevron; past toggle keeps its chevron', () => {
+    setRows([row('a', '2026-12-02'), fin('p1')]);
+    view();
+    expect(screen.queryByText('Events')).toBeNull();
+    expect(screen.getByTestId('r4-event-row').querySelector('svg')).toBeNull();
+    expect(screen.getByTestId('r4-events-past-toggle').querySelector('svg')).not.toBeNull();
+  });
+  it('opening Past nights keeps one heading', () => {
+    setRows([row('a', '2026-12-02'), fin('p1')]);
+    view();
+    fireEvent.click(screen.getByTestId('r4-events-past-toggle'));
+    expect(screen.getAllByText('Past nights')).toHaveLength(1);
+    expect(screen.queryByText('Past')).toBeNull();
+  });
+  it('row second line is place and time, not the date again', () => {
+    setRows([row('a', '2026-12-02')]);
+    view();
+    expect(screen.getByTestId('r4-event-line').textContent).toBe('Soho \u00b7 9pm');
+    expect(secondLine('Friday 20 November, 9pm, Leeds, UK')).toEqual({ kind: 'split', place: 'Leeds, UK', time: '9pm' });
+    expect(secondLine('Friday 20 November, Leeds')).toEqual({ kind: 'text', text: 'Leeds' });
+    expect(secondLine('Friday 20 November')).toEqual({ kind: 'text', text: null });
+    expect(secondLine('Leeds')).toEqual({ kind: 'text', text: 'Leeds' });
+    expect(secondLine(null)).toEqual({ kind: 'text', text: null });
   });
   it('dayBlock only reads real weekday names', () => {
     expect(dayBlock('Friday 20 November, 21:00')).toEqual({ wd: 'Fri', d: '20' });
