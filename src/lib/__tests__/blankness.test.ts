@@ -18,11 +18,19 @@ const twoTone = (dark: number, gap: number, n = 1024) => {
   return px;
 };
 
+/** White logo on transparent PNG: half white opaque, half fully transparent. */
+const whiteLogo = (n = 1024) => {
+  const px = flat(0, 0, 0, 0, n);
+  for (let i = 0; i < n / 2; i += 1) px.set([255, 255, 255, 255], i * 4);
+  return px;
+};
+
 const CASES: Array<[string, ArrayLike<number> | null, boolean]> = [
   ['all black (live blank, spread 0.0)', flat(0, 0, 0), true],
   ['all white', flat(255, 255, 255), true],
   ['flat dark grey (Liliana, live)', flat(40, 40, 40), true],
   ['fully transparent PNG counts as white, so flat', flat(0, 0, 0, 0), true],
+  ['white logo on transparent PNG is accepted', whiteLogo(), false],
   ['no pixels at all', new Uint8ClampedArray(0), true],
   ['dark real photo, spread about 10', twoTone(20, 20), false],
   ['normal photo, high spread', twoTone(30, 160), false],
@@ -57,6 +65,10 @@ describe('uploadToR2 refuses blank profile pictures only', () => {
   });
   it('avatars + real photo: uploaded', async () => {
     await expect(uploadToR2(png(), 'avatars', 'p', { sample: async () => twoTone(30, 160) })).resolves.toContain('media.example');
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+  it('no sampler injected (jsdom has no createImageBitmap): fails open, upload goes ahead', async () => {
+    await expect(uploadToR2(png(), 'avatars')).resolves.toContain('media.example');
     expect(invoke).toHaveBeenCalledTimes(1);
   });
   it.each(['images', 'events', 'venues', 'teachers'])('%s bucket: a flat image is still allowed', async (bucket) => {

@@ -8,6 +8,7 @@ vi.mock('@/hooks/useAuth', async (importOriginal) =>
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { makeProfile, CITY_LONDON } from '@/modules/dancer-app/api/fixtures';
+import { BLANK_PHOTO_MESSAGE } from '@/lib/blankness';
 import { UPLOAD_NETWORK_MESSAGE } from '@/lib/upload-validation';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { photoScreenDeps } from '../photoScreenDeps';
@@ -82,6 +83,11 @@ describe('M22: upload failures', () => {
   it('a refusal uploadToR2 already words (expired session) keeps its sentence', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await failWith(new Error(signUploadMessage(401)))).toBe(signUploadMessage(401));
+  });
+
+  it('a blank-photo refusal shows its own sentence, not try again', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await failWith(new Error(BLANK_PHOTO_MESSAGE))).toBe(BLANK_PHOTO_MESSAGE);
   });
 
   it('a network failure keeps the connection sentence', async () => {

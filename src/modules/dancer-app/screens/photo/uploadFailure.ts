@@ -1,4 +1,5 @@
 import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage } from '@/lib/upload-validation';
+import { BLANK_PHOTO_MESSAGE } from '@/lib/blankness';
 import { signUploadMessage } from '@/lib/uploadToR2';
 
 /** Audit M22: the one sentence for an upload failure that is neither the connection nor a known refusal. */
@@ -11,6 +12,7 @@ const CURATED = new Set([
   signUploadMessage(413),
   signUploadMessage(422),
   signUploadMessage(422, 'presign_not_allowed'),
+  BLANK_PHOTO_MESSAGE,
 ]);
 const TOO_LARGE = /^That (photo|video) is [\d.]+ MB\. The limit is \d+ MB\./;
 
