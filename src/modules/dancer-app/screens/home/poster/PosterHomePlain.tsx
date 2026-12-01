@@ -36,10 +36,12 @@ type Props = {
   focusLoading: boolean;
   alerts?: ReactNode;
   rate: ReactNode;
+  wentError?: boolean;
+  onRetryWent?: () => void;
 };
 
 /** Plain Home (no ?o=) in the Gig Poster look (S7): mockup sections 02, 03, 03B. Reads only what Home reads, plus the Nights list for the stamps. */
-const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alerts, rate }: Props) => {
+const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alerts, rate, wentError, onRetryWent }: Props) => {
   const { view } = useTicketCard();
   const mine = useMyNights();
   const todayKey = mine.todayKey;
@@ -98,6 +100,14 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
         <div className={nameClass(night.name)}>{night.name}</div>
         {nextWhen && <div className="when">{nextWhen}</div>}
         <Link className="btn" to={night.href ?? nightsPath()}>Open the night</Link>
+      </div>
+    );
+  } else if (!historyKnown && wentError && !mine.isLoading) {
+    top = (
+      <div className="hist">
+        <div className="kick">Your dance history</div>
+        <div className="load" role="alert" data-testid="poster-plain-hist-error">Could not load your history.</div>
+        <button type="button" className="btn" style={{ minHeight: 44 }} data-testid="poster-plain-hist-retry" onClick={() => onRetryWent?.()}>Try again</button>
       </div>
     );
   } else if (!historyKnown) {
