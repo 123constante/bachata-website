@@ -228,7 +228,41 @@ describe('poster css: r1 fixes', () => {
     expect(tok(PHOTO_CSS, '--b-red-text')).toBe(red);
     for (const fg of [red, tok(GP, '--b-ok')]) for (const bg of [tok(GP, '--b-stub'), tok(GP, '--b-bg')]) expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(['languages-list', 'languages-chips', 'edit-whatsapp'])('has rules for %s', (id) => {
+  it.each(['languages-list', 'languages-chips', 'edit-whatsapp', 'phone-feedback', 'phone-legacy'])('has rules for %s', (id) => {
     expect(EDIT_CSS).toContain(`[data-testid="${id}"]`);
+  });
+});
+
+// ---- fix round r2: PhoneInput lines on paper ----
+const colourOf = (css: string, needle: string) => {
+  const hits = decls(css).filter((d) => d.sel.split(',').some((x) => x.trim().endsWith(needle)));
+  const last = hits.map((h) => /(?<![-\w])color:\s*var\((--[\w-]+)\)/.exec(h.body)?.[1]).filter(Boolean).pop();
+  return last;
+};
+describe('poster css: r2 PhoneInput lines', () => {
+  it('phone-feedback is the text red', () => {
+    expect(colourOf(EDIT_CSS, '[data-testid="phone-feedback"]')).toBe('--b-red-text');
+  });
+  it.each(['[data-testid="phone-legacy"]', '[data-testid="phone-legacy"] p', '[data-testid="phone-legacy-change"]'])('legacy %s is ink', (n) => {
+    expect(colourOf(EDIT_CSS, n)).toBe('--b-ink');
+  });
+  it.each(['[data-testid="phone-legacy"] p span', '[role="listbox"] button > span:last-child', '[role="listbox"] li'])('%s is mute', (n) => {
+    expect(colourOf(EDIT_CSS, n)).toBe('--b-mute');
+  });
+  it('listbox li rule comes after the row ink rule', () => {
+    const order = decls(EDIT_CSS).map((d) => d.sel);
+    const li = order.findIndex((s) => s.includes('[role="listbox"] li'));
+    const row = order.findIndex((s) => s.includes('[role="listbox"] button') && !s.includes('span'));
+    expect(row).toBeGreaterThan(-1);
+    expect(li).toBeGreaterThan(row);
+  });
+  it('country menu wrapper is paper with an ink border', () => {
+    const d = decls(EDIT_CSS).find((x) => x.sel.includes('.absolute.top-full'));
+    expect(d?.body).toMatch(/background:\s*var\(--b-stub\)/);
+    expect(d?.body).toMatch(/border:\s*2px solid var\(--b-ink\)/);
+    expect(d?.body).toMatch(/border-radius:\s*4px/);
+  });
+  it('mute on stub is at least 4.5:1', () => {
+    expect(ratio(tok(GP, '--b-mute'), tok(GP, '--b-stub'))).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -201,3 +201,14 @@
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid$="-ok"] { color: var(--b-ok); font-weight: 600; }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] #show_whatsapp_publicly { background: var(--b-bg); border: 2px solid var(--b-ink); color: var(--b-ink); }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] #show_whatsapp_publicly[aria-checked="true"] { background: var(--b-ink); color: var(--b-stub); }
+
+/* r2: PhoneInput lines + country menu on paper */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] .absolute.top-full { background: var(--b-stub); border: 2px solid var(--b-ink); border-radius: 4px; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-feedback"] { color: var(--b-red-text); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy"] p,
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy-change"] { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy"] > div { border: 2px solid var(--b-ink); border-radius: 4px; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy"] p span,
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"] button > span:last-child,
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"] li { color: var(--b-mute); }
