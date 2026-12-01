@@ -50,12 +50,11 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const past = [...mine.nights.past].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   const listKnown = mine.on && !mine.isLoading && !mine.isError;
   // History is known from the stats number OR from the loaded going list; the list is only complete under its 100-row cap.
-  const listLoaded = !mine.isLoading && !mine.isError;
   const capped = past.length >= 100;
   const hasHistory = past.length > 0 || (went ?? 0) > 0;
-  const historyKnown = went !== null || listLoaded;
-  const brandNew = listLoaded && past.length === 0 && (went ?? 0) === 0;
-  const count: number = listLoaded && !capped && past.length > 0 ? past.length : (went ?? past.length);
+  const historyKnown = went !== null || listKnown;
+  const brandNew = !hasHistory && (went === 0 || listKnown);
+  const count: number = listKnown && !capped && past.length > 0 ? past.length : (went ?? past.length);
   const last = past[0] ?? null;
   const lastShown = hasHistory && last !== null;
   const thisYear = listKnown && !capped ? past.filter((n) => n.date?.slice(0, 4) === todayKey.slice(0, 4)).length : null;

@@ -9,10 +9,10 @@ import type { CardTicket, CardView } from '../../../tickets/model';
 import type { HeroNight } from '../../homeParts';
 import type { Night } from '../../../nights/nightsModel';
 
-const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, poster: true, ticketing: true }));
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, on: true, poster: true, ticketing: true }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
 vi.mock('../../../nights/useMyNights', () => ({
-  useMyNights: () => ({ on: true, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
+  useMyNights: () => ({ on: h.on, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
 }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
 vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ ticketDoorCode: true }));
@@ -127,6 +127,32 @@ describe('PosterHomePlain matrix', () => {
     expect(document.querySelector('.bn')).toBeNull();
     expect(screen.getByTestId('poster-plain-hist-loading')).toBeTruthy();
     h.loading = false;
+  });
+
+  describe('going switch OFF (production): history comes from the stats number only', () => {
+    beforeEach(() => { h.on = false; h.view = NONE; h.past = []; h.upcoming = []; h.loading = false; });
+    afterEach(() => { h.on = true; });
+    it('on:false, went null: history loading line, not 03B', () => {
+      show({ went: null });
+      expect(screen.getByTestId('poster-plain-hist-loading')).toBeTruthy();
+      expect(screen.queryByText('Your first night out will show here.')).toBeNull();
+      expect(document.querySelector('.bn')).toBeNull();
+    });
+    it('on:false, went 0: 03B brand-new screen', () => {
+      show({ went: 0 });
+      expect(screen.getByText('Your first night out will show here.')).toBeTruthy();
+      expect(document.querySelector('.bn')?.textContent).toBe('0');
+    });
+    it('on:false, went 5: "5 nights out"', () => {
+      show({ went: 5 });
+      expect(document.querySelector('.bn')?.textContent).toBe('5');
+      expect(screen.queryByText('Your first night out will show here.')).toBeNull();
+    });
+    it('on:false, went null, 20% profile: no full nudge', () => {
+      show({ went: null });
+      expect(screen.queryByTestId('poster-plain-nudge-full')).toBeNull();
+      expect(screen.queryByText(/This is your Home/)).toBeNull();
+    });
   });
 
   it('count agrees: big number and See all (stats says 14, list says 20)', () => {
