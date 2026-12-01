@@ -13,7 +13,9 @@ import { shareOrCopy } from '../../options/optionsModel';
 import { pageModel } from '../../page/pageModel';
 import { PAGE_PATH, attendedLabel, homeCView, morePlansLabel } from '../homeFocus';
 import type { HeroNight } from '../homeParts';
-import PosterStubs from './PosterStubs';
+import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
+import AfterPartyBox from './AfterPartyBox';
+import PosterStubs, { stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
 const MAX_STAMPS = 13;
@@ -89,6 +91,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
           {posterDate(ticketNight.eventDate) && <div className="when">{posterDate(ticketNight.eventDate)}</div>}
         </div>
         <PosterStubs tickets={tickets} />
+        {tickets.map((t) => stubStatusAt(t)).some(ticketQrShown) && <AfterPartyBox occurrenceId={ticketNight.occurrenceId} />}
       </>
     );
   } else if (night) {
