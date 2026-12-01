@@ -37,6 +37,7 @@ vi.mock('../../homeRaffleWin', () => ({ default: () => null }));
 import PosterHomePlain from '../PosterHomePlain';
 import HomeScreen from '../../HomeScreen';
 import { CITY_LONDON, makeProfile } from '../../../../api/fixtures';
+import { nextStepLine } from '../../../../api/nextStep';
 
 const PROFILE = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id });
 const FULL = makeProfile({ first_name: 'Ana', dance_role: 'follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
@@ -241,5 +242,17 @@ describe('HomeScreen wiring', () => {
     home('/app/home');
     expect(await screen.findByTestId('dancer-screen-home')).toBeTruthy();
     expect(screen.queryByTestId('poster-home-plain')).toBeNull();
+  });
+});
+
+describe('PosterHomePlain profile % and next-step words are the server strength, same as Me (P274)', () => {
+  afterEach(cleanup);
+  it('server 90 + bio_social: slim nudge shows 90% and the shared next-step line', () => {
+    h.view = tickets(many(1)); h.past = []; h.upcoming = []; h.loading = false;
+    const profile = { ...PROFILE, strength: { pct: 90, next_step: 'bio_social' as const, missing: ['bio_social' as const] } };
+    show({ profile });
+    const slim = screen.getByTestId('poster-plain-nudge-slim');
+    expect(slim.querySelector('.pct')?.textContent).toBe('90%');
+    expect(slim.querySelector('p')?.textContent).toBe(nextStepLine(profile));
   });
 });
