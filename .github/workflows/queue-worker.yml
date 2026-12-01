@@ -7,6 +7,8 @@ name: Queue worker
 # decides auto-merge. Pushes use BOT_PR_TOKEN, never the owner's credential.
 # Safety: runs from the default branch only (issues / issue_comment / dispatch events); no
 # issue or comment text is interpolated into a shell command (it goes through env or the API).
+# P144 (R4): the runner script comes from main, never from the queue branch: it is copied to
+# $RUNNER_TEMP before the branch is checked out, and the SDK is installed there, not in the branch tree.
 
 on:
   issues:
@@ -51,6 +53,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+
+      # P144 R4: the checkout here is still the default branch (main); "Prepare the branch" below
+      # switches to claude/queue-<issue>. Copy the runner (and its one local import) out NOW so a
+      # queue branch that edits scripts/queue-sdk-worker.mjs cannot run its own copy with secrets.
+      - name: Copy the runner script from main
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/queue-runner/lib"
+          cp scripts/queue-sdk-worker.mjs "$RUNNER_TEMP/queue-runner/queue-sdk-worker.mjs"
+          cp scripts/lib/entry-point.mjs "$RUNNER_TEMP/queue-runner/lib/entry-point.mjs"
 
       - name: Check secrets
         env:
@@ -114,7 +126,9 @@ jobs:
       # Agent SDK / API product, not Claude Code (run 43518771917: billing_error). docs/queue.md.
       - name: Install the Agent SDK
         if: steps.claim.outputs.found == 'true'
-        run: npm i --no-save --no-audit --no-fund @anthropic-ai/claude-agent-sdk@0.3.314
+        # P144 R4: into $RUNNER_TEMP/queue-runner, never the branch tree (no branch package.json or
+        # lifecycle scripts run). ESM resolution walks up from the copied script to this node_modules.
+        run: npm i --prefix "$RUNNER_TEMP/queue-runner" --no-save --no-audit --no-fund --ignore-scripts @anthropic-ai/claude-agent-sdk@0.3.314
 
       - name: Run the worker (Sonnet, Agent SDK)
         id: claude
@@ -138,7 +152,8 @@ jobs:
             Do not touch secrets, repo variables, or labels.
         run: |
           set -euo pipefail
-          node scripts/queue-sdk-worker.mjs
+          # P144 R4: the main copy from $RUNNER_TEMP; cwd stays the branch checkout (the script uses process.cwd()).
+          node "$RUNNER_TEMP/queue-runner/queue-sdk-worker.mjs"
           echo "execution_file=$EXEC_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Checkpoint and report (always)
