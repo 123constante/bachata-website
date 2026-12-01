@@ -32,7 +32,7 @@ A sibling slice S2a (model) runs at the same time on `feat/person-template-s2a` 
 Design: owner-approved canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN ("Person page template").
 Look = board M1-list on https://claude.ai/artifact/HuZq8dc1RKUwbstWvj42wd.
 
-Size: max 4 files, 400 lines. Files: `src/modules/person-page/template/PersonTemplate.tsx`,
+Size: 4 files, 400 lines. Files: `src/modules/person-page/template/PersonTemplate.tsx`,
 `src/modules/person-page/template/TeacherCard.tsx`, `src/pages/TeacherProfile.tsx`,
 `src/modules/person-page/template/__tests__/views.test.tsx`.
 
