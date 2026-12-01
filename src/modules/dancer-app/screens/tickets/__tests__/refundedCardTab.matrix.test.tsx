@@ -60,6 +60,20 @@ afterEach(() => {
 
 const parse = (rows: unknown[]) => parseMyTickets({ tickets: rows, truncated: false, total_count: rows.length })!.tickets;
 
+describe('CardTicket.occurrenceId (after-party box key)', () => {
+  it.each([
+    ['string', 'occ-1', 'occ-1'],
+    ['null', null, null],
+    ['empty', '', null],
+  ])('my_tickets row occurrence_id %s -> same as MyTicket', (_n, raw, want) => {
+    const mine = parse([row({ occurrence_id: raw })]);
+    const cards = upcomingCardTickets(mine, TODAY);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].occurrenceId).toBe(mine[0].occurrenceId);
+    expect(cards[0].occurrenceId).toBe(want);
+  });
+});
+
 describe('Tickets tab card x every shape (flag ON)', () => {
   it.each(SHAPES)('%s', (_n, over, want) => {
     const tickets = upcomingCardTickets(parse([row(over)]), TODAY);

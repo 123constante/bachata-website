@@ -22,7 +22,7 @@ export function upcomingCardTickets(tickets: MyTicket[], todayKey: string): Card
     ? orderTicketList(rows, (t) => ticketStatusAt({ date: t.date, eventCancelled: t.nightCancelled, refunded: t.refunded, checkedIn: t.checkedIn }), (t) => t.date, ticketNightKey())
     : rows;
   return ordered.map((t) => ({
-    ticketId: t.ticketId, typeName: t.typeName ?? 'Ticket', qrToken: t.qrToken, checkedIn: t.checkedIn, shortCode: t.shortCode,
+    ticketId: t.ticketId, typeName: t.typeName ?? 'Ticket', qrToken: t.qrToken, checkedIn: t.checkedIn, shortCode: t.shortCode, occurrenceId: t.occurrenceId,
     eventTitle: t.title, eventDate: t.date, eventCancelled: t.nightCancelled, refunded: t.refunded, refundedPence: t.refundedPence,
   }));
 }
