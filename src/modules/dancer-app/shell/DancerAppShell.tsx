@@ -127,8 +127,8 @@ export const DancerAppShell = () => {
               data-testid="site-home-link"
               aria-label="Bachata Calendar home"
             >
-              Bachata Calendar
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+              <svg className="gp-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>
+              <svg className="gp-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </Link>
           ) : (
             <SiteHomeLink onBeforeLeave={() => (guardRef.current ? guardRef.current('/') : true)} />
