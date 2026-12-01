@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+/** PosterHomePlain (Gig Poster S7): sections 02 / 03 / 03B plus the HomeScreen wiring. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { CardTicket, CardView } from '../../../tickets/model';
+import type { HeroNight } from '../../homeParts';
+import type { Night } from '../../../nights/nightsModel';
+
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], poster: true, ticketing: true }));
+vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
+vi.mock('../../../nights/useMyNights', () => ({
+  useMyNights: () => ({ on: true, isLoading: false, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: [], past: h.past }, goingCount: 0 }),
+}));
+vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
+vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ ticketDoorCode: true }));
+vi.mock('../../../../shell/gigPosterFlag', () => ({ get GIG_POSTER_ENABLED() { return h.poster; } }));
+vi.mock('../../layoutCFlag', () => ({ DANCER_LAYOUT_C_ENABLED: true }));
+vi.mock('../../dashBFlag', () => ({ DANCER_DASH_B_ENABLED: false }));
+vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: false }));
+vi.mock('../../../teaser/teaserFlag', () => ({ TICKET_TEASER_ENABLED: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = (await orig()) as { flags: Record<string, unknown> };
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'publicTicketing' ? h.ticketing : t[k as string]) }) };
+});
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
+vi.mock('../../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ isLoading: false, error: null, data: PROFILE, refetch: () => undefined }) }));
+vi.mock('../../../../api/useMyNumbers', () => ({ useMyNumbers: () => ({ data: { went: 13 } }) }));
+vi.mock('../../../../analytics/events', () => ({ trackDancerEvent: () => false }));
+vi.mock('../../homeTicket', async (orig) => ({ ...((await orig()) as object), default: () => <section data-testid="home-c-ticket">Your ticket</section> }));
+vi.mock('../../claimCard', () => ({ ClaimCard: () => <div /> }));
+vi.mock('../../MatchAskCard', () => ({ MatchAskCard: () => null }));
+vi.mock('../../homeRaffleWin', () => ({ default: () => null }));
+
+import PosterHomePlain from '../PosterHomePlain';
+import HomeScreen from '../../HomeScreen';
+import { CITY_LONDON, makeProfile } from '../../../../api/fixtures';
+
+const PROFILE = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id });
+const FULL = makeProfile({ first_name: 'Ana', dance_role: 'follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
+const ORDER = '0b6f4d2e-1a3c-4c8e-9d7a-5e2f1b3a4c6d';
+const RATE = <a data-testid="rate-node" href="/app/nights">Rate it</a>;
+
+const mk = (n: number, o: Partial<CardTicket> = {}): CardTicket => ({
+  ticketId: `t${n}`, typeName: 'All Activities + Party', qrToken: `tok${n}`, shortCode: `ABC${n}XYZ`, checkedIn: false,
+  eventTitle: 'Bachata Lounge', eventDate: '2099-12-05', ...o,
+} as CardTicket);
+const many = (n: number, o: Partial<CardTicket> = {}) => Array.from({ length: n }, (_, i) => mk(i + 1, o));
+const tickets = (ts: CardTicket[]): CardView => ({ kind: 'tickets', tickets: ts });
+const NONE: CardView = { kind: 'none' };
+
+const pastNight = (i: number): Night => ({
+  occurrenceId: `p${i}`, seriesId: `s${i}`, name: i === 0 ? 'WALK Friday Social' : `Night ${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`,
+  venue: i === 0 ? 'Salsa Soho, London W1' : null, when: null, status: 'ended', href: null, past: true, listed: true,
+});
+const pasts = (n: number) => Array.from({ length: n }, (_, i) => pastNight(i));
+const GOING: HeroNight = { name: 'WALK Friday Social', inDays: 'in 9 days', place: 'Thursday 10 Dec · Camden', tag: 'Going', href: '/event/abc' };
+
+type Props = { went: number | null; night: HeroNight | null; rate: ReactNode; focusLoading: boolean; profile: typeof PROFILE; goingCount: number | null };
+const show = (o: Partial<Props> = {}) => {
+  const p: Props = { went: 13, night: null, rate: null, focusLoading: false, profile: PROFILE, goingCount: null, ...o };
+  return render(<MemoryRouter><PosterHomePlain profile={p.profile} went={p.went} night={p.night} goingCount={p.goingCount} focusLoading={p.focusLoading} rate={p.rate} /></MemoryRouter>);
+};
+
+type Row = {
+  name: string; view: CardView; past: number; props: Partial<Props>;
+  hero: boolean; qrs: number; hist: boolean; wall: boolean; spot: boolean; stamps: number; more: string | null;
+  nudge: 'none' | 'slim' | 'full'; extra?: () => void;
+};
+const rows: Row[] = [
+  { name: '02 ticket (1)', view: tickets(many(1)), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
+  { name: '02 tickets (3 folded)', view: tickets(many(3, { eventTitle: 'WALK Friday Social', typeName: 'WALK General entry' })), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
+  { name: '02 Going night, no ticket', view: NONE, past: 3, props: { night: GOING, goingCount: 3, profile: FULL }, hero: true, qrs: 0, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none',
+    extra: () => { expect(screen.getByText('Open the night').getAttribute('href')).toBe('/event/abc'); expect(screen.getByTestId('poster-plain-more-plans').textContent).toContain('2 more plans'); } },
+  { name: '03 history (went 14, 20 past)', view: NONE, past: 20, props: { went: 14 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 13, more: '+7', nudge: 'slim',
+    extra: () => { expect(screen.getByText('See all 20')).toBeTruthy(); expect(screen.getByText('WALK Friday Social')).toBeTruthy(); expect(screen.getByText('Salsa Soho, London W1')).toBeTruthy(); expect(document.querySelector('.bn')?.textContent).toBe('14'); } },
+  { name: '03 history with rate node', view: NONE, past: 5, props: { went: 5, rate: RATE }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 5, more: null, nudge: 'slim',
+    extra: () => expect(screen.getByTestId('rate-node').closest('.rt')).toBeTruthy() },
+  { name: '03B brand new', view: NONE, past: 0, props: { went: 0 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 0, more: null, nudge: 'full',
+    extra: () => { expect(screen.getAllByTestId('poster-plain-void')).toHaveLength(7); expect(screen.getByText('Your first night out will show here.')).toBeTruthy(); } },
+  { name: 'ticket loading', view: { kind: 'loading' }, past: 0, props: {}, hero: false, qrs: 0, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none',
+    extra: () => expect(screen.getByRole('status').textContent).toBe('Loading…') },
+  { name: 'profile 100%: no nudge', view: tickets(many(1)), past: 0, props: { profile: FULL }, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none' },
+  { name: 'profile 20% on a ticket night: slim', view: tickets(many(1)), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
+];
+
+describe('PosterHomePlain matrix', () => {
+  beforeEach(() => { h.poster = true; h.ticketing = true; });
+  afterEach(cleanup);
+  it.each(rows)('$name', (r) => {
+    h.view = r.view;
+    h.past = pasts(r.past);
+    show(r.props);
+    expect(Boolean(screen.queryByTestId('poster-plain-hero'))).toBe(r.hero);
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(r.qrs);
+    expect(Boolean(screen.queryByTestId('poster-plain-hist'))).toBe(r.hist);
+    expect(Boolean(screen.queryByTestId('poster-plain-wall'))).toBe(r.wall);
+    expect(Boolean(screen.queryByTestId('poster-plain-spot'))).toBe(r.spot);
+    expect(screen.queryAllByTestId('poster-plain-stamp')).toHaveLength(r.stamps);
+    expect(screen.queryByTestId('poster-plain-more')?.textContent?.startsWith('+7') ? '+7' : null).toBe(r.more);
+    expect(Boolean(screen.queryByTestId('poster-plain-nudge-slim'))).toBe(r.nudge === 'slim');
+    expect(Boolean(screen.queryByTestId('poster-plain-nudge-full'))).toBe(r.nudge === 'full');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(document.querySelector('input')).toBeNull();
+    expect(screen.queryByText(/Your organisers/)).toBeNull();
+    r.extra?.();
+  });
+
+  it('ticket hero: weekday words, days away, full date, no Booked stamp', () => {
+    h.view = tickets(many(1));
+    show();
+    expect(screen.getByText(/Saturday · in \d+ days/)).toBeTruthy();
+    expect(screen.getByText('Saturday 5 December')).toBeTruthy();
+    expect(screen.queryByText(/booked/i)).toBeNull();
+  });
+});
+
+describe('HomeScreen wiring', () => {
+  beforeEach(() => { h.view = tickets(many(1)); h.past = []; h.poster = true; h.ticketing = true; });
+  afterEach(cleanup);
+  const home = (url: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><HomeScreen /></MemoryRouter></QueryClientProvider>);
+  it('flag on + no ?o= renders PosterHomePlain', async () => {
+    home('/app/home');
+    expect(await screen.findByTestId('poster-home-plain')).toBeTruthy();
+    expect(screen.queryByTestId('poster-home')).toBeNull();
+    expect(screen.queryByTestId('home-c-ticket')).toBeNull();
+  });
+  it('flag on + valid ?o= renders PosterHome', async () => {
+    home(`/app/home?o=${ORDER}`);
+    expect(await screen.findByTestId('poster-home')).toBeTruthy();
+    expect(screen.queryByTestId('poster-home-plain')).toBeNull();
+  });
+  it('flag off renders the old Home', async () => {
+    h.poster = false;
+    home('/app/home');
+    expect(await screen.findByTestId('home-c-ticket')).toBeTruthy();
+    expect(screen.queryByTestId('poster-home-plain')).toBeNull();
+  });
+  it('ticketing off renders the old Home', async () => {
+    h.ticketing = false;
+    home('/app/home');
+    expect(await screen.findByTestId('dancer-screen-home')).toBeTruthy();
+    expect(screen.queryByTestId('poster-home-plain')).toBeNull();
+  });
+});
