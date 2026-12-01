@@ -111,7 +111,7 @@ export function DancerPageM1({ model, embedded = false, back = true, slots }: Da
             <h1 className="mt-2 text-[22px] font-extrabold leading-tight break-words" style={{ color: INK }} data-testid="dancer-name">{model.name}</h1>
           </>
         )}
-        <p className="mt-0.5 text-[14px]" style={{ color: LABEL }} data-testid="dancer-role-line">{sub.join(' · ')}</p>
+        <p className="mt-0.5 text-[14px]" style={{ color: LABEL }} data-testid="dancer-role-line">{sub.join(' \u00b7 ')}</p>
       </header>
 
       {looking && (
@@ -141,7 +141,7 @@ export function DancerPageM1({ model, embedded = false, back = true, slots }: Da
         {model.languages.length > 0 && <Row label="Languages" testId="m1-languages">{model.languages.join(', ')}</Row>}
         {exp && (
           <Row label="Dancing" testId="m1-dancing">
-            {exp.years} {exp.years === 1 ? 'year' : 'years'}{since !== null && since > 1900 && exp.years > 0 ? ` · since ${since}` : ''}
+            {exp.years} {exp.years === 1 ? 'year' : 'years'}{since !== null && since > 1900 && exp.years > 0 ? ` \u00b7 since ${since}` : ''}
           </Row>
         )}
         {model.styles.length > 0 && (
