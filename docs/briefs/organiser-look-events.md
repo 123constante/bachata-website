@@ -9,7 +9,7 @@ Lane: careful
 Owner chose "Keep" on the all-journeys mockup 2026-12-01 (https://claude.ai/artifact/81DGfam5pKXTUdjZJmKX5q, screens 1-2). Contract: `docs/design/organiser-look-arc.md` (branch brief/organiser-look-arc: read it first, esp. sections 1, 2, 4, 5). Work on a NEW branch from `main`. NEVER run `gh api`. Read `.claude/rules/dashboard-look.md` first (it wins over design-density on this screen). Home v2 is the finished example of this look: copy its approach from `src/modules/organiser/p3/r4/R4HomeV2.tsx`.
 
 ## What main lacks
-- No `organiserLookEvents` switch (grep -rn organiserLookEvents src returns nothing). `R4Events.tsx` (73 lines) still renders the old #C2410C look: an "Add a night" button, This week / Later sections, a Past nights toggle.
+- No `organiserLookEvents` switch (grep -rn organiserLookEvents src returns nothing). `R4Events.tsx` (73 lines) still renders the old #C2410C look: an "Add a night" button, This week / Later sections, a Past nights toggle. -- grep: organiserLookEvents
 
 ## Files
 0. Write INVENTORY.md first (work notes, not committed), BEFORE drawing or building: every field, state and option the Events tab shows today in `R4Events.tsx`, `r4EventsModel.ts`, `EventChoice.tsx`, the admin app, the current Website and the public page, file:line cited, and which the new look keeps, drops or moves; list GAPs. End the PR body with the coverage count (kept+dropped+moved = total).
