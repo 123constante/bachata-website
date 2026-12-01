@@ -25,6 +25,8 @@ export interface V2Input {
   sales: 'on' | 'off' | 'unknown';
   canPayouts: boolean;
   orgId: string | null;
+  /** The organiser has at least one finished night (the Events tab's Past nights). Optional: absent = none. */
+  hadPast?: boolean;
 }
 export type V2Face = 'none' | 'saleoff' | 'selling' | 'tonight' | 'after';
 export type V2Kind = 'add' | 'payouts' | 'share' | 'door';
@@ -48,6 +50,7 @@ export interface V2Model {
 export const V2_COPY = {
   listTitle: 'Next 3 nights',
   empty: 'No nights yet.',
+  emptyNext: 'No nights coming up.',
   salesOffTag: 'Sales off',
   noLink: 'This night has no public link yet.',
   draft: 'Publish this night to share it.',
@@ -72,7 +75,8 @@ export function r4HomeV2Of(i: V2Input): V2Model {
   const base = { kicker: null, title: null, big: null, label: null, sub: null, seriesId: null };
 
   if (!focus && !(i.clock === 'after' && i.last)) {
-    return { face: 'none', rows: [], empty: V2_COPY.empty, card: { ...base, title: 'Add your first night', sub: 'It takes about two minutes.', button: addBtn('Add a night') } };
+    const ran = !!i.hadPast || i.nights.some((n) => n.date < i.today);
+    return { face: 'none', rows: [], empty: ran ? V2_COPY.emptyNext : V2_COPY.empty, card: { ...base, title: ran ? 'Add your next night' : 'Add your first night', sub: 'It takes about two minutes.', button: addBtn('Add a night') } };
   }
   if (hero) {
     return { face: 'saleoff', rows, empty: null, card: { ...base, title: 'Turn on ticket sales', sub: 'People can\u2019t buy tickets for your nights yet.', button: { label: 'Turn on ticket sales', kind: 'payouts', disabled: false, reason: null } } };
@@ -83,7 +87,7 @@ export function r4HomeV2Of(i: V2Input): V2Model {
     const share = focus
       ? { label: 'Share your next night', kind: 'share' as const, disabled: focus.draft || !focus.link, reason: focus.draft ? V2_COPY.draft : !focus.link ? V2_COPY.noLink : null }
       : addBtn('Add your next night');
-    return { face: 'after', rows, empty: rows.length ? null : V2_COPY.empty, card: { ...base, kicker: `Last night \u00b7 ${l.name}`, big: hideNumbers ? null : num(l.cameIn), label: hideNumbers || l.cameIn === null ? null : 'came in', sub: sold, button: share, seriesId: focus?.seriesId ?? null } };
+    return { face: 'after', rows, empty: rows.length ? null : V2_COPY.emptyNext, card: { ...base, kicker: `Last night \u00b7 ${l.name}`, big: hideNumbers ? null : num(l.cameIn), label: hideNumbers || l.cameIn === null ? null : 'came in', sub: sold, button: share, seriesId: focus?.seriesId ?? null } };
   }
   const n = focus!;
   const big = hideNumbers ? null : num(n.sold);

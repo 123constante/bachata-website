@@ -11,6 +11,7 @@ import { P3_TICKET_PATHS } from '../tickets/paths';
 import { P3_PATHS } from '../shell/paths';
 import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
+import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
 
 /** Organiser Home v2 (flag organiserHomeV2). All styles inline, light only (.claude/rules/dashboard-look.md). */
@@ -60,7 +61,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
       link: typeof window === 'undefined' ? null : nightLinkOf(window.location.origin, n.r.publicEventRef) || null, sold: soldOf(n),
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId });
+  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const b = m.card.button;
   const go = async () => {
     if (b.disabled) return;

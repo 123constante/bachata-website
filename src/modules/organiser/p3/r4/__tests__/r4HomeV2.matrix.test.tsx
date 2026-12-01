@@ -16,7 +16,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 import { R4HomeV2 } from '../R4HomeV2';
 
-const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, lifecycle: 'live', next: { date, status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: id, ...extra });
+const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date, status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: id, ...extra });
 const choice = (rows: unknown[], role = 'owner', error = false) => ({ loading: false, error, noPage: false, retry: () => {}, page: { id: 'o1', role }, rows, today: '2026-12-01', eventId: null, event: null, choose: () => {} }) as never;
 const view = (c: never, clock: 'before' | 'night' | 'after' = 'before') => render(
   <QueryClientProvider client={new QueryClient()}><MemoryRouter><R4HomeV2 c={c} clock={clock} last={null} /></MemoryRouter></QueryClientProvider>,
@@ -52,6 +52,11 @@ describe('R4HomeV2 render', () => {
     view(choice([row('a', '2026-11-20'), row('b', '2026-12-04', { next: { date: '2026-12-04', status: 'cancelled' } })]));
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Add your first night');
     expect(screen.getByText('No nights yet.')).toBeTruthy();
+  });
+  it('only a finished night: next-night copy', () => {
+    view(choice([row('a', '2026-11-20', { next: null, status: { key: 'finished', past: true, label: 'Finished' } })]));
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Add your next night');
+    expect(screen.getByText('No nights coming up.')).toBeTruthy();
   });
   it('manager with sales off: no hero, no numbers', () => {
     view(choice([row('a', '2026-12-04')], 'manager'));
