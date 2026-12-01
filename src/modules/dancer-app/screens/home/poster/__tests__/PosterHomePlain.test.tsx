@@ -59,10 +59,10 @@ const pasts = (n: number) => Array.from({ length: n }, (_, i) => pastNight(i));
 const GOING: HeroNight = { name: 'WALK Friday Social', inDays: 'in 9 days', place: 'Thursday 10 Dec \u00B7 9 PM \u00B7 Camden', tag: 'Going', href: '/event/abc' };
 const UPCOMING: Night = { occurrenceId: 'u1', seriesId: 'su1', name: 'WALK Friday Social', date: '2026-12-10', venue: 'Camden', when: 'Thursday 10 Dec \u00B7 9 PM', status: 'live', href: '/event/abc', past: false, listed: true };
 
-type Props = { went: number | null; night: HeroNight | null; rate: ReactNode; focusLoading: boolean; profile: typeof PROFILE; goingCount: number | null };
+type Props = { went: number | null; night: HeroNight | null; rate: ReactNode; focusLoading: boolean; profile: typeof PROFILE; goingCount: number | null; wentError: boolean; onRetryWent: () => void };
 const show = (o: Partial<Props> = {}) => {
-  const p: Props = { went: 13, night: null, rate: null, focusLoading: false, profile: PROFILE, goingCount: null, ...o };
-  return render(<MemoryRouter><PosterHomePlain profile={p.profile} went={p.went} night={p.night} goingCount={p.goingCount} focusLoading={p.focusLoading} rate={p.rate} /></MemoryRouter>);
+  const p: Props = { went: 13, night: null, rate: null, focusLoading: false, profile: PROFILE, goingCount: null, wentError: false, onRetryWent: () => undefined, ...o };
+  return render(<MemoryRouter><PosterHomePlain profile={p.profile} went={p.went} night={p.night} goingCount={p.goingCount} focusLoading={p.focusLoading} rate={p.rate} wentError={p.wentError} onRetryWent={p.onRetryWent} /></MemoryRouter>);
 };
 
 type Row = {
@@ -137,6 +137,24 @@ describe('PosterHomePlain matrix', () => {
       expect(screen.getByTestId('poster-plain-hist-loading')).toBeTruthy();
       expect(screen.queryByText('Your first night out will show here.')).toBeNull();
       expect(document.querySelector('.bn')).toBeNull();
+    });
+    it('on:false, went null, wentError: error line + Try again, not Loading, not 03B', () => {
+      const retry = vi.fn();
+      show({ went: null, wentError: true, onRetryWent: retry });
+      expect(screen.getByTestId('poster-plain-hist-error').textContent).toBe('Could not load your history.');
+      expect(screen.getByTestId('poster-plain-hist-error').getAttribute('role')).toBe('alert');
+      expect(screen.queryByTestId('poster-plain-hist-loading')).toBeNull();
+      expect(screen.queryByText('Your first night out will show here.')).toBeNull();
+      expect(screen.queryByTestId('poster-plain-nudge-full')).toBeNull();
+      const btn = screen.getByTestId('poster-plain-hist-retry');
+      expect(btn.getAttribute('type')).toBe('button');
+      fireEvent.click(btn);
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+    it('on:false, went null, wentError false: still Loading', () => {
+      show({ went: null, wentError: false });
+      expect(screen.getByTestId('poster-plain-hist-loading')).toBeTruthy();
+      expect(screen.queryByTestId('poster-plain-hist-error')).toBeNull();
     });
     it('on:false, went 0: 03B brand-new screen', () => {
       show({ went: 0 });

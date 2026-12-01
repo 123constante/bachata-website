@@ -162,6 +162,8 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
           focusLoading={going !== null && going.isLoading}
           alerts={alerts}
           rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
+          wentError={numbers.isError}
+          onRetryWent={() => numbers.refetch()}
         />
       </Suspense>
     );
