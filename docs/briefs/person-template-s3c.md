@@ -1,6 +1,6 @@
 # WEBSITE: Person page template S3c -- loading height + classes-state test (switch OFF)
 
-Brief-version: 1
+Brief-version: 2
 Branch: feat/person-template-s3c
 
 ## What main lacks
