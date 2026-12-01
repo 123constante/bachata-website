@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
-import { linkPrefill } from '../../onboarding/bioModel';
-import { NEXT_LABEL, profileProgress } from '../../onboarding/profileProgress';
+import { nextStepLine } from '../../../api/nextStep';
 import { dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
 import { useMyNights } from '../../nights/useMyNights';
@@ -46,7 +45,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const mine = useMyNights();
   const todayKey = mine.todayKey;
   const v = homeCView(profile, { went, night, goingCount });
-  const progress = profileProgress({ photo: Boolean(profile.avatar_url), startedYear: profile.dance_started_year, styles: profile.favorite_styles, partnerAnswered: profile.looking_for_partner != null, bio: profile.bio ?? '', link: linkPrefill(profile) });
+  const pct = profile.strength.pct;
 
   // Newest first: the list order is not promised.
   const past = [...mine.nights.past].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
@@ -169,9 +168,9 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   }
 
   const meLink = tabPath('me');
-  const nudge = progress.pct >= 100 || loading ? null : !planned && brandNew && progress.pct < 50 ? (
+  const nudge = pct >= 100 || loading ? null : !planned && brandNew && pct < 50 ? (
     <div className="nudge" data-testid="poster-plain-nudge-full">
-      <div className="pct">{progress.pct}%<small>Profile</small></div>
+      <div className="pct">{pct}%<small>Profile</small></div>
       <div>
         <p>This is your Home &mdash; your tickets stay here. Finish your profile so dancers know who you are.</p>
         <Link className="btn" to={meLink}>Finish profile</Link>
@@ -179,8 +178,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     </div>
   ) : (
     <div className="nudge slim" data-testid="poster-plain-nudge-slim">
-      <div className="pct">{progress.pct}%</div>
-      <p>{progress.next ? `Next: ${NEXT_LABEL[progress.next]}.` : 'Finish your profile so dancers know who you are.'}</p>
+      <div className="pct">{pct}%</div>
+      <p>{nextStepLine(profile)}</p>
       <Link to={meLink}>Finish<svg className="ico" viewBox="0 0 24 24" style={{ width: 18, height: 18 }} aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
     </div>
   );

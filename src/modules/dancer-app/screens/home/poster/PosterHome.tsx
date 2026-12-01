@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { CANCELLED_REFUND_LINE, ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
-import { linkPrefill } from '../../onboarding/bioModel';
-import { profileProgress } from '../../onboarding/profileProgress';
 import { messageUsUrl, HELP_MESSAGE } from '../../options/optionsModel';
 import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
@@ -105,7 +103,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
     const refunded = statuses.flatMap((s, k) => (s === 'refunded' ? [k + 1] : []));
     const valid = statuses.flatMap((s, k) => (s === 'valid' ? [k + 1] : []));
     const finished = !anyValid && !cancelled && refunded.length === 0;
-    const progress = profileProgress({ photo: Boolean(profile.avatar_url), startedYear: profile.dance_started_year, styles: profile.favorite_styles, partnerAnswered: profile.looking_for_partner != null, bio: profile.bio ?? '', link: linkPrefill(profile) });
+    const pct = profile.strength.pct;
     const hints: string[] = [];
     if (refunded.length > 0 && valid.length > 0) {
       hints.push(`${refunded.length > 1 ? 'Tickets' : 'Ticket'} ${nums(refunded)} ${refunded.length > 1 ? 'were' : 'was'} refunded to your card. ${valid.length > 1 ? 'Tickets' : 'Ticket'} ${nums(valid)} still ${valid.length > 1 ? 'get' : 'gets'} you in.`);
@@ -116,9 +114,9 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
         <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />
         <PosterStubs tickets={tickets} />
         {hints.map((h) => <div className="hint" key={h} data-testid="poster-home-hint">{h}</div>)}
-        {anyValid && progress.pct < 100 && (
+        {anyValid && pct < 100 && (
           <div className="nudge" data-testid="poster-home-profile">
-            <div className="pct">{progress.pct}%<small>Profile</small></div>
+            <div className="pct">{pct}%<small>Profile</small></div>
             <div>
               <p>This is your Home &mdash; your tickets stay here. Finish your profile so dancers know who you are.</p>
               <Link className="btn" to={tabPath('me')}>Finish profile</Link>

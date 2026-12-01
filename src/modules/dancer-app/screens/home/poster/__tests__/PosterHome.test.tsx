@@ -50,7 +50,7 @@ const tickets = (ts: CardTicket[]): CardView => ({ kind: 'tickets', tickets: ts 
 const show = (profile = PROFILE, went: number | null = 13, rate: ReactNode = RATE, alerts: ReactNode = null) =>
   render(<MemoryRouter><PosterHome profile={profile} went={went} rate={rate} alerts={alerts} /></MemoryRouter>);
 
-const FULL = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
+const FULL = makeProfile({ first_name: 'Ana', dance_role: 'Follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
 
 type Row = {
   name: string; view: CardView; stamp: boolean; qrs: number; profile: boolean; role: 'status' | 'alert' | null;
@@ -222,5 +222,17 @@ describe('HomeScreen wiring', () => {
     await home(`/app/home?o=${ORDER}`);
     expect(await screen.findByTestId('home-c-ticket')).toBeTruthy();
     expect(screen.queryByTestId('poster-home')).toBeNull();
+  });
+});
+
+describe('PosterHome profile % is the server strength, same as Me (P274)', () => {
+  afterEach(cleanup);
+  it.each([
+    { name: 'server 90, client formula would say less', pct: 90, next: 'bio_social' as const, missing: ['bio_social' as const] },
+    { name: 'server 40', pct: 40, next: 'photo' as const, missing: ['photo' as const] },
+  ])('$name', ({ pct, next, missing }) => {
+    h.view = tickets(many(1));
+    show({ ...PROFILE, strength: { pct, next_step: next, missing } });
+    expect(screen.getByTestId('poster-home-profile').querySelector('.pct')?.textContent).toBe(`${pct}%Profile`);
   });
 });
