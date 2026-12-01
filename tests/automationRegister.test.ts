@@ -1,5 +1,5 @@
 // Foundations-web PART 4: the secrets/identity register and its checks.
-//   - scripts/check-secrets-register.mjs   rules (a)-(f) of the brief, static half of drill A34,
+//   - scripts/check-secrets-register.mjs   rules (a)-(g) of the brief, static half of drill A34,
 //                                          and the --expiry mode behind automation-token-expiry.yml
 //   - scripts/check-identity-register.mjs  GET /user identity check (drill A36) + isOwnerAction
 //   - scripts/check-workflow-log-secrets.mjs  the A22 matcher (dummy-echo drill with fixtures)
@@ -15,6 +15,7 @@ import {
   checkRegister,
   decideExpiry,
   parseScope,
+  trustedEnvProblem,
   main as registerMain,
 } from '../scripts/check-secrets-register.mjs';
 import { isOwnerAction, judgeIdentities, main as identityMain } from '../scripts/check-identity-register.mjs';
@@ -253,6 +254,65 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
     entry(register, 'AUTOMATION_PAUSE_TOKEN').readers_allowed.push('p.yml');
     entry(register, 'AUTOMATION_PAUSE_TOKEN').contract_readers.push('p.yml');
     expect(checkRegister({ register, measured }).violations).toContain('(a) AUTOMATION_PAUSE_TOKEN: exists is false but p.yml reads it');
+  });
+});
+
+describe('rule (g), P144 Phase 3: Tier A readers run in environment trusted (deployment: false)', () => {
+  const SCHED = 'on: { schedule: [{ cron: "0 0 * * *" }] }\n';
+  const TOK = (n: string) => '${{ secrets.' + n + ' }}';
+  const tierJob = (envLine: string) => wf('t.yml', `${SCHED}jobs:\n  j:\n    runs-on: ubuntu-latest\n${envLine}    steps:\n      - env: { T: "${TOK('VERCEL_TOKEN')}" }\n        run: "true"\n`);
+  const gOf = (r: Any, files: Any[]) => checkRegister({ register: r, measured: measureWorkflows(files) }).violations.filter((v: string) => v.startsWith('(g)'));
+  const G = '(g) VERCEL_TOKEN: t.yml job j reads a Tier A secret without environment trusted (deployment: false)';
+  it('the register carries a sorted, non-empty tier_a list with its doc line', () => {
+    const r = reg();
+    expect(r.tier_a.length).toBeGreaterThan(0);
+    expect([...r.tier_a].sort()).toEqual(r.tier_a);
+    expect(r.tier_a).not.toContain('VITE_SUPABASE_URL');
+    expect(r.tier_a).not.toContain('VERCEL_ORG_ID');
+    expect(String(r.tier_a_doc)).toMatch(/P144/);
+  });
+  it.each([
+    ['string form trusted', '    environment: trusted\n', 0],
+    ['object form name trusted + deployment false', '    environment: { name: trusted, deployment: false }\n', 0],
+    ['object form without deployment: false', '    environment: { name: trusted }\n', 1],
+    ['no environment', '', 1],
+    ['environment production', '    environment: production\n', 1],
+  ])('%s -> %i (g) violation(s)', (_n, envLine, want) => {
+    const v = gOf(reg(), [tierJob(envLine as string)]);
+    expect(v).toEqual(want ? [G] : []);
+  });
+  it('a Tier B reader without an environment is fine', () => {
+    const f = wf('t.yml', `${SCHED}jobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { U: "${TOK('VITE_SUPABASE_URL')}" }\n        run: "true"\n`);
+    expect(gOf(reg(), [f])).toEqual([]);
+  });
+  it('workflow-level env reading a Tier A secret counts against every job', () => {
+    const f = wf('t.yml', `${SCHED}env: { V: "${TOK('VERCEL_TOKEN')}" }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  k:\n    runs-on: ubuntu-latest\n    environment: trusted\n    steps:\n      - run: "true"\n`);
+    expect(gOf(reg(), [f])).toEqual([G]);
+  });
+  it('a reusable-workflow call passing a Tier A secret under secrets: is a reader', () => {
+    const f = wf('t.yml', `${SCHED}jobs:\n  j:\n    uses: ./.github/workflows/x.yml\n    secrets:\n      v: "${TOK('VERCEL_TOKEN')}"\n`);
+    expect(gOf(reg(), [f])).toEqual([G]);
+  });
+  it('trustedEnvProblem: only trusted (string) or { name: trusted, deployment: false } pass', () => {
+    expect(trustedEnvProblem('trusted')).toBeNull();
+    expect(trustedEnvProblem({ name: 'trusted', deployment: false })).toBeNull();
+    expect(trustedEnvProblem({ name: 'trusted', deployment: 'false' })).not.toBeNull();
+    expect(trustedEnvProblem('Trusted')).not.toBeNull();
+    expect(trustedEnvProblem(undefined)).not.toBeNull();
+  });
+  it('a missing or empty tier_a is exit 2 (could not measure), never a silent pass', async () => {
+    const r = JSON.parse(REGISTER_TEXT);
+    delete r.tier_a;
+    expect(await registerMain([], {}, quiet().log, { registerText: JSON.stringify(r), workflows: WORKFLOWS })).toBe(2);
+    r.tier_a = [];
+    expect(await registerMain([], {}, quiet().log, { registerText: JSON.stringify(r), workflows: WORKFLOWS })).toBe(2);
+  });
+  it("main's real workflows: every Tier A reader job is on trusted (zero (g))", () => {
+    const r = reg();
+    const m = measureWorkflows(WORKFLOWS);
+    const readers = m.jobs.filter((j: Any) => j.secrets.some((s: string) => r.tier_a.includes(s)));
+    expect(readers.length).toBeGreaterThan(0);
+    expect(gOf(r, WORKFLOWS)).toEqual([]);
   });
 });
 
