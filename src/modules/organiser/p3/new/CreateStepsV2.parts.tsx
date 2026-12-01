@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { P3PushedShell } from '../you/surface';
 import { P3_PATHS } from '../shell/paths';
-import { KINDS, afterKind, backOf, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from './model';
+import { COPY, KINDS, afterKind, backOf, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from './model';
 import { forgetStoredDraft } from './useCreateSave';
 import { FlyerStart } from './FlyerStart';
 import { flyerReaderOn, forgetFlyerHandoff } from './useFlyerRead';
@@ -72,6 +72,7 @@ export function KindTilesStep({ organiserId, pageCount, current }: { organiserId
           <button type="button" onClick={() => setMore(true)} data-testid="p3-steps-more"
             style={{ minHeight: 44, background: 'none', border: 0, color: LOOK.accentText, fontSize: 16, textAlign: 'left', cursor: 'pointer' }}>More kinds</button>
         )}
+        <p style={whyLine} data-testid="p3-steps-kind-note">{COPY.kindNote}</p>
         {flyerOn && (
           <button type="button" onClick={() => setFlyerOpen(true)} data-testid="p3-new-flyer" style={{ ...quietBtn, textAlign: 'left', padding: '12px 16px' }}>
             Start from a flyer<br /><span style={{ fontSize: 13, color: LOOK.muted, fontWeight: 400 }}>Pick a photo of your flyer and we fill in what it says</span>

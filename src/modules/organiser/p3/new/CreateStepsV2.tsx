@@ -8,8 +8,14 @@ import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { P3_TICKET_PATHS } from '../tickets/paths';
 import { useStripe } from '../tickets/data';
 import { canSetUpPayouts } from '../../tickets/ticketModel';
+import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
+import { flags } from '@/lib/featureFlags';
+import { useQuery } from '@tanstack/react-query';
+import { rowsOf } from '../data/home';
+import { latestTeachers } from './lastTeachers';
+import { SessionsSheetLook } from './SessionsSheetLook';
 import {
-  COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, liveBlock, notSavedLine,
+  COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, leaveSheetNeeded, liveBlock, notSavedLine,
   priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
@@ -26,6 +32,8 @@ export { KindTilesStep };
 
 type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | 'leave' | null;
 const TOTAL = 4;
+/** Same switch as CreateFlow (read at render so a test can flip it). */
+const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK === 'true';
 
 function bootDraft(kind: CreateKind, landedId: string | null): { draft: CreateDraft; open: string | null } {
   const stored = storedDraft();
@@ -61,6 +69,10 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
+  const [leaveTo, setLeaveTo] = useState<string>(P3_PATHS.events);
+  const [guard, setGuard] = useState(0);
+  const guardOn = useRef(false);
+  const CREATE_LOOK = createLookOn();
   const [addDate, setAddDate] = useState('');
   const save = useCreateSave({ draft: d, cover, organiser, today, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
@@ -80,6 +92,15 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(d)); } catch { /* storage off */ }
   }, [d, boot.open]);
 
+  // while a sheet is open the page behind it does not scroll
+  useEffect(() => {
+    const main = sheet ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
+    if (!main) return;
+    const was = main.style.overflow;
+    main.style.overflow = 'hidden';
+    return () => { main.style.overflow = was; };
+  }, [sheet]);
+
   const set = (p: Partial<CreateDraft>) => setD((x) => ({ ...x, ...p }));
   const hasCover = !!cover || save.coverUploaded;
   const untouched = isUntouched(d, hasCover);
@@ -94,20 +115,78 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     failedRef.current.scrollIntoView?.({ block: 'center' });
     failedRef.current.focus();
   }, [isFailed]);
-  const teachersOn = false; // people picker rows stay as today's flag-off sheet; part B restyles
-  const stripeState = useStripe(undefined).state;
+  const teachersOn = flags.organiserPeoplePicker && flags.organiserP3;
+  const homeNow = useOrganiserChoice().home.data;
+  const teachPrefill = useQuery({
+    queryKey: ['teach-prefill', organiser.id],
+    queryFn: () => latestTeachers(homeNow ? rowsOf(homeNow, organiser.id) : []),
+    staleTime: 5 * 60 * 1000,
+    enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow,
+  }).data ?? null;
+  const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
   const stepUrl = (n: number) => `${P3_PATHS.createStep('form', kind.kind, params.get('o'))}&step=${n}`;
   const title = `Step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
   const cancel = () => {
-    if (!untouched) { setSheet('leave'); return; }
+    if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
     forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events);
   };
+  // Leave guard (as CreateFlow): Back, Cancel and the phone back open the sheet; a tab close asks the browser.
+  const backTo = step === 1 ? P3_PATHS.events : back.to;
+  const guardNow = CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
+  useEffect(() => {
+    if (!guardNow) return;
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('[data-testid="org-back"]');
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaveTo(backTo);
+      setSheet('leave');
+    };
+    const onPop = () => {
+      if (!guardOn.current) return;
+      guardOn.current = false;
+      setLeaveTo(backTo);
+      setSheet('leave');
+    };
+    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    if (!guardOn.current) { try { window.history.pushState({ p3LeaveGuard: 1 }, ''); guardOn.current = true; } catch { /* history off */ } }
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [guardNow, guard, backTo]);
+  const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
+  const leaveSheet = (<>
+    {sheet === 'leave' && CREATE_LOOK && (
+      <Sheet title={COPY.leaveLookTitle} onClose={keepEditing}>
+        <p className="p3-note">{COPY.leaveLookBody}</p>
+        <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
+        <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
+      </Sheet>
+    )}
+    {sheet === 'leave' && !CREATE_LOOK && (
+      <Sheet title={COPY.leaveTitle} onClose={() => setSheet(null)}>
+        <p className="p3-note">{draftWhy ? COPY.leaveNoName : COPY.leaveBody}</p>
+        <button type="button" className="p3-btn" onClick={() => setSheet(null)} data-testid="p3-new-keep-going">Keep going</button>
+        <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
+          onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
+        {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
+        <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+      </Sheet>
+    )}
+  </>);
   const end = <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>;
 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
-  if (step === 1) return <KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} />;
+  if (step === 1) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} />{leaveSheet}</>;
 
   const pickCover = (file: File | undefined) => {
     if (!file) return;
@@ -130,7 +209,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
             <button type="button" className="p3-btn" disabled={st.s === 'discarding'} onClick={() => void save.retry()} data-testid="p3-new-retry">Try again</button>
             <Link className="p3-btn p3-btn-line p3-new-linkbtn" to={P3_PATHS.event(d.seriesId)} onClick={() => forgetStoredDraft()} data-testid="p3-new-open">Open the draft</Link>
             <button type="button" className="p3-btn p3-btn-line p3-danger-t" disabled={st.s === 'discarding'} onClick={() => void save.discard()} data-testid="p3-new-discard">
-              {st.s === 'discarding' ? 'Discarding…' : 'Discard it'}
+              {st.s === 'discarding' ? 'Discarding&hellip;' : 'Discard it'}
             </button>
           </div>
         </StateCard>
@@ -161,6 +240,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     setChoices(next);
     set({ sessions: ticksFor(next).sessions });
   };
+  const noTimes = !d.sessions.some((x) => x.start && x.end);
   const whenTitle = kind.when === 'repeat' ? 'Starts' : 'Date';
   // Next is off with a reason until this step's own rows are fine
   const stepWhy = step === 2 ? (!d.name.trim() ? COPY.nameFirst : problems.name ?? problems.when ?? problems.sessions) : step === 3 ? problems.price : null;
@@ -228,7 +308,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
           {mark('firstDate', 'extraDates')}
           {kind.when === 'repeat' && <Row title="Repeats" value={repeatLine(d, today)} action="Change" onClick={() => setSheet('repeat')} disabled={busy} testId="p3-new-row-repeat" />}
           {problems.when && <p className="p3-error" data-testid="p3-new-when-problem">{problems.when}</p>}
-          <Row title="Sessions" value={sessionsLine(d)} action={d.sessions.length ? 'Change' : 'Add'} onClick={() => setSheet('sessions')} disabled={busy} testId="p3-new-row-sessions" />
+          <Row title="Sessions" value={noTimes ? 'Party, no times yet' : sessionsLine(d)} action={d.sessions.length ? 'Change' : 'Add'} onClick={() => setSheet('sessions')} disabled={busy} testId="p3-new-row-sessions" />
           {mark('sessions')}
           {showTicks && (
             <div className="p3-new-ticks" data-testid="p3-new-ticks">
@@ -236,7 +316,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
               {choices.map((c) => (
                 <label key={c.id} className="p3-new-tick">
                   <input type="checkbox" checked={c.ticked} disabled={busy} onChange={() => toggle(c.id)} data-testid={`p3-new-tick-${c.id}`} />
-                  <span>{c.label}{c.start ? ` ${c.start}${c.end ? `–${c.end}` : ''}` : ''}</span>
+                  <span>{c.label}{c.start ? ` ${c.start}${c.end ? `\u2013${c.end}` : ''}` : ''}</span>
                 </label>
               ))}
             </div>
@@ -302,20 +382,12 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
 
       {sheet === 'venue' && <VenueSheet onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
-      {sheet === 'sessions' && <SessionsSheet d={d} today={today} teachers={teachersOn} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={false} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
       {sheet === 'description' && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}
-        stripe={canSetUpPayouts(organiser.role) && stripeState !== null ? { connected: stripeState === 'connected', busy, why: draftWhy, onConnect: () => { setSheet(null); void save.run(false, P3_TICKET_PATHS.getPaid(organiser.id)); } } : undefined} />}
-      {sheet === 'leave' && (
-        <Sheet title={COPY.leaveTitle} onClose={() => setSheet(null)}>
-          <p className="p3-note">{draftWhy ? COPY.leaveNoName : COPY.leaveBody}</p>
-          <button type="button" className="p3-btn" onClick={() => setSheet(null)} data-testid="p3-new-keep-going">Keep going</button>
-          <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
-            onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
-          {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
-        </Sheet>
-      )}
+        stripe={CREATE_LOOK && flags.stripeNudgeV2 && canSetUpPayouts(organiser.role) && stripeState !== null ? { connected: stripeState === 'connected', busy, why: draftWhy, onConnect: () => { setSheet(null); void save.run(false, P3_TICKET_PATHS.getPaid(organiser.id)); } } : undefined} />}
+      {leaveSheet}
     </Shell>
   );
 }

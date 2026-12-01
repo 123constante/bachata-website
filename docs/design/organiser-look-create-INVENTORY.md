@@ -14,10 +14,10 @@ Legend: KEEP = same control, same place in the new shell; MOVE = now on another 
 | 6 | Name, max 120, problem line (CF 375-379) | MOVE step 2 |
 | 7 | When: first date, or dates list + add + remove (CF 383-409) | MOVE step 2 |
 | 8 | Repeats row + RepeatSheetNew (CF 411, 547) | MOVE step 2 |
-| 9 | Sessions row + SessionsSheet, flyer ticks (CF 416-431, 548-549) | MOVE step 2 (non-look SessionsSheet; people picker row off as today) |
+| 9 | Sessions row + SessionsSheet, flyer ticks (CF 416-431, 548-549) | MOVE step 2 (CREATE_LOOK on, as production: SessionsSheetLook with people picker and teacher prefill; off: SessionsSheet; "Party, no times yet" label kept) |
 | 10 | Where row + VenueSheet (search, skip, add venue) (CF 432-436, 546) | MOVE step 2 |
 | 11 | Cover photo add / change / remove, type check, error (CF 276-289, 524-534) | MOVE step 2 |
-| 12 | Price row + PriceSheet (prices, payments, ticket link, places, Stripe connect) (CF 437-441, 551-552) | MOVE step 3 |
+| 12 | Price row + PriceSheet (prices, payments, ticket link, places, Stripe connect) (CF 437-441, 551-552) | MOVE step 3 (Stripe nudge in the sheet, as production) |
 | 13 | Raffle switch (CF 442-456) | MOVE step 3 |
 | 14 | Description row + DescriptionSheet (CF 457-459, 550) | MOVE step 3 |
 | 15 | "Check this" marks and flyer notes / venue said (CF 328-359) | KEEP |
@@ -26,12 +26,14 @@ Legend: KEEP = same control, same place in the new shell; MOVE = now on another 
 | 18 | partial: Try again / Open the draft / Discard it; discardFailed (CF 292-311) | KEEP |
 | 19 | details screen (profile questions left) (CF 312-324) | KEEP |
 | 20 | Onboarding gate sheet on refusal (useCreateSave, shared gate) | KEEP (inside the hook) |
-| 21 | Cancel + leave sheet (save as draft and leave / leave without saving) (CF 232-237, 560-568) | KEEP as top-bar Cancel; Back is a link to the previous step |
+| 21 | Cancel + leave sheet (save as draft and leave / leave without saving) (CF 232-237, 560-568) | KEEP as top-bar Cancel; with CREATE_LOOK on, Back, Cancel (every step, step 1 included) and the phone back open the leave sheet when something is typed or a cover is picked; a tab close asks the browser |
 | 22 | Draft kept in sessionStorage; landed draft reopens its event page via LANDED_PARAM (CF 123-143, 195-198, 274) | KEEP (same `bootDraft`) |
 | 23 | Untouched save sends no command (useCreateSave, isUntouched) | KEEP: nothing is sent before step 4 buttons, which stay off when untouched |
-| 24 | CREATE_LOOK env look (VITE_ENABLE_ORGANISER_CREATE_LOOK): teacher prefill, leave guard, stripe nudge (CF 223-266) | GAP: not carried; it is a separate experimental switch, default off. Flag OFF path keeps it. |
+| 24 | CREATE_LOOK env look (VITE_ENABLE_ORGANISER_CREATE_LOOK): teacher prefill, leave guard, stripe nudge (CF 223-266) | KEEP: CREATE_LOOK is ON in production (plans/FLAG-LOG.md). Teacher people picker + prefill, Stripe nudge v2, leave guard, scroll lock behind a sheet and step 1 note `COPY.kindNote` are all carried in CreateStepsV2 |
 
-GAPs (drawn today, not in the mockup, all kept): repeat rules, sessions and teachers, prices, payments, ticket link, description, cover photo, raffle, venue search, Start from a flyer, 2-page pick. Only GAP not carried: row 24.
+GAPs (drawn today, not in the mockup, all kept): repeat rules, sessions and teachers, prices, payments, ticket link, description, cover photo, raffle, venue search, Start from a flyer, 2-page pick. No GAP is left: row 24 is now carried.
 
-Coverage: 24 rows; 23 kept or moved, 1 GAP (row 24) documented.
+Coverage: 24 rows; 24 kept or moved, 0 GAPs.
+
+Fix list (review of #2696): teachers picker + prefill (rows 9, 24); Stripe nudge (rows 12, 24); leave guard on Back/Cancel/phone back/tab close (rows 21, 24); scroll lock behind an open sheet; "Party, no times yet" label; step 1 kind note; `&hellip;` and `\u2013` escapes (no raw punctuation).
 Not verified: admin app create and the public event page (not in this clone); real-data shapes (orchestrator walks).

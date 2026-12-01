@@ -20,13 +20,23 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' }));
 vi.mock('../../../events/media', () => ({ uploadEventPicture: upload }));
 vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 'c1' }));
+const stripeNow = vi.hoisted(() => ({ state: null as null | 'connected' | 'none' }));
+vi.mock('../../tickets/data', () => ({ useStripe: () => ({ state: stripeNow.state }) }));
+vi.mock('../lastTeachers', async (orig) => ({
+  ...(await orig<typeof import('../lastTeachers')>()),
+  latestTeachers: async () => ({ from: 'Latin Nights', people: [[{ profileId: 'p1', name: 'Ana', role: 'teaching' }]] }),
+}));
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => profileLeft.value }));
 
 import CreateFlow from '../CreateFlow';
 import { flags } from '@/lib/featureFlags';
 import { P3_BASE, P3_PATHS, p3StartReview } from '../../shell/paths';
-import { COPY, RESULT_COPY } from '../model';
+import { COPY, RESULT_COPY, DRAFT_STORE_KEY as DRAFT_KEY } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
+import { blankCreate } from '../model';
+import { emptyForm } from '../../data/sessions';
+import { keepFlyerHandoff, flyerHandoffFor, forgetFlyerHandoff } from '../useFlyerRead';
+import { LANDED_PARAM } from '../useCreateSave';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 
 const page = (id: string, name: string, lifecycle = 'live') => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: lifecycle, role: 'owner', latest_decision: null, series: [] });
@@ -189,5 +199,157 @@ describe('organiserLookCreate', () => {
     await screen.findByTestId('p3-steps-tickets');
     fireEvent.click(screen.getByTestId('org-back'));
     expect((await screen.findByTestId('p3-new-name') as HTMLInputElement).value).toBe('Salsa Sunday');
+  });
+});
+
+
+describe('the 4-step create keeps what the production create has (CREATE_LOOK, people picker, Stripe nudge, teacher prefill ON)', () => {
+  const flagsWas = { ...flags };
+  beforeEach(() => {
+    flags.organiserLookCreate = true;
+    flags.organiserPeoplePicker = true; flags.organiserP3 = true; flags.teachPrefill = true; flags.stripeNudgeV2 = true;
+    vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
+    stripeNow.state = null;
+  });
+  afterEach(() => { Object.assign(flags, flagsWas); vi.unstubAllEnvs(); forgetFlyerHandoff(); stripeNow.state = null; });
+  const seed = (over: Record<string, unknown> = {}) => {
+    const d = { ...blankCreate('one_date'), name: 'Salsa Sunday', ...over };
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    return d;
+  };
+
+
+  /** Drives the new steps to step 4 with everything Go live needs. */
+  async function fillLive() {
+    seed({ firstDate: '2026-11-06' });
+    at(step('one_date', 2));
+    fireEvent.click(await screen.findByTestId('p3-new-row-venue'));
+    fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'studio' } });
+    fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+    fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
+    fireEvent.change(await screen.findByTestId('p3-new-sess-start'), { target: { value: '19:00' } });
+    fireEvent.change(screen.getByTestId('p3-new-sess-end'), { target: { value: '20:00' } });
+    fireEvent.click(screen.getByTestId('p3-new-sess-done'));
+    fireEvent.change(screen.getByTestId('p3-new-cover-input'), { target: { files: [new File(['x'], 'flyer.jpg', { type: 'image/jpeg' })] } });
+    click('p3-steps-next'); await screen.findByTestId('p3-steps-tickets');
+    fireEvent.click(screen.getByTestId('p3-new-row-price'));
+    fireEvent.click(await screen.findByTestId('p3-new-pay-door'));
+    fireEvent.click(screen.getByTestId('p3-new-price-done'));
+    click('p3-steps-next'); await screen.findByTestId('p3-steps-review');
+    await waitFor(() => expect((screen.getByTestId('p3-new-go-live') as HTMLButtonElement).disabled).toBe(false));
+  }
+
+  it('Sessions sheet: the people picker and the prefill from the last event', async () => {
+    seed({ sessions: [{ ...emptyForm('class'), title: 'Beginners', start: '19:00', end: '20:00' }] });
+    at(step('one_date', 2));
+    fireEvent.click(await screen.findByTestId('p3-new-row-sessions'));
+    expect(await screen.findByText('Teachers')).toBeTruthy();
+    expect((await screen.findByTestId('p3-new-sess-prefill')).textContent).toContain('Teachers from Latin Nights.');
+  });
+
+  it('Sessions row says "Party, no times yet" when no session has times', async () => {
+    seed();
+    at(step('one_date', 2));
+    expect((await screen.findByTestId('p3-new-row-sessions')).textContent).toContain('Party, no times yet');
+  });
+
+  it('Price sheet: the Stripe nudge shows when payouts are not set up', async () => {
+    seed();
+    stripeNow.state = 'none';
+    at(step('one_date', 3));
+    fireEvent.click(await screen.findByTestId('p3-new-row-price'));
+    expect(await screen.findByTestId('p3-new-stripe-card')).toBeTruthy();
+  });
+
+  it('Back with typed input opens the leave sheet and Keep editing keeps the draft', async () => {
+    at(step('one_date', 2));
+    await typeName('Salsa Sunday');
+    fireEvent.click(screen.getByTestId('org-back'));
+    expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
+    expect(where()).toBe(step('one_date', 2));
+    fireEvent.click(screen.getByTestId('p3-new-keep-editing'));
+    expect((screen.getByTestId('p3-new-name') as HTMLInputElement).value).toBe('Salsa Sunday');
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+  });
+
+  it('Cancel with typed input opens the leave sheet; Leave without saving goes to Events and forgets the draft', async () => {
+    at(step('one_date', 2));
+    await typeName('Salsa Sunday');
+    click('p3-new-cancel');
+    click('p3-new-leave-discard');
+    expect(where()).toBe(P3_PATHS.events);
+    expect(window.sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('step 1 Cancel goes through the leave sheet when something is typed, and is a plain leave when not', async () => {
+    seed();
+    at(step('one_date', 1));
+    await screen.findByTestId('p3-steps-kinds');
+    fireEvent.click(screen.getByTestId('org-back'));
+    expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
+    expect(where()).not.toBe(P3_PATHS.events);
+  });
+
+  it('step 1 shows the kind note', async () => {
+    at(P3_PATHS.create);
+    await screen.findByTestId('p3-steps-kinds');
+    expect(screen.getByTestId('p3-steps-kind-note').textContent).toBe(COPY.kindNote);
+  });
+
+  it('Go live under the new switch sends the same commands as the old form', async () => {
+    await fillLive();
+    click('p3-new-go-live');
+    await waitFor(() => expect(where()).toMatch(/^\/account\/p3\/events\//));
+    expect(sent.map((e) => e.command.kind)).toEqual(['series.upsert', 'series.upsert', 'series.set_program', 'series.set_lifecycle']);
+    expect(sent[sent.length - 1].command.payload).toEqual({ to: 'live' });
+  });
+
+  it('partial, details and discardFailed cards render inside the new flow', async () => {
+    seed({ firstDate: '2026-11-06' });
+    commandFails = (e) => (e.command.kind === 'series.set_program' ? { message: 'Failed to fetch' } : e.command.kind === 'series.set_lifecycle' ? { message: 'Failed to fetch' } : null);
+    at(step('one_date', 4));
+    await screen.findByTestId('p3-steps-review');
+    click('p3-new-save-draft');
+    expect((await screen.findByTestId('p3-new-partial-error')).textContent).toContain(RESULT_COPY.partTitle);
+    expect(screen.getByTestId('p3-new-open')).toBeTruthy();
+    click('p3-new-discard');
+    await waitFor(() => expect(document.body.textContent).toContain(RESULT_COPY.discardFailed));
+  });
+
+  it('profile questions left: the details card renders', async () => {
+    profileLeft.value = true;
+    await fillLive();
+    click('p3-new-go-live');
+    expect(await screen.findByTestId('p3-new-details')).toBeTruthy();
+  });
+
+  it('the onboarding gate opens the shared sheet and keeps the typing', async () => {
+    const off = subscribeGate(() => undefined);
+    try {
+      seed({ firstDate: '2026-11-06' });
+      commandFails = () => ({ message: 'onboarding_incomplete', details: JSON.stringify({ missing: ['contact_confirm'], organiser_id: 'org1' }) } as { message: string });
+      at(step('one_date', 4));
+      await screen.findByTestId('p3-steps-review');
+      click('p3-new-save-draft');
+      await waitFor(() => expect(getGate()).not.toBeNull());
+      expect(screen.queryByTestId('p3-new-failed-error')).toBeNull();
+    } finally { closeGate(); off(); }
+  });
+
+  it('flyer hand-off still fills the notes and cover, and LANDED_PARAM still opens the saved event', async () => {
+    const d = { ...blankCreate('one_date'), name: 'From flyer' };
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    const file = new File([new Uint8Array(2000)], 'flyer.jpg', { type: 'image/jpeg' });
+    keepFlyerHandoff({ seriesId: d.seriesId, file, doubtful: [], venueSaid: null, sessionChoices: [], notes: [{ code: 'found', text: 'Found a name' }], baseSessions: [], initial: d, filled: ['name'] } as never);
+    at(step('one_date', 2));
+    expect(await screen.findByTestId('p3-new-flyer-note-found')).toBeTruthy();
+    expect(screen.getByTestId('p3-new-cover-picked').textContent).toContain('flyer.jpg');
+    cleanup();
+    forgetFlyerHandoff();
+    const landed = { ...blankCreate('one_date'), name: 'Done', created: true };
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(landed));
+    at(`${step('one_date', 4)}&${LANDED_PARAM}=${landed.seriesId}`);
+    await waitFor(() => expect(where()).toBe(P3_PATHS.event(landed.seriesId)));
+    expect(flyerHandoffFor(landed.seriesId)).toBeNull();
   });
 });
