@@ -8,7 +8,7 @@ import { resolvePublicName } from '@/lib/publicName';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { hrefFor, orderedRoles, type PersonRole } from '@/lib/searchEntities';
 import { roleTagsFor } from '../badges';
-import { cityLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, stageName, timeLabel, wallDayOf, yearsDancingLine } from '../facts';
+import { cityLabel, countLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, stageName, timeLabel, wallDayOf, yearsDancingLine } from '../facts';
 
 export const MAX_NEXT_CLASSES = 3;
 
@@ -186,7 +186,7 @@ function djCard(p: PersonTemplateInput): RoleCard {
   return {
     kind: 'dj',
     title: 'DJ',
-    headline: count > 0 ? `${plural(count, 'gig')} coming up` : null,
+    headline: countLabel(count, 'gigs coming up'),
     djName,
     genres,
     next,
@@ -201,7 +201,7 @@ function partnerYears(minRaw: number | null | undefined, maxRaw: number | null |
   let min = wholeYears(minRaw);
   let max = wholeYears(maxRaw);
   if (min !== null && max !== null && min > max) [min, max] = [max, min];
-  if (min !== null && max !== null) return `${min} to ${max} years`;
+  if (min !== null && max !== null) return min === 0 && max === 0 ? null : `${min} to ${max} years`;
   if (min !== null) return min > 0 ? `${min}+ years` : null;
   if (max !== null) return `Up to ${max} years`;
   return null;

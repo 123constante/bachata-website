@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { personTemplateModel, type PersonTemplateInput, type TemplateClass } from '../model';
 import { PersonTemplate, PersonTemplateSkeleton } from '../PersonTemplate';
+import { DjCard } from '../DjCard';
 import { TeacherCard, classesStateOf, type ClassesState } from '../TeacherCard';
 
 const TODAY = '2026-12-01';
@@ -200,6 +201,53 @@ describe('S2b view fixes', () => {
   });
 });
 
+describe('DjCard on real shapes', () => {
+  const gig = (n: number, extra: Partial<TemplateClass> = {}) => cls(n, extra);
+  const dj = (classes: TemplateClass[], row: Partial<PersonTemplateInput['row']> = {}, state: ClassesState = 'loaded') => {
+    const m = personTemplateModel(base({ role: 'dj', roles: ['dj'], classes }, row));
+    if (m.roleCard.kind !== 'dj') throw new Error('not dj');
+    return render(<MemoryRouter><DjCard card={m.roleCard} eventsState={state} /></MemoryRouter>);
+  };
+  it('Julian (Mr M): headline, DJ name, 1 chip, 2 gig rows (past and cancelled dropped)', () => {
+    dj([gig(1), gig(2), gig(9, { event_start_time: '2026-11-20 19:30:00+00' }), gig(3, { cancelled: true })], { dj_name: 'Mr M', genres: ['Bachata'] });
+    expect(screen.getByTestId('pt-headline').textContent).toBe('2 gigs coming up');
+    expect(screen.getByTestId('pt-dj-name').textContent).toBe('Mr M');
+    expect(within(screen.getByTestId('pt-genres')).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(screen.getByTestId('pt-classes')).getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByText('Next gigs')).toBeTruthy();
+  });
+  it('1 upcoming gig: no headline, 1 row', () => {
+    dj([gig(1)], { dj_name: 'X' });
+    expect(screen.queryByTestId('pt-headline')).toBeNull();
+    expect(within(screen.getByTestId('pt-classes')).getAllByRole('link')).toHaveLength(1);
+  });
+  it('nothing at all: loaded = empty note only; loading = one-line skeleton, no "Next gigs"', () => {
+    dj([]);
+    expect(screen.getByTestId('pt-empty-note').textContent).toBe('No DJ details or gigs added yet.');
+    expect(screen.queryByText('Next gigs')).toBeNull();
+    cleanup();
+    dj([], {}, 'loading');
+    expect(screen.getByTestId('pt-classes-loading')).toBeTruthy();
+    expect(screen.queryByTestId('pt-empty-note')).toBeNull();
+    expect(screen.queryByText('Next gigs')).toBeNull();
+  });
+  it('name only, no gigs: "No gigs coming up"', () => {
+    dj([], { dj_name: 'Mr M' });
+    expect(screen.getByText('No gigs coming up')).toBeTruthy();
+    expect(screen.queryByTestId('pt-genres')).toBeNull();
+  });
+  it('20 gigs: 3 rows, soonest first', () => {
+    dj(Array.from({ length: 20 }, (_, i) => gig(20 - i)), { dj_name: 'X' });
+    expect(screen.getAllByTestId('pt-class-name').map((e) => e.textContent)).toEqual(['Class 1', 'Class 2', 'Class 3']);
+    expect(screen.getByTestId('pt-headline').textContent).toBe('20 gigs coming up');
+  });
+  it('error: "Gigs could not load.", no empty note', () => {
+    dj([], {}, 'error');
+    expect(screen.queryByTestId('pt-empty-note')).toBeNull();
+    expect(screen.getByTestId('pt-classes-error').textContent).toBe('Gigs could not load.');
+  });
+});
+
 describe('skeleton and tokens', () => {
   it('skeleton has the page boxes in page order: photo, name, city, tabs, card, about', () => {
     render(<PersonTemplateSkeleton />);
@@ -209,7 +257,7 @@ describe('skeleton and tokens', () => {
     expect(screen.getByTestId('pt-skeleton-tabs').style.height).toBe('44px');
   });
   it('no hex colour and no raw non-ASCII in the view files (tokens.ts is the only hex file)', () => {
-    for (const f of ['PersonTemplate.tsx', 'TeacherCard.tsx']) {
+    for (const f of ['PersonTemplate.tsx', 'TeacherCard.tsx', 'DjCard.tsx']) {
       const src = readFileSync(resolve(__dirname, '..', f), 'utf8');
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect([...src].filter((c) => c.charCodeAt(0) > 127), f).toEqual([]);
