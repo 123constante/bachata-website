@@ -3,7 +3,9 @@ paths:
   - "src/modules/organiser/**"
   - "src/modules/organiser-self-serve/**"
   - "src/modules/areas/**"
-  - "src/components/profile/*Dashboard.tsx"
+  - "src/components/profile/TeacherDashboard.tsx"
+  - "src/components/profile/DJDashboard.tsx"
+  - "src/components/profile/OrganiserDashboard.tsx"
 ---
 
 # Dashboard look (organiser, teacher, DJ)
