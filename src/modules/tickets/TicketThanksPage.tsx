@@ -7,14 +7,7 @@ import { MAX_ORDER_POLLS, isOrderId, pollDelayMs, thanksCopy, type OrderStatusRe
 import { readOrderStatus } from './ticketCheckoutApi';
 import { clearOrderId, readOrderId } from './orderStorage';
 import { MY_TICKETS_PATH } from './myTicketsModel';
-import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
-import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
-
-// Local copy: the tickets module may not import from dancer-app (check-dancer-area-isolation rule c).
-const DANCER_TICKETS = '/app/tickets';
-// Buyer onboarding ON: the buyer lands on Home (the teaser shows the order card with the QR there;
-// a finished profile is sent on to the Tickets tab by the shell, ?o= kept).
-const DANCER_HOME_PATH = '/app/home';
+import { postpayLandingPath } from '@/lib/postpayLanding';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
@@ -45,9 +38,7 @@ export default function TicketThanksPage() {
     return <div className="min-h-[200px]" aria-busy="true" data-testid="tickets-thanks-resolving" />;
   }
   if (user && orderId) {
-    const q = new URLSearchParams({ o: orderId });
-    if (params.get('free') === '1' && urlOk) q.set('free', '1');
-    return <Navigate to={`${BUYER_ONBOARDING_ENABLED && !POSTPAY_TICKETS_TAB_ENABLED ? DANCER_HOME_PATH : DANCER_TICKETS}?${q.toString()}`} replace />;
+    return <Navigate to={postpayLandingPath({ orderId, free: params.get('free') === '1' && urlOk })} replace />;
   }
   return <ThanksFallback />;
 }
