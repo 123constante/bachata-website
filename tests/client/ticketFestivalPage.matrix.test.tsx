@@ -185,6 +185,8 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
       // The probe asks about the festival's one night (same key as the buy block).
       expect(h.state.asked.every((n) => n === NIGHT)).toBe(true);
     }
+    // The hero can still be on its loading text when the bar settles: wait for it too.
+    if (s.hero !== null && s.lifecycle !== 'ended') await waitFor(() => expect(heroText()).toBe(s.hero), { timeout: 3000 });
     expect(s.hero === null ? document.querySelector('.hero-cta') : heroText()).toBe(s.hero);
     expect(herLinks() > 0).toBe(s.herLinkShown);
     if (s.reason) expect(quietReason()).toBe(s.reason);
