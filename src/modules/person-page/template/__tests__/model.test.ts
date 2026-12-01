@@ -105,8 +105,9 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
     expect(m.roleCard.kind === 'dj' && m.roleCard.next.map((n) => n.eventId)).toEqual(['e1', 'e2', 'e3']);
     expect(m.roleCard).toMatchObject({ headline: '20 gigs coming up' });
   });
-  it('DJ headline: one gig is "1 gig coming up"', () => {
-    expect(personTemplateModel(base({ role: 'dj', classes: [cls(1)] })).roleCard).toMatchObject({ headline: '1 gig coming up' });
+  it.each([[0, null], [1, null], [2, '2 gigs coming up'], [20, '20 gigs coming up']])('DJ headline: %s upcoming gigs -> %s', (n, want) => {
+    const classes = Array.from({ length: n as number }, (_, i) => cls(i + 1));
+    expect(personTemplateModel(base({ role: 'dj', classes })).roleCard).toMatchObject({ headline: want });
   });
   const dancerRow = (dancer: PersonTemplateInput['dancer']) => personTemplateModel(base({ role: 'dancer', roles: ['dancer'], dancer })).roleCard;
   it('dancer full shape: years, role, deduped lists, partner block', () => {
@@ -140,6 +141,7 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
     [{ yearsMin: 0 }, null],
     [{ yearsMin: -1, yearsMax: 1.5 }, null],
     [{ yearsMin: 0, yearsMax: 3 }, '0 to 3 years'],
+    [{ yearsMin: 0, yearsMax: 0 }, null],
   ])('partner years %j -> %s', (years, want) => {
     const c = dancerRow({ partner: { looking: true, ...years } });
     const line = c.kind === 'dancer' ? c.partner?.lines.find((l) => l.label === 'Partner experience')?.value ?? null : 'wrong';
