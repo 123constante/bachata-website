@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -13,9 +13,11 @@ import type { PersonBadge } from '../badges';
 import type { PersonSnapshot } from '../reads';
 import { FactsStrip } from './FactsStrip';
 import { HubFace } from './HubFace';
-import { hubModel, type HubDjRow } from './model';
+import { hubModel, readDancerOwnLanguages, type HubDjRow } from './model';
 import { NextEventButton } from './NextEventButton';
 import { RoleCard } from './RoleCard';
+
+const NO_LANGUAGES: string[] = [];
 
 /** Back to where the visitor came from when that was this site, else the dancers wall. */
 export function goBackTarget(referrer: string, origin: string, historyLength: number): 'history' | '/dancers' {
@@ -57,9 +59,19 @@ export default function PersonHub({ person }: { person: PersonSnapshot }) {
   const dj = (qc.getQueryData(['dj-profile', person.id]) as HubDjRow | undefined) ?? null;
   const [wallBadge] = useState(() => wallBadgeOf(qc, person.id));
 
+  // flags.hubDancerFields: the dancer's own languages (a failed read = none; the hub still renders).
+  const dancerFields = flags.hubDancerFields && person.roles.includes('dancer');
+  const extras = useQuery({
+    queryKey: ['hub-dancer-extras', person.id],
+    queryFn: () => readDancerOwnLanguages(person.id),
+    enabled: dancerFields && mounted,
+    staleTime: 5 * 60 * 1000,
+  });
+  const ownLanguages = dancerFields ? extras.data ?? NO_LANGUAGES : undefined;
+
   const m = useMemo(
-    () => hubModel({ person, dancerRow, dj, appearances, wallBadge, opts: { teacherPagesOpen: flags.teacherDetail } }),
-    [person, dancerRow, dj, appearances, wallBadge],
+    () => hubModel({ person, dancerRow, dj, appearances, wallBadge, ownLanguages, opts: { teacherPagesOpen: flags.teacherDetail } }),
+    [person, dancerRow, dj, appearances, wallBadge, ownLanguages],
   );
 
   const goBack = () => {
@@ -111,7 +123,7 @@ export default function PersonHub({ person }: { person: PersonSnapshot }) {
                 ) : null}
               </div>
             </div>
-            <FactsStrip facts={m.facts} />
+            <FactsStrip facts={m.facts} styles={m.styles} achievements={m.achievements} />
             <NextEventButton gig={m.nextGig} />
           </section>
 

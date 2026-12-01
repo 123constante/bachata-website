@@ -14,6 +14,8 @@ import {
 import { bareStage, firstPhoto, wallDateLabel } from '@/modules/person-page/wall/model';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { londonTodayKey } from '@/lib/londonDate';
+import { languageNames } from '@/lib/languageNames';
+import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import type { PersonRole } from '@/lib/searchEntities';
 import type { PersonSnapshot } from '../reads';
 import { plural, yearsDancingLine } from '../facts';
@@ -45,6 +47,10 @@ export type HubModel = {
   city: string | null;
   tags: RoleTag[];
   facts: string[];
+  /** flags.hubDancerFields only: the "Styles" row (null = no row). */
+  styles?: string | null;
+  /** flags.hubDancerFields only: top achievements, one per line (empty = no row). */
+  achievements?: string[];
   nextGig: NextGig | null;
   cards: RoleCardModel[];
   cardsHeading: string;
@@ -71,6 +77,30 @@ export function cardOrder(badge: PersonBadge): PersonRole[] {
 }
 
 /** Facts that exist, nothing else. Level has no public read today, so it never shows. */
+/** "A, B, C, D, +N more" (max 4 shown), or null when there are no styles. */
+export function hubStylesLine(styles: readonly string[] | null | undefined): string | null {
+  const list = (styles ?? []).map((s) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean);
+  if (list.length === 0) return null;
+  return list.length > 4 ? `${list.slice(0, 4).join(', ')}, +${list.length - 4} more` : list.join(', ');
+}
+
+/** The first 2 non-empty achievements, trimmed. Plain text only. */
+export function hubAchievements(list: readonly string[] | null | undefined): string[] {
+  return (list ?? []).map((s) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean).slice(0, 2);
+}
+
+/** The dancer's OWN languages (get_public_dancer_extras_v1 `languages`), named. A failed read = none. */
+export async function readDancerOwnLanguages(profileId: string): Promise<string[]> {
+  try {
+    const { data, error } = await rpcLoose('get_public_dancer_extras_v1', { p_profile_id: profileId });
+    if (error || !data || typeof data !== 'object') return [];
+    const langs = (data as { languages?: unknown }).languages;
+    return Array.isArray(langs) ? languageNames(langs) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function factsOf(yearsDancing: string | null, languages: readonly string[] | null | undefined): string[] {
   return [
     yearsDancingLine(yearsDancing),
@@ -97,6 +127,8 @@ export function hubModel(input: {
    * their final order and the next-event button keeps its place on first paint (critique #1).
    */
   wallBadge?: PersonBadge | null;
+  /** flags.hubDancerFields ON only: the dancer's own languages. Present (even []) = use these, never the DJ record's. */
+  ownLanguages?: readonly string[];
 }): HubModel {
   const { person, dj, opts } = input;
   const view = input.dancerRow ? mapDancerPublicProfile(input.dancerRow as never) : null;
@@ -148,7 +180,10 @@ export function hubModel(input: {
     // Chips from the HELD roles, like the wall tile (a closed Teacher is plain text, href null);
     // the cards above stay on the visible roles, so no closed page is ever offered.
     tags: roleTagsFor({ ...badge, roles: person.heldRoles ?? person.roles }, opts),
-    facts: factsOf(view?.yearsDancing ?? null, dj?.languages),
+    facts: factsOf(view?.yearsDancing ?? null, input.ownLanguages ? input.ownLanguages : dj?.languages),
+    ...(input.ownLanguages
+      ? { styles: hubStylesLine(view?.favoriteStyles), achievements: hubAchievements(view?.achievements) }
+      : {}),
     nextGig: gig ? { eventId: gig.eventId, dateLabel: gig.dateLabel } : null,
     cards: allCards,
     // No real name: never split the placeholder ("What Bachata does", critique #2).

@@ -85,6 +85,9 @@ export const flags = {
   // of (get_public_person_organisers_v1). OFF = the hub and its loader snapshot exactly as before.
   // Turn on with VITE_ENABLE_HUB_ORGANISER_CARD=true (Vercel env) -- no code change.
   hubOrganiserCard:    import.meta.env.VITE_ENABLE_HUB_ORGANISER_CARD === 'true',
+  // The person hub shows the dancer's favourite styles, own languages and top 2 achievements. OFF = hub exactly as before.
+  // Turn on with VITE_ENABLE_HUB_DANCER_FIELDS=true (Vercel env) -- no code change.
+  hubDancerFields:     import.meta.env.VITE_ENABLE_HUB_DANCER_FIELDS === 'true',
   // The three people worlds (teacher timetable, DJ sleeve, dancer card) built on
   // src/modules/person-page/{facts,frame,worlds}. OFF = every role page exactly as before.
   // Turn on with VITE_ENABLE_PERSON_WORLDS=true (Vercel env) -- no code change.
