@@ -231,6 +231,15 @@ describe('DjCard on real shapes', () => {
     expect(screen.queryByTestId('pt-empty-note')).toBeNull();
     expect(screen.queryByText('Next gigs')).toBeNull();
   });
+  it('review nit: no DJ name, one genre, no gigs, loaded -> chips, no top border, "No gigs coming up" (via personTemplateModel role dj)', () => {
+    const m = personTemplateModel({ role: 'dj', id: 'p1', roles: ['dj'], teacherPagesOpen: true, team: null, classes: [], today: TODAY, row: { entity_id: 'p1', genres: ['Bachata'] } });
+    if (m.roleCard.kind !== 'dj') throw new Error('not dj');
+    render(<MemoryRouter><DjCard card={m.roleCard} eventsState="loaded" /></MemoryRouter>);
+    const chips = screen.getByTestId('pt-genres');
+    expect(within(chips).getAllByRole('listitem')).toHaveLength(1);
+    expect(chips.parentElement?.style.borderTop).toBe('');
+    expect(screen.getByText('No gigs coming up')).toBeTruthy();
+  });
   it('name only, no gigs: "No gigs coming up"', () => {
     dj([], { dj_name: 'Mr M' });
     expect(screen.getByText('No gigs coming up')).toBeTruthy();
