@@ -5,7 +5,7 @@ Lane: normal, Sonnet. Repo 123constante/bachata-website. One PR.
 Size: 5 files, 300 lines
 
 ## Goal
-The person hub (/people/:id, flags.personHub) shows the dancer's own favourite styles, the dancer's OWN languages (today it reads the DJ record, model.ts factsOf) and their top 2 achievements. Behind a new switch hubDancerFields, OFF. Switch off = hub byte for byte as today. Owner decision 2026-11-30; look = owner-picked M1-hub (light rows, green chips); email and phone never shown.
+The person hub (/people/:id, flags.personHub) shows the dancer's own favourite styles, the dancer's OWN languages (today it reads the DJ record, model.ts factsOf) and their top 2 achievements. Behind a new switch hubDancerFields, OFF. Switch off = hub byte for byte as today. Owner decision 2026-11-30; design = owner-picked mockup M1-hub (Denisa), canvas https://claude.ai/artifact/HuZq8dc1RKUwbstWvj42wd (light rows, green chips; the brief text below is the whole spec); email and phone never shown.
 
 ## What main lacks
 - no hubDancerFields switch exists in the site flags -- grep: hubDancerFields
