@@ -81,8 +81,8 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 describe.each(SCREENS)('%s', (_name, el) => {
   it.each([
     ['none', box('none'), ['Pre-party or after-party?', 'Find your crew for Saturday 5 December', 'Join the London group', 'The chat opens when 7 dancers join', 'Plan where to go, together']],
-    ['in', box('in'), ['You’re in', 'London group · Saturday 5 December', 'The group chat opens when 7 dancers have joined. We’ll email you when it does.']],
-    ['in_other_city', box('in_other_city', { city_name: 'Leeds' }), ['You’re in', 'Leeds group · Saturday 5 December']],
+    ['in', box('in'), ['You\u2019re in', 'London group \u00b7 Saturday 5 December', 'The group chat opens when 7 dancers have joined. We\u2019ll email you when it does.']],
+    ['in_other_city', box('in_other_city', { city_name: 'Leeds' }), ['You\u2019re in', 'Leeds group \u00b7 Saturday 5 December']],
     ['open', box('open'), ['After-party', 'London group is open']],
   ])('state %s renders its words', async (state, reply, lines) => {
     route(reply);
@@ -90,7 +90,7 @@ describe.each(SCREENS)('%s', (_name, el) => {
     const b = await screen.findByTestId('after-party-box');
     expect(b.getAttribute('data-state')).toBe(state);
     for (const l of lines) expect(b.textContent).toContain(l);
-    expect(b.textContent).not.toMatch(/â€|Â/);
+    expect(b.textContent).not.toMatch(/\u00e2\u20ac|\u00c2/);
     expect(h.rpc).toHaveBeenCalledWith('get_party_box_v1', { p_occurrence_id: OCC });
   });
 
@@ -162,7 +162,7 @@ describe('join', () => {
     const btn = await screen.findByRole('button', { name: 'Join London group' });
     fireEvent.click(btn);
     fireEvent.click(btn);
-    const busy = await screen.findByRole('button', { name: 'Joining…' });
+    const busy = await screen.findByRole('button', { name: 'Joining\u2026' });
     expect((busy as HTMLButtonElement).disabled).toBe(true);
     expect(rpcNames().filter((n) => n === 'join_party_from_ticket_v1')).toHaveLength(1);
     expect(h.rpc).toHaveBeenCalledWith('join_party_from_ticket_v1', { p_occurrence_id: OCC });
