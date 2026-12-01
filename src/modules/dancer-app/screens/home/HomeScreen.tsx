@@ -63,6 +63,9 @@ const HomeTicket = lazyWithRetry(() => import('./homeTicket'));
 // Gig Poster look (S3): the after-pay Home, lazy so the poster code stays off the first load.
 const PosterHome = lazyWithRetry(() => import('./poster/PosterHome'));
 
+// Gig Poster look (S7): plain Home (no ?o=), lazy for the same reason.
+const PosterHomePlain = lazyWithRetry(() => import('./poster/PosterHomePlain'));
+
 /** Option B's loading / error cards: B on, or layout C on (C is built on B). */
 const B_CARDS = DANCER_DASH_B_ENABLED || DANCER_LAYOUT_C_ENABLED;
 
@@ -98,7 +101,8 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
   const numbers = useMyNumbers();
   const [noticeGone, setNoticeGone] = useState(() => (user?.id ? readFlag('local', noticeKey(user.id)) : true));
   const [params] = useSearchParams();
-  const posterAfterPay = GIG_POSTER_ENABLED && flags.publicTicketing && !TICKET_TEASER_ENABLED && isOrderId(params.get('o'));
+  const posterOn = GIG_POSTER_ENABLED && flags.publicTicketing && !TICKET_TEASER_ENABLED;
+  const posterAfterPay = posterOn && isOrderId(params.get('o'));
 
   const alerts = (
     <>
@@ -140,6 +144,22 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
         <PosterHome
           profile={profile}
           went={numbers.data ? numbers.data.went : null}
+          alerts={alerts}
+          rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
+        />
+      </Suspense>
+    );
+  }
+
+  if (posterOn) {
+    return (
+      <Suspense fallback={null}>
+        <PosterHomePlain
+          profile={profile}
+          went={numbers.data ? numbers.data.went : null}
+          night={going?.hero ?? null}
+          goingCount={going?.goingCount ?? null}
+          focusLoading={going !== null && going.isLoading}
           alerts={alerts}
           rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
         />
