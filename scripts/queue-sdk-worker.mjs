@@ -23,6 +23,9 @@ export async function run(env, deps = {}) {
         allowedTools: ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep'],
         permissionMode: 'acceptEdits',
         cwd: process.cwd(),
+        // P144 R4: load no filesystem settings, so the branch checkout's .claude/settings.json
+        // (its hooks run branch code) never runs with ANTHROPIC_API_KEY / GH_TOKEN in env.
+        settingSources: [],
       },
     })) msgs.push(m);
   } catch (e) {
