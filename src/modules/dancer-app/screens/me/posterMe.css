@@ -32,7 +32,8 @@
 }
 .dancer-app[data-look="poster"] [data-testid="me-paused"] p { color: var(--b-ink); }
 .dancer-app[data-look="poster"] [data-testid="me-paused"] a,
-.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] a {
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] a,
+.dancer-app[data-look="poster"] [data-testid="dancer-state-me"] button {
   min-height: 46px;
   border: 2px solid var(--b-ink);
   border-radius: 23px;
@@ -66,7 +67,15 @@
   box-shadow: none;
   padding: 0;
 }
-.dancer-app[data-look="poster"] [data-testid="me-card"] .da-ring-avatar > * { border-radius: 0; max-width: 100%; max-height: 100%; }
+.dancer-app[data-look="poster"] [data-testid="me-card"] .da-ring-avatar > * {
+  border-radius: 0 !important; /* PersonAvatar sets 50% inline */
+  box-shadow: none;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
 .dancer-app[data-look="poster"] [data-testid="me-name"] {
   color: var(--b-ink);
   font-size: 26px;
@@ -224,3 +233,39 @@
 }
 .dancer-app[data-look="poster"] .me-poster-back a > span { flex: none; }
 .dancer-app[data-look="poster"] .me-poster-back svg { display: none; }
+
+/* account-link panel (tickets.css dark colours) readable on paper: idle, linked list, failed */
+.dancer-app[data-look="poster"] [data-testid="account-link-panel"],
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] { margin-top: 14px; }
+.dancer-app[data-look="poster"] [data-testid="account-link-panel"] > .dt-quiet-link,
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-quiet-link,
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] .dt-quiet-link { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-linked-title { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-linked-email,
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"] .dt-sheet-sub { color: var(--b-mute); }
+.dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-link-bad {
+  color: var(--b-ink);
+  border-left: 3px solid var(--b-red);
+  padding-left: 8px;
+}
+
+/* no-profile way out (outside .me-poster) in the paper look */
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] {
+  margin: 14px 0 0;
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+  overflow: visible;
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button {
+  min-height: 46px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a > span > span + span,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] p { color: var(--b-mute); }
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] svg { color: var(--b-ink); }
