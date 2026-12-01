@@ -23,7 +23,7 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
   });
   it('Anna: full card, IG = website hides Website, languages keep stored order and dedupe', () => {
     const m = personTemplateModel(base({ classes: [cls(1)] }, {
-      years_teaching: 17, teaching_styles: ['Sensual', 'Dominican', 'Moderna', 'Urban', 'Traditional', 'Fusion'], levels: ['Beginner', 'Improver'],
+      years_teaching: 17, teaching_styles: ['Sensual', 'Dominican', 'Moderna', 'Urban', 'Traditional', 'Fusion'],
       languages: ['pl', 'English', 'es', 'en'], instagram: '@anna.g', website: 'https://www.instagram.com/anna.g/', nationality_code: 'pl', city: 'London',
     }));
     expect(m.roleCard).toMatchObject({ headline: '17 years teaching', emptyNote: null });
@@ -59,7 +59,7 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
     expect(m.about.from).toBeNull();
   });
   it('past and cancelled classes only: none listed, empty-classes line', () => {
-    const m = personTemplateModel(base({ classes: [cls(1, { cancelled: true }), cls(2, { status: 'Cancelled' }), cls(-5)] }, { teaching_styles: ['Sensual'] }));
+    const m = personTemplateModel(base({ classes: [cls(1, { cancelled: true }), cls(2, { status: 'Cancelled' }), cls(3, { event_start_time: '2026-11-20 19:30:00+00' })] }, { teaching_styles: ['Sensual'] }));
     expect(m.roleCard).toMatchObject({ next: [], noClassesNote: 'No classes coming up' });
   });
   it('20+ upcoming classes: max 3, soonest first, London date label', () => {
@@ -88,6 +88,41 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
   it('never exposes email or phone', () => {
     const m = personTemplateModel(base({}, { email: 'a@b.c', phone: '1' } as never));
     expect(JSON.stringify(m)).not.toMatch(/a@b\.c/);
+  });
+});
+
+describe('Instagram + website rule (W1), prod shapes', () => {
+  const rows = (row: Partial<PersonTemplateInput['row']>) => personTemplateModel(base({}, row)).about;
+  const cases: Array<[string, Partial<PersonTemplateInput['row']>, string | null, string | null]> = [
+    ['Julian: website is the profile link, IG empty', { instagram: null, website: 'instagram.com/julianmrm' }, '@julianmrm', null],
+    ['website IG link, IG empty, full url + query', { website: 'https://www.instagram.com/Anna.G/?hl=en' }, '@anna.g', null],
+    ['same handle, different spelling: no Website row', { instagram: '@Galendaanna', website: 'https://instagram.com/galendaanna/' }, '@galendaanna', null],
+    ['different handle: second link @handle', { instagram: 'one', website: 'https://instagram.com/two' }, '@one', '@two'],
+    ['post link: no Website row, never a handle', { website: 'https://instagram.com/p/Cabc123/' }, null, null],
+    ['reel link: no Website row, never a handle', { website: 'https://www.instagram.com/reel/Cabc123/' }, null, null],
+    ['post link in the Instagram box is not a handle', { instagram: 'https://instagram.com/p/Cabc123/', website: null }, null, null],
+    ['Anna Galenda: handle only', { instagram: 'galendaanna' }, '@galendaanna', null],
+    ['Kike & Nahir: IG + own site both shown', { instagram: 'kikeynahir', website: 'kikeynahironline.com' }, '@kikeynahir', 'kikeynahironline.com'],
+  ];
+  it.each(cases)('%s', (_n, row, ig, web) => {
+    const a = rows(row);
+    expect(a.instagram?.label ?? null).toBe(ig);
+    expect(a.website?.label ?? null).toBe(web);
+  });
+  it('the different-handle link points at the website value', () => {
+    expect(rows({ instagram: 'one', website: 'https://instagram.com/two' }).website?.href).toBe('https://instagram.com/two');
+    expect(rows({ website: 'instagram.com/julianmrm' }).instagram?.href).toBe('https://instagram.com/julianmrm');
+  });
+});
+
+describe('next classes sort', () => {
+  it('a T / space mix sorts by the real time', () => {
+    const card = personTemplateModel(base({ classes: [
+      cls(1, { event_start_time: '2026-12-05T20:00:00+00:00' }),
+      cls(2, { event_start_time: '2026-12-05 18:00:00+00' }),
+      cls(3, { event_start_time: '2026-12-04T09:00:00+00:00' }),
+    ] })).roleCard;
+    expect(card.kind === 'teacher' && card.next.map((c) => c.eventId)).toEqual(['e3', 'e2', 'e1']);
   });
 });
 
