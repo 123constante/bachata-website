@@ -21,7 +21,7 @@ head.
 | `.github/automation/money-set.json` | The money set (contract 8.1): path globs, table names, function/RPC names, keys (incl. the anchored price-id regex), flag names, env/secret NAMES (never values). | `scripts/lib/is-money.mjs` (`isMoney`), called by the lane (`mergeVerdict` fact `money`), `scripts/automerge-classify.mjs`, and the Dependabot lane through `scripts/automation-money-check.mjs`. |
 | `.github/automation/arming.json` | The arming state: `autopilot_live`, `autopilot_merge_mode`, `automerge_enabled`, `bot_automerge_enabled`, `approver`, `audit_escalation`. Replaces the old repo variables (contract 7.2). | `scripts/lib/arming.mjs` via `scripts/automation-arming.mjs` (workflows) and `defaultFoundations().arming` (`scripts/autopilot-step.mjs`); `scripts/owner-approval-audit.mjs` (`audit_escalation` only). |
 | `.github/automation/guard-paths.json` | The section 14.1 guard globs for this repo. `scripts/lib/guard-paths.mjs` ALSO imports `GOVERNANCE` and `isAgentInstructionPath` from `scripts/lib/autopilot-merge.mjs` (not copied). | `isGuardPath()`, called by the lane, `automerge-classify.mjs` and `automation-money-check.mjs`; `decideAudit` when `audit_escalation` is on. |
-| `.github/automation/secrets-register.json` | One entry per credential: `kind`, `acts_as` (+ `acts_as_state`), `owner_login`, `required_minimum_scope`, `actual_scope` (`NOT VERIFIED` until recorded), `expiry`, `readers_allowed`, and dated `grandfathered` notes. Plus `separate_roles` and `owner_credentials`. | `scripts/check-secrets-register.mjs` (rules a-f), `scripts/check-identity-register.mjs` (A36), `automation-token-expiry.yml`. |
+| `.github/automation/secrets-register.json` | One entry per credential: `kind`, `acts_as` (+ `acts_as_state`), `owner_login`, `required_minimum_scope`, `actual_scope` (`NOT VERIFIED` until recorded), `expiry`, `readers_allowed`, and dated `grandfathered` notes. Plus `separate_roles` and `owner_credentials`. | `scripts/check-secrets-register.mjs` (rules a-g), `scripts/check-identity-register.mjs` (A36), `automation-token-expiry.yml`. |
 | `.github/automation/components.json` | Component name -> LITERAL path set (+ `status`, + `drills` = drill id -> proving workflow name). `component_sha` = sha256 of `git ls-tree -r main -- <paths>`. | `scripts/lib/component-sha.mjs`, `scripts/check-drill-records.mjs`, `scripts/write-drill-record.mjs`. |
 
 ### Who may change them
@@ -257,6 +257,19 @@ a non-main branch, and is not grandfathered; (d) an `acts_as` equals
 `owner_login`; (e) a self-hosted runner is reachable from those triggers (zero
 today); (f) `actual_scope` is not `NOT VERIFIED` and not a subset of the
 minimum.
+
+Rule (g), P144 Phase 3: a job that reads a secret named in the register's
+top-level `tier_a` list (in a step `env`/`with`/`run`, the job `env`, a
+reusable-workflow call's `secrets:`, or the workflow-level `env:`, which counts
+against every job) must declare `environment: trusted` or `environment: { name:
+trusted, deployment: false }`. The object form without `deployment: false`
+fails: GitHub would create deployment records and fire `deployment_status`
+workflows. Tier A secrets live only in the main-only `trusted` environment once
+Phase 4 deletes the repo-level copies, so a job outside it would silently read
+an empty value. A missing or empty `tier_a` exits 2. Tier B (`VITE_SUPABASE_*`,
+`VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`,
+`CI_BYPASS_HEADER`, `E2E_SUPABASE_TEST_EMAIL`) stays repo-level and is not
+checked.
 
 Grandfathered readers carry a dated reason and are an OWNER REVIEW list, not a
 fix list (see the handover).
