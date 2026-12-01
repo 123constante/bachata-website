@@ -19,7 +19,7 @@ import { flags } from '@/lib/featureFlags';
 import { useSeriesTypes } from '../tickets/data';
 import { doorPriceOf } from './payMode';
 import { WhenSheet, type OnSave } from './WhenSheet';
-import { WhereSheet, savedLabel } from './WhereSheet';
+import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
@@ -141,11 +141,13 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
     if (b) return onBack(b.step, b.before, V2.backToUsualFor(dateWords));
     return undefined;
   };
-  const saveVenue = async (id: string) => {
+  const saveVenue = async (id: string, picked?: PickedCity) => {
     if (!onSave) return;
     const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
     // The city follows the venue, sent the way the old editor sends it; the old pair is what Undo puts back.
-    const patch = await venueOverridePatch(id === s.default_venue_id ? null : id, venues.data);
+    // A just-added or nearby venue is not in the cached list yet: its city comes with the pick, never a silent null.
+    const list = venueListFor(id, picked, venues.data);
+    const patch = await venueOverridePatch(id === s.default_venue_id ? null : id, list);
     const prev = await venueOverridePatch(d.venueOverride, venues.data);
     const step: WriteStep = { part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: patch }, order: 1 };
     const r = await onSave([step], [prev], savedLabel('night', dateWords));

@@ -5,7 +5,7 @@ export const venueAddTopEnabled = (): boolean => import.meta.env.VITE_ENABLE_VEN
 
 /** The words on the button: the typed text when nothing matches it, otherwise the plain add line; while a save is running, the wait line. */
 export function addVenueLabel(term: string, hasMatches: boolean, saving: boolean): string {
-  if (saving) return 'Saving your last venue…';
+  if (saving) return 'Saving your last venue\u2026';
   const t = term.trim();
   return t && !hasMatches ? `+ Add ${t}` : '+ Add a new venue';
 }

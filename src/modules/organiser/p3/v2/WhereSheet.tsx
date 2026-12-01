@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { useVenueOptions } from '../../shared/publicVenues';
+import { useState, useSyncExternalStore } from 'react';
+import { useVenueOptions, type VenueOption } from '../../shared/publicVenues';
+import { AddVenueButton, venueAddTopEnabled } from '../../shared/AddVenueButton';
+import { VenueAddSheet } from '../../shared/VenueAddSheet';
+import { subscribeVenueSave, venueAddEnabled, venueSaveInFlight } from '../../shared/venueAdd';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 
@@ -15,26 +18,46 @@ export function savedLabel(mode: SheetMode, dateWords: string): string {
   return V2.session.savedOneOff;
 }
 
+/** A venue picked outside the cached public list (just added, or a nearby match): its city travels with it. */
+export type PickedCity = { city_name: string | null };
+
+/** The list venueOverridePatch reads the city from: the picked venue's own city when given, else the cached list. */
+export function venueListFor(id: string, picked: PickedCity | undefined, cached: VenueOption[] | undefined): VenueOption[] | undefined {
+  return picked ? [{ id, name: '', neighbourhood: null, city_name: picked.city_name, address: null, postcode: null }] : cached;
+}
+
 /**
  * SH-WHERE: pick a venue from the real list. Controlled: `current` is the venue shown now, `onSave(venueId)` is the
- * caller's write (night override today; series default in slice 10). A typed unknown name is NOT offered: there is
- * no venue-create writer yet (see the slice 8 handover).
+ * caller's write (night override or series default). Flag off (venueAdd + venueAddTop): no add path, a disabled
+ * "coming soon" row. Flag on: the shared add button under the search opens VenueAddSheet; a new or nearby venue is
+ * saved with `onSave(id, { city_name })` because it is not in the cached list the callers read the city from.
  */
 export function WhereSheet({ current, mode, dateWords, changed, onSave, onBack, onClose }: {
   current: string | null; mode: SheetMode; dateWords: string; changed?: boolean;
-  onSave: (venueId: string) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
+  onSave: (venueId: string, picked?: PickedCity) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
 }) {
   const venues = useVenueOptions();
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
   const rows = (venues.data ?? []).filter((v) => !needle || `${v.name} ${v.neighbourhood ?? v.city_name ?? ''}`.toLowerCase().includes(needle));
   const pick = (id: string) => { if (id === current) { onClose(); return; } void onSave(id); };
+  const top = venueAddEnabled() && venueAddTopEnabled();
+  const saving = useSyncExternalStore(subscribeVenueSave, venueSaveInFlight, venueSaveInFlight);
+  const [adding, setAdding] = useState(false);
+  const pickPicked = (v: { id: string; city_name: string | null }) => { if (v.id === current) { onClose(); return; } void onSave(v.id, { city_name: v.city_name }); };
+  if (top && adding) {
+    return (
+      <VenueAddSheet initialQuery={q.trim()} onClose={() => setAdding(false)}
+        onPickListed={(v) => pick(v.id)} onPickNew={pickPicked} onPickNearby={pickPicked} />
+    );
+  }
   return (
     <V2Sheet open title={V2.where} onClose={onClose}>
       <div className="grp" data-mode={mode} data-date={dateWords}>
         <label className="flab" htmlFor="wh-q">{W.searchVenue}</label>
         <input id="wh-q" type="search" className="fld" placeholder={W.typeName} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
         {venues.isPending && <p className="hint">{W.loading}</p>}
+        {top && !venues.isPending && <AddVenueButton term={q} hasMatches={rows.length > 0} saving={saving} onClick={() => setAdding(true)} testId="where-add" />}
         {venues.data && (
           <div className="card" data-testid="where-rows">
             {rows.map((v) => (
@@ -46,10 +69,14 @@ export function WhereSheet({ current, mode, dateWords, changed, onSave, onBack, 
                 <span className="v">{v.id === current ? `${W.now} ` : ''}&rsaquo;</span>
               </button>
             ))}
-            {rows.length === 0 && <p className="hint" style={{ padding: '12px 16px' }}>{W.noMatch}</p>}
-            <button type="button" className="row" data-testid="where-add-soon" disabled aria-disabled="true">
-              <span className="hint">{W.addVenueSoon}</span>
-            </button>
+            {rows.length === 0 && (top && needle
+              ? <p className="hint" style={{ padding: '12px 16px' }} data-testid="where-none">No venue called <b>{q.trim()}</b>.</p>
+              : <p className="hint" style={{ padding: '12px 16px' }}>{W.noMatch}</p>)}
+            {!top && (
+              <button type="button" className="row" data-testid="where-add-soon" disabled aria-disabled="true">
+                <span className="hint">{W.addVenueSoon}</span>
+              </button>
+            )}
           </div>
         )}
         {mode === 'night' && changed && onBack && (
