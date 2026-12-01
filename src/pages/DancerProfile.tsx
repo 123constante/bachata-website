@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Image } from "lucide-react";
@@ -30,6 +30,14 @@ import { showsJoinInvite } from "@/modules/person-page/facts";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { emitProfileView } from '@/lib/profileViewEmit';
+import { londonTodayKey } from '@/lib/londonDate';
+import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
+import { personTemplateModel } from '@/modules/person-page/template/model';
+import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
+import { DancerRoleCard } from '@/modules/person-page/template/DancerRoleCard';
+import { personCardPhoto } from '@/lib/seo/personCard';
+import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfile';
+import type { PublicPageExtras } from '@/modules/dancer-app/public-page/model';
 
 type DancerProfileProps = {
   /** From the route loader: v2 when the dancer area is open, else null/absent = today's page. */
@@ -37,6 +45,61 @@ type DancerProfileProps = {
   /** The Dancing tab of /people/:id: v2 renders embedded (no Back, photo, name). Absent = today's page. */
   embedded?: boolean;
 };
+
+/**
+ * /dancers/:id with flags.personTemplate ON (ARC docs/person-page/ARC.md S3-3b): TOP, role tabs, the
+ * dancer card, About. Bio and languages come from the loader's extras (no new read). Email and phone
+ * stay private: connectLinks.email is never passed.
+ */
+function DancerTemplatePage({ id, view, extras }: { id: string; view: DancerPublicViewModel; extras: PublicPageExtras | null }) {
+  const person = usePersonSnapshot(id);
+  const snap = person.snapshot;
+  const model = useMemo(
+    () => personTemplateModel({
+      role: 'dancer',
+      id,
+      roles: snap?.heldRoles ?? snap?.roles ?? ['dancer'],
+      teacherPagesOpen: flags.teacherDetail,
+      team: snap?.organisers?.[0] ?? null,
+      row: {
+        entity_id: view.id,
+        display_name: view.displayName,
+        city: view.city,
+        nationality_code: view.nationalityCode,
+        bio: extras?.bio ?? null,
+        languages: extras?.languages ?? null,
+        instagram: view.connectLinks.instagram,
+        website: view.connectLinks.website,
+      },
+      dancer: {
+        yearsDancing: view.yearsDancing,
+        danceRole: view.partnerRole,
+        styles: view.favoriteStyles,
+        songs: view.favoriteSongs,
+        achievements: view.achievements,
+        partner: {
+          looking: view.lookingForPartner,
+          role: view.partnerSearchRole,
+          levels: view.partnerSearchLevel,
+          yearsMin: view.partnerYearsMin,
+          yearsMax: view.partnerYearsMax,
+          goals: view.partnerPracticeGoals,
+          note: view.partnerDetailsText,
+        },
+      },
+      classes: [],
+      today: londonTodayKey(),
+    }),
+    [id, snap, view, extras],
+  );
+  const breadcrumbs = buildBreadcrumbs('dancer.detail', { entityName: model.top.name ?? undefined, isLoading: false });
+  const card = model.roleCard.kind === 'dancer' ? <DancerRoleCard card={model.roleCard} /> : null;
+  return (
+    <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/dancers">
+      <PersonTemplate model={model} photo={personCardPhoto(null, view.avatarUrl)} roleCard={card} tabsPending={!person.answered} />
+    </PersonTemplateShell>
+  );
+}
 
 const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: DancerProfileProps = {}) => {
   const embeddedCtx = useEmbeddedProfile();
@@ -92,6 +155,18 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     if (!viewedId) return;
     emitProfileView({ personId: viewedId, profileType: 'dancer', context: 'profile-page' });
   }, [viewedId]);
+  // Person template (flags.personTemplate ON; wins over personWorlds and the publicPage branch). Missing/error
+  // falls through to the existing states. Embedded keeps today's page. OFF: skipped, nothing new is read.
+  if (flags.personTemplate && !embedded && (isLoading || resolved.isLoading || (dancer && dancerView && !error))) {
+    if (isLoading || resolved.isLoading || !dancerView || !id) {
+      return (
+        <PersonTemplateShell breadcrumbs={buildBreadcrumbs('dancer.detail', { entityName: undefined, isLoading: true })} backHref="/dancers">
+          <PersonTemplateSkeleton />
+        </PersonTemplateShell>
+      );
+    }
+    return <DancerTemplatePage id={id} view={dancerView} extras={publicPage?.extras ?? null} />;
+  }
   // People arc S2b (flags.personWorlds, not embedded): every state in the one world shell, so the
   // frame sits where the DJ world's does. OFF (and embedded) = the states below, unchanged.
   const worlds = flags.personWorlds && !embedded;

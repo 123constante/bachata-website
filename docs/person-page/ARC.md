@@ -151,8 +151,8 @@ hub and old pages keep working exactly as before with the new switch OFF.
 - S2 Team tab rule in `roleSwitch.ts`/`roleTabsModel.ts` + table tests.
 - S3 DJ card + dancer card on the template (About from extras, never `get_public_dj_v1.bio`), split:
   - **S3-1** model: DJ card + dancer card in `template/model.ts` (pure, no view).
-  - **S3-2** DJ view + `src/pages/DJProfile.tsx` wiring. **S3-2a** DjCard, **S3-2b** `/djs/:id` on the template (flag off): DONE. S3-3 next.
-  - **S3-3** dancer view + `src/pages/DancerProfile.tsx` wiring.
+  - **S3-2** DJ view + `src/pages/DJProfile.tsx` wiring. **S3-2a** DjCard, **S3-2b** `/djs/:id` on the template (flag off): DONE.
+  - **S3-3** dancer view + `src/pages/DancerProfile.tsx` wiring: DONE (S3-3a DancerRoleCard, S3-3b `/dancers/:id` on the template, flag off).
 - S4 admin migration (admin repo): copy `description` -> `bio` where bio empty, idempotent,
   named snapshot first.
 - S5 flags ON (owner OK tap), watch ticket clicks 7 days, then `/people/<name>` 301 to first tab
