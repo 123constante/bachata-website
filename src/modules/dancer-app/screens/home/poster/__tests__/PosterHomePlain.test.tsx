@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { CardTicket, CardView } from '../../../tickets/model';
 import type { HeroNight } from '../../homeParts';
 import type { Night } from '../../../nights/nightsModel';
@@ -286,13 +286,26 @@ describe('PosterHomePlain Share row: phone share sheet straight from Home (live 
     expect(screen.queryByTestId('poster-plain-share-copied')).toBeNull();
     expect(screen.queryByTestId('poster-plain-share-field')).toBeNull();
   });
+  it('second tap while the sheet is open does not call share again', async () => {
+    const share = vi.fn().mockReturnValue(new Promise(() => {}));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setNav(share, { writeText });
+    show({ profile: COMPLETE });
+    const btn = screen.getByTestId('poster-plain-share');
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await act(async () => {});
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('poster-plain-share-copied')).toBeNull();
+  });
   it('share rejects AbortError: nothing shown', async () => {
     const share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
     setNav(share, undefined);
     show({ profile: COMPLETE });
     fireEvent.click(screen.getByTestId('poster-plain-share'));
     await vi.waitFor(() => expect(share).toHaveBeenCalled());
-    await Promise.resolve();
+    await act(async () => {});
     expect(screen.queryByTestId('poster-plain-share-copied')).toBeNull();
     expect(screen.queryByTestId('poster-plain-share-field')).toBeNull();
   });

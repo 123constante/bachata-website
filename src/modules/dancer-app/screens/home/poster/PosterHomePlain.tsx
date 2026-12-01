@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
@@ -49,6 +49,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const v = homeCView(profile, { went, night, goingCount });
   const shareUrl = pageModel(profile).url;
   const [shared, setShared] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const sharing = useRef(false);
   const pct = profile.strength.pct;
 
   // Newest first: the list order is not promised.
@@ -215,11 +216,17 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
                 className="row"
                 data-testid="poster-plain-share"
                 onClick={async () => {
-                  const out = await shareOrCopy(shareUrl, 'My dancer page');
-                  setShared(out === 'copied' || out === 'manual' ? out : 'idle');
+                  if (sharing.current) return;
+                  sharing.current = true;
+                  try {
+                    const out = await shareOrCopy(shareUrl, 'My dancer page');
+                    setShared(out === 'copied' || out === 'manual' ? out : 'idle');
+                  } finally {
+                    sharing.current = false;
+                  }
                 }}
               >
-                <div className="k">Share my page<small>Send your page to a dance partner.</small></div>
+                <span className="k">Share my page<small>Send your page to a dance partner.</small></span>
                 <svg className="ico ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5" /></svg>
               </button>
               {shared === 'copied' && <p role="status" className="shared-note" data-testid="poster-plain-share-copied">Link copied</p>}
