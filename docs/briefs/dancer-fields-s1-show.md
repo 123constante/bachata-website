@@ -7,6 +7,9 @@ Size: 5 files, 380 lines
 ## Goal
 The live public dancer page (/dancers/:slug, PublicDancerPageV2) shows every saved dancer field that is public, in the owner-picked "M1" look (centred photo + name on top, then a green partner block, then one white card of label/value rows). All behind a new switch, OFF. Switch off = page byte for byte as today.
 
+## Design
+Owner-picked mockup "M1" (top + list, no tiles), canvas https://claude.ai/artifact/HuZq8dc1RKUwbstWvj42wd (public page = Ricky). The spec below is the whole design; the owner said "build this" 2026-12-01.
+
 ## What main lacks
 - no dancerPageFields switch exists in the site flags -- grep: dancerPageFields
 - no DancerPageM1 light list view exists for the public dancer page -- grep: DancerPageM1
