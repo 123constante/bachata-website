@@ -142,8 +142,15 @@ describe('next classes sort', () => {
 
 describe('tokens', () => {
   it('holds the ARC values', () => {
-    expect(tokens.accent).toBe('#0A6B57');
-    expect(tokens.ground).toBe('#EEF1F5');
+    expect(tokens.accent).toBe('#FFA600');
+    expect(tokens.ground).toBe('#0B1426');
+    expect(tokens.accentText).toBe('#FFB84D');
+    expect(tokens.cardHead.bg).toBe('#1A2846');
     expect(tokens.tap).toBe(44);
+  });
+  it('holds none of the old green/grey values', () => {
+    const old = ['#0A6B57', '#084F41', '#D3F0E7', '#E1F3EE', '#0A4F41', '#EEF1F5'];
+    const hexes = JSON.stringify(tokens).toUpperCase();
+    for (const h of old) expect(hexes).not.toContain(h);
   });
 });

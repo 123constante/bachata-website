@@ -27,7 +27,7 @@ export function PersonTemplateShell({ breadcrumbs, backHref, children }: { bread
     <GlobalLayout breadcrumbs={breadcrumbs} backHref={backHref} showSubheader={false} fitContent>
       <div
         data-testid="person-template"
-        style={{ background: t.ground, color: t.ink, fontFamily: t.fonts.body, fontSize: 13, lineHeight: 1.45, ['--pt-accent' as string]: t.accent } as CSSProperties}
+        style={{ background: t.ground, minHeight: '100vh', color: t.ink, fontFamily: t.fonts.body, fontSize: 13, lineHeight: 1.45, ['--pt-accent' as string]: t.accent } as CSSProperties}
       >
         <div className="mx-auto flex w-full flex-col gap-3 px-3 pb-6" style={{ maxWidth: t.maxWidth }}>
           <BackRow backHref={backHref} />
@@ -52,7 +52,7 @@ function BackRow({ backHref }: { backHref: string }) {
           }
         }}
         className={`inline-flex items-center gap-1 rounded-md font-semibold ${PT_FOCUS}`}
-        style={{ minHeight: t.tap, minWidth: t.tap, fontSize: 13, color: t.accent }}
+        style={{ minHeight: t.tap, minWidth: t.tap, fontSize: 13, color: t.accentText }}
       >
         <ArrowLeft style={{ width: 16, height: 16 }} aria-hidden /> Back
       </Link>
@@ -101,7 +101,7 @@ function Tabs({ tabs }: { tabs: PersonTemplateModel['tabs'] }) {
           className={`flex items-center justify-center rounded-lg font-semibold ${PT_FOCUS}`}
           style={{
             height: t.tap, fontSize: 13, border: `1px solid ${t.accent}`,
-            background: tab.current ? t.accent : t.card.bg, color: tab.current ? t.onAccent : t.accent,
+            background: tab.current ? t.accent : t.card.bg, color: tab.current ? t.onAccent : t.accentText,
           }}
         >
           {tab.label}
@@ -130,7 +130,7 @@ function AboutText({ bio }: { bio: string }) {
         {bio}
       </p>
       {long || open ? (
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`self-start font-semibold ${PT_FOCUS}`} style={{ minHeight: t.tap, minWidth: t.tap, fontSize: 13, color: t.accent }}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`self-start font-semibold ${PT_FOCUS}`} style={{ minHeight: t.tap, minWidth: t.tap, fontSize: 13, color: t.accentText }}>
           {open ? 'Less' : 'More'}
         </button>
       ) : null}
@@ -144,7 +144,7 @@ function Row({ label, children, href, rel }: { label: string; children: ReactNod
     return (
       <a href={href} target="_blank" rel={rel} data-testid="pt-link-row" className={`flex flex-col justify-center gap-0.5 py-2 ${PT_FOCUS}`} style={{ borderTop: `1px solid ${t.rowLine}`, minHeight: t.tap, color: t.ink }}>
         <span style={labelStyle}>{label}</span>
-        <span data-testid="pt-link-value" className="break-all font-semibold" style={{ color: t.accent, ...LINK_UNDERLINE }}>{children}</span>
+        <span data-testid="pt-link-value" className="break-all font-semibold" style={{ color: t.accentText, ...LINK_UNDERLINE }}>{children}</span>
       </a>
     );
   }
