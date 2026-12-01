@@ -14,6 +14,7 @@ import NoProfileWayOut from '../options/NoProfileWayOut';
 import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE } from '../../api/messageUs';
 import { MessageUsLink } from '../me/ui';
 import { pageModel } from './pageModel';
+import './posterPage.css';
 
 import { CoupleArt } from '../art';
 
@@ -33,11 +34,11 @@ const PageScreen = () => {
   const numbers = useMyNumbers();
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle');
 
-  if (profile.isLoading) return <Card variant="padded" role="status" testId="dancer-screen-page">Loading your page&hellip;</Card>;
+  if (profile.isLoading) return <Card variant="padded" role="status" testId="dancer-screen-page" className="page-poster-state">Loading your page&hellip;</Card>;
   if (profile.isError || !profile.data) {
     const err = toDancerError(profile.error);
     return (
-      <Card variant="padded" testId="dancer-screen-page">
+      <Card variant="padded" testId="dancer-screen-page" className="page-poster-state">
         <ScreenTitle>My page</ScreenTitle>
         {(err.code === 'no_profile' || err.code === 'profile_mismatch') && <CoupleArt />}
         <p role="alert" className="my-[8px] text-[14px]">{err.message}</p>
@@ -58,12 +59,12 @@ const PageScreen = () => {
   const hasPhoto = Boolean(profile.data.avatar_url);
 
   return (
-    <section data-testid="dancer-screen-page" className="grid gap-[12px]">
+    <section data-testid="dancer-screen-page" className="page-poster grid gap-[12px]">
       <ScreenTitle>My page</ScreenTitle>
 
       <div>
-        <SectionTitle as="p">How your page looks</SectionTitle>
-        <Card variant="padded">
+        <SectionTitle as="p" className="page-poster-h">How your page looks</SectionTitle>
+        <Card variant="padded" className="page-poster-look">
           <ul data-testid="page-look" className="m-0 grid list-none gap-[8px] p-0 text-[15px]">
             {m.lookLines.map((l) => (
               <li key={l.text} data-done={String(l.done)} className={`flex items-start gap-[10px] ${l.done ? '' : 'text-[var(--mut)]'}`}>
@@ -75,7 +76,7 @@ const PageScreen = () => {
         </Card>
       </div>
 
-      <Card variant="padded" testId="page-views" className="da-tile-teal grid gap-[2px]">
+      <Card variant="padded" testId="page-views" className="page-poster-views da-tile-teal grid gap-[2px]">
         <b className="text-[14px]">{VIEWS_WEEK_LABEL}</b>
         {numbers.isLoading ? (
           <span className="text-[14px] text-[var(--mut)]">Loading&hellip;</span>
@@ -97,7 +98,7 @@ const PageScreen = () => {
       </Card>
 
       {/* Review N8: View and Share pinned at the bottom, above the tab bar (prototype .foot). */}
-      <StickyActions testId="page-actions">
+      <StickyActions testId="page-actions" className="page-poster-actions">
         {disabled ? (
           <PrimaryButton disabled aria-disabled="true" aria-describedby="page-why" testId="page-view">View my page</PrimaryButton>
         ) : (
@@ -117,16 +118,16 @@ const PageScreen = () => {
           </GhostButton>
         )}
         {m.disabledReason && (
-          <p id="page-why" data-testid="page-why" className="m-0 text-[13px] text-[var(--mut)]">
+          <p id="page-why" data-testid="page-why" className="page-poster-why m-0 text-[13px] text-[var(--mut)]">
             {m.disabledReason}{' '}
             {/* F8: the only way forward when View and Share are off, so a full 44px tap target (px, not rem). */}
             {m.fixHint === 'edit' && <Link to="/app/me/edit" className={TEXT_ACTION}>Edit my profile</Link>}
             {m.fixHint === 'account-settings' && <Link to={APP_ACCOUNT_SETTINGS_PATH} className={TEXT_ACTION}>{ACCOUNT_SETTINGS_LABEL}</Link>}
           </p>
         )}
-        {copied === 'copied' && <p role="status" className="m-0 text-[13px] text-[var(--mut)]">Link copied</p>}
+        {copied === 'copied' && <p role="status" className="page-poster-copied m-0 text-[13px] text-[var(--mut)]">Link copied</p>}
         {copied === 'manual' && m.url && (
-          <input readOnly value={m.url} aria-label="Link to my page" data-testid="page-share-field" onFocus={(e) => e.currentTarget.select()} className={`${FIELD_CLASS} min-h-[44px]`} />
+          <input readOnly value={m.url} aria-label="Link to my page" data-testid="page-share-field" onFocus={(e) => e.currentTarget.select()} className={`page-poster-field ${FIELD_CLASS} min-h-[44px]`} />
         )}
       </StickyActions>
     </section>

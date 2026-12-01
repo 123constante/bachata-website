@@ -1,0 +1,125 @@
+/*
+ * Gig Poster live fix B: My page (/app/page) in the paper look, same tokens as posterMe.css.
+ * EVERY rule is scoped under .dancer-app[data-look="poster"], which only the flag-on shell sets, so
+ * flag OFF changes nothing. Hooks are the .page-poster-* classes added in PageScreen.tsx plus its own
+ * data-testids. Explicit px sizes only (phone html font-size is ~13.5px). Poster stays LIGHT.
+ */
+.dancer-app[data-look="poster"] .page-poster { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .page-poster > h1,
+.dancer-app[data-look="poster"] .page-poster-state > h1 {
+  color: var(--b-ink);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  padding: 2px 4px 0;
+}
+
+/* section heading: poster h3 */
+.dancer-app[data-look="poster"] .page-poster-h {
+  margin: 6px 0 8px;
+  padding: 0;
+  font-family: Fraunces, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 19px;
+  color: var(--b-ink);
+}
+
+/* cards on paper: loading, error, look list, views tile */
+.dancer-app[data-look="poster"] .page-poster-state,
+.dancer-app[data-look="poster"] .page-poster-look,
+.dancer-app[data-look="poster"] .page-poster-views {
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  background-image: none;
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+  overflow: visible;
+}
+.dancer-app[data-look="poster"] .page-poster-state { margin: 14px 0 0; }
+.dancer-app[data-look="poster"] .page-poster-state p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .page-poster-state > a,
+.dancer-app[data-look="poster"] .page-poster-state > button {
+  min-height: 46px;
+  border: 2px solid var(--b-ink);
+  border-radius: 23px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+
+/* look list: done = ink disc with cream tick, not done = ink ring + muted ink text */
+.dancer-app[data-look="poster"] .page-poster-look [data-testid="page-look"] { color: var(--b-ink); font-size: 15px; font-weight: 600; }
+.dancer-app[data-look="poster"] .page-poster-look [data-testid="page-look"] li { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .page-poster-look [data-testid="page-look"] li[data-done="false"] { color: var(--b-mute); font-weight: 500; }
+.dancer-app[data-look="poster"] .page-poster-look [data-testid="page-look-tick"] {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--b-ink);
+  background: transparent;
+  color: var(--b-stub);
+}
+.dancer-app[data-look="poster"] .page-poster-look li[data-done="true"] [data-testid="page-look-tick"] { background: var(--b-ink); }
+
+/* views tile */
+.dancer-app[data-look="poster"] .page-poster-views { --da-tint: var(--b-mute); }
+.dancer-app[data-look="poster"] .page-poster-views b { color: var(--b-ink); font-size: 14px; font-weight: 800; }
+.dancer-app[data-look="poster"] .page-poster-views span { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="page-views-count"] { font-size: 28px; font-weight: 800; }
+.dancer-app[data-look="poster"] .page-poster-views [data-testid="page-views-detail"] { color: var(--b-mute); font-size: 13px; }
+.dancer-app[data-look="poster"] [data-testid="page-views-retry"] {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--b-ink);
+  border-radius: 23px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+}
+
+/* sticky actions: paper bar fully above the torn strip (its height is --da-tabs-h plus the safe area) */
+.dancer-app[data-look="poster"] .page-poster-actions {
+  bottom: calc(var(--da-tabs-h) + env(safe-area-inset-bottom) + 4px);
+  background: var(--b-bg);
+  color: var(--b-ink);
+  padding: 8px 0;
+}
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-view"],
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-share"] {
+  min-height: 46px;
+  height: 46px;
+  border-radius: 23px;
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 1;
+}
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-view"] {
+  border: 2px solid var(--b-ink);
+  background: var(--b-ink);
+  color: var(--b-stub);
+}
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-share"] {
+  border: 2px solid var(--b-ink);
+  background: transparent;
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-view"]:disabled,
+.dancer-app[data-look="poster"] .page-poster-actions [data-testid="page-share"]:disabled {
+  border: 2px dashed var(--b-mute);
+  background: transparent;
+  color: var(--b-mute);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.dancer-app[data-look="poster"] .page-poster-why { color: var(--b-ink); font-size: 13px; font-weight: 600; }
+.dancer-app[data-look="poster"] .page-poster-why a { color: var(--b-ink); font-weight: 800; text-decoration: underline; }
+.dancer-app[data-look="poster"] .page-poster-copied { color: var(--b-ink); font-size: 13px; font-weight: 700; }
+.dancer-app[data-look="poster"] .page-poster-field {
+  min-height: 46px;
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  color: var(--b-ink);
+  font-size: 15px;
+}
