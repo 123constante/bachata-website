@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { CardTicket, CardView } from '../../../tickets/model';
 import type { HeroNight } from '../../homeParts';
 import type { Night } from '../../../nights/nightsModel';
 
-const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], poster: true, ticketing: true }));
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, poster: true, ticketing: true }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
 vi.mock('../../../nights/useMyNights', () => ({
-  useMyNights: () => ({ on: true, isLoading: false, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: [], past: h.past }, goingCount: 0 }),
+  useMyNights: () => ({ on: true, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
 }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
 vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ ticketDoorCode: true }));
@@ -56,7 +56,8 @@ const pastNight = (i: number): Night => ({
   venue: i === 0 ? 'Salsa Soho, London W1' : null, when: null, status: 'ended', href: null, past: true, listed: true,
 });
 const pasts = (n: number) => Array.from({ length: n }, (_, i) => pastNight(i));
-const GOING: HeroNight = { name: 'WALK Friday Social', inDays: 'in 9 days', place: 'Thursday 10 Dec · Camden', tag: 'Going', href: '/event/abc' };
+const GOING: HeroNight = { name: 'WALK Friday Social', inDays: 'in 9 days', place: 'Thursday 10 Dec \u00B7 9 PM \u00B7 Camden', tag: 'Going', href: '/event/abc' };
+const UPCOMING: Night = { occurrenceId: 'u1', seriesId: 'su1', name: 'WALK Friday Social', date: '2026-12-10', venue: 'Camden', when: 'Thursday 10 Dec \u00B7 9 PM', status: 'live', href: '/event/abc', past: false, listed: true };
 
 type Props = { went: number | null; night: HeroNight | null; rate: ReactNode; focusLoading: boolean; profile: typeof PROFILE; goingCount: number | null };
 const show = (o: Partial<Props> = {}) => {
@@ -73,15 +74,23 @@ const rows: Row[] = [
   { name: '02 ticket (1)', view: tickets(many(1)), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
   { name: '02 tickets (3 folded)', view: tickets(many(3, { eventTitle: 'WALK Friday Social', typeName: 'WALK General entry' })), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
   { name: '02 Going night, no ticket', view: NONE, past: 3, props: { night: GOING, goingCount: 3, profile: FULL }, hero: true, qrs: 0, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none',
-    extra: () => { expect(screen.getByText('Open the night').getAttribute('href')).toBe('/event/abc'); expect(screen.getByTestId('poster-plain-more-plans').textContent).toContain('2 more plans'); } },
-  { name: '03 history (went 14, 20 past)', view: NONE, past: 20, props: { went: 14 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 13, more: '+7', nudge: 'slim',
-    extra: () => { expect(screen.getByText('See all 20')).toBeTruthy(); expect(screen.getByText('WALK Friday Social')).toBeTruthy(); expect(screen.getByText('Salsa Soho, London W1')).toBeTruthy(); expect(document.querySelector('.bn')?.textContent).toBe('14'); } },
+    extra: () => { expect(screen.getByText('Open the night').getAttribute('href')).toBe('/event/abc'); expect(screen.getByText('Thursday 10 December \u00B7 Camden')).toBeTruthy(); expect(screen.getByTestId('poster-plain-hero').textContent).not.toMatch(/[AP]M/); expect(screen.getByTestId('poster-plain-more-plans').textContent).toContain('2 more plans'); } },
+  { name: '03 history (went 14, list 20: list wins)', view: NONE, past: 20, props: { went: 14 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 13, more: '+7', nudge: 'slim',
+    extra: () => { expect(screen.getByText('See all 20')).toBeTruthy(); expect(screen.getByText('WALK Friday Social')).toBeTruthy(); expect(screen.getByText('Salsa Soho, London W1')).toBeTruthy(); expect(document.querySelector('.bn')?.textContent).toBe('20'); } },
   { name: '03 history with rate node', view: NONE, past: 5, props: { went: 5, rate: RATE }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 5, more: null, nudge: 'slim',
     extra: () => expect(screen.getByTestId('rate-node').closest('.rt')).toBeTruthy() },
   { name: '03B brand new', view: NONE, past: 0, props: { went: 0 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 0, more: null, nudge: 'full',
     extra: () => { expect(screen.getAllByTestId('poster-plain-void')).toHaveLength(7); expect(screen.getByText('Your first night out will show here.')).toBeTruthy(); } },
+  { name: '03 went null + past nights: history, not 03B', view: NONE, past: 4, props: { went: null }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 4, more: null, nudge: 'slim',
+    extra: () => { expect(document.querySelector('.bn')?.textContent).toBe('4'); expect(screen.queryByText('Your first night out will show here.')).toBeNull(); expect(screen.getByText('See all 4')).toBeTruthy(); } },
+  { name: '03B went 0 + rate node: rate shows', view: NONE, past: 0, props: { went: 0, rate: RATE }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 0, more: null, nudge: 'full',
+    extra: () => expect(screen.getByTestId('rate-node').closest('.ratebox')).toBeTruthy() },
+  { name: 'went 5 but no past rows + rate: ratebox, no stamps', view: NONE, past: 0, props: { went: 5, rate: RATE }, hero: false, qrs: 0, hist: true, wall: false, spot: true, stamps: 0, more: null, nudge: 'slim',
+    extra: () => { expect(document.querySelector('.bn')?.textContent).toBe('5'); expect(screen.getByTestId('rate-node').closest('.ratebox')).toBeTruthy(); } },
+  { name: '100 past rows: no this year, went is the count', view: NONE, past: 100, props: { went: 140 }, hero: false, qrs: 0, hist: true, wall: true, spot: true, stamps: 13, more: null, nudge: 'slim',
+    extra: () => { expect(screen.queryByText('this year')).toBeNull(); expect(document.querySelector('.bn')?.textContent).toBe('140'); expect(screen.getByText('See all 140')).toBeTruthy(); } },
   { name: 'ticket loading', view: { kind: 'loading' }, past: 0, props: {}, hero: false, qrs: 0, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none',
-    extra: () => expect(screen.getByRole('status').textContent).toBe('Loading…') },
+    extra: () => expect(screen.getByRole('status').textContent).toBe('Loading\u2026') },
   { name: 'profile 100%: no nudge', view: tickets(many(1)), past: 0, props: { profile: FULL }, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'none' },
   { name: 'profile 20% on a ticket night: slim', view: tickets(many(1)), past: 0, props: {}, hero: true, qrs: 1, hist: false, wall: false, spot: false, stamps: 0, more: null, nudge: 'slim' },
 ];
@@ -92,6 +101,8 @@ describe('PosterHomePlain matrix', () => {
   it.each(rows)('$name', (r) => {
     h.view = r.view;
     h.past = pasts(r.past);
+    h.upcoming = r.view === NONE && r.props.night ? [UPCOMING] : [];
+    h.loading = false;
     show(r.props);
     expect(Boolean(screen.queryByTestId('poster-plain-hero'))).toBe(r.hero);
     expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(r.qrs);
@@ -108,10 +119,53 @@ describe('PosterHomePlain matrix', () => {
     r.extra?.();
   });
 
+  it('went null while the list loads: no history, no "0 nights out"', () => {
+    h.view = NONE; h.past = []; h.upcoming = []; h.loading = true;
+    show({ went: null });
+    expect(screen.queryByTestId('poster-plain-hist')).toBeNull();
+    expect(screen.queryByText('Your first night out will show here.')).toBeNull();
+    expect(document.querySelector('.bn')).toBeNull();
+    expect(screen.getByTestId('poster-plain-hist-loading')).toBeTruthy();
+    h.loading = false;
+  });
+
+  it('count agrees: big number and See all (stats says 14, list says 20)', () => {
+    h.view = NONE; h.past = pasts(20); h.upcoming = [];
+    show({ went: 14 });
+    expect(document.querySelector('.bn')?.textContent).toBe('20');
+    expect(screen.getByText('See all 20')).toBeTruthy();
+  });
+
+  it('a rate node that renders null leaves no empty box', () => {
+    const Empty = () => null;
+    h.view = tickets(many(1)); h.past = [];
+    show({ rate: <Empty /> });
+    const box = screen.queryByTestId('poster-plain-rate');
+    expect(!box || box.children.length === 0).toBe(true);
+  });
+
+  it('focusLoading with a ticket view shows loading, no hero', () => {
+    h.view = tickets(many(1)); h.past = [];
+    show({ focusLoading: true });
+    expect(screen.getByTestId('poster-plain-loading')).toBeTruthy();
+    expect(screen.queryByTestId('poster-plain-hero')).toBeNull();
+    expect(screen.queryAllByTestId('ticket-qr')).toHaveLength(0);
+  });
+
+  it('Open the night is a router link (no full reload)', () => {
+    h.view = NONE; h.past = []; h.upcoming = [UPCOMING];
+    const click = vi.fn((e: Event) => e.defaultPrevented);
+    show({ night: GOING, profile: FULL });
+    const a = screen.getByText('Open the night');
+    a.addEventListener('click', (e) => { click(e); });
+    expect(a.getAttribute('href')).toBe('/event/abc');
+    expect(fireEvent.click(a)).toBe(false); // react-router prevents the default navigation
+  });
+
   it('ticket hero: weekday words, days away, full date, no Booked stamp', () => {
     h.view = tickets(many(1));
     show();
-    expect(screen.getByText(/Saturday · in \d+ days/)).toBeTruthy();
+    expect(screen.getByText(/Saturday \u00B7 in \d+ days/)).toBeTruthy();
     expect(screen.getByText('Saturday 5 December')).toBeTruthy();
     expect(screen.queryByText(/booked/i)).toBeNull();
   });

@@ -62,17 +62,4 @@
 .dancer-app[data-look="poster"] .pp .load{margin:16px;font-size:15px;font-weight:700;color:var(--b-mute)}
 .dancer-app[data-look="poster"] .pp .alerts{display:grid;gap:12px;padding:12px 16px 0}
 .dancer-app[data-look="poster"] .pp .alerts:empty{display:none}
-/* Leftover Home cards (not edited): readable on paper through their test ids. */
-.dancer-app[data-look="poster"] [data-testid="paused-banner"],
-.dancer-app[data-look="poster"] [data-testid="linked-notice"],
-.dancer-app[data-look="poster"] [data-testid="match-ask"]>*,
-.dancer-app[data-look="poster"] [data-testid="rate-nudge"],
-.dancer-app[data-look="poster"] [data-testid="home-claim-card"],
-.dancer-app[data-look="poster"] [data-testid="home-b-loading"],
-.dancer-app[data-look="poster"] [data-testid="home-b-error"],
-.dancer-app[data-look="poster"] [data-testid="home-message"]{--da-text:#151311;--da-muted:#6b6257;--da-border:#151311;background:#fffaf0;color:#151311;border:2px solid #151311;border-radius:4px;box-shadow:none}
-.dancer-app[data-look="poster"] [data-testid="paused-banner"] a,
-.dancer-app[data-look="poster"] [data-testid="linked-notice"] a,
-.dancer-app[data-look="poster"] [data-testid="match-ask"] button,
-.dancer-app[data-look="poster"] [data-testid="home-claim-card"] button{min-height:44px;color:#151311;font-weight:800}
-.dancer-app[data-look="poster"] .pp [data-testid="rate-nudge"]{border:0;background:transparent}
+.dancer-app[data-look="poster"] .pp .ratebox:empty,.dancer-app[data-look="poster"] .pp .last .rt:empty{display:none}

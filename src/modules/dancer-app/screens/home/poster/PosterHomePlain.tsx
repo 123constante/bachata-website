@@ -5,6 +5,7 @@ import { DANCER_TABS } from '../../../shell/routes';
 import { linkPrefill } from '../../onboarding/bioModel';
 import { NEXT_LABEL, profileProgress } from '../../onboarding/profileProgress';
 import { dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
+import { nextNight } from '../../nights/nightsModel';
 import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
 import type { CardTicket } from '../../tickets/model';
@@ -48,7 +49,16 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   // Newest first: the list order is not promised.
   const past = [...mine.nights.past].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   const listKnown = mine.on && !mine.isLoading && !mine.isError;
-  const thisYear = listKnown ? past.filter((n) => n.date?.slice(0, 4) === todayKey.slice(0, 4)).length : null;
+  // History is known from the stats number OR from the loaded going list; the list is only complete under its 100-row cap.
+  const listLoaded = !mine.isLoading && !mine.isError;
+  const capped = past.length >= 100;
+  const hasHistory = past.length > 0 || (went ?? 0) > 0;
+  const historyKnown = went !== null || listLoaded;
+  const brandNew = listLoaded && past.length === 0 && (went ?? 0) === 0;
+  const count: number = listLoaded && !capped && past.length > 0 ? past.length : (went ?? past.length);
+  const last = past[0] ?? null;
+  const lastShown = hasHistory && last !== null;
+  const thisYear = listKnown && !capped ? past.filter((n) => n.date?.slice(0, 4) === todayKey.slice(0, 4)).length : null;
 
   const ticketNight: CardTicket | null = view.kind === 'tickets' && view.tickets.length > 0 ? view.tickets[0] : null;
   const tickets = view.kind === 'tickets' && ticketNight
@@ -65,7 +75,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   } else if (ticketNight) {
     planned = true;
     const key = ticketNight.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
-    const kick = key ? `${dateParts(key).fullWeekday} · ${inDaysLabel(key, todayKey)}` : null;
+    const kick = key ? `${dateParts(key).fullWeekday} \u00B7 ${inDaysLabel(key, todayKey)}` : null;
     top = (
       <>
         <div className="hero" data-testid="poster-plain-hero">
@@ -78,26 +88,31 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     );
   } else if (night) {
     planned = true;
+    // No start time on Home: the date and venue come from the Nights list, not from night.place.
+    const next = nextNight(mine.nights.upcoming);
+    const nextKey = next?.date ?? null;
+    const nextKick = nextKey ? `${dateParts(nextKey).fullWeekday} \u00B7 ${inDaysLabel(nextKey, todayKey)}` : night.inDays;
+    const nextWhen = [posterDate(nextKey), next?.venue ?? null].filter(Boolean).join(' \u00B7 ');
     top = (
       <div className="hero" data-testid="poster-plain-hero">
-        <div className="kick">{night.inDays}</div>
+        <div className="kick">{nextKick}</div>
         <div className={nameClass(night.name)}>{night.name}</div>
-        {night.place && <div className="when">{night.place}</div>}
-        {night.href
-          ? <a className="btn" href={night.href}>Open the night</a>
-          : <Link className="btn" to={nightsPath()}>Open the night</Link>}
+        {nextWhen && <div className="when">{nextWhen}</div>}
+        <Link className="btn" to={night.href ?? nightsPath()}>Open the night</Link>
       </div>
     );
+  } else if (!historyKnown) {
+    top = <div className="hist"><div className="kick">Your dance history</div><div className="load" role="status" data-testid="poster-plain-hist-loading">Loading&hellip;</div></div>;
+  } else if (!hasHistory && !brandNew) {
+    top = null;
   } else {
-    const hasHistory = typeof went === 'number' && went > 0;
-    const last = past[0] ?? null;
     const shown = past.slice(0, MAX_STAMPS);
     const extra = past.length - shown.length;
     top = (
       <>
         <div className="hist" data-testid="poster-plain-hist">
           <div className="kick">Your dance history</div>
-          {hasHistory && last && (
+          {lastShown && last && (
             <div className="last" data-testid="poster-plain-last">
               <small>Last night you went</small>
               <div className="nn">{last.name}</div>
@@ -107,13 +122,13 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
             </div>
           )}
           <div className="tally" style={hasHistory ? undefined : { marginTop: 8 }}>
-            <div className={`bn${hasHistory ? '' : ' zero'}`}>{hasHistory ? went : 0}</div>
+            <div className={`bn${hasHistory ? '' : ' zero'}`}>{hasHistory ? count : 0}</div>
             <div className="bl">nights<br />out</div>
             {(hasHistory ? thisYear : 0) !== null && <div className="yr"><b>{hasHistory ? thisYear : 0}</b>this year</div>}
           </div>
-          {hasHistory && shown.length > 0 ? (
+          {shown.length > 0 ? (
             <div className="wall" aria-label="Stamps: one per night attended" data-testid="poster-plain-wall">
-              <div className="wh"><b>Stamps</b><Link to={tabPath('nights')}>See all {past.length}</Link></div>
+              <div className="wh"><b>Stamps</b><Link to={tabPath('nights')}>See all {count}</Link></div>
               <div className="stmps">
                 {shown.map((n, k) => {
                   const p = n.date ? dateParts(n.date) : null;
@@ -126,7 +141,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
                 {extra > 0 && <Link className="sm more" to={tabPath('nights')} data-testid="poster-plain-more"><b>+{extra}</b><i>more</i></Link>}
               </div>
             </div>
-          ) : !hasHistory ? (
+          ) : brandNew ? (
             <div className="wall empty-w" aria-label="No stamps yet" data-testid="poster-plain-wall">
               <div className="wh"><b>Stamps</b></div>
               <div className="stmps">
@@ -144,9 +159,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     );
   }
 
-  const brandNew = !planned && !(typeof went === 'number' && went > 0);
   const meLink = tabPath('me');
-  const nudge = progress.pct >= 100 || loading ? null : brandNew && progress.pct < 50 ? (
+  const nudge = progress.pct >= 100 || loading ? null : !planned && brandNew && progress.pct < 50 ? (
     <div className="nudge" data-testid="poster-plain-nudge-full">
       <div className="pct">{progress.pct}%<small>Profile</small></div>
       <div>
@@ -166,7 +180,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     <div className="pp" data-testid="poster-home-plain">
       <div className="alerts">{alerts}</div>
       {top}
-      {!loading && planned && rate && <div className="ratebox" data-testid="poster-plain-rate">{rate}</div>}
+      {!loading && rate && (planned || !lastShown) && <div className="ratebox" data-testid="poster-plain-rate">{rate}</div>}
       {nudge}
       {!loading && (
         <div className="plans">
