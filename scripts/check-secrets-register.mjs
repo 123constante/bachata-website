@@ -28,7 +28,14 @@
  *       or a trust term only inside one OR branch all fail. And its workflow must have no
  *       pull_request_target / workflow_run trigger (docs/handover/ci-offload-stage3.md, item 2);
  *   (f) `actual_scope` is anything but "NOT VERIFIED" or a list of `perm:read|write` tokens
- *       each covered by `required_minimum_scope` (a recorded scope wider than the minimum fails).
+ *       each covered by `required_minimum_scope` (a recorded scope wider than the minimum fails);
+ *   (g) P144 Phase 3: a job that reads a secret named in the register's top-level `tier_a` list
+ *       (anywhere in the job -- step `env`/`with`/`run`, job `env`, a reusable-workflow call's
+ *       `secrets:` -- or through the workflow-level `env:`, which counts against every job) must
+ *       run in environment `trusted`: `environment: trusted`, or `{ name: trusted, deployment:
+ *       false }` (object form without `deployment: false` makes GitHub create deployment records
+ *       and fire deployment_status workflows). After P144 Phase 4 deletes the repo-level copies,
+ *       such a job would silently read an empty secret. A missing or empty `tier_a` = exit 2.
  *
  * --expiry (automation-token-expiry.yml): for an entry whose `expiry` is within 7 days, and
  * again within 1 day, post ONE notice on the pinned `AUTOMATION PAUSE SWITCH` issue through
@@ -37,7 +44,7 @@
  * for the measuring path only.
  *
  * Exit: 0 pass, 1 a rule above is violated (or a token is past expiry), 2 could not measure
- * (register unreadable / malformed, a workflow that does not parse, no workflows found, a
+ * (register unreadable / malformed, `tier_a` missing or empty, a workflow that does not parse, no workflows found, a
  * notice that was due but could not be posted).
  *
  *   node scripts/check-secrets-register.mjs
@@ -231,6 +238,15 @@ function untrustedTriggers(on) {
   return out;
 }
 
+/** Rule (g). -> null when the job's `environment` is trusted with no deployment record, else why not. */
+export function trustedEnvProblem(env) {
+  if (env === 'trusted') return null;
+  if (env && typeof env === 'object' && !Array.isArray(env) && env.name === 'trusted') {
+    return env.deployment === false ? null : 'deployment: false missing';
+  }
+  return env === undefined || env === null ? 'no environment' : `environment ${JSON.stringify(env)}`;
+}
+
 const isCheckout = (s) => s && typeof s.uses === 'string' && /^actions\/checkout@/.test(s.uses);
 function checksOutOnlyMain(job) {
   const steps = Array.isArray(job && job.steps) ? job.steps : [];
@@ -247,6 +263,7 @@ export function measureWorkflows(files) {
   const untrustedReaders = {};
   const selfHosted = [];
   const routed = [];
+  const jobs = [];
   let jobCount = 0;
   const add = (map, k, v) => { (map[k] = map[k] || []).push(v); };
   for (const { name, text } of files) {
@@ -266,6 +283,7 @@ export function measureWorkflows(files) {
       const js = new Set(top);
       collectSecrets(job, js);
       for (const s of js) wfSecrets.add(s);
+      jobs.push({ workflow: name, job: id, secrets: [...js].sort(), environment: job ? job.environment : undefined });
       const labels = [].concat(job && job['runs-on'] !== undefined ? job['runs-on'] : []).map((l) => (typeof l === 'object' ? JSON.stringify(l) : String(l)));
       if (labels.some((l) => /self-hosted/i.test(l))) {
         for (const u of untrusted) selfHosted.push({ workflow: name, job: id, trigger: u.trigger });
@@ -286,10 +304,10 @@ export function measureWorkflows(files) {
     }
     for (const s of wfSecrets) add(readers, s, name);
   }
-  return { readers, untrustedReaders, selfHosted, routed, jobCount, workflowCount: files.length };
+  return { readers, untrustedReaders, selfHosted, routed, jobs, jobCount, workflowCount: files.length };
 }
 
-/** Rules (a)-(f). Pure. -> { violations: [string] } */
+/** Rules (a)-(g). Pure. -> { violations: [string] } */
 export function checkRegister({ register, measured }) {
   const v = [];
   const owner = String(register.owner_login || OWNER_LOGIN).toLowerCase();
@@ -351,6 +369,11 @@ export function checkRegister({ register, measured }) {
     if (r.badTriggers.length) v.push(`(e) ${r.workflow}/${r.job}: runs-on is an expression (may be self-hosted) in a workflow triggered by ${r.badTriggers.join(', ')}`);
   }
   for (const s of measured.selfHosted) v.push(`(e) ${s.workflow}/${s.job}: self-hosted runner reachable from ${s.trigger || 'a trusted trigger (no self-hosted runner is registered for this repo)'}`);
+  const tierA = new Set(Array.isArray(register.tier_a) ? register.tier_a : []);
+  for (const j of measured.jobs || []) {
+    if (!trustedEnvProblem(j.environment)) continue;
+    for (const s of j.secrets) if (tierA.has(s)) v.push(`(g) ${s}: ${j.workflow} job ${j.job} reads a Tier A secret without environment trusted (deployment: false)`);
+  }
   return { violations: v };
 }
 
@@ -436,6 +459,11 @@ export async function main(argv = [], env = process.env, log = console, deps = {
   if (argv.includes('--expiry')) return runExpiry(argv, env, log, deps);
   const register = loadRegister(deps, log);
   if (!register) return 2;
+  const tierA = register.tier_a;
+  if (!Array.isArray(tierA) || tierA.length === 0 || tierA.some((n) => typeof n !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(n))) {
+    log.error('secrets-register: CANNOT RUN -- register "tier_a" must be a non-empty array of secret names (rule g cannot measure without it)');
+    return 2;
+  }
   let measured;
   try {
     const files = deps.workflows || readWorkflows();
@@ -453,15 +481,17 @@ export async function main(argv = [], env = process.env, log = console, deps = {
     return 1;
   }
   const secrets = Object.keys(measured.readers).filter((s) => s !== 'GITHUB_TOKEN').length;
-  log.log(`secrets-register: OK -- ${measured.workflowCount} workflows, ${measured.jobCount} jobs, ${secrets} secret(s) read, ${register.entries.length} register entries, 0 self-hosted runners, ${(measured.routed || []).length} routed job(s) trust-gated.`);
+  const tierAJobs = measured.jobs.filter((j) => j.secrets.some((s) => tierA.includes(s))).length;
+  log.log(`secrets-register: OK -- ${measured.workflowCount} workflows, ${measured.jobCount} jobs, ${secrets} secret(s) read, ${register.entries.length} register entries, 0 self-hosted runners, ${(measured.routed || []).length} routed job(s) trust-gated, ${tierAJobs} Tier A reader job(s) all in environment trusted.`);
   return 0;
 }
 
 async function selfTest(log) {
   const quiet = { log() {}, error() {} };
-  const reg = (over = {}) => JSON.stringify({
+  const reg = (over = {}, tierA = ['TIER_A_UNREAD']) => JSON.stringify({
     version: 1,
     owner_login: OWNER_LOGIN,
+    ...(tierA === null ? {} : { tier_a: tierA }),
     entries: [{
       name: 'TOK', kind: 'pat', acts_as: null, acts_as_state: 'to record', owner_login: OWNER_LOGIN,
       required_minimum_scope: ['contents:write'], actual_scope: 'NOT VERIFIED', expiry: null, exists: true,
@@ -496,6 +526,28 @@ async function selfTest(log) {
     ['--expiry past (1)', await main(['--expiry', '--today', '2026-11-04'], ENV, quiet, { registerText: reg({ expiry: '2026-11-01' }), post: okPost }), 1],
     ['--expiry malformed date (2)', await main(['--expiry', '--today', '2026-11-04'], ENV, quiet, { registerText: reg({ expiry: 'soon' }), post: okPost }), 2],
   ];
+  // Rule (g), P144 Phase 3: Tier A readers must run in environment trusted (deployment: false).
+  const G = (envYaml, secret = 'TOK', wfEnv = false) => [{ name: 'a.yml', text: `on: ${SCHED}\n${wfEnv ? `env: { W: "\${{ secrets.${secret} }}" }\n` : ''}jobs:\n  j:\n    runs-on: ubuntu-latest\n${envYaml ? `    environment: ${envYaml}\n` : ''}    steps:\n      - env: { T: "\${{ secrets.${wfEnv ? 'TOK' : secret} }}" }\n        run: "true"\n` }];
+  const regWf = JSON.stringify({ ...JSON.parse(reg({}, ['TIER_W'])), entries: [...JSON.parse(reg()).entries, { ...JSON.parse(reg()).entries[0], name: 'TIER_W' }] });
+  // A (g) case that exits 1 must fail on (g) alone, so a different rule cannot pass it by accident.
+  const runG = async (registerText, workflows) => {
+    const lines = [];
+    const code = await main([], {}, { log() {}, error: (x) => lines.push(String(x)) }, { registerText, workflows });
+    const vs = lines.filter((x) => /^ {2}\(/.test(x));
+    return code === 1 && !(vs.length && vs.every((x) => x.startsWith('  (g) '))) ? -1 : code;
+  };
+  cases.push(
+    ['(g) string form environment: trusted (0)', await runG(reg({}, ['TOK']), G('trusted')), 0],
+    ['(g) object form name trusted + deployment false (0)', await runG(reg({}, ['TOK']), G('{ name: trusted, deployment: false }')), 0],
+    ['(g) object form without deployment: false (1)', await runG(reg({}, ['TOK']), G('{ name: trusted }')), 1],
+    ['(g) object form deployment: true (1)', await runG(reg({}, ['TOK']), G('{ name: trusted, deployment: true }')), 1],
+    ['(g) no environment (1)', await runG(reg({}, ['TOK']), G(null)), 1],
+    ['(g) environment production (1)', await runG(reg({}, ['TOK']), G('production')), 1],
+    ['(g) Tier B reader without environment (0)', await runG(reg({}, ['OTHER']), G(null)), 0],
+    ['(g) workflow-level env reads Tier A, job has no environment (1)', await runG(regWf, G(null, 'TIER_W', true)), 1],
+    ['(g) tier_a missing (2)', await main([], {}, quiet, { registerText: reg({}, null), workflows: A(SCHED) }), 2],
+    ['(g) tier_a empty (2)', await main([], {}, quiet, { registerText: reg({}, []), workflows: A(SCHED) }), 2],
+  );
   // Rule-level canaries the exit cases cannot pin by code alone.
   const m = measureWorkflows([{ name: 's.yml', text: 'on: { pull_request_target: {} }\njobs:\n  j:\n    runs-on: [self-hosted]\n    steps:\n      - uses: actions/checkout@v7\n      - run: echo "${{ secrets.TOK }}"\n' }]);
   cases.push(['(e) self-hosted reachable is reported', m.selfHosted.length, 1]);

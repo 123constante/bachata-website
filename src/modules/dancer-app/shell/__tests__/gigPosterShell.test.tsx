@@ -3,6 +3,8 @@
  * Gig Poster S1 (brief #2596): flag OFF = the shell as today (no data-look, no font link, type label
  * on the left); flag ON = poster top bar + torn word strip. Every tap-table row has an assertion.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -117,5 +119,25 @@ describe('flag ON: poster top bar and torn strip', () => {
     expect(screen.getByTestId('dancer-app-tab-tickets').getAttribute('aria-current')).toBe('page');
     expect(screen.getByTestId('dancer-app-tab-home').getAttribute('aria-current')).toBeNull();
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+});
+
+describe('poster CSS: tabs height, toast, 5-tab step (N1)', () => {
+  const css = readFileSync(resolve(__dirname, '../../theme/gigPoster.css'), 'utf8');
+  const P = '.dancer-app[data-look="poster"]';
+  it('sets --da-tabs-h: 90px under the poster scope and drops the 110px padding override', () => {
+    const block = css.slice(css.indexOf(`${P} {`), css.indexOf('}', css.indexOf(`${P} {`)));
+    expect(block).toContain('--da-tabs-h: 90px');
+    expect(css).not.toContain('110px');
+  });
+  it('lifts the toast above the strip under the poster scope', () => {
+    expect(css).toContain(`${P} .da-toast {`);
+    expect(css).toMatch(/\.da-toast \{\s*bottom: calc\(env\(safe-area-inset-bottom\) \+ 100px\);/);
+  });
+  it('has a 5-tab step with a readable (>= 11px) label size', () => {
+    const m = css.match(/\.gp-bb:has\(> :nth-child\(5\)\) \.da-tab \{[^}]*font-size: (\d+)px/);
+    expect(css).toContain(`${P} .gp-bb:has(> :nth-child(5)) .da-tab`);
+    expect(m && Number(m[1])).toBeGreaterThanOrEqual(11);
+    expect(css).toContain('text-overflow: clip');
   });
 });
