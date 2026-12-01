@@ -3,6 +3,7 @@ Brief-version: 2
 Branch: claude/person-template-s3-2a-dj-view
 Size: 5 files, ~280 lines
 Model: sonnet (view + pure model fixes behind a flag that is OFF; no I/O, no saves)
+Design: owner-approved mockup canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN ("Person page template", boards J-dj / J-dancer, K-dancer, Main); look source https://claude.ai/artifact/HuZq8dc1RKUwbstWvj42wd board M1-list; spec docs/person-page/ARC.md.
 
 ## Goal
 Person page template (spec: `docs/person-page/ARC.md`, switch `VITE_ENABLE_PERSON_TEMPLATE`, OFF in prod). S3-1 (#2674) made the DJ and dancer cards real in the MODEL. This slice draws the DJ card (a view only; the page wiring is S3-2b), and fixes two model nits from review 2674-r1 so the view never shows a wrong count or "0 to 0 years". No page file, no RPC, no Supabase read in this slice.
