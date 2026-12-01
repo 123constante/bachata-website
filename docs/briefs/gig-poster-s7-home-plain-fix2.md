@@ -7,6 +7,7 @@ Lane: normal
 # WEBSITE: Gig Poster S7 plain Home -- review r2 fixes (PR #2650, flag OFF)
 
 PR #2650 got BLOCK at review r2. Fix on the SAME branch, push to the SAME PR. Flag off = Home exactly as today.
+Design spec (plain Home section): `git show origin/brief/gig-poster-s5-me:docs/design/gig-poster-part1b.md`.
 Read: `git fetch origin brief/gig-poster-s7-home-plain claude/review-2650-r2 && git show origin/claude/review-2650-r2:docs/review/2650-r2.md`. Earlier fix brief: `docs/briefs/gig-poster-s7-home-plain-fix1.md` on brief/gig-poster-s7-home-plain. NEVER run `gh api`.
 
 ## What the branch lacks
