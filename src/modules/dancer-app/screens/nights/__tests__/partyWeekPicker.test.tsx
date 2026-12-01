@@ -24,8 +24,8 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string, args?: Record<string, unknown>) => {
     h.calls.push({ fn, args });
     if (fn === 'get_party_week_v1') return reply(await next(h.week));
-    if (fn === 'register_party_interest_v1') { if (h.hold) await h.hold; return reply(next(h.join)); }
-    if (fn === 'leave_party_date_v1') return reply(next(h.leave));
+    if (fn === 'register_party_interest_v1') { if (h.hold) await h.hold; const v = next(h.join); if (v === 'THROW') throw new Error('network down'); return reply(v); }
+    if (fn === 'leave_party_date_v1') { if (h.hold) await h.hold; return reply(next(h.leave)); }
     if (fn === 'get_party_chat_unread_v1') return reply(h.unread[args?.p_chat_id as string] ?? { ok: true, muted: false, unread: 0 });
     return { data: null, error: { message: `unexpected ${fn}` } };
   },
@@ -287,6 +287,26 @@ describe('day buttons while sending', () => {
     h.hold = new Promise<void>((r) => { release = r; });
     mount();
     fireEvent.click(await screen.findByTestId('party-join-home'));
+    await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(true));
+    for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(false));
+    for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('day buttons re-enable after every kind of settle', () => {
+  it.each([
+    ['leave ok', 'leave', { ok: true, already: false }, wk({ 0: inLon })],
+    ['join ok:false', 'join', { ok: false, error: 'city_not_found' }, wk()],
+    ['join throws', 'join', 'THROW', wk()],
+  ] as const)('%s: disabled while pending, enabled after', async (_n, kind, r, week) => {
+    let release!: () => void;
+    h.hold = new Promise<void>((res) => { release = res; });
+    h.week = [week];
+    if (kind === 'leave') h.leave = [r]; else h.join = [r];
+    mount();
+    fireEvent.click(await screen.findByTestId(kind === 'leave' ? 'party-leave' : 'party-join-home'));
     await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(true));
     for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(true);
     release();

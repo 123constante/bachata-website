@@ -231,6 +231,9 @@ describe('PosterHomePlain after-party picker (flag VITE_ENABLE_PARTY_WEEK)', () 
   const rows3: R[] = [
     { name: 'loading', view: { kind: 'loading' }, past: 0, props: {}, loading: true, boxOff: false, dates: [], start: null },
     { name: 'ticket night with QR', view: tickets(many(1)), past: 0, props: {}, boxOff: true, dates: ['2099-12-05'], start: '2099-12-05' },
+    { name: 'ticket night, all refunded', view: tickets([mk(1, { refunded: true, qrToken: null }), mk(2, { refunded: true, qrToken: null })]), past: 0, props: {}, boxOff: false, dates: [], start: '2099-12-05' },
+    { name: 'ticket night, all event-cancelled', view: tickets(many(2, { eventCancelled: true })), past: 0, props: {}, boxOff: false, dates: [], start: '2099-12-05' },
+    { name: 'malformed eventDate', view: tickets(many(1, { eventDate: 'soon' })), past: 0, props: {}, boxOff: true, dates: [], start: null },
     { name: 'planned night', view: NONE, past: 3, props: { night: GOING, goingCount: 3 }, boxOff: false, dates: [], start: null },
     { name: 'history', view: NONE, past: 5, props: { went: 5 }, boxOff: false, dates: [], start: null },
     { name: 'brand new', view: NONE, past: 0, props: { went: 0 }, boxOff: false, dates: [], start: null },
