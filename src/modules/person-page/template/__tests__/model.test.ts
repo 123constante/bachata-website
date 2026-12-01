@@ -102,12 +102,21 @@ describe('Instagram + website rule (W1), prod shapes', () => {
     ['reel link: no Website row, never a handle', { website: 'https://www.instagram.com/reel/Cabc123/' }, null, null],
     ['post link in the Instagram box is not a handle', { instagram: 'https://instagram.com/p/Cabc123/', website: null }, null, null],
     ['Anna Galenda: handle only', { instagram: 'galendaanna' }, '@galendaanna', null],
+    ['m. link in the Instagram box is a handle', { instagram: 'https://m.instagram.com/Some.Name/' }, '@some.name', null],
+    ['upper-case host in the website box', { website: 'HTTPS://WWW.INSTAGRAM.COM/name' }, '@name', null],
+    ['website of bare instagram.com: no Instagram row and no Website row', { website: 'instagram.com' }, null, null],
+    ['website of https://instagram.com/ (no name): no Instagram row and no Website row', { website: 'https://instagram.com/' }, null, null],
     ['Kike & Nahir: IG + own site both shown', { instagram: 'kikeynahir', website: 'kikeynahironline.com' }, '@kikeynahir', 'kikeynahironline.com'],
   ];
   it.each(cases)('%s', (_n, row, ig, web) => {
     const a = rows(row);
     expect(a.instagram?.label ?? null).toBe(ig);
     expect(a.website?.label ?? null).toBe(web);
+  });
+  it('the different-handle link drops ?igsh= and other queries from its href', () => {
+    const w = rows({ instagram: 'one', website: 'https://instagram.com/two?igsh=abc' }).website;
+    expect(w?.label).toBe('@two');
+    expect(w?.href).toBe('https://instagram.com/two');
   });
   it('the different-handle link points at the website value', () => {
     expect(rows({ instagram: 'one', website: 'https://instagram.com/two' }).website?.href).toBe('https://instagram.com/two');
@@ -118,11 +127,16 @@ describe('Instagram + website rule (W1), prod shapes', () => {
 describe('next classes sort', () => {
   it('a T / space mix sorts by the real time', () => {
     const card = personTemplateModel(base({ classes: [
-      cls(1, { event_start_time: '2026-12-05T20:00:00+00:00' }),
-      cls(2, { event_start_time: '2026-12-05 18:00:00+00' }),
+      cls(1, { event_start_time: '2026-12-05 20:00:00+00' }),
+      cls(2, { event_start_time: '2026-12-05T18:00:00+00:00' }),
       cls(3, { event_start_time: '2026-12-04T09:00:00+00:00' }),
     ] })).roleCard;
     expect(card.kind === 'teacher' && card.next.map((c) => c.eventId)).toEqual(['e3', 'e2', 'e1']);
+  });
+  it('equal start minutes sort by event id, whatever the input order', () => {
+    const at = '2026-12-05 18:00:00+00';
+    const card = personTemplateModel(base({ classes: [cls(2, { event_start_time: at }), cls(1, { event_start_time: at })] })).roleCard;
+    expect(card.kind === 'teacher' && card.next.map((c) => c.eventId)).toEqual(['e1', 'e2']);
   });
 });
 

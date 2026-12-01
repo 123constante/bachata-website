@@ -3,7 +3,7 @@
 // S1a: the teacher role card is real; DJ and dancer are { kind: 'pending' } until S3.
 import { instagramUrl, normalizeUrl } from '@/components/dj/djFormat';
 import { nationalityCountryName } from '@/components/people/nationality';
-import { instagramProfileLinkHandle, normalizeInstagramHandle } from '@/lib/instagramHandle';
+import { checkInstagramField, instagramProfileLinkHandle, instagramProfileUrl } from '@/lib/instagramHandle';
 import { resolvePublicName } from '@/lib/publicName';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { hrefFor, orderedRoles, type PersonRole } from '@/lib/searchEntities';
@@ -83,11 +83,11 @@ const IG_HOST = /^(https?:\/\/)?(www\.|m\.)?instagram\.com(\/|$)/i;
 
 /**
  * The Instagram and Website rows from the two stored boxes (ARC "S2 decisions", W1). The handle always comes
- * from stripInstagram's rules (normalizeInstagramHandle), so a post or reel link is never a handle.
+ * from the field's own rule (checkInstagramField, www. and m. both), so a post or reel link is never a handle.
  */
 function linkRows(instagram: string | null | undefined, website: string | null | undefined): { instagram: TemplateLink | null; website: TemplateLink | null } {
-  const ig = normalizeInstagramHandle(instagram);
-  let handle = ig.ok ? ig.handle : null;
+  const ig = instagram && instagram.trim() ? checkInstagramField(instagram) : null;
+  let handle = ig && ig.ok ? ig.handle : null;
   const webHref = normalizeUrl(website);
   const rawWeb = (website ?? '').trim();
   const igRow = (h: string): TemplateLink => ({ label: `@${h}`, href: instagramUrl(h) ?? `https://instagram.com/${h}`, rel: PUBLIC_LINK_REL });
@@ -96,7 +96,7 @@ function linkRows(instagram: string | null | undefined, website: string | null |
     const wh = instagramProfileLinkHandle(rawWeb);
     if (wh) {
       if (!handle) handle = wh;
-      else if (wh !== handle) web = { label: `@${wh}`, href: webHref, rel: PUBLIC_LINK_REL };
+      else if (wh !== handle) web = { label: `@${wh}`, href: instagramProfileUrl(wh), rel: PUBLIC_LINK_REL };
     }
   } else if (webHref) {
     web = { label: webHref.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''), href: webHref, rel: PUBLIC_LINK_REL };
@@ -114,7 +114,7 @@ function teacherCard(p: PersonTemplateInput): RoleCard {
   const styles = list(p.row.teaching_styles);
   const next = p.classes
     .filter((c) => c.event_id && !isCancelled(c) && (wallDayOf(c.event_start_time) ?? '') >= p.today)
-    .sort((x, y) => classKey(x.event_start_time).localeCompare(classKey(y.event_start_time)))
+    .sort((x, y) => classKey(x.event_start_time).localeCompare(classKey(y.event_start_time)) || (x.event_id < y.event_id ? -1 : x.event_id > y.event_id ? 1 : 0))
     .slice(0, MAX_NEXT_CLASSES)
     .map((c) => ({
       eventId: c.event_id,
