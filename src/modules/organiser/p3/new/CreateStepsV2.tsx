@@ -132,14 +132,14 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
     forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events);
   };
-  // Leave guard (as CreateFlow): Back, Cancel and the phone back open the sheet; a tab close asks the browser.
+  // Leave guard (as CreateFlow): step 1 Back, Cancel and the phone back open the sheet (Back between steps never does); a tab close asks the browser.
   const backTo = step === 1 ? P3_PATHS.events : back.to;
   const guardNow = CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.('[data-testid="org-back"]');
-      if (!a) return;
+      if (!a || step > 1) return; // between steps Back just goes to the previous step
       e.preventDefault();
       e.stopPropagation();
       setLeaveTo(backTo);
@@ -148,6 +148,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     const onPop = () => {
       if (!guardOn.current) return;
       guardOn.current = false;
+      if (step > 1) { navigate(backTo); return; } // phone back between steps: previous step, no sheet
       setLeaveTo(backTo);
       setSheet('leave');
     };
@@ -161,7 +162,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [guardNow, guard, backTo]);
+  }, [guardNow, guard, backTo, step]);
   const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>
@@ -209,7 +210,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
             <button type="button" className="p3-btn" disabled={st.s === 'discarding'} onClick={() => void save.retry()} data-testid="p3-new-retry">Try again</button>
             <Link className="p3-btn p3-btn-line p3-new-linkbtn" to={P3_PATHS.event(d.seriesId)} onClick={() => forgetStoredDraft()} data-testid="p3-new-open">Open the draft</Link>
             <button type="button" className="p3-btn p3-btn-line p3-danger-t" disabled={st.s === 'discarding'} onClick={() => void save.discard()} data-testid="p3-new-discard">
-              {st.s === 'discarding' ? 'Discarding&hellip;' : 'Discard it'}
+              {st.s === 'discarding' ? 'Discarding\u2026' : 'Discard it'}
             </button>
           </div>
         </StateCard>

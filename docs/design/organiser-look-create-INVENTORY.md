@@ -26,7 +26,7 @@ Legend: KEEP = same control, same place in the new shell; MOVE = now on another 
 | 18 | partial: Try again / Open the draft / Discard it; discardFailed (CF 292-311) | KEEP |
 | 19 | details screen (profile questions left) (CF 312-324) | KEEP |
 | 20 | Onboarding gate sheet on refusal (useCreateSave, shared gate) | KEEP (inside the hook) |
-| 21 | Cancel + leave sheet (save as draft and leave / leave without saving) (CF 232-237, 560-568) | KEEP as top-bar Cancel; with CREATE_LOOK on, Back, Cancel (every step, step 1 included) and the phone back open the leave sheet when something is typed or a cover is picked; a tab close asks the browser |
+| 21 | Cancel + leave sheet (save as draft and leave / leave without saving) (CF 232-237, 560-568) | KEEP as top-bar Cancel; with CREATE_LOOK on, the leave guard applies only on leaving the flow: step 1 Back, Cancel (every step) and the phone back on step 1 open the leave sheet when something is typed or a cover is picked; on steps 2-4 Back (button and phone) just goes to the previous step, no sheet, typed input kept; a tab close asks the browser |
 | 22 | Draft kept in sessionStorage; landed draft reopens its event page via LANDED_PARAM (CF 123-143, 195-198, 274) | KEEP (same `bootDraft`) |
 | 23 | Untouched save sends no command (useCreateSave, isUntouched) | KEEP: nothing is sent before step 4 buttons, which stay off when untouched |
 | 24 | CREATE_LOOK env look (VITE_ENABLE_ORGANISER_CREATE_LOOK): teacher prefill, leave guard, stripe nudge (CF 223-266) | KEEP: CREATE_LOOK is ON in production (plans/FLAG-LOG.md). Teacher people picker + prefill, Stripe nudge v2, leave guard, scroll lock behind a sheet and step 1 note `COPY.kindNote` are all carried in CreateStepsV2 |

@@ -48,6 +48,7 @@ const VENUES = [
 let pages: ReturnType<typeof page>[] = [];
 /** How many commands had been sent when each upload ran (F-15: never before the create). */
 let uploadedAfter: number[] = [];
+let hold: Promise<void> | null = null;
 let commandFails: (env: { command: { kind: string } }, n: number) => { message: string } | null = () => null;
 /** Commands the server took (the series' version); 0 = no row yet. */
 let landed = 0;
@@ -56,6 +57,7 @@ let sent: Array<{ target_id: string; expected_version?: number; idempotency_key:
 beforeEach(() => {
   pages = [page('org1', 'Latin Nights')];
   commandFails = () => null;
+  hold = null;
   sent = [];
   landed = 0;
   profileLeft.value = false;
@@ -74,6 +76,7 @@ beforeEach(() => {
     if (fn === 'series_command_p5') {
       const env = args.p_envelope!;
       sent.push(env);
+      if (hold) await hold;
       const fail = commandFails(env, sent.length);
       if (fail) return { data: null, error: fail };
       landed += 1;
@@ -261,15 +264,23 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     expect(await screen.findByTestId('p3-new-stripe-card')).toBeTruthy();
   });
 
-  it('Back with typed input opens the leave sheet and Keep editing keeps the draft', async () => {
-    at(step('one_date', 2));
-    await typeName('Salsa Sunday');
+  it('Back from step 3 goes to step 2 with no leave sheet and keeps the typed name', async () => {
+    seed({ name: 'Salsa Sunday' });
+    at(step('one_date', 3));
+    await screen.findByTestId('p3-steps-tickets');
+    fireEvent.click(screen.getByTestId('org-back'));
+    await screen.findByTestId('p3-steps-details');
+    expect(where()).toBe(step('one_date', 2));
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+    expect((screen.getByTestId('p3-new-name') as HTMLInputElement).value).toBe('Salsa Sunday');
+  });
+
+  it('step 1 Cancel with typed input still opens the leave sheet', async () => {
+    seed({ name: 'Salsa Sunday' });
+    at(step('one_date', 1));
+    await screen.findByTestId('p3-steps-kinds');
     fireEvent.click(screen.getByTestId('org-back'));
     expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
-    expect(where()).toBe(step('one_date', 2));
-    fireEvent.click(screen.getByTestId('p3-new-keep-editing'));
-    expect((screen.getByTestId('p3-new-name') as HTMLInputElement).value).toBe('Salsa Sunday');
-    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
   });
 
   it('Cancel with typed input opens the leave sheet; Leave without saving goes to Events and forgets the draft', async () => {
@@ -314,6 +325,21 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     expect(screen.getByTestId('p3-new-open')).toBeTruthy();
     click('p3-new-discard');
     await waitFor(() => expect(document.body.textContent).toContain(RESULT_COPY.discardFailed));
+  });
+
+  it('partial-save Discard shows "Discarding" then U+2026, never a literal entity', async () => {
+    seed({ firstDate: '2026-11-06' });
+    commandFails = (e) => (e.command.kind === 'series.set_program' || e.command.kind === 'series.set_lifecycle' ? { message: 'Failed to fetch' } : null);
+    at(step('one_date', 4));
+    await screen.findByTestId('p3-steps-review');
+    click('p3-new-save-draft');
+    await screen.findByTestId('p3-new-partial-error');
+    let release: () => void = () => undefined;
+    hold = new Promise<void>((r) => { release = r; });
+    click('p3-new-discard');
+    await waitFor(() => expect(screen.getByTestId('p3-new-discard').textContent).toBe('Discarding\u2026'));
+    expect(document.body.textContent).not.toContain('&hellip;');
+    release();
   });
 
   it('profile questions left: the details card renders', async () => {
