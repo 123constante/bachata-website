@@ -13,8 +13,8 @@ import { PartyChatCard } from './partyChatCardLazy';
  * way to find a night (the home link top left, D130), plus the flagged party card.
  */
 export const NightsOff = () => (
-  <div data-testid="dancer-screen-nights" className="grid gap-[12px]">
-    <ScreenTitle>Nights</ScreenTitle>
+  <div data-testid="dancer-screen-nights" className="nights-poster-off grid gap-[12px]">
+    <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>
     {PARTY_CHAT_ENABLED() && (
       <Suspense fallback={null}>
         <PartyChatCard />
