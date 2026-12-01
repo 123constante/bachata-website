@@ -6,7 +6,7 @@ Lane: careful
 
 # WEBSITE: Organiser Home v2 FIX round 1 (continue PR #2687, flag stays OFF)
 
-Continue on the EXISTING branch `claude/organiser-home-v2` (head a5662f9, PR #2687). Do NOT open a new PR; push to this branch. NEVER run `gh api`. Read `.claude/rules/dashboard-look.md`, `docs/briefs/organiser-home-v2.handover.md` (on the branch) and the original brief `plans/BRIEF-organiser-home-v2.md` if you can reach it. An independent deep review FAILED the PR for the two HIGH items below; fix all 6.
+Design (owner-approved mockup v2): https://claude.ai/artifact/HiMLDAe9q85p9hzCQm3iAo (screens 1-5). Continue on the EXISTING branch `claude/organiser-home-v2` (head a5662f9, PR #2687). Do NOT open a new PR; push to this branch. NEVER run `gh api`. Read `.claude/rules/dashboard-look.md`, `docs/briefs/organiser-home-v2.handover.md` (on the branch) and the original brief `plans/BRIEF-organiser-home-v2.md` if you can reach it. An independent deep review FAILED the PR for the two HIGH items below; fix all 6.
 
 ## What main lacks
 - `src/modules/organiser/p3/r4/R4HomeV2.tsx:26-43` + `r4HomeV2Model.ts:66`: the "Next 3 nights" list takes ONE next night per event (fetchDoorNight(id, null)). A single weekly event shows one row that repeats the card.
