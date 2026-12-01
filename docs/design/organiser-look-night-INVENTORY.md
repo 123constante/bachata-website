@@ -34,5 +34,14 @@ Legend: KEEP = same control and test id; MOVE = same control, new place in the l
 
 GAPs (works today, mockup does not draw it, all kept): money tile, going block, refund blocks, All dates, More settings, Description and pictures, Tickets row, repeat line, status pill, kept-draft return, share-disabled reason, cancel-disabled reason.
 
+Review fixes (PR #2699, brief v2), one line each, coverage count unchanged:
+- F1 Share row now also on the no-night face (cancelled next night / draft), disabled with the same `shareWhy` line (row 19).
+- F2 "We could not read ticket sales" line shows only when the door read errored (`doorError` from `R4Night`); nothing while pending (row 7).
+- F3 `r4NightFlag.test.tsx` renders `R4Night` flag OFF (old DOM) and ON (V2, date, sold, checked in), plus no-night Share.
+- F4 `r4CancelSheetV2.test.tsx`: sold line singular/plural/none, Keep the night, reason gate, go sent once (row 21).
+- F5 tests: no-share-as-big-button asserted; tap targets cover share row, guests row, tickets row.
+- F6 `toast.show(d)` typed with `Done` from StatusSheet, no `as never`.
+- F8 cancel sheet copy checked: no refund or message promise (test asserts it).
+
 Coverage: 25 rows; 25 kept, moved or extra, 0 dropped.
 Not verified: real-data shapes (orchestrator walks); admin app not in this clone.

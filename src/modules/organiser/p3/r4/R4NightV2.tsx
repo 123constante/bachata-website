@@ -29,6 +29,8 @@ export interface R4NightV2Props {
   ticketing: boolean;
   moneyTile: R4Tile | null;
   moneyQuiet: string | null;
+  /** the door read errored (not pending): only then do we say ticket sales could not be read */
+  doorError: boolean;
   moneyError: boolean;
   onMoneyRetry: () => void;
   refundNights: ReadonlyArray<{ occurrenceId: string; date: string }>;
@@ -82,7 +84,7 @@ export function R4NightV2(p: R4NightV2Props) {
         )}
         {p.nightOn && sold && sold.value === '0' && <p style={NOTE} data-testid="r4-night-empty">No tickets sold yet</p>}
         {p.nightOn && cameIn && <p style={NOTE} data-testid="r4-night-checked">{cameIn.value} checked in</p>}
-        {p.nightOn && !sold && p.ticketing && <p style={NOTE} data-testid="r4-night-nocount">We could not read ticket sales just now. Everything else here still works.</p>}
+        {p.nightOn && !sold && p.ticketing && p.doorError && <p style={NOTE} data-testid="r4-night-nocount">We could not read ticket sales just now. Everything else here still works.</p>}
         {p.moneyTile && (
           <p style={NOTE} data-testid="r4-night-money">{p.moneyTile.label} {p.moneyTile.value}{p.moneyQuiet && <> &middot; <span data-testid="r4-night-money-quiet">{p.moneyQuiet}</span></>}</p>
         )}
@@ -110,7 +112,7 @@ export function R4NightV2(p: R4NightV2Props) {
             <span style={{ flex: 1 }}>Guest list</span><span aria-hidden="true" style={{ color: '#5f5248' }}>&rsaquo;</span>
           </button>
         )}
-        {tonight && (
+        {(tonight || !p.nightOn) && (
           <button type="button" style={guestsOn ? ROW : { ...ROW, borderTop: 0 }} onClick={p.onShare} disabled={!!p.shareWhy} data-testid="r4-night-share-row">
             <span style={{ flex: 1 }}>Share this night{p.shareWhy && <span style={{ display: 'block', fontSize: 14, color: '#5f5248' }} data-testid="r4-night-share-why">{p.shareWhy}</span>}</span>
           </button>

@@ -21,7 +21,7 @@ const base = (over: Partial<R4NightV2Props> = {}): R4NightV2Props => {
   });
   return {
     id: 's1', m, door, today: '2026-12-01', nightOn: true, nightDate: '2026-12-10', ticketing: true,
-    moneyTile: null, moneyQuiet: null, moneyError: false, onMoneyRetry: () => {},
+    moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {},
     refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {},
     cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null, ...over,
   };
@@ -52,8 +52,13 @@ describe('R4NightV2 faces', () => {
     expect(txt('r4-night-empty')).toBe('No tickets sold yet');
     expect(screen.queryByTestId('r4-night-checked')).toBeNull();
   });
+  it('door read pending (no error yet): no number and no could-not-read line, so nothing flashes', () => {
+    view(base({ door: null, doorError: false }));
+    expect(screen.queryByTestId('r4-night-big')).toBeNull();
+    expect(screen.queryByTestId('r4-night-nocount')).toBeNull();
+  });
   it('door read failed: no number, line says what to do, Share still there', () => {
-    view(base({ door: null }));
+    view(base({ door: null, doorError: true }));
     expect(screen.queryByTestId('r4-night-big')).toBeNull();
     expect(screen.getByTestId('r4-night-nocount')).toBeTruthy();
     expect(txt('r4-night-primary')).toBe('Share this night');
@@ -99,7 +104,7 @@ describe('R4NightV2 faces', () => {
   it.each([
     ['cancelled night', { nightOn: false, nightDate: null }],
     ['draft', { nightOn: false, nightDate: '2026-12-10' }],
-  ])('%s: no big number, no scanner, no share-as-big-button; says why', (_n, over) => {
+  ])('%s: no big number, no scanner, no share-as-big-button; says why; Share stays as a row', (_n, over) => {
     const p = base({ ...over, door: null });
     p.m.cancel = { on: false, why: 'There is no date coming up to cancel.' };
     view(p);
@@ -107,6 +112,19 @@ describe('R4NightV2 faces', () => {
     expect(screen.queryByTestId('r4-night-guests-row')).toBeNull();
     expect(screen.getByTestId('r4-night-nonight')).toBeTruthy();
     expect(screen.getByTestId('r4-night-edit')).toBeTruthy();
+    expect(screen.queryByTestId('r4-night-primary')).toBeNull();
+    expect(screen.getByTestId('r4-night-share-row')).toBeTruthy();
+  });
+  it('no-night face: Share row is disabled with the reason line, and enabled when there is none', () => {
+    const p = base({ nightOn: false, nightDate: null, door: null, shareWhy: 'Only a live event can be shared.' });
+    view(p);
+    expect((screen.getByTestId('r4-night-share-row') as HTMLButtonElement).disabled).toBe(true);
+    expect(txt('r4-night-share-why')).toBe('Only a live event can be shared.');
+    cleanup();
+    const onShare = vi.fn();
+    view(base({ nightOn: false, nightDate: null, door: null, onShare }));
+    fireEvent.click(screen.getByTestId('r4-night-share-row'));
+    expect(onShare).toHaveBeenCalled();
   });
   it('past night (event finished): cancel disabled with reason, heading falls back to event name', () => {
     const p = base({ nightOn: false, nightDate: null, door: null });
@@ -139,8 +157,11 @@ describe('R4NightV2 faces', () => {
   });
   it('tap targets are explicit px >= 44', () => {
     view(base());
-    for (const id of ['r4-night-primary', 'r4-night-edit', 'r4-night-cancel']) {
+    for (const id of ['r4-night-primary', 'r4-night-edit', 'r4-night-cancel', 'r4-night-guests-row', 'r4-night-tickets']) {
       expect(parseInt((screen.getByTestId(id) as HTMLElement).style.minHeight, 10)).toBeGreaterThanOrEqual(44);
     }
+    cleanup();
+    view(base({ today: '2026-12-10' }));
+    expect(parseInt((screen.getByTestId('r4-night-share-row') as HTMLElement).style.minHeight, 10)).toBeGreaterThanOrEqual(44);
   });
 });

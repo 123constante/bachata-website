@@ -16,6 +16,7 @@ import { RaffleRow } from '../events/raffle/RaffleParts';
 import { P3NightGoing } from '../screens/P3Going';
 import { WorkspaceGate } from '../screens/EventPage';
 import type { SendOnce } from '../screens/CancelEventSheet';
+import type { Done } from '../screens/StatusSheet';
 import { useToast } from '../screens/Toast';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EVENT_PARAM } from './eventChoiceModel';
@@ -107,14 +108,14 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
 
   // New look (flag organiserLookNight): same reads and handlers as below; after every hook, so hook order is stable.
   if (flags.organiserLookNight) {
-    const done = (d: { removed?: boolean; text: string }) => {
+    const done = (d: Done) => {
       setCancel(false);
       if (d.removed) navigate(P3_PATHS.events, { state: { p3Toast: d.text } });
-      else toast.show(d as never);
+      else toast.show(d);
     };
     return (
       <R4NightV2 id={id} m={m} door={door} today={today} nightOn={nightOn} nightDate={m.nightDate}
-        ticketing={flags.organiserTicketing} moneyTile={moneyTile} moneyQuiet={moneyQuiet} moneyError={moneyRead.isError}
+        ticketing={flags.organiserTicketing} moneyTile={moneyTile} moneyQuiet={moneyQuiet} doorError={doorRead.isError} moneyError={moneyRead.isError}
         onMoneyRetry={() => void moneyRead.refetch()} refundNights={refundNights} raffleNight={raffleNight}
         onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
         cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
