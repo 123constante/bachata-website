@@ -7,11 +7,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { personTemplateModel, type PersonTemplateInput, type TemplateClass } from '../model';
 import { PersonTemplate, PersonTemplateSkeleton } from '../PersonTemplate';
-import { TeacherCard } from '../TeacherCard';
+import { TeacherCard, type ClassesState } from '../TeacherCard';
 
 const TODAY = '2026-12-01';
 const cls = (n: number, extra: Partial<TemplateClass> = {}): TemplateClass => ({
@@ -22,9 +22,9 @@ const base = (over: Partial<PersonTemplateInput> = {}, row: Partial<PersonTempla
   row: { entity_id: 'p1', first_name: 'Ana', surname: 'Lopez', ...row }, ...over,
 });
 
-function show(input: PersonTemplateInput, photo: string | null = null, tabsPending = false) {
+function show(input: PersonTemplateInput, photo: string | null = null, tabsPending = false, classesState: ClassesState = 'loaded') {
   const model = personTemplateModel(input);
-  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} /> : null;
+  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesState} /> : null;
   return render(<MemoryRouter><PersonTemplate model={model} photo={photo} roleCard={card} tabsPending={tabsPending} /></MemoryRouter>);
 }
 
@@ -58,7 +58,7 @@ describe('PersonTemplate + TeacherCard on real shapes', () => {
     expect(screen.queryByText(/^\+\d/)).toBeNull();
     expect(within(screen.getByTestId('pt-classes')).getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByText('Website')).toBeNull();
-    expect(screen.getByText('@anna.g').getAttribute('href')).toBe('https://instagram.com/anna.g');
+    expect(screen.getByText('@anna.g').closest('a')?.getAttribute('href')).toBe('https://instagram.com/anna.g');
     expect(screen.getByTestId('pt-flag').textContent).toBe('PL');
     expect(screen.getByTestId('pt-city').textContent).toBe('London');
     expect(screen.getByRole('img', { name: 'Ana Lopez' }).getAttribute('src')).toBe('https://cdn.example/anna.jpg');
@@ -98,6 +98,59 @@ describe('PersonTemplate + TeacherCard on real shapes', () => {
     show(base({}, { bio: 'Long text. '.repeat(200) }));
     const bio = screen.getByTestId('pt-bio');
     expect(bio.style.webkitLineClamp || bio.style.getPropertyValue('-webkit-line-clamp')).toBe('6');
+  });
+});
+
+describe('S2b view fixes', () => {
+  it('More/Less: renders on overflow, 44x44, toggles with aria-expanded', () => {
+    const sh = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    const ch = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 100 });
+    try {
+      show(base({}, { bio: 'Long text. '.repeat(200) }));
+      const btn = screen.getByRole('button', { name: 'More' });
+      expect(btn.style.minHeight).toBe('44px');
+      expect(btn.style.minWidth).toBe('44px');
+      expect(btn.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(btn);
+      const less = screen.getByRole('button', { name: 'Less' });
+      expect(less.getAttribute('aria-expanded')).toBe('true');
+    } finally {
+      if (sh) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', sh); else delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
+      if (ch) Object.defineProperty(HTMLElement.prototype, 'clientHeight', ch); else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+    }
+  });
+
+  it('link rows: the whole row is the link, 44 px tall, label then value', () => {
+    show(base({}, { instagram: 'kikenahir', website: 'kikenahir.com', teaching_styles: ['Sensual'] }));
+    const rows = screen.getAllByTestId('pt-link-row');
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.tagName === 'A' && r.style.minHeight === '44px')).toBe(true);
+    expect(rows[0].children[0].textContent).toBe('Instagram');
+  });
+
+  it('classes loading: skeleton holds one row, no empty note, no "No classes"', () => {
+    show(base({ roles: ['dancer', 'teacher'] }, { teaching_styles: ['Sensual'] }), null, false, 'loading');
+    expect(screen.getByTestId('pt-classes-loading').style.minHeight).toBe('44px');
+    expect(screen.queryByTestId('pt-no-classes')).toBeNull();
+    expect(screen.queryByText('No classes coming up')).toBeNull();
+    cleanup();
+    show(base(), null, false, 'loading'); // Julian-like: nothing to say yet
+    expect(screen.queryByTestId('pt-empty-note')).toBeNull();
+    expect(screen.getByTestId('pt-classes-loading')).toBeTruthy();
+  });
+
+  it('classes error: muted line, no empty note, no "No classes coming up"', () => {
+    show(base(), null, false, 'error');
+    expect(screen.getByTestId('pt-classes-error').textContent).toBe('Classes could not load.');
+    expect(screen.queryByTestId('pt-empty-note')).toBeNull();
+    expect(screen.queryByTestId('pt-no-classes')).toBeNull();
+  });
+
+  it('classes loaded empty: the empty note / no-classes line still show', () => {
+    show(base(), null, false, 'loaded');
+    expect(screen.getByTestId('pt-empty-note').textContent).toBe('No teaching details or classes added yet.');
   });
 });
 

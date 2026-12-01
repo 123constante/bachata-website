@@ -7,7 +7,10 @@ import { PT_FOCUS, cardStyle, labelStyle } from './PersonTemplate';
 
 type Teacher = Extract<RoleCard, { kind: 'teacher' }>;
 
-export function TeacherCard({ card }: { card: Teacher }) {
+export type ClassesState = 'loaded' | 'loading' | 'error';
+
+export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; classesState?: ClassesState }) {
+  const settled = classesState === 'loaded';
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.accent, color: t.onAccent }}>
@@ -15,7 +18,7 @@ export function TeacherCard({ card }: { card: Teacher }) {
         {card.headline ? <span data-testid="pt-headline" style={{ fontSize: 12, fontWeight: 600, color: t.onAccentSmall }}>{card.headline}</span> : null}
       </div>
       <div className="flex flex-col px-3 pb-1">
-        {card.emptyNote ? (
+        {card.emptyNote && settled ? (
           <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
         ) : (
           <>
@@ -31,7 +34,17 @@ export function TeacherCard({ card }: { card: Teacher }) {
             ) : null}
             <div className="flex flex-col py-2" style={{ borderTop: card.styles.length ? `1px solid ${t.rowLine}` : undefined }}>
               <span style={labelStyle}>Next classes</span>
-              {card.next.length ? (
+              {classesState === 'loading' ? (
+                <div data-testid="pt-classes-loading" aria-busy="true" className="flex items-center gap-3 py-2" style={{ minHeight: t.tap }}>
+                  <div className="animate-pulse" style={{ width: 40, height: 40, borderRadius: 8, background: t.rowLine }} />
+                  <div className="flex flex-col gap-1">
+                    <div className="animate-pulse" style={{ width: 140, height: 14, borderRadius: 4, background: t.rowLine }} />
+                    <div className="animate-pulse" style={{ width: 100, height: 12, borderRadius: 4, background: t.rowLine }} />
+                  </div>
+                </div>
+              ) : classesState === 'error' ? (
+                <p data-testid="pt-classes-error" role="status" className="m-0 py-2" style={{ color: t.muted }}>Classes could not load.</p>
+              ) : card.next.length ? (
                 <ul data-testid="pt-classes" className="m-0 flex list-none flex-col p-0">
                   {card.next.map((c, i) => (
                     <li key={`${c.eventId}-${i}`} style={{ borderTop: i ? `1px solid ${t.rowLine}` : undefined }}>
