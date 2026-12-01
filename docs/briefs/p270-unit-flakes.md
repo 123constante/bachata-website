@@ -22,7 +22,8 @@ after; report counts. If (a) does not fail before the fix, say so and still keep
 
 ## Rules
 Only these 2-3 files. Keep all comments. PR body: Verified on real data: "test-only, no data shapes"; delete
-Phone QA section; add label automerge-ok (tests-only). Size: 3 files, 30 lines.
+Phone QA section; add label automerge-ok (tests-only).
+Size: 3 files, 30 lines.
 
 ## Done when
 PR open, unit shards green.
