@@ -44,6 +44,7 @@ import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
+import './posterEdit.css';
 
 const LanguagePicker = lazyWithRetry(() => import('./LanguagePicker'));
 const GoingPhotoSwitch = lazyWithRetry(() => import('./GoingPhotoSwitch'));
@@ -237,16 +238,16 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         e.preventDefault();
         submit();
       }}
-      className="grid gap-[12px]"
+      className="edit-poster grid gap-[12px]"
     >
-      <div className="flex items-center gap-[4px]">
+      <div className="edit-poster-head flex items-center gap-[4px]">
         <Link to={backTo} onClick={leave(backTo)} className="da-tap inline-flex flex-none basis-[44px] items-center justify-center" aria-label="Back" data-testid="edit-header-back">
           <ChevronLeft aria-hidden="true" className="h-[24px] w-[24px]" />
         </Link>
         <ScreenTitle>Edit my profile</ScreenTitle>
       </div>
       {returnNote && (
-        <p data-testid="edit-return-note" className="m-0 text-[14px]">{returnNote}</p>
+        <p data-testid="edit-return-note" className="edit-poster-note m-0 text-[14px]">{returnNote}</p>
       )}
 
       {topError && (
@@ -258,7 +259,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         </Card>
       )}
 
-      <Card variant="padded" className="grid gap-[14px] border-t-[3px] border-t-[var(--gold)]">
+      <Card variant="padded" className="edit-poster-card grid gap-[14px] border-t-[3px] border-t-[var(--gold)]">
         <div data-testid="edit-photo-row" className="flex items-center gap-[12px]">
           <Avatar profile={profile} size={64} />
           <div className="min-w-0 flex-1">
@@ -391,7 +392,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
                 <PhoneInput inputId="whatsapp" value={draft.whatsapp} stored={profile.whatsapp ?? ''} onChange={(e164) => set('whatsapp', e164)} error={shown('whatsapp')} renderError={false} />
               </Suspense>
             </Field>
-            <div className="flex min-h-[44px] items-center justify-between gap-[12px]">
+            <div className="edit-poster-wa-row flex min-h-[44px] items-center justify-between gap-[12px]">
               <label htmlFor="show_whatsapp_publicly" className="text-[15px] font-semibold">Show my WhatsApp on my page</label>
               <button
                 id="show_whatsapp_publicly"
@@ -429,7 +430,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         )}
       </Card>
 
-      <div ref={saveAreaRef} className="grid gap-[6px]">
+      <div ref={saveAreaRef} className="edit-poster-save grid gap-[6px]">
         <PrimaryButton type="submit" disabled={reason !== null} aria-describedby="save-reason" testId="edit-save">
           Save changes
         </PrimaryButton>

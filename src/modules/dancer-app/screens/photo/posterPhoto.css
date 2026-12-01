@@ -1,0 +1,62 @@
+/*
+ * Gig Poster live fix C: Your photo in the paper poster look. LOOK ONLY.
+ * EVERY rule is scoped under .dancer-app[data-look="poster"], so flag OFF changes nothing. Sizes are
+ * explicit px. Poster stays LIGHT. The sticky bar sits above the torn strip (--da-tabs-h is 90px in poster).
+ */
+.dancer-app[data-look="poster"] .photo-poster { --b-red-text: #b3261e; color: var(--b-ink); }
+.dancer-app[data-look="poster"] .photo-poster h1 {
+  color: var(--b-ink);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.dancer-app[data-look="poster"] .photo-poster .photo-poster-card {
+  border: 3px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  box-shadow: 5px 5px 0 var(--b-ink);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .photo-poster p,
+.dancer-app[data-look="poster"] .photo-poster label { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-refusal"],
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-failure"],
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-offline"],
+.dancer-app[data-look="poster"] .photo-poster [role="alert"] p,
+.dancer-app[data-look="poster"] .photo-poster p[role="alert"] { color: var(--b-red-text); font-weight: 600; }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-crop-box"] {
+  border: 3px solid var(--b-ink);
+  border-radius: 4px !important;
+}
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-zoom"] { accent-color: var(--b-red); }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-preview"] img { border-radius: 0; }
+
+/* buttons: primary ink pill, outline ink pill */
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] {
+  background: var(--b-bg);
+  padding-bottom: 12px;
+}
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *,
+.dancer-app[data-look="poster"] .photo-poster [role="alert"] button {
+  min-height: 48px;
+  border: 2px solid var(--b-ink);
+  border-radius: 24px;
+  background: transparent;
+  color: var(--b-ink);
+  font-weight: 800;
+  opacity: 1;
+}
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :first-child {
+  background: var(--b-ink);
+  color: var(--b-stub);
+}
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :first-child:disabled {
+  background: var(--b-mute);
+  border-color: var(--b-mute);
+  color: var(--b-stub);
+}
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :disabled { color: var(--b-mute); border-color: var(--b-mute); }
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > a[data-testid="photo-back"],
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button:not(:first-child) { background: transparent; color: var(--b-ink); }
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-within,
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
