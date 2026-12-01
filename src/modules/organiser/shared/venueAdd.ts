@@ -69,7 +69,45 @@ async function invokeLookup(body: Record<string, unknown>): Promise<Record<strin
   } catch { return null; }
 }
 
+export const venueSearchBrowserEnabled = (): boolean => import.meta.env.VITE_ENABLE_VENUE_SEARCH_BROWSER === 'true';
+
+const PHOTON_URL = 'https://photon.komoot.io/api/?';
+const PHOTON_TIMEOUT_MS = 6000;
+const OSM_REF_RE = /^[NWR][0-9]{1,15}$/;
+/** Photon osm_type is N/W/R; keep the reference only when it is well formed (details mode sends it back). */
+const osmRef = (type: unknown, id: unknown): string | undefined => {
+  const ref = `${str(type)}${typeof id === 'number' || typeof id === 'string' ? String(id) : ''}`;
+  return OSM_REF_RE.test(ref) ? ref : undefined;
+};
+
+/** Name search straight from the phone: Photon blocks Supabase edge IPs but allows browsers (CORS *). */
+async function lookupSearchBrowser(q: string): Promise<LookupResult<MapResult[]>> {
+  const unavailable: LookupResult<MapResult[]> = { ok: false, value: [], reason: 'lookup_unavailable' };
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), PHOTON_TIMEOUT_MS);
+  try {
+    const res = await fetch(PHOTON_URL + new URLSearchParams({ q, limit: '5', lang: 'en', lat: '51.5074', lon: '-0.1278' }), { signal: ctl.signal });
+    if (res.status !== 200) return unavailable;
+    const json = (await res.json()) as unknown;
+    const feats = isObj(json) && Array.isArray(json.features) ? (json.features as unknown[]) : [];
+    const rows = feats.flatMap((f) => {
+      if (!isObj(f)) return [];
+      const pr = isObj(f.properties) ? f.properties : {};
+      const co = isObj(f.geometry) && Array.isArray(f.geometry.coordinates) ? (f.geometry.coordinates as unknown[]) : [];
+      const lat = num(co[1]); const lng = num(co[0]);
+      if (lat === null || lng === null) return [];
+      const osm = osmRef(pr.osm_type, pr.osm_id);
+      const r: MapResult = { name: str(pr.name), street: [str(pr.housenumber), str(pr.street)].filter(Boolean).join(' '), postcode: str(pr.postcode), city: str(pr.city), lat, lng, ...(osm ? { osm } : {}) };
+      return [{ r, uk: pr.countrycode === 'GB' }];
+    });
+    // Stable: UK first, Photon order kept otherwise.
+    const value = [...rows.filter((x) => x.uk), ...rows.filter((x) => !x.uk)].map((x) => x.r);
+    return { ok: true, value, reason: '' };
+  } catch { return unavailable; } finally { clearTimeout(timer); }
+}
+
 export async function lookupSearch(q: string): Promise<LookupResult<MapResult[]>> {
+  if (venueSearchBrowserEnabled()) return lookupSearchBrowser(q);
   const d = await invokeLookup({ mode: 'search', q });
   if (!d) return { ok: false, value: [], reason: 'lookup_unavailable' };
   if (d.ok !== true) return { ok: false, value: [], reason: str(d.reason) || 'lookup_unavailable' };
