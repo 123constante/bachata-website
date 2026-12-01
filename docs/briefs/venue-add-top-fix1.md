@@ -2,6 +2,7 @@
 
 Size: 4 files, about 80 lines.
 Repo 123constante/bachata-website. Branch `claude/venue-add-top` (PR #2665, head e15f2ee). Push to that branch only. Model opus.
+Design: owner-approved mockup https://claude.ai/artifact/CSAC4GuELJG9P78jbbqG1w ("build this" 2026-12-01). The error line is the only visible addition; plain text under the search.
 Read with git, never `gh api`: `git fetch origin brief/venue-add-top && git show FETCH_HEAD:docs/briefs/venue-add-top-fix1.md`.
 Review doc: `git fetch origin claude/review-2665-r1 && git show FETCH_HEAD:docs/review/2665-r1.md`. Read B1, N1, N4.
 
