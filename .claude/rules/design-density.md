@@ -32,6 +32,11 @@ Do NOT produce "Apple-style" generous-whitespace mobile layouts.
 
 ## Approved exceptions
 
+- **Organiser, teacher and DJ dashboards** follow `dashboard-look.md`
+  (one job, one big button, plain white, big number), which wins over this
+  file there (paths in `dashboard-look.md` frontmatter). Dancer,
+  vendor and videographer dashboards stay compact. Approved 2026-12-01.
+
 - **Party rating card** (`src/components/LevelRatingPrompt.tsx`, event page):
   follows the owner's mockup `party-rating-mockup.html` and is exempt from the
   compact rules above. Approved 2026-10-09. Do not compact it without asking.

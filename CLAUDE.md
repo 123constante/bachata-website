@@ -45,6 +45,8 @@ Read the file directly if you need one before touching a match.
 
 - `design-density.md` (`src/**/*.tsx`, `*.css`): COMPACT layouts &mdash; 3-column
   mobile grids, `p-3`, `text-sm`; never Apple-style whitespace.
+- `dashboard-look.md` (`organiser/**`, `organiser-self-serve/**`, `areas/**`, `profile/{Teacher,DJ,Organiser}Dashboard.tsx`): one job per screen,
+  one big button, plain white light-only, big number. WINS over density there.
 - `breadcrumbs.md` (`src/**/*.tsx`): every `<GlobalLayout>` page passes
   `buildBreadcrumbs(routeId, ctx)`; never hand-roll.
 - `data-contracts.md` (`src/**`, `app/**`, `scripts/**`): venue reads use
