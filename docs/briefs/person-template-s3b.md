@@ -5,7 +5,7 @@ Branch: feat/person-template-s3b
 
 ## What main lacks
 - extends: the About Instagram and Website values and each Next classes name must carry an always-on underline -- src/modules/person-page/template/PersonTemplate.tsx
-- a loaded zero-classes teacher test for the no-classes line -- grep: pt-no-classes
+- an always-on underline offset on link text in the template views -- grep: textUnderlineOffset
 
 ## Files
 - src/modules/person-page/template/PersonTemplate.tsx
