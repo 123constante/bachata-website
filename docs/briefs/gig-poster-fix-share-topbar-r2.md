@@ -7,6 +7,7 @@ Lane: normal
 # WEBSITE: Gig Poster live fix A, review round 1 fixes (PR #2661)
 
 PR #2661 is open on this branch (Home "Share my page" opens the share sheet; top bar calendar icon). Independent review PASS with one risk and three nits. Fix them on THIS branch (check it out, pull, commit on top; never force-push). The look is LIVE for everyone, so keep the change small.
+Design: approved round-2 poster design https://claude.ai/artifact/ALPpq3FdfgEAjBMYwPLCLw ; spec `git show origin/brief/gig-poster-s5-me:docs/design/gig-poster-part1b.md` (plain Home rows). Rows must look exactly as they do now.
 
 ## Files
 - `src/modules/dancer-app/screens/home/poster/PosterHomePlain.tsx`
