@@ -39,8 +39,8 @@
 }
 .dancer-app[data-look="poster"] .page-poster-state { margin: 14px 0 0; }
 .dancer-app[data-look="poster"] .page-poster-state p { color: var(--b-ink); }
-.dancer-app[data-look="poster"] .page-poster-state a,
-.dancer-app[data-look="poster"] .page-poster-state button {
+.dancer-app[data-look="poster"] .page-poster-state > a,
+.dancer-app[data-look="poster"] .page-poster-state > button {
   min-height: 46px;
   border: 2px solid var(--b-ink);
   border-radius: 23px;
@@ -67,7 +67,7 @@
 .dancer-app[data-look="poster"] .page-poster-views b { color: var(--b-ink); font-size: 14px; font-weight: 800; }
 .dancer-app[data-look="poster"] .page-poster-views span { color: var(--b-ink); }
 .dancer-app[data-look="poster"] [data-testid="page-views-count"] { font-size: 28px; font-weight: 800; }
-.dancer-app[data-look="poster"] [data-testid="page-views-detail"] { color: var(--b-mute); font-size: 13px; }
+.dancer-app[data-look="poster"] .page-poster-views [data-testid="page-views-detail"] { color: var(--b-mute); font-size: 13px; }
 .dancer-app[data-look="poster"] [data-testid="page-views-retry"] {
   min-height: 46px;
   padding: 0 18px;

@@ -166,6 +166,23 @@ describe('posterPage.css', () => {
     const ids = new Set([...cssSource().matchAll(/data-testid="([\w-]+)"/g)].map((m) => m[1]));
     for (const id of ids) expect(src.includes(id), id).toBe(true);
   });
+  it('pill rule hits only the error state own direct actions, not the way-out rows', () => {
+    h.profile = undefined; h.isError = true; h.error = new Error('no_profile');
+    render(<MemoryRouter><PageScreen /></MemoryRouter>);
+    const wayOut = screen.getByTestId('no-profile-way-out');
+    expect(wayOut.closest('.page-poster-state')).toBeTruthy();
+    expect(wayOut.parentElement?.classList.contains('page-poster-state')).toBe(true);
+    const sels = selectorList().filter((s) => s.includes('.page-poster-state') && /\ba\b|button/.test(s.replace(/\[[^\]]*\]/g, '')));
+    expect(sels.length).toBeGreaterThan(0);
+    for (const s of sels) {
+      expect(s).toMatch(/\.page-poster-state > (a|button)$/);
+      expect(s).not.toMatch(/\.page-poster-state (a|button)$/);
+    }
+  });
+  it('views detail rule is scoped under .page-poster-views so the mute beats the span ink', () => {
+    expect(selectorList()).toContain('.dancer-app[data-look="poster"] .page-poster-views [data-testid="page-views-detail"]');
+    expect(selectorList()).not.toContain('.dancer-app[data-look="poster"] [data-testid="page-views-detail"]');
+  });
   it('does not use prefers-color-scheme (poster stays light)', () => {
     expect(cssSource()).not.toContain('prefers-color-scheme');
   });
