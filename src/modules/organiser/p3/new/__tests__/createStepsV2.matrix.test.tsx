@@ -268,13 +268,13 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     expect(screen.getByTestId('p3-new-row-venue').textContent).toContain('Place');
   });
 
-  it('part B step 3: Free is selected by default; Paid opens the price sheet with the Stripe nudge', async () => {
+  it('part B step 3: neither tile is selected by default; Paid opens the price sheet with the Stripe nudge', async () => {
     (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
     seed();
     stripeNow.state = 'none';
     at(step('one_date', 3));
     await screen.findByTestId('p3-steps-tickets');
-    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByTestId('p3-steps-tile-paid').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByTestId('p3-steps-tile-paid'));
     expect(await screen.findByTestId('p3-new-stripe-card')).toBeTruthy();
@@ -287,7 +287,7 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     await screen.findByTestId('p3-steps-tickets');
     expect((screen.getByTestId('p3-steps-places') as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByTestId('p3-steps-places-why').textContent).toBeTruthy();
-    for (const id of ['p3-new-row-price', 'p3-steps-row-ticket', 'p3-new-row-description', 'p3-new-raffle-switch']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['p3-new-row-price', 'p3-new-row-description', 'p3-new-raffle-switch']) expect(screen.getByTestId(id)).toBeTruthy();
   });
 
   it('part B: typed name survives Next then Back, and the draft payload is the same save command', async () => {
@@ -295,13 +295,43 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     at(step('one_date', 2));
     await typeName('Salsa Sunday');
     click('p3-steps-next'); await screen.findByTestId('p3-steps-tickets');
-    fireEvent.click(screen.getByTestId('p3-steps-tile-free'));
-    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('false');
     click('p3-steps-next'); await screen.findByTestId('p3-steps-review');
     fireEvent.click(screen.getByTestId('p3-new-save-draft'));
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
     expect(sent[0].command.kind).toBe('series.upsert');
-    expect(sent[0].command.payload).toMatchObject({ name: 'Salsa Sunday', payment_methods: 'free' });
+    expect(sent[0].command.payload).toMatchObject({ name: 'Salsa Sunday' });
+    expect(sent[0].command.payload).not.toHaveProperty('payment_methods');
+  });
+
+  it('part B step 3: Next with empty pay leaves pay empty (summary still says no price chosen, Go live asks how dancers pay)', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    at(step('one_date', 3));
+    await screen.findByTestId('p3-steps-tickets');
+    click('p3-steps-next'); await screen.findByTestId('p3-steps-review');
+    expect(screen.getByTestId('p3-new-live-why').textContent ?? '').toMatch(/pay/i);
+  });
+
+  it('part B step 3: Free tile selects Free, and the ticket link row only shows when a ticket link is a chosen way to pay', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    at(step('one_date', 3));
+    await screen.findByTestId('p3-steps-tickets');
+    expect(screen.queryByTestId('p3-steps-row-ticket')).toBeNull();
+    fireEvent.click(screen.getByTestId('p3-steps-tile-free'));
+    expect(screen.getByTestId('p3-steps-tile-free').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('p3-steps-row-ticket')).toBeNull();
+  });
+
+  it('part B step 2: dates list and repeat controls are still on step 2', async () => {
+    (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
+    seed();
+    at(step('other_dates', 2));
+    await screen.findByTestId('p3-steps-details');
+    expect(screen.getByTestId('p3-new-dates')).toBeTruthy();
+    cleanup();
+    at(step('weekly', 2));
+    await screen.findByTestId('p3-steps-details');
+    expect(screen.getByTestId('p3-new-row-repeat')).toBeTruthy();
   });
 
   it('Price sheet: the Stripe nudge shows when payouts are not set up', async () => {

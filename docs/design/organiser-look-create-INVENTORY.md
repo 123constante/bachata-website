@@ -58,8 +58,10 @@ Source: `CreateStepsV2.tsx` (CS), `CreateFlow.tsx`, `sheets.tsx`, `model.ts`. Ad
 | B12 | Ticket link (inside PriceSheet) | kept in the sheet; new extra row "Ticket link" shows it and opens the sheet |
 | B13 | Description row + DescriptionSheet (346) | kept, restyled: extra row |
 | B14 | Raffle switch (348-359) | kept, restyled card, same switch and testids |
-| B15 | Next, disabled with reason (378-382) | kept; on step 3 an empty pay choice becomes Free when Next is tapped (the tile shows Free selected by default) |
+| B15 | Next, disabled with reason (378-382) | kept; Next on step 3 changes nothing (r1 F1: no auto-Free; with empty pay neither tile is selected, Go live still asks how dancers pay) |
 
 GAP: the mockup draws a "Places" field. There is no places value in the draft, the price model or the save (quantity is admin-only, `seriesExtras.ts:34`), so the field is shown disabled with the reason "Places are set by the team for now". It sends nothing.
 
 Coverage: 15 rows; 15 kept, 0 dropped, 1 GAP (Places, disabled with reason).
+
+r1 fixes (Part B): F1 auto-Free removed, Free tile selected only when pay includes free, typed prices still sent; F2 Ticket link row (`p3-steps-row-ticket`) shown only when pay includes ticket_link, so its sheet always has the field; F3 en dash as escape. Coverage after fixes: 15 rows; 15 kept, 0 dropped, 1 GAP (Places, disabled with reason).

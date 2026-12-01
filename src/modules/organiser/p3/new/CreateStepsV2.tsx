@@ -303,7 +303,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
               {choices.map((c) => (
                 <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 16 }}>
                   <input type="checkbox" checked={c.ticked} disabled={busy} onChange={() => toggle(c.id)} data-testid={`p3-new-tick-${c.id}`} />
-                  <span>{c.label}{c.start ? ` ${c.start}${c.end ? `–${c.end}` : ''}` : ''}</span>
+                  <span>{c.label}{c.start ? ` ${c.start}${c.end ? `\u2013${c.end}` : ''}` : ''}</span>
                 </label>
               ))}
             </div>
@@ -332,7 +332,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       {step === 3 && (<div style={{ display: 'grid', gap: 20 }} data-testid="p3-steps-tickets">
         <h2 style={headline}>Tickets</h2>
         <div style={{ display: 'grid', gap: 12 }} data-testid="p3-steps-pay-tiles">
-          <ChoiceTile title="Free, with a list" hint="People reserve a place" selected={!paidOn} disabled={busy} testId="p3-steps-tile-free"
+          <ChoiceTile title="Free, with a list" hint="People reserve a place" selected={freeOn} disabled={busy} testId="p3-steps-tile-free"
             onClick={() => { if (!freeOn) set({ pay: togglePay(d.pay, 'free') }); }} />
           <ChoiceTile title="Paid tickets" hint="People pay online" selected={paidOn} disabled={busy} testId="p3-steps-tile-paid" onClick={() => setSheet('price')} />
         </div>
@@ -343,7 +343,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
           <LookRow title="Price" value={priceLine(d)} action={d.pay.length ? 'Change' : 'Pick'} onClick={() => setSheet('price')} disabled={busy} testId="p3-new-row-price" />
           {mark('prices', 'ticketUrl')}
           {problems.price && <p style={problemLine} data-testid="p3-new-price-row-problem">{problems.price}</p>}
-          <LookRow title="Ticket link" value={d.ticketUrl.trim() || 'Not set'} action={d.ticketUrl.trim() ? 'Change' : 'Add'} onClick={() => setSheet('price')} disabled={busy} testId="p3-steps-row-ticket" />
+          {d.pay.includes('ticket_link') && <LookRow title="Ticket link" value={d.ticketUrl.trim() || 'Not set'} action={d.ticketUrl.trim() ? 'Change' : 'Add'} onClick={() => setSheet('price')} disabled={busy} testId="p3-steps-row-ticket" />}
           <LookRow title="Description" value={descriptionLine(d)} action="Change" onClick={() => setSheet('description')} disabled={busy} testId="p3-new-row-description" />
         </div>
         <div style={{ border: `1px solid ${LOOK.line}`, borderRadius: 15, minHeight: 52, padding: '8px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -379,7 +379,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       {step < TOTAL && (<div style={{ display: 'grid', gap: 8 }}>
         {stepWhy && <p style={whyLine} id="p3-steps-why" data-testid="p3-steps-why">{stepWhy}</p>}
         <button type="button" style={{ ...bigBtn, opacity: busy || stepWhy ? 0.5 : 1 }} disabled={busy || !!stepWhy} aria-describedby={stepWhy ? 'p3-steps-why' : undefined}
-          onClick={() => { if (step === 3 && !d.pay.length) set({ pay: togglePay(d.pay, 'free') }); goStep(step + 1); }} data-testid="p3-steps-next">Next</button>
+          onClick={() => goStep(step + 1)} data-testid="p3-steps-next">Next</button>
       </div>)}
 
       {sheet === 'venue' && <VenueSheet onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
