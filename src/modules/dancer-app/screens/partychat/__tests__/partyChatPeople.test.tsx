@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-const h = vi.hoisted(() => ({ members: { data: [] as unknown, error: null as unknown } }));
+const h = vi.hoisted(() => ({ partyDate: '' as string, members: { data: [] as unknown, error: null as unknown } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string) => {
-    if (fn === 'get_party_chat_v1') return { data: { ok: true, chat: { id: 'c1', city_name: 'London', party_date: '2026-11-24', closes_at: null, state: 'open' }, messages: [{ id: 'a', profile_id: 'p1', display_name: 'Ana', avatar_url: null, body: 'hi', created_at: '2026-11-23T10:00:00Z', mine: false }, { id: 'b', profile_id: 'me', display_name: 'Me', avatar_url: null, body: 'yo', created_at: '2026-11-23T12:00:00Z', mine: true }], has_more: false }, error: null };
+    if (fn === 'get_party_chat_v1') return { data: { ok: true, chat: { id: 'c1', city_name: 'London', party_date: h.partyDate, closes_at: null, state: 'open' }, messages: [{ id: 'a', profile_id: 'p1', display_name: 'Ana', avatar_url: null, body: 'hi', created_at: '2026-11-23T10:00:00Z', mine: false }, { id: 'b', profile_id: 'me', display_name: 'Me', avatar_url: null, body: 'yo', created_at: '2026-11-23T12:00:00Z', mine: true }], has_more: false }, error: null };
     if (fn === 'get_party_chat_members_v1') return h.members;
     return { data: { ok: true }, error: null };
   },
@@ -18,11 +18,14 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: React.ReactNode }) => children }));
 import { PartyChatRoute } from '../PartyChatScreen';
+import { PartyChatStrip, peopleLine } from '../PartyChatPeople';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import { parseMembers } from '../usePartyChatPeople';
 
 const mem = (id: string, name: string, joined: string, role: string | null = null) => ({ profile_id: id, first_name: name, avatar_url: null, role, joined_at: joined, is_me: false });
 const qcTest = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const open = () => render(<QueryClientProvider client={qcTest}><MemoryRouter initialEntries={['/account/party-chat/c1']}><Routes><Route path="/account/party-chat/:chatId" element={<PartyChatRoute />} /><Route path="/dancers/:id" element={<p>PROFILE</p>} /></Routes></MemoryRouter></QueryClientProvider>);
+beforeEach(() => { h.partyDate = londonTodayKey(); });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 describe('party chat people', () => {
@@ -63,5 +66,24 @@ describe('party chat people', () => {
     open();
     await screen.findByTestId('party-chat-input');
     await waitFor(() => expect(screen.queryByTestId('party-chat-strip')).toBeNull());
+  });
+});
+
+describe('peopleLine', () => {
+  const today = '2026-12-01';
+  it.each([
+    [today, '9 here tonight'],
+    ['2026-12-02', '9 in for Wednesday 2 December'],
+    ['2026-12-04', '9 in for Friday 4 December'],
+    ['2026-11-30', '9 in for last night'],
+    [null, '9 here tonight'],
+    ['garbage', '9 here tonight'],
+  ])('%s', (d, out) => { expect(peopleLine(9, d, today)).toBe(out); });
+  it('strip with a future partyDate names the day, not tonight', () => {
+    const d = addDaysToKey(londonTodayKey(), 3);
+    render(<PartyChatStrip members={[{ profile_id: 'p', first_name: 'A', avatar_url: null, top_role: null, joined_at: '', is_me: false } as never]} online={new Set()} partyDate={d} onOpen={() => {}} />);
+    const t = screen.getByTestId('party-chat-strip-count').textContent ?? '';
+    expect(t).toMatch(/^1 in for \w+day \d+ \w+$/);
+    expect(t).not.toContain('tonight');
   });
 });
