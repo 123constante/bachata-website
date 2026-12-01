@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 import { buildPublicDancerPage, partnerYearsLine, NO_EXTRAS, type PublicPageExtras } from '../model';
-import { flags } from '@/lib/featureFlags';
+import { dancerPageFieldsFlag } from '../dancerPageFieldsFlag';
 import { SHAPES, type ShapeKey } from './shapes';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { PublicDancerPageV2 } from '../PublicDancerPageV2';
@@ -25,8 +25,8 @@ const mount = (v: ReturnType<typeof view>, extras: PublicPageExtras = NO_EXTRAS,
   );
 const rows = () => Array.from(document.querySelectorAll('[data-testid^="m1-"]')).map((e) => e.getAttribute('data-testid'));
 
-beforeEach(() => { installJsdomPolyfills(); (flags as { dancerPageFields: boolean }).dancerPageFields = true; });
-afterEach(() => { cleanup(); (flags as { dancerPageFields: boolean }).dancerPageFields = false; });
+beforeEach(() => { installJsdomPolyfills(); dancerPageFieldsFlag.on = true; });
+afterEach(() => { cleanup(); dancerPageFieldsFlag.on = false; });
 
 describe('partnerYearsLine', () => {
   it.each([
@@ -37,7 +37,7 @@ describe('partnerYearsLine', () => {
 
 describe('flag off', () => {
   it('keeps the teal page', () => {
-    (flags as { dancerPageFields: boolean }).dancerPageFields = false;
+    dancerPageFieldsFlag.on = false;
     mount(view('complete + all extras'));
     expect(document.querySelector('[data-look="m1"]')).toBeNull();
     expect(screen.getByText('DANCER')).toBeTruthy();

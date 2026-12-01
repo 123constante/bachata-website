@@ -8,7 +8,7 @@ import type { PublicDancerPageModel } from './model';
 
 /**
  * Public dancer page, "M1" look (owner-picked 2026-12-01): centred photo + name, a green partner
- * block, then ONE white card of label/value rows. Shown only with flags.dancerPageFields.
+ * block, then ONE white card of label/value rows. Shown only with dancerPageFieldsFlag.on.
  * Pure view of PublicDancerPageModel. Email and phone are never rendered here (the contact
  * section is a slot the page fills, exactly as the teal page does). Explicit px sizes: the
  * site's html font is ~13.5px on phones, so rem renders small.

@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { GOING_COPY } from '@/modules/going/goingCopy';
 import { DancerPageM1 } from './DancerPageM1';
+import { dancerPageFieldsFlag } from './dancerPageFieldsFlag';
 import { SHARE_MESSAGES, joinHref, shareDancerPage, type ContactLink, type GoingNextEvent, type GoingNextModel, type PublicDancerPageModel, type ShareOutcome } from './model';
 
 /**
@@ -212,7 +213,7 @@ export function PublicDancerPageV2({ model, extrasOk = true, pathname, embedded 
   const roleCity = [model.role, embedded ? null : model.city].filter(Boolean).join(' \u00b7 ');
   const going = model.goingNext;
 
-  if (flags.dancerPageFields) {
+  if (dancerPageFieldsFlag.on) {
     // Going / Contact / Join keep their existing markup and logic; they sit in the teal panel so they stay legible.
     // Brief: email and phone are never rendered by the M1 page, so those two contact kinds are left out here.
     const contacts = model.contacts.filter((c) => c.kind !== 'email' && c.kind !== 'whatsapp');
