@@ -158,3 +158,19 @@ hub and old pages keep working exactly as before with the new switch OFF.
 
 Every CI job step run locally; `npm run pre-ship` green; table tests on the real shapes above;
 "Verified on real data" block in the PR with an honest "Not verified".
+
+## S2 decisions
+
+- **Profile views on tab taps (S1b N8):** no `emitProfileView` on role-tab or Team-tab taps. Each tab is a
+  link to a page that already emits its own view on load; emitting on the tap would double count.
+- **Bot body (S1b N1):** bots get full og/title/description on `/teachers/*` (checked on the owner-day
+  preview 2026-12-01); the SSR body is the loading skeleton. Accepted: share cards read meta only.
+- **Instagram / website rule (W1):** the handle always comes from `normalizeInstagramHandle` (a post or reel
+  link is never a handle). Website value: not an instagram.com link = Website row as before; an
+  instagram.com profile link with `instagram` empty = the Instagram row, no Website row; same handle as
+  `instagram` (compared case-blind, not as URLs) = no Website row; a different handle = a second link
+  labelled `@<handle>` (row label stays "Website"); a post/reel link = no Website row. Prod
+  `dancer_profiles` (archived_at null, 2026-12-01): 60 have a website, 47 are instagram.com links, 40 of
+  those with `instagram` empty, 7 with both (6 same handle, 1 different), 0 post/reel links.
+- **Also in S2a:** teacher `levels` removed (the RPC has no such field); `about.languages` uses the shared
+  `languageLine`; next classes sort by London wall day + time, not the raw string.
