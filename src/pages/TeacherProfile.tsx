@@ -34,7 +34,7 @@ import { personCardPhoto } from '@/lib/seo/personCard';
 import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
 import { personTemplateModel } from '@/modules/person-page/template/model';
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
-import { TeacherCard } from '@/modules/person-page/template/TeacherCard';
+import { TeacherCard, classesStateOf } from '@/modules/person-page/template/TeacherCard';
 
 type TeacherRow = {
   id: string;
@@ -109,7 +109,7 @@ function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow 
     [id, snap, teacher, timeline.data],
   );
   const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: model.top.name ?? undefined, isLoading: false });
-  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={!mounted || timeline.isLoading ? 'loading' : timeline.isError && !timeline.data ? 'error' : 'loaded'} /> : null;
+  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data })} /> : null;
   return (
     <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/teachers">
       <PersonTemplate model={model} photo={personCardPhoto(null, teacher.photo_url)} roleCard={card} tabsPending={!person.answered} />
