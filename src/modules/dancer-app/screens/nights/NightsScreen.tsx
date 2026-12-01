@@ -16,6 +16,8 @@ import { FIND_A_NIGHT } from '../../copy/sharedCopy';
 import type { MyTicket } from '@/modules/tickets/myTicketsModel';
 import { NIGHTS_TICKET_QR_ENABLED } from './nightsTicketFlag';
 import { PARTY_CHAT_ENABLED } from './partyChatFlag';
+import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
+import './posterNights.css';
 
 import { PartyChatCard } from './partyChatCardLazy';
 
@@ -77,10 +79,10 @@ const NightRow = ({ night, profileComplete, focused, rate, onQr }: { night: Nigh
       data-series={night.seriesId ?? undefined}
       data-status={night.status}
       data-focused={focused ? 'true' : undefined}
-      className={`flex items-start gap-[10px] py-[10px]${focused ? ' rounded-[10px] outline outline-2 outline-offset-2 outline-[var(--gold)]' : ''}`}
+      className={`nrow flex items-start gap-[10px] py-[10px]${focused ? ' rounded-[10px] outline outline-2 outline-offset-2 outline-[var(--gold)]' : ''}`}
     >
       <DateBlock dateKey={night.date} />
-      <div className="min-w-0 flex-1">
+      <div className="nm min-w-0 flex-1">
         <div className="flex items-start justify-between gap-[8px]">
           {night.href ? (
             <a href={night.href} className="flex min-h-[44px] items-center break-words text-[15px] font-bold text-[var(--fg)]">
@@ -91,14 +93,14 @@ const NightRow = ({ night, profileComplete, focused, rate, onQr }: { night: Nigh
           )}
           <StatusPill label={night.tag} tone={night.tone} />
         </div>
-        <div className="text-[13px] text-[var(--mut)]">{placeAndTime(night) || 'Place to be confirmed'}</div>
+        <div className={`text-[13px] text-[var(--mut)]${placeAndTime(night) ? '' : ' tbc'}`}>{placeAndTime(night) || 'Place to be confirmed'}</div>
         {note && (
           <div className="text-[13px] text-[var(--mut)]" data-testid="night-note">
             {note}
           </div>
         )}
         {rate && night.listed && night.seriesId !== null && night.status === 'ended' && (
-          <div className="mt-[6px]">
+          <div className="rate mt-[6px]">
             <LevelVote seriesId={night.seriesId} profileComplete={profileComplete} />
           </div>
         )}
@@ -109,7 +111,7 @@ const NightRow = ({ night, profileComplete, focused, rate, onQr }: { night: Nigh
           data-testid="night-qr"
           aria-label={`Show ticket QR code for ${night.name}`}
           onClick={onQr}
-          className="grid h-[44px] w-[44px] shrink-0 place-items-center self-center rounded-[12px] border border-[var(--line)] bg-[var(--card)] text-[var(--fg)]"
+          className="qrb grid h-[44px] w-[44px] shrink-0 place-items-center self-center rounded-[12px] border border-[var(--line)] bg-[var(--card)] text-[var(--fg)]"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect width="5" height="5" x="3" y="3" rx="1" />
@@ -137,7 +139,7 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
 
   return (
     <div data-testid="dancer-screen-nights" className="grid gap-[12px]">
-      <ScreenTitle>Nights</ScreenTitle>
+      <ScreenTitle className="ptitle">Nights</ScreenTitle>
       {PARTY_CHAT_ENABLED() && (
         <Suspense fallback={null}>
           <PartyChatCard />
@@ -150,7 +152,13 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
           <GhostButton size="sm" onClick={retry}>Try again</GhostButton>
         </Card>
       )}
-      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && (
+      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && GIG_POSTER_ENABLED && (
+        <div data-testid="nights-empty" className="empty">
+          <div className="big">No nights <span>yet.</span></div>
+          <p>Buy a ticket or tap &ldquo;Going&rdquo; on any night on the calendar and it shows up here &mdash; upcoming at the top, past ones below.</p>
+        </div>
+      )}
+      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && !GIG_POSTER_ENABLED && (
         <EmptyState
           testId="nights-empty"
           icon={<MoonArt />}
@@ -165,9 +173,9 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
       )}
       {!isLoading && !isError && (nights.upcoming.length > 0 || nights.past.length > 0) && (
         <>
-          <section aria-label="Upcoming nights" data-testid="nights-upcoming">
-            <SectionTitle>{words.upcomingTitle}</SectionTitle>
-            <Card variant="padded" className="py-[6px]">
+          <section aria-label="Upcoming nights" data-testid="nights-upcoming" className="sec">
+            <SectionTitle>{words.upcomingTitle}{GIG_POSTER_ENABLED && <em>{nights.upcoming.length}</em>}</SectionTitle>
+            <Card variant="padded" className="nights-card py-[6px]">
               {nights.upcoming.length === 0 ? (
                 <p className="my-[10px] text-[14px]" data-testid="nights-upcoming-empty">
                   {words.empty} {words.emptyHow} {NO_NIGHTS_FIND}
@@ -181,9 +189,9 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
               )}
             </Card>
           </section>
-          <section aria-label="Past nights" data-testid="nights-past">
-            <SectionTitle>{words.pastTitle}</SectionTitle>
-            <Card variant="padded" className="py-[6px]">
+          <section aria-label="Past nights" data-testid="nights-past" className="sec past">
+            <SectionTitle>{words.pastTitle}{GIG_POSTER_ENABLED && <em>{nights.past.length}</em>}</SectionTitle>
+            <Card variant="padded" className="nights-card py-[6px]">
               {nights.past.length === 0 ? (
                 <p className="my-[10px] text-[14px] text-[var(--mut)]" data-testid="nights-past-empty">
                   {words.pastEmpty}

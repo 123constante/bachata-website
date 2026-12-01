@@ -1,0 +1,69 @@
+/*
+ * Gig Poster part 1b, slice S6: Nights tab in the poster look (mockup 05A / 05B).
+ * EVERYTHING is scoped under .dancer-app[data-look="poster"] (only the flag-on shell sets it), so flag
+ * OFF changes nothing. Existing DOM and testids are styled; the shared Card / SectionTitle / ScreenTitle
+ * components are untouched. Explicit px sizes (the site sets html font-size ~13.5px on phones).
+ * No dark-mode override: the poster stays light.
+ */
+.dancer-app[data-look="poster"] [data-testid="dancer-screen-nights"] { gap: 0; }
+.dancer-app[data-look="poster"] .ptitle { font-size: 44px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; padding: 14px 0 0; color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="dancer-screen-nights"] > p,
+.dancer-app[data-look="poster"] [data-testid="dancer-screen-nights"] [role="alert"] { margin-top: 12px; color: var(--b-ink); font-size: 14px; }
+.dancer-app[data-look="poster"] [data-testid="dancer-screen-nights"] [role="alert"] { background: var(--b-stub); border: 2px solid var(--b-ink); border-radius: 4px; padding: 12px; }
+.dancer-app[data-look="poster"] [data-testid="dancer-screen-nights"] [role="status"] { color: var(--b-mute); }
+
+/* sections */
+.dancer-app[data-look="poster"] .sec { padding: 12px 0 0; }
+.dancer-app[data-look="poster"] .sec [data-section-title] { display: flex; align-items: baseline; gap: 8px; border-bottom: 3px solid var(--b-ink); padding: 0 0 4px; font-size: 18px; font-weight: 800; color: var(--b-ink); }
+.dancer-app[data-look="poster"] .sec [data-section-title] em { font: 800 12px/1 "JetBrains Mono", monospace; font-style: normal; color: var(--b-mute); }
+.dancer-app[data-look="poster"] .nights-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; color: var(--b-ink); }
+.dancer-app[data-look="poster"] .nights-card ul > li + li { border-top: 0; }
+.dancer-app[data-look="poster"] .nights-card > p { margin: 10px 0; color: var(--b-mute); font-size: 14px; }
+.dancer-app[data-look="poster"] [data-testid="nights-upcoming-empty"] { color: var(--b-ink); }
+
+/* rows */
+.dancer-app[data-look="poster"] .nrow { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1.5px solid var(--b-ink); min-height: 68px; border-radius: 0; }
+.dancer-app[data-look="poster"] .nrow[data-focused="true"] { outline-color: var(--b-red); }
+.dancer-app[data-look="poster"] .past .db { opacity: 0.7; }
+.dancer-app[data-look="poster"] .nm { flex: 1; min-width: 0; }
+.dancer-app[data-look="poster"] .nm a,
+.dancer-app[data-look="poster"] .nm > div:first-child > span { color: var(--b-ink); font-size: 15.5px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; min-height: 44px; }
+.dancer-app[data-look="poster"] .nm > div:not(:first-child) { color: var(--b-mute); font-size: 13px; margin-top: 2px; }
+.dancer-app[data-look="poster"] .nm .tbc { font-style: italic; }
+.dancer-app[data-look="poster"] [data-testid="night-note"] { color: var(--b-mute); }
+
+/* date block */
+.dancer-app[data-look="poster"] .db { width: 50px; flex: 0 0 50px; text-align: center; border: 2px solid var(--b-ink); border-radius: 3px; background: var(--b-stub); color: var(--b-ink); line-height: 1; padding: 0; }
+.dancer-app[data-look="poster"] .db > div:first-child { background: var(--b-ink); color: var(--b-bg); font: 800 10px/16px "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.dancer-app[data-look="poster"] .db > div:nth-child(2) { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; padding: 3px 0 1px; }
+.dancer-app[data-look="poster"] .db > div:nth-child(3) { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding-bottom: 3px; text-transform: uppercase; }
+.dancer-app[data-look="poster"] .db[aria-label="Date to be confirmed"] { font: 800 11px/1 "JetBrains Mono", monospace; padding: 14px 0; }
+
+/* status stamp (tone classes come from nightsGoing: teal Going, violet Went, rose Cancelled) */
+.dancer-app[data-look="poster"] .st { display: inline-block; align-self: flex-start; font: 800 10.5px/1 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 5px; border: 2px solid currentColor; border-radius: 3px; margin-top: 12px; transform: rotate(-1.5deg); background: transparent; }
+.dancer-app[data-look="poster"] .st.da-tone-teal { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .st.da-tone-violet,
+.dancer-app[data-look="poster"] .st.da-tone-grey { color: var(--b-mute); }
+.dancer-app[data-look="poster"] .st.da-tone-rose { color: var(--b-red); }
+
+/* QR button */
+.dancer-app[data-look="poster"] .qrb { width: 52px; height: 52px; flex: none; border: 2px solid var(--b-ink); border-radius: 4px; background: var(--b-stub); color: var(--b-ink); }
+
+/* rate / level vote */
+.dancer-app[data-look="poster"] .rate { color: var(--b-ink); font-size: 13px; font-weight: 700; }
+.dancer-app[data-look="poster"] .rate button { color: var(--b-ink); border-color: var(--b-ink); background: transparent; min-height: 44px; }
+.dancer-app[data-look="poster"] .rate .da-vote-on { background: var(--b-ink); color: var(--b-bg); border-color: var(--b-ink); }
+.dancer-app[data-look="poster"] .rate a,
+.dancer-app[data-look="poster"] .rate [role="alert"] { color: var(--b-red); }
+.dancer-app[data-look="poster"] .rate [role="alert"] { background: transparent; border: 0; padding: 0; margin: 6px 0 0; }
+
+/* party chat card: ink on stub */
+.dancer-app[data-look="poster"] [data-testid^="party-card"] { background: var(--b-stub); color: var(--b-ink); border: 2px solid var(--b-ink); border-radius: 4px; margin-top: 12px; }
+.dancer-app[data-look="poster"] [data-testid^="party-card"] p { color: var(--b-mute); }
+.dancer-app[data-look="poster"] [data-testid^="party-card"] button { color: var(--b-ink); border-color: var(--b-ink); min-height: 44px; }
+
+/* 05B empty */
+.dancer-app[data-look="poster"] .empty { padding: 12px 0 4px; }
+.dancer-app[data-look="poster"] .empty .big { font-size: 40px; line-height: 0.9; font-weight: 800; letter-spacing: -0.045em; color: var(--b-ink); }
+.dancer-app[data-look="poster"] .empty .big span { color: var(--b-red); }
+.dancer-app[data-look="poster"] .empty p { font-size: 15px; font-weight: 500; margin: 10px 0 0; max-width: 320px; color: var(--b-ink); }

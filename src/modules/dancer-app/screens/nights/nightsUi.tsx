@@ -11,14 +11,14 @@ const WEEKDAY_TONE: Record<string, string> = {
 export const DateBlock = ({ dateKey }: { dateKey: string | null }) => {
   if (!dateKey) {
     return (
-      <div className="da-date da-tone-grey py-[10px] text-[11px]" aria-label="Date to be confirmed">
+      <div className="db da-date da-tone-grey py-[10px] text-[11px]" aria-label="Date to be confirmed">
         TBC
       </div>
     );
   }
   const p = dateParts(dateKey);
   return (
-    <div className={`da-date text-[11px] ${WEEKDAY_TONE[p.weekday] ?? 'da-tone-grey'}`} role="img" aria-label={`${p.fullWeekday} ${p.day} ${p.month}`}>
+    <div className={`db da-date text-[11px] ${WEEKDAY_TONE[p.weekday] ?? 'da-tone-grey'}`} role="img" aria-label={`${p.fullWeekday} ${p.day} ${p.month}`}>
       <div className="text-[11px]">{p.weekday}</div>
       <div className="text-[20px] font-extrabold">{p.day}</div>
       <div className="text-[11px]">{p.month}</div>
@@ -27,4 +27,4 @@ export const DateBlock = ({ dateKey }: { dateKey: string | null }) => {
 };
 
 /** The row's tag; `tone` is nightsGoing.tsx's statusTone (D121), keyed by the going module's tags. */
-export const StatusPill = ({ label, tone }: { label: string; tone: string }) => <span className={`da-tag ${tone}`}>{label}</span>;
+export const StatusPill = ({ label, tone }: { label: string; tone: string }) => <span className={`st da-tag ${tone}`}>{label}</span>;
