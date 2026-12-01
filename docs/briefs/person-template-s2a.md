@@ -21,6 +21,8 @@ Repo 123constante/bachata-website. Branch `feat/person-template-s2a` from origin
 Never run `gh api` (it hangs on a permission prompt). Read files on other branches with
 `git fetch origin <branch> && git show FETCH_HEAD:<path>`.
 
+Design: owner-approved canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN ("Person page template").
+
 READ FIRST, it is the spec and wins over everything else: `docs/person-page/ARC.md` on main.
 Also the two reviews whose nits this slice closes:
 `git fetch origin claude/review-2655-r1 && git show FETCH_HEAD:docs/review/2655-r1.md` (S1a nits N1-N5) and
@@ -30,7 +32,7 @@ A sibling slice S2b (views) runs at the same time on `feat/person-template-s2b` 
 `PersonTemplate.tsx`, `TeacherCard.tsx`, `src/pages/TeacherProfile.tsx` and `__tests__/views.test.tsx`.
 Do NOT touch those four files.
 
-Size: max 3 files, 400 lines. Files: `src/modules/person-page/template/model.ts`,
+Size: 3 files, 400 lines. Files: `src/modules/person-page/template/model.ts`,
 `src/modules/person-page/template/__tests__/model.test.ts`, `docs/person-page/ARC.md`.
 
 ## Build (model.ts)
