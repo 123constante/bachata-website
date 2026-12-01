@@ -206,15 +206,15 @@ function parseYaml(text) {
   return yamlParse(text);
 }
 
-const SECRET_RE = /(?<![\w.-])secrets\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)|\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\])/g;
+const SECRET_RE = /(?<![\w.-])secrets\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)|\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\])/gi;
 
 // A `secrets` context token left once the literal reads and the string literals are gone.
-const DYNAMIC_RE = /(?<![\w.-])secrets(?![\w-])/;
+const DYNAMIC_RE = /(?<![\w.-])secrets(?![\w-])/i;
 
 /** Literal names into `into`; any other use of the `secrets` context sets `dyn.hit` (P272). */
 function secretsInExpression(expr, into, dyn) {
   const rest = String(expr).replace(SECRET_RE, (_m, a, b) => {
-    into.add(a || b);
+    into.add((a || b).toUpperCase()); // GitHub context and secret names are case-insensitive
     return ' ';
   });
   if (dyn && DYNAMIC_RE.test(rest.replace(/'(?:[^']|'')*'/g, "''"))) dyn.hit = true;
@@ -397,7 +397,16 @@ export function checkRegister({ register, measured }) {
   }
   // P272: the tiers against the entries, so a misspelt tier name cannot drop a secret from (g).
   const tierB = new Set(Array.isArray(register.tier_b) ? register.tier_b : []);
-  const planOnly = register.tier_a_plan_only && typeof register.tier_a_plan_only === 'object' ? register.tier_a_plan_only : {};
+  const po = register.tier_a_plan_only;
+  if (po !== undefined && (po === null || typeof po !== 'object' || Array.isArray(po))) v.push('(g) tier_a_plan_only: must be an object of name -> dated reason');
+  const planOnly = po && typeof po === 'object' && !Array.isArray(po) ? po : {};
+  for (const [tn, list] of [['tier_a', register.tier_a], ['tier_b', register.tier_b]]) {
+    const seen = new Set();
+    for (const n of Array.isArray(list) ? list : []) {
+      if (seen.has(n)) v.push(`(g) ${n}: listed twice in ${tn}`);
+      seen.add(n);
+    }
+  }
   for (const e of register.entries) {
     if (e.exists === false || e.name === 'GITHUB_TOKEN') continue;
     if (tierA.has(e.name) && tierB.has(e.name)) v.push(`(g) ${e.name}: in both tiers`);
@@ -613,6 +622,10 @@ async function selfTest(log) {
     ['(g) entry in no tier (1)', await runG(reg({}, ['TIER_A_UNREAD'], []), A(SCHED)), 1],
     ['(g) entry in both tiers (1)', await runG(reg({}, ['TOK'], ['TOK']), G('trusted')), 1],
     ['(g) tier_a plan-only reason without a date (1)', await runG(JSON.stringify({ ...JSON.parse(reg()), tier_a_plan_only: { TIER_A_UNREAD: 'no date' } }), A(SCHED)), 1],
+    ['(g) name listed twice in tier_a (1)', await runG(reg({}, ['TOK', 'TOK']), G('trusted')), 1],
+    ['(g) tier_a_plan_only not an object (1)', await runG(JSON.stringify({ ...JSON.parse(reg()), tier_a_plan_only: ['x'] }), A(SCHED)), 1],
+    ['(g) lower-case secrets.tok attributed to TOK, no environment (1)', await runG(reg({}, ['TOK']), G(null, 'tok')), 1],
+    ['(g) Secrets[matrix.n] mixed-case dynamic, no environment (1)', await runG(reg(), D(null, 'Secrets[matrix.n]')), 1],
     ['(g) tier_b missing (2)', await main([], {}, quiet, { registerText: reg({}, ['TIER_A_UNREAD'], null), workflows: A(SCHED) }), 2],
   );
   // Rule-level canaries the exit cases cannot pin by code alone.

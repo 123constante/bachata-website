@@ -319,6 +319,19 @@ describe('rule (g), P144 Phase 3: Tier A readers run in environment trusted (dep
     expect(gOf(reg(), [dynJob('    environment: trusted\n', expr as string)])).toEqual([]);
   });
   it.each([
+    ['upper-case SECRETS.NAME', 'SECRETS.VERCEL_TOKEN'],
+    ['lower-case secrets.name', 'secrets.vercel_token'],
+  ])('case-insensitive literal read %s is attributed to the Tier A name', (_n, expr) => {
+    expect(gOf(reg(), [dynJob('', expr as string)]).some((m) => m.startsWith('(g) VERCEL_TOKEN:'))).toBe(true);
+  });
+  it.each([
+    ['Secrets[matrix.n]', 'Secrets[matrix.n]'],
+    ['TOJSON(SECRETS)', 'TOJSON(SECRETS)'],
+  ])('case-insensitive dynamic form %s is red without environment trusted', (_n, expr) => {
+    expect(gOf(reg(), [dynJob('', expr as string)])).toEqual([DYN]);
+    expect(gOf(reg(), [dynJob('    environment: trusted\n', expr as string)])).toEqual([]);
+  });
+  it.each([
     ['literal dot', 'secrets.VITE_SUPABASE_URL'],
     ['literal bracket', "secrets['VITE_SUPABASE_URL']"],
     ['a step output named secrets', 'steps.secrets.outputs.x'],
