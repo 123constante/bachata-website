@@ -307,6 +307,75 @@ describe('rule (g), P144 Phase 3: Tier A readers run in environment trusted (dep
     r.tier_a = [];
     expect(await registerMain([], {}, quiet().log, { registerText: JSON.stringify(r), workflows: WORKFLOWS })).toBe(2);
   });
+  // P272: dynamic secret access (review 2645-r1 findings 1 and 4) is a (g) violation off environment trusted.
+  const dynJob = (envLine: string, expr: string) => wf('t.yml', `${SCHED}jobs:\n  j:\n    runs-on: ubuntu-latest\n${envLine}    strategy: { matrix: { n: [VERCEL_TOKEN] } }\n    steps:\n      - env: { T: "\${{ ${expr} }}" }\n        run: "true"\n`);
+  const DYN = '(g) dynamic secrets access in t.yml job j';
+  it.each([
+    ['matrix key', 'secrets[matrix.n]'],
+    ['format() key', "secrets[format('{0}_TOKEN', 'VERCEL')]"],
+    ['toJSON(secrets)', 'toJSON(secrets)'],
+  ])('dynamic form %s: red without environment trusted, green with it', (_n, expr) => {
+    expect(gOf(reg(), [dynJob('', expr as string)])).toEqual([DYN]);
+    expect(gOf(reg(), [dynJob('    environment: trusted\n', expr as string)])).toEqual([]);
+  });
+  it.each([
+    ['literal dot', 'secrets.VITE_SUPABASE_URL'],
+    ['literal bracket', "secrets['VITE_SUPABASE_URL']"],
+    ['a step output named secrets', 'steps.secrets.outputs.x'],
+    ['the word inside a string literal', "contains(github.event.head_commit.message, 'secrets')"],
+  ])('not dynamic: %s', (_n, expr) => {
+    expect(gOf(reg(), [dynJob('', expr as string)])).toEqual([]);
+  });
+  it('secrets: inherit to a REMOTE reusable workflow is red off trusted; a local ./ callee is not', () => {
+    const call = (uses: string, envLine = '') => wf('t.yml', `${SCHED}jobs:\n  j:\n${envLine}    uses: ${uses}\n    secrets: inherit\n`);
+    expect(gOf(reg(), [call('other/repo/.github/workflows/x.yml@v1')])).toEqual(['(g) secrets: inherit to a remote workflow in t.yml job j']);
+    expect(gOf(reg(), [call('other/repo/.github/workflows/x.yml@v1', '    environment: trusted\n')])).toEqual([]);
+    expect(gOf(reg(), [call('./.github/workflows/x.yml')])).toEqual([]);
+  });
+  // P272: tier_a / tier_b are checked against the register entries (review 2645-r1 finding 2).
+  const tierV = (r: Any) => gOf(r, WORKFLOWS);
+  it('tier_b is sorted and holds exactly the exists-true entries not in tier_a (GITHUB_TOKEN aside)', () => {
+    const r = reg();
+    expect([...r.tier_b].sort()).toEqual(r.tier_b);
+    const want = r.entries.filter((e: Any) => e.exists !== false && e.name !== 'GITHUB_TOKEN' && !r.tier_a.includes(e.name)).map((e: Any) => e.name).sort();
+    expect(r.tier_b).toEqual(want);
+    expect(r.tier_b).toContain('CLOUDFLARE_ZONE_ID');
+    expect(r.tier_b).toContain('SLACK_WEBHOOK_URL');
+  });
+  it('a typo in tier_a is red twice: the typo is no entry, and the real entry is in no tier', () => {
+    const r = clone(reg());
+    r.tier_a = r.tier_a.map((n: string) => (n === 'VERCEL_TOKEN' ? 'VERCEL_TOKN' : n));
+    const v = tierV(r);
+    expect(v).toContain('(g) VERCEL_TOKN: tier name is not a register entry');
+    expect(v).toContain('(g) VERCEL_TOKEN: in no tier');
+  });
+  it('an exists-true entry in no tier is red; an exists-false entry may sit in none', () => {
+    const r = clone(reg());
+    r.tier_b = r.tier_b.filter((n: string) => n !== 'CLOUDFLARE_ZONE_ID');
+    expect(tierV(r)).toEqual(['(g) CLOUDFLARE_ZONE_ID: in no tier']);
+    expect(tierV(reg())).not.toContain('(g) APPROVER_APP: in no tier');
+  });
+  it('an entry in both tiers is red', () => {
+    const r = clone(reg());
+    r.tier_b = [...r.tier_b, 'VERCEL_TOKEN'];
+    expect(tierV(r)).toEqual(['(g) VERCEL_TOKEN: in both tiers']);
+  });
+  it('a plan-only tier_a name needs a dated tier_a_plan_only reason, and a stale one is refused', () => {
+    const r = clone(reg());
+    delete r.tier_a_plan_only.API_WORKER_KEY;
+    expect(tierV(r)).toEqual(['(g) API_WORKER_KEY: tier name is not a register entry']);
+    const s = clone(reg());
+    s.tier_a_plan_only.VERCEL_TOKEN = 'measured 2026-12-01';
+    expect(tierV(s)).toEqual(['(g) VERCEL_TOKEN: tier_a_plan_only is stale (it is a register entry, or not in tier_a)']);
+    const u = clone(reg());
+    u.tier_a_plan_only.API_WORKER_KEY = 'no date';
+    expect(tierV(u)).toEqual(['(g) API_WORKER_KEY: tier_a_plan_only reason has no date']);
+  });
+  it('a missing tier_b is exit 2 (could not measure), never a silent pass', async () => {
+    const r = JSON.parse(REGISTER_TEXT);
+    delete r.tier_b;
+    expect(await registerMain([], {}, quiet().log, { registerText: JSON.stringify(r), workflows: WORKFLOWS })).toBe(2);
+  });
   it("main's real workflows: every Tier A reader job is on trusted (zero (g))", () => {
     const r = reg();
     const m = measureWorkflows(WORKFLOWS);
