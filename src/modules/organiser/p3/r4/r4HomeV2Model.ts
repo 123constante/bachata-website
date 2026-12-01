@@ -1,3 +1,4 @@
+import { shortDate } from '@/modules/organiser/home/homeView';
 /** Organiser Home v2 (flag organiserHomeV2): one card, one button, the next 3 nights. Pure; tickets only, no money. */
 export interface V2Night {
   seriesId: string;
@@ -53,11 +54,6 @@ export const V2_COPY = {
   draftDoor: 'Publish this night first.',
 } as const;
 
-const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const utc = (iso: string) => new Date(`${iso}T12:00:00Z`);
-const dayOf = (iso: string) => `${WD[utc(iso).getUTCDay()]} ${utc(iso).getUTCDate()}`;
-const fullOf = (iso: string) => `${dayOf(iso)} ${MO[utc(iso).getUTCMonth()]}`;
 const num = (n: number | null) => (n === null ? null : String(n));
 
 export function r4HomeV2Of(i: V2Input): V2Model {
@@ -67,7 +63,7 @@ export function r4HomeV2Of(i: V2Input): V2Model {
   // Sales off and the role cannot set up payouts: no numbers anywhere (they could not act on them).
   const hideNumbers = salesOff && !i.canPayouts;
   const rows: V2Row[] = upcoming.filter((n) => !n.draft).slice(0, 3).map((n) => ({
-    key: `${n.seriesId}:${n.occurrenceId ?? n.date}`, seriesId: n.seriesId, date: n.date, day: dayOf(n.date), name: n.name,
+    key: `${n.seriesId}:${n.occurrenceId ?? n.date}`, seriesId: n.seriesId, date: n.date, day: shortDate(n.date, i.today), name: n.name,
     sold: salesOff || n.sold === null ? null : `${n.sold} sold`,
     tag: hero ? V2_COPY.salesOffTag : null,
   }));
@@ -95,5 +91,5 @@ export function r4HomeV2Of(i: V2Input): V2Model {
     return { face: 'tonight', rows, empty: null, card: { ...base, kicker: `Tonight \u00b7 ${n.name}`, big, label: big === null ? null : 'tickets sold', sub: n.time ? `Doors open at ${n.time}.` : null, button: { label: 'Open door scanner', kind: 'door', disabled: n.draft, reason: n.draft ? V2_COPY.draftDoor : null }, seriesId: n.seriesId } };
   }
   const blocked = n.draft ? V2_COPY.draft : !n.link ? V2_COPY.noLink : null;
-  return { face: 'selling', rows, empty: null, card: { ...base, kicker: `${n.name} \u00b7 ${fullOf(n.date)}`, big, label: big === null ? null : 'tickets sold', button: { label: 'Share this night', kind: 'share', disabled: !!blocked, reason: blocked }, seriesId: n.seriesId } };
+  return { face: 'selling', rows, empty: null, card: { ...base, kicker: `${n.name} \u00b7 ${shortDate(n.date, i.today)}`, big, label: big === null ? null : 'tickets sold', button: { label: 'Share this night', kind: 'share', disabled: !!blocked, reason: blocked }, seriesId: n.seriesId } };
 }

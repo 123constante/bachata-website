@@ -29,3 +29,8 @@ Browser walk at 390x844 and prod-shaped data (no prod SELECT shape survey run); 
 - Sizes checked: 390x844 not walked.
 - Walked: nothing in a browser.
 - Not verified: all visual layout, tap targets on a phone.
+
+## Fix round 2 (full weekday and month names)
+Done: `r4HomeV2Model.ts` no longer hand-builds short dates; card kicker and list rows use the shared `shortDate(date, today)` from `home/homeView` ("Friday 4 December"). Model test expectations updated (seen red first: 2 failing, then green).
+Verified: `npx vitest run src/modules/organiser`: 470 files, 15541 tests pass, 4 skipped (includes `consistency.matrix.test.tsx` G1). tsc run on HEAD before this commit: 0 errors in r4HomeV2 files. `npm run check:mojibake` clean.
+Not verified: browser walk at 390x844, prod shapes, CI jobs, preview. Long date strings in the narrow list rows were not checked on a phone.

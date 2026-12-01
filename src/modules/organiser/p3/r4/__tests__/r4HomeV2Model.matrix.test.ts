@@ -32,7 +32,7 @@ describe('r4HomeV2Of faces', () => {
   it('selling', () => {
     const m = r4HomeV2Of(IN());
     expect(m.face).toBe('selling');
-    expect(m.card.kicker).toBe('Friday Social · Fri 4 Dec');
+    expect(m.card.kicker).toBe('Friday Social · Friday 4 December');
     expect(m.card.big).toBe('12');
     expect(m.card.label).toBe('tickets sold');
     expect(m.card.button).toMatchObject({ label: 'Share this night', kind: 'share', disabled: false });
@@ -79,7 +79,7 @@ describe('r4HomeV2Of list', () => {
   it('soonest first, max 3', () => {
     const m = r4HomeV2Of(IN({ nights: many }));
     expect(m.rows.map((r) => r.date)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
-    expect(m.rows[0]).toMatchObject({ day: 'Fri 4', name: 'E1', sold: '1 sold' });
+    expect(m.rows[0]).toMatchObject({ day: 'Friday 4 December', name: 'E1', sold: '1 sold' });
   });
   it('past and draft nights never listed', () => {
     const m = r4HomeV2Of(IN({ nights: [N({ date: '2026-11-30' }), N({ draft: true, date: '2026-12-02' }), N({ date: '2026-12-03', seriesId: 'ok' })] }));
