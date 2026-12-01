@@ -14,7 +14,7 @@ Mockup of record (screens 4 and 5, https://claude.ai/artifact/81DGfam5pKXTUdjZJm
 Field look: label 13px #5f5248 above, input min-height 52, radius 15, 1px #e4dbd2 border, 17px text, white. Tokens as part A: headline 28px/700 lh 1.15, muted #5f5248, accent text on white #a8461a, button radius 15 / 17px/600 / min-height 52 / bg #f0703a / text #1d0a03, quiet button white with 1px #e4dbd2, tap targets at least 44px in explicit px, light only, HTML entities or `\u` escapes in JSX (never raw Unicode punctuation).
 
 ## What main lacks
-- Steps 2 and 3 are in the old class look, not the mockup look. -- grep: p3-steps-details
+- Steps 2 and 3 are in the old class look, not the mockup look. -- grep: ChoiceTile
 
 ## Files
 0. Write INVENTORY.md first, BEFORE drawing or building: extend `docs/design/organiser-look-create-INVENTORY.md` with a "Part B" section listing every field, state and option on steps 2 and 3 (name, venue sheet, date or dates list, repeat row, sessions row and flyer ticks, cover photo, price sheet, ticket link, description row, raffle switch), taken from the current Website code (`CreateStepsV2.tsx`, `CreateFlow.tsx`, `sheets.tsx`), the admin app create and the public event page, file:line cited, each marked "kept, restyled" with where it sits, GAPs listed (mockup does not draw it but it works today). End with the coverage count. NOTHING may be dropped. A control the mockup does not draw stays as an extra row in the same look, below the drawn fields.
