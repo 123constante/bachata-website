@@ -311,7 +311,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
                     <InputOTPSlot
                       key={i}
                       index={group * GROUP_SIZE + i}
-                      className="h-12 w-7 min-[360px]:w-9 rounded-md border bg-card text-base"
+                      className="h-12 w-7 min-[440px]:w-9 rounded-md border bg-card text-base"
                     />
                   ))}
                 </InputOTPGroup>
