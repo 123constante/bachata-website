@@ -18,11 +18,11 @@ tickets: every role page must lead to the person's next event (class, gig, team 
 
 1. ONE template for teacher, DJ and dancer: TOP (same on every tab) + ROLE CARD (the only part
    that changes) + ABOUT (same on every tab). Role card comes BEFORE About.
-2. Look = M1: light ground, white cards, green accent, big centred round photo + name. Same
+2. Look = M1: Midnight: navy ground #0B1426, navy cards #13203A, amber accent #FFA600 (accentText #FFB84D), big centred round photo + name. Same
    colours on every tab (NOT the people-arc "worlds" per-role colours).
 3. Role TABS, not a hub. Tabs are real links: each role keeps its own URL and its own title/meta
    (`/teachers/<slug>`, `/djs/<slug>`, `/dancers/<slug>`). Hub dropped later (S5).
-4. Tab order always Teacher, DJ, Dancer, Team. Current tab filled green. One tab only = no tab row.
+4. Tab order always Teacher, DJ, Dancer, Team. Current tab filled amber. One tab only = no tab row.
 5. Team TAB for everyone on an organiser team: it is a link to that organiser page (leaves the
    person). Several teams = one Team tab to the first (rule below); no team = no tab.
 6. Empty role (role held, card has no facts): SHOW the tab; the card shows one short note saying
@@ -36,29 +36,31 @@ tickets: every role page must lead to the person's next event (class, gig, team 
 
 ```
 Back row (44 px)                         <- backRule.ts, unchanged
-TOP     photo 104 px round, 3 px white ring (initials on green if no photo)
+TOP     photo 104 px round, 3 px navy ring (initials on amber if no photo)
         name (h1, Space Grotesk 22/28)
         flag chip + city (12 px)
 TABS    grid, equal columns, 44 px tall, 6 px gap  (hidden when only 1 tab)
-ROLE    green header bar: role name left, one headline fact right (e.g. "17 years teaching")
-CARD    white body: label/value rows, chips, next-events list (max 3) with date tile
-ABOUT   white card: About text (clamp 6 lines + "More"), From, Languages, Instagram, Website
+ROLE    navy header bar: role name left, one headline fact right (e.g. "17 years teaching")
+CARD    navy body: label/value rows, chips, next-events list (max 3) with date tile
+ABOUT   navy card: About text (clamp 6 lines + "More"), From, Languages, Instagram, Website
 ```
 
 ### Tokens (exact; one file `src/modules/person-page/template/tokens.ts`; no other hex anywhere)
 
 | Token | Value | Use |
 |---|---|---|
-| ground | `#EEF1F5` | page background below site header |
-| card | `#FFFFFF`, border `#D5DBE3`, radius 10 | cards |
-| rowLine | `#E5E9EE` | divider between rows |
-| ink | `#111827` | text |
-| muted | `#4B5563` | labels (10.5 px, uppercase, 0.06em, 600) |
-| sub | `#374151` | city line |
-| accent | `#0A6B57` (hover `#084F41`) | links, tab border, filled tab, role header, photo placeholder |
-| onAccent | `#FFFFFF`; small labels on accent `#D3F0E7` | text on green |
-| chip | bg `#E1F3EE`, ink `#0A4F41`, radius 999, 12 px 600 | styles, date tile |
-| flag chip | border `#6B7280`, radius 4, 10.5 px 700 | country code |
+| ground | `#0B1426` | page background below site header |
+| card | `#13203A`, border `#22314F`, radius 10 | cards |
+| rowLine | `#1D2B47` | divider between rows, skeleton bars |
+| ink | `#F1F4FA` | text |
+| muted | `#8F9BB5` | labels (10.5 px, uppercase, 0.06em, 600), notes |
+| sub | `#BAC4D8` | city line |
+| accent | `#FFA600` | tab border, filled tab, photo placeholder, focus ring |
+| onAccent | `#0B1426` | text on accent |
+| accentText | `#FFB84D` | Back, unselected tab text, link values, More toggle |
+| cardHead | bg `#1A2846`, ink `#FFB84D`, line `#22314F`, small `#BAC4D8` | role card header |
+| chip | bg `#22314F`, ink `#FFD08A`, radius 999, 12 px 600 | styles, date tile |
+| flag chip | border `#BAC4D8`, radius 4, 10.5 px 700 | country code |
 | fonts | body Inter 13/1.45; headings Space Grotesk 600/700 | |
 
 All tap targets 44 px in explicit px (phone html font-size is ~13.5 px; never rem for size).

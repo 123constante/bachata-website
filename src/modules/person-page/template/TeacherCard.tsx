@@ -1,4 +1,4 @@
-// Teacher role card (ARC "The template", ROLE CARD). Renders model.roleCard for `teacher` only: green
+// Teacher role card (ARC "The template", ROLE CARD). Renders model.roleCard for `teacher` only: navy
 // header (role + years headline), styles chips (wrap, no "+N"), next classes (max 3, from the model).
 import { Link } from 'react-router-dom';
 import { tokens as t } from './tokens';
@@ -18,15 +18,15 @@ export function classesStateOf(a: { mounted: boolean; isLoading: boolean; isErro
 
 export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; classesState?: ClassesState }) {
   const settled = classesState === 'loaded';
-  // Julian shape (no styles/details): the loaded card ends as one empty-note line, so load as one line too.
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
-      <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.accent, color: t.onAccent }}>
+      <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.cardHead.bg, color: t.cardHead.ink, borderBottom: `1px solid ${t.cardHead.line}` }}>
         <h2 id="pt-role-h" className="m-0" style={{ fontFamily: t.fonts.heading, fontWeight: 600, fontSize: 15 }}>{card.title}</h2>
-        {card.headline ? <span data-testid="pt-headline" style={{ fontSize: 12, fontWeight: 600, color: t.onAccentSmall }}>{card.headline}</span> : null}
+        {card.headline ? <span data-testid="pt-headline" style={{ fontSize: 12, fontWeight: 600, color: t.cardHead.small }}>{card.headline}</span> : null}
       </div>
       <div className="flex flex-col px-3 pb-1">
         {card.emptyNote && classesState === 'loading' ? (
+          // Julian shape (no styles/details): the loaded card ends as one empty-note line, so load as one line too.
           <div data-testid="pt-classes-loading" aria-busy="true" className="m-0 py-3">
             <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
           </div>
