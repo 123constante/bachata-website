@@ -5,7 +5,8 @@ import { flags } from '@/lib/featureFlags';
 import { dayWord } from '../model';
 import { fetchDoorNight } from '../dash/pastNights';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
-import { useStripe } from '../tickets/data';
+import { useP3Home } from '../data/useP3Data';
+import { organiserOfSeries, useStripe } from '../tickets/data';
 import { P3_TICKET_PATHS } from '../tickets/paths';
 import { P3_PATHS } from '../shell/paths';
 import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
@@ -23,33 +24,40 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
   const [said, setSaid] = useState<string | null>(null);
   const { rows, today, page } = c;
   const orgId = page?.id ?? null;
-  const upcoming = rows
-    .filter((r) => r.next && r.next.date >= today && r.next.status !== 'cancelled')
-    .sort((a, b) => (a.next!.date < b.next!.date ? -1 : 1));
+  const home = useP3Home();
   const stripe = useStripe(orgId ?? undefined);
   const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
   const canPayouts = canSetUpPayouts(page?.role ?? null);
-  // One door read per listed night (max 3, same read and key as the Tickets count); drafts have nothing to read.
-  const readable = upcoming.filter((r) => r.lifecycle !== 'draft').slice(0, 3);
+  // Next nights across ALL events: every dated night of every listed series (home next_dates), soonest first.
+  const nights0 = rows.flatMap((r) => {
+    const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
+    const dates = raw
+      ? raw.map((d) => ({ occ: d.occurrence_id as string | null, date: d.occurrence_date as string, cancelled: d.lifecycle_status === 'cancelled' }))
+      : r.next ? [{ occ: null, date: r.next.date, cancelled: r.next.status === 'cancelled' }] : [];
+    return dates.filter((d) => !d.cancelled && d.date >= today).map((d) => ({ r, ...d }));
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  // One door read per listed night (max 3, drafts have nothing to read); same call as the Tickets count.
+  const readable = nights0.filter((n) => n.r.lifecycle !== 'draft').slice(0, 3);
   const reads = useQueries({
-    queries: readable.map((r) => ({
-      queryKey: ['r4-door', r.id],
-      queryFn: () => fetchDoorNight(r.id, null),
+    queries: readable.map((n) => ({
+      queryKey: ['r4-door', n.r.id, n.occ ?? n.date],
+      queryFn: () => fetchDoorNight(n.r.id, n.occ),
       enabled: flags.organiserTicketing && sales !== 'off',
       retry: false,
     })),
   });
-  const soldOf = (id: string): number | null => {
-    const i = readable.findIndex((r) => r.id === id);
+  const soldOf = (n: (typeof nights0)[number]): number | null => {
+    const i = readable.indexOf(n);
     const d = i >= 0 ? reads[i]?.data : undefined;
     return d?.result === 'ok' ? d.totalCount : null;
   };
   const whenOf = new Map<string, string>();
-  const nights: V2Night[] = upcoming.map((r) => {
-    whenOf.set(r.id, `${dayWord(r.next!.date, today, r.nextStart)}, ${r.nextTime}`);
+  const nights: V2Night[] = nights0.map((n) => {
+    const first = n.r.next?.date === n.date;
+    if (!whenOf.has(n.r.id)) whenOf.set(n.r.id, `${dayWord(n.date, today, first ? n.r.nextStart : null)}, ${first ? n.r.nextTime : ''}`.replace(/, $/, ''));
     return {
-      seriesId: r.id, name: r.name, date: r.next!.date, time: r.nextStart ? r.nextTime : null, draft: r.lifecycle === 'draft',
-      link: typeof window === 'undefined' ? null : nightLinkOf(window.location.origin, r.publicEventRef) || null, sold: soldOf(r.id),
+      seriesId: n.r.id, occurrenceId: n.occ, name: n.r.name, date: n.date, time: first && n.r.nextStart ? n.r.nextTime : null, draft: n.r.lifecycle === 'draft',
+      link: typeof window === 'undefined' ? null : nightLinkOf(window.location.origin, n.r.publicEventRef) || null, sold: soldOf(n),
     };
   });
   const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId });
@@ -66,6 +74,20 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
       setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
     }
   };
+  if (c.error && rows.length === 0) {
+    return (
+      <div data-testid="r4-home" data-face="error" data-v2="1" style={{ background: '#fff', color: '#1d0a03', padding: '8px 0' }}>
+        <section style={CARD} role="alert" data-testid="r4-home-error">
+          <h1 style={{ fontSize: 26, fontWeight: 700, margin: 0 }}>We could not load your nights</h1>
+          <p style={NOTE}>Nothing was changed.</p>
+          <button type="button" style={{ ...BTN, marginTop: 20 }} onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
+        </section>
+      </div>
+    );
+  }
+  if (orgId && stripe.query.isPending) {
+    return <div data-testid="r4-home-skeleton" aria-busy="true" style={{ ...CARD, minHeight: 220, background: '#f4eee8' }} />;
+  }
   return (
     <div data-testid="r4-home" data-face={m.face} data-v2="1" style={{ display: 'flex', flexDirection: 'column', gap: 28, background: '#fff', color: '#1d0a03', padding: '8px 0' }}>
       {c.error && <p role="alert" style={NOTE} data-testid="r4-home-error">We could not load your nights. <button type="button" onClick={c.retry} style={{ minHeight: 44, minWidth: 44, border: 0, background: 'none', color: '#a8461a', textDecoration: 'underline', fontSize: 15, fontFamily: 'inherit' }}>Try again</button></p>}
@@ -90,7 +112,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
         ) : (
           <div style={{ ...CARD, padding: 0, overflow: 'hidden' }} data-testid="r4v2-list">
             {m.rows.map((r, i) => (
-              <Link key={r.key} to={P3_PATHS.event(r.key)} data-testid="r4v2-row" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 20px', color: 'inherit', textDecoration: 'none', borderTop: i ? '1px solid #e4dbd2' : 0 }}>
+              <Link key={r.key} to={P3_PATHS.event(r.seriesId)} data-testid="r4v2-row" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 20px', color: 'inherit', textDecoration: 'none', borderTop: i ? '1px solid #e4dbd2' : 0 }}>
                 <span style={{ width: 64, flex: 'none', fontWeight: 700, fontSize: 15 }}>{r.day}</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
                 {r.tag && <span style={{ fontSize: 14, color: '#a8461a', fontWeight: 600 }}>{r.tag}</span>}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { r4HomeV2Of, type V2Input, type V2Night } from '../r4HomeV2Model';
 
-const N = (o: Partial<V2Night> = {}): V2Night => ({ seriesId: 's1', name: 'Friday Social', date: '2026-12-04', time: '9pm', draft: false, link: 'https://x/e/1', sold: 12, ...o });
+const N = (o: Partial<V2Night> = {}): V2Night => ({ seriesId: 's1', name: 'Friday Social', date: '2026-12-04', time: '9pm', draft: false, link: 'https://x/e/1', sold: 12, occurrenceId: 'oc1', ...o });
 const IN = (o: Partial<V2Input> = {}): V2Input => ({ clock: 'before', today: '2026-12-01', nights: [N()], last: null, sales: 'on', canPayouts: true, orgId: 'o1', ...o });
 
 describe('r4HomeV2Of faces', () => {
@@ -83,7 +83,7 @@ describe('r4HomeV2Of list', () => {
   });
   it('past and draft nights never listed', () => {
     const m = r4HomeV2Of(IN({ nights: [N({ date: '2026-11-30' }), N({ draft: true, date: '2026-12-02' }), N({ date: '2026-12-03', seriesId: 'ok' })] }));
-    expect(m.rows.map((r) => r.key)).toEqual(['ok']);
+    expect(m.rows.map((r) => r.key)).toEqual(['ok:oc1']);
   });
   it('count uses the same number as the card (shared fixture)', () => {
     const n = N({ sold: 37 });
@@ -93,5 +93,22 @@ describe('r4HomeV2Of list', () => {
   });
   it('no money anywhere', () => {
     expect(JSON.stringify(r4HomeV2Of(IN()))).not.toMatch(/£|money|paid out/i);
+  });
+  it('weekly series: 1 event with 5 dates gives 3 rows with unique keys', () => {
+    const dates = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25', '2027-01-01'];
+    const nights = dates.map((date, i) => N({ seriesId: 'wk', occurrenceId: `oc${i}`, date, sold: i }));
+    const m = r4HomeV2Of(IN({ nights }));
+    expect(m.rows.map((r) => r.date)).toEqual(dates.slice(0, 3));
+    expect(new Set(m.rows.map((r) => r.key)).size).toBe(3);
+    expect(m.rows.every((r) => r.seriesId === 'wk')).toBe(true);
+  });
+  it('tonight with a draft night: door scanner disabled with a reason', () => {
+    const m = r4HomeV2Of(IN({ clock: 'night', nights: [N({ date: '2026-12-01', draft: true })] }));
+    expect(m.card.button).toMatchObject({ kind: 'door', disabled: true, reason: 'Publish this night first.' });
+  });
+  it('no raw non-ASCII punctuation in the model source', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../r4HomeV2Model.ts', import.meta.url), 'utf8');
+    expect(/[\u2018\u2019\u201c\u201d\u00b7\u2013\u2014]/.test(src)).toBe(false);
   });
 });

@@ -1,6 +1,8 @@
 /** Organiser Home v2 (flag organiserHomeV2): one card, one button, the next 3 nights. Pure; tickets only, no money. */
 export interface V2Night {
   seriesId: string;
+  /** The night's own occurrence (the door read key); null when the payload has none. */
+  occurrenceId: string | null;
   name: string;
   /** 'YYYY-MM-DD'. */
   date: string;
@@ -25,7 +27,7 @@ export interface V2Input {
 }
 export type V2Face = 'none' | 'saleoff' | 'selling' | 'tonight' | 'after';
 export type V2Kind = 'add' | 'payouts' | 'share' | 'door';
-export interface V2Row { key: string; date: string; day: string; name: string; sold: string | null; tag: string | null }
+export interface V2Row { key: string; seriesId: string; date: string; day: string; name: string; sold: string | null; tag: string | null }
 export interface V2Model {
   face: V2Face;
   card: {
@@ -48,6 +50,7 @@ export const V2_COPY = {
   salesOffTag: 'Sales off',
   noLink: 'This night has no public link yet.',
   draft: 'Publish this night to share it.',
+  draftDoor: 'Publish this night first.',
 } as const;
 
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -64,7 +67,7 @@ export function r4HomeV2Of(i: V2Input): V2Model {
   // Sales off and the role cannot set up payouts: no numbers anywhere (they could not act on them).
   const hideNumbers = salesOff && !i.canPayouts;
   const rows: V2Row[] = upcoming.filter((n) => !n.draft).slice(0, 3).map((n) => ({
-    key: n.seriesId, date: n.date, day: dayOf(n.date), name: n.name,
+    key: `${n.seriesId}:${n.occurrenceId ?? n.date}`, seriesId: n.seriesId, date: n.date, day: dayOf(n.date), name: n.name,
     sold: salesOff || n.sold === null ? null : `${n.sold} sold`,
     tag: hero ? V2_COPY.salesOffTag : null,
   }));
@@ -76,7 +79,7 @@ export function r4HomeV2Of(i: V2Input): V2Model {
     return { face: 'none', rows: [], empty: V2_COPY.empty, card: { ...base, title: 'Add your first night', sub: 'It takes about two minutes.', button: addBtn('Add a night') } };
   }
   if (hero) {
-    return { face: 'saleoff', rows, empty: null, card: { ...base, title: 'Turn on ticket sales', sub: 'People can’t buy tickets for your nights yet.', button: { label: 'Turn on ticket sales', kind: 'payouts', disabled: false, reason: null } } };
+    return { face: 'saleoff', rows, empty: null, card: { ...base, title: 'Turn on ticket sales', sub: 'People can\u2019t buy tickets for your nights yet.', button: { label: 'Turn on ticket sales', kind: 'payouts', disabled: false, reason: null } } };
   }
   if (i.clock === 'after' && i.last) {
     const l = i.last;
@@ -84,13 +87,13 @@ export function r4HomeV2Of(i: V2Input): V2Model {
     const share = focus
       ? { label: 'Share your next night', kind: 'share' as const, disabled: focus.draft || !focus.link, reason: focus.draft ? V2_COPY.draft : !focus.link ? V2_COPY.noLink : null }
       : addBtn('Add your next night');
-    return { face: 'after', rows, empty: rows.length ? null : V2_COPY.empty, card: { ...base, kicker: `Last night · ${l.name}`, big: hideNumbers ? null : num(l.cameIn), label: hideNumbers || l.cameIn === null ? null : 'came in', sub: sold, button: share, seriesId: focus?.seriesId ?? null } };
+    return { face: 'after', rows, empty: rows.length ? null : V2_COPY.empty, card: { ...base, kicker: `Last night \u00b7 ${l.name}`, big: hideNumbers ? null : num(l.cameIn), label: hideNumbers || l.cameIn === null ? null : 'came in', sub: sold, button: share, seriesId: focus?.seriesId ?? null } };
   }
   const n = focus!;
   const big = hideNumbers ? null : num(n.sold);
   if (i.clock === 'night') {
-    return { face: 'tonight', rows, empty: null, card: { ...base, kicker: `Tonight · ${n.name}`, big, label: big === null ? null : 'tickets sold', sub: n.time ? `Doors open at ${n.time}.` : null, button: { label: 'Open door scanner', kind: 'door', disabled: false, reason: null }, seriesId: n.seriesId } };
+    return { face: 'tonight', rows, empty: null, card: { ...base, kicker: `Tonight \u00b7 ${n.name}`, big, label: big === null ? null : 'tickets sold', sub: n.time ? `Doors open at ${n.time}.` : null, button: { label: 'Open door scanner', kind: 'door', disabled: n.draft, reason: n.draft ? V2_COPY.draftDoor : null }, seriesId: n.seriesId } };
   }
   const blocked = n.draft ? V2_COPY.draft : !n.link ? V2_COPY.noLink : null;
-  return { face: 'selling', rows, empty: null, card: { ...base, kicker: `${n.name} · ${fullOf(n.date)}`, big, label: big === null ? null : 'tickets sold', button: { label: 'Share this night', kind: 'share', disabled: !!blocked, reason: blocked }, seriesId: n.seriesId } };
+  return { face: 'selling', rows, empty: null, card: { ...base, kicker: `${n.name} \u00b7 ${fullOf(n.date)}`, big, label: big === null ? null : 'tickets sold', button: { label: 'Share this night', kind: 'share', disabled: !!blocked, reason: blocked }, seriesId: n.seriesId } };
 }
