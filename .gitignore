@@ -125,6 +125,12 @@ whatson-shipped.md
 # NOT flag one, so that half of the old comment was wrong in the other
 # direction.)
 /scripts/.mutant-*.mjs
+# tests/automationMoney, automationArming and automationGuardPaths .test.ts write
+# .<kind>-mutant-<pid>-<n>.mjs beside the script they mutate and rm it in a
+# finally. While one exists, review-scope's `git status --untracked-files=all`
+# (reviewScope.test.ts, same shard) saw it present and then gone: P269 flake.
+# Ignored files are not in that status.
+/scripts/.*-mutant-*.mjs
 
 # Playwright browser_snapshot output has landed here by accident before (saved
 # with a .yml extension despite being an accessibility-tree dump, not a
