@@ -456,9 +456,7 @@ check 'holder: lock released when the runner dies' "$(sleep 1.5; waitfree)" free
 # 9b. runner process already gone -> refused at once, exit 1, lock free
 reset; payload
 # PIDs run 1..pid_max-1, so /proc/<pid_max> never exists; a just-reaped PID can be recycled under load (flake on #2503).
-# pid_max itself can be live (raised pid_max, or a recycled pid), so a bare number is not provably dead: reap a child and
-# confirm /proc has no entry for it; if the pid got recycled meanwhile, retry with a fresh child.
-for _ in 1 2 3 4 5; do sleep 0 & W3=$!; wait $W3 2>/dev/null; [ ! -e "/proc/$W3" ] && ! kill -0 $W3 2>/dev/null && break; done
+W3=$(cat /proc/sys/kernel/pid_max)
 check 'runner already gone: exit 1' "$(run WEB_RUNNER_WATCH_PID=$W3)" 1
 check 'runner already gone: lock free' "$(waitfree)" free
 # 10. holder cap

@@ -360,10 +360,10 @@ while :; do
     setsid -w bash -c '
       exec 9>>"$1" || exit 1
       flock -n 9 || exit 1
-      { printf "%s %s\n" "$$" "$(awk "{print \$22}" /proc/$$/stat)" > "$2.tmp" && mv -f "$2.tmp" "$2"; } 2>/dev/null || exit 3
       st() { awk "{print \$22}" "/proc/$1/stat" 2>/dev/null; }
       wstart=; [ -n "$3" ] && wstart=$(st "$3")
       [ -n "$3" ] && [ -z "$wstart" ] && exit 4
+      { printf "%s %s\n" "$$" "$(awk "{print \$22}" /proc/$$/stat)" > "$2.tmp" && mv -f "$2.tmp" "$2"; } 2>/dev/null || exit 3
       end=$(( $(date +%s) + $4 ))
       while [ "$(date +%s)" -lt "$end" ]; do
         [ -n "$3" ] && [ "$(st "$3")" != "$wstart" ] && break

@@ -186,7 +186,7 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
       expect(h.state.asked.every((n) => n === NIGHT)).toBe(true);
     }
     // The hero can still be on its loading text when the bar settles: wait for it too.
-    if (s.hero !== null && s.lifecycle !== 'ended') await waitFor(() => expect(heroText()).toBe(s.hero), { timeout: 3000 });
+    if (s.hero !== null) await waitFor(() => expect(heroText()).toBe(s.hero), { timeout: 3000 });
     expect(s.hero === null ? document.querySelector('.hero-cta') : heroText()).toBe(s.hero);
     expect(herLinks() > 0).toBe(s.herLinkShown);
     if (s.reason) expect(quietReason()).toBe(s.reason);
@@ -248,7 +248,7 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
     expect(offerUrls()).toEqual([LINK]); // JSON-LD keeps her link until our Buy is live (unchanged rule)
     await act(async () => { answer([row({ status: 'sold_out', remaining: 0, sold_out: true })]); });
     await waitFor(() => expect(barPrimary()).toBe('quiet'), { timeout: 3000 });
-    expect(heroText()).toBe('Get Tickets');
+    await waitFor(() => expect(heroText()).toBe('Get Tickets'), { timeout: 3000 });
     // hero + pass card + end CTA (the bar's "Tickets elsewhere" may add one more)
     expect(herLinks()).toBeGreaterThanOrEqual(3);
     expect(document.querySelector('[data-testid="festival-pass-pending"]')).toBeNull();
@@ -261,7 +261,7 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
       h.state.types = ok([row({})]);
       await mount(LINK, 'live', [PASS]);
       await waitFor(() => expect(barPrimary()).toBe('hers'), { timeout: 3000 });
-      expect(heroText()).toBe('Get Tickets');
+      await waitFor(() => expect(heroText()).toBe('Get Tickets'), { timeout: 3000 });
       expect(document.querySelector('[data-testid="festival-tickets-pending"]')).toBeNull();
       expect(herLinks()).toBeGreaterThanOrEqual(3);
       expect(offerUrls()).toEqual([LINK]);
