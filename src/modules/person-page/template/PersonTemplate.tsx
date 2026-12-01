@@ -16,7 +16,7 @@ export const cardStyle: CSSProperties = { background: t.card.bg, border: `1px so
 export const labelStyle: CSSProperties = {
   fontSize: t.label.size, letterSpacing: t.label.tracking, fontWeight: t.label.weight, textTransform: t.label.transform, color: t.muted,
 };
-/** Always-on link underline (owner 2026-12-01). Pairs: tokens accent on card bg = 6.4:1; ink on card bg = 17:1. */
+/** Always-on link underline (owner 2026-12-01). Pairs: tokens accentText on card.bg = 9.43:1; ink on card.bg = 14.7:1. */
 export const LINK_UNDERLINE: CSSProperties = { textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'currentColor' };
 const ABOUT_LINES = 6;
 const LINE_PX = 13 * 1.45;
@@ -24,10 +24,10 @@ const LINE_PX = 13 * 1.45;
 /** Page shell: site layout, ground colour, one centred column (max 480 px). */
 export function PersonTemplateShell({ breadcrumbs, backHref, children }: { breadcrumbs: BreadcrumbItemType[]; backHref: string; children: ReactNode }) {
   return (
-    <GlobalLayout breadcrumbs={breadcrumbs} backHref={backHref} showSubheader={false} fitContent>
+    <GlobalLayout breadcrumbs={breadcrumbs} backHref={backHref} showSubheader={false} fitContent gradientPalette="person">
       <div
         data-testid="person-template"
-        style={{ background: t.ground, minHeight: '100vh', color: t.ink, fontFamily: t.fonts.body, fontSize: 13, lineHeight: 1.45, ['--pt-accent' as string]: t.accent } as CSSProperties}
+        style={{ background: t.ground, color: t.ink, fontFamily: t.fonts.body, fontSize: 13, lineHeight: 1.45, ['--pt-accent' as string]: t.accent } as CSSProperties}
       >
         <div className="mx-auto flex w-full flex-col gap-3 px-3 pb-6" style={{ maxWidth: t.maxWidth }}>
           <BackRow backHref={backHref} />

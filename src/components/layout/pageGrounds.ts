@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 // also painted on <html>/<body> (so the strip above the footer is never a
 // black band) plus an optional `wash` drawn on the fixed backdrop. No
 // animation, no floating icons.
-export type GroundPalette = 'default' | 'dancer' | 'dj' | 'teacher' | 'wall';
+export type GroundPalette = 'default' | 'dancer' | 'dj' | 'teacher' | 'wall' | 'person';
 
 export interface PageGround {
   base: string;
@@ -31,6 +31,8 @@ export const PAGE_GROUNDS: Record<GroundPalette, PageGround> = {
   // The people wall / hub warm ground (= person-page wall/tokens WALL.page, pinned by a test). The W2-C DJ
   // page (flags.personHub) stands on it, so its soft bottom fade lands on warm, not graphite, before the footer.
   wall: { base: '#1E1410', wash: { background: '#1E1410' } },
+  // Person-page template Midnight ground (= person-page template tokens.ground, pinned by a test).
+  person: { base: '#0B1426', wash: { background: '#0B1426' } },
 };
 
 export const isGroundPalette = (p: string): p is GroundPalette => p in PAGE_GROUNDS;
