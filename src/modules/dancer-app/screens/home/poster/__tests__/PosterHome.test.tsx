@@ -50,7 +50,7 @@ const tickets = (ts: CardTicket[]): CardView => ({ kind: 'tickets', tickets: ts 
 const show = (profile = PROFILE, went: number | null = 13, rate: ReactNode = RATE, alerts: ReactNode = null) =>
   render(<MemoryRouter><PosterHome profile={profile} went={went} rate={rate} alerts={alerts} /></MemoryRouter>);
 
-const FULL = makeProfile({ first_name: 'Ana', dance_role: 'follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
+const FULL = makeProfile({ first_name: 'Ana', dance_role: 'Follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
 
 type Row = {
   name: string; view: CardView; stamp: boolean; qrs: number; profile: boolean; role: 'status' | 'alert' | null;

@@ -40,7 +40,7 @@ import { CITY_LONDON, makeProfile } from '../../../../api/fixtures';
 import { nextStepLine } from '../../../../api/nextStep';
 
 const PROFILE = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id });
-const FULL = makeProfile({ first_name: 'Ana', dance_role: 'follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
+const FULL = makeProfile({ first_name: 'Ana', dance_role: 'Follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
 const ORDER = '0b6f4d2e-1a3c-4c8e-9d7a-5e2f1b3a4c6d';
 const RATE = <a data-testid="rate-node" href="/app/nights">Rate it</a>;
 
