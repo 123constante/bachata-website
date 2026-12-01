@@ -10,6 +10,7 @@ import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, HIDDEN_STATE_WORD } from '../../copy/sharedCopy';
 import { DisabledRow, LINK_GHOST_SM, LINK_PRIMARY, LinkRow, ScreenTitle, SectionTitle } from '../blocks';
 import { Avatar, QueryGate, StrengthBar } from './ui';
+import './posterMe.css';
 import { DANCER_LAYOUT_C_ENABLED } from '../home/layoutCFlag';
 import { ACCOUNT_SETTINGS_PATH, INSTALL_STEPS, SITE_HOME_PATH, detectPlatform, installOrder, optionsRows } from '../options/optionsModel';
 import { Sheet } from '../options/optionsUi';
@@ -45,8 +46,8 @@ export const MeSettings = ({ otherRoles, ghost }: { otherRoles: readonly string[
   return (
     <>
       <div data-testid="me-settings">
-        <SectionTitle as="p" testId="me-settings-head">Settings</SectionTitle>
-        <Card>
+        <SectionTitle as="p" testId="me-settings-head" className="me-poster-h">Settings</SectionTitle>
+        <Card className="me-poster-list">
           {meSettingsRows(otherRoles).map((row) => {
             const testId = `me-set-${row.id}`;
             if (row.id === 'feedback' || row.id === 'install') {
@@ -62,7 +63,7 @@ export const MeSettings = ({ otherRoles, ghost }: { otherRoles: readonly string[
           })}
         </Card>
       </div>
-      <Card>
+      <Card className="me-poster-back">
         <LinkRow to={SITE_HOME_PATH} label={<>&larr; Back to the Bachata Calendar website</>} testId="me-back-to-site" />
       </Card>
       {sheet === 'feedback' && <FeedbackSheet onClose={() => setSheet(null)} />}
@@ -104,7 +105,7 @@ const MeScreen = () => {
   const hasName = Boolean(p.display_name?.trim() || p.first_name?.trim());
 
   return (
-    <section data-testid="dancer-screen-me" className="grid gap-[12px]">
+    <section data-testid="dancer-screen-me" className="me-poster grid gap-[12px]">
       <ScreenTitle>Me</ScreenTitle>
 
       {!p.is_active && (
@@ -132,8 +133,8 @@ const MeScreen = () => {
           </div>
         </div>
 
-        <div>
-          <div className="mb-[6px] flex justify-between text-[14px] font-semibold">
+        <div className="me-poster-meter">
+          <div className="me-poster-meter-l mb-[6px] flex justify-between text-[14px] font-semibold">
             <span>Profile strength</span>
             <span data-testid="me-strength-pct">{p.strength.pct}%</span>
           </div>
@@ -154,8 +155,8 @@ const MeScreen = () => {
       {BUYER_ONBOARDING_ENABLED && POSTPAY_TICKETS_TAB_ENABLED && <Suspense fallback={null}><AccountLinkPanel onLinked={() => undefined} /></Suspense>}
 
       <div>
-        <SectionTitle as="p">My profile</SectionTitle>
-        <Card>
+        <SectionTitle as="p" className="me-poster-h">My profile</SectionTitle>
+        <Card className="me-poster-list">
           {!action.isEdit && <LinkRow to="/app/me/edit" label="Edit my profile" testId="me-edit" />}
           {/* Layout C: My page moved to Home "Be found" (slice S1). */}
           {!DANCER_LAYOUT_C_ENABLED && <LinkRow to="/app/page" label="My page: how it looks and who visited" testId="me-my-page" />}
@@ -166,7 +167,7 @@ const MeScreen = () => {
           )}
         </Card>
         {!hasName && (
-          <p className="mb-0 mt-[8px] text-[13px] text-[var(--mut)]">
+          <p className="me-poster-note mb-0 mt-[8px] text-[13px] text-[var(--mut)]">
             People will not find your page by name until you add one.
           </p>
         )}
