@@ -111,10 +111,10 @@ describe('parsePartyWeek', () => {
 describe('every state x where', () => {
   const CASES: [string, D, RegExp, string[]][] = [
     ['none', {}, /Join the London group\. The chat opens when 7 dancers join/, ['party-join-home', 'party-other-city']],
-    ['in', inLon, /London group\. The chat opens when 7 dancers have joined\. We’ll email you when it does\./, ['party-leave']],
+    ['in', inLon, /London group\. The chat opens when 7 dancers have joined\. We\u2019ll email you when it does\./, ['party-leave']],
     ['open', openLon, /Plan your pre-party or after-party with the group\./, ['party-open-chat']],
-    ['left', { state: 'left', city_id: 'c-lon', city_name: 'London' }, /This night’s chat has closed for you\./, []],
-    ['closed', { state: 'closed', city_id: 'c-lon', city_name: 'London', chat_id: CHAT }, /This night’s chat has closed for you\./, []],
+    ['left', { state: 'left', city_id: 'c-lon', city_name: 'London' }, /This night\u2019s chat has closed for you\./, []],
+    ['closed', { state: 'closed', city_id: 'c-lon', city_name: 'London', chat_id: CHAT }, /This night\u2019s chat has closed for you\./, []],
   ];
   for (const where of ['home', 'nights'] as const) {
     it.each(CASES)(`${where}: %s`, async (state, d, text, buttons) => {
@@ -126,7 +126,7 @@ describe('every state x where', () => {
       expect(pick.textContent).toMatch(/^Tonight · Tuesday 1 December/);
       for (const b of buttons) expect(await screen.findByTestId(b)).toBeTruthy();
       expect(pick.querySelectorAll('button')).toHaveLength(buttons.length);
-      if (state === 'in') expect(screen.getByText('You’re in')).toBeTruthy();
+      if (state === 'in') expect(screen.getByText('You\u2019re in')).toBeTruthy();
       if (state === 'open') expect(screen.getByRole('heading', { name: 'London group is open' })).toBeTruthy();
       // No head count anywhere: the only digit next to "dancers" is the fixed 7 threshold.
       const all = document.body.textContent ?? '';
@@ -263,7 +263,7 @@ describe('join', () => {
     h.join = [{ ok: true, already: true, already_in_city_name: 'Manchester' }];
     mount();
     fireEvent.click(await screen.findByTestId('party-join-home'));
-    expect((await screen.findByRole('alert')).textContent).toBe('You’re already in the Manchester group that night.');
+    expect((await screen.findByRole('alert')).textContent).toBe('You\u2019re already in the Manchester group that night.');
     expect(screen.getByTestId('party-pick-in').textContent).toMatch(/Manchester group\./);
   });
   it('double tap = one join; Joining… while sending', async () => {
@@ -278,6 +278,20 @@ describe('join', () => {
     release();
     await waitFor(() => expect(count('get_party_week_v1')).toBe(2));
     expect(count('register_party_interest_v1')).toBe(1);
+  });
+});
+
+describe('day buttons while sending', () => {
+  it('disabled while a join is pending, enabled after', async () => {
+    let release!: () => void;
+    h.hold = new Promise<void>((r) => { release = r; });
+    mount();
+    fireEvent.click(await screen.findByTestId('party-join-home'));
+    await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(true));
+    for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(false));
+    for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

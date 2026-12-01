@@ -6,6 +6,8 @@ import { FIND_A_NIGHT } from '../../copy/sharedCopy';
 import { NIGHTS_OFF_LINE } from './nightsDates';
 import { PARTY_CHAT_ENABLED } from './partyChatFlag';
 import { PartyChatCard } from './partyChatCardLazy';
+import { PartyWeekPicker } from './partyWeekPickerLazy';
+import { PARTY_WEEK_ENABLED } from './partyWeekApi';
 
 /**
  * The Nights screen while the going switch is off: nothing about going renders, no
@@ -15,7 +17,11 @@ import { PartyChatCard } from './partyChatCardLazy';
 export const NightsOff = () => (
   <div data-testid="dancer-screen-nights" className="nights-poster-off grid gap-[12px]">
     <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>
-    {PARTY_CHAT_ENABLED() && (
+    {PARTY_WEEK_ENABLED() ? (
+      <Suspense fallback={null}>
+        <PartyWeekPicker where="nights" />
+      </Suspense>
+    ) : PARTY_CHAT_ENABLED() && (
       <Suspense fallback={null}>
         <PartyChatCard />
       </Suspense>

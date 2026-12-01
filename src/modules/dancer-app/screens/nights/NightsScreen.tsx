@@ -20,6 +20,8 @@ import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import './posterNights.css';
 
 import { PartyChatCard } from './partyChatCardLazy';
+import { PartyWeekPicker } from './partyWeekPickerLazy';
+import { PARTY_WEEK_ENABLED } from './partyWeekApi';
 
 /**
  * Going P2: the nights the person said I'm going to (get_my_going_v1), in the
@@ -135,12 +137,18 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
   const qrOn = NIGHTS_TICKET_QR_ENABLED && nights.upcoming.length > 0;
   const [byNight, setByNight] = useState<Map<string, MyTicket[]>>(() => new Map());
   const [qrFor, setQrFor] = useState<NightRowData | null>(null);
+  // Nights with a ticket in hand: the picker marks them. byNight is filled only while NIGHTS_TICKET_QR is on.
+  const ticketDates = nights.upcoming.flatMap((x) => (x.date !== null && (byNight.get(x.occurrenceId)?.length ?? 0) > 0 ? [x.date] : []));
   const focusedKey = focus ? nights.past.find((n) => n.seriesId === focus) : undefined;
 
   return (
     <div data-testid="dancer-screen-nights" className="grid gap-[12px]">
       <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>
-      {PARTY_CHAT_ENABLED() && (
+      {PARTY_WEEK_ENABLED() ? (
+        <Suspense fallback={null}>
+          <PartyWeekPicker where="nights" ticketDates={ticketDates} />
+        </Suspense>
+      ) : PARTY_CHAT_ENABLED() && (
         <Suspense fallback={null}>
           <PartyChatCard />
         </Suspense>

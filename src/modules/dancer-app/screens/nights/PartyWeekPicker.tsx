@@ -134,7 +134,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
     setPicking(false);
     // Drawn from the refetched week, never the join reply: already in that night in another city (no move).
     const after = qc.getQueryData<PartyWeek>(['party-week', user.id])?.days.find((d) => d.date === date);
-    if (after && after.cityId && after.cityId !== cityId && after.cityName) setErr(`You’re already in the ${after.cityName} group that night.`);
+    if (after && after.cityId && after.cityId !== cityId && after.cityName) setErr(`You\u2019re already in the ${after.cityName} group that night.`);
   };
 
   const leave = async () => {
@@ -185,7 +185,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           if (tix) label += ', you have a ticket';
           const cls = ['day', d.date === day.date ? 'sel' : '', d.state === 'in' || d.state === 'open' ? 'in' : ''].filter(Boolean).join(' ');
           return (
-            <button key={d.date} type="button" className={cls} aria-label={label} aria-pressed={d.date === day.date} data-testid={`party-day-${d.date}`} onClick={() => pickDay(d.date)}>
+            <button key={d.date} type="button" className={cls} aria-label={label} aria-pressed={d.date === day.date} disabled={!!busy} data-testid={`party-day-${d.date}`} onClick={() => pickDay(d.date)}>
               {dp.weekday}
               <b>{dp.day}</b>
               {n > 0 ? <span className="ct" data-testid="party-day-unread">{n >= 99 ? '99+' : n}</span> : tix ? <span className="tk">TIX</span> : null}
