@@ -128,6 +128,45 @@ describe('S2b view fixes', () => {
     expect(rows).toHaveLength(2);
     expect(rows.every((r) => r.tagName === 'A' && r.style.minHeight === '44px')).toBe(true);
     expect(rows[0].children[0].textContent).toBe('Instagram');
+    // N2: opens a new tab safely, and the row holds no nested interactive element.
+    expect(rows.every((r) => r.getAttribute('target') === '_blank' && (r.getAttribute('rel') ?? '').includes('noopener'))).toBe(true);
+    expect(rows[0].querySelector('a,button')).toBeNull();
+  });
+
+  it('N3: styles but zero classes, loaded: "No classes coming up"', () => {
+    show(base({ classes: [] }, { teaching_styles: ['Sensual'] }), null, false, 'loaded');
+    expect(screen.getByTestId('pt-no-classes').textContent).toBe('No classes coming up');
+  });
+
+  it('N4: Julian loading is one text line, no heading, no taller than the loaded empty note', () => {
+    show(base(), null, false, 'loading');
+    const loading = screen.getByTestId('pt-classes-loading');
+    expect(screen.queryByText('Next classes')).toBeNull();
+    expect(loading.style.minHeight).toBe('19px');
+    expect(loading.children).toHaveLength(1);
+    cleanup();
+    show(base({}, { teaching_styles: ['Sensual'] }), null, false, 'loading'); // with details: heading + one-row skeleton
+    expect(screen.getByText('Next classes')).toBeTruthy();
+    expect(screen.getByTestId('pt-classes-loading').style.minHeight).toBe('44px');
+  });
+
+  it('always-on underline on Instagram, Website and class names; none on Back or tabs', () => {
+    show(base({ roles: ['teacher', 'dancer'], classes: [cls(1)] }, { instagram: 'kikenahir', website: 'kikenahir.com', teaching_styles: ['Sensual'] }));
+    const values = screen.getAllByTestId('pt-link-value');
+    expect(values).toHaveLength(2);
+    for (const el of [...values, screen.getByTestId('pt-class-name')]) {
+      expect(el.style.textDecoration).toBe('underline');
+      expect(el.style.textUnderlineOffset).toBe('3px');
+    }
+    for (const el of [...screen.getAllByTestId('pt-link-row').map((r) => r.children[0]), ...within(screen.getByRole('navigation')).getAllByRole('link')]) {
+      expect(el.getAttribute('style') ?? '').not.toMatch(/underline/);
+    }
+    // Back lives in the shell (needs GlobalLayout): assert on source that its Link carries no underline.
+    const src = readFileSync(resolve(__dirname, '..', 'PersonTemplate.tsx'), 'utf8');
+    const back = src.slice(src.indexOf('function BackRow'), src.indexOf('function Photo'));
+    expect(back).not.toMatch(/underline|LINK_UNDERLINE/);
+    const tabs = src.slice(src.indexOf('function Tabs'), src.indexOf('function AboutText'));
+    expect(tabs).not.toMatch(/underline|LINK_UNDERLINE/);
   });
 
   it('classes loading: skeleton holds one row, no empty note, no "No classes"', () => {
