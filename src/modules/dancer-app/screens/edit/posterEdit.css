@@ -4,7 +4,7 @@
  * explicit px (phone html font-size is ~13.5px). Poster stays LIGHT: no prefers-color-scheme overrides.
  * Portalled pickers / the discard sheet render outside .dancer-app and are out of scope.
  */
-.dancer-app[data-look="poster"] .edit-poster { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster { --b-red-text: #b3261e; color: var(--b-ink); }
 .dancer-app[data-look="poster"] .edit-poster h1 {
   color: var(--b-ink);
   font-size: 28px;
@@ -37,7 +37,7 @@
   opacity: 1;
 }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] p { color: var(--b-ink); }
-.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] a { color: var(--b-red); font-weight: 800; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] a { color: var(--b-red-text); font-weight: 800; }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] .da-ring-avatar,
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-photo-row"] img {
   border: 2px solid var(--b-ink);
@@ -78,7 +78,7 @@
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid^="note-"],
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid$="-help"] { color: var(--b-mute); }
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid^="error-"],
-.dancer-app[data-look="poster"] .edit-poster-card [role="alert"] { color: var(--b-red); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster-card [role="alert"] { color: var(--b-red-text); font-weight: 600; }
 .dancer-app[data-look="poster"] .edit-poster-card p { color: var(--b-ink); }
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid="edit-add-city"] { color: var(--b-ink); }
 
@@ -113,11 +113,11 @@
 }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="switch"][aria-checked="true"] * { color: var(--b-stub); }
 .dancer-app[data-look="poster"] .edit-poster [role="switch"]:disabled { opacity: 0.6; }
-.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="alert"] { color: var(--b-red); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-hide-surname"] [role="alert"] { color: var(--b-red-text); }
 
 /* WhatsApp block */
 .dancer-app[data-look="poster"] .edit-poster .edit-poster-wa-row label { color: var(--b-ink); font-weight: 700; }
-.dancer-app[data-look="poster"] .edit-poster [data-testid="whatsapp-switch-reason"] { color: var(--b-red); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="whatsapp-switch-reason"] { color: var(--b-red-text); font-weight: 600; }
 
 /* save area */
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save"] {
@@ -135,7 +135,7 @@
   color: var(--b-stub);
   opacity: 1;
 }
-.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save-error"] { color: var(--b-red); font-weight: 700; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save-error"] { color: var(--b-red-text); font-weight: 700; }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-save-reason"] { color: var(--b-mute); font-weight: 600; }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-saved"] { color: var(--b-ok); font-weight: 700; }
 .dancer-app[data-look="poster"] .edit-poster .edit-poster-save > a {
@@ -156,3 +156,48 @@
 .dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] p { color: var(--b-mute); }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] [role="switch"] > span { background: var(--b-ink); }
 .dancer-app[data-look="poster"] .edit-poster [data-testid="hide-surname-switch"] [role="switch"][aria-checked="true"] > span { background: var(--b-stub); }
+
+/* Languages: paper list box, ink-on-paper chips (the shared pickers ship dark-theme tokens) */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-list"] {
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  background: var(--b-stub);
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-list"] label { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-list"] [role="group"] > div:first-child {
+  background: var(--b-bg);
+  color: var(--b-mute);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-empty"] { color: var(--b-mute); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] [aria-pressed] {
+  background: var(--b-bg);
+  color: var(--b-ink);
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] [aria-pressed] svg { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] button[aria-label] { color: var(--b-ink); background: transparent; border: 0; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] button[aria-label] > span {
+  background: var(--b-bg);
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] button[aria-label] svg { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="languages-chips"] button:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
+
+/* WhatsApp: paper country button + number, readable valid line, On/Off switch */
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] button[aria-haspopup="listbox"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] input[type="tel"] {
+  background: var(--b-bg);
+  color: var(--b-ink);
+  border: 2px solid var(--b-ink);
+  border-radius: 4px;
+}
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] button[aria-haspopup="listbox"] span { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"],
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"] button { background: var(--b-stub); color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid$="-ok"] { color: var(--b-ok); font-weight: 600; }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] #show_whatsapp_publicly { background: var(--b-bg); border: 2px solid var(--b-ink); color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] #show_whatsapp_publicly[aria-checked="true"] { background: var(--b-ink); color: var(--b-stub); }

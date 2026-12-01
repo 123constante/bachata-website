@@ -207,3 +207,28 @@ describe('poster css', () => {
     }
   });
 });
+
+// ---- fix round r1: text red, languages, whatsapp ----
+const decls = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
+const lum = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+};
+const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const GP = readFileSync('src/modules/dancer-app/theme/gigPoster.css', 'utf8');
+const tok = (css: string, n: string) => new RegExp(`${n}:\\s*(#[0-9a-fA-F]{6})`).exec(css)![1]!;
+
+describe('poster css: r1 fixes', () => {
+  it.each([['posterEdit.css', EDIT_CSS], ['posterPhoto.css', PHOTO_CSS]])('%s: red TEXT uses the text red token, never --b-red', (_n, css) => {
+    for (const d of decls(css)) expect(d.body).not.toMatch(/(?<![-\w])color:\s*var\(--b-red\)/);
+    expect(css).toMatch(/(?<![-\w])color:\s*var\(--b-red-text\)/);
+  });
+  it('text red and ok green are at least 4.5:1 on stub and bg', () => {
+    const red = tok(EDIT_CSS, '--b-red-text');
+    expect(tok(PHOTO_CSS, '--b-red-text')).toBe(red);
+    for (const fg of [red, tok(GP, '--b-ok')]) for (const bg of [tok(GP, '--b-stub'), tok(GP, '--b-bg')]) expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(['languages-list', 'languages-chips', 'edit-whatsapp'])('has rules for %s', (id) => {
+    expect(EDIT_CSS).toContain(`[data-testid="${id}"]`);
+  });
+});

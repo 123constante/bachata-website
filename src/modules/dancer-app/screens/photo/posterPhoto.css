@@ -3,7 +3,7 @@
  * EVERY rule is scoped under .dancer-app[data-look="poster"], so flag OFF changes nothing. Sizes are
  * explicit px. Poster stays LIGHT. The sticky bar sits above the torn strip (--da-tabs-h is 90px in poster).
  */
-.dancer-app[data-look="poster"] .photo-poster { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .photo-poster { --b-red-text: #b3261e; color: var(--b-ink); }
 .dancer-app[data-look="poster"] .photo-poster h1 {
   color: var(--b-ink);
   font-size: 28px;
@@ -23,7 +23,7 @@
 .dancer-app[data-look="poster"] .photo-poster [data-testid="photo-failure"],
 .dancer-app[data-look="poster"] .photo-poster [data-testid="photo-offline"],
 .dancer-app[data-look="poster"] .photo-poster [role="alert"] p,
-.dancer-app[data-look="poster"] .photo-poster p[role="alert"] { color: var(--b-red); font-weight: 600; }
+.dancer-app[data-look="poster"] .photo-poster p[role="alert"] { color: var(--b-red-text); font-weight: 600; }
 .dancer-app[data-look="poster"] .photo-poster [data-testid="photo-crop-box"] {
   border: 3px solid var(--b-ink);
   border-radius: 4px !important;
