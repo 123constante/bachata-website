@@ -29,6 +29,7 @@ import { fullDate } from '../../shared/dateWords';
 import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
+import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
 import './create.css';
 
 const TITLE = 'New event';
@@ -606,6 +607,7 @@ export default function CreateFlow() {
   }
   const pageCount = organisers.length;
   const organiserId = o && organisers.some((x) => x.id === o) ? o : null;
+  if (at === 'kind' && flags.organiserLookCreate) return <KindTilesStep organiserId={organiserId} pageCount={pageCount} current={null} />;
   if (at === 'kind') return <KindStep organiserId={organiserId} pageCount={pageCount} />;
   const kind = buildableKind(kindParam);
   if (!kind) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
@@ -629,6 +631,7 @@ export default function CreateFlow() {
       </Frame>
     );
   }
+  if (flags.organiserLookCreate) return <CreateStepsV2 key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
   return <FormStep key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
 }
 
