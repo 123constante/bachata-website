@@ -78,9 +78,77 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
     for (const y of [0, null, -1]) expect(personTemplateModel(base({}, { years_teaching: y })).roleCard).toMatchObject({ headline: null });
     expect(personTemplateModel(base({}, { years_teaching: 1 })).roleCard).toMatchObject({ headline: '1 year teaching' });
   });
-  it('DJ and dancer cards are pending in S1a; About still comes from the same row', () => {
-    expect(personTemplateModel(base({ role: 'dj', roles: ['dj', 'dancer'] }, { bio: ' Hi\nthere ' })).roleCard).toEqual({ kind: 'pending', role: 'dj' });
+  it('About on the DJ and dancer tabs still comes from row.bio only', () => {
+    expect(personTemplateModel(base({ role: 'dj', roles: ['dj', 'dancer'] }, { bio: ' Hi\nthere ' })).about.bio).toBe('Hi\nthere');
     expect(personTemplateModel(base({ role: 'dancer' }, { bio: ' Hi\nthere ' })).about.bio).toBe('Hi\nthere');
+    // A DJ `bio` has no input of its own: an unknown key on the row is never read.
+    expect(personTemplateModel(base({ role: 'dj' }, { dj_bio: 'Admin description' } as never)).about.bio).toBeNull();
+  });
+  it('Julian (Mr M) DJ tab: name, genre, 2 upcoming gigs; past and cancelled ignored', () => {
+    const gig = (n: number, extra: Partial<TemplateClass> = {}) => ({ ...cls(n), event_name: null, ...extra });
+    const m = personTemplateModel(base({
+      role: 'dj', roles: ['dj', 'teacher'],
+      classes: [gig(5), gig(1), gig(2, { cancelled: true }), gig(3, { event_start_time: '2026-11-20 19:00:00+00' })],
+    }, { dj_name: 'DJ Mr M', genres: ['Sensual'] }));
+    expect(m.roleCard).toMatchObject({ kind: 'dj', title: 'DJ', headline: '2 gigs coming up', djName: 'Mr M', genres: ['Sensual'], emptyNote: null, noEventsNote: 'No gigs coming up' });
+    const next = m.roleCard.kind === 'dj' ? m.roleCard.next : [];
+    expect(next.map((n) => n.eventId)).toEqual(['e1', 'e5']);
+    expect(next[0].name).toBe('Gig');
+  });
+  it('DJ with no name, no genres, no gigs: one empty note', () => {
+    const m = personTemplateModel(base({ role: 'dj' }, { dj_name: null, genres: [] }));
+    expect(m.roleCard).toMatchObject({ kind: 'dj', headline: null, djName: null, genres: [], next: [], emptyNote: 'No DJ details or gigs added yet.' });
+  });
+  it('DJ with 20 gigs: 3 shown, soonest first, headline counts all', () => {
+    const classes = Array.from({ length: 20 }, (_, i) => cls(20 - i));
+    const m = personTemplateModel(base({ role: 'dj', classes }, { dj_name: 'X' }));
+    expect(m.roleCard.kind === 'dj' && m.roleCard.next.map((n) => n.eventId)).toEqual(['e1', 'e2', 'e3']);
+    expect(m.roleCard).toMatchObject({ headline: '20 gigs coming up' });
+  });
+  it('DJ headline: one gig is "1 gig coming up"', () => {
+    expect(personTemplateModel(base({ role: 'dj', classes: [cls(1)] })).roleCard).toMatchObject({ headline: '1 gig coming up' });
+  });
+  const dancerRow = (dancer: PersonTemplateInput['dancer']) => personTemplateModel(base({ role: 'dancer', roles: ['dancer'], dancer })).roleCard;
+  it('dancer full shape: years, role, deduped lists, partner block', () => {
+    const c = dancerRow({
+      yearsDancing: '6', danceRole: ' Follower ', styles: ['Sensual', 'Dominican', 'Moderna'], songs: ['A', ' B '],
+      achievements: ['Won X', 'Won X', '  ', null],
+      partner: { looking: true, role: 'Leader', levels: ['Intermediate', 'Advanced'], yearsMin: 2, yearsMax: 5, goals: ['Socials', 'Competitions'], note: ' Evenings  only ' },
+    });
+    expect(c).toEqual({
+      kind: 'dancer', title: 'Dancer', headline: '6 years dancing',
+      rows: [{ label: 'Dances as', value: 'Follower' }],
+      styles: ['Sensual', 'Dominican', 'Moderna'], songs: ['A', 'B'], achievements: ['Won X'],
+      partner: {
+        title: 'Looking for a partner',
+        lines: [
+          { label: 'Role', value: 'Leader' }, { label: 'Level', value: 'Intermediate, Advanced' },
+          { label: 'Partner experience', value: '2 to 5 years' }, { label: 'Goals', value: 'Socials, Competitions' },
+        ],
+        note: 'Evenings only',
+      },
+      emptyNote: null,
+    });
+  });
+  it('dancer not looking for a partner: partner null even with fields filled', () => {
+    expect(dancerRow({ styles: ['Sensual'], partner: { looking: false, role: 'Leader', yearsMin: 1 } })).toMatchObject({ partner: null, emptyNote: null });
+  });
+  it.each([
+    [{ yearsMin: 2 }, '2+ years'],
+    [{ yearsMax: 5 }, 'Up to 5 years'],
+    [{ yearsMin: 5, yearsMax: 2 }, '2 to 5 years'],
+    [{ yearsMin: 0 }, null],
+    [{ yearsMin: -1, yearsMax: 1.5 }, null],
+    [{ yearsMin: 0, yearsMax: 3 }, '0 to 3 years'],
+  ])('partner years %j -> %s', (years, want) => {
+    const c = dancerRow({ partner: { looking: true, ...years } });
+    const line = c.kind === 'dancer' ? c.partner?.lines.find((l) => l.label === 'Partner experience')?.value ?? null : 'wrong';
+    expect(line).toBe(want);
+  });
+  it('empty dancer (null, or years "0"): one empty note', () => {
+    for (const d of [null, undefined, { yearsDancing: '0' }]) {
+      expect(dancerRow(d)).toMatchObject({ kind: 'dancer', headline: null, rows: [], partner: null, emptyNote: 'No dancing details added yet.' });
+    }
   });
   it('no resolvable name: null name (noindex rule), "?" initials', () => {
     const m = personTemplateModel(base({}, { first_name: null, surname: null }));
