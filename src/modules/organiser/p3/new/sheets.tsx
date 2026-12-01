@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { VenueAddSheet } from '../../shared/VenueAddSheet';
+import { AddVenueButton, venueAddTopEnabled } from '../../shared/AddVenueButton';
 import { subscribeVenueSave, venueAddEnabled, venueSaveInFlight } from '../../shared/venueAdd';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { useVenueOptions } from '../../shared/publicVenues';
@@ -25,9 +26,11 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
   const [term, setTerm] = useState('');
   const [adding, setAdding] = useState(false);
   const addOn = venueAddEnabled();
+  const top = addOn && venueAddTopEnabled();
   const saving = useSyncExternalStore(subscribeVenueSave, venueSaveInFlight, venueSaveInFlight);
   const shown = venueMatches(venues.data ?? [], term);
   const addBtn = <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={saving} onClick={() => setAdding(true)} data-testid="p3-new-venue-add">{saving ? 'Saving your last venue\u2026' : 'Not listed? Add it'}</button>;
+  const topBtn = <AddVenueButton term={term} hasMatches={shown.length > 0} saving={saving} onClick={() => setAdding(true)} testId="p3-new-venue-add" />;
   let body;
   if (venues.isPending) body = <StateCard title={COPY.venueLoading} testId="p3-new-venue-loading">This takes a second.</StateCard>;
   else if (venues.isError) {
@@ -37,12 +40,14 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
         <RetryButton onClick={() => void venues.refetch()} />
       </StateCard>
     );
+  } else if (!shown.length && top && term.trim()) {
+    body = <p className="p3-note" data-testid="p3-new-venue-none">No venue called <b>{term.trim()}</b>.</p>;
   } else if (!shown.length) {
     body = (
       <div className="p3-card p3-state" data-testid="p3-new-venue-none">
         <strong>{term.trim() ? COPY.venueNone(term) : 'No venues listed'}</strong>
-        <p>{addOn ? COPY.venueNoneBodyAdd : COPY.venueNoneBody}</p>
-        {addOn && addBtn}
+        <p>{top ? 'Not listed yet? Tap + Add a new venue above. It takes a minute.' : addOn ? COPY.venueNoneBodyAdd : COPY.venueNoneBody}</p>
+        {addOn && !top && addBtn}
         <P3Link to={P3_PATHS.youHelp} testId="p3-new-venue-help">Open Help</P3Link>
       </div>
     );
@@ -74,8 +79,9 @@ export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null
     <Sheet title="Where is it?" onClose={onClose}>
       <label className="p3-field" htmlFor="p3-new-venue-q">Search venues</label>
       <input id="p3-new-venue-q" className="p3-in" type="search" value={term} placeholder="Venue name or area" onChange={(e) => setTerm(e.target.value)} data-testid="p3-new-venue-search" />
+      {top && !venues.isPending && topBtn}
       {body}
-      {addOn && shown.length > 0 && addBtn}
+      {addOn && !top && shown.length > 0 && addBtn}
       <button type="button" className="p3-btn p3-btn-line" onClick={() => onPick(null)} data-testid="p3-new-venue-skip">Skip for now</button>
       <p className="p3-note">Skip for now keeps the draft without a venue. Going live needs one.</p>
     </Sheet>

@@ -16,6 +16,8 @@ export const flags = {
   venueDetail:         import.meta.env.VITE_ENABLE_VENUE_DETAIL === 'true',
   // Venue add (organiser one box + address format). The live check is VENUE_ADD_ENABLED() in formatVenueAddress.ts, which reads the same env var at call time so tests can stub it; this property is what release tooling looks for.
   venueAdd:            import.meta.env.VITE_ENABLE_VENUE_ADD === 'true',
+  // Venue add button at the top of the Where sheets (needs venueAdd too). OFF = today's sheets. The live check is venueAddTopEnabled() in organiser/shared/AddVenueButton.tsx; this property is what release tooling looks for.
+  venueAddTop:         import.meta.env.VITE_ENABLE_VENUE_ADD_TOP === 'true',
   // Top nav v2 (mockup v6): phone bar = logo, search, sign in/account, menu; computer bar = Tonight, Festivals, Venues, Community (Organisers moves to the menu) plus Sell tickets, search and a menu button. OFF = today's header. VITE_ENABLE_NAV_V2=true.
   navV2:               import.meta.env.VITE_ENABLE_NAV_V2 === 'true',
   // Standalone /raffles landing page. NOT a listing-request gate — when false
