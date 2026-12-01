@@ -136,6 +136,9 @@ export const flags = {
   // only after #1577 is applied.
   organiserGuestListLive: import.meta.env.VITE_ENABLE_ORGANISER_GUEST_LIST_LIVE === 'true',
   organiserTicketing:  import.meta.env.VITE_ENABLE_ORGANISER_TICKETING === 'true',
+  // Organiser Home v2: one card, one button, next 3 nights (docs/briefs/organiser-home-v2.md). Needs organiserTicketing.
+  // OFF = Home exactly as today.
+  organiserHomeV2: import.meta.env.VITE_ENABLE_ORGANISER_HOME_V2 === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
