@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Share2 } from 'lucide-react';
@@ -38,6 +38,12 @@ import { DjWorld, djWorldView } from '@/modules/person-page/worlds/dj';
 import { WORLD } from '@/modules/person-page/worlds/tokens';
 import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
 import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
+import { personCardPhoto } from '@/lib/seo/personCard';
+import { fetchPublicExtras } from '@/modules/dancer-app/api/rpc';
+import { personTemplateModel, type TemplateClass } from '@/modules/person-page/template/model';
+import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
+import { classesStateOf } from '@/modules/person-page/template/TeacherCard';
+import { DjCard } from '@/modules/person-page/template/DjCard';
 
 type DJRow = {
   id: string;
@@ -125,6 +131,63 @@ const DjShare = ({ title, path }: { title: string; path: string }) => {
     </div>
   );
 };
+
+/**
+ * /djs/:id with flags.personTemplate ON (ARC docs/person-page/ARC.md): TOP, role tabs, the DJ card, then
+ * About. Its own component so the flag-OFF page makes none of these reads (snapshot, extras).
+ */
+const noSubscribe = () => () => {};
+
+function DjTemplatePage({ id, dj, appearances }: { id: string; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined } }) {
+  const person = usePersonSnapshot(id);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  // Hidden profile (null) or error = no bio and no extras languages; About is optional, so never an error line.
+  const extrasQ = useQuery({
+    queryKey: ['public-dancer-extras', id],
+    queryFn: () => fetchPublicExtras(id),
+    enabled: mounted,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const extras = extrasQ.data ?? null;
+  const snap = person.snapshot;
+  const model = useMemo(
+    () => personTemplateModel({
+      role: 'dj',
+      id,
+      roles: snap?.heldRoles ?? snap?.roles ?? ['dj'],
+      teacherPagesOpen: flags.teacherDetail,
+      team: snap?.organisers?.[0] ?? null,
+      row: {
+        entity_id: dj.id,
+        first_name: dj.first_name,
+        surname: dj.surname,
+        display_name: resolvePublicName(dj),
+        city: dj.city_name,
+        nationality_code: dj.nationality_code ?? null,
+        // NEVER dj.bio: get_public_dj_v1.bio is the admin Description; About is the dancer's own words (extras).
+        bio: extras?.bio ?? null,
+        languages: extras?.languages?.length ? extras.languages : dj.languages,
+        instagram: dj.instagram,
+        website: dj.website,
+        dj_name: dj.dj_name,
+        genres: dj.genres,
+      },
+      classes: appearances.rows ?? [],
+      today: londonTodayKey(),
+    }),
+    [id, snap, dj, extras, appearances.rows],
+  );
+  const breadcrumbs = buildBreadcrumbs('dj.detail', { entityName: model.top.name ?? undefined, isLoading: false });
+  const card = model.roleCard.kind === 'dj'
+    ? <DjCard card={model.roleCard} eventsState={classesStateOf({ mounted, isLoading: appearances.isLoading, isError: appearances.isError, data: appearances.data })} />
+    : null;
+  return (
+    <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/djs">
+      <PersonTemplate model={model} photo={personCardPhoto(null, firstPhoto(dj.photo_url))} roleCard={card} tabsPending={!person.answered} />
+    </PersonTemplateShell>
+  );
+}
 
 const DJProfile = () => {
   useDjPageFonts();
@@ -214,6 +277,19 @@ const DJProfile = () => {
     up.sort((x, y) => (x.startTime ?? '').localeCompare(y.startTime ?? ''));
     return { upcoming: up, past: pastGigs, isLive: live };
   }, [appearances]);
+
+  // Person template (flags.personTemplate ON; wins over personWorlds and personHub). Missing/error falls
+  // through to the existing not-found states. Flag OFF: skipped, the page is as before.
+  if (flags.personTemplate && !embedded && (isLoading || (dj && id && !error))) {
+    if (isLoading || !dj || !id) {
+      return (
+        <PersonTemplateShell breadcrumbs={buildBreadcrumbs('dj.detail', { entityName: undefined, isLoading: true })} backHref="/djs">
+          <PersonTemplateSkeleton />
+        </PersonTemplateShell>
+      );
+    }
+    return <DjTemplatePage id={id} dj={dj} appearances={{ data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances }} />;
+  }
 
   if (isLoading && worlds) {
     // The DJ ground and the frame's boxes in the world shell, so the page arrives without a jump.
