@@ -145,6 +145,9 @@ export const flags = {
   // Organiser Events tab in the new look (docs/design/organiser-look-arc.md). Needs organiserR4.
   // OFF = Events exactly as today.
   organiserLookEvents: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_EVENTS === 'true',
+  // Organiser New event as the 4-step create in the new look (docs/design/organiser-look-arc.md, group 3).
+  // OFF = create exactly as today.
+  organiserLookCreate: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_CREATE === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
