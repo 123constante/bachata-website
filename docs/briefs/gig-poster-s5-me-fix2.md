@@ -7,6 +7,7 @@ Lane: normal
 # WEBSITE: Gig Poster S5 Me -- review r2 fixes (PR #2647, flag OFF)
 
 PR #2647 got BLOCK at review r2. Fix on the SAME branch, push to the SAME PR. Flag off = Me exactly as today.
+Design spec (Me section): `git show origin/brief/gig-poster-s5-me:docs/design/gig-poster-part1b.md`.
 Read: `git fetch origin brief/gig-poster-s5-me claude/review-2647-r2 && git show origin/claude/review-2647-r2:docs/review/2647-r2.md`. Earlier fix brief: `docs/briefs/gig-poster-s5-me-fix1.md` on brief/gig-poster-s5-me. NEVER run `gh api`.
 
 ## What the branch lacks
