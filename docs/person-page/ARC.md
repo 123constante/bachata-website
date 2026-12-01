@@ -89,8 +89,8 @@ Supabase, formats a date or decides visibility itself.
 | Tabs | `get_public_person_roles_v1` + `roleTagsFor(..., {teacherPagesOpen})` | teacher tab only when teacher page is open |
 | Team tab | `get_public_person_organisers_v1` | first organiser by the RPC's own order; href = organiser page |
 | Teacher card | teacher RPC: `teaching_styles`, levels, `years_teaching` + `useProfileProgramAppearances('teacher', id)` | next classes = upcoming, not cancelled, max 3, London date rule (`londonDate.ts`) |
-| DJ card | `get_public_dj_v1`: DJ name, genres + appearances('dj') | S2+ |
-| Dancer card | dancer row + extras: years, styles, songs, achievements, partner block | S3+ |
+| DJ card | `get_public_dj_v1`: DJ name, genres + appearances('dj') | `row.dj_name`, `row.genres`, `classes` (gigs from `useProfileProgramAppearances('dj')`); same next-3 rule as the teacher card |
+| Dancer card | dancer row + extras: years, styles, songs, achievements, partner block | `dancer.{yearsDancing, danceRole, styles, songs, achievements, partner}` (mapping in the `PersonTemplateInput.dancer` doc comment) |
 
 ### Display rules (pure, table-tested)
 
@@ -149,7 +149,10 @@ hub and old pages keep working exactly as before with the new switch OFF.
   `middleware.ts` (runtime pass-through). Browser walk 390x844 on the preview with Julian,
   Anna, Kike; screenshots in the PR.
 - S2 Team tab rule in `roleSwitch.ts`/`roleTabsModel.ts` + table tests.
-- S3 DJ card + dancer card on the template (About from extras, never `get_public_dj_v1.bio`).
+- S3 DJ card + dancer card on the template (About from extras, never `get_public_dj_v1.bio`), split:
+  - **S3-1** model: DJ card + dancer card in `template/model.ts` (pure, no view).
+  - **S3-2** DJ view + `src/pages/DJProfile.tsx` wiring.
+  - **S3-3** dancer view + `src/pages/DancerProfile.tsx` wiring.
 - S4 admin migration (admin repo): copy `description` -> `bio` where bio empty, idempotent,
   named snapshot first.
 - S5 flags ON (owner OK tap), watch ticket clicks 7 days, then `/people/<name>` 301 to first tab

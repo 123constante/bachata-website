@@ -1,6 +1,6 @@
 // Person page template model (ARC docs/person-page/ARC.md, DATA CONTRACT). ONE pure function builds everything
 // the screen shows; a view only renders this. No I/O, no React, no date formatting in a view.
-// S1a: the teacher role card is real; DJ and dancer are { kind: 'pending' } until S3.
+// The teacher, DJ and dancer role cards are all real (S3-1); views for DJ and dancer come in S3-2 / S3-3.
 import { instagramUrl, normalizeUrl } from '@/components/dj/djFormat';
 import { nationalityCountryName } from '@/components/people/nationality';
 import { checkInstagramField, instagramProfileLinkHandle, instagramProfileUrl } from '@/lib/instagramHandle';
@@ -8,7 +8,7 @@ import { resolvePublicName } from '@/lib/publicName';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { hrefFor, orderedRoles, type PersonRole } from '@/lib/searchEntities';
 import { roleTagsFor } from '../badges';
-import { cityLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, timeLabel, wallDayOf } from '../facts';
+import { cityLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, stageName, timeLabel, wallDayOf, yearsDancingLine } from '../facts';
 
 export const MAX_NEXT_CLASSES = 3;
 
@@ -45,8 +45,39 @@ export type PersonTemplateInput = {
     website?: string | null;
     years_teaching?: number | null;
     teaching_styles?: readonly (string | null)[] | null;
+    /** get_public_dj_v1.dj_name (DJ tab). The DJ `bio` field is deliberately NOT an input: About reads `row.bio` only. */
+    dj_name?: string | null;
+    /** get_public_dj_v1.genres (DJ tab). */
+    genres?: readonly (string | null)[] | null;
   };
+  /**
+   * The one "next events" list: the teacher tab passes classes, the DJ tab passes
+   * `useProfileProgramAppearances('dj')` gigs. Same shape either way.
+   */
   classes: readonly TemplateClass[];
+  /**
+   * Dancer tab extras (S3-3 maps them from `DancerPublicViewModel`, `src/modules/profile/dancerPublicProfile.ts`):
+   * yearsDancing = yearsDancing; danceRole = partnerRole; styles = favoriteStyles; songs = favoriteSongs;
+   * achievements = achievements; partner.looking = lookingForPartner; partner.role = partnerSearchRole;
+   * partner.levels = partnerSearchLevel; partner.yearsMin/yearsMax = partnerYearsMin/Max;
+   * partner.goals = partnerPracticeGoals; partner.note = partnerDetailsText.
+   */
+  dancer?: {
+    yearsDancing?: string | null;
+    danceRole?: string | null;
+    styles?: readonly (string | null)[] | null;
+    songs?: readonly (string | null)[] | null;
+    achievements?: readonly (string | null)[] | null;
+    partner?: {
+      looking: boolean;
+      role?: string | null;
+      levels?: readonly (string | null)[] | null;
+      yearsMin?: number | null;
+      yearsMax?: number | null;
+      goals?: readonly (string | null)[] | null;
+      note?: string | null;
+    } | null;
+  } | null;
   /** londonTodayKey(); passed in so the model stays pure. */
   today: string;
 };
@@ -56,7 +87,27 @@ export type TemplateLink = { label: string; href: string; rel: string };
 export type TemplateClassRow = { eventId: string; day: string | null; date: string | null; time: string | null; name: string; venue: string | null };
 
 export type RoleCard =
-  | { kind: 'pending'; role: PersonRole }
+  | {
+      kind: 'dj';
+      title: 'DJ';
+      headline: string | null;
+      djName: string | null;
+      genres: string[];
+      next: TemplateClassRow[];
+      noEventsNote: 'No gigs coming up';
+      emptyNote: string | null;
+    }
+  | {
+      kind: 'dancer';
+      title: 'Dancer';
+      headline: string | null;
+      rows: { label: string; value: string }[];
+      styles: string[];
+      songs: string[];
+      achievements: string[];
+      partner: { title: string; lines: { label: string; value: string }[]; note: string | null } | null;
+      emptyNote: string | null;
+    }
   | {
       kind: 'teacher';
       title: string;
@@ -109,11 +160,12 @@ const classKey = (raw: string | null | undefined): string => `${wallDayOf(raw) ?
 
 const isCancelled = (c: TemplateClass): boolean => c.cancelled === true || /^cancel/i.test(c.status ?? '');
 
-function teacherCard(p: PersonTemplateInput): RoleCard {
-  const years = typeof p.row.years_teaching === 'number' && p.row.years_teaching >= 1 ? Math.floor(p.row.years_teaching) : null;
-  const styles = list(p.row.teaching_styles);
-  const next = p.classes
-    .filter((c) => c.event_id && !isCancelled(c) && (wallDayOf(c.event_start_time) ?? '') >= p.today)
+const upcoming = (p: PersonTemplateInput): TemplateClass[] =>
+  p.classes.filter((c) => c.event_id && !isCancelled(c) && (wallDayOf(c.event_start_time) ?? '') >= p.today);
+
+/** Upcoming, not cancelled, soonest first, max 3, London date rule. Shared by the teacher (classes) and DJ (gigs) cards. */
+function nextEvents(p: PersonTemplateInput, fallbackName: string): TemplateClassRow[] {
+  return upcoming(p)
     .sort((x, y) => classKey(x.event_start_time).localeCompare(classKey(y.event_start_time)) || (x.event_id < y.event_id ? -1 : x.event_id > y.event_id ? 1 : 0))
     .slice(0, MAX_NEXT_CLASSES)
     .map((c) => ({
@@ -121,9 +173,77 @@ function teacherCard(p: PersonTemplateInput): RoleCard {
       day: dayNumber(c.event_start_time),
       date: dateLabel(wallDayOf(c.event_start_time)),
       time: timeLabel(c.event_start_time),
-      name: text(c.event_name) ?? 'Class',
+      name: text(c.event_name) ?? fallbackName,
       venue: text(c.event_location),
     }));
+}
+
+function djCard(p: PersonTemplateInput): RoleCard {
+  const djName = stageName(p.row.dj_name);
+  const genres = list(p.row.genres);
+  const next = nextEvents(p, 'Gig');
+  const count = upcoming(p).length; // headline counts every upcoming gig, not just the 3 shown
+  return {
+    kind: 'dj',
+    title: 'DJ',
+    headline: count > 0 ? `${plural(count, 'gig')} coming up` : null,
+    djName,
+    genres,
+    next,
+    noEventsNote: 'No gigs coming up',
+    emptyNote: !djName && !genres.length && !next.length ? 'No DJ details or gigs added yet.' : null,
+  };
+}
+
+const wholeYears = (n: number | null | undefined): number | null => (typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null);
+
+function partnerYears(minRaw: number | null | undefined, maxRaw: number | null | undefined): string | null {
+  let min = wholeYears(minRaw);
+  let max = wholeYears(maxRaw);
+  if (min !== null && max !== null && min > max) [min, max] = [max, min];
+  if (min !== null && max !== null) return `${min} to ${max} years`;
+  if (min !== null) return min > 0 ? `${min}+ years` : null;
+  if (max !== null) return `Up to ${max} years`;
+  return null;
+}
+
+function dancerCard(p: PersonTemplateInput): RoleCard {
+  const d = p.dancer ?? null;
+  const headline = yearsDancingLine(d?.yearsDancing);
+  const role = text(d?.danceRole);
+  const rows = role ? [{ label: 'Dances as', value: role }] : [];
+  const styles = list(d?.styles);
+  const songs = list(d?.songs);
+  const achievements = list(d?.achievements);
+  let partner: Extract<RoleCard, { kind: 'dancer' }>['partner'] = null;
+  if (d?.partner?.looking === true) {
+    const pr = d.partner;
+    const lines = [
+      { label: 'Role', value: text(pr.role) },
+      { label: 'Level', value: list(pr.levels).join(', ') || null },
+      { label: 'Partner experience', value: partnerYears(pr.yearsMin, pr.yearsMax) },
+      { label: 'Goals', value: list(pr.goals).join(', ') || null },
+    ].filter((l): l is { label: string; value: string } => !!l.value);
+    partner = { title: 'Looking for a partner', lines, note: text(pr.note) };
+  }
+  const empty = !headline && !rows.length && !styles.length && !songs.length && !achievements.length && !partner;
+  return {
+    kind: 'dancer',
+    title: 'Dancer',
+    headline,
+    rows,
+    styles,
+    songs,
+    achievements,
+    partner,
+    emptyNote: empty ? 'No dancing details added yet.' : null,
+  };
+}
+
+function teacherCard(p: PersonTemplateInput): RoleCard {
+  const years = typeof p.row.years_teaching === 'number' && p.row.years_teaching >= 1 ? Math.floor(p.row.years_teaching) : null;
+  const styles = list(p.row.teaching_styles);
+  const next = nextEvents(p, 'Class');
   const empty = !years && !styles.length && !next.length;
   return {
     kind: 'teacher',
@@ -158,7 +278,7 @@ export function personTemplateModel(p: PersonTemplateInput): PersonTemplateModel
   return {
     top: { name, initials: initials(name), city: cityLabel(p.row.city), flag },
     tabs: tabsOf(p),
-    roleCard: p.role === 'teacher' ? teacherCard(p) : { kind: 'pending', role: p.role },
+    roleCard: p.role === 'teacher' ? teacherCard(p) : p.role === 'dj' ? djCard(p) : dancerCard(p),
     about: {
       bio: p.row.bio?.trim() || null,
       from: flag ? nationalityCountryName(flag) : null,

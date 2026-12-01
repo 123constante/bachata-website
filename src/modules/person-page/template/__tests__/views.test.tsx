@@ -152,8 +152,6 @@ describe('S2b view fixes', () => {
     expect(loadingClass).toBe(note.className); // same box: m-0 py-3 (12+19+12)
     expect(loadingParentClass).toBe(note.parentElement!.className);
     cleanup();
-    show(base(), null, false, 'loading');
-    cleanup();
     show(base({}, { teaching_styles: ['Sensual'] }), null, false, 'loading'); // with details: heading + one-row skeleton
     expect(screen.getByText('Next classes')).toBeTruthy();
     expect(screen.getByTestId('pt-classes-loading').style.minHeight).toBe('44px');
