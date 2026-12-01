@@ -156,6 +156,30 @@ describe('posterMe.css text contrast (WCAG, from gigPoster.css tokens)', () => {
     const rule = /account-link-list"\] \.dt-link-bad \{([^}]*)\}/.exec(css)![1];
     expect(rule).toContain('color: var(--b-ink)');
     expect(rule).toContain('border-left: 3px solid var(--b-red)');
-    expect(ratio('red', 'bg')).toBeGreaterThanOrEqual(0); // documented: spec red is a rule colour here, not text
+    expect(ratio('red', 'bg')).toBeLessThan(4.5); // spec red is a rule colour here, not text
+  });
+});
+
+describe('no-profile way-out card: every label is ink on paper', () => {
+  it('the ink rule exists for link and button label spans', () => {
+    const css = readFileSync('src/modules/dancer-app/screens/me/posterMe.css', 'utf8');
+    const sel = '.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button > span > span';
+    const m = css.split('}').map((r) => r.split('{')).find(([s]) => s?.split(',').map((x) => x.trim()).includes(sel));
+    expect(m, 'ink rule for the Sign out label').toBeTruthy();
+    expect(m![1]).toContain('color: var(--b-ink)');
+  });
+  it('the REAL NoProfileWayOut puts the Sign out label where that rule matches', async () => {
+    const real = await vi.importActual<typeof import('../../options/NoProfileWayOut')>('../../options/NoProfileWayOut');
+    const Real = real.default;
+    const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><div className="dancer-app" data-look="poster"><Real /></div></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const card = screen.getByTestId('no-profile-way-out');
+    const label = Array.from(card.querySelectorAll('button > span > span')).find((el) => /sign out/i.test(el.textContent ?? ''));
+    expect(label, 'Sign out label span').toBeTruthy();
+    expect(label!.closest('button')!.closest('[data-testid="no-profile-way-out"]')).toBe(card);
   });
 });

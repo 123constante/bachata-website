@@ -266,6 +266,11 @@
   color: var(--b-ink);
   font-weight: 800;
 }
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a > span > span,
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button > span > span {
+  color: var(--b-ink);
+}
+.dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] button > span > span + span,
 .dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] a > span > span + span,
 .dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] p { color: var(--b-mute); }
 .dancer-app[data-look="poster"] [data-testid="no-profile-way-out"] svg { color: var(--b-ink); }
