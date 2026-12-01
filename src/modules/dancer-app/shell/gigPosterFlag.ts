@@ -1,9 +1,11 @@
 /**
  * Gig Poster look, part 1 slice S1 (brief #2596): poster top bar + torn bottom strip in the dancer
- * app shell. OFF = the shell exactly as today, no font link, no extra work. Turn on with
- * VITE_ENABLE_GIG_POSTER=true (Vercel env).
+ * app shell. OFF = the shell exactly as today, no font link, no extra work. The switch is
+ * `flags.gigPoster` in src/lib/featureFlags.ts (VITE_ENABLE_GIG_POSTER=true, Vercel env).
  */
-export const GIG_POSTER_ENABLED: boolean = import.meta.env.VITE_ENABLE_GIG_POSTER === 'true';
+import { flags } from '@/lib/featureFlags';
+
+export const GIG_POSTER_ENABLED: boolean = flags.gigPoster;
 
 export const GIG_POSTER_FONTS_HREF =
   'https://fonts.googleapis.com/css2' +

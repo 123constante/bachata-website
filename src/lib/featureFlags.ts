@@ -272,6 +272,9 @@ export const flags = {
   // Event page group-chat row: WhatsApp links render a small dark chat card with a green "Say hi in the group" button. Other platforms keep today's row.
   // OFF = every screen exactly as before. Turn on with VITE_ENABLE_GROUP_CHAT_CARD=true (Vercel env) -- no code change.
   groupChatCard:       import.meta.env.VITE_ENABLE_GROUP_CHAT_CARD === 'true',
+  // Gig Poster look for the dancer app (/app/*): poster top bar, torn bottom strip, poster Home/Nights/Me.
+  // OFF = the app exactly as today. Turn on with VITE_ENABLE_GIG_POSTER=true (Vercel env) -- no code change.
+  gigPoster:           import.meta.env.VITE_ENABLE_GIG_POSTER === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
