@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { personTemplateModel, type PersonTemplateInput, type TemplateClass } from '../model';
 import { PersonTemplate, PersonTemplateSkeleton } from '../PersonTemplate';
-import { TeacherCard, type ClassesState } from '../TeacherCard';
+import { TeacherCard, classesStateOf, type ClassesState } from '../TeacherCard';
 
 const TODAY = '2026-12-01';
 const cls = (n: number, extra: Partial<TemplateClass> = {}): TemplateClass => ({
@@ -142,8 +142,17 @@ describe('S2b view fixes', () => {
     show(base(), null, false, 'loading');
     const loading = screen.getByTestId('pt-classes-loading');
     expect(screen.queryByText('Next classes')).toBeNull();
-    expect(loading.style.minHeight).toBe('19px');
     expect(loading.children).toHaveLength(1);
+    expect((loading.children[0] as HTMLElement).style.height).toBe('19px');
+    const loadingClass = loading.className;
+    const loadingParentClass = loading.parentElement!.className;
+    cleanup();
+    show(base(), null, false, 'loaded');
+    const note = screen.getByTestId('pt-empty-note');
+    expect(loadingClass).toBe(note.className); // same box: m-0 py-3 (12+19+12)
+    expect(loadingParentClass).toBe(note.parentElement!.className);
+    cleanup();
+    show(base(), null, false, 'loading');
     cleanup();
     show(base({}, { teaching_styles: ['Sensual'] }), null, false, 'loading'); // with details: heading + one-row skeleton
     expect(screen.getByText('Next classes')).toBeTruthy();
@@ -207,5 +216,17 @@ describe('skeleton and tokens', () => {
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect([...src].filter((c) => c.charCodeAt(0) > 127), f).toEqual([]);
     }
+  });
+});
+
+describe('classesStateOf', () => {
+  it.each([
+    [{ mounted: true, isLoading: false, isError: true, data: undefined }, 'error'],
+    [{ mounted: true, isLoading: false, isError: true, data: [] }, 'loaded'],
+    [{ mounted: true, isLoading: true, isError: false, data: undefined }, 'loading'],
+    [{ mounted: false, isLoading: false, isError: false, data: [] }, 'loading'],
+    [{ mounted: true, isLoading: false, isError: false, data: [] }, 'loaded'],
+  ])('%j -> %s', (a, want) => {
+    expect(classesStateOf(a)).toBe(want);
   });
 });

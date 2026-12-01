@@ -9,10 +9,16 @@ type Teacher = Extract<RoleCard, { kind: 'teacher' }>;
 
 export type ClassesState = 'loaded' | 'loading' | 'error';
 
+// Pure: error only when there is no data to show (a failed refetch keeps the loaded list).
+export function classesStateOf(a: { mounted: boolean; isLoading: boolean; isError: boolean; data: unknown }): ClassesState {
+  if (!a.mounted || a.isLoading) return 'loading';
+  if (a.isError && !a.data) return 'error';
+  return 'loaded';
+}
+
 export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; classesState?: ClassesState }) {
   const settled = classesState === 'loaded';
   // Julian shape (no styles/details): the loaded card ends as one empty-note line, so load as one line too.
-  const oneLineLoading = classesState === 'loading' && Boolean(card.emptyNote);
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: t.accent, color: t.onAccent }}>
@@ -20,7 +26,11 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
         {card.headline ? <span data-testid="pt-headline" style={{ fontSize: 12, fontWeight: 600, color: t.onAccentSmall }}>{card.headline}</span> : null}
       </div>
       <div className="flex flex-col px-3 pb-1">
-        {card.emptyNote && settled ? (
+        {card.emptyNote && classesState === 'loading' ? (
+          <div data-testid="pt-classes-loading" aria-busy="true" className="m-0 py-3">
+            <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
+          </div>
+        ) : card.emptyNote && settled ? (
           <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
         ) : (
           <>
@@ -35,12 +45,8 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
               </div>
             ) : null}
             <div className="flex flex-col py-2" style={{ borderTop: card.styles.length ? `1px solid ${t.rowLine}` : undefined }}>
-              {oneLineLoading ? null : <span style={labelStyle}>Next classes</span>}
-              {oneLineLoading ? (
-                <div data-testid="pt-classes-loading" aria-busy="true" className="flex items-center py-3" style={{ minHeight: 19 }}>
-                  <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
-                </div>
-              ) : classesState === 'loading' ? (
+              <span style={labelStyle}>Next classes</span>
+              {classesState === 'loading' ? (
                 <div data-testid="pt-classes-loading" aria-busy="true" className="flex items-center gap-3 py-2" style={{ minHeight: t.tap }}>
                   <div className="animate-pulse" style={{ width: 40, height: 40, borderRadius: 8, background: t.rowLine }} />
                   <div className="flex flex-col gap-1">
