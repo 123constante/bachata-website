@@ -71,6 +71,9 @@ const Dancers = () => {
           .from('dancer_profiles')
           .select('id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)')
           .or('is_active.is.null,is_active.eq.true')
+          // No photo, not listed: the photo is the minimum, and unclaimed auto stubs have none.
+          .not('avatar_url', 'is', null)
+          .neq('avatar_url', '')
           .order('created_at', { ascending: false });
 
         if (error) throw error;

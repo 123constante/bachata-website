@@ -32,6 +32,8 @@ vi.mock('@/integrations/supabase/client', () => {
     const b: Record<string, unknown> = {
       select: () => b,
       or: () => b,
+      not: () => b,
+      neq: () => b,
       order: () => b,
       then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: h.dancers, error: null }).then(resolve),
     };

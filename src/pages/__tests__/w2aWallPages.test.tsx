@@ -36,7 +36,7 @@ vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-g
 vi.mock('@/integrations/supabase/client', () => {
   const builder = () => {
     const b: Record<string, unknown> = {
-      select: () => b, or: () => b, order: () => b,
+      select: () => b, or: () => b, not: () => b, neq: () => b, order: () => b,
       then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: h.dancers, error: null }).then(resolve),
     };
     return b;
