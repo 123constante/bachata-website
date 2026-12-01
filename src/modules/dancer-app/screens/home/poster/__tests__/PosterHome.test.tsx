@@ -11,6 +11,7 @@ import { HELP_MESSAGE, messageUsUrl } from '../../../options/optionsModel';
 const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, retry: vi.fn(), poster: true, ticketing: true }));
 const teaser = vi.hoisted(() => ({ on: false }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: h.retry }) }));
+vi.mock('../../../nights/useMyNights', () => ({ useMyNights: () => ({ on: false, isLoading: false, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: [], past: [] }, goingCount: null }) }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" role="img" /> }));
 vi.mock('@/modules/organiser/p3/door/doorFlags', () => ({ ticketDoorCode: true }));
 vi.mock('../../../../shell/gigPosterFlag', () => ({ get GIG_POSTER_ENABLED() { return h.poster; } }));
@@ -194,14 +195,14 @@ describe('HomeScreen wiring', () => {
     expect(await screen.findByTestId('poster-home')).toBeTruthy();
     expect(screen.queryByTestId('home-c-ticket')).toBeNull();
   });
-  it('flag on + no ?o= renders the old Home', async () => {
+  it('flag on + no ?o= renders the plain poster Home (S7)', async () => {
     await home('/app/home');
-    expect(await screen.findByTestId('home-c-ticket')).toBeTruthy();
+    expect(await screen.findByTestId('poster-home-plain')).toBeTruthy();
     expect(screen.queryByTestId('poster-home')).toBeNull();
   });
-  it('flag on + invalid ?o= renders the old Home', async () => {
+  it('flag on + invalid ?o= renders the plain poster Home (S7)', async () => {
     await home('/app/home?o=nope');
-    expect(await screen.findByTestId('home-c-ticket')).toBeTruthy();
+    expect(await screen.findByTestId('poster-home-plain')).toBeTruthy();
     expect(screen.queryByTestId('poster-home')).toBeNull();
   });
   it('ticketing off + ?o= renders the old Home', async () => {

@@ -36,6 +36,14 @@
  *       false }` (object form without `deployment: false` makes GitHub create deployment records
  *       and fire deployment_status workflows). After P144 Phase 4 deletes the repo-level copies,
  *       such a job would silently read an empty secret. A missing or empty `tier_a` = exit 2.
+ *       P272: DYNAMIC access counts too -- a `secrets` token inside an expression that is not a
+ *       literal `secrets.NAME` / `secrets['NAME']` (`secrets[matrix.n]`, `secrets[format(..)]`,
+ *       `toJSON(secrets)`), and `secrets: inherit` to a NON-local (not `./`) reusable workflow,
+ *       each need environment trusted. And the tiers are checked against the entries: every entry
+ *       with `exists` not false (GITHUB_TOKEN aside) is in exactly one of `tier_a` / `tier_b`;
+ *       every tier name is a register entry, except a `tier_a` name listed in
+ *       `tier_a_plan_only` with a dated reason (a plan name no Website workflow reads; stale if it
+ *       becomes an entry). A missing `tier_b` = exit 2.
  *
  * --expiry (automation-token-expiry.yml): for an entry whose `expiry` is within 7 days, and
  * again within 1 day, post ONE notice on the pinned `AUTOMATION PAUSE SWITCH` issue through
@@ -44,7 +52,7 @@
  * for the measuring path only.
  *
  * Exit: 0 pass, 1 a rule above is violated (or a token is past expiry), 2 could not measure
- * (register unreadable / malformed, `tier_a` missing or empty, a workflow that does not parse, no workflows found, a
+ * (register unreadable / malformed, `tier_a` missing or empty, `tier_b` missing, a workflow that does not parse, no workflows found, a
  * notice that was due but could not be posted).
  *
  *   node scripts/check-secrets-register.mjs
@@ -198,21 +206,29 @@ function parseYaml(text) {
   return yamlParse(text);
 }
 
-const SECRET_RE = /(?<![\w.-])secrets\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)|\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\])/g;
+const SECRET_RE = /(?<![\w.-])secrets\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)|\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\])/gi;
 
-function secretsInExpression(expr, into) {
-  for (const m of String(expr).matchAll(SECRET_RE)) into.add(m[1] || m[2]);
+// A `secrets` context token left once the literal reads and the string literals are gone.
+const DYNAMIC_RE = /(?<![\w.-])secrets(?![\w-])/i;
+
+/** Literal names into `into`; any other use of the `secrets` context sets `dyn.hit` (P272). */
+function secretsInExpression(expr, into, dyn) {
+  const rest = String(expr).replace(SECRET_RE, (_m, a, b) => {
+    into.add((a || b).toUpperCase()); // GitHub context and secret names are case-insensitive
+    return ' ';
+  });
+  if (dyn && DYNAMIC_RE.test(rest.replace(/'(?:[^']|'')*'/g, "''"))) dyn.hit = true;
 }
 
 /** Every secret referenced by a YAML value tree (expressions inside strings; whole `if:` values). */
-function collectSecrets(node, into, key = '') {
+function collectSecrets(node, into, key = '', dyn = null) {
   if (typeof node === 'string') {
-    if (key === 'if') secretsInExpression(node, into);
-    for (const m of node.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) secretsInExpression(m[1], into);
+    if (key === 'if') secretsInExpression(node, into, dyn);
+    for (const m of node.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) secretsInExpression(m[1], into, dyn);
   } else if (Array.isArray(node)) {
-    for (const v of node) collectSecrets(v, into);
+    for (const v of node) collectSecrets(v, into, '', dyn);
   } else if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) collectSecrets(v, into, k);
+    for (const [k, v] of Object.entries(node)) collectSecrets(v, into, k, dyn);
   }
 }
 
@@ -276,14 +292,17 @@ export function measureWorkflows(files) {
     if (!doc || typeof doc !== 'object' || !doc.jobs || typeof doc.jobs !== 'object') throw new Error(`${name} has no jobs mapping`);
     const untrusted = untrustedTriggers(triggersOf(doc));
     const top = new Set();
-    for (const k of Object.keys(doc)) if (k !== 'jobs') collectSecrets(doc[k], top, k);
+    const topDyn = { hit: false };
+    for (const k of Object.keys(doc)) if (k !== 'jobs') collectSecrets(doc[k], top, k, topDyn);
     const wfSecrets = new Set(top);
     for (const [id, job] of Object.entries(doc.jobs)) {
       jobCount++;
       const js = new Set(top);
-      collectSecrets(job, js);
+      const dyn = { hit: topDyn.hit };
+      collectSecrets(job, js, '', dyn);
       for (const s of js) wfSecrets.add(s);
-      jobs.push({ workflow: name, job: id, secrets: [...js].sort(), environment: job ? job.environment : undefined });
+      const remoteInherit = !!job && job.secrets === 'inherit' && typeof job.uses === 'string' && !job.uses.trim().startsWith('./');
+      jobs.push({ workflow: name, job: id, secrets: [...js].sort(), environment: job ? job.environment : undefined, dynamic: dyn.hit, remoteInherit });
       const labels = [].concat(job && job['runs-on'] !== undefined ? job['runs-on'] : []).map((l) => (typeof l === 'object' ? JSON.stringify(l) : String(l)));
       if (labels.some((l) => /self-hosted/i.test(l))) {
         for (const u of untrusted) selfHosted.push({ workflow: name, job: id, trigger: u.trigger });
@@ -373,6 +392,34 @@ export function checkRegister({ register, measured }) {
   for (const j of measured.jobs || []) {
     if (!trustedEnvProblem(j.environment)) continue;
     for (const s of j.secrets) if (tierA.has(s)) v.push(`(g) ${s}: ${j.workflow} job ${j.job} reads a Tier A secret without environment trusted (deployment: false)`);
+    if (j.dynamic) v.push(`(g) dynamic secrets access in ${j.workflow} job ${j.job}`);
+    if (j.remoteInherit) v.push(`(g) secrets: inherit to a remote workflow in ${j.workflow} job ${j.job}`);
+  }
+  // P272: the tiers against the entries, so a misspelt tier name cannot drop a secret from (g).
+  const tierB = new Set(Array.isArray(register.tier_b) ? register.tier_b : []);
+  const po = register.tier_a_plan_only;
+  if (po !== undefined && (po === null || typeof po !== 'object' || Array.isArray(po))) v.push('(g) tier_a_plan_only: must be an object of name -> dated reason');
+  const planOnly = po && typeof po === 'object' && !Array.isArray(po) ? po : {};
+  for (const [tn, list] of [['tier_a', register.tier_a], ['tier_b', register.tier_b]]) {
+    const seen = new Set();
+    for (const n of Array.isArray(list) ? list : []) {
+      if (seen.has(n)) v.push(`(g) ${n}: listed twice in ${tn}`);
+      seen.add(n);
+    }
+  }
+  for (const e of register.entries) {
+    if (e.exists === false || e.name === 'GITHUB_TOKEN') continue;
+    if (tierA.has(e.name) && tierB.has(e.name)) v.push(`(g) ${e.name}: in both tiers`);
+    else if (!tierA.has(e.name) && !tierB.has(e.name)) v.push(`(g) ${e.name}: in no tier`);
+  }
+  for (const n of new Set([...tierA, ...tierB])) {
+    if (byName.has(n)) continue;
+    if (tierA.has(n) && !tierB.has(n) && Object.hasOwn(planOnly, n)) continue;
+    v.push(`(g) ${n}: tier name is not a register entry`);
+  }
+  for (const [n, why] of Object.entries(planOnly)) {
+    if (byName.has(n) || !tierA.has(n)) v.push(`(g) ${n}: tier_a_plan_only is stale (it is a register entry, or not in tier_a)`);
+    else if (typeof why !== 'string' || !DATED.test(why)) v.push(`(g) ${n}: tier_a_plan_only reason has no date`);
   }
   return { violations: v };
 }
@@ -464,6 +511,11 @@ export async function main(argv = [], env = process.env, log = console, deps = {
     log.error('secrets-register: CANNOT RUN -- register "tier_a" must be a non-empty array of secret names (rule g cannot measure without it)');
     return 2;
   }
+  const tierB = register.tier_b;
+  if (!Array.isArray(tierB) || tierB.some((n) => typeof n !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(n))) {
+    log.error('secrets-register: CANNOT RUN -- register "tier_b" must be an array of secret names (rule g cannot check the tiers without it)');
+    return 2;
+  }
   let measured;
   try {
     const files = deps.workflows || readWorkflows();
@@ -488,10 +540,13 @@ export async function main(argv = [], env = process.env, log = console, deps = {
 
 async function selfTest(log) {
   const quiet = { log() {}, error() {} };
-  const reg = (over = {}, tierA = ['TIER_A_UNREAD']) => JSON.stringify({
+  // tier_b defaults to every entry not in tierA; a tierA name with no entry is plan-only (P272).
+  const reg = (over = {}, tierA = ['TIER_A_UNREAD'], tierB) => JSON.stringify({
     version: 1,
     owner_login: OWNER_LOGIN,
     ...(tierA === null ? {} : { tier_a: tierA }),
+    ...(tierB === null ? {} : { tier_b: tierB || [over.name || 'TOK'].filter((n) => !(tierA || []).includes(n)) }),
+    tier_a_plan_only: Object.fromEntries((tierA || []).filter((n) => n !== (over.name || 'TOK')).map((n) => [n, 'fixture 2026-12-01'])),
     entries: [{
       name: 'TOK', kind: 'pat', acts_as: null, acts_as_state: 'to record', owner_login: OWNER_LOGIN,
       required_minimum_scope: ['contents:write'], actual_scope: 'NOT VERIFIED', expiry: null, exists: true,
@@ -528,7 +583,7 @@ async function selfTest(log) {
   ];
   // Rule (g), P144 Phase 3: Tier A readers must run in environment trusted (deployment: false).
   const G = (envYaml, secret = 'TOK', wfEnv = false) => [{ name: 'a.yml', text: `on: ${SCHED}\n${wfEnv ? `env: { W: "\${{ secrets.${secret} }}" }\n` : ''}jobs:\n  j:\n    runs-on: ubuntu-latest\n${envYaml ? `    environment: ${envYaml}\n` : ''}    steps:\n      - env: { T: "\${{ secrets.${wfEnv ? 'TOK' : secret} }}" }\n        run: "true"\n` }];
-  const regWf = JSON.stringify({ ...JSON.parse(reg({}, ['TIER_W'])), entries: [...JSON.parse(reg()).entries, { ...JSON.parse(reg()).entries[0], name: 'TIER_W' }] });
+  const regWf = JSON.stringify({ ...JSON.parse(reg({}, ['TIER_W'])), tier_a_plan_only: {}, entries: [...JSON.parse(reg()).entries, { ...JSON.parse(reg()).entries[0], name: 'TIER_W' }] });
   // A (g) case that exits 1 must fail on (g) alone, so a different rule cannot pass it by accident.
   const runG = async (registerText, workflows) => {
     const lines = [];
@@ -547,6 +602,31 @@ async function selfTest(log) {
     ['(g) workflow-level env reads Tier A, job has no environment (1)', await runG(regWf, G(null, 'TIER_W', true)), 1],
     ['(g) tier_a missing (2)', await main([], {}, quiet, { registerText: reg({}, null), workflows: A(SCHED) }), 2],
     ['(g) tier_a empty (2)', await main([], {}, quiet, { registerText: reg({}, []), workflows: A(SCHED) }), 2],
+  );
+  // P272: dynamic secrets access and remote `secrets: inherit` need environment trusted.
+  const D = (envYaml, expr) => [{ name: 'a.yml', text: `on: ${SCHED}\njobs:\n  j:\n    runs-on: ubuntu-latest\n${envYaml ? `    environment: ${envYaml}\n` : ''}    strategy: { matrix: { n: [TOK] } }\n    steps:\n      - env: { T: "\${{ ${expr} }}", U: "\${{ secrets.TOK }}" }\n        run: "true"\n` }];
+  const INH = (envYaml, uses) => [...A(SCHED), { name: 'c.yml', text: `on: ${SCHED}\njobs:\n  j:\n${envYaml ? `    environment: ${envYaml}\n` : ''}    uses: ${uses}\n    secrets: inherit\n` }];
+  for (const [n, expr] of [['matrix key', 'secrets[matrix.n]'], ['format() key', "secrets[format('{0}', 'TOK')]"], ['toJSON(secrets)', 'toJSON(secrets)']]) {
+    cases.push([`(g) dynamic ${n}, no environment (1)`, await runG(reg(), D(null, expr)), 1]);
+    cases.push([`(g) dynamic ${n}, environment trusted (0)`, await runG(reg(), D('trusted', expr)), 0]);
+  }
+  cases.push(
+    ['(g) not dynamic: the word in a string literal (0)', await runG(reg(), D(null, "contains(github.ref, 'secrets')")), 0],
+    ['(g) secrets: inherit to a remote workflow, no environment (1)', await runG(reg(), INH(null, 'o/r/.github/workflows/x.yml@v1')), 1],
+    ['(g) secrets: inherit to a remote workflow, environment trusted (0)', await runG(reg(), INH('trusted', 'o/r/.github/workflows/x.yml@v1')), 0],
+    ['(g) secrets: inherit to a local ./ workflow (0)', await runG(reg(), INH(null, './.github/workflows/x.yml')), 0],
+  );
+  // P272: the tiers against the entries.
+  cases.push(
+    ['(g) typo in tier_a, real entry in no tier (1)', await runG(JSON.stringify({ ...JSON.parse(reg({}, ['TIER_A_UNREAD'])), tier_a: ['TOKK'], tier_b: [], tier_a_plan_only: {} }), A(SCHED)), 1],
+    ['(g) entry in no tier (1)', await runG(reg({}, ['TIER_A_UNREAD'], []), A(SCHED)), 1],
+    ['(g) entry in both tiers (1)', await runG(reg({}, ['TOK'], ['TOK']), G('trusted')), 1],
+    ['(g) tier_a plan-only reason without a date (1)', await runG(JSON.stringify({ ...JSON.parse(reg()), tier_a_plan_only: { TIER_A_UNREAD: 'no date' } }), A(SCHED)), 1],
+    ['(g) name listed twice in tier_a (1)', await runG(reg({}, ['TOK', 'TOK']), G('trusted')), 1],
+    ['(g) tier_a_plan_only not an object (1)', await runG(JSON.stringify({ ...JSON.parse(reg()), tier_a_plan_only: ['x'] }), A(SCHED)), 1],
+    ['(g) lower-case secrets.tok attributed to TOK, no environment (1)', await runG(reg({}, ['TOK']), G(null, 'tok')), 1],
+    ['(g) Secrets[matrix.n] mixed-case dynamic, no environment (1)', await runG(reg(), D(null, 'Secrets[matrix.n]')), 1],
+    ['(g) tier_b missing (2)', await main([], {}, quiet, { registerText: reg({}, ['TIER_A_UNREAD'], null), workflows: A(SCHED) }), 2],
   );
   // Rule-level canaries the exit cases cannot pin by code alone.
   const m = measureWorkflows([{ name: 's.yml', text: 'on: { pull_request_target: {} }\njobs:\n  j:\n    runs-on: [self-hosted]\n    steps:\n      - uses: actions/checkout@v7\n      - run: echo "${{ secrets.TOK }}"\n' }]);
