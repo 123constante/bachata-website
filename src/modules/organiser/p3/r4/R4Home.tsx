@@ -21,6 +21,7 @@ import { useEventChoice } from './EventChoice';
 import { useNoPageRedirect } from './r4Notices';
 import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
+import { R4HomeV2 } from './R4HomeV2';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
 import { moneyQuietOf, nightMoneyOf, R4_MONEY_COPY } from './r4MoneyModel';
 import { FAIL_COPY, InviteReadySheet, classTeachersWeek, classTeachersWeekKey, classesWithoutTeachers, noTeachersKey, fetchWaitingInvites, inviteMessage, joinLink, resendClassInvite, waitingInvitesKey } from '../v2/ClassInvites';
@@ -303,7 +304,7 @@ export function R4Home() {
   const doorRead = useQuery({
     queryKey: ['r4-door', next?.seriesId ?? null],
     queryFn: () => fetchDoorNight(next!.seriesId, null),
-    enabled: doorOn,
+    enabled: doorOn && !flags.organiserHomeV2,
     retry: false,
   });
   const door: R4Door | null = doorRead.data?.result === 'ok' ? { sold: doorRead.data.totalCount, cameIn: doorRead.data.inCount } : null;
@@ -314,7 +315,7 @@ export function R4Home() {
   const moneyRead = useQuery({
     queryKey: nightMoneyQueryKey(user?.id ?? null, focusId ?? ''),
     queryFn: () => fetchNightMoney(focusId!),
-    enabled: flags.organiserTicketing && !!user?.id && !!focusId && (afterFace || !next?.draft),
+    enabled: !flags.organiserHomeV2 && flags.organiserTicketing && !!user?.id && !!focusId && (afterFace || !next?.draft),
     staleTime: 60_000,
     retry: 1,
   });
@@ -324,6 +325,7 @@ export function R4Home() {
 
   if (r.to) return <Navigate to={r.to} replace />;
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-home-loading" aria-busy="true"><div className="r4-skel" /><div className="r4-skel" /></div>;
+  if (flags.organiserHomeV2) return <R4HomeV2 c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} />;
   if (!c.error && c.page && rows.length === 0) return <EmptyHome pageId={c.page.id} role={c.page.role ?? null} />;
 
   const onPrimary = async () => {
