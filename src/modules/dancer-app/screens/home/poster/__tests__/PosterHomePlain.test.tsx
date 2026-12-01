@@ -38,6 +38,7 @@ import PosterHomePlain from '../PosterHomePlain';
 import HomeScreen from '../../HomeScreen';
 import { CITY_LONDON, makeProfile } from '../../../../api/fixtures';
 import { nextStepLine } from '../../../../api/nextStep';
+import { pageModel } from '../../../page/pageModel';
 
 const PROFILE = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id });
 const FULL = makeProfile({ first_name: 'Ana', dance_role: 'Follower', based_city_id: CITY_LONDON.id, avatar_url: 'https://img.example/a.jpg', dance_started_year: 2019, favorite_styles: ['Sensual'], looking_for_partner: false, bio: 'Hi', instagram: '@ana' });
@@ -256,3 +257,69 @@ describe('PosterHomePlain profile % and next-step words are the server strength,
     expect(slim.querySelector('p')?.textContent).toBe(nextStepLine(profile));
   });
 });
+
+describe('PosterHomePlain Share row: phone share sheet straight from Home (live fix)', () => {
+  const nav = navigator as unknown as Record<string, unknown>;
+  const saved = { share: nav.share, clipboard: nav.clipboard };
+  const setNav = (share: unknown, clipboard: unknown) => {
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true, writable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true, writable: true });
+  };
+  beforeEach(() => { h.view = NONE; h.past = []; h.upcoming = []; h.loading = false; h.poster = true; });
+  afterEach(() => { cleanup(); setNav(saved.share, saved.clipboard); });
+  const COMPLETE = makeProfile({ ...{ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower' as const, avatar_url: 'https://img.example/ana.jpg' } });
+  const urlOf = () => pageModel(COMPLETE).url as string;
+
+  it('complete + active: a button (not a link to /app/page)', () => {
+    show({ profile: COMPLETE });
+    const el = screen.getByTestId('poster-plain-share');
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.getAttribute('href')).toBeNull();
+    expect(urlOf()).toBeTruthy();
+  });
+  it('share resolves: share called with the page url + title, nothing shown', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setNav(share, undefined);
+    show({ profile: COMPLETE });
+    fireEvent.click(screen.getByTestId('poster-plain-share'));
+    await vi.waitFor(() => expect(share).toHaveBeenCalledWith({ url: urlOf(), title: 'My dancer page' }));
+    expect(screen.queryByTestId('poster-plain-share-copied')).toBeNull();
+    expect(screen.queryByTestId('poster-plain-share-field')).toBeNull();
+  });
+  it('share rejects AbortError: nothing shown', async () => {
+    const share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    setNav(share, undefined);
+    show({ profile: COMPLETE });
+    fireEvent.click(screen.getByTestId('poster-plain-share'));
+    await vi.waitFor(() => expect(share).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(screen.queryByTestId('poster-plain-share-copied')).toBeNull();
+    expect(screen.queryByTestId('poster-plain-share-field')).toBeNull();
+  });
+  it('no share + clipboard ok: "Link copied" status', async () => {
+    setNav(undefined, { writeText: vi.fn().mockResolvedValue(undefined) });
+    show({ profile: COMPLETE });
+    fireEvent.click(screen.getByTestId('poster-plain-share'));
+    const note = await screen.findByTestId('poster-plain-share-copied');
+    expect(note.getAttribute('role')).toBe('status');
+    expect(note.textContent).toBe('Link copied');
+  });
+  it('no share + clipboard fails: readOnly field with the url', async () => {
+    setNav(undefined, { writeText: vi.fn().mockRejectedValue(new Error('no')) });
+    show({ profile: COMPLETE });
+    fireEvent.click(screen.getByTestId('poster-plain-share'));
+    const field = (await screen.findByTestId('poster-plain-share-field')) as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(field.value).toBe(urlOf());
+    expect(field.getAttribute('aria-label')).toBe('Link to my page');
+  });
+  it.each([
+    ['incomplete', PROFILE_INCOMPLETE()],
+    ['paused', makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower' as const, avatar_url: 'https://img.example/ana.jpg', is_active: false })],
+  ])('%s: disabled row, no button', (_n, profile) => {
+    show({ profile });
+    expect(screen.getByTestId('poster-plain-share-off')).toBeTruthy();
+    expect(screen.queryByTestId('poster-plain-share')).toBeNull();
+  });
+});
+function PROFILE_INCOMPLETE() { return makeProfile({ first_name: 'Ana' }); }

@@ -76,7 +76,9 @@ describe('flag ON: poster top bar and torn strip', () => {
     const left = header.firstElementChild as HTMLElement;
     const link = within(left).getByTestId('site-home-link');
     expect(link.getAttribute('href')).toBe('/');
-    expect(link.textContent).toContain('Bachata Calendar');
+    expect(link.getAttribute('aria-label')).toBe('Bachata Calendar home');
+    expect((link.textContent ?? '').trim()).toBe('');
+    expect(link.querySelectorAll('svg')).toHaveLength(2);
     expect(within(left).queryByTestId('dancer-app-type-label')).toBeNull();
     const right = header.lastElementChild as HTMLElement;
     expect(within(right).getByTestId('dancer-app-type-label').textContent).toBe('Dancer');

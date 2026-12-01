@@ -63,3 +63,5 @@
 .dancer-app[data-look="poster"] .pp .alerts{display:grid;gap:12px;padding:12px 16px 0}
 .dancer-app[data-look="poster"] .pp .alerts:empty{display:none}
 .dancer-app[data-look="poster"] .pp .ratebox:empty,.dancer-app[data-look="poster"] .pp .last .rt:empty{display:none}
+.dancer-app[data-look="poster"] .pp .shared-note{margin:6px 16px 0;font-size:13px;color:var(--b-mute)}
+.dancer-app[data-look="poster"] .pp .shared-field{display:block;box-sizing:border-box;width:calc(100% - 32px);min-height:44px;margin:6px 16px 0;padding:0 10px;font-size:14px;border:2px solid var(--b-ink);background:var(--b-stub);color:var(--b-ink)}

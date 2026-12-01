@@ -41,8 +41,10 @@
 .dancer-app[data-look="poster"] .gp-site {
   height: 44px;
   min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   padding: 0;
   background: transparent;
@@ -53,9 +55,9 @@
   white-space: nowrap;
   text-decoration: none;
 }
+.dancer-app[data-look="poster"] .gp-site .gp-cal { width: 22px; height: 22px; }
+.dancer-app[data-look="poster"] .gp-site .gp-ar { width: 15px; height: 15px; }
 .dancer-app[data-look="poster"] .gp-site svg {
-  width: 15px;
-  height: 15px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -64,6 +66,10 @@
   stroke-linejoin: round;
 }
 .dancer-app[data-look="poster"] .da-type-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   height: 44px;
@@ -154,3 +160,16 @@
 .dancer-app[data-look="poster"] [data-testid="match-ask"] button,
 .dancer-app[data-look="poster"] [data-testid="home-claim-card"] button{min-height:44px;color:#151311;font-weight:800}
 .dancer-app[data-look="poster"] .pp [data-testid="rate-nudge"]{border:0;background:transparent}
+
+/* Home share row is a <button class="row">: look like the link rows. */
+.dancer-app[data-look="poster"] button.row {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  padding: 0;
+  min-height: 54px;
+  cursor: pointer;
+}

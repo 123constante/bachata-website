@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
@@ -9,6 +9,8 @@ import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
 import type { CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
+import { shareOrCopy } from '../../options/optionsModel';
+import { pageModel } from '../../page/pageModel';
 import { PAGE_PATH, attendedLabel, homeCView, morePlansLabel } from '../homeFocus';
 import type { HeroNight } from '../homeParts';
 import PosterStubs from './PosterStubs';
@@ -45,6 +47,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const mine = useMyNights();
   const todayKey = mine.todayKey;
   const v = homeCView(profile, { went, night, goingCount });
+  const shareUrl = pageModel(profile).url;
+  const [shared, setShared] = useState<'idle' | 'copied' | 'manual'>('idle');
   const pct = profile.strength.pct;
 
   // Newest first: the list order is not promised.
@@ -204,14 +208,28 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
               <div className="k">{attendedLabel(v.attended.n).replace(/^\d+ /, '')}</div>
             </div>
           )}
-          {v.share.enabled ? (
-            <Link className="row" to={PAGE_PATH} data-testid="poster-plain-share">
-              <div className="k">Share my page<small>Send your page to a dance partner.</small></div>
-              <svg className="ico ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5" /></svg>
-            </Link>
+          {v.share.enabled && shareUrl !== null ? (
+            <>
+              <button
+                type="button"
+                className="row"
+                data-testid="poster-plain-share"
+                onClick={async () => {
+                  const out = await shareOrCopy(shareUrl, 'My dancer page');
+                  setShared(out === 'copied' || out === 'manual' ? out : 'idle');
+                }}
+              >
+                <div className="k">Share my page<small>Send your page to a dance partner.</small></div>
+                <svg className="ico ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5" /></svg>
+              </button>
+              {shared === 'copied' && <p role="status" className="shared-note" data-testid="poster-plain-share-copied">Link copied</p>}
+              {shared === 'manual' && (
+                <input readOnly value={shareUrl} aria-label="Link to my page" data-testid="poster-plain-share-field" className="shared-field" onFocus={(e) => e.currentTarget.select()} />
+              )}
+            </>
           ) : (
             <div className="row dis" aria-disabled="true" data-testid="poster-plain-share-off">
-              <div className="k">Share my page<small>{v.share.reason ?? ''}</small></div>
+              <div className="k">Share my page<small>{v.share.reason ?? pageModel(profile).disabledReason ?? ''}</small></div>
             </div>
           )}
           <Link className="row" to={PAGE_PATH} data-testid="poster-plain-preview">
