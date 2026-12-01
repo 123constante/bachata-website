@@ -152,6 +152,7 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
     const step: WriteStep = { part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: patch }, order: 1 };
     const r = await onSave([step], [prev], savedLabel('night', dateWords));
     if (r.ok) setSheet(null);
+    return r; // back to WhereSheet: a failed save shows its error line there
   };
   const saveAbout = async (value: string | null) => {
     if (!onSave) return;

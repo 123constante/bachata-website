@@ -47,7 +47,7 @@ describe.each([false, true])('new-event VenueSheet, top flag %s', (on) => {
     if (on) {
       expect(btn).toBeTruthy();
       expect(btn!.disabled).toBe(!!c.saving);
-      expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue…' : c.term.trim() && !hasMatches && !c.error ? `+ Add ${c.term.trim()}` : '+ Add a new venue');
+      expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue\u2026' : c.term.trim() && !hasMatches && !c.error ? `+ Add ${c.term.trim()}` : '+ Add a new venue');
       expect(before(screen.getByTestId('p3-new-venue-search'), btn!)).toBe(true);
       const list = screen.queryByTestId('p3-new-venue-list') ?? screen.queryByTestId('p3-new-venue-none') ?? screen.queryByTestId('p3-new-venue-error');
       expect(list).toBeTruthy();
@@ -61,7 +61,7 @@ describe.each([false, true])('new-event VenueSheet, top flag %s', (on) => {
       if (c.error) expect(btn).toBeNull();
       else {
         expect(btn).toBeTruthy();
-        expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue…' : 'Not listed? Add it');
+        expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue\u2026' : 'Not listed? Add it');
         if (hasMatches || c.name === 'save in flight' || c.name === 'empty search') expect(before(screen.getByTestId('p3-new-venue-list'), btn!)).toBe(true);
         else expect(screen.getByTestId('p3-new-venue-none').contains(btn)).toBe(true);
       }
@@ -91,7 +91,7 @@ describe('AddVenueButton words', () => {
     ['rit', true, false, '+ Add a new venue'],
     ['  Salsa Bar Leeds ', false, false, '+ Add Salsa Bar Leeds'],
     ["O'Neill's", false, false, "+ Add O'Neill's"],
-    ['zzz', false, true, 'Saving your last venue…'],
+    ['zzz', false, true, 'Saving your last venue\u2026'],
   ])('%j matches=%s saving=%s', (term, m, s, out) => {
     expect(addVenueLabel(term, m, s)).toBe(out);
     render(<AddVenueButton term={term} hasMatches={m} saving={s} onClick={vi.fn()} testId="b" />);

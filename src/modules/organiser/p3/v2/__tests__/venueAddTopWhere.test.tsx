@@ -5,11 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 import type { WorkspaceDate } from '../../../shared/seriesModel';
 
-const net = vi.hoisted(() => ({ pending: false, error: false, addProps: null as null | Record<string, unknown>, detail: vi.fn() }));
+const net = vi.hoisted(() => ({ pending: false, error: false, addProps: null as null | Record<string, unknown>, detail: vi.fn(), nearbyId: 'near1' }));
 // Prod-shaped rows: an apostrophe name and a null city.
 const VENUES = [
   { id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London', address: null, postcode: null },
   { id: 'v2', name: "O'Neill's Bar", neighbourhood: null, city_name: null, address: null, postcode: null },
+  { id: 'v3', name: 'Bar Tres', neighbourhood: null, city_name: 'Bristol', address: null, postcode: null },
 ];
 vi.mock('../../../shared/publicVenues', async (orig) => ({
   ...(await orig<typeof import('../../../shared/publicVenues')>()),
@@ -24,7 +25,8 @@ vi.mock('../../../shared/VenueAddSheet', () => ({
       <div data-testid="venue-add-stub" data-q={p.initialQuery}>
         <button type="button" onClick={() => p.onClose(undefined)}>close</button>
         <button type="button" onClick={() => p.onPickNew({ id: 'new1', name: 'Salsa Bar', city_name: 'Leeds' })}>new</button>
-        <button type="button" onClick={() => p.onPickNearby({ id: 'near1', name: 'Near', address: null, postcode: null, city_name: 'Bristol', distance_m: 20 })}>nearby</button>
+        {/* PROD shape: organiser_create_venue_v1 nearby rows carry no city, so NearbyVenue.city_name is always null. */}
+        <button type="button" onClick={() => p.onPickNearby({ id: net.nearbyId, name: 'Near', address: null, postcode: null, city_name: null, distance_m: 20 })}>nearby</button>
         <button type="button" onClick={() => p.onPickListed(VENUES[1])}>listed</button>
         <button type="button" onClick={() => p.onPickNew({ id: 'v1', name: 'Club Uno', city_name: 'London' })}>same</button>
       </div>
@@ -41,11 +43,11 @@ import { EveryBody } from '../EveryBody';
 import { setVenueSaveInFlight } from '../../../shared/venueAdd';
 
 const flag = (on: boolean) => { vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); vi.stubEnv('VITE_ENABLE_VENUE_ADD_TOP', on ? 'true' : 'false'); };
-beforeEach(() => { net.pending = false; net.error = false; net.addProps = null; net.detail.mockReset().mockResolvedValue({ venueId: 'v1', venueOverride: null }); });
+beforeEach(() => { net.pending = false; net.error = false; net.addProps = null; net.nearbyId = 'near1'; net.detail.mockReset().mockResolvedValue({ venueId: 'v1', venueOverride: null }); });
 afterEach(() => { cleanup(); setVenueSaveInFlight(false); vi.unstubAllEnvs(); });
 
-const sheet = (mode: SheetMode, over: { current?: string | null } = {}) => {
-  const onSave = vi.fn(); const onClose = vi.fn();
+const sheet = (mode: SheetMode, over: { current?: string | null; result?: unknown } = {}) => {
+  const onSave = vi.fn(async () => over.result); const onClose = vi.fn();
   render(<WhereSheet current={over.current === undefined ? 'v1' : over.current} mode={mode} dateWords="Thursday 26 November" onSave={onSave} onClose={onClose} />);
   return { onSave, onClose };
 };
@@ -120,7 +122,7 @@ describe('edit-event WhereSheet, flag on', () => {
   });
   it.each([
     ['new', 'new1', 'Leeds'],
-    ['nearby', 'near1', 'Bristol'],
+    ['nearby', 'near1', null],
   ])('%s pick saves the id with its city', (btn, id, city) => {
     flag(true); const { onSave } = sheet('night');
     fireEvent.click(screen.getByTestId('where-add'));
@@ -132,6 +134,20 @@ describe('edit-event WhereSheet, flag on', () => {
     fireEvent.click(screen.getByTestId('where-add'));
     fireEvent.click(screen.getByText('listed'));
     expect(onSave).toHaveBeenCalledWith('v2');
+  });
+  it.each([
+    ['the server error', 'Version conflict', 'Version conflict'],
+    ['the fallback', null, /^Couldn\u2019t save the venue\. Try again\.$/],
+  ])('failed save after a new pick: back on the Where sheet, search kept, %s under the search', async (_n, error, text) => {
+    flag(true); sheet('usual', { result: { ok: false, error } });
+    type('Salsa');
+    fireEvent.click(screen.getByTestId('where-add'));
+    fireEvent.click(screen.getByText('new'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(text);
+    expect(screen.queryByTestId('venue-add-stub')).toBeNull();
+    expect(search().value).toBe('Salsa');
+    expect(before(search(), alert)).toBe(true);
   });
   it('picking the venue already current just closes, no command', () => {
     flag(true); const { onSave, onClose } = sheet('night');
@@ -153,8 +169,13 @@ describe('callers send the picked city, never a silent null', () => {
   const date = { id: 'o1', occurrence_date: '2026-11-26', version: 3, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 } as unknown as WorkspaceDate;
   const openWhere = () => fireEvent.click(screen.getByTestId('fact-where').querySelector('button')!);
 
-  it.each([['new', 'new1', 'city-Leeds'], ['nearby', 'near1', 'city-Bristol']])('NightCard %s pick: occurrence override carries the city', async (btn, id, city) => {
-    flag(true);
+  // B1: nearby rows come with no city. In the cache: the cached city. Not in the cache: no city from the pick (null = inherit).
+  it.each([
+    ['new', 'new1', 'new1', 'city-Leeds'],
+    ['nearby', 'v3', 'v3', 'city-Bristol'],
+    ['nearby', 'near1', 'near1', null],
+  ])('NightCard %s pick (%s): occurrence override carries the right city', async (btn, nearbyId, id, city) => {
+    flag(true); net.nearbyId = nearbyId;
     const onSave = vi.fn(async () => ({ ok: true, error: null }));
     render(<QueryClientProvider client={qc()}><NightCard ws={ws()} date={date} onSave={onSave} onBack={vi.fn()} /></QueryClientProvider>);
     await screen.findByText('Club Uno');
@@ -175,8 +196,12 @@ describe('callers send the picked city, never a silent null', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect((onSave.mock.calls[0] as unknown as [Step[]])[0][0].command.payload).toEqual({ venue_id: 'v2', city_id: null });
   });
-  it.each([['new', 'new1', 'city-Leeds'], ['nearby', 'near1', 'city-Bristol']])('EveryBody %s pick: series default carries the city', async (btn, id, city) => {
-    flag(true);
+  it.each([
+    ['new', 'new1', 'new1', 'city-Leeds'],
+    ['nearby', 'v3', 'v3', 'city-Bristol'],
+    ['nearby', 'near1', 'near1', null],
+  ])('EveryBody %s pick (%s): series default carries the right city', async (btn, nearbyId, id, city) => {
+    flag(true); net.nearbyId = nearbyId;
     const saveNow = vi.fn(async () => ({ ok: true, error: null }));
     render(<QueryClientProvider client={qc()}><EveryBody ws={ws()} day="Thursday" saveNow={saveNow} /></QueryClientProvider>);
     openWhere();
@@ -184,7 +209,24 @@ describe('callers send the picked city, never a silent null', () => {
     fireEvent.click(screen.getByText(btn));
     await waitFor(() => expect(saveNow).toHaveBeenCalledTimes(1));
     const [steps, beforeRows] = saveNow.mock.calls[0] as unknown as [Step[], Record<string, unknown>[]];
-    expect(steps[0].command.payload).toMatchObject({ default_venue_id: id, default_city_id: city });
-    expect(beforeRows[0]).toMatchObject({ default_venue_id: 'v1', default_city_id: 'c-old' });
+    expect(steps[0].command.payload).toMatchObject({ default_venue_id: id });
+    if (city) {
+      expect(steps[0].command.payload).toMatchObject({ default_city_id: city });
+      expect(beforeRows[0]).toMatchObject({ default_venue_id: 'v1', default_city_id: 'c-old' });
+    } else {
+      // No city known: the event keeps its city (key left out), never overwritten with null.
+      expect(steps[0].command.payload).not.toHaveProperty('default_city_id');
+      expect(beforeRows[0]).not.toHaveProperty('default_city_id');
+    }
+  });
+  it('EveryBody failed save after a new pick: the error line shows on the Where sheet', async () => {
+    flag(true);
+    const saveNow = vi.fn(async () => ({ ok: false, error: 'Version conflict' }));
+    render(<QueryClientProvider client={qc()}><EveryBody ws={ws()} day="Thursday" saveNow={saveNow} /></QueryClientProvider>);
+    openWhere();
+    fireEvent.click(screen.getByTestId('where-add'));
+    fireEvent.click(screen.getByText('new'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Version conflict');
+    expect(screen.queryByTestId('venue-add-stub')).toBeNull();
   });
 });

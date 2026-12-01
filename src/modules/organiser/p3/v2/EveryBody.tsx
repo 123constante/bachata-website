@@ -148,7 +148,8 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     const patch = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
     const city = patch.city_id;
     const oldCity = (s as unknown as SeriesBits).default_city_id ?? null;
-    await send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
+    // The result goes back to WhereSheet: a failed save shows its error line there.
+    return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
   const saveName = async (v: string) => { await send(E.name, { name: v }, {}); };

@@ -21,10 +21,20 @@ export function savedLabel(mode: SheetMode, dateWords: string): string {
 /** A venue picked outside the cached public list (just added, or a nearby match): its city travels with it. */
 export type PickedCity = { city_name: string | null };
 
-/** The list venueOverridePatch reads the city from: the picked venue's own city when given, else the cached list. */
+/**
+ * The list venueOverridePatch reads the city from. The cached row wins when the venue is in it (a nearby pick has no
+ * city on prod: organiser_create_venue_v1 nearby rows carry none). Else the pick's own city when it has one (a new
+ * venue). Else the cached list: the city resolves to null (inherit / unchanged), never a guess.
+ */
 export function venueListFor(id: string, picked: PickedCity | undefined, cached: VenueOption[] | undefined): VenueOption[] | undefined {
-  return picked ? [{ id, name: '', neighbourhood: null, city_name: picked.city_name, address: null, postcode: null }] : cached;
+  if (cached?.some((v) => v.id === id)) return cached;
+  if (picked?.city_name != null) return [{ id, name: '', neighbourhood: null, city_name: picked.city_name, address: null, postcode: null }];
+  return cached;
 }
+
+/** A caller's save result: `{ ok: false }` means the write failed and the Where sheet shows the error line. */
+const failedSave = (r: unknown): { error: string | null } | null =>
+  r && typeof r === 'object' && (r as { ok?: unknown }).ok === false ? { error: (r as { error?: string | null }).error ?? null } : null;
 
 /**
  * SH-WHERE: pick a venue from the real list. Controlled: `current` is the venue shown now, `onSave(venueId)` is the
@@ -44,11 +54,18 @@ export function WhereSheet({ current, mode, dateWords, changed, onSave, onBack, 
   const top = venueAddEnabled() && venueAddTopEnabled();
   const saving = useSyncExternalStore(subscribeVenueSave, venueSaveInFlight, venueSaveInFlight);
   const [adding, setAdding] = useState(false);
-  const pickPicked = (v: { id: string; city_name: string | null }) => { if (v.id === current) { onClose(); return; } void onSave(v.id, { city_name: v.city_name }); };
+  // A failed save after a new / nearby pick: back to this sheet with one error line (null = the fallback words).
+  const [saveError, setSaveError] = useState<{ error: string | null } | null>(null);
+  const pickPicked = async (v: { id: string; city_name: string | null }) => {
+    if (v.id === current) { onClose(); return; }
+    setSaveError(null);
+    const failed = failedSave(await onSave(v.id, { city_name: v.city_name }));
+    if (failed) { setAdding(false); setSaveError(failed); }
+  };
   if (top && adding) {
     return (
       <VenueAddSheet initialQuery={q.trim()} onClose={() => setAdding(false)}
-        onPickListed={(v) => pick(v.id)} onPickNew={pickPicked} onPickNearby={pickPicked} />
+        onPickListed={(v) => pick(v.id)} onPickNew={(v) => { void pickPicked(v); }} onPickNearby={(v) => { void pickPicked(v); }} />
     );
   }
   return (
@@ -56,6 +73,7 @@ export function WhereSheet({ current, mode, dateWords, changed, onSave, onBack, 
       <div className="grp" data-mode={mode} data-date={dateWords}>
         <label className="flab" htmlFor="wh-q">{W.searchVenue}</label>
         <input id="wh-q" type="search" className="fld" placeholder={W.typeName} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+        {top && saveError && <p className="err" role="alert" data-testid="where-save-error">{saveError.error || <>Couldn&rsquo;t save the venue. Try again.</>}</p>}
         {venues.isPending && <p className="hint">{W.loading}</p>}
         {top && !venues.isPending && <AddVenueButton term={q} hasMatches={rows.length > 0} saving={saving} onClick={() => setAdding(true)} testId="where-add" />}
         {venues.data && (
