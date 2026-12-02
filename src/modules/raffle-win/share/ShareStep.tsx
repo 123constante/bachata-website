@@ -63,6 +63,7 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
           <Check aria-hidden="true" className="h-[14px] w-[14px]" /> Night confirmed
         </span>
         <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-tight">{v2 ? 'You won! Show your friends' : 'Share your win'}</h1>
+        {v2 && <p data-testid="share-friends-note" className="text-[16px] text-[rgba(247,236,217,.68)]">Your friends can enter the next draw too.</p>}
         {!v2 && <p className="text-[16px] text-[rgba(247,236,217,.68)]">Tell your friends you are going. Your QR code is one tap back.</p>}
         <canvas
           ref={ref}
