@@ -103,7 +103,7 @@ export function R4NightV2(p: R4NightV2Props) {
 
       {p.nightOn && <P3NightGoing seriesId={id} seriesName={m.title} nightKey={{ date: p.nightDate ?? '' }} testId="r4-night-going" />}
       {p.refundNights.map((n) => <R4NightRefund key={n.occurrenceId} seriesId={id} occurrenceId={n.occurrenceId} date={n.date} />)}
-      {guestsOn && <div id="r4-night-guests" data-testid="r4-night-guests"><R4GuestList seriesId={id} /></div>}
+      {guestsOn && <div id="r4-night-guests" data-testid="r4-night-guests"><R4GuestList seriesId={id} embedded /></div>}
       {p.raffleNight && <section aria-label="Raffle" data-testid="r4-night-raffle"><RaffleRow night={p.raffleNight} onOpen={p.onRaffleOpen} /></section>}
 
       <div style={{ ...CARD, padding: 0, overflow: 'hidden' }} data-testid="r4-night-rows">

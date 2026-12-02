@@ -11,6 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { shortDay } from './r4EventsModel';
+import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNoteV2, R4RaffleRetryV2 } from './R4RaffleV2';
 import { RAFFLE_COPY, r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
 
 function Check() {
@@ -64,6 +65,20 @@ function Body({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; o
 function Live({ night }: { night: Night }) {
   const q = useRaffleNights(night.seriesId);
   const [sheet, setSheet] = useState(false);
+  // New look (flag organiserLookNight): same read and same model; after every hook, so hook order is stable.
+  if (flags.organiserLookNight) {
+    if (q.isPending) return <R4RaffleNoteV2 testId="r4-raffle-loading" />;
+    if (q.isError) return <div><R4RaffleNoteV2 testId="r4-raffle-error" alert>We couldn&rsquo;t load the raffle. Nothing was changed.</R4RaffleNoteV2><R4RaffleRetryV2 onRetry={() => void q.refetch()} /></div>;
+    if (q.data.kind === 'refused') return <R4RaffleNoteV2 testId="r4-raffle-noaccess">Raffles are managed by this page&rsquo;s team. Ask an owner.</R4RaffleNoteV2>;
+    const w = r4RaffleOf(true, rowFor(q.data.read, night), q.data.read);
+    if (w.kind !== 'night') return <R4RaffleNoteV2 testId="r4-raffle-none">This night has no raffle information yet.</R4RaffleNoteV2>;
+    return (
+      <>
+        <R4RaffleBodyV2 m={w} onAction={() => setSheet(true)} />
+        {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} />}
+      </>
+    );
+  }
   if (q.isPending) return <div className="r4-skel" data-testid="r4-raffle-loading" aria-busy="true" />;
   if (q.isError) {
     return (
@@ -93,6 +108,15 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
   const row = c.rows.find((r) => r.id === id) ?? null;
   const night = row ? nightsOfChoice({ event: row, today, page: c.page })[0] ?? null : null;
   const name = ws.series.name.trim() || 'No name yet';
+  if (flags.organiserLookNight) {
+    return (
+      <R4RaffleFrameV2 id={id} name={name} switchCard={flags.organiserRaffleLive ? <SeriesSwitchCard seriesId={id} /> : null} when={night?.date ? `${name}, ${shortDay(night.date)}` : null}>
+        {!flags.organiserRaffleLive ? <ComingSoonRaffle />
+          : night ? <Live night={night} />
+            : <R4RaffleNoteV2 testId="r4-raffle-nonight">There is no night coming up, so there is no raffle to show.</R4RaffleNoteV2>}
+      </R4RaffleFrameV2>
+    );
+  }
   return (
     <div className="r4-stack" data-testid="r4-raffle" data-id={id}>
       <div>
