@@ -11,7 +11,7 @@ Worker rule: NEVER run `gh api`. Read this brief with `git fetch origin brief/ra
 - src/modules/raffle-win/pick/PickScreen.tsx
 - src/modules/raffle-win/profile/PhotoStep.tsx
 - src/modules/raffle-win/screens/HonestySheet.tsx
-- src/modules/raffle-win/__tests__/copyV2Pick.test.tsx
+- src/modules/raffle-win/__tests__/copyV2Pick.test.tsx (new)
 
 ## What main lacks
 - No test or code path hides the pick-screen lock line, the pick/photo public-photo notes or the lock-sheet hint when the copy switch is on. -- grep: copyV2Pick
