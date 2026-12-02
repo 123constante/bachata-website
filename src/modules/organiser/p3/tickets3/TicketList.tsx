@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
@@ -79,7 +80,10 @@ export function TicketList() {
 
 function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; name: string; orgId: string | undefined; ended: boolean; dates: readonly ListDate[] }) {
   const nav = useNavigate();
-  const notice = (useLocation().state as { tix3Notice?: string } | null)?.tix3Notice;
+  const loc = useLocation();
+  const [notice] = useState(() => (loc.state as { tix3Notice?: string } | null)?.tix3Notice);
+  // show the notice once: clear it from history state so a refresh or back-forward does not repeat it
+  useEffect(() => { if (notice) nav(loc.pathname, { replace: true, state: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // money=false: this list shows no revenue, so owner and manager read the same counts-only answer.
   const types = useSeriesTypes(orgId, seriesId, false);
   const summary = useSummary(orgId, false);
@@ -90,7 +94,7 @@ function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; nam
   else if (!types.isSuccess || !types.data) state = { kind: 'loading' };
   else {
     const sales = summary.data?.ok ? summary.data.types : undefined;
-    state = { kind: 'ready', rows: ticketListRows(types.data, sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
+    state = { kind: 'ready', rows: ticketListRows(types.data.filter((t) => t.status !== 'closed'), sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
   }
   return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />;
 }

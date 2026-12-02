@@ -16,10 +16,13 @@ import { flags } from '@/lib/featureFlags';
 import { V2 } from '../v2/copy';
 import { useTicketDraft } from '../v2/useTicketDraft';
 import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
-import { EARLY_OFF_FIRST, SHAPE_CHANGED, formOfType, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
+import { formOfType, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import './ticketList.css';
 
 const T = V2.ticketSheet;
+// editor-only wording (the sheet's strings say Done / Cheaper first tickets, which this page does not have)
+export const EDITOR_SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then tap Save ticket again.';
+export const EDITOR_EARLY_OFF_FIRST = 'Free tickets cannot have a cheaper early price. Turn Free off, or turn Cheaper early tickets off, then save.';
 
 export interface EditorFormProps {
   organiserId: string;
@@ -37,6 +40,8 @@ export interface EditorFormProps {
   soldKnown: boolean;
   /** the whole event is over: read-only */
   readOnly: boolean;
+  /** why it is read-only (eventLock wording) */
+  lockText?: string;
   onBack: (notice?: string) => void;
 }
 
@@ -83,7 +88,23 @@ export function TicketEditorForm(p: EditorFormProps) {
     draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current, ...n });
   };
   // keep the typed form on the phone while typing (an untouched form stores nothing)
-  useEffect(() => { if (!p.readOnly) keep(); }, [name, free, price, qty, birds, early]); // eslint-disable-line react-hooks/exhaustive-deps
+  // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
+  useEffect(() => { if (!p.readOnly) keep(); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the sold count can arrive after the page opened: re-derive an UNTOUCHED form from it, never a typed one
+  const soldWas = useRef(p.sold > 0);
+  useEffect(() => {
+    const now = p.sold > 0;
+    const was = soldWas.current;
+    if (now === was) return;
+    soldWas.current = now;
+    if (!p.type) return;
+    if (sameSoldShape(p.type, p.steps, p.basePence)) { formSoldShape.current = now; return; }
+    const o = formOfType(p.type, p.steps, p.basePence, was);
+    if (JSON.stringify({ name, free, price, qty, birds }) !== JSON.stringify({ name: o.name, free: o.free, price: o.price, qty: String(o.qty), birds: o.birds })) return;
+    const f = formOfType(p.type, p.steps, p.basePence, now);
+    formSoldShape.current = now;
+    setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
+  }, [p.sold]); // eslint-disable-line react-hooks/exhaustive-deps
   const typed = (fn: () => void) => { fn(); setErr(''); };
   const refresh = () => { void qc.invalidateQueries({ queryKey: ticketKeys.all }); };
 
@@ -109,7 +130,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       formSoldShape.current = p.sold > 0;
       setFree(g.free); setPrice(g.price); setBirds(g.birds);
       keep({ free: g.free, price: g.price, birds: g.birds, sold: p.sold > 0 });
-      setErr(SHAPE_CHANGED);
+      setErr(EDITOR_SHAPE_CHANGED);
       return;
     }
     if (!Number.isFinite(f.qty) || f.qty < 0) { setErr(T.qtyBad); return; }
@@ -117,7 +138,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     const back = p.type ? formOfType(p.type, p.steps, p.basePence, p.sold > 0) : null;
     const earlyBad = earlyShown ? earlyInvalid(early) : null;
     if (earlyBad) { setErr(earlyReasonMessage(earlyBad)); return; }
-    if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EARLY_OFF_FIRST); return; }
+    if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EDITOR_EARLY_OFF_FIRST); return; }
     const out = savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold })
@@ -162,7 +183,7 @@ export function TicketEditorForm(p: EditorFormProps) {
   );
   return (
     <EditorShell title={isNew ? 'New ticket' : 'Edit ticket'} sub={p.seriesName} backTo={`${P3_PATHS.event(p.seriesId)}/tickets`}>
-      {p.readOnly ? <p className="tix3-hint" data-testid="tix3-readonly">This event is over, so its tickets cannot be changed.</p> : null}
+      {p.readOnly ? <p className="tix3-hint" data-testid="tix3-readonly">{p.lockText ?? 'This event is over, so its tickets cannot be changed.'}</p> : null}
       {row('Name', 't-name', <input id="t-name" data-testid="t-name" className="tix3-in" type="text" disabled={off} placeholder={T.namePlaceholder} value={name} onChange={(e) => { setName(e.target.value); }} />)}
       <button type="button" className="tix3-row" data-testid="t-free" role="switch" aria-checked={free} disabled={off} onClick={() => typed(() => { setFree(!free); })}>
         <span>Free</span><span>{free ? 'On' : 'Off'}</span>
@@ -235,7 +256,17 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
       </EditorShell>
     );
   }
-  if (!types.isSuccess || !types.data || !managed.isSuccess || !orgId) {
+  if (!orgId) {
+    return (
+      <EditorShell title={title} sub={sub} backTo={back}>
+        <div className="tix3-card" role="alert" data-testid="tix3-error">
+          <b className="tix3-name">We couldn&rsquo;t load your tickets</b>
+          <span className="tix3-detail">We can&rsquo;t tell which organiser this event belongs to. Go back and open it again.</span>
+        </div>
+      </EditorShell>
+    );
+  }
+  if (!types.isSuccess || !types.data || !managed.isSuccess) {
     return <EditorShell title={title} sub={sub} backTo={back}><div className="tix3-card tix3-skel" data-testid="tix3-loading" aria-busy="true" /></EditorShell>;
   }
   const isNew = !ticketId || ticketId === 'new';
@@ -249,12 +280,13 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
       </EditorShell>
     );
   }
+  const lock = eventLock(s.lifecycle_status ?? '');
   const sales = summary.data?.ok ? summary.data.types.find((t) => t.id === type?.id) : undefined;
   const sold = sales?.ticketsSold ?? 0;
   return (
     <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
-      soldKnown={!!summary.data?.ok} readOnly={eventLock(s.lifecycle_status ?? '') !== null}
-      onBack={(notice) => nav(back, { state: notice ? { tix3Notice: notice } : undefined })} />
+      soldKnown={!!summary.data?.ok} readOnly={lock !== null} lockText={lock ?? undefined}
+      onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
   );
 }

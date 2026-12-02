@@ -1,6 +1,6 @@
 # INVENTORY: ticket editor (tix s1 B2)
 
-Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). v1 `tickets/TypeSheet.tsx`, the admin app and the public page were NOT re-read line by line in this run (see Not verified).
+Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix round 1 adds the v1 TypeSheet and the public picker below, each with file:line. The admin repo (bachata-admin-11april) is not attached to this cloud session, so its rows are GAP (not read).
 
 | Field / state / option (v2 sheet) | Sheet line area | New editor |
 |---|---|---|
@@ -25,4 +25,26 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). v1 `tic
 | Admin banner | admin app | GAP: B6 |
 | Course kind, festival passes, per-date prices | v1 | stays on v1 |
 
-Count: 20 rows = 12 covered + 1 changed + 1 dropped on purpose + 3 GAP (B3, B4 x2... B4, B4, B5, B6 counted as 4 rows) + 1 stays on v1 = see table: covered 12, changed 1, dropped 1, GAP 5 (rows B4 x2, B3, B5, B6), stays on v1 1 = 20.
+
+## Added in fix round 1 (file:line)
+
+| Field / state / option | Where | New editor |
+|---|---|---|
+| Kind: night or course chips | v1 `p3/tickets/TypeSheet.tsx:454-457` | stays on v1 |
+| Course start / end dates | TypeSheet.tsx:462-466 | stays on v1 |
+| Name | TypeSheet.tsx:472 | covered |
+| Price | TypeSheet.tsx:476 | covered |
+| Cheaper early tickets switch, price, count | TypeSheet.tsx:490-498 | covered |
+| Date early birds | TypeSheet.tsx (price steps) | covered (EarlyBirds) |
+| Places | TypeSheet.tsx:544 | covered ("How many") |
+| Sales open (chips + London time) | TypeSheet.tsx:548-555 | GAP: B4 |
+| Sales close (chips + London time) | TypeSheet.tsx:562-572 | GAP: B4 |
+| Put on sale / Selling switch, draft wording | TypeSheet.tsx:292-293, 409 | changed: list shows the four status words, editor keeps series state |
+| Connect Stripe step | TypeSheet.tsx:378-399 | GAP: B3 |
+| Course presets | TypeSheet.tsx:183 | stays on v1 |
+| Public picker: quantity per type, max per order | `tickets/TicketPickerB1.tsx:13` (MAX_PER_ORDER) | not editable here (buyer side, no setting) |
+| Public picker: early bird rows and early-ran-out copy | TicketPickerB1.tsx:17,137 | covered (the early tier the editor writes) |
+| Public picker: promo box | TicketPickerB1.tsx:33,101-128 | GAP: B5 (promo codes) |
+| Admin ticket form (bachata-admin-11april) | not read: repo not attached | GAP: not read |
+
+36 items, 18 covered, 10 gaps

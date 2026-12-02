@@ -13,7 +13,8 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 const q: Record<string, unknown> = {};
 Object.assign(q, {
   select: () => q, eq: () => q, order: () => q, range: async () => ({
-    data: [{ id: 't1', event_series_id: 's1', occurrence_id: null, name: 'General', price_pence: 3000, capacity: 50, reserved: 0, sales_open_at: null, sales_close_at: null, status: 'on_sale', manual_sold_out: false }],
+    data: [{ id: 't1', event_series_id: 's1', occurrence_id: null, name: 'General', price_pence: 3000, capacity: 50, reserved: 0, sales_open_at: null, sales_close_at: null, status: 'on_sale', manual_sold_out: false },
+    { id: 't9', event_series_id: 's1', occurrence_id: null, name: 'Removed one', price_pence: 1000, capacity: 10, reserved: 0, sales_open_at: null, sales_close_at: null, status: 'closed', manual_sold_out: false }],
     error: null,
   }),
 });
@@ -63,6 +64,12 @@ describe('tickets route and the ticketEditorV3 switch', () => {
     expect(document.body.textContent).not.toMatch(/revenue|earned|gross/i);
     const asked = h.rpc.mock.calls.filter((c) => c[0] === 'ticket_sales_summary_v2').length;
     expect(asked).toBeGreaterThan(0);
+  });
+  it('switch on: a closed (removed) ticket is not listed', async () => {
+    h.fl.ticketEditorV3 = true;
+    at(PATH);
+    await waitFor(() => expect(screen.getByTestId('tix3-card-t1')).toBeTruthy());
+    expect(screen.queryByTestId('tix3-card-t9')).toBeNull();
   });
   it('switch on: tickets/new renders the editor, not Coming soon', async () => {
     h.fl.ticketEditorV3 = true;

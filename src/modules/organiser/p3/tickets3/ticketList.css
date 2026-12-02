@@ -25,3 +25,8 @@
 a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .fld { font-size: 16px; border: 1px solid #dcdcd6; border-radius: 10px; padding: 8px; background: #fff; color: #1a1a1a; }
 .tix3 .flab, .tix3 .hint { font-size: 12px; color: #62625c; }
+/* early bird controls inside .tix3 */
+.tix3 .fld { min-height: 44px; box-sizing: border-box; width: 100%; }
+.tix3 .btn.sec { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; min-height: 44px; background: #fff; width: 100%; }
+.tix3 .warn { font-size: 12px; color: #7a4300; background: #fff4e5; border-radius: 10px; padding: 8px 10px; }
+.tix3 .grp { display: flex; flex-direction: column; gap: 6px; }
