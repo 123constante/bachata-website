@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
 import {
   PAYOUTS_ASK_OWNER,
   isOwner,
@@ -22,12 +23,17 @@ import { isListedSeries } from '../../shared/homeModel';
 import { teamOf } from '../../shared/selfServeApi';
 import { P3_PATHS } from '../shell/paths';
 import { P3PushedShell } from '../you/surface';
-import { P3Link, RetryButton, StateCard } from '../screens/parts';
+import { P3Link, RetryButton as OldRetry, StateCard as OldState } from '../screens/parts';
+import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2 } from './GetPaidV2';
 import { hasLiveEvent, payingOrganiser, useP3Home, useStartOnboarding, useStripe, useSummary } from './data';
 import { HUB_COPY, TONE_CLASS, getPaidRowTag, hubSteps, stripeNudgeV2On } from './model';
 import { P3_TICKET_PATHS } from './paths';
 import { GO_BACK_LABEL, backToEventLabel, readReturnTo, returnToSeriesId, withReturnTo } from '../../flows/doneState';
 import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, nextTicketTarget, returnKindOf, useConnectReturn } from './connectReturn';
+
+// New look (flag organiserLookTickets): the same parts, drawn by GetPaidV2.tsx; flag OFF is the old markup untouched.
+const StateCard = (p: { title: string; children: React.ReactNode; testId: string }) => (flags.organiserLookTickets ? <StateV2 {...p} /> : <OldState {...p} />);
+const RetryButton = ({ onClick }: { onClick: () => void }) => (flags.organiserLookTickets ? <RetryV2 onClick={onClick} /> : <OldRetry onClick={onClick} />);
 
 const BACK_NOTE = {
   return: 'Back from Stripe. We are checking it now; it can take a minute to show as connected.',
@@ -51,6 +57,8 @@ export function MoneySoFar({ types }: { types: readonly TypeSales[] }) {
     t.refundedPence > 0 ? `${formatPence(t.refundedPence)} refunded` : null,
     t.ordersDisputed > 0 ? `${formatCount(t.ordersDisputed)} disputed` : null,
   ].filter(Boolean);
+  const note = `Ticket money before Stripe\u2019s fees.${extra.length > 0 ? ` ${extra.join(', ')}.` : ''}`;
+  if (flags.organiserLookTickets) return <MoneyV2 sold={formatCount(t.ticketsSold)} gross={formatPence(t.grossPence)} note={note} />;
   return (
     <section aria-label="Money so far" className="p3-stack-s" data-testid="tix-money">
       <h2 className="p3-h2">Money so far</h2>
@@ -83,6 +91,7 @@ export function isGetPaidPath(path: string): boolean {
 function BackToLink({ returnTo, primary = false }: { returnTo: string | null; primary?: boolean }) {
   if (!returnTo) return null;
   const label = returnToSeriesId(returnTo) ? backToEventLabel(null) : GO_BACK_LABEL;
+  if (flags.organiserLookTickets) return <BackToV2 to={returnTo} label={label} big={primary} />;
   return (
     <Link
       className={primary ? 'p3-btn' : 'p3-link'}
@@ -132,7 +141,7 @@ function GetPaidContent() {
         
         <StateCard title="No organiser page yet" testId="tix-getpaid-nopage">
           <p>Set up your organiser page first, then come back here to get paid for tickets.</p>
-          <P3Link to={P3_PATHS.start} testId="tix-getpaid-setup">Set up your page</P3Link>
+          {flags.organiserLookTickets ? <LinkV2 to={P3_PATHS.start} testId="tix-getpaid-setup">Set up your page</LinkV2> : <P3Link to={P3_PATHS.start} testId="tix-getpaid-setup">Set up your page</P3Link>}
         </StateCard>
       </div>
     );
@@ -142,6 +151,7 @@ function GetPaidContent() {
 
 /** You > Get paid (route you/get-paid): in P3's pushed frame, the same one the You screens use. */
 export function GetPaidScreen() {
+  if (flags.organiserLookTickets) return <FrameV2 title="Get paid" back={{ to: P3_PATHS.you, label: 'You' }}><GetPaidContent /></FrameV2>;
   return (
     <P3PushedShell title="Get paid" back={{ to: P3_PATHS.you, label: 'You' }}>
       <GetPaidContent />
@@ -176,6 +186,37 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
   const owner = isOwner(org.role);
   const canGo = owner && state !== 'connected' && !switchedOff;
   const hub = stripeNudgeV2On() && (state === 'connected' || (owner && !switchedOff && (state === 'none' || state === 'started')));
+  const below = (
+    <>
+      {owner && hasLiveEvent(org) && steps && steps.some((s) => !s.done) && flags.organiserLookTickets && (
+        <section style={{ background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' }} aria-label={setupLine(steps)} data-testid="tix-setup">
+          <strong data-testid="tix-setup-line" style={{ fontSize: 17 }}>{setupLine(steps)}</strong>
+          <StepsV2 steps={steps} />
+        </section>
+      )}
+      {owner && summary.isError && (
+        <StateCard title="We could not load your sales." testId="tix-money-error">
+          <RetryButton onClick={() => void summary.refetch()} />
+        </StateCard>
+      )}
+      {owner && summary.data && !summary.data.ok && <p style={{ fontSize: 16, color: '#5f5248', margin: 0 }} data-testid="tix-money-refused">{reasonMessage(summary.data.reason)}</p>}
+      {owner && summary.data?.moneyVisible === true && types && types.length > 0 && <MoneySoFar types={types} />}
+    </>
+  );
+  if (flags.organiserLookTickets) {
+    return (
+      <GetPaidBodyV2
+        org={org} state={state} tag={tag.tag} title={copy.title} body={copy.body}
+        owner={owner} manager={manager} canGo={canGo} switchedOff={switchedOff} busy={busy} note={note} hub={hub}
+        backNote={back && state !== 'connected' && phase !== 'timeout' ? (state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]) : null}
+        still={!!back && state !== 'connected' && phase === 'timeout'}
+        backWords={{ off: NOT_SWITCHED_ON, ownerAsk: PAYOUTS_ASK_OWNER, leave: 'You leave Bachata Calendar for Stripe and come back here when you finish.', open: STRIPE_COPY[state].action ?? '', open2: OPEN_STRIPE_LABEL }}
+        go={() => void go()} again={() => again()} check={() => void query.refetch()}
+        backLink={<BackToLink returnTo={returnTo} primary={state === 'connected'} />}
+        extra={below}
+      />
+    );
+  }
   return (
     <>
       <BackToLink returnTo={returnTo} primary={state === 'connected'} />
@@ -265,6 +306,7 @@ export function GetPaidRow() {
   const { state } = useStripe(org?.id);
   if (!org) return null;
   const tag = getPaidRowTag(state);
+  if (flags.organiserLookTickets) return <RowV2 to={P3_TICKET_PATHS.getPaid(org.id)} tag={tag?.label ?? null} tone={state} />;
   return (
     <Link className="p3-card p3-status-row" to={P3_TICKET_PATHS.getPaid(org.id)} data-testid="tix-you-getpaid">
       <span className="p3-grow">
@@ -280,6 +322,7 @@ export function GetPaidRow() {
 /** Connected: the real next step, Add a ticket, opening the Tickets sheet of the right event. */
 function AddTicketNext({ org, idPrefix }: { org: HomeOrganiser; idPrefix: string }) {
   const next = nextTicketTarget(org);
+  if (flags.organiserLookTickets) return <AddTicketV2 org={org} idPrefix={idPrefix} />;
   return (
     <>
       {next.why && <p className="p3-note" data-testid={`${idPrefix}-why`}>{next.why}</p>}
@@ -350,6 +393,7 @@ export function startView(i: { manager: boolean; owner: boolean; state: StripeSt
 const BIG = { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' } as const;
 
 function StartFrame({ children }: { children: React.ReactNode }) {
+  if (flags.organiserLookTickets) return <FrameV2 testId="getpaid-start" back={{ to: P3_PATHS.home, label: 'Home' }}>{children}</FrameV2>;
   return (
     <div className="p3-theme p3-frame" data-testid="getpaid-start">
       <header className="p3-top">
@@ -375,6 +419,9 @@ function StartBody({ org, arrival }: { org: HomeOrganiser; arrival: StartArrival
     );
   }
   const v = startView({ manager, owner: canSetUpPayouts(org.role), state, arrival, phase, switchedOff, org });
+  if (flags.organiserLookTickets) {
+    return <StartBodyV2 v={v} state={state} busy={busy} note={note} switchedOff={switchedOff} go={() => void go()} again={() => again()} add={<AddTicketNext org={org} idPrefix="getpaid-start-add" />} />;
+  }
   return (
     <section className="p3-card p3-stack-s" data-testid="getpaid-start-card" data-state={state}>
       <h1 data-testid="getpaid-start-title" style={{ margin: 0, fontSize: 'var(--fs-title)' }}>{v.heading}</h1>
@@ -448,7 +495,7 @@ export function GetPaidStart() {
       <StartFrame>
         <StateCard title="No organiser page yet" testId="getpaid-start-nopage">
           <p>Set up your organiser page first, then come back here to get paid for tickets.</p>
-          <P3Link to={P3_PATHS.start} testId="getpaid-start-setup">Set up your page</P3Link>
+          {flags.organiserLookTickets ? <LinkV2 to={P3_PATHS.start} testId="getpaid-start-setup">Set up your page</LinkV2> : <P3Link to={P3_PATHS.start} testId="getpaid-start-setup">Set up your page</P3Link>}
         </StateCard>
       </StartFrame>
     );
@@ -459,7 +506,7 @@ export function GetPaidStart() {
       <StartFrame>
         <StateCard title="This link is for a page that is not on your account" testId="getpaid-start-wrong">
           <p>You may be signed in with a different email. Go to your own pages from Home.</p>
-          <P3Link to={P3_PATHS.home} testId="getpaid-start-wrong-home">Go to Home</P3Link>
+          {flags.organiserLookTickets ? <LinkV2 to={P3_PATHS.home} testId="getpaid-start-wrong-home">Go to Home</LinkV2> : <P3Link to={P3_PATHS.home} testId="getpaid-start-wrong-home">Go to Home</P3Link>}
         </StateCard>
       </StartFrame>
     );
