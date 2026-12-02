@@ -100,7 +100,7 @@ export type DancerPublicViewModel = {
   achievements: string[];
   /** achievements_dated, normalised (max 4). Empty when the column is empty (legacy-only rows). */
   achievementsDated: DatedAchievement[];
-  /** The display lines, one shared formatter: dated list if any, else the legacy texts. */
+  /** The display lines, one shared formatter: dated list when in step with the legacy texts, else the legacy texts. */
   achievementLines: string[];
   favoriteSongs: string[];
   partnerSearchRole: string | null;
@@ -146,14 +146,15 @@ export const normalizeDatedAchievements = (value: unknown): DatedAchievement[] =
   return out;
 };
 
-/** The ONE achievement line formatter: "Text (2023)" or "Text". Rendered as text, never HTML. */
+/** True when the dated list is in step with the legacy list (dated is capped at 4, legacy is not: compare the first 4). */
 function datedMatchesLegacy(dated: { text: string }[], legacy: string[]): boolean {
   if (!legacy.length) return true;
   const a = dated.map((d) => d.text.trim());
-  const b = legacy.map((t) => t.trim());
+  const b = legacy.slice(0, ACHIEVEMENTS_MAX).map((t) => t.trim());
   return a.length === b.length && a.every((t, k) => t === b[k]);
 }
 
+/** The ONE achievement line formatter: "Text (2023)" or "Text". Rendered as text, never HTML. */
 export const achievementLine = ({ text, year }: DatedAchievement): string =>
   year === null ? text : `${text} (${year})`;
 

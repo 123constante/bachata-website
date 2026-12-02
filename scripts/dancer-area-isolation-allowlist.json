@@ -37,6 +37,9 @@
     "src/modules/raffle-win/profile/LanguagesStep.tsx",
     "src/modules/class-join/ClassJoinPage.tsx",
     "src/modules/person-page/PersonPage.tsx",
+    "src/modules/person-page/hub/model.ts",
+    "src/modules/profile/dancerPublicProfile.ts",
+    "src/modules/profile/__tests__/dancerAchievementLines.test.ts",
     "src/modules/areas/shared/DancersSeeLine.tsx",
     "src/lib/blankness.ts",
     "src/lib/__tests__/blankness.test.ts",
@@ -275,6 +278,9 @@
     "src/modules/tickets/__tests__/orderQr.test.tsx"
   ],
   "seamNotes": {
+    "src/modules/person-page/hub/model.ts": "dancer fields S5c2 (website#2705, flag dancerPageFields off): achievement years shown in hub lines; reader plumbing only (orchestrator decision 2026-12-02)",
+    "src/modules/profile/dancerPublicProfile.ts": "dancer fields S5c2 (website#2705, flag dancerPageFields off): dated achievement lines in the shared public-profile mapper (orchestrator decision 2026-12-02)",
+    "src/modules/profile/__tests__/dancerAchievementLines.test.ts": "dancer fields S5c2 (website#2705): test for the shared achievement-line mapper; rule (a) exempts only the tests/ prefix, so it is listed (orchestrator decision 2026-12-02)",
     "src/lib/blankness.ts": "blank profile photo refusal inside uploadToR2 (website#2694): shared upload path, dancer-app only maps the message; owner pick 2026-12-01",
     "src/lib/__tests__/blankness.test.ts": "blank profile photo refusal inside uploadToR2 (website#2694): shared upload path, dancer-app only maps the message; owner pick 2026-12-01",
     "src/lib/uploadToR2.ts": "blank profile photo refusal inside uploadToR2 (website#2694): shared upload path, dancer-app only maps the message; owner pick 2026-12-01",
