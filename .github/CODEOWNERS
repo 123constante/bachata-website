@@ -1,0 +1,5 @@
+# Only enforced once a ruleset requires code-owner review.
+/.github/workflows/review-label-gate.yml @123constante
+/scripts/review-label-gate.mjs @123constante
+/scripts/__tests__/review-label-gate.test.mjs @123constante
+/.github/CODEOWNERS @123constante
