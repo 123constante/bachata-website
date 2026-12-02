@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { CityPicker } from "@/components/ui/city-picker";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
+import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 
 type AuthIntent = "returning" | "new";
 
@@ -68,13 +69,7 @@ export const AuthStepper = ({
   const { toast } = useToast();
   const { formState, setFirstName, setSurname, setCityId, setCityName, setOtpCode, setRole, setDanceRole, updateEmail } = useAuthForm();
   const [intent, setIntent] = useState<AuthIntent | null>(initialIntent || (showIntentSelect ? null : "returning"));
-  const rememberedEmail = (() => {
-    try {
-      return localStorage.getItem("auth_last_email") || "";
-    } catch {
-      return "";
-    }
-  })();
+  const rememberedEmail = readLastAuthEmail();
   const normalizedPrefilledEmail = (prefilledEmail || rememberedEmail || "").trim();
   const canSkipEmailStep = skipEmailStepWhenPrefilled && emailPattern.test((formState.email || normalizedPrefilledEmail).trim());
   const [emailConfirmed, setEmailConfirmed] = useState(false);

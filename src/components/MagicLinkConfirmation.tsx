@@ -139,6 +139,8 @@ export function useStillSending(pending: boolean): boolean {
   return pending && slow;
 }
 
+export const sendingLabel = (stillSending: boolean) => (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>);
+
 const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false }: MagicLinkConfirmationProps) => {
   const [countdown, setCountdown] = useState(COOLDOWN);
   const [isResending, setIsResending] = useState(false);
@@ -398,7 +400,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           disabled={(countdown > 0 && !locked && !expired) || isResending}
           onClick={handleResend}
         >
-          {isResending ? (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
+          {isResending ? sendingLabel(stillSending) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
         </Button>
 
         <Button variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={onChangeEmail}>
