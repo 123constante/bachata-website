@@ -57,6 +57,7 @@ const type = (id: string, v: string) => fireEvent.change(screen.getByTestId(id),
 const toast = () => q('v2-toast')?.textContent ?? '';
 
 beforeEach(() => {
+  localStorage.clear();
   h.upsert.mockReset().mockResolvedValue({ ok: true, reason: null, id: 'new1' });
   h.status.mockReset().mockResolvedValue({ ok: true, reason: null });
   h.setStep.mockReset().mockResolvedValue({ ok: true, reason: null });

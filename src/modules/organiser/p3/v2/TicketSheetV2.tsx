@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchManagedTypes, removePriceStep, setEarlyBird, setPriceStep, setTicketStatus, upsertTicketType, type WriteResult } from '../../tickets/ticketsApi';
 import { formatPence, isoToLondonInput, penceOf, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
@@ -9,9 +9,13 @@ import { flags } from '@/lib/featureFlags';
 import { fetchEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
+import { useTicketDraft } from './useTicketDraft';
 import { EarlyBirds, formOfStored, wantedOf, type Bird } from './EarlyBirds';
 
 const T = V2.ticketSheet;
+
+/** The sheet's React key: the ticket it shows. Never a loading state: a read finishing must not remount the sheet and wipe what is typed. */
+export const ticketSheetKey = (ticketOpen: string): string => ticketOpen;
 
 export interface TicketForm { name: string; free: boolean; price: string; qty: number; birds: Bird[] }
 
@@ -136,10 +140,22 @@ export const formOfType = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity
   return { name: t.name, free: b === 0 && !s.length, qty: t.capacity, ...formOfStored(b, s) };
 };
 
+/**
+ * The unsold and sold forms of a ticket have the same price fields (free / price / birds): no step has started, so
+ * a typed form is valid in either sales state and nothing needs re-deriving (review 2748w-r3).
+ */
+export const sameSoldShape = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity'>, steps: readonly PriceStep[], base = t.pricePence): boolean => {
+  const o = formOfType(t, steps, base, false);
+  const f = formOfType(t, steps, base, true);
+  return o.free === f.free && o.price === f.price && JSON.stringify(o.birds) === JSON.stringify(f.birds);
+};
+
 /** The success line: a draft ticket says when it goes on sale (behind flag waysInRebuild). */
 export const savedLine = (out: { draft?: true }): string => (out.draft && flags.waysInRebuild ? T.savedDraft : T.saved);
 
 export const EARLY_OFF_FIRST = 'A free ticket cannot have an early bird price. Turn Free off, turn Cheaper first tickets off, then save.';
+/** Done found the price fields built for the other sales state (sales came in, or went back to 0, while typing): nothing written. */
+export const SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then press Done again.';
 
 export interface TicketSheetProps {
   organiserId: string;
@@ -169,16 +185,22 @@ export interface TicketSheetProps {
 export function TicketSheetV2(p: TicketSheetProps) {
   const isNew = !p.type;
   const first = p.type ? formOfType(p.type, p.steps, p.basePence, p.soldAll > 0) : { name: '', free: false, price: '', qty: 50, birds: [] as Bird[] };
-  const [name, setName] = useState(first.name);
-  const [free, setFree] = useState(first.free);
-  const [price, setPrice] = useState(first.price);
-  const [qty, setQty] = useState(String(first.qty));
-  const [birds, setBirds] = useState<Bird[]>(first.birds);
+  // the draft copy on the phone: restored once on open when it was made against this same server row
+  const startJson = JSON.stringify({ name: first.name, free: first.free, price: first.price, qty: String(first.qty), birds: first.birds });
+  // the sold flag is part of the row: a draft made in the other shape (unsold vs sold) is dropped
+  const baseKey = JSON.stringify([p.type?.name ?? null, p.type?.capacity ?? null, p.type?.pricePence ?? null, p.basePence, p.steps.length, p.soldAll > 0]);
+  const draft = useTicketDraft(p.seriesId, p.type?.id ?? null, baseKey, startJson);
+  const d0 = draft.restored;
+  const [name, setName] = useState(d0 ? d0.name : first.name);
+  const [free, setFree] = useState(d0 ? d0.free : first.free);
+  const [price, setPrice] = useState(d0 ? d0.price : first.price);
+  const [qty, setQty] = useState(d0 ? d0.qty : String(first.qty));
+  const [birds, setBirds] = useState<Bird[]>(d0 ? (d0.birds as Bird[]) : first.birds);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   // Early bird count tier (flag ticketEarlyBird): not with date early birds, not on a free ticket.
-  const [early, setEarlyForm] = useState<EarlyForm>(() => earlyFormOf(p.managed));
+  const [early, setEarlyForm] = useState<EarlyForm>(() => (d0?.early ? (d0.early as EarlyForm) : earlyFormOf(p.managed)));
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
   const earlyOn = earlyShown && early.on;
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
@@ -187,6 +209,29 @@ export function TicketSheetV2(p: TicketSheetProps) {
   // whether that first write left the row a draft (the server may have said live although the snapshot said draft)
   const savedDraft = useRef(false);
   const sold = p.soldAll;
+  // keep the draft while typing (an untouched form stores nothing)
+  // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
+  // the sales state (sold or unsold) the price fields were built in: a sold save takes the price counting now plus the
+  // coming steps, an unsold one the base plus every step. A restored draft says which; an older draft is this open's shape.
+  const formSoldShape = useRef(typeof d0?.sold === 'boolean' ? d0.sold : p.soldAll > 0);
+  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current }); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the sold count can arrive after the sheet opened: re-derive an UNTOUCHED form from it, never a typed one
+  // compare against the form as it was derived BEFORE this change (the previous sold flag), not startJson (already the new shape)
+  const soldWas = useRef(p.soldAll > 0);
+  useEffect(() => {
+    const now = p.soldAll > 0;
+    const was = soldWas.current;
+    if (now === was) return;
+    soldWas.current = now;
+    if (!p.type) return;
+    // no started step: both shapes have the same price fields, so a typed form already fits the new state
+    if (sameSoldShape(p.type, p.steps, p.basePence)) { formSoldShape.current = now; return; }
+    const o = formOfType(p.type, p.steps, p.basePence, was);
+    if (JSON.stringify({ name, free, price, qty, birds }) !== JSON.stringify({ name: o.name, free: o.free, price: o.price, qty: String(o.qty), birds: o.birds })) return;
+    const f = formOfType(p.type, p.steps, p.basePence, now);
+    formSoldShape.current = now;
+    setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
+  }, [p.soldAll]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = (): TicketForm => ({ name, free, price, qty: Math.round(Number(qty)), birds });
 
   const run = async (job: () => Promise<void>) => {
@@ -205,6 +250,18 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const done = () => run(async () => {
     const f = current();
     if (!isNew && p.soldKnown === false) { setErr(T.notSaved); return; }
+    // shapeMismatch: the price fields were built for the other sales state; saving them through this state's path would
+    // write a wrong live price (review 2748w-r2). Write nothing, keep what is typed, rebuild only the price fields.
+    // shapes that do not really differ (no started step) are no mismatch: the typed price saves as it is (review 2748w-r3)
+    const shapeMismatch = !!p.type && formSoldShape.current !== sold > 0 && !sameSoldShape(p.type, p.steps, p.basePence);
+    if (p.type && shapeMismatch) {
+      const g = formOfType(p.type, p.steps, p.basePence, sold > 0);
+      formSoldShape.current = sold > 0;
+      setFree(g.free); setPrice(g.price); setBirds(g.birds);
+      draft.save({ name, free: g.free, price: g.price, qty, birds: g.birds, early: early.on ? early : undefined, sold: sold > 0 });
+      setErr(SHAPE_CHANGED);
+      return;
+    }
     if (!Number.isFinite(f.qty) || f.qty < 0) { setErr(T.qtyBad); return; }
     if (f.qty < p.soldMax) { setErr(T.qtyLow(p.soldMax)); return; }
     const back = p.type ? formOfType(p.type, p.steps, p.basePence, sold > 0) : null;
@@ -237,6 +294,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
         return;
       }
     }
+    draft.clear();
     if (!out.changed && !cmd) { p.onClose(); return; }
     p.onClose();
     p.onDone(savedLine(out), cmd && type ? undefined : type && back ? () => restore(back, type) : id ? async () => { const r = await setTicketStatus(id, 'closed'); if (!r.ok) throw new Error('undo'); } : undefined);
@@ -248,12 +306,13 @@ export function TicketSheetV2(p: TicketSheetProps) {
     let r: WriteResult;
     try { r = await setTicketStatus(t.id, 'closed'); } catch { r = { ok: false, reason: null }; }
     if (!r.ok) { setErr(reasonMessage(r.reason)); p.onFail(reasonMessage(r.reason)); return; }
+    draft.clear();
     p.onClose();
     p.onDone(T.removed, async () => { const u = await setTicketStatus(t.id, t.status); if (!u.ok) throw new Error('undo'); });
   });
 
   return (
-    <V2Sheet open title={isNew ? T.titleNew : T.title} onClose={p.onClose}>
+    <V2Sheet open title={isNew ? T.titleNew : T.title} onClose={() => { draft.clear(); p.onClose(); }}>
       <div className="grp" data-testid="ticket-sheet">
         <label className="flab" htmlFor="t-name">{T.nameLabel}</label>
         <input id="t-name" data-testid="t-name" className="fld" type="text" placeholder={T.namePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />

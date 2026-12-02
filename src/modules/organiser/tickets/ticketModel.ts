@@ -3,6 +3,7 @@ import { BOOKING_FEE_PENCE } from '@/lib/ticketBookingFee';
 import { organiserTotalText } from '../../going/goingCopy';
 import { MONTH_NAMES } from '../shared/dateWords';
 import type { StatusTone } from '../ui/StatusTag';
+import { isPartRefunded } from './ticketStatus';
 
 /**
  * Organiser ticketing (S3), the ONE reading of every ticketing fact the screens show:
@@ -735,19 +736,8 @@ export type PendingRefund = { base: number; pence: number };
 export const withPendingRefund = <T extends { refundedPence: number }>(o: T, p: PendingRefund | undefined): T =>
   p && p.base === o.refundedPence ? { ...o, refundedPence: o.refundedPence + p.pence } : o;
 
-export const ORDER_TAG: Record<string, { label: string; tone: StatusTone }> = {
-  paid: { label: 'Paid', tone: 'live' },
-  refunded: { label: 'Refunded', tone: 'neutral' },
-  disputed: { label: 'Disputed', tone: 'party' },
-};
-export const orderTag = (status: string) => ORDER_TAG[status] ?? { label: status, tone: 'neutral' as StatusTone };
-
-/** A paid order with some, not all, of its money given back. */
-export const isPartRefunded = (o: Pick<Order, 'status' | 'totalPence' | 'refundedPence'>): boolean =>
-  o.status === 'paid' && o.refundedPence > 0 && o.refundedPence < o.totalPence;
-/** The ONE tag mapping for an order row: a part-refunded paid order says so instead of plain "Paid". */
-export const orderTagFor = (o: Pick<Order, 'status' | 'totalPence' | 'refundedPence'>) =>
-  isPartRefunded(o) ? { label: 'Part refunded', tone: 'neutral' as StatusTone } : orderTag(o.status);
+// the words live in ticketStatus.ts (one map); re-exported so every screen reads the same
+export { ORDER_TAG, orderTag, isPartRefunded, orderTagFor } from './ticketStatus';
 /** The note under a part-refunded row (owner only: a counts-only read carries no amounts). null = none. */
 export const partRefundedNote = (o: Pick<Order, 'status' | 'totalPence' | 'refundedPence'>): string | null =>
   isPartRefunded(o) ? `${formatPence(o.refundedPence)} of ${formatPence(o.totalPence)} has been refunded. The tickets still work.` : null;
