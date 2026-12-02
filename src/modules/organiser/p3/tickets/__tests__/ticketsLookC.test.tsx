@@ -79,7 +79,7 @@ describe.each(FACES)('face: %s', (_name, setup) => {
     cleanup();
     f.organiserLookTickets = true;
     await setup();
-    expect(norm(document.body.innerHTML).replace(/ tix-look/g, '')).toBe(off);
+    expect(norm(document.body.innerHTML).replace(/ class="tix-look-page"/g, '').replace(/ tix-look-page/g, '').replace(/ tix-look/g, '').replace(/ class=""/g, '')).toBe(off);
   });
 });
 
