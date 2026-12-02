@@ -1,22 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`festival hub at '390x844' > 'signed in, finished, going' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -31,28 +16,13 @@ text "+3moreand 3 more people"
 button "You’re going · Undo" [pressed=true]
 text "Changed your mind? Tap the button again to undo."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at '390x844' > 'signed in, finished, not going' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -66,28 +36,13 @@ text "BBen"
 text "+3moreand 3 more people"
 button "I’m going" [pressed=false]
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at '390x844' > 'signed in, unfinished (photo missing)' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -102,28 +57,13 @@ text "+3moreand 3 more people"
 link "Finish your profile" href=/finish-profile?returnTo=%2Ffestivals
 text "Add your photo to say you’re going."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at '390x844' > 'signed out' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -138,7 +78,7 @@ text "+3moreand 3 more people"
 button "Sign in to say you’re going"
 text "It’s free: sign in, finish your dancer profile, and your first name shows here."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
@@ -154,22 +94,7 @@ exports[`festival hub at '390x844' > signed-out tap: no write, the sign-in promp
 `;
 
 exports[`festival hub at 'desktop' > 'signed in, finished, going' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -184,28 +109,13 @@ text "+3moreand 3 more people"
 button "You’re going · Undo" [pressed=true]
 text "Changed your mind? Tap the button again to undo."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at 'desktop' > 'signed in, finished, not going' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -219,28 +129,13 @@ text "BBen"
 text "+3moreand 3 more people"
 button "I’m going" [pressed=false]
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at 'desktop' > 'signed in, unfinished (photo missing)' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -255,28 +150,13 @@ text "+3moreand 3 more people"
 link "Finish your profile" href=/finish-profile?returnTo=%2Ffestivals
 text "Add your photo to say you’re going."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
 
 exports[`festival hub at 'desktop' > 'signed out' 1`] = `
-"text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "🎠"
-text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
+"text "Upcoming bachata festivals and congresses - weekend intensives, international line-ups, and travel-worthy events across the UK and Europe. Looking for weekly socials instead? See the ."
 link "parties listing" href=/parties
 text "1 upcoming festival"
 text "★"
@@ -291,7 +171,7 @@ text "+3moreand 3 more people"
 button "Sign in to say you’re going"
 text "It’s free: sign in, finish your dancer profile, and your first name shows here."
 text "View details & find crew"
-text "Š"
+text "🎪"
 heading "More festivals coming soon!" level=3
 text "We're adding new festivals every week""
 `;
