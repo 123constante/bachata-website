@@ -21,4 +21,22 @@ Today's list = TicketsV2 `TicketsView` (src/modules/organiser/p3/v2/TicketsV2.ts
 | 15 | Loading / error | WorkspaceGate, tk-loading | covered (skeleton, Retry) |
 | 16 | Buyer page ticket rows | public event page | out of scope (buyer side) |
 
-Coverage: 16 items, 9 covered, 1 changed, 1 dropped on purpose, 5 gaps (3, 7, 12, 13, 16).
+## Fix round 1 re-check (fields, states and options, with file:line)
+
+Sources re-read this round: Website TicketsV2 (src/modules/organiser/p3/v2/TicketsV2.tsx), public buyer page (src/modules/event-page/bento/StickyTicketButton.tsx, EventStickyActionBar.tsx). The admin app repo (bachata-admin-11april) is NOT in this sandbox, so the admin list was not re-read (see Not verified).
+
+| # | Item | Source | New list |
+|---|------|--------|----------|
+| 17 | Early tier open: first part of the line is the EARLY price, not the base | TicketsV2.tsx:106 (`t.early ? t.early.price : t.line`), earlyBird.ts:19 | covered (fix round 1, item 2) |
+| 18 | Reason for a non-On-sale word shown as text, not hover only | ticketStatus.ts:15-19 reason | covered (own visible line, item 3) |
+| 19 | Ended ticket: "sales closed <date>" instead of the window | TicketType.salesCloseAt (ticketModel.ts:198) | covered (item 3) |
+| 20 | Sales unknown (summary failed): no "0 of M sold" | TicketsV2.tsx:200 (`?? 0`, shows 0 sold) | changed: says "M tickets" (item 5) |
+| 21 | Free ticket count word | TicketsV2.tsx:107 says "sold" | changed: "reserved" for free (item 6) |
+| 22 | Recurring: two rows with the same name tell apart by date | TicketsV2.tsx:209 occurrenceId, ws.dates | covered (date in the line, item 7) |
+| 23 | One-off whose only date is cancelled | EventPage.tsx:266 lifecycle_status cancelled | covered: reads Ended via the shared map (item 7) |
+| 24 | Manager sees no money | useSeriesTypes(..., money=false) | covered (tested, item 8) |
+| 25 | Switch off: route is TicketsV2 | P3Routes.tsx tickets route | covered (real render test, item 8) |
+| 26 | Buyer page ticket rows / sold-out button | StickyTicketButton.tsx | out of scope (buyer side; words come from the same map) |
+
+Coverage: 26 items, 16 covered (1, 2, 4, 5, 8, 9, 11, 14, 15, 17, 18, 19, 22, 23, 24, 25), 3 changed (10, 20, 21), 1 dropped on purpose (6), 6 gaps/out of scope (3, 7, 12, 13, 16, 26).
+Count check: covered 16 + changed 3 + dropped 1 + gaps/out-of-scope 6 = 26.

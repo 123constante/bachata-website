@@ -1,11 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
-import { useManagedTypes, useSeriesTypes } from '../tickets/data';
-import { useSummary } from '../tickets/data';
+import { useManagedTypes, useSeriesTypes, useSummary } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { flags } from '@/lib/featureFlags';
-import { ticketListRows, type TicketListRow } from './ticketListModel';
+import { ticketListRows, type ListDate, type TicketListRow } from './ticketListModel';
 import './ticketList.css';
 
 export type TicketListState =
@@ -53,9 +52,9 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
             ) : state.rows.map((r) => {
               const inner = (
                 <>
-                  <b className="tix3-name">{r.name}</b>
-                  <span className={`tix3-pill tix3-pill-${r.word.replace(/\s/g, '-').toLowerCase()}`} title={r.reason} data-testid={`tix3-word-${r.id}`}>{r.word}</span>
+                  <b className="tix3-name">{r.name} <span className={`tix3-pill tix3-pill-${r.word.replace(/\s/g, '-').toLowerCase()}`} title={r.reason} data-testid={`tix3-word-${r.id}`}>{r.word}</span></b>
                   <span className="tix3-detail" data-testid={`tix3-line-${r.id}`}>{r.line}</span>
+                  {r.word !== 'On sale' && <span className="tix3-detail" data-testid={`tix3-reason-${r.id}`}>{r.reason}</span>}
                 </>
               );
               return readOnly
@@ -72,10 +71,10 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
 
 /** Route element for events/:seriesId/tickets while switch ticketEditorV3 is on. */
 export function TicketList() {
-  return <WorkspaceGate>{(ws) => <Loaded seriesId={ws.series.id} name={ws.series.name ?? ''} orgId={ws.organiserIds?.[0]} ended={eventLock(ws.series.lifecycle_status) !== null} />}</WorkspaceGate>;
+  return <WorkspaceGate>{(ws) => <Loaded seriesId={ws.series.id} name={ws.series.name ?? ''} orgId={ws.organiserIds?.[0]} dates={ws.dates ?? []} ended={eventLock(ws.series.lifecycle_status) !== null} />}</WorkspaceGate>;
 }
 
-function Loaded({ seriesId, name, orgId, ended }: { seriesId: string; name: string; orgId: string | undefined; ended: boolean }) {
+function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; name: string; orgId: string | undefined; ended: boolean; dates: readonly ListDate[] }) {
   const nav = useNavigate();
   // money=false: this list shows no revenue, so owner and manager read the same counts-only answer.
   const types = useSeriesTypes(orgId, seriesId, false);
@@ -87,7 +86,7 @@ function Loaded({ seriesId, name, orgId, ended }: { seriesId: string; name: stri
   else if (!types.isSuccess || !types.data) state = { kind: 'loading' };
   else {
     const sales = summary.data?.ok ? summary.data.types : undefined;
-    state = { kind: 'ready', rows: ticketListRows(types.data, sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird }) };
+    state = { kind: 'ready', rows: ticketListRows(types.data, sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
   }
   // B2 adds the new editor; until then both taps go to the stub.
   return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} onOpen={() => nav(`${base}/new`)} onAdd={() => nav(`${base}/new`)} />;

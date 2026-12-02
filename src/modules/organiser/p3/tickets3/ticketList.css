@@ -1,14 +1,14 @@
-.tix3 { background: #fff; color: #1d0a03; color-scheme: light; min-height: 100%; display: flex; flex-direction: column; }
+.tix3 { background: #fff; color: #1a1a1a; color-scheme: light; min-height: 100%; display: flex; flex-direction: column; }
 .tix3-top { padding: 12px 14px; border-bottom: 1px solid #dcdcd6; }
-.tix3-back { font-size: 12px; color: #62625c; text-decoration: none; }
+.tix3-back { display: inline-block; min-height: 44px; line-height: 44px; font-size: 12px; color: #62625c; text-decoration: none; }
 .tix3-title { font-size: 16px; font-weight: 700; margin: 0; }
 .tix3-sub { font-size: 12px; color: #62625c; font-weight: 400; }
 .tix3-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
 .tix3-card { border: 1px solid #dcdcd6; border-radius: 12px; padding: 10px 12px; background: #fff; text-align: left; font: inherit; color: inherit; display: block; width: 100%; }
 .tix3-card-btn { cursor: pointer; }
 .tix3-name { display: block; font-weight: 700; font-size: 14px; }
-.tix3-detail { display: block; font-size: 12px; color: #62625c; margin-top: 3px; }
-.tix3-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f6f6f2; border: 1px solid #dcdcd6; margin-top: 3px; color: #62625c; }
+.tix3-detail { display: block; font-size: 12px; color: #62625c; }
+.tix3-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f6f6f2; border: 1px solid #dcdcd6; color: #62625c; }
 .tix3-pill-on-sale { color: #2b7a3d; }
 .tix3-pill-sold-out { color: #b3261e; }
 .tix3-skel { height: 64px; background: #f6f6f2; margin-bottom: 9px; }

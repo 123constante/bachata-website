@@ -29,25 +29,66 @@ describe('ticketListRows matrix', () => {
       const w = ticketStatusWord(status);
       expect(r.word).toBe(w.label);
       expect(r.reason).toBe(w.reason);
-      expect(r.line.startsWith(price ? '£30' : 'Free')).toBe(true);
-      expect(r.line).toContain('12 of 50 sold');
-      expect(r.line.includes('sales open 31 Dec, close 5 Feb')).toBe(win);
-      expect(r.line.includes('5 left at this price')).toBe(eb && status === 'on_sale');
+      expect(r.line.startsWith(price ? (eb && status === 'on_sale' ? '£8' : '£30') : 'Free')).toBe(true);
+      expect(r.line).toContain(price ? '12 of 50 sold' : '12 of 50 reserved');
+      expect(r.line.includes('sales open 31 December, close 5 February')).toBe(win && status !== 'closed');
+      expect(r.line.includes('sales closed 5 February')).toBe(win && status === 'closed');
+      expect(r.line.includes('5 left at this price')).toBe(eb && status === 'on_sale' && price > 0);
     });
   }
   it('ended event reads Ended on every ticket', () => {
     const rows = ticketListRows(STATUSES.map((s, i) => mk({ id: `t${i}`, status: s })), [], [], { eventEnded: true });
     expect(rows.every((r) => r.word === 'Ended')).toBe(true);
   });
-  it('unknown sold = 0, no slicing at 101 rows', () => {
+  it('unknown sales (summary failed): "M tickets", never "0 of M sold"; no slicing at 101 rows', () => {
     const rows = ticketListRows(Array.from({ length: 101 }, (_, i) => mk({ id: `t${i}` })), undefined);
     expect(rows).toHaveLength(101);
-    expect(rows[0].line).toContain('0 of 50 sold');
+    expect(rows[0].line).toBe('£30 \u00b7 50 tickets');
+    expect(rows[0].line).not.toMatch(/ of 50/);
+  });
+  it('known sales with no row for the ticket = 0 sold', () => {
+    expect(ticketListRows([mk()], [])[0].line).toBe('£30 \u00b7 0 of 50 sold');
+  });
+  it('early tier open: the price part is the EARLY price; closed or 0 left: the base price', () => {
+    const on = ticketListRows([mk()], [{ id: 't1', ticketsSold: 5 }], [managed()], { earlyFlag: true })[0];
+    expect(on.line.split(' \u00b7 ')[0]).toBe('£8');
+    expect(on.line).toContain('5 left at this price');
+    const shut = ticketListRows([mk()], [{ id: 't1', ticketsSold: 5 }], [managed({ earlyOpen: false })], { earlyFlag: true })[0];
+    expect(shut.line.split(' \u00b7 ')[0]).toBe('£30');
+    const none = ticketListRows([mk()], [{ id: 't1', ticketsSold: 5 }], [managed({ earlyLeft: 0 })], { earlyFlag: true })[0];
+    expect(none.line.split(' \u00b7 ')[0]).toBe('£30');
+    expect(none.line).not.toContain('left at this price');
+  });
+  it('Ended: "sales closed <date>" replaces the window', () => {
+    const r = ticketListRows([mk({ status: 'closed', salesOpenAt: '2027-12-31T12:00:00Z', salesCloseAt: '2028-02-05T12:00:00Z' })], [{ id: 't1', ticketsSold: 1 }])[0];
+    expect(r.line).toContain('sales closed 5 February');
+    expect(r.line).not.toContain('sales open');
+  });
+  it('free ticket says reserved', () => {
+    expect(ticketListRows([mk({ pricePence: 0, capacity: 5 })], [{ id: 't1', ticketsSold: 0 }])[0].line).toBe('Free \u00b7 0 of 5 reserved');
+  });
+  it('recurring: two General rows differ by date', () => {
+    const dates = [{ id: 'o1', occurrence_date: '2027-01-08', lifecycle_status: 'live' }, { id: 'o2', occurrence_date: '2027-01-15', lifecycle_status: 'live' }];
+    const rows = ticketListRows([mk({ id: 'a', occurrenceId: 'o1' }), mk({ id: 'b', occurrenceId: 'o2' })], [], [], { dates });
+    expect(rows[0].line).toContain('for 8 January');
+    expect(rows[1].line).toContain('for 15 January');
+    expect(rows[0].line).not.toBe(rows[1].line);
+  });
+  it('a date that is cancelled reads Ended (the shared map word), also for a one-off whose only date is cancelled', () => {
+    const ended = ticketStatusWord('closed');
+    const dates = [{ id: 'o1', occurrence_date: '2027-01-08', lifecycle_status: 'cancelled' }];
+    const tied = ticketListRows([mk({ occurrenceId: 'o1' })], [], [], { dates })[0];
+    expect(tied.word).toBe(ended.label);
+    expect(tied.reason).toBe(ended.reason);
+    const oneOff = ticketListRows([mk()], [], [], { dates })[0];
+    expect(oneOff.word).toBe(ended.label);
+    const mixed = ticketListRows([mk()], [], [], { dates: [...dates, { id: 'o2', occurrence_date: '2027-01-15', lifecycle_status: 'live' }] })[0];
+    expect(mixed.word).toBe('On sale');
   });
   it('window text variants', () => {
     expect(saleWindowText(null, null)).toBeNull();
-    expect(saleWindowText('2027-12-31T12:00:00Z', null)).toBe('sales open 31 Dec');
-    expect(saleWindowText(null, '2028-02-05T12:00:00Z')).toBe('sales close 5 Feb');
+    expect(saleWindowText('2027-12-31T12:00:00Z', null)).toBe('sales open 31 December');
+    expect(saleWindowText(null, '2028-02-05T12:00:00Z')).toBe('sales close 5 February');
     expect(saleWindowText('nonsense', null)).toBeNull();
   });
 });
@@ -87,13 +128,17 @@ describe('TicketListView states', () => {
     expect(screen.getByTestId('tix3-word-t1').textContent).toBe('Ended');
     expect(screen.getByTestId('tix3-card-t1').tagName).toBe('DIV');
   });
-});
-
-describe('switch off', () => {
-  it('ticketEditorV3 defaults off and the old route is still TicketsV2', async () => {
-    const { flags } = await import('@/lib/featureFlags');
-    expect(flags.ticketEditorV3).toBe(false);
-    const src = (await import('node:fs')).readFileSync('src/modules/organiser/p3/shell/P3Routes.tsx', 'utf8');
-    expect(src).toMatch(/!flags\.ticketEditorV3 && flags\.organiserEditorV2 && <Route path="events\/:seriesId\/tickets" element=\{lazyScreen\(<TicketsV2 \/>/);
+  it('a word other than On sale shows its reason as a visible line; On sale does not', () => {
+    const rows = ticketListRows([mk({ id: 'a', status: 'paused' }), mk({ id: 'b' })], []);
+    view({ kind: 'ready', rows });
+    expect(screen.getByTestId('tix3-reason-a').textContent).toBe(ticketStatusWord('paused').reason);
+    expect(screen.queryByTestId('tix3-reason-b')).toBeNull();
+  });
+  it('the pill sits inside the bold name, after a space', () => {
+    view({ kind: 'ready', rows: ticketListRows([mk()], []) });
+    const pill = screen.getByTestId('tix3-word-t1');
+    expect(pill.parentElement?.tagName).toBe('B');
+    expect(pill.parentElement?.textContent).toBe('General On sale');
   });
 });
+
