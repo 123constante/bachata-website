@@ -313,10 +313,7 @@ export type PublicDancerPageModel = {
   songs: string[];
   styles: string[];
   highlights: string[];
-  gallery: string[];
 };
-
-export const GALLERY_MAX = 12;
 
 // Postgres text[] may hold NULL elements: keep strings only, trimmed, non-empty.
 const clean = (xs: readonly unknown[]): string[] =>
@@ -325,7 +322,6 @@ const clean = (xs: readonly unknown[]): string[] =>
 export const buildPublicDancerPage = (
   view: DancerPublicViewModel,
   extras: PublicPageExtras,
-  galleryUrls: readonly unknown[] = [],
 ): PublicDancerPageModel => {
   const name = view.displayName ?? 'Dancer';
   const years = view.yearsDancing !== null ? Number(view.yearsDancing) : NaN;
@@ -384,7 +380,6 @@ export const buildPublicDancerPage = (
     songs: view.favoriteSongs,
     styles: view.favoriteStyles,
     highlights: view.achievementLines,
-    gallery: clean(galleryUrls).slice(0, GALLERY_MAX),
   };
 };
 

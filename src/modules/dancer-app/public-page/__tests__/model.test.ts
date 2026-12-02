@@ -5,7 +5,7 @@ import { EXTRAS, SHAPES } from './shapes';
 
 const page = (key: keyof typeof SHAPES, extras = NO_EXTRAS) => {
   const rec = SHAPES[key];
-  return buildPublicDancerPage(mapDancerPublicProfile(rec as never), extras, (rec.gallery_urls as string[] | null) ?? []);
+  return buildPublicDancerPage(mapDancerPublicProfile(rec as never), extras);
 };
 
 // "11 years" is clock-derived: pin Date.
@@ -46,7 +46,6 @@ describe('public page v2 model, by shape', () => {
     expect(m.styles).toEqual(['Sensual', 'Dominican']);
     expect(m.songs).toEqual(['Obsesion']);
     expect(m.highlights).toEqual(['Best newcomer 2022']);
-    expect(m.gallery).toHaveLength(2);
     expect(m.contacts.map((c) => c.kind)).toEqual(['instagram', 'facebook', 'website']);
     expect(m.contacts[0].label).toBe('@carla');
     expect(m.contacts[1].label).toBe('facebook.com/carla.ruiz');
@@ -83,15 +82,6 @@ describe('public page v2 model, by shape', () => {
     const m = page('photoless', extras);
     expect(m.whatsappHref).toBe(href);
     expect(m.contacts.some((c) => c.kind === 'whatsapp')).toBe(href !== null);
-  });
-
-  it('gallery: NULL elements in the text[] are dropped, not a crash', () => {
-    expect(buildPublicDancerPage(mapDancerPublicProfile(SHAPES.photoless as never), NO_EXTRAS, ['https://a.test/1.jpg', null, '', 7]).gallery).toEqual(['https://a.test/1.jpg']);
-  });
-
-  it('gallery is capped at 12 like today', () => {
-    const many = Array.from({ length: 20 }, (_, i) => `https://cdn.example.test/${i}.jpg`);
-    expect(buildPublicDancerPage(mapDancerPublicProfile(SHAPES.photoless as never), NO_EXTRAS, many).gallery).toHaveLength(12);
   });
 });
 

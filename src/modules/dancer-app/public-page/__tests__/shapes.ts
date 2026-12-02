@@ -8,7 +8,7 @@ const IMG = 'https://cdn.example.test/p.jpg';
 
 const rec = (over: Record<string, unknown>) => ({
   id: 'id-x', first_name: null, surname: null, display_name: null, nationality: null, dance_role: null, instagram: null, facebook: null,
-  avatar_url: null, website_url: null, gallery_urls: null as string[] | null, cities: null, dancing_role_details: null, ...over,
+  avatar_url: null, website_url: null, cities: null, dancing_role_details: null, ...over,
 });
 
 export const SHAPES = {
@@ -20,7 +20,6 @@ export const SHAPES = {
   'complete + all extras': rec({
     id: 'id-6', first_name: 'Carla', surname: 'Ruiz', display_name: 'Carla Ruiz', nationality: 'Spain', dance_role: 'Lead and Follow',
     instagram: '@carla', facebook: 'carla.ruiz', website_url: 'carla.example', avatar_url: IMG, cities: { name: 'Manchester' },
-    gallery_urls: [IMG, IMG],
     dancing_role_details: { dance_started_year: 2015, favorite_styles: ['Sensual', 'Dominican'], achievements: ['Best newcomer 2022'], favorite_songs: ['Obsesion'], looking_for_partner: true, partner_search_role: 'Leader', partner_search_level: ['Intermediate'], partner_practice_goals: ['Footwork'], partner_details: 'Weekday evenings' },
   }),
 } as const;

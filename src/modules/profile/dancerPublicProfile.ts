@@ -45,7 +45,6 @@ export type DancerPublicQueryRecord = Pick<
   | "avatar_url"
   | "website_url"
 > & {
-  gallery_urls?: string[] | null;
   cities?: { name: string } | null;
   dancing_role_details?: DancingRoleDetails | DancingRoleDetails[] | null;
 };
@@ -69,7 +68,7 @@ export type DancerPublicQueryRecord = Pick<
 // it here rather than at each call site is the whole point -- the cast this
 // replaced is what let the two copies drift in the first place.
 export const DANCER_PUBLIC_COLS =
-  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, gallery_urls, cities!based_city_id(name), dancing_role_details(*)" as const;
+  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, cities!based_city_id(name), dancing_role_details(*)" as const;
 
 /**
  * `surname` / `display_name` are NOT in DANCER_PUBLIC_COLS: a direct column read

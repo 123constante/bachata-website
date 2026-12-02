@@ -16,7 +16,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, authStatus: 'r
 
 const row = {
   id: 'id-x', first_name: 'Ricky', surname: null, display_name: 'Ricky Q', nationality: 'EC', dance_role: 'Leader', instagram: '@ricky', facebook: null,
-  avatar_url: 'https://cdn.example.test/p.jpg', website_url: null, gallery_urls: null, cities: { name: 'London' },
+  avatar_url: 'https://cdn.example.test/p.jpg', website_url: null, cities: { name: 'London' },
   dancing_role_details: { dance_started_year: 2015, favorite_styles: ['Sensual'], achievements: ['Won a thing'] },
 };
 const model = () =>
