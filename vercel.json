@@ -240,7 +240,7 @@
       "tmp-*": false,
       "dependabot/*": false,
       "claude/*": false,
-      "main": true,
+      "main": false,
       "feat/*": true
     }
   }

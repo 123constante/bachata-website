@@ -30,7 +30,7 @@
 // limit, so those branches are turned off at the source; the script's list
 // stays as defence in depth).
 //
-// KEEP-ON branches (KEEP_ON: main and feat/*) must keep their deployment and
+// KEEP-ON branches (KEEP_ON: feat/*; main is OFF, see MAIN_GIT_OFF) must keep their deployment and
 // their preview jobs: vercel.json's `true` keys must be EXACTLY KEEP_ON (Vercel
 // deploys a branch when ANY matching key is true, so a stray `true` glob could
 // re-enable claude/*), and no no-preview prefix may cover a keep-on branch.
@@ -132,7 +132,11 @@ export function previewRunMatcher({ files, aliases }) {
 // to compare".
 // Branches that always get a Vercel deployment and their preview jobs:
 // vercel.json key -> a sample branch name it must cover.
-export const KEEP_ON = { main: 'main', 'feat/*': 'feat/x' };
+export const KEEP_ON = { 'feat/*': 'feat/x' };
+// main is OFF in vercel.json since 2026-12-02 (owner OK): production deploys from
+// GitHub Actions (deploy-production-trial.yml). It must still never be covered by
+// a no-preview prefix, and its `false` key is pinned alongside the prefixes.
+export const MAIN_GIT_OFF = { main: 'main' };
 export const REASON_JOB = 'no-preview-reason';
 
 export const REQUIRED_WORKFLOWS = [
@@ -209,7 +213,7 @@ export function runCheck({ scriptText, probeText, workflows, vercelText, package
   }
   // Vercel's `*` does not cross `/`: `claude/a/b` still deploys (the
   // script then skips its build). Keep these branch names slash-free after the prefix.
-  const wantOff = scriptList(scriptText, 'ALWAYS_SKIP_PREFIXES').map((p) => `${p}*`);
+  const wantOff = [...scriptList(scriptText, 'ALWAYS_SKIP_PREFIXES').map((p) => `${p}*`), ...Object.keys(MAIN_GIT_OFF)];
   const enabled = vercel?.git?.deploymentEnabled;
   const off = enabled && typeof enabled === 'object' ? Object.keys(enabled).filter((k) => enabled[k] === false) : [];
   if (!sameSet(off, wantOff)) {
@@ -228,7 +232,7 @@ export function runCheck({ scriptText, probeText, workflows, vercelText, package
     lines.push(`DRIFT ${VERCEL_PATH} git.deploymentEnabled true keys must be exactly KEEP_ON: missing [${missing.join(' ')}] extra [${extra.join(' ')}]`);
     drift += 1;
   }
-  for (const [key, sample] of Object.entries(KEEP_ON)) {
+  for (const [key, sample] of Object.entries({ ...MAIN_GIT_OFF, ...KEEP_ON })) {
     const hit = want.filter((p) => sample.startsWith(p));
     if (hit.length) {
       lines.push(`DRIFT keep-on branch ${key} is covered by no-preview prefix [${hit.join(' ')}]`);
@@ -326,7 +330,7 @@ const wfs = (override = {}) => ({
   'other.yml': "jobs:\n  b:\n    if: \"!startsWith(github.head_ref, 'dependabot/')\"\n    steps:\n      - run: npm test\n",
   ...override,
 });
-const KEEP = { main: true, 'feat/*': true };
+const KEEP = { main: false, 'feat/*': true };
 const V_OK = JSON.stringify({ git: { deploymentEnabled: { 'arc/briefs-*': false, 'claude/*': false, ...KEEP } } });
 const vercel = (enabled) => JSON.stringify({ git: { deploymentEnabled: { ...KEEP, ...enabled } } });
 const SF_OK = {
@@ -367,8 +371,8 @@ async function selfTest() {
     ['vercel.json lacks an always-skip key -> 1', () => drive(() => input({ vercelText: vercel({ 'arc/briefs-*': false }) })), 1, 'false keys: missing [claude/*] extra []'],
     ['vercel.json turns off an extra branch -> 1', () => drive(() => input({ vercelText: vercel({ 'arc/briefs-*': false, 'claude/*': false, 'bot/*': false }) })), 1, 'extra [bot/*]'],
     ['vercel.json key set to true, not false -> 1', () => drive(() => input({ vercelText: vercel({ 'arc/briefs-*': true, 'claude/*': false }) })), 1, 'missing [arc/briefs-*]'],
-    ['vercel.json has no git key -> 1', () => drive(() => input({ vercelText: '{}' })), 1, 'missing [arc/briefs-* claude/*]'],
-    ['KEEP_ON: vercel.json loses main: true -> 1', () => drive(() => input({ vercelText: JSON.stringify({ git: { deploymentEnabled: { 'arc/briefs-*': false, 'claude/*': false, 'feat/*': true } } }) })), 1, 'true keys must be exactly KEEP_ON: missing [main]'],
+    ['vercel.json has no git key -> 1', () => drive(() => input({ vercelText: '{}' })), 1, 'missing [arc/briefs-* claude/* main]'],
+    ['MAIN_GIT_OFF: vercel.json turns main back on -> 1', () => drive(() => input({ vercelText: vercel({ 'arc/briefs-*': false, 'claude/*': false, main: true }) })), 1, 'false keys: missing [main]'],
     ['KEEP_ON: a stray true glob (could re-enable claude/*) -> 1', () => drive(() => input({ vercelText: vercel({ 'arc/briefs-*': false, 'claude/*': false, '*-dev': true }) })), 1, 'extra [*-dev]'],
     ['KEEP_ON: a no-preview prefix covers feat/* -> 1', () => drive(() => input({ scriptText: S_OK.replace("claude/'", "claude/ feat/'"), vercelText: vercel({ 'arc/briefs-*': false, 'claude/*': false, 'feat/*': false }), workflows: Object.fromEntries(Object.entries(wfs()).map(([f, t]) => [f, f === 'other.yml' ? t : WF([...ALL, 'feat/'], undefined, REASON([...ALL, 'feat/']))])) })), 1, 'keep-on branch feat/* is covered by no-preview prefix [feat/]'],
     ['REASON: a required workflow has no reason job -> 1', () => drive(() => input({ workflows: wfs({ 'seo-check.yml': WF(ALL, undefined, '') }) })), 1, 'seo-check.yml: no no-preview-reason job'],
