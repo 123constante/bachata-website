@@ -10,10 +10,10 @@ Start: `git fetch origin claude/raffle-win-copy-2 && git checkout -B claude/raff
 
 ## Files
 - src/modules/raffle-win/screens/HonestySheet.tsx
-- src/modules/raffle-win/__tests__/copyV2Pick.test.tsx
+- src/modules/raffle-win/__tests__/copyV2Pick.test.tsx (new)
 
 ## What main lacks
-- With raffleWinCopyV2 on and raffleWinFixes off, tapping Confirm unticked shows no message at all, because the red hint was the only nudge and it is now hidden. -- grep: honesty-nudge
+- With raffleWinCopyV2 on and raffleWinFixes off, tapping Confirm unticked shows no message at all, because the red hint was the only nudge and it is now hidden. -- grep: (fixes || v2)
 
 ## Change
 In HonestySheet.tsx change `const warn = fixes && nudge && !ticked;` to `const warn = (fixes || v2) && nudge && !ticked;` (move the `const v2` line above it if needed). Everything else unchanged; flag off stays byte-identical.
