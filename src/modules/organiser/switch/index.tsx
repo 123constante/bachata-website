@@ -11,7 +11,7 @@ import { otherPagesOf, roleWordOf, todosOf } from '@/modules/organiser/p3/model/
 import { L } from '@/modules/organiser/p3/model/labels';
 import { AddProfileCard } from './AddProfileCard';
 import { flags } from '@/lib/featureFlags';
-import { COMING_SOON_LABEL, COMING_SOON_NAME, comingSoonRoles } from '@/components/account/profiles/switchR4Model';
+import { COMING_SOON_LABEL, COMING_SOON_NAME, comingSoonRolesFor } from '@/components/account/profiles/switchR4Model';
 
 /**
  * A row of chips, one per organiser, shown only when there are several (the
@@ -68,8 +68,10 @@ function OtherPages() {
 function OtherPagesR4() {
   const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
   const intent = useQuery({ queryKey: myRoleIntentQueryKey, queryFn: fetchMyRoleIntent });
-  const soon = comingSoonRoles(intent.data);
-  const links = otherPagesOf(roles.data).filter((r) => r !== 'teacher' && r !== 'dj');
+  // Flag teacherSwitchLink: a held Teacher is a live link (loading / failed roles: no rows held, today's list).
+  const linkOn = flags.teacherSwitchLink;
+  const soon = comingSoonRolesFor(intent.data, roles.data, linkOn);
+  const links = otherPagesOf(roles.data).filter((r) => (r !== 'teacher' || linkOn) && r !== 'dj');
   if (soon.length === 0 && links.length === 0) return null;
   return (
     <>
