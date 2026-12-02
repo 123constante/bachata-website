@@ -37,7 +37,7 @@ describe('sign-up focus mode chrome', () => {
     ['/auth?mode=signup', '/'],
     ['/auth?mode=signup&returnTo=%2Fevent%2Fabc', '/event/abc'],
     ['/auth/callback?mode=signup&returnTo=%2Fevent%2Fabc', '/event/abc'],
-  ])('%s: logo + "Not now" (-> %s) only', async (path, notNow) => {
+  ])('%s: focus bar with "Not now" (-> %s) only', async (path, notNow) => {
     renderAt(path);
     const header = await screen.findByTestId('focus-header');
     expect(screen.getByTestId('page')).toBeTruthy();
@@ -48,7 +48,13 @@ describe('sign-up focus mode chrome', () => {
     expect(links).toHaveLength(1); // one exit, the logo is not a second one
     expect(links[0].textContent).toBe('Not now');
     expect(links[0].getAttribute('href')).toBe(notNow);
-    expect(screen.getByAltText('Bachata Calendar')).toBeTruthy();
+    // /auth draws its own logo under the bar (#2707), so the bar there carries
+    // only "Not now"; /auth/callback has no page logo, so the bar keeps one.
+    if (path.startsWith('/auth/callback')) {
+      expect(header.querySelector('img[alt="Bachata Calendar"]')).not.toBeNull();
+    } else {
+      expect(header.querySelector('img')).toBeNull();
+    }
   });
 
   it.each(['/auth', '/auth?mode=signin', '/auth?mode=signin&returnTo=%2Fevent%2Fabc', '/auth/callback?mode=signin', '/city/london', '/event/abc'])(
