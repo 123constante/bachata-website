@@ -1,0 +1,82 @@
+/* Editor v2 new look (organiser look, group 4 part C). Flag organiserLookNight. Additive: v2.css is untouched.
+   Every rule is under .ev2-look, which sits on the page root (.ev2) and on the portalled sheet root (.ev2-sheet).
+   `:is(.ev2, .ev2-sheet)` keeps specificity at three classes, above v2.css, with no important flags. Light only. */
+.ev2-look:is(.ev2, .ev2-sheet) {
+  --ev2-accent: #a8461a; --ev2-accent-dark: #a8461a; --ev2-accent-soft: #ffffff; --ev2-accent-edge: #e4dbd2;
+  --ev2-line: #e4dbd2; --ev2-muted: #5f5248; --ev2-muted2: #5f5248; --ev2-bg: #ffffff; --p-acc: #a8461a; --p-line: #e4dbd2;
+  color-scheme: light; color: #1d0a03;
+}
+.ev2-look.ev2.ev2-page, .ev2-look.v2-page { background: #ffffff; gap: 28px; }
+
+/* Header, tabs, chips */
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-back, .ev2-look:is(.ev2, .ev2-sheet) .back { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-title, .ev2-look:is(.ev2, .ev2-sheet) .ttl { font-size: 28px; font-weight: 700; line-height: 1.15; color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-scope, .ev2-look:is(.ev2, .ev2-sheet) .sub { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-tabs { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 15px; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-tab { color: #5f5248; border-radius: 11px; min-height: 44px; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-tab[aria-selected="true"] { background: #ffffff; color: #a8461a; box-shadow: none; border: 1px solid #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-chip { border: 1px solid #e4dbd2; border-radius: 15px; background: #ffffff; color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-chip-on { border-color: #a8461a; background: #ffffff; color: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-chip-tag { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-chip-tag-cancelled { color: #b42318; }
+
+/* Rows that open a sheet: plain white cards, thin border, no shadow */
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-fact, .ev2-look:is(.ev2, .ev2-sheet) .fbtn { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-fact:active, .ev2-look:is(.ev2, .ev2-sheet) .fbtn:active { transform: none; border-bottom-width: 1px; margin-bottom: 0; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-fact-k, .ev2-look:is(.ev2, .ev2-sheet) .fbtn.ln .lt { color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-fact-v, .ev2-look:is(.ev2, .ev2-sheet) .fbtn.ln .lv, .ev2-look:is(.ev2, .ev2-sheet) .fbtn .s, .ev2-look:is(.ev2, .ev2-sheet) .ev2-fact-go { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .fgo { color: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .card, .ev2-look:is(.ev2, .ev2-sheet) .tcard, .ev2-look.v2-page .v2-card { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.ev2-look:is(.ev2, .ev2-sheet) .flyer { border-radius: 19px 19px 0 0; }
+.ev2-look:is(.ev2, .ev2-sheet) .fpill, .ev2-look:is(.ev2, .ev2-sheet) .fopt { border: 1px solid #e4dbd2; box-shadow: none; }
+.ev2-look:is(.ev2, .ev2-sheet) .fopt[aria-pressed="true"], .ev2-look:is(.ev2, .ev2-sheet) .fopt.on { color: #a8461a; border-color: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .v2-r + .v2-r, .ev2-look:is(.ev2, .ev2-sheet) .v2-sess + .v2-sess, .ev2-look:is(.ev2, .ev2-sheet) .v2-sess + .v2-r, .ev2-look:is(.ev2, .ev2-sheet) .v2-r + .v2-sess { border-top-color: #e4dbd2; }
+.ev2-look .v2-r .v2-chg, .ev2-look .v2-chg { color: #a8461a; }
+.ev2-look .v2-r { min-height: 44px; }
+
+/* Buttons (two naming schemes: ev2-btn-* and btn.*) */
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn, .ev2-look:is(.ev2, .ev2-sheet) .btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; border: 1px solid transparent; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn-primary, .ev2-look:is(.ev2, .ev2-sheet) .btn.pri, .ev2-look.v2-page .v2-savebar [data-testid="v2-save"] { background: #f0703a; color: #1d0a03; border-color: #f0703a; border-radius: 15px; font-size: 17px; font-weight: 600; min-height: 52px; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn-secondary, .ev2-look:is(.ev2, .ev2-sheet) .btn.sec { background: #ffffff; color: #1d0a03; border-color: #e4dbd2; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn-danger, .ev2-look:is(.ev2, .ev2-sheet) .btn.dan { background: #ffffff; color: #b42318; border-color: #e4dbd2; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn-danger-solid, .ev2-look:is(.ev2, .ev2-sheet) .btn.dan.solid { background: #b42318; color: #ffffff; border-color: #b42318; }
+.ev2-look:is(.ev2, .ev2-sheet) .btn.dan.fcan { border: 1px solid #b42318; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-btn-big, .ev2-look:is(.ev2, .ev2-sheet) .btn.big { min-height: 56px; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-textlink { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-link, .ev2-look:is(.ev2, .ev2-sheet) .inl { color: #a8461a; }
+.ev2-look.v2-page .v2-savebar { background: #ffffff; border-top: 1px solid #e4dbd2; }
+.ev2-look.v2-page .v2-savebar-sum { color: #5f5248; }
+.ev2-look.v2-page .v2-savebar [data-testid="v2-undo"] { color: #a8461a; }
+.ev2-look.v2-page .v2-savebar [data-testid="v2-save"]:disabled, .ev2-look.v2-page .v2-savebar [data-testid="v2-save"][disabled] { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .5; cursor: not-allowed; }
+.ev2-look.v2-page .v2-savebar [data-testid="v2-undo"]:disabled, .ev2-look.v2-page .v2-savebar [data-testid="v2-undo"][disabled] { color: #8a8a8a; opacity: .5; cursor: not-allowed; }
+/* Put it live (GoLiveBar uses .v2-btn). The grey not-ready state is inline in GoLiveBar and still wins. */
+.ev2-look .v2-btn { background: #f0703a; color: #1d0a03; border-radius: 15px; min-height: 52px; font-size: 17px; font-weight: 600; }
+.ev2-look .v2-btn:disabled { background: #f0f0f0; color: #8a8a8a; opacity: .5; }
+
+/* Fields */
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-label, .ev2-look:is(.ev2, .ev2-sheet) .flab { color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-input, .ev2-look:is(.ev2, .ev2-sheet) .fld { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 52px; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-hint, .ev2-look:is(.ev2, .ev2-sheet) .hint, .ev2-look:is(.ev2, .ev2-sheet) .txt, .ev2-look:is(.ev2, .ev2-sheet) .quiet, .ev2-look:is(.ev2, .ev2-sheet) .why, .ev2-look:is(.ev2, .ev2-sheet) .lab, .ev2-look:is(.ev2, .ev2-sheet) .ev2-small, .ev2-look:is(.ev2, .ev2-sheet) .plist, .ev2-look:is(.ev2, .ev2-sheet) .sent { color: #5f5248; }
+.ev2-look:is(.ev2, .ev2-sheet) .grp > .lab.hd, .ev2-look:is(.ev2, .ev2-sheet) .ev2-group { color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-radio input, .ev2-look:is(.ev2, .ev2-sheet) .radio input { accent-color: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-switch[aria-checked="true"], .ev2-look:is(.ev2, .ev2-sheet) .sw.on { background: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-linkbox, .ev2-look:is(.ev2, .ev2-sheet) .box { border-color: #e4dbd2; border-radius: 15px; background: #ffffff; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-choice, .ev2-look:is(.ev2, .ev2-sheet) .tchip { border-color: #e4dbd2; background: #ffffff; color: #1d0a03; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-choice[aria-pressed="true"], .ev2-look:is(.ev2, .ev2-sheet) .tchip.on, .ev2-look:is(.ev2, .ev2-sheet) .tchip[aria-pressed="true"] { background: #ffffff; color: #a8461a; border-color: #a8461a; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-person, .ev2-look:is(.ev2, .ev2-sheet) .pchip { background: #f5f1ed; }
+.ev2-look:is(.ev2, .ev2-sheet) .pickres, .ev2-look:is(.ev2, .ev2-sheet) .pickopt { border-color: #e4dbd2; }
+.ev2-look:is(.ev2, .ev2-sheet) .pickres { border-radius: 15px; }
+
+/* Tags and pills: accent text on white */
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-pill, .ev2-look:is(.ev2, .ev2-sheet) .pill, .ev2-look:is(.ev2, .ev2-sheet) .only, .ev2-look.v2-page .v2-tag { background: #ffffff; color: #a8461a; border: 1px solid #e4dbd2; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-pill-off, .ev2-look:is(.ev2, .ev2-sheet) .pill.off { background: #f5f1ed; color: #5f5248; border-color: #e4dbd2; }
+.ev2-look:is(.ev2, .ev2-sheet) .ev2-pill-red, .ev2-look:is(.ev2, .ev2-sheet) .pill.x { background: #fef3f2; color: #b42318; border-color: #f7c9c4; }
+.ev2-look.v2-page .v2-tag-cancelled { background: #fef3f2; color: #b42318; border-color: #f7c9c4; }
+
+/* Sheet frame (portalled; the class sits on the .ev2-sheet root) */
+.ev2-look.ev2-sheet .ev2-sheet-panel { background: #ffffff; border-radius: 20px 20px 0 0; box-shadow: none; }
+.ev2-look.ev2-sheet .ev2-sheet-title { font-size: 22px; font-weight: 700; color: #1d0a03; }
+.ev2-look.ev2-sheet .ev2-sheet-x { background: #f5f1ed; color: #1d0a03; }
+.ev2-look.ev2-sheet .ev2-sheet-grab { background: #e4dbd2; }
+.ev2-look.ev2-sheet .row { border-top-color: #e4dbd2; }
+.ev2-look.ev2-sheet .row .v { color: #5f5248; }
