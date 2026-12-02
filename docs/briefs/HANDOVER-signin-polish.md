@@ -90,3 +90,4 @@ Preview: the Vercel preview for branch `claude/signin-polish` (its URL is in the
 https://claude.ai/code/session_01WoGkiBKKdbPYdPxLhEQkXC
 
 - Fix round 2 (review 2707-r2 finding 1, dt_430703c39222): after "We could not check that code" (network or 429) the same code can be pasted or autofilled again (lastTried cleared; paste and type-over treat a full box with an error as a kept code); test (e) fails on 1f2b827, passes after.
+- Round 2 walk 390x844 (Playwright, dev server, verify stubbed: 1st network abort, then invalid): typed 12345678 -> "could not check", box keeps code; same code pasted -> sent again (2 calls); judged wrong, same code pasted again -> not sent (still 2). tsc run on c081222: 0 errors in branch files (whole project 0). Pre-existing on 1f2b827, not touched: tests/client/signupFocusChrome.test.tsx 2 fails (logo on /auth?mode=signup). PR body not edited (worker may not run gh api).
