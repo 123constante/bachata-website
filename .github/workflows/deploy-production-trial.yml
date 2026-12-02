@@ -28,7 +28,9 @@ name: Deploy Production
 # are free, and a skipped run behind a cancelled one left production stale),
 # and a run whose commit is no longer the tip of main skips its deploy because
 # a newer run will deploy (concurrency keeps the newest waiting run). PR2 (vercel.json git.deploymentEnabled.main
-# = false) is a separate owner-OK change, only after this has passed once.
+# = false, owner OK 2026-12-02) turns Vercel's own Git build OFF for main: this
+# workflow is then the ONLY production deploy. A merge made with GITHUB_TOKEN
+# starts no push workflow; run this workflow by hand (workflow_dispatch) then.
 # ROLLBACK: `vercel rollback`, or revert this PR.
 #
 # ONE RULE. scripts/deploy-trial-decide.mjs reads BUILD_PATHS out of
@@ -42,6 +44,9 @@ name: Deploy Production
 on:
   push:
     branches: [main]
+  # Manual redeploy of main's tip (e.g. after a merge that started no push
+  # workflow, such as one made with GITHUB_TOKEN).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -81,6 +86,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
+    # A manual run from another branch would fail the trusted environment and trip the alarm.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: trusted
@@ -150,6 +157,22 @@ jobs:
           vercel build --prod --yes --token="$VERCEL_TOKEN"
           echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
 
+      - name: Find the commit production serves now (for the purge range)
+        id: prev
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # A CLI deploy may post no GitHub deployment, so the purge cannot rely on
+          # the deployment list. Ask Vercel which commit the live deployment carries.
+          # Any failure leaves it empty and the purge falls back to the list.
+          sha=$(curl -sf -m 20 -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&target=production&state=READY&limit=1" \
+            | jq -r '.deployments[0].meta.githubCommitSha // ""' || true)
+          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || sha=""
+          echo "base=$sha" >> "$GITHUB_OUTPUT"
+          echo "Previous production commit: ${sha:-unknown}"
+
       - name: Deploy prebuilt output to PRODUCTION
         id: deploy
         if: steps.secrets.outputs.ok == 'true'
@@ -167,13 +190,19 @@ jobs:
           SHA: ${{ github.sha }}
           URL: ${{ steps.deploy.outputs.url }}
           ACTOR: ${{ github.actor }}
+          BASE: ${{ steps.prev.outputs.base }}
         run: |
           set -euo pipefail
           # Purge first: its inputs are validated by that workflow (40-hex sha,
           # https url, login-shaped creator).
+          # No known previous commit = no safe range: purge everything, never under-purge.
+          SCOPE=html
+          [ -n "$BASE" ] || SCOPE=everything
           gh workflow run cloudflare-purge-on-deploy.yml --ref main \
-            -f scope=html -f deploy_sha="$SHA" -f deploy_url="$URL" -f creator="$ACTOR"
+            -f scope="$SCOPE" -f deploy_sha="$SHA" -f deploy_url="$URL" -f creator="$ACTOR" \
+            -f base_sha="$BASE"
           gh workflow run prod-smoke.yml --ref main
+          # SEO Guard is switched off in GitHub (disabled_manually): dispatching it would 422 and fail this run.
 
       - name: Probe the new deployment's own URL (two SSR routes)
         if: steps.secrets.outputs.ok == 'true'

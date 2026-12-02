@@ -82,3 +82,11 @@ If any row disagrees, note both decisions and the Vercel build log line
   `vercel build` with the production env copied to the preview env file behaves
   identically to the Git production build (that is what the checklist measures).
 - Next: owner adds secrets &rarr; 5-merge checklist &rarr; Step 2 brief.
+
+## PR2: Vercel Git build OFF for main (owner OK 2026-12-02)
+
+`vercel.json` `git.deploymentEnabled.main` is `false`. `deploy-production-trial.yml` is now the ONLY production deploy.
+
+- A merge made with `GITHUB_TOKEN` starts no push workflow, so it deploys nothing. Run **Deploy Production** by hand (Actions, Run workflow, branch main). Today every auto-merge workflow is disabled, so this does not arise.
+- The purge range comes from the commit Vercel says is live (`base_sha` input), because a CLI deploy may post no GitHub deployment.
+- UNDO: set `main` back to `true` in `vercel.json` (and in `scripts/check-no-preview-prefixes.mjs` move `main` from `MAIN_GIT_OFF` to `KEEP_ON`).
