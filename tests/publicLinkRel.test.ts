@@ -28,7 +28,6 @@ const ROWS: Row[] = [
   { file: 'src/modules/person-page/worlds/dj/DjWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/teacher/TeacherWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/pages/TeacherProfile.tsx', userLinks: 5, exceptions: [] },
-  { file: 'src/pages/DancerProfile.tsx', userLinks: 1, exceptions: [] },
   {
     file: 'src/components/dj/DjTiles.tsx',
     userLinks: 8,
