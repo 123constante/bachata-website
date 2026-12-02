@@ -155,5 +155,8 @@ Outside v2.css lines 109-287 (lines 1-108 are the older `v2-*` night page: v2-r 
 - `ev2-sheet-body`: no own rule; carries `ev2` so `.ev2 ...` rules apply inside the portalled sheet. The look reaches it through the `ev2-look` class on the `.ev2-sheet` portal root.
 - `.r4-btn` inside `.v2-savebar` (v2.css:16) is defined in the R4 files, which this part must not touch; the look restyles the Save button by its test id instead.
 
+- `.v2-btn` (GoLiveBar.tsx:84, "Put it live"; v2.css ~84, #C2410C): missed in the first pass. look.css now restyles it (#f0703a, 15px radius, 52px, 17px/600) plus a grey `:disabled`; the inline grey not-ready style still wins.
+- Disabled states: `.r4-btn:disabled` / `.r4-btn-line:disabled` (r4.css) lost to the look's Save and Undo rules. look.css adds `:disabled` rules for both (grey, opacity .5, no accent).
+
 ## Coverage
 139 of 140 colour/size/radius/font rules in v2.css 109-287 map to a look.css rule; 1 are layout only and stay as today.

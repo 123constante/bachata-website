@@ -78,4 +78,16 @@ describe('Editor look (flag organiserLookNight)', () => {
     expect(css).toContain('#f0703a');
     expect(css).toContain('#a8461a');
   });
+  it('look.css restyles disabled Save and Undo, and the .v2-btn (Put it live)', () => {
+    const css = readFileSync(resolve(__dirname, '../look.css'), 'utf8');
+    expect(css).toMatch(/\.ev2-look[^{]*\[data-testid="v2-save"\]:disabled[^{]*\{[^}]*opacity: \.5/);
+    expect(css).toMatch(/\.ev2-look[^{]*\[data-testid="v2-undo"\]:disabled[^{]*\{[^}]*opacity: \.5/);
+    expect(css).toMatch(/\.ev2-look \.v2-btn \{[^}]*#f0703a/);
+    expect(css).toMatch(/\.ev2-look \.v2-btn:disabled/);
+  });
+  it('flag on: the draft GoLive button sits inside .ev2-look', () => {
+    flag.on = true;
+    at(ws('recurring', weekly, 'draft'));
+    expect(screen.getByTestId('golive-btn').closest('.ev2-look')).not.toBeNull();
+  });
 });

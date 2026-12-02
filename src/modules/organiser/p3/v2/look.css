@@ -47,6 +47,11 @@
 .ev2-look.v2-page .v2-savebar { background: #ffffff; border-top: 1px solid #e4dbd2; }
 .ev2-look.v2-page .v2-savebar-sum { color: #5f5248; }
 .ev2-look.v2-page .v2-savebar [data-testid="v2-undo"] { color: #a8461a; }
+.ev2-look.v2-page .v2-savebar [data-testid="v2-save"]:disabled, .ev2-look.v2-page .v2-savebar [data-testid="v2-save"][disabled] { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .5; cursor: not-allowed; }
+.ev2-look.v2-page .v2-savebar [data-testid="v2-undo"]:disabled, .ev2-look.v2-page .v2-savebar [data-testid="v2-undo"][disabled] { color: #8a8a8a; opacity: .5; cursor: not-allowed; }
+/* Put it live (GoLiveBar uses .v2-btn). The grey not-ready state is inline in GoLiveBar and still wins. */
+.ev2-look .v2-btn { background: #f0703a; color: #1d0a03; border-radius: 15px; min-height: 52px; font-size: 17px; font-weight: 600; }
+.ev2-look .v2-btn:disabled { background: #f0f0f0; color: #8a8a8a; opacity: .5; }
 
 /* Fields */
 .ev2-look:is(.ev2, .ev2-sheet) .ev2-label, .ev2-look:is(.ev2, .ev2-sheet) .flab { color: #1d0a03; }
