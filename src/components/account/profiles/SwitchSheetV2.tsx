@@ -10,6 +10,8 @@ import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/hom
 import { SideAvatar, sideTitle } from './SideAvatar';
 import { avatarInitial } from './avatarFallback';
 import { PersonAvatar } from './PersonAvatar';
+import { flags } from '@/lib/featureFlags';
+import { SwitchPill } from './SwitchPill';
 import { useProfileSides } from './useProfileSides';
 import { missingRoles, sheetCards, SWITCH_TITLE, SWITCH_WORD, type SheetCard, type SheetRole } from './switchR4Model';
 
@@ -211,7 +213,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
 }
 
 /** "Switch profile", new look (flag switchSheetV2). Same trigger as the R4 sheet; the sheet is white, light only. */
-export function SwitchSheetV2({ where }: { where: SwitcherWhere }) {
+export function SwitchSheetV2({ where, pill: pillProp = false }: { where: SwitcherWhere; pill?: boolean }) {
   const { state } = useProfileSides();
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -223,8 +225,12 @@ export function SwitchSheetV2({ where }: { where: SwitcherWhere }) {
     trigger.current?.focus();
   };
   const current = state.status === 'ready' ? sheetCards(state.sides, undefined, where).find((c) => c.current) : undefined;
+  const pill = pillProp && flags.switchPillV2 && where.area === 'organiser';
   return (
     <>
+      {pill ? (
+        <SwitchPill ref={trigger} open={open} onOpen={() => setOpen(true)} side={current?.side} />
+      ) : (
       <button
         ref={trigger}
         type="button"
@@ -243,6 +249,7 @@ export function SwitchSheetV2({ where }: { where: SwitcherWhere }) {
         {current?.side ? <SideAvatar side={current.side} size={32} /> : <PersonAvatar photoUrl={null} name={null} size={32} />}
         {dancer && <span data-testid="profile-switcher-label">{SWITCH_WORD}</span>}
       </button>
+      )}
       {open && client && createPortal(<Sheet where={where} onClose={close} titleId={titleId} />, document.body)}
     </>
   );

@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
+import { Calendar, ArrowUpRight } from 'lucide-react';
+import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useP3Home } from '../data/useP3Data';
 import { usePageScope } from '../screens/PageScope';
@@ -54,6 +56,32 @@ function R4Header() {
   const badge = switchBadgeOf(home.data, pageId);
   const to = pageId ? `${P3_PATHS.youSwitch}?o=${encodeURIComponent(pageId)}` : P3_PATHS.youSwitch;
   const name = scope.selected?.name ?? '';
+  if (flags.switchPillV2 && flags.switchSheetV2 && flags.dashboardSwitchR4) {
+    // Flag switchPillV2: calendar link, role word, To do count, role-colour Switch pill. No page name, no bell.
+    return (
+      <header
+        data-testid="r4-header"
+        style={{ height: 64, background: '#ffffff', padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '2px solid #17161a', colorScheme: 'light' }}
+      >
+        <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="inline-flex flex-none items-center" style={{ minWidth: 44, minHeight: 44, color: '#17161a' }}>
+          <Calendar aria-hidden="true" style={{ width: 26, height: 26 }} strokeWidth={2} />
+          <ArrowUpRight aria-hidden="true" style={{ width: 12, height: 12 }} strokeWidth={2} />
+        </GuardedLink>
+        <span style={{ flex: 1 }} />
+        <span data-testid="r4-role-word" style={{ fontSize: 15, fontWeight: 700, color: '#17161a' }}>Organiser</span>
+        {badge > 0 && (
+          <Link to={to} className="r4-todo" data-testid="r4-todo">
+            To do<span className="r4-badge" aria-label={`${badge} waiting`}>{badge}</span>
+          </Link>
+        )}
+        <ErrorBoundary fallback={<></>}>
+          <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
+            <ProfileSwitcher where={{ area: 'organiser', organiserId: pageId }} pill />
+          </Suspense>
+        </ErrorBoundary>
+      </header>
+    );
+  }
   return (
     <header className="r4-header" data-testid="r4-header">
       <Link to={to} className="r4-page" data-testid="r4-switch" aria-label={name ? `Switch page, now showing ${name}` : 'Switch page'}>

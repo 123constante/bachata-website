@@ -324,6 +324,9 @@ export const flags = {
   // New Switch sheet (SwitchSheetV2): white bottom sheet, one big card per profile, benefit cards for roles not held.
   // OFF = today's sheets exactly. Turn on with VITE_ENABLE_SWITCH_SHEET_V2=true (Vercel env) -- no code change.
   switchSheetV2:       import.meta.env.VITE_ENABLE_SWITCH_SHEET_V2 === 'true',
+  // Switch pill (organiser top bar): calendar link, role word, role-colour "Switch" pill with the round photo.
+  // OFF = today's headers exactly. Turn on with VITE_ENABLE_SWITCH_PILL_V2=true (Vercel env) -- no code change.
+  switchPillV2:        import.meta.env.VITE_ENABLE_SWITCH_PILL_V2 === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
