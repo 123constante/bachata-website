@@ -35,6 +35,8 @@ interface MagicLinkConfirmationProps {
   showConsent?: boolean;
   /** Optional extra action, e.g. "Continue browsing" */
   extraAction?: { label: string; onClick: () => void };
+  /** Neon code screen: raffle claimants only (v3 flag AND returnTo=/raffle/win/...). */
+  raffleClaim?: boolean;
 }
 
 const COOLDOWN = OTP_RESEND_COOLDOWN_SECONDS;
@@ -122,7 +124,7 @@ const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
-const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction }: MagicLinkConfirmationProps) => {
+const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false }: MagicLinkConfirmationProps) => {
   const [countdown, setCountdown] = useState(COOLDOWN);
   const [isResending, setIsResending] = useState(false);
   const [code, setCode] = useState('');
@@ -203,7 +205,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     }
   };
 
-  if (DANCER_ONBOARDING_V3_ENABLED) {
+  if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) {
     const resting = countdown > 0 && !locked && !expired;
     return (
       <div className="neon" data-testid="neon-auth-code">
