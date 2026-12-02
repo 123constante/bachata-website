@@ -8,6 +8,7 @@ import WonScreen from '../screens/WonScreen';
 import HonestySheet from '../screens/HonestySheet';
 import StatusScreen from '../screens/StatusScreen';
 import { winAuthHref } from '../model';
+import { flags } from '@/lib/featureFlags';
 
 afterEach(cleanup);
 
@@ -179,5 +180,22 @@ describe('HonestySheet organiser tick', () => {
   it('the words "never been to" appear only in the tick label inside the sheet', () => {
     sheet({ night: { ...night, needsTick: false } });
     expect(document.body.textContent).not.toMatch(/never been to/);
+  });
+});
+
+describe('copy v2 on (real flags object)', () => {
+  const f = flags as unknown as { raffleWinCopyV2: boolean };
+  beforeEach(() => { f.raffleWinCopyV2 = true; });
+  afterEach(() => { f.raffleWinCopyV2 = false; });
+  it('gate has no kicker or sign-in line', () => {
+    wrap(<GateScreen token="t" />);
+    expect(screen.queryByText('Free entry \u00b7 one night')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Sign in to claim it\./);
+  });
+  it('won has no stub or old small print, new line once', () => {
+    wrap(<WonScreen onChoose={() => {}} />);
+    expect(screen.queryByText('your pick goes here')).toBeNull();
+    expect(screen.queryByText(/agree to your photo/)).toBeNull();
+    expect(screen.getAllByText('Your photo is how the venue recognises you at the door.')).toHaveLength(1);
   });
 });
