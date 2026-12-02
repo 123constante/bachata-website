@@ -14,10 +14,15 @@ import { P3RouteBoundary, type P3RouteBack } from '../shell/P3RouteBoundary';
  * P3's scrolling main (P3Shell leaves both to it, and keeps the tab bar). Same props as the R1
  * OrganiserShell, so Team, Switch, the page editor and Welcome render here unchanged.
  */
+// the You look reaches only the You group's own screens (Switch, Add page, Account), never Team, Create or Get paid that share this frame
+const YOU_LOOK_PATHS: readonly string[] = [P3_PATHS.youSwitch, P3_PATHS.youAdd, P3_PATHS.youAccount];
+
 export function P3PushedShell({ title, back, topBarEnd, children, testId }: OrganiserShellProps) {
+  const { pathname } = useLocation();
+  const look = flags.organiserLookYou && YOU_LOOK_PATHS.includes(pathname.replace(/\/+$/, ''));
   return (
     <>
-      <header className={flags.organiserLookYou ? 'p3-top you-look' : 'p3-top'}>
+      <header className={look ? 'p3-top you-look' : 'p3-top'}>
         <div className="p3-top-row">
           {back && (
             <Link to={back.to} className="p3-back" data-testid="org-back">
@@ -28,7 +33,7 @@ export function P3PushedShell({ title, back, topBarEnd, children, testId }: Orga
           {topBarEnd}
         </div>
       </header>
-      <main className={flags.organiserLookYou ? 'p3-main p3-main-pushed you-look' : 'p3-main p3-main-pushed'} data-testid={testId}>{children}</main>
+      <main className={look ? 'p3-main p3-main-pushed you-look' : 'p3-main p3-main-pushed'} data-testid={testId}>{children}</main>
     </>
   );
 }

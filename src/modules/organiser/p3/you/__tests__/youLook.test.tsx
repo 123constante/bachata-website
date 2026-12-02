@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { P3PushedShell } from '../surface';
+import { P3_PATHS } from '../../shell/paths';
 
 const h = vi.hoisted(() => ({ ctx: {} as Record<string, unknown>, flag: false, requests: [] as unknown[], status: null as unknown, legacy: false, share: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserLookYou() { return h.flag; } } }));
@@ -91,10 +93,17 @@ describe('You hub look', () => {
     expect(css).toMatch(/h2[^{]*\{[^}]*#1d0a03/);
   });
 
-  it('flag off: P3PushedShell (Switch, Add page, Account) carries no you-look class (source check)', () => {
-    for (const f of ['../surface.tsx']) {
-      const src = readFileSync(resolve(__dirname, f), 'utf8');
-      expect(src).toMatch(/flags\.organiserLookYou \? '[^']*you-look'/);
-    }
+  it('P3PushedShell: you-look only on Switch, Add page, Account with the flag on; never Team, Create, Get paid, or flag off', () => {
+    const at = (path: string) => {
+      const { container, unmount } = render(<MemoryRouter initialEntries={[path]}><P3PushedShell title="T">x</P3PushedShell></MemoryRouter>);
+      const on = container.innerHTML.includes('you-look');
+      unmount();
+      return on;
+    };
+    h.flag = true;
+    for (const p of [P3_PATHS.youSwitch, P3_PATHS.youAdd, P3_PATHS.youAccount]) expect(at(p)).toBe(true);
+    for (const p of [P3_PATHS.youTeam, P3_PATHS.youHandover, P3_PATHS.youHelp, '/organiser/new', '/organiser/tickets/get-paid']) expect(at(p)).toBe(false);
+    h.flag = false;
+    for (const p of [P3_PATHS.youSwitch, P3_PATHS.youAdd, P3_PATHS.youAccount]) expect(at(p)).toBe(false);
   });
 });
