@@ -3,7 +3,7 @@ Size: 5 files, 90 lines
 Brief-version: 2
 
 ## What main lacks
-- The dancer's own edit screen and fake backend still cap bio at 280; the prod DB CHECK `dancer_profiles_bio_len_1200_chk` and both save RPCs (save_my_dancer_profile_v2, admin extras save) already accept 1200 (owner click 2026-12-01, S4a admin#2712 merged). -- grep: BIO_MAX = 280
+- extends: the dancer's own edit screen and fake backend still cap bio at 280; the prod DB CHECK `dancer_profiles_bio_len_1200_chk` and both save RPCs (save_my_dancer_profile_v2, admin extras save) already accept 1200 (owner click 2026-12-01, S4a admin#2712 merged). -- grep: BIO_MAX = 280
 
 ## Files
 - src/modules/dancer-app/screens/me/model.ts
