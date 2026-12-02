@@ -18,28 +18,26 @@ import { fetchFestivalNight, festivalNightQueryKey } from "@/pages/festivalHubNi
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
 
-// Confetti particle component
-const ConfettiParticle = ({ delay, startX }: { delay: number; startX: number }) => (
-  <motion.div
-    initial={{ y: -20, x: startX, opacity: 0, rotate: 0 }}
-    animate={{
-      y: ["0vh", "100vh"],
-      x: [startX, startX + (Math.random() - 0.5) * 100],
-      opacity: [0, 1, 1, 0],
-      rotate: [0, 360, 720]
-    }}
-    transition={{
-      duration: 4 + Math.random() * 2,
-      delay,
-      repeat: Infinity,
-      ease: "linear"
-    }}
-    className="absolute text-lg pointer-events-none"
-    style={{ left: `${startX}%` }}
-  >
-    {["\u{1F389}", "\u{1F38A}", "\u{1F3A8}", "\u{1F3AD}", "\u{1F3AA}", "\u{1F3A0}", "\u{1F3A1}", "\u{1F973}", "\u{1F483}", "\u{1F57A}"][Math.floor(Math.random() * 10)]}
-  </motion.div>
-);
+// Small flyer under the days countdown. No flyer uploaded: a tile with the festival initial.
+const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) =>
+  posterUrl ? (
+    <img
+      src={posterUrl}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      data-testid="festival-flyer"
+      className="w-16 h-[86px] rounded-md object-cover border border-primary/20"
+    />
+  ) : (
+    <div
+      aria-hidden="true"
+      data-testid="festival-flyer-placeholder"
+      className="w-16 h-[86px] rounded-md flex items-center justify-center text-2xl font-extrabold text-primary bg-gradient-to-br from-purple-500/30 to-orange-500/30 border border-primary/20"
+    >
+      {name?.trim().charAt(0).toUpperCase() || '★'}
+    </div>
+  );
 
 const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   // First render pinned to the day the server filtered on (hydration-safe), then
@@ -131,19 +129,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
         largeTitle: true,
       }}
     >
-      {/* Animated Confetti Background — preserved as custom page background.
-          Mount-gated: each particle rolls Math.random() for its emoji, position
-          and motion props, so a server/prerender render never matches the client
-          render → hydration text/structure mismatch (React #425/#418) on every
-          particle. It's purely decorative (no SEO value), so render nothing on the
-          server + first client render, then let it appear post-hydration. */}
-      {mounted && (
-        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-          {Array.from({ length: 15 }).map((_, i) => (
-            <ConfettiParticle key={i} delay={i * 0.3} startX={Math.random() * 100} />
-          ))}
-        </div>
-      )}
+      {/* Floating confetti emojis removed (owner click 2026-12-02): they overlapped cards and text. */}
 
       {/* Carnival Gradient Background — preserved as custom page background */}
       <div className="fixed inset-0 bg-gradient-to-br from-pink-500/10 via-purple-500/5 to-orange-500/10 pointer-events-none z-0" />
@@ -181,12 +167,13 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
             return (
               <StaggerItem key={festival.id}>
                 <motion.div
+                  className="h-full"
                   ref={trackImpression(festival.id)}
                   whileHover={{ scale: 1.02, y: -4 }}
                   whileTap={{ scale: 0.98 }}
                 >
                   <Card
-                    className="p-6 bg-gradient-to-br from-card via-card to-primary/5 border-primary/20 hover:border-primary/40 transition-all cursor-pointer overflow-hidden relative"
+                    className="p-6 bg-gradient-to-br from-card via-card to-primary/5 border-primary/20 hover:border-primary/40 transition-all cursor-pointer overflow-hidden relative h-full flex flex-col"
                     onClick={() => navigate(`/event/${festival.id}`)}
                   >
                     {/* Carnival stripe decoration */}
@@ -194,22 +181,27 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
 
                     {/* Festival Header */}
                     <div className="flex items-start justify-between mb-3">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-xl">★</span>
                           <h3 className="font-bold text-foreground text-lg">{festival.name}</h3>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">{dateLabel} · {locationLabel}</p>
                       </div>
-                      {mounted && (
-                        <motion.div
-                          animate={{ scale: [1, 1.1, 1] }}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                          className="text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded-full"
-                        >
-                          {startDate ? getCountdown(startDate) : 'TBA'}
-                        </motion.div>
-                      )}
+                      <div className="flex flex-col items-end gap-1.5 shrink-0 ml-3">
+                        {mounted && (
+                          <motion.div
+                            animate={{ scale: [1, 1.1, 1] }}
+                            transition={{ repeat: Infinity, duration: 2 }}
+                            className="text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded-full"
+                          >
+                            {startDate ? getCountdown(startDate) : 'TBA'}
+                          </motion.div>
+                        )}
+                        {flags.festivalCardFlyer && (
+                          <FestivalFlyer name={festival.name} posterUrl={festival.poster_url} />
+                        )}
+                      </div>
                     </div>
 
                     {/* Dance Styles */}
@@ -252,7 +244,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                     )}
 
                     {/* View Details Arrow */}
-                    <div className="flex items-center justify-center mt-3 text-primary">
+                    <div className="flex items-center justify-center mt-auto pt-3 text-primary">
                       <span className="text-[10px]">View details & find crew</span>
                       <ChevronRight className="w-3 h-3 ml-1" />
                     </div>
@@ -267,12 +259,12 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       {/* Bottom CTA */}
       <ScrollReveal animation="scale" duration={0.8}>
         <section className="px-4 mt-24 mb-16 relative z-10">
-          <Card className="p-6 bg-gradient-to-r from-pink-500/20 via-purple-500/20 to-orange-500/20 border-primary/20 text-center">
+          <Card className="p-6 bg-gradient-to-r from-pink-500/20 via-purple-500/20 to-orange-500/20 border-primary/20 flex flex-col items-center text-center">
             <motion.div
               animate={{ scale: [1, 1.05, 1] }}
               transition={{ repeat: Infinity, duration: 2 }}
             >
-              <span className="text-2xl">Š</span>
+              <span className="text-2xl">&#127914;</span>
             </motion.div>
             <h3 className="text-xl font-bold text-foreground mt-2">More festivals coming soon!</h3>
             <p className="text-xs text-muted-foreground mt-1">We're adding new festivals every week</p>
