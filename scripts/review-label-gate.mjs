@@ -24,7 +24,13 @@ export function decide({ pr, labelEvents = [], statuses = [], files = [] }) {
     sameRepoHead(pr) &&
     pr?.user?.login === BOT &&
     files.length > 0 &&
-    files.every((f) => typeof f?.filename === 'string' && f.filename.startsWith('docs/review/'))
+    files.every(
+      (f) =>
+        typeof f?.filename === 'string' &&
+        f.filename.startsWith('docs/review/') &&
+        (f.previous_filename == null ||
+          (typeof f.previous_filename === 'string' && f.previous_filename.startsWith('docs/review/'))),
+    )
   ) {
     return { pass: true, reason: 'review branch (bot, same repo, docs/review/ only)' };
   }

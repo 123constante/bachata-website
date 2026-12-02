@@ -62,6 +62,20 @@ describe('review-label-gate decide', () => {
   it('fails: review branch touching a file outside docs/review/', () => {
     assert.equal(decide({ pr: reviewPr(), files: [...docFiles, { filename: 'src/x.ts' }] }).pass, false);
   });
+  it('fails: rename from outside docs/review/ into docs/review/', () => {
+    const files = [{ filename: 'docs/review/x.md', previous_filename: 'src/x.ts' }];
+    assert.equal(decide({ pr: reviewPr(), files }).pass, false);
+  });
+  it('passes: rename with both paths under docs/review/', () => {
+    const files = [{ filename: 'docs/review/y.md', previous_filename: 'docs/review/x.md' }];
+    assert.equal(decide({ pr: reviewPr(), files }).pass, true);
+  });
+  it('fails: non-string previous_filename', () => {
+    for (const bad of [123, {}, ['docs/review/x.md'], true]) {
+      const files = [{ filename: 'docs/review/x.md', previous_filename: bad }];
+      assert.equal(decide({ pr: reviewPr(), files }).pass, false);
+    }
+  });
   it('fails: review branch with no files', () => {
     assert.equal(decide({ pr: reviewPr(), files: [] }).pass, false);
   });
