@@ -18,7 +18,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, authStatus: 'r
 
 const rec = (over: Record<string, unknown>) => ({
   id: 'id-x', first_name: 'Ricky', surname: null, display_name: 'Ricky Q', nationality: null, dance_role: null, instagram: null, facebook: null,
-  avatar_url: null, website_url: null, gallery_urls: null, cities: null, dancing_role_details: null, ...over,
+  avatar_url: null, website_url: null, cities: null, dancing_role_details: null, ...over,
 });
 /** get_public_dancer_extras_v1 going_next rows (London wall clock, no zone). */
 const goingNext = (n: number): GoingNextNight[] => Array.from({ length: n }, (_, i) => ({

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Image } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,7 +28,6 @@ import { NO_EXTRAS, buildPublicDancerPage, joinHref, type PublicPageV2Data } fro
 import { DancerWorldLoading, DancerWorldMissing, DancerWorldPage } from "@/modules/person-page/worlds/dancer/DancerWorldPage";
 import { showsJoinInvite } from "@/modules/person-page/facts";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
-import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { londonTodayKey } from '@/lib/londonDate';
 import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
@@ -268,8 +267,6 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
   }
 
   if (publicPage) {
-    const gallery = (dancer as { gallery_urls?: unknown }).gallery_urls;
-    const galleryList: unknown[] = Array.isArray(gallery) ? gallery : [];
     return (
       <GlobalLayout showSubheader={false} backHref="/dancers" gradientPalette="dancer">
         <div className={`container max-w-xl mx-auto px-4 pt-3${embedded ? '' : ' pb-24'}`}>
@@ -277,7 +274,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
             ? roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />
             : <AlsoRoles current="dancer" id={id} slug={resolved.slug} className="pb-2" />}
           <PublicDancerPageV2
-            model={buildPublicDancerPage(dancerView, publicPage.extras, galleryList)}
+            model={buildPublicDancerPage(dancerView, publicPage.extras)}
             extrasOk={publicPage.extrasOk}
             profileId={dancerView.id}
             pathname={resolved.slug ? `/dancers/${resolved.slug}` : `/dancers/${routeParam ?? dancerView.id}`}
@@ -310,33 +307,6 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
       <div className="container max-w-5xl mx-auto px-4 pb-24 pt-8">
         <AlsoRoles current="dancer" id={id} slug={resolved.slug} />
         <DancerProfileGrid dancer={dancerView} />
-
-        {/* Gallery */}
-        {(() => {
-          const gallery = Array.isArray((dancer as any)?.gallery_urls)
-            ? ((dancer as any).gallery_urls as string[]).filter(Boolean)
-            : [];
-          if (!gallery.length) return null;
-          return (
-            <div className="mt-8">
-              <h2 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
-                <Image className="w-5 h-5 text-primary" /> Gallery
-              </h2>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {gallery.slice(0, 12).map((url, i) => (
-                  <a key={i} href={url} target="_blank" rel={PUBLIC_LINK_REL}>
-                    <img
-                      src={url}
-                      alt={`${dancerView.displayName ?? 'Dancer'} photo ${i + 1}`}
-                      className="w-full aspect-square object-cover rounded-xl hover:opacity-80 transition-opacity"
-                      loading="lazy"
-                    />
-                  </a>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
       </div>
     </GlobalLayout>
   );
