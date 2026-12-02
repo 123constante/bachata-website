@@ -202,8 +202,7 @@ jobs:
             -f scope="$SCOPE" -f deploy_sha="$SHA" -f deploy_url="$URL" -f creator="$ACTOR" \
             -f base_sha="$BASE"
           gh workflow run prod-smoke.yml --ref main
-          # seo-check also used to run on Vercel's deployment_status; no event arrives now.
-          gh workflow run seo-check.yml --ref main
+          # SEO Guard is switched off in GitHub (disabled_manually): dispatching it would 422 and fail this run.
 
       - name: Probe the new deployment's own URL (two SSR routes)
         if: steps.secrets.outputs.ok == 'true'
