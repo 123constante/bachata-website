@@ -175,7 +175,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const first = p.type ? formOfType(p.type, p.steps, p.basePence, p.soldAll > 0) : { name: '', free: false, price: '', qty: 50, birds: [] as Bird[] };
   // the draft copy on the phone: restored once on open when it was made against this same server row
   const startJson = JSON.stringify({ name: first.name, free: first.free, price: first.price, qty: String(first.qty), birds: first.birds });
-  const baseKey = JSON.stringify([p.type?.name ?? null, p.type?.capacity ?? null, p.type?.pricePence ?? null, p.basePence, p.steps.length]);
+  // the sold flag is part of the row: a draft made in the other shape (unsold vs sold) is dropped
+  const baseKey = JSON.stringify([p.type?.name ?? null, p.type?.capacity ?? null, p.type?.pricePence ?? null, p.basePence, p.steps.length, p.soldAll > 0]);
   const draft = useTicketDraft(p.seriesId, p.type?.id ?? null, baseKey, startJson);
   const d0 = draft.restored;
   const [name, setName] = useState(d0 ? d0.name : first.name);
@@ -197,14 +198,19 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const savedDraft = useRef(false);
   const sold = p.soldAll;
   // keep the draft while typing (an untouched form stores nothing)
-  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined }); }, [name, free, price, qty, birds, early]); // eslint-disable-line react-hooks/exhaustive-deps
+  // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
+  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined }); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
   // the sold count can arrive after the sheet opened: re-derive an UNTOUCHED form from it, never a typed one
+  // compare against the form as it was derived BEFORE this change (the previous sold flag), not startJson (already the new shape)
   const soldWas = useRef(p.soldAll > 0);
   useEffect(() => {
     const now = p.soldAll > 0;
-    if (now === soldWas.current) return;
+    const was = soldWas.current;
+    if (now === was) return;
     soldWas.current = now;
-    if (!p.type || JSON.stringify({ name, free, price, qty, birds }) !== startJson) return;
+    if (!p.type) return;
+    const o = formOfType(p.type, p.steps, p.basePence, was);
+    if (JSON.stringify({ name, free, price, qty, birds }) !== JSON.stringify({ name: o.name, free: o.free, price: o.price, qty: String(o.qty), birds: o.birds })) return;
     const f = formOfType(p.type, p.steps, p.basePence, now);
     setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
   }, [p.soldAll]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -91,6 +91,19 @@ describe('draft copy on the phone', () => {
     open(null);
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Fresh');
   });
+  it('a stored draft with a malformed bird row or early tier is ignored', () => {
+    const a = open();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
+    a.unmount();
+    const k = ticketDraftKey('s1', 't1');
+    const good = JSON.parse(localStorage.getItem(k) as string);
+    for (const bad of [{ birds: ['x'] }, { birds: [null] }, { early: 'x' }, { early: null }]) {
+      cleanup();
+      localStorage.setItem(k, JSON.stringify({ ...good, ...bad }));
+      open();
+      expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Class');
+    }
+  });
   it('localStorage throwing does not crash', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
@@ -98,5 +111,40 @@ describe('draft copy on the phone', () => {
     open();
     fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
+  });
+});
+
+describe('sales arriving after the sheet opened (live price step)', () => {
+  // a started step: unsold the sheet shows it as an early-bird row; sold it is history (formOfType)
+  const steps = [{ id: 'st1', effectiveFrom: '2026-01-01T00:00:00Z', pricePence: 1500, isLive: true }];
+  const el = (soldAll: number) => <TicketSheetV2 {...props} steps={steps} type={type} soldAll={soldAll} soldKnown />;
+  it('an untouched form becomes the sold shape', () => {
+    const r = render(el(0));
+    expect(screen.queryByTestId('eb-row-0')).not.toBeNull();
+    r.rerender(el(3));
+    expect(screen.queryByTestId('eb-row-0')).toBeNull();
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('15.00');
+  });
+  it('a touched form is kept as typed', () => {
+    const r = render(el(0));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'My typing' } });
+    r.rerender(el(3));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('My typing');
+    expect(screen.queryByTestId('eb-row-0')).not.toBeNull();
+  });
+  it('typing kept while sales arrived survives closing and reopening', () => {
+    const r = render(el(0));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'My typing' } });
+    r.rerender(el(3));
+    r.unmount();
+    render(el(3));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('My typing');
+  });
+  it('a draft made in the unsold shape is dropped once the ticket has sales', () => {
+    const r = render(el(0));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
+    r.unmount();
+    render(el(3));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Class');
   });
 });

@@ -11,6 +11,9 @@ const read = (key: string): TicketDraft | null => {
     if (!raw) return null;
     const v = JSON.parse(raw) as Partial<TicketDraft> | null;
     if (!v || typeof v !== 'object' || typeof v.name !== 'string' || typeof v.price !== 'string' || typeof v.qty !== 'string' || typeof v.free !== 'boolean' || !Array.isArray(v.birds) || typeof v.base !== 'string') return null;
+    // each early-bird row and the early tier (when present) must be objects, or the draft is ignored
+    if (!v.birds.every((b) => !!b && typeof b === 'object' && !Array.isArray(b))) return null;
+    if (v.early !== undefined && (!v.early || typeof v.early !== 'object' || Array.isArray(v.early))) return null;
     return v as TicketDraft;
   } catch { return null; }
 };
