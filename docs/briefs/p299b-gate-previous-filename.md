@@ -1,6 +1,6 @@
 # P299b: review-label-gate must check previous_filename
 
-Size: 2 files, under 30 lines
+Size: 2 files, 30 lines
 
 ## Why
 `scripts/review-label-gate.mjs` decide() lets a bot review-branch PR pass when every file `filename` starts with `docs/review/`. A rename `src/x.ts` -> `docs/review/x.ts` shows only the new `filename`, so a moved source file passes. GitHub's PR files API gives `previous_filename` on renames.
