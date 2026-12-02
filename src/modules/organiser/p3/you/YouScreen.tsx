@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
+import { pageLinkOf, shareText } from '../dash/shareLinks';
+import './look.css';
 import { YouTicketsRow } from '../shell/youTickets';
 import { useQuery } from '@tanstack/react-query';
 import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
@@ -62,6 +65,18 @@ function PageCard({ page }: { page: HomeOrganiser }) {
   );
 }
 
+/** New look (flag organiserLookYou): the page name as the headline, a sub line, ONE big Share button. Added above the unchanged rows. */
+function YouLookHead({ page }: { page: HomeOrganiser }) {
+  const share = () => void shareText(page.name, page.name, pageLinkOf(window.location.origin, page.id));
+  return (
+    <div className="you-head" data-you-look-add="">
+      <h2 className="you-title">{page.name}</h2>
+      <p className="you-sub">Your public page</p>
+      <button type="button" className="you-share" onClick={share} data-testid="p3-you-share">Share my page</button>
+    </div>
+  );
+}
+
 function AccountCard() {
   return (
     <section className="p3-card p3-list">
@@ -108,7 +123,8 @@ export function YouScreen() {
   });
 
   return (
-    <div className="p3-stack" data-testid="p3-you">
+    <div className={flags.organiserLookYou ? 'p3-stack you-look' : 'p3-stack'} data-testid="p3-you">
+      {flags.organiserLookYou && organiser && <YouLookHead page={organiser} />}
       {organiser ? (
         <PageCard page={organiser} />
       ) : (
