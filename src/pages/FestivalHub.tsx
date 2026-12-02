@@ -37,7 +37,7 @@ const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: st
       data-testid="festival-flyer-placeholder"
       className="w-16 h-[86px] rounded-md flex items-center justify-center text-2xl font-extrabold text-primary bg-gradient-to-br from-purple-500/30 to-orange-500/30 border border-primary/20"
     >
-      {name?.trim().charAt(0).toUpperCase() || '★'}
+      {name?.trim().charAt(0).toUpperCase() || String.fromCharCode(9733)}
     </div>
   );
 };
