@@ -26,6 +26,8 @@ import {
 import { PRESETS_HELP, PRESETS_TITLE, presetForm, type PresetsView } from '../../tickets/coursePresets';
 import { useGatedCopy } from '../onboarding/gate';
 import { managedKey } from './data';
+import { flags } from '@/lib/featureFlags';
+import './look.css';
 
 /** 44px tap targets in px: the phone root font is ~13.5px, so rem sizes run small (CLAUDE.md). */
 const TAP = { minHeight: 44 } as const;
@@ -67,11 +69,12 @@ export function PriceSteps({ seriesId, row, loading, failed, onRetry, hasOrders,
   const inFlight = useRef(false);
   useEffect(() => () => { alive.current = false; }, []);
 
+  const lookClass = flags.organiserLookTickets ? 'tix-look-page' : undefined;
   const head = <h4 className="p3-field" style={{ marginTop: 12 }}>{STEPS_TITLE}</h4>;
-  if (loading) return <section data-testid="tix-steps">{head}<p className="p3-note">Checking price changes&hellip;</p></section>;
+  if (loading) return <section className={lookClass} data-testid="tix-steps">{head}<p className="p3-note">Checking price changes&hellip;</p></section>;
   if (failed || !row) {
     return (
-      <section data-testid="tix-steps">
+      <section className={lookClass} data-testid="tix-steps">
         {head}
         <p className="p3-note" data-testid="tix-steps-failed">Price changes could not be loaded.</p>
         <button type="button" className="p3-btn p3-btn-line p3-btn-sm" style={TAP} onClick={onRetry}>Try again</button>
@@ -204,7 +207,7 @@ export function PriceSteps({ seriesId, row, loading, failed, onRetry, hasOrders,
   );
 
   return (
-    <section data-testid="tix-steps" aria-labelledby={`${id}-h`}>
+    <section className={lookClass} data-testid="tix-steps" aria-labelledby={`${id}-h`}>
       <h4 id={`${id}-h`} className="p3-field" style={{ marginTop: 12 }}>{STEPS_TITLE}</h4>
       {free ? (
         <p className="p3-note" data-testid="tix-steps-free">{STEPS_FREE}</p>

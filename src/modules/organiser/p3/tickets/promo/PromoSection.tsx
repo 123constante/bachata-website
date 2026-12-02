@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { isOnboardingRefusal } from '../../../shared/selfServeErrors';
 import { useGatedCopy } from '../../onboarding/gate';
 import { StackSheet } from '../StackSheet';
+import { flags } from '@/lib/featureFlags';
+import '../look.css';
 import { TONE_CLASS } from '../model';
 import { createPromo, promoKeys, updatePromo, usePromoCodes } from './promoApi';
 import {
@@ -138,7 +140,7 @@ export default function PromoSection({ organiserId, seriesId, onSay, onAlert }: 
   // layers under the top one inert, and an inert ancestor would take the promo sheet with it.
   const addWhy = refused ? `promo-why-${seriesId}` : undefined;
   return (
-    <section ref={anchor} className="p3-stack-s" data-testid="promo-section" aria-labelledby={`promo-h-${seriesId}`}>
+    <section ref={anchor} className={flags.organiserLookTickets ? 'p3-stack-s tix-look-page' : 'p3-stack-s'} data-testid="promo-section" aria-labelledby={`promo-h-${seriesId}`}>
       <h4 id={`promo-h-${seriesId}`} className="p3-h2 p3-h2-s">Promo codes</h4>
       <div className="p3-card p3-tight" data-testid="promo-list">{body}</div>
       <button
