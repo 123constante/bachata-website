@@ -8,6 +8,7 @@ import { OTP_CODE_LENGTH, OTP_LIFETIME_SECONDS, OTP_RESEND_COOLDOWN_SECONDS } fr
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
+import { flags } from '@/lib/featureFlags';
 import { NeonPhoto } from '@/modules/dancer-app/screens/onboarding/neon/NeonPhoto';
 import '@/modules/dancer-app/screens/onboarding/neon/neon.css';
 import '@/modules/dancer-app/screens/onboarding/neon/neonAuth.css';
@@ -277,7 +278,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         <NeonPhoto />
         <div className="neon-body" style={{ top: 215 }}>
           <h2 className="q">Check your email</h2>
-          <p className="sub">Open it on this phone and type the 8 digit code we sent.</p>
+          <p className="sub">{flags.raffleWinCopyV2 ? 'Type the 8 digit code we sent.' : 'Open it on this phone and type the 8 digit code we sent.'}</p>
           <div className="nauth-code">
             <InputOTP
               id="email-code"

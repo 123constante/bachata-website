@@ -554,8 +554,8 @@ const AuthContent = () => {
       <div className="neon" data-testid="neon-auth-email">
         <NeonPhoto />
         <div className="neon-body" style={{ top: 215 }}>
-          <h2 className="q">Where do we send your code?</h2>
-          <p className="sub">No password. We email you 8 digits.</p>
+          <h2 className="q">{flags.raffleWinCopyV2 ? "Enter your email" : "Where do we send your code?"}</h2>
+          <p className="sub">{flags.raffleWinCopyV2 ? "No password. We email you 8 digits code." : "No password. We email you 8 digits."}</p>
           <input
             id={mode === "signin" ? "signin-email" : "signup-email"}
             type="email"
