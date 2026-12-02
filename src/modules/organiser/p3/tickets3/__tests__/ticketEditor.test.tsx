@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 const h = vi.hoisted(() => ({
   fl: {} as Record<string, boolean>,
   upsert: vi.fn(), step: vi.fn(), rmStep: vi.fn(), status: vi.fn(), early: vi.fn(), manage: vi.fn(),
-  wsLife: 'live', wsFormat: 'recurring',
+  wsLife: 'live', wsFormat: 'recurring', stripe: vi.fn(), onboard: vi.fn(),
 }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const actual = await orig<{ flags: Record<string, unknown> }>();
@@ -18,9 +18,11 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   ...(await orig<object>()),
   upsertTicketType: (...a: unknown[]) => h.upsert(...a), setPriceStep: (...a: unknown[]) => h.step(...a), removePriceStep: (...a: unknown[]) => h.rmStep(...a),
   setTicketStatus: (...a: unknown[]) => h.status(...a), setEarlyBird: (...a: unknown[]) => h.early(...a), fetchManagedTypes: (...a: unknown[]) => h.manage(...a),
+  fetchStripeAccount: (...a: unknown[]) => h.stripe(...a), startOnboarding: (...a: unknown[]) => h.onboard(...a),
 }));
 
 import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
+import { PAY_BLOCK_LIVE } from '../TicketEditor';
 import type { TicketType } from '../../../tickets/ticketModel';
 
 const type = (o: Partial<TicketType> = {}): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'on_sale', manualSoldOut: false, ...o });
@@ -39,6 +41,8 @@ beforeEach(() => {
   h.fl = { ticketEarlyBird: false };
   for (const f of [h.upsert, h.step, h.rmStep, h.status, h.early]) f.mockReset().mockResolvedValue(ok);
   h.manage.mockReset().mockResolvedValue({ ok: true, types: [] });
+  h.stripe.mockReset().mockResolvedValue({ charges_enabled: true, details_submitted: true });
+  h.onboard.mockReset().mockResolvedValue({ kind: 'failed', reason: null });
 });
 afterEach(cleanup);
 
@@ -227,5 +231,157 @@ describe('ticket editor fix round 1', () => {
     await waitFor(() => expect(h.manage).toHaveBeenCalledWith('s1'));
     await waitFor(() => expect(h.upsert).toHaveBeenCalledTimes(2));
     expect(h.upsert.mock.calls[1][0]).toMatchObject({ id: 't1', name: 'General' });
+  });
+});
+
+describe('ticket editor payments card', () => {
+  const connected = { charges_enabled: true, details_submitted: true };
+  const waiting = { charges_enabled: false, details_submitted: true };
+  const none = null;
+  const typePrice = (v: string) => fireEvent.change(screen.getByTestId('t-price'), { target: { value: v } });
+  const card = () => screen.queryByTestId('t-pay');
+
+  it('owner, not connected, paid new ticket: card with Connect button, hold note', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ type: null, basePence: 0, role: 'owner', seriesLive: false });
+    typePrice('8');
+    expect(await screen.findByTestId('t-pay')).toBeTruthy();
+    expect(card()!.textContent).toContain('Connect payments to sell this');
+    expect(card()!.textContent).toContain('Takes about 5 minutes. Your ticket is saved meanwhile.');
+    expect(screen.getByTestId('t-pay-connect').textContent).toBe('Connect payments');
+    expect(screen.getByTestId('t-hold-note').textContent).toBe('Saved as Not on sale');
+  });
+  it('card is the first thing in the body, above Name', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ role: 'owner' });
+    const c = await screen.findByTestId('t-pay');
+    expect(c.compareDocumentPosition(screen.getByTestId('t-name')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('new paid ticket is saved but never put on sale while the card shows', async () => {
+    h.stripe.mockResolvedValue(none);
+    const p = show({ type: null, basePence: 0, role: 'owner', seriesLive: false });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
+    typePrice('8');
+    await screen.findByTestId('t-pay');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith('Saved. Not on sale until payments are connected.'));
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.status).not.toHaveBeenCalled();
+  });
+  it('LIVE event, not connected, new paid ticket: Save writes nothing, shows the block, keeps typing', async () => {
+    h.stripe.mockResolvedValue(none);
+    const p = show({ type: null, basePence: 0, role: 'owner', seriesLive: true });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
+    typePrice('8');
+    await screen.findByTestId('t-pay');
+    fireEvent.click(screen.getByTestId('t-save'));
+    expect((await screen.findByTestId('t-err')).textContent).toBe(PAY_BLOCK_LIVE);
+    expect(PAY_BLOCK_LIVE).toBe('Connect payments first, then save this ticket.');
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(h.status).not.toHaveBeenCalled();
+    expect(p.onBack).not.toHaveBeenCalled();
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('GA');
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('8');
+    expect(present('t-hold-note')).toBe(false);
+  });
+  it('LIVE event, partly set up Stripe: title says Finish connecting payments', async () => {
+    h.stripe.mockResolvedValue({ charges_enabled: false, details_submitted: false });
+    show({ type: null, basePence: 0, role: 'owner', seriesLive: true });
+    typePrice('8');
+    expect((await screen.findByTestId('t-pay')).textContent).toContain('Finish connecting payments');
+  });
+  it('connected: no card, new paid ticket goes on sale', async () => {
+    const p = show({ type: null, basePence: 0, role: 'owner' });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
+    typePrice('8');
+    await waitFor(() => expect(h.stripe).toHaveBeenCalled());
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.status).toHaveBeenCalledWith('t1', 'on_sale');
+  });
+  it('unknown Stripe (read failed): no card, no hold, server still decides', async () => {
+    h.stripe.mockRejectedValue(new Error('down'));
+    const p = show({ type: null, basePence: 0, role: 'owner' });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
+    typePrice('8');
+    await waitFor(() => expect(h.stripe).toHaveBeenCalled());
+    expect(card()).toBeNull();
+    expect(present('t-hold-note')).toBe(false);
+    h.status.mockResolvedValue({ ok: false, reason: 'stripe_not_connected' });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(h.status).toHaveBeenCalledWith('t1', 'on_sale'));
+    await screen.findByTestId('t-err');
+    expect(p.onBack).not.toHaveBeenCalled();
+  });
+  it('free ticket never shows the card', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ type: type({ pricePence: 0 }), basePence: 0, role: 'owner' });
+    await waitFor(() => expect(h.stripe).toHaveBeenCalled());
+    expect(card()).toBeNull();
+  });
+  it('existing paid ticket: card shows, status never touched, no hold note', async () => {
+    h.stripe.mockResolvedValue(none);
+    const p = show({ role: 'owner' });
+    await screen.findByTestId('t-pay');
+    expect(present('t-hold-note')).toBe(false);
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Renamed' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith('Saved'));
+    expect(h.status).not.toHaveBeenCalled();
+  });
+  it('waiting: Stripe is checking, no button', async () => {
+    h.stripe.mockResolvedValue(waiting);
+    show({ role: 'owner' });
+    await screen.findByTestId('t-pay');
+    expect(card()!.textContent).toContain('Stripe is checking your details');
+    expect(screen.getByTestId('t-pay-line').textContent).toContain('Stripe is still checking');
+    expect(present('t-pay-connect')).toBe(false);
+  });
+  it('manager: ask the owner, no button', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ role: 'manager' });
+    await screen.findByTestId('t-pay');
+    expect(card()!.textContent).toContain('Ask the owner to connect payments');
+    expect(screen.getByTestId('t-pay-line').textContent).toBe('Ask the owner to set up payouts.');
+    expect(present('t-pay-connect')).toBe(false);
+  });
+  it('read-only (event over): no card', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ readOnly: true, role: 'owner' });
+    await waitFor(() => expect(h.stripe).toHaveBeenCalled());
+    expect(card()).toBeNull();
+  });
+  it('Connect: busy while asking, error line on failure, returns to this editor', async () => {
+    h.stripe.mockResolvedValue(none);
+    let release: (v: unknown) => void = () => {};
+    h.onboard.mockReturnValue(new Promise((r) => { release = r; }));
+    show({ role: 'owner' });
+    const b = await screen.findByTestId('t-pay-connect');
+    fireEvent.click(b);
+    await waitFor(() => expect((screen.getByTestId('t-pay-connect') as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByTestId('t-pay-connect').getAttribute('aria-busy')).toBe('true');
+    expect(h.onboard.mock.calls[0][1]).toContain('stripe=return');
+    release({ kind: 'failed', reason: null });
+    await screen.findByTestId('t-pay-err');
+    expect(screen.getByTestId('t-pay-err').getAttribute('role')).toBe('alert');
+    expect((screen.getByTestId('t-pay-connect') as HTMLButtonElement).disabled).toBe(false);
+  });
+  it('switched off: same title, not-available line, no button', async () => {
+    h.stripe.mockResolvedValue(none);
+    h.onboard.mockResolvedValue({ kind: 'not_configured' });
+    show({ role: 'owner' });
+    fireEvent.click(await screen.findByTestId('t-pay-connect'));
+    await waitFor(() => expect(screen.getByTestId('t-pay-line').textContent).toBe('Payments are not available right now.'));
+    expect(present('t-pay-connect')).toBe(false);
+  });
+  it('typed input is kept (draft untouched) when the card appears', async () => {
+    h.stripe.mockResolvedValue(none);
+    show({ type: null, basePence: 0, role: 'owner' });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
+    typePrice('9');
+    await screen.findByTestId('t-pay');
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('9');
   });
 });
