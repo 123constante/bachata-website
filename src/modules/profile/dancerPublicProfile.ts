@@ -98,6 +98,10 @@ export type DancerPublicViewModel = {
   partnerRole: string | null;
   lookingForPartner: boolean;
   achievements: string[];
+  /** achievements_dated, normalised (max 4). Empty when the column is empty (legacy-only rows). */
+  achievementsDated: DatedAchievement[];
+  /** The display lines, one shared formatter: dated list if any, else the legacy texts. */
+  achievementLines: string[];
   favoriteSongs: string[];
   partnerSearchRole: string | null;
   partnerSearchLevel: string[];
@@ -123,6 +127,28 @@ const normalizeStringArray = (value: unknown): string[] => {
     .map((item) => item.trim())
     .filter(Boolean);
 };
+
+export type DatedAchievement = { text: string; year: number | null };
+
+const ACHIEVEMENTS_MAX = 4;
+
+export const normalizeDatedAchievements = (value: unknown): DatedAchievement[] => {
+  if (!Array.isArray(value)) return [];
+  const out: DatedAchievement[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const { text, year } = item as { text?: unknown; year?: unknown };
+    const t = typeof text === "string" ? text.trim() : "";
+    if (!t) continue;
+    out.push({ text: t, year: typeof year === "number" && Number.isInteger(year) ? year : null });
+    if (out.length === ACHIEVEMENTS_MAX) break;
+  }
+  return out;
+};
+
+/** The ONE achievement line formatter: "Text (2023)" or "Text". Rendered as text, never HTML. */
+export const achievementLine = ({ text, year }: DatedAchievement): string =>
+  year === null ? text : `${text} (${year})`;
 
 const toNumberOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -172,6 +198,9 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     ...roleDetails,
     website: queryRecord.website_url,
   } as DancerPublicRecord;
+  const dated = normalizeDatedAchievements(
+    (canonicalRecord as { achievements_dated?: unknown }).achievements_dated,
+  );
   const rawPartnerDetails = canonicalRecord.partner_details;
   const partnerDetailsText =
     typeof rawPartnerDetails === "string"
@@ -210,6 +239,10 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     partnerRole: canonicalRecord.dance_role,
     lookingForPartner: Boolean(canonicalRecord.looking_for_partner),
     achievements: normalizeStringArray(canonicalRecord.achievements),
+    achievementsDated: dated,
+    achievementLines: dated.length
+      ? dated.map(achievementLine)
+      : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
     partnerSearchRole: canonicalRecord.partner_search_role,
     partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
