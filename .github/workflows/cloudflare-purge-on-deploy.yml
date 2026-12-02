@@ -35,7 +35,7 @@ name: Cloudflare purge on deploy
 #     the header clears the untagged HTML), or that range cannot be read, or
 #     this deployment is not ahead of the previous one (a rollback);
 #   - the probe below sees a probe page survive a tag purge, or cannot tell;
-#   - a manual run with scope=everything.
+#   - scope=everything requested (a manual run, or the Actions deploy with no base commit).
 # The probe: GET /faq (prerendered, static) and /festivals (SSR) through ONE
 # pinned Cloudflare IP (same edge location every time) until cf-cache-status is
 # HIT, tag-purge, wait 5s, GET again. Anything but MISS means the object
@@ -307,7 +307,7 @@ jobs:
           decide() {
             local range base cur status count
             if [ "${SCOPE}" = "everything" ]; then
-              MODE=everything; WHY="manual run with scope=everything"; return
+              MODE=everything; WHY="scope=everything requested (manual run, or the Actions deploy had no base commit to compare)"; return
             fi
             if ! range=$(deploy_range); then
               MODE=everything; WHY="could not find the previous successful Production deployment"; return
