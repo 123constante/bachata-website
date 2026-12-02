@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { flags } from '@/lib/featureFlags';
 import './v2.css';
+import './look.css';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -33,7 +35,7 @@ export function V2Sheet({ open, title, onClose, children }: { open: boolean; tit
   }, [open]);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
-    <div className="ev2-sheet" data-testid="v2-sheet">
+    <div className={flags.organiserLookNight ? 'ev2-sheet ev2-look' : 'ev2-sheet'} data-testid="v2-sheet">
       <div className="ev2-sheet-scrim" data-testid="v2-sheet-scrim" onClick={onClose} />
       <div className="ev2-sheet-panel" role="dialog" aria-modal="true" aria-label={title} ref={panel} tabIndex={-1}>
         <div className="ev2-sheet-grab" aria-hidden="true" />

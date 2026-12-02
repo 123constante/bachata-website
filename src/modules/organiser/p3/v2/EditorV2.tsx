@@ -24,6 +24,7 @@ import { useSeriesTypes, useSummary } from '../tickets/data';
 import { publicEventRefOf } from '../data/home';
 import type { Night as RaffleNightRow } from '../events/eventsModel';
 import './v2.css';
+import './look.css';
 
 type Tab = 'night' | 'every';
 
@@ -130,7 +131,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
 
   return (
-    <div className="ev2 ev2-page v2-page" data-testid="ev2-page">
+    <div className={flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page'} data-testid="ev2-page">
       <Link to={P3_PATHS.events} className="ev2-back" data-testid="ev2-back">&larr; Events</Link>
       {weekly && (
         <div className="ev2-tabs" role="tablist" aria-label="What you are changing">
