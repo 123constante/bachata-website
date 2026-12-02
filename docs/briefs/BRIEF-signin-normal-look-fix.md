@@ -2,6 +2,7 @@
 
 Repo: Website. Branch: claude/signin-normal-look-fix. One PR. No new switch.
 Size: 4 files, 120 lines
+Design: the normal tabbed page in Auth.tsx from ~line 569 is the owner-picked look (owner 2026-12-02); reference prototype https://claude.ai/artifact/AB7LxKk4xq9guXLKBizC11 (this PR changes routing only, not the look; polish is a later PR).
 
 ## Problem
 With VITE_ENABLE_DANCER_ONBOARDING_V3=true, `src/pages/Auth.tsx` (~line 524, `if (DANCER_ONBOARDING_V3_ENABLED && (mode === "signin" || activeStep === "email"))`) and `src/components/MagicLinkConfirmation.tsx` (~line 206, `if (DANCER_ONBOARDING_V3_ENABLED)`) show the neon screens to EVERYONE on /auth. Neon was meant for raffle claimants only. Normal visitors lose the logo and the Sign in / Create account tabs (normal layout = Auth.tsx from ~line 569).
