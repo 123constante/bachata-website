@@ -2,6 +2,7 @@
 
 Brief-version: 2
 Size: 3 files, 120 lines
+Mockup: screen 2 of https://claude.ai/artifact/SRhNarEzASo7yYcThiCdTG (no look change; text and tests only).
 Repo: bachata-website. Branch: claude/tix-s1-b4 (SAME branch, same PR #2762, switch ticketEditorV3 stays OFF). Read docs/review/2762-r1.md on branch claude/tix-s1-b4 (or brief/tix-s1-b4-fix1) first.
 
 ## What to build
