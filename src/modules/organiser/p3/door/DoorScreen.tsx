@@ -39,6 +39,8 @@ import {
 } from './model';
 import { checkInById, checkInByCode, checkInTicket, doorKeys, fetchDoorList, isSignedOut, undoCheckIn, type DoorList } from './data';
 import { browserDeps, buzz, useScanner, type ScannerDeps } from './camera';
+import { flags } from '@/lib/featureFlags';
+import { HeaderV2, ListFaceV2, lookV2Root, ResultCardV2, ScanFaceV2, SignedOutV2, TabsV2, UndoBarV2 } from './DoorLookV2';
 
 /*
  * The door scanner (layout C): a Scan tab (camera, the one answer, the code box) and a
@@ -247,9 +249,10 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
   };
   const closeUndo = () => { if (!undoRef.current) { setUndo(null); setToast(null); } };
 
+  const v2 = flags.organiserLookNight;
   return (
-    <div className={`p3-theme p3-frame p3-door${r4 ? ' r4-door' : ''}`} data-testid="door-screen" data-look={r4 ? 'r4' : undefined}>
-      {r4 ? (
+    <div className={v2 ? 'p3-door-v2' : `p3-theme p3-frame p3-door${r4 ? ' r4-door' : ''}`} style={v2 ? lookV2Root : undefined} data-testid="door-screen" data-look={v2 ? 'v2' : r4 ? 'r4' : undefined}>
+      {v2 ? <HeaderV2 seat={seat} seriesId={seriesId} nightName={nightName} /> : r4 ? (
         <>
           <div className="r4-door-exit">
             <Link className="r4-door-exit-link" to={seat ? SITE_HOME.to : P3_PATHS.event(seriesId)} data-testid="door-back">
@@ -268,16 +271,16 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
           <h1 data-testid="door-title">{nightName?.trim() ? <>{nightName.trim()}<small> &middot; Door</small></> : 'Door'}</h1>
         </header>
       )}
-      <nav className="p3-door-tabs" aria-label="Door">
+      {v2 ? <TabsV2 tab={tab} setTab={setTab} /> : <nav className="p3-door-tabs" aria-label="Door">
         <button type="button" aria-current={tab === 'scan' ? 'page' : undefined} onClick={() => setTab('scan')} data-testid="door-tab-scan">Scan</button>
         <button type="button" aria-current={tab === 'list' ? 'page' : undefined} onClick={() => setTab('list')} data-testid="door-tab-list">
           Search
         </button>
-      </nav>
+      </nav>}
       <main className="p3-door-main">
         {/* only on Scan with a code box: the note says "Scan or type the code again" (review 1439 r3 F1, F2) */}
         {!out && !notAllowed && !noneSold && tab === 'scan' && recheckNote && <p className="p3-note p3-door-pad p3-door-recheck-note" role="status" data-testid="door-recheck-note">{recheckNote}</p>}
-        {out ? (
+        {out && v2 ? <SignedOutV2 /> : out ? (
           <div className="p3-card p3-door-pad" data-testid="door-signed-out">
             <strong>You were signed out</strong>
             <p className="p3-note">Sign in again to check tickets.</p>
@@ -316,6 +319,9 @@ function UndoBar({ undo, onUndo, onClose }: { undo: Undo; onUndo: () => void; on
   const canTap = undo.phase === 'ready' || running || undo.phase === 'error';
   const ph = undo.phase;
   const text = ph === 'ready' || ph === 'running' ? undo.text : undoText(ph, undo.name);
+  if (flags.organiserLookNight) {
+    return <UndoBarV2 text={text} phase={ph} running={running} canTap={canTap} onUndo={onUndo} onClose={onClose} label={running ? <>Undoing&hellip;</> : ph === 'error' ? UNDO_RETRY_LABEL : UNDO_LABEL} />;
+  }
   return (
     <div className="p3-door-undo" role="status" data-testid="door-undo" data-phase={undo.phase}>
       <span data-testid="door-undo-text">{text}</span>
@@ -353,6 +359,10 @@ interface ScanProps {
 }
 
 function ScanTab({ video, cam, startCamera, tries, openList, counts, shown, busy, notAllowed, noneSold, seriesId, act, codeInput, onCode, shortCodes, recheck, rechecking, recheckNote, r4 = false }: ScanProps) {
+  const seat = useContext(SeatOnly);
+  if (flags.organiserLookNight) {
+    return <ScanFaceV2 video={video} cam={cam} counts={counts} shown={shown} busy={busy} notAllowed={notAllowed} noneSold={noneSold} seriesId={seriesId} act={act} codeInput={codeInput} onCode={onCode} shortCodes={shortCodes} startCamera={startCamera} tries={tries} openList={openList} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
+  }
   if (notAllowed) return <div className="p3-door-pad"><ResultCard shown={shown?.kind === 'not_allowed' ? shown : { kind: 'not_allowed', c: null }} act={act} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} r4={r4} /></div>;
   if (noneSold) return <EmptySold seriesId={seriesId} />;
   const helpShown = (cam === 'ask' || cam === 'denied') && !shown;
@@ -422,6 +432,7 @@ function ResultCard({ shown, act, recheck, rechecking, recheckNote, r4 = false }
   const who = personOf(shown.c);
   const head = useRef<HTMLElement>(null);
   useEffect(() => { head.current?.focus({ preventScroll: true }); }, [shown]);
+  if (flags.organiserLookNight) return <ResultCardV2 shown={shown} act={act} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
   const acts = row.actions.filter((a) => a !== 'none');
   return (
     <section className="p3-door-res" data-testid="door-result" data-state={shown.kind}>
@@ -545,6 +556,10 @@ function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, sho
   const hits = useMemo(() => (term ? (rows ?? []).filter((r) => (r.firstName ?? '').toLowerCase().includes(term)) : rows ?? []), [rows, term]);
   const offline = shown?.kind === 'no_signal';
   const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString()) : null;
+  const seat = useContext(SeatOnly);
+  if (flags.organiserLookNight) {
+    return <ListFaceV2 list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
+  }
 
   const top = (
     <>
