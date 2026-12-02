@@ -10,7 +10,8 @@ Worker rule: NEVER run `gh api`. Read this brief with `git fetch origin brief/ra
 - tests/e2e/raffle-v3-walk.spec.ts
 
 ## What main lacks
-Found by the 2026-12-02 Dell walk. grep: share-friends-note in tests/e2e/raffle-v3-walk.spec.ts (absent), my_dancer_edit_v1 (absent).
+- The existing spec tests/e2e/raffle-v3-walk.spec.ts (#1888) is stale and never reaches the honest, share, QR and door screens on current main. -- grep: share-friends-note and my_dancer_edit_v1 are absent from it. It is not a duplicate: this repairs that spec.
+Found by the 2026-12-02 Dell walk, items 1-6 below.
 1. Pick step: the event is now an accordion `EventCard` (src/modules/raffle-win/pick/EventCard.tsx). The spec expects `aria-pressed` on the event button. Fix: click the event button (it has `aria-expanded`), then click the first date button inside `getByRole('group', { name: /Upcoming dates/ })`, then `Lock this night`. Do not click the event twice.
 2. Profile mock: after Lock, src/pages/RaffleWin.tsx calls rpc `my_dancer_edit_v1` and shows a profile step unless avatar_url, first_name, dance_role, based_city_id, nationality and a non-empty languages array are all present. The spec returns `[]` for unknown calls, so it lands on "We need a few details". Fix: add a handler `my_dancer_edit_v1` returning `{ profile_id: 'p1', avatar_url: 'https://x.test/a.png', first_name: 'Aisha', dance_role: 'Lead', based_city_id: 'c1', nationality: 'GB', languages: ['en'] }` next to `raffle_win_lock_v2`.
 3. Wording: `check()` asserts exact heading and sub text, so it fails with `VITE_ENABLE_RAFFLE_WIN_COPY_V2=true`. Make the expected strings depend on `process.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true'` (new copy from src/modules/raffle-win, grep the strings; old copy as today).
