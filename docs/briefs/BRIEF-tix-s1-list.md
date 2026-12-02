@@ -22,7 +22,7 @@ Big button: background #e8590c, colour #fff, weight 700, centred, radius 12px, p
 Dashboard-look rules apply (.claude/rules/dashboard-look.md): one job, one big button, plain white.
 
 ## What main lacks
-- new: grep -n ticketEditorV3 src (nothing today)
+- new: ticketEditorV3 flag and tickets3/ folder -- grep: ticketEditorV3
 
 ## Files
 - src/lib/featureFlags.ts (edit), .env.example (edit)
