@@ -1,5 +1,5 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
@@ -43,7 +43,7 @@ import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } fro
 import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
-import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
 import authLogo from "@/assets/bachata-calendar-logo-auth.png";
@@ -131,6 +131,8 @@ const AuthContent = () => {
   const mode = authModeFromSearch(searchParams);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // A send pending over 3s says so instead of a silent "Sending...".
+  const stillSending = useStillSending(isSubmitting);
   // D7: a reload within 10 minutes of the send reopens the code box for the same
   // e-mail and the same step (this /auth mode), instead of the e-mail form.
   const [restoredStep] = useState(() => readCodeStep(mode));
@@ -157,6 +159,28 @@ const AuthContent = () => {
   const [lastStep, setLastStep] = useState<SignupStep>(() => getNextStep(formState));
 
   const { email, firstName, cityId, cityName, role: selectedRole, danceRole } = formState;
+
+  // Start the email field with the last address a code went to. Once, on mount, and only
+  // when nothing is typed yet; never on the raffle neon screen. Storage may throw: stay empty.
+  // Deferred a tick: AuthFormProvider restores the saved form in its own mount effect, which
+  // runs after this one and would replace the email; the ref reads the value after that.
+  const emailRef = useRef(email);
+  emailRef.current = email;
+  useEffect(() => {
+    if (raffleClaim) return;
+    const id = setTimeout(() => {
+      if (emailRef.current) return;
+      let saved = "";
+      try {
+        saved = localStorage.getItem("auth_last_email") ?? "";
+      } catch {
+        saved = "";
+      }
+      if (saved) updateEmail(saved);
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const validRole = ROLE_OPTIONS.find((r) => r.value === userType)?.value;
   const selectedRoleValue = selectedRole && ROLE_OPTIONS.some((r) => r.value === selectedRole) ? selectedRole : null;
@@ -496,7 +520,8 @@ const AuthContent = () => {
 
   const stepLabelIndex = activeStepIndex + 1;
 
-  const primaryButtonClass = "w-full min-h-[44px] rounded-full font-semibold";
+  const primaryButtonClass = "w-full min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90";
+  const sendingText = stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>;
   const emailErrorId = "auth-email-error";
   // The invite-only refusal carries the same contact the AuthStepper toast uses.
   const sendError = (
@@ -575,16 +600,16 @@ const AuthContent = () => {
   return (
     <GlobalLayout showSubheader={false} showGradientBg={false}>
     <MotionConfig reducedMotion="user">
-    <div className="min-h-screen flex flex-col items-center justify-start pt-8 sm:pt-12 pb-24 px-4 bg-background">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex flex-col items-center justify-start pt-4 pb-8 px-4 bg-background">
+      <div className="w-full max-w-md space-y-3">
         {/* Logo + Brand */}
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-1">
           <img
             src={authLogo}
             alt="Bachata Calendar"
             loading="eager"
             fetchPriority="high"
-            className="w-24 h-24 object-contain"
+            className="w-14 h-14 object-contain"
           />
           <h1 className="text-xl font-bold tracking-tight text-foreground">
             {mode === "signin" ? "Welcome back" : "Join the community"}
@@ -595,13 +620,13 @@ const AuthContent = () => {
         </div>
 
         {/* Tab toggle */}
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-[#212121] p-1">
           <button
             type="button"
             aria-current={mode === "signin" ? "page" : undefined}
-            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`min-h-[44px] rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
               mode === "signin"
-                ? "bg-primary text-primary-foreground"
+                ? "bg-[#ffa600] text-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
             onClick={() => navigate(signInAuthUrl)}
@@ -611,9 +636,9 @@ const AuthContent = () => {
           <button
             type="button"
             aria-current={mode === "signup" ? "page" : undefined}
-            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`min-h-[44px] rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
               mode === "signup"
-                ? "bg-primary text-primary-foreground"
+                ? "bg-[#ffa600] text-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
             onClick={() => navigate(signUpAuthUrl)}
@@ -677,7 +702,7 @@ const AuthContent = () => {
             </CardHeader>
             <CardContent className="space-y-3 p-3 pt-0">
               <div className="space-y-2">
-                <Label htmlFor="signin-email" className="text-sm font-medium">Email</Label>
+                <Label htmlFor="signin-email" className="text-[14px] font-medium">Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
@@ -686,7 +711,7 @@ const AuthContent = () => {
                     autoComplete="email"
                     enterKeyHint="send"
                     placeholder="you@example.com"
-                    className="min-h-[44px] pl-10"
+                    className="h-[48px] min-h-[48px] rounded-[10px] pl-10 text-[16px] md:text-[16px] focus-visible:ring-[#ffa600]"
                     value={email}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !isSubmitting) {
@@ -712,7 +737,7 @@ const AuthContent = () => {
                 onClick={() => void handleSendMagicLink()}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Sending\u2026" : callbackNotice && searchParams.get("callbackError") === "expired" ? "Send a new link" : "Email me a sign-in link"}
+                {isSubmitting ? sendingText : callbackNotice && searchParams.get("callbackError") === "expired" ? "Send a new link" : "Email me a sign-in link"}
               </Button>
               {sendError}
               <Button type="button" variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={() => navigate(signUpAuthUrl)}>
@@ -744,9 +769,9 @@ const AuthContent = () => {
                   exit="exit"
                   transition={{ duration: 0.25, ease: "easeInOut" }}
                 >
-                  <EmberWorld className="space-y-[16px] p-[16px]" data-testid="signup-roles-step">
+                  <EmberWorld className="space-y-[12px] p-[12px]" data-testid="signup-roles-step">
                     <div className="space-y-[4px]">
-                      <h2 className="text-[22px] font-bold text-[var(--fg)]">What do you do?</h2>
+                      <h2 className="text-[20px] font-bold text-[var(--fg)]">What do you do?</h2>
                       <p className="text-[15px] text-[var(--mut)]">Choose all that fit. You can change this later.</p>
                     </div>
                     <div role="group" aria-label="What do you do?" className="space-y-[8px]">
@@ -757,8 +782,8 @@ const AuthContent = () => {
                           <button
                             key={role.value}
                             type="button"
-                            className={`min-h-[64px] w-full rounded-[var(--r-card)] border px-[14px] py-[10px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] ${
-                              isActive ? "border-[var(--gold)] bg-[var(--card2)]" : "border-[var(--line)] bg-[var(--card)]"
+                            className={`min-h-[56px] w-full rounded-[var(--r-card)] border px-[12px] py-[8px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffa600] ${
+                              isActive ? "border-[#ffa600] bg-[#121212]" : "border-[#333] bg-[#121212]"
                             }`}
                             aria-pressed={isActive}
                             onClick={() => {
@@ -767,15 +792,15 @@ const AuthContent = () => {
                             }}
                           >
                             <div className="flex items-center gap-3">
-                              <div className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--card2)] ${isActive ? "text-[var(--gold)]" : "text-[var(--mut)]"}`}>
+                              <div className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[#212121] ${isActive ? "text-white" : "text-[#ababab]"}`}>
                                 <Icon className="w-4 h-4" aria-hidden="true" />
                               </div>
-                              <div className="flex-1">
+                              <div className="min-w-0 flex-1">
                                 <p className="text-[16px] font-semibold text-[var(--fg)]">{role.label}</p>
-                                <p className="text-[14px] text-[var(--mut)]">{role.description}</p>
+                                <p className="truncate text-[14px] text-[var(--mut)]">{role.description}</p>
                               </div>
                               <span
-                                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] border ${isActive ? "border-[var(--btn)] bg-[var(--btn)] text-[var(--btnfg)]" : "border-[var(--line-strong)]"}`}
+                                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] border ${isActive ? "border-[#ffa600] bg-[#ffa600] text-black" : "border-[#333]"}`}
                                 aria-hidden="true"
                               >
                                 {isActive && <Check className="h-4 w-4" />}
@@ -789,6 +814,7 @@ const AuthContent = () => {
                     <FieldError id="auth-role-error" message={fieldErrors.role} />
                     <div className="space-y-[8px]">
                       <PrimaryButton
+                        className="h-[48px] rounded-full bg-[#ffa600] text-black"
                         onClick={handleRoleContinue}
                         disabled={rolesDraft.length === 0}
                         aria-describedby={rolesDraft.length === 0 ? "auth-roles-required" : undefined}
@@ -819,7 +845,7 @@ const AuthContent = () => {
                   </CardHeader>
                   <CardContent className="space-y-3 p-3 pt-0">
                     <div className="space-y-2">
-                      <Label htmlFor="signup-firstname" className="text-sm font-medium">First name</Label>
+                      <Label htmlFor="signup-firstname" className="text-[14px] font-medium">First name</Label>
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                         <Input
@@ -827,7 +853,7 @@ const AuthContent = () => {
                           type="text"
                           autoComplete="given-name"
                           placeholder="Your first name"
-                          className="min-h-[44px] pl-10"
+                          className="h-[48px] min-h-[48px] rounded-[10px] pl-10 text-[16px] md:text-[16px] focus-visible:ring-[#ffa600]"
                           value={firstName}
                           {...invalidProps("signup-firstname-error", step2Touched && !firstName.trim() ? "x" : undefined)}
                           onChange={(e) => {
@@ -840,7 +866,7 @@ const AuthContent = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="signup-city" className="text-sm font-medium">City</Label>
+                      <Label htmlFor="signup-city" className="text-[14px] font-medium">City</Label>
                       <div>
                         <CityPicker
                           id="signup-city"
@@ -851,7 +877,7 @@ const AuthContent = () => {
                             if (step2Touched) setStep2Touched(false);
                           }}
                           placeholder="Select your city&hellip;"
-                          className="min-h-[44px]"
+                          className="min-h-[48px] rounded-[10px] text-[16px]"
                         />
                       </div>
                       <FieldError id="signup-city-error" message={step2Touched && !cityId ? "City is required." : undefined} />
@@ -870,7 +896,7 @@ const AuthContent = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <p id="signup-dance-role-label" className="text-sm font-medium">Dance role</p>
+                      <p id="signup-dance-role-label" className="text-[14px] font-medium">Dance role</p>
                       <DanceRolePicker
                         labelId="signup-dance-role-label"
                         errorId="signup-dance-role-error"
@@ -886,7 +912,7 @@ const AuthContent = () => {
                         <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back
                       </Button>
                       <Button
-                        className="flex-1 min-h-[44px] rounded-full font-semibold"
+                        className="flex-1 min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90"
                         onClick={() => {
                           setStep2Touched(true);
                           if (firstName.trim() && cityId && danceRole) {
@@ -918,7 +944,7 @@ const AuthContent = () => {
                   </CardHeader>
                   <CardContent className="space-y-3 p-3 pt-0">
                     <div className="space-y-2">
-                      <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                      <Label htmlFor="signup-email" className="text-[14px] font-medium">Email</Label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                         <Input
@@ -927,7 +953,7 @@ const AuthContent = () => {
                           autoComplete="email"
                           enterKeyHint="send"
                           placeholder="you@example.com"
-                          className="min-h-[44px] pl-10"
+                          className="h-[48px] min-h-[48px] rounded-[10px] pl-10 text-[16px] md:text-[16px] focus-visible:ring-[#ffa600]"
                           value={email}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && !isSubmitting) {
@@ -957,11 +983,11 @@ const AuthContent = () => {
                         <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back
                       </Button>
                       <Button
-                        className="flex-1 min-h-[44px] rounded-full font-semibold"
+                        className="flex-1 min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90"
                         onClick={() => void handleSendMagicLink()}
                         disabled={isSubmitting}
                       >
-                        {isSubmitting ? "Sending\u2026" : "Email me a link"}
+                        {isSubmitting ? sendingText : "Email me a link"}
                       </Button>
                     </div>
                     {sendError}

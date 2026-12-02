@@ -1,0 +1,229 @@
+// @vitest-environment jsdom
+/**
+ * Sign-in polish (brief signin-polish): calm role cards, the one-screen top block,
+ * 16px inputs, wrong code keeps its digits, "Still sending" after 3s, and the email
+ * prefill from auth_last_email. Supabase is mocked; nothing touches a network.
+ * Layout fit is NOT measured here (jsdom has no layout): only structural facts.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { ReactNode } from 'react';
+
+const mocks = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      signInWithOtp: mocks.signInWithOtp,
+      verifyOtp: mocks.verifyOtp,
+      getSession: async () => ({ data: { session: null } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+    rpc: vi.fn(),
+  },
+}));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }));
+vi.mock('@/lib/auth-intent', async (orig) => ({
+  ...(await orig<typeof import('@/lib/auth-intent')>()),
+  checkAccountExistsByEmail: vi.fn(async () => 'existing'),
+}));
+vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
+vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
+vi.mock('@/components/ui/city-picker', () => ({
+  CityPicker: ({ onChange }: { onChange: (id: string, city: { name: string }) => void }) => (
+    <button type="button" onClick={() => onChange('city-1', { name: 'Madrid' })}>Pick city</button>
+  ),
+}));
+
+import Auth from '@/pages/Auth';
+import FocusHeader from '@/components/layout/FocusHeader';
+import MagicLinkConfirmation, { STILL_SENDING_MS, rememberCodeStep, useStillSending } from '@/components/MagicLinkConfirmation';
+import { installJsdomPolyfills } from './jsdomPolyfills';
+
+const renderAt = (url: string, element: ReactNode = <Auth />) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="*" element={element} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  installJsdomPolyfills();
+  document.elementFromPoint = () => null;
+  localStorage.clear();
+  sessionStorage.clear();
+  mocks.signInWithOtp.mockReset();
+  mocks.verifyOtp.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('role step: calm colours, compact cards', () => {
+  it('selected card is amber-outlined without --gold; tick is amber with a black check', () => {
+    renderAt('/auth?mode=signup');
+    const step = screen.getByTestId('signup-roles-step');
+    const selected = step.querySelector('button[aria-pressed="true"]') as HTMLButtonElement;
+    expect(selected).toBeTruthy();
+    expect(selected.className).not.toContain('--gold');
+    expect(selected.className).toContain('border-[#ffa600]');
+    expect(selected.className).toContain('min-h-[56px]');
+    const tick = selected.querySelector('span[aria-hidden="true"]') as HTMLElement;
+    expect(tick.className).toContain('bg-[#ffa600]');
+    expect(tick.className).toContain('text-black');
+    expect(tick.className).not.toContain('--btn');
+    // The icon tile is neutral, not orange.
+    expect(selected.innerHTML).not.toContain('--gold');
+    const unselected = step.querySelector('button[aria-pressed="false"]') as HTMLButtonElement;
+    expect(unselected.className).toContain('border-[#333]');
+  });
+
+  it('top block is compact: 56px logo (w-14), and the focus bar draws no logo on /auth', () => {
+    renderAt('/auth?mode=signup');
+    expect(screen.getByAltText('Bachata Calendar').className).toContain('w-14');
+    cleanup();
+    renderAt('/auth?mode=signup', <FocusHeader />);
+    expect(screen.queryByAltText('Bachata Calendar')).toBeNull();
+    expect(screen.getByRole('link', { name: /not now/i })).toBeTruthy();
+    cleanup();
+    // Other focus pages keep the header logo.
+    renderAt('/auth/finish', <FocusHeader />);
+    expect(screen.getByAltText('Bachata Calendar')).toBeTruthy();
+  });
+
+  it('email input is 16px and 48px tall (no iOS zoom)', () => {
+    renderAt('/auth?mode=signin');
+    const input = screen.getByLabelText('Email');
+    expect(input.className).toContain('text-[16px]');
+    expect(input.className).toContain('min-h-[48px]');
+    expect(input.className).toContain('rounded-[10px]');
+  });
+});
+
+describe('email prefill from auth_last_email', () => {
+  it('sign-in tab starts with the saved email', async () => {
+    localStorage.setItem('auth_last_email', 'ada@example.com');
+    renderAt('/auth?mode=signin');
+    await waitFor(() => expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ada@example.com'));
+  });
+
+  it('sign-up email step starts with the saved email', async () => {
+    localStorage.setItem('auth_last_email', 'ada@example.com');
+    const user = userEvent.setup();
+    renderAt('/auth?mode=signup');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.type(await screen.findByLabelText('First name'), 'Ada');
+    await user.click(screen.getByRole('button', { name: 'Pick city' }));
+    await user.click(screen.getByRole('radio', { name: 'Leader' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ada@example.com'));
+  });
+
+  it('never overwrites what the person already typed', async () => {
+    localStorage.setItem('auth_last_email', 'ada@example.com');
+    localStorage.setItem('auth_form_state_v1', JSON.stringify({ email: 'typed@example.com' }));
+    renderAt('/auth?mode=signin');
+    await waitFor(() => expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('typed@example.com'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('typed@example.com');
+  });
+
+  it('storage that throws leaves the field empty and does not crash', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    renderAt('/auth?mode=signin');
+    await new Promise((r) => setTimeout(r, 20));
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
+  });
+});
+
+describe('"Still sending" after 3 seconds', () => {
+  it('false before 3s, true at 3s, timer cleared on unmount', () => {
+    vi.useFakeTimers();
+    const { result, rerender, unmount } = renderHook(({ pending }) => useStillSending(pending), { initialProps: { pending: true } });
+    act(() => vi.advanceTimersByTime(STILL_SENDING_MS - 1));
+    expect(result.current).toBe(false);
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current).toBe(true);
+    rerender({ pending: false });
+    expect(result.current).toBe(false);
+    rerender({ pending: true });
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('the sign-in button says Sending, then Still sending, and stays disabled', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mocks.signInWithOtp.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderAt('/auth?mode=signin');
+    await user.type(screen.getByLabelText('Email'), 'ada@example.com');
+    await user.click(screen.getByRole('button', { name: /email me a sign-in link/i }));
+    const button = await screen.findByRole('button', { name: /^Sending/ });
+    expect(button).toHaveProperty('disabled', true);
+    act(() => vi.advanceTimersByTime(STILL_SENDING_MS));
+    const still = await screen.findByRole('button', { name: /^Still sending/ });
+    expect(still).toHaveProperty('disabled', true);
+  });
+});
+
+describe('wrong code keeps the digits', () => {
+  const renderCode = (onResend = vi.fn(async () => 'sent' as const)) => {
+    rememberCodeStep('ada@example.com', 'signin');
+    renderAt(
+      '/auth?mode=signin',
+      <MagicLinkConfirmation email="ada@example.com" onResend={onResend} onChangeEmail={() => {}} onVerified={vi.fn()} />,
+    );
+    return screen.getByLabelText('8-digit code') as HTMLInputElement;
+  };
+
+  it('a wrong code keeps all 8 digits, shows the error, and editing clears it', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    const user = userEvent.setup();
+    const box = renderCode();
+    await user.type(box, '12345678');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not right/i));
+    expect(box.value).toHaveLength(8);
+    expect(document.querySelector('.border-\\[\\#f26b6b\\]')).toBeTruthy();
+    await user.type(box, '{backspace}');
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(box.value).toHaveLength(7);
+  });
+
+  it('a right code still hands over', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: null });
+    const onVerified = vi.fn();
+    rememberCodeStep('ada@example.com', 'signin');
+    const user = userEvent.setup();
+    renderAt(
+      '/auth?mode=signin',
+      <MagicLinkConfirmation email="ada@example.com" onResend={vi.fn(async () => 'sent' as const)} onChangeEmail={() => {}} onVerified={onVerified} />,
+    );
+    await user.type(screen.getByLabelText('8-digit code'), '12345678');
+    await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1));
+  });
+
+  it('a resend that lands clears the kept digits', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const box = renderCode();
+    await user.type(box, '12345678');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not right/i));
+    expect(box.value).toHaveLength(8);
+    await act(async () => {
+      vi.advanceTimersByTime(61_000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Send a new code' }));
+    await waitFor(() => expect(box.value).toBe(''));
+  });
+});

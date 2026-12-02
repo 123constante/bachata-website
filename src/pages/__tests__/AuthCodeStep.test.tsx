@@ -59,6 +59,8 @@ const box = () => screen.getByLabelText('8-digit code') as HTMLInputElement;
 const typeWrongCodes = async (user: ReturnType<typeof userEvent.setup>, n: number) => {
   for (let i = 1; i <= n; i += 1) {
     await waitFor(() => expect(box().disabled).toBe(false));
+    // A wrong code stays in the box (brief signin-polish): retyping starts from a cleared box.
+    if (box().value) await user.clear(box());
     await user.type(box(), '00000000');
     await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(i));
   }
@@ -133,6 +135,8 @@ describe('3 wrong codes: the box stops accepting and offers "Send a new code"', 
     await typeWrongCodes(user, 1);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That code is not right. Check the latest email. 2 tries left.'));
     await waitFor(() => expect(box().disabled).toBe(false));
+    // A wrong code stays in the box (brief signin-polish): retyping starts from a cleared box.
+    if (box().value) await user.clear(box());
     await user.type(box(), '00000000');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That code is not right. Check the latest email. 1 try left.'));
     await waitFor(() => expect(box().disabled).toBe(false));

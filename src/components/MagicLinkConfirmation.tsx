@@ -124,9 +124,25 @@ const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
+/** How long a send may be pending before its button says "Still sending". */
+export const STILL_SENDING_MS = 3000;
+
+/** True once `pending` has lasted STILL_SENDING_MS; the timer is cleared when it ends or on unmount. */
+export function useStillSending(pending: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!pending) return;
+    const id = setTimeout(() => setSlow(true), STILL_SENDING_MS);
+    return () => clearTimeout(id);
+  }, [pending]);
+  return pending && slow;
+}
+
 const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false }: MagicLinkConfirmationProps) => {
   const [countdown, setCountdown] = useState(COOLDOWN);
   const [isResending, setIsResending] = useState(false);
+  const stillSending = useStillSending(isResending);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -178,7 +194,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         shown = 'We could not check that code. Please try again.';
       }
       setCodeError(shown);
-      setCode('');
+      // A wrong code keeps the typed digits (red slots) so one slip is one fix; a run-out
+      // code is cleared as before. The raffle neon screen keeps its old behaviour.
+      if (isExpired || (DANCER_ONBOARDING_V3_ENABLED && raffleClaim)) setCode('');
     } finally {
       verifying.current = false;
       setIsVerifying(false);
@@ -313,7 +331,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
                     <InputOTPSlot
                       key={i}
                       index={group * GROUP_SIZE + i}
-                      className="h-12 w-7 min-[440px]:w-9 rounded-md border bg-card text-base"
+                      className={`h-12 w-7 min-[440px]:w-9 rounded-md border bg-card text-base ${codeError || locked ? 'border-[#f26b6b]' : ''}`}
                     />
                   ))}
                 </InputOTPGroup>
@@ -337,7 +355,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           disabled={(countdown > 0 && !locked && !expired) || isResending}
           onClick={handleResend}
         >
-          {isResending ? 'Sending\u2026' : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
+          {isResending ? (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
         </Button>
 
         <Button variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={onChangeEmail}>
