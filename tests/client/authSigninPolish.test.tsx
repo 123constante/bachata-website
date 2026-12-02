@@ -284,6 +284,20 @@ describe('wrong code keeps the digits', () => {
     expect(mocks.verifyOtp).toHaveBeenCalledTimes(1);
   });
 
+  // Fix round 2 (review 2707-r2): a code that was never judged (network, 429) can be sent again.
+  it('(e) after "could not check", pasting the same code checks it again', async () => {
+    mocks.verifyOtp.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ error: null });
+    const user = userEvent.setup();
+    const box = renderCode();
+    await user.type(box, '12345678');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/could not check/i));
+    await waitFor(() => expect(box.disabled).toBe(false));
+    await user.click(box);
+    await user.paste('12345678');
+    await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(2));
+    expect(sent(1)).toBe('12345678');
+  });
+
   it('(d) deleting a digit and completing again still checks, as before', async () => {
     const { user, box } = await wrongFirst();
     await user.type(box, '{backspace}');

@@ -195,6 +195,8 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         shown = wrong >= MAX_WRONG_CODES ? LOCKED_MESSAGE : wrongCodeMessage(MAX_WRONG_CODES - wrong);
       } else {
         shown = 'We could not check that code. Please try again.';
+        // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
+        lastTried.current = '';
       }
       setCodeError(shown);
       // A wrong code keeps the typed digits (red slots) so one slip is one fix; a run-out
@@ -212,7 +214,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const onCodeChange = (value: string) => {
     let cleaned = value.replace(/\D/g, '');
     const wasFull = code.length === CODE_LENGTH;
-    const kept = wasFull && code === lastTried.current;
+    const kept = wasFull && (code === lastTried.current || codeError !== null);
     // Typing into a box holding a failed code lands on its last slot (input-otp selects it):
     // a change there alone is the first digit of a new code, not a fix of the old one.
     const last = CODE_LENGTH - 1;
@@ -239,7 +241,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   // only fill the selected last slot).
   const onCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const pasted = event.clipboardData.getData('text/plain').replace(/\D/g, '');
-    if (pasted.length !== CODE_LENGTH || code.length !== CODE_LENGTH || code !== lastTried.current) return;
+    if (pasted.length !== CODE_LENGTH || code.length !== CODE_LENGTH || (code !== lastTried.current && !codeError)) return;
     event.preventDefault();
     setCode(pasted);
     setCodeError(null);
