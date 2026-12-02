@@ -519,11 +519,12 @@ export const eventDayLanding = (input: {
   return { kind: 'choose', sides: pageSides, areas: [...areas], liveTonight: live };
 };
 
-export type SwitcherWhere = { area: 'dancer' } | { area: 'organiser'; organiserId: string | null };
+export type SwitcherWhere = { area: 'dancer' } | { area: 'organiser'; organiserId: string | null } | { area: 'teacher' } | { area: 'dj' };
 
 /**
  * The "Switch profile" sheet: every side, with a tick on the current one. In the
- * organiser area that is the organiser named by ?o=, or the only organiser.
+ * organiser area that is the organiser named by ?o=, or the only organiser. In the
+ * teacher or DJ area no side is ticked (their card is not a side).
  */
 export const switcherItems = (sides: readonly ProfileSide[], where: SwitcherWhere): Array<ProfileSide & { current: boolean }> => {
   const organisers = sides.filter((s) => s.kind === 'organiser');
