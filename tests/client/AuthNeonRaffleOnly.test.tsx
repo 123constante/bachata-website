@@ -19,7 +19,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => null }));
 vi.mock('@/modules/dancer-app/screens/onboarding/onboardingV3Flag', () => ({ DANCER_ONBOARDING_V3_ENABLED: true }));
 
-import Auth from '../Auth';
+import Auth from '@/pages/Auth';
 import { winAuthHref } from '@/modules/raffle-win/model';
 
 function mount(path: string) {
