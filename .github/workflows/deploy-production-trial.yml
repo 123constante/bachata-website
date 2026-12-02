@@ -5,7 +5,7 @@ name: Deploy Production
 # of Build CPU per merge, 56-104 merges a day). Plan: plans/LIVE-main.md,
 # owner pick "Smaller" 2026-12-02. Runbook: docs/ops/vercel-actions-deploy-trial.md.
 #
-# WHAT IT DOES. On every push to main whose diff touches a build path, it
+# WHAT IT DOES. On every push to main (docs-only ones too), it
 # builds main the way production does (production env pulled from Vercel) and
 # deploys it with `vercel deploy --prebuilt --prod`. Then, because the Vercel
 # GitHub app may not post a deployment_status event for a CLI deploy (UNVERIFIED
@@ -31,9 +31,9 @@ name: Deploy Production
 # = false) is a separate owner-OK change, only after this has passed once.
 # ROLLBACK: `vercel rollback`, or revert this PR.
 #
-# ONE RULE. "Docs-only" is decided by scripts/deploy-trial-decide.mjs, which
-# reads BUILD_PATHS out of scripts/vercel-ignore-build.sh (via
-# scripts/lib/buildRule.mjs). There is no second path list here.
+# ONE RULE. scripts/deploy-trial-decide.mjs reads BUILD_PATHS out of
+# scripts/vercel-ignore-build.sh (via scripts/lib/buildRule.mjs) and only
+# REPORTS in the summary whether a build path changed; it does not gate the deploy.
 #
 # SECRETS. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (and the existing
 # VERCEL_AUTOMATION_BYPASS_SECRET for the probe). If the three Vercel ones are
@@ -123,6 +123,8 @@ jobs:
 
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ok == 'true'
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         if: steps.secrets.outputs.ok == 'true'
         with:
