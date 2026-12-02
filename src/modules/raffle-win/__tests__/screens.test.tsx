@@ -196,6 +196,6 @@ describe('copy v2 on (real flags object)', () => {
     wrap(<WonScreen onChoose={() => {}} />);
     expect(screen.queryByText('your pick goes here')).toBeNull();
     expect(screen.queryByText(/agree to your photo/)).toBeNull();
-    expect(screen.getAllByText('Your photo is how the venue recognises you at the door.')).toHaveLength(1);
+    expect(screen.getAllByText('Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.')).toHaveLength(1);
   });
 });

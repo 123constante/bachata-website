@@ -17,7 +17,7 @@ export default function WonScreen({ onChoose }: { onChoose: () => void }) {
       {polish && !v2 ? <p className="text-[15px] font-semibold">Your photo is how the venue recognises you at the door.</p> : null}
       <button type="button" onClick={onChoose} className="h-[56px] w-full rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white">Choose my night</button>
       {v2
-        ? <p className="text-[12px] text-[#f7ecd9]/60">Your photo is how the venue recognises you at the door.</p>
+        ? <p className="text-[12px] text-[#f7ecd9]/60">Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.</p>
         : polish
         ? <p className="text-[12px] text-[#f7ecd9]/60">Winners&rsquo; photo and first name are shown on the site.</p>
         : <p className="text-[13px] text-[#f7ecd9]/60">By claiming this prize you agree to your photo and first name being shown publicly as a winner.</p>}

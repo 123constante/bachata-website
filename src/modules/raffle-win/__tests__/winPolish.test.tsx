@@ -74,7 +74,7 @@ describe('flag on', () => {
 
 describe.each([false, true])('copy v2 on, polish %s', (polish) => {
   beforeEach(() => { flagState.on = polish; flagState.v2 = true; });
-  const photo = 'Your photo is how the venue recognises you at the door.';
+  const photo = 'Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.';
   it('gate drops kicker and sign-in line, keeps the rest', () => {
     wrap(<GateScreen token="t" />);
     expect(screen.queryByText('Free entry \u00b7 one night')).toBeNull();
@@ -88,7 +88,6 @@ describe.each([false, true])('copy v2 on, polish %s', (polish) => {
     expect(screen.queryByText('your pick goes here')).toBeNull();
     expect(screen.queryByText('Free entry \u00b7 one night')).toBeNull();
     expect(screen.queryByText(/agree to your photo/)).toBeNull();
-    expect(screen.queryByText(/photo and first name are shown/)).toBeNull();
     expect(screen.getAllByText(photo)).toHaveLength(1);
     expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
   });
