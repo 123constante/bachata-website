@@ -8,6 +8,8 @@ Lane: careful
 
 Walk of the preview on the test organiser (390x844): on the door screen the "No tickets sold yet" heading renders blank. `src/index.css` line ~790 sets `h2 { color: hsl(var(--foreground)) }` (light on the white V2 page), and the V2 `h2` inline styles set no colour. The same applies to the scan result headline, "You were signed out", camera and search-empty headings.
 
+Design: owner mockup https://claude.ai/artifact/81DGfam5pKXTUdjZJmKX5q (headings dark `#1d0a03` on white) and contract `docs/design/organiser-look-arc.md`.
+
 ## What main lacks
 - Nothing is missing: the V2 files are all on main (#2699, #2700, #2702, #2704). Only the heading colour is wrong. -- #2700
 
