@@ -5,8 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import { DANCER_SHAPES, DANCER_SHAPE_NAMES, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { STRENGTH_STEPS } from '@/modules/dancer-app/api/types';
+import { DancerApiError, codeFromMessage } from '@/modules/dancer-app/api/errors';
+import { parseMyDancerEdit } from '@/modules/dancer-app/api/rpc';
 import { nextStepFor } from '@/modules/dancer-app/api/nextStep';
 import {
+  ACHIEVEMENT_ROWS_INVALID, ACHIEVEMENT_ROWS_MAX, ACHIEVEMENT_TEXT_NEEDED, achievementRowErrors, achievementRowsFromProfile, achievementYearMessage,
+  addAchievementRow, fieldForKey, rowForSentIndex,
   BIO_MAX, NEXT_STEP, addChip, bandForYear, buildDelta, draftFromProfile, mainAction, nextStepCopy, parseLanguages,
   profileName, roleCityLine, saveDisabledReason, validateDraft, yearForBand, YEAR_BANDS,
 } from '@/modules/dancer-app/screens/me/model';
@@ -127,5 +131,93 @@ describe('delta: only changed keys, null to clear, WhatsApp rules', () => {
   it('person with a teaching role can change WhatsApp', () => {
     const t = DANCER_SHAPES.teacherWithWhatsapp.profile!;
     expect(buildDelta(t, { ...draftFromProfile(t), show_whatsapp_publicly: false })).toEqual({ show_whatsapp_publicly: false });
+  });
+});
+
+describe('dated achievements (S5c part 1, achievementYearsFlag)', () => {
+  const ON = { achievementYears: true, nowYear: 2026 };
+  const OFF = { achievementYears: false, nowYear: 2026 };
+  // Prod shape after admin#2724: legacy texts moved into the dated list, every year null.
+  const moved = makeProfile({
+    ...DANCER_SHAPES.completeAllExtras.profile!,
+    achievements: ['Workshop helper', 'Comp finalist'],
+    achievements_dated: [{ text: 'Workshop helper', year: null }, { text: 'Comp finalist', year: null }],
+  });
+  const withYear = (p: typeof moved, i: number, year: string) => {
+    const d = draftFromProfile(p);
+    return { ...d, achievementsDated: d.achievementsDated.map((r, j) => (j === i ? { ...r, year } : r)) };
+  };
+
+  it('moved prod shape: each achievement shows with an empty year box', () => {
+    expect(draftFromProfile(moved).achievementsDated).toEqual([{ text: 'Workshop helper', year: '' }, { text: 'Comp finalist', year: '' }]);
+  });
+  it('legacy-only seed: dated list empty -> the legacy texts with no year', () => {
+    const legacy = makeProfile({ achievements: ['A', 'B'], achievements_dated: [] });
+    expect(achievementRowsFromProfile(legacy)).toEqual([{ text: 'A', year: '' }, { text: 'B', year: '' }]);
+  });
+  it('untouched save sends nothing, switch on or off, moved and legacy-only shapes', () => {
+    const legacy = makeProfile({ achievements: ['A'], achievements_dated: [] });
+    for (const p of [moved, legacy]) {
+      expect(buildDelta(p, draftFromProfile(p), ON)).toEqual({});
+      expect(buildDelta(p, draftFromProfile(p), OFF)).toEqual({});
+    }
+  });
+  it('switch off sends the legacy key only, never achievements_dated', () => {
+    const d = { ...draftFromProfile(moved), achievements: ['Workshop helper'], achievementsDated: [{ text: 'X', year: '2020' }] };
+    expect(buildDelta(moved, d, OFF)).toEqual({ achievements: ['Workshop helper'] });
+  });
+  it('switch on sends achievements_dated only, never the legacy key', () => {
+    const d = { ...withYear(moved, 1, '2024'), achievements: ['changed'] };
+    expect(buildDelta(moved, d, ON)).toEqual({
+      achievements_dated: [{ text: 'Workshop helper', year: null }, { text: 'Comp finalist', year: 2024 }],
+    });
+  });
+  it('blank year -> null; blank rows dropped; texts trimmed', () => {
+    const d = { ...draftFromProfile(moved), achievementsDated: [{ text: ' New ', year: ' ' }, { text: '', year: '' }] };
+    expect(buildDelta(moved, d, ON)).toEqual({ achievements_dated: [{ text: 'New', year: null }] });
+  });
+  it.each([
+    ['1949', false],
+    ['1950', true],
+    ['2027', true], // now + 1
+    ['2028', false], // now + 2
+    ['20', false],
+  ] as const)('year %s accepted = %s (client check before send)', (year, ok) => {
+    const d = withYear(moved, 0, year);
+    const rowErrs = achievementRowErrors(d.achievementsDated, 2026);
+    expect(rowErrs[0] === null).toBe(ok);
+    if (!ok) expect(rowErrs[0]).toBe(achievementYearMessage(2026));
+    expect('achievements' in validateDraft(d, moved, ON)).toBe(!ok);
+  });
+  it('a year with no text is refused on that row, not dropped', () => {
+    const d = { ...draftFromProfile(moved), achievementsDated: [...draftFromProfile(moved).achievementsDated, { text: ' ', year: '2020' }] };
+    expect(achievementRowErrors(d.achievementsDated, 2026)[2]).toBe(ACHIEVEMENT_TEXT_NEEDED);
+    expect(validateDraft(d, moved, ON).achievements).toBe(ACHIEVEMENT_ROWS_INVALID);
+  });
+  it('5th row refused', () => {
+    let rows = [{ text: 'a', year: '' }];
+    for (let i = 0; i < 6; i += 1) rows = addAchievementRow(rows);
+    expect(rows).toHaveLength(ACHIEVEMENT_ROWS_MAX);
+    expect(addAchievementRow(rows)).toBe(rows);
+  });
+  it('server error keeps typed rows: invalid_achievement_year DETAIL index -> the row on screen', () => {
+    const rows = [{ text: 'a', year: '' }, { text: '', year: '' }, { text: 'b', year: '1900' }];
+    const before = JSON.stringify(rows);
+    const e = new DancerApiError(codeFromMessage('invalid_achievement_year'), 'invalid_achievement_year', '1');
+    expect(e.code).toBe('invalid_achievement_year');
+    expect(e.field).toBe('achievements_dated');
+    expect(fieldForKey(e.field!)).toBe('achievements');
+    // Sent list skipped the blank row: index 1 in the sent list is row 2 on screen.
+    expect(rowForSentIndex(rows, e.detail)).toBe(2);
+    expect(rowForSentIndex(rows, 'achievements_dated')).toBeNull();
+    expect(JSON.stringify(rows)).toBe(before);
+  });
+  it('parser: never null, blank text dropped, year only when whole, max 4', () => {
+    const p = parseMyDancerEdit({
+      profile_id: 'p1',
+      achievements_dated: [{ text: 'a', year: 2020 }, { text: ' ', year: 2021 }, { text: 'b', year: 2020.5 }, { text: 'c', year: '2019' }, { text: 'd' }, { text: 'e', year: 2000 }],
+    });
+    expect(p.achievements_dated).toEqual([{ text: 'a', year: 2020 }, { text: 'b', year: null }, { text: 'c', year: null }, { text: 'd', year: null }]);
+    expect(parseMyDancerEdit({ profile_id: 'p1' }).achievements_dated).toEqual([]);
   });
 });

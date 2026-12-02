@@ -56,6 +56,12 @@ export type MyDancerEdit = {
   favorite_styles: string[];
   favorite_songs: string[];
   achievements: string[];
+  /**
+   * Dancer fields S5a (admin#2724): the dated list, max 4, year null or 1950..this year + 1.
+   * Optional so older fixtures type-check; the parser always sets it ([] when absent).
+   * When sent it wins over `achievements` (the server sets the text[] from its texts).
+   */
+  achievements_dated?: DatedAchievement[];
   /** Active person_roles other than 'dancing', e.g. ['teaching', 'djing']. */
   other_roles: string[];
   /** Buyer onboarding B: what the person said they are (server order); [] = not answered or skipped. Never public. */
@@ -80,6 +86,9 @@ export type MyDancerEdit = {
   strength: DancerStrength;
 };
 
+/** One dated achievement (admin#2724): text 1..80 characters, year null or a whole number. */
+export type DatedAchievement = { text: string; year: number | null };
+
 /** The keys save_my_dancer_profile_v2 accepts. Anything else is refused with `unknown_key`. */
 export const SAVE_KEYS = [
   'display_name',
@@ -101,6 +110,7 @@ export const SAVE_KEYS = [
   'favorite_styles',
   'favorite_songs',
   'achievements',
+  'achievements_dated',
   'show_going_photo',
   'looking_for_partner',
   'partner_search_role',
@@ -162,6 +172,8 @@ export const DANCER_ERROR_CODES = [
   // Client-side name for a 23505 on dancer_profiles_instagram_normalized_uidx (the DB raises no code of its own).
   'instagram_taken',
   'invalid_list',
+  // save_my_dancer_profile_v2 (admin#2724): a dated achievement's year; DETAIL = the 0-based item index.
+  'invalid_achievement_year',
   'invalid_body',
   'invalid_kind',
   'invalid_page',

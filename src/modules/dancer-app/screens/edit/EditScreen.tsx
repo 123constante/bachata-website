@@ -21,8 +21,16 @@ import { toDancerError } from '../../api/errors';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import type { DancerDelta, MyDancerEdit } from '../../api/types';
 import {
+  ACHIEVEMENT_ROWS_FULL,
+  ACHIEVEMENT_ROWS_MAX,
+  ACHIEVEMENT_TEXT_MAX,
   BIO_MAX,
   DISPLAY_NAME_MAX,
+  achievementRowErrors,
+  achievementYearMessage,
+  addAchievementRow,
+  rowForSentIndex,
+  type AchievementRow,
   PHOTO_PATH,
   ROLE_CHOICES,
   YEAR_BANDS,
@@ -44,6 +52,7 @@ import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
+import { achievementYearsFlag } from './achievementYearsFlag';
 import './posterEdit.css';
 
 const LanguagePicker = lazyWithRetry(() => import('./LanguagePicker'));
@@ -93,6 +102,97 @@ const HideSurnameRow = ({ profile }: { profile: MyDancerEdit }) => {
   );
 };
 
+/**
+ * Dancer fields S5c part 1 (switch on): up to four rows, each the achievement text plus a small optional
+ * year box (owner mockup M1: plain list rows). Tap targets in px. `errors` is per row (same index).
+ */
+const AchievementRows = ({
+  rows,
+  errors,
+  onChange,
+}: {
+  rows: AchievementRow[];
+  errors: (string | null)[];
+  onChange: (next: AchievementRow[]) => void;
+}) => {
+  const full = rows.length >= ACHIEVEMENT_ROWS_MAX;
+  const setRow = (i: number, patch: Partial<AchievementRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <div className="grid gap-[8px]" data-testid="achievement-rows">
+      <p id="achievements-hint" className="m-0 text-[14px] text-[var(--mut)]">Add the year if you remember it.</p>
+      {rows.length > 0 && (
+        <ul className="m-0 grid list-none gap-[8px] p-0">
+          {rows.map((r, i) => {
+            const err = errors[i] ?? null;
+            const errId = `achievement-${i}-error`;
+            return (
+              <li key={i} data-testid={`achievement-row-${i}`} className="grid gap-[4px]">
+                <div className="flex items-center gap-[8px]">
+                  <input
+                    id={i === 0 ? 'achievements' : `achievement-${i}-text`}
+                    aria-label={`Achievement ${i + 1}`}
+                    value={r.text}
+                    maxLength={ACHIEVEMENT_TEXT_MAX}
+                    placeholder="Achievement"
+                    autoComplete="off"
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? errId : 'achievements-hint'}
+                    onChange={(e) => setRow(i, { text: e.target.value })}
+                    className={`${INPUT_CLASS} min-w-0 flex-1${err ? ' border-[var(--danger)]' : ''}`}
+                  />
+                  <input
+                    id={`achievement-${i}-year`}
+                    aria-label={`Year for achievement ${i + 1}`}
+                    value={r.year}
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="Year"
+                    autoComplete="off"
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? errId : undefined}
+                    onChange={(e) => setRow(i, { year: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                    className={`${INPUT_CLASS} w-[76px] flex-none text-center${err ? ' border-[var(--danger)]' : ''}`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove achievement ${i + 1}`}
+                    data-testid={`achievement-remove-${i}`}
+                    onClick={() => onChange(rows.filter((_, j) => j !== i))}
+                    className="inline-flex h-[44px] w-[44px] flex-none items-center justify-center rounded-[8px] bg-transparent text-[20px] text-[var(--mut)]"
+                  >
+                    &times;
+                  </button>
+                </div>
+                {err && (
+                  <p id={errId} role="alert" data-testid={`error-achievement-${i}`} className="m-0 text-[13px] text-[var(--danger)]">
+                    {err}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <button
+        id={rows.length === 0 ? 'achievements' : undefined}
+        type="button"
+        disabled={full}
+        aria-describedby={full ? 'achievements-full' : undefined}
+        data-testid="achievement-add"
+        onClick={() => onChange(addAchievementRow(rows))}
+        className={`min-h-[44px] justify-self-start bg-transparent px-[4px] text-[15px] font-semibold underline ${full ? 'cursor-not-allowed opacity-50' : ''}`}
+      >
+        Add an achievement
+      </button>
+      {full && (
+        <p id="achievements-full" data-testid="achievement-full" className="m-0 text-[14px] text-[var(--mut)]">
+          {ACHIEVEMENT_ROWS_FULL}
+        </p>
+      )}
+    </div>
+  );
+};
+
 const FOCUS_IDS: Record<string, string> = {
   first_name: 'first_name',
   city: 'based_city_id',
@@ -108,6 +208,8 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   const [search] = useSearchParams();
   const [draft, setDraft] = useState<EditDraft>(() => draftFromProfile(profile));
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
+  // invalid_achievement_year from the server, put under the row its DETAIL names (switch on only).
+  const [rowServerErrors, setRowServerErrors] = useState<Record<number, string>>({});
   const [topError, setTopError] = useState<string | null>(null);
   // The same words as the top card, shown again under the Save button (cleared by an edit or the next Save).
   const [saveLine, setSaveLine] = useState<string | null>(null);
@@ -121,6 +223,10 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     setSaved(false);
     setSaveLine(null);
     setServerErrors((e) => ({ ...e, [key]: undefined }));
+    if (key === 'achievementsDated') {
+      setServerErrors((e) => ({ ...e, achievements: undefined }));
+      setRowServerErrors({});
+    }
     setDraft((d) => ({ ...d, [key]: value }));
   };
 
@@ -145,6 +251,16 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
       if (returnTo && draftRef.current === sentDraft.current) navigate(returnTo);
     },
     onError: (err, d) => {
+      // A year the server refused goes under that row (DETAIL = index in the sent list); the typed rows stay.
+      const e = toDancerError(err);
+      const row = e.code === 'invalid_achievement_year' && sentDraft.current ? rowForSentIndex(sentDraft.current.achievementsDated, e.detail) : null;
+      if (row !== null) {
+        setRowServerErrors({ [row]: achievementYearMessage(new Date().getFullYear()) });
+        setServerErrors({});
+        setTopError(null);
+        setSaveLine(e.message);
+        return;
+      }
       const placed = placeServerError(err, d);
       setServerErrors(placed.field);
       setTopError(placed.top);
@@ -229,6 +345,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   const styleOptions = useMemo(() => styleChips.map((s) => ({ value: s, label: s })), [styleChips]);
   const selectedStyles = draft.favorite_styles.map((s) => chipFor(styleChips, s));
   const bioLen = draft.bio.length;
+  const rowErrors = useMemo(() => achievementRowErrors(draft.achievementsDated), [draft.achievementsDated]);
 
   return (
     <form
@@ -356,9 +473,20 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
           <ChipListInput id="favorite_songs" value={draft.favorite_songs} onChange={(v) => set('favorite_songs', v)} placeholder="Add a song" />
         </Field>
 
-        <Field id="achievements" label="Achievements" error={shown('achievements')}>
-          <ChipListInput id="achievements" value={draft.achievements} onChange={(v) => set('achievements', v)} placeholder="Add an achievement" />
-        </Field>
+        {achievementYearsFlag.on ? (
+          // The per-row words show under each row; only a server error about the whole list shows here.
+          <Field id="achievements" label="Achievements" error={serverErrors.achievements ?? null}>
+            <AchievementRows
+              rows={draft.achievementsDated}
+              errors={rowErrors.map((x, i) => rowServerErrors[i] ?? x)}
+              onChange={(v) => set('achievementsDated', v)}
+            />
+          </Field>
+        ) : (
+          <Field id="achievements" label="Achievements" error={shown('achievements')}>
+            <ChipListInput id="achievements" value={draft.achievements} onChange={(v) => set('achievements', v)} placeholder="Add an achievement" />
+          </Field>
+        )}
 
         <Field id="bio" label="About me" error={shown('bio')} note={note('bio')}>
           <textarea
