@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchManagedTypes, removePriceStep, setEarlyBird, setPriceStep, setTicketStatus, upsertTicketType, type WriteResult } from '../../tickets/ticketsApi';
 import { formatPence, isoToLondonInput, penceOf, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
@@ -9,9 +9,13 @@ import { flags } from '@/lib/featureFlags';
 import { fetchEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
+import { useTicketDraft } from './useTicketDraft';
 import { EarlyBirds, formOfStored, wantedOf, type Bird } from './EarlyBirds';
 
 const T = V2.ticketSheet;
+
+/** The sheet's React key: the ticket it shows. Never a loading state: a read finishing must not remount the sheet and wipe what is typed. */
+export const ticketSheetKey = (ticketOpen: string): string => ticketOpen;
 
 export interface TicketForm { name: string; free: boolean; price: string; qty: number; birds: Bird[] }
 
@@ -169,16 +173,21 @@ export interface TicketSheetProps {
 export function TicketSheetV2(p: TicketSheetProps) {
   const isNew = !p.type;
   const first = p.type ? formOfType(p.type, p.steps, p.basePence, p.soldAll > 0) : { name: '', free: false, price: '', qty: 50, birds: [] as Bird[] };
-  const [name, setName] = useState(first.name);
-  const [free, setFree] = useState(first.free);
-  const [price, setPrice] = useState(first.price);
-  const [qty, setQty] = useState(String(first.qty));
-  const [birds, setBirds] = useState<Bird[]>(first.birds);
+  // the draft copy on the phone: restored once on open when it was made against this same server row
+  const startJson = JSON.stringify({ name: first.name, free: first.free, price: first.price, qty: String(first.qty), birds: first.birds });
+  const baseKey = JSON.stringify([p.type?.name ?? null, p.type?.capacity ?? null, p.type?.pricePence ?? null, p.basePence, p.steps.length]);
+  const draft = useTicketDraft(p.seriesId, p.type?.id ?? null, baseKey, startJson);
+  const d0 = draft.restored;
+  const [name, setName] = useState(d0 ? d0.name : first.name);
+  const [free, setFree] = useState(d0 ? d0.free : first.free);
+  const [price, setPrice] = useState(d0 ? d0.price : first.price);
+  const [qty, setQty] = useState(d0 ? d0.qty : String(first.qty));
+  const [birds, setBirds] = useState<Bird[]>(d0 ? (d0.birds as Bird[]) : first.birds);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   // Early bird count tier (flag ticketEarlyBird): not with date early birds, not on a free ticket.
-  const [early, setEarlyForm] = useState<EarlyForm>(() => earlyFormOf(p.managed));
+  const [early, setEarlyForm] = useState<EarlyForm>(() => (d0?.early ? (d0.early as EarlyForm) : earlyFormOf(p.managed)));
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
   const earlyOn = earlyShown && early.on;
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
@@ -187,6 +196,18 @@ export function TicketSheetV2(p: TicketSheetProps) {
   // whether that first write left the row a draft (the server may have said live although the snapshot said draft)
   const savedDraft = useRef(false);
   const sold = p.soldAll;
+  // keep the draft while typing (an untouched form stores nothing)
+  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined }); }, [name, free, price, qty, birds, early]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the sold count can arrive after the sheet opened: re-derive an UNTOUCHED form from it, never a typed one
+  const soldWas = useRef(p.soldAll > 0);
+  useEffect(() => {
+    const now = p.soldAll > 0;
+    if (now === soldWas.current) return;
+    soldWas.current = now;
+    if (!p.type || JSON.stringify({ name, free, price, qty, birds }) !== startJson) return;
+    const f = formOfType(p.type, p.steps, p.basePence, now);
+    setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
+  }, [p.soldAll]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = (): TicketForm => ({ name, free, price, qty: Math.round(Number(qty)), birds });
 
   const run = async (job: () => Promise<void>) => {
@@ -237,6 +258,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
         return;
       }
     }
+    draft.clear();
     if (!out.changed && !cmd) { p.onClose(); return; }
     p.onClose();
     p.onDone(savedLine(out), cmd && type ? undefined : type && back ? () => restore(back, type) : id ? async () => { const r = await setTicketStatus(id, 'closed'); if (!r.ok) throw new Error('undo'); } : undefined);
@@ -248,12 +270,13 @@ export function TicketSheetV2(p: TicketSheetProps) {
     let r: WriteResult;
     try { r = await setTicketStatus(t.id, 'closed'); } catch { r = { ok: false, reason: null }; }
     if (!r.ok) { setErr(reasonMessage(r.reason)); p.onFail(reasonMessage(r.reason)); return; }
+    draft.clear();
     p.onClose();
     p.onDone(T.removed, async () => { const u = await setTicketStatus(t.id, t.status); if (!u.ok) throw new Error('undo'); });
   });
 
   return (
-    <V2Sheet open title={isNew ? T.titleNew : T.title} onClose={p.onClose}>
+    <V2Sheet open title={isNew ? T.titleNew : T.title} onClose={() => { draft.clear(); p.onClose(); }}>
       <div className="grp" data-testid="ticket-sheet">
         <label className="flab" htmlFor="t-name">{T.nameLabel}</label>
         <input id="t-name" data-testid="t-name" className="fld" type="text" placeholder={T.namePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />

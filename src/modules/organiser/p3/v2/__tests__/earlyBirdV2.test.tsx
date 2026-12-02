@@ -31,6 +31,7 @@ const set = (id: string, v: string) => fireEvent.change(screen.getByTestId(id), 
 const done = () => fireEvent.click(screen.getByTestId('t-done'));
 
 beforeEach(() => {
+  localStorage.clear();
   h.on.v = true;
   h.upsert.mockReset().mockResolvedValue({ ok: true, reason: null, id: 'new1' });
   h.status.mockReset().mockResolvedValue({ ok: true, reason: null });
