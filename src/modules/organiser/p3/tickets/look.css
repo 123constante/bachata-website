@@ -21,9 +21,11 @@
 /* Buttons: one orange, quiet white, danger white with red text */
 .tix-look.p3-sheet .p3-btn, .tix-look.p3-sheet .r4-btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; box-shadow: none; }
 .tix-look.p3-sheet .p3-btn-line, .tix-look.p3-sheet .r4-btn-quiet, .tix-look.p3-sheet .r4-btn-line { background: #ffffff; color: #1d0a03; border: 1px solid #e4dbd2; box-shadow: none; }
-.tix-look.p3-sheet .p3-btn-danger, .tix-look.p3-sheet .r4-btn-danger { background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
+.tix-look.p3-sheet .p3-btn-danger, .tix-look.p3-sheet .r4-btn-danger { background: #ffffff; color: #9a1c1c; border: 1px solid #e4dbd2; }
+.tix-look.p3-sheet [data-testid="tix-refund-confirm"], .tix-look.p3-sheet .r4-btn-danger[data-testid="tix-refund-confirm"] { background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
 .tix-look.p3-sheet .p3-btn:disabled, .tix-look.p3-sheet .r4-btn:disabled { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .6; }
-.tix-look.p3-sheet .p3-btn-sm { min-height: 44px; font-size: 16px; color: #9a1c1c; background: #ffffff; border: 1px solid #e4dbd2; }
+.tix-look.p3-sheet .p3-btn-sm { min-height: 44px; font-size: 16px; color: #1d0a03; background: #ffffff; border: 1px solid #e4dbd2; }
+.tix-look.p3-sheet .p3-btn-sm[data-testid="tix-refund"] { color: #9a1c1c; }
 .tix-look.p3-sheet .p3-link, .tix-look.p3-sheet .r4-linkbtn { color: #a8461a; min-height: 44px; }
 
 /* Tags and messages */

@@ -103,4 +103,10 @@ describe('look.css source', () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.split('{')[0].trim()).filter(Boolean);
     for (const sel of rules.flatMap((r) => r.split(','))) expect(sel.trim().startsWith('.tix-look')).toBe(true);
   });
+  it('red text only on the row Refund button; other small and danger buttons stay quiet', () => {
+    expect(css).toMatch(/\.p3-btn-sm \{[^}]*color: #1d0a03/);
+    expect(css).toMatch(/\.p3-btn-sm\[data-testid="tix-refund"\] \{[^}]*color: #9a1c1c/);
+    expect(css).toMatch(/\.p3-btn-danger, [^{]*\.r4-btn-danger \{[^}]*background: #ffffff/);
+    expect(css).toMatch(/\[data-testid="tix-refund-confirm"\][^{]*\{[^}]*background: #f0703a/);
+  });
 });
