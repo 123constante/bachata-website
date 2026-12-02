@@ -76,7 +76,7 @@ function DancerTemplatePage({ id, view, extras }: { id: string; view: DancerPubl
         danceRole: view.partnerRole,
         styles: view.favoriteStyles,
         songs: view.favoriteSongs,
-        achievements: view.achievements,
+        achievements: view.achievementLines,
         partner: {
           looking: view.lookingForPartner,
           role: view.partnerSearchRole,

@@ -182,7 +182,7 @@ export function hubModel(input: {
     tags: roleTagsFor({ ...badge, roles: person.heldRoles ?? person.roles }, opts),
     facts: factsOf(view?.yearsDancing ?? null, input.ownLanguages ? input.ownLanguages : dj?.languages),
     ...(input.ownLanguages
-      ? { styles: hubStylesLine(view?.favoriteStyles), achievements: hubAchievements(view?.achievements) }
+      ? { styles: hubStylesLine(view?.favoriteStyles), achievements: hubAchievements(view?.achievementLines) }
       : {}),
     nextGig: gig ? { eventId: gig.eventId, dateLabel: gig.dateLabel } : null,
     cards: allCards,

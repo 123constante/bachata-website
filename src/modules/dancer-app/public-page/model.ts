@@ -383,7 +383,7 @@ export const buildPublicDancerPage = (
       : null,
     songs: view.favoriteSongs,
     styles: view.favoriteStyles,
-    highlights: view.achievements,
+    highlights: view.achievementLines,
     gallery: clean(galleryUrls).slice(0, GALLERY_MAX),
   };
 };

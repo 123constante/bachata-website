@@ -98,6 +98,10 @@ export type DancerPublicViewModel = {
   partnerRole: string | null;
   lookingForPartner: boolean;
   achievements: string[];
+  /** achievements_dated, normalised (max 4). Empty when the column is empty (legacy-only rows). */
+  achievementsDated: DatedAchievement[];
+  /** The display lines, one shared formatter: dated list when in step with the legacy texts, else the legacy texts. */
+  achievementLines: string[];
   favoriteSongs: string[];
   partnerSearchRole: string | null;
   partnerSearchLevel: string[];
@@ -123,6 +127,36 @@ const normalizeStringArray = (value: unknown): string[] => {
     .map((item) => item.trim())
     .filter(Boolean);
 };
+
+export type DatedAchievement = { text: string; year: number | null };
+
+const ACHIEVEMENTS_MAX = 4;
+
+export const normalizeDatedAchievements = (value: unknown): DatedAchievement[] => {
+  if (!Array.isArray(value)) return [];
+  const out: DatedAchievement[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const { text, year } = item as { text?: unknown; year?: unknown };
+    const t = typeof text === "string" ? text.trim() : "";
+    if (!t) continue;
+    out.push({ text: t, year: typeof year === "number" && Number.isInteger(year) ? year : null });
+    if (out.length === ACHIEVEMENTS_MAX) break;
+  }
+  return out;
+};
+
+/** True when the dated list is in step with the legacy list (dated is capped at 4, legacy is not: compare the first 4). */
+function datedMatchesLegacy(dated: { text: string }[], legacy: string[]): boolean {
+  if (!legacy.length) return true;
+  const a = dated.map((d) => d.text.trim());
+  const b = legacy.slice(0, ACHIEVEMENTS_MAX).map((t) => t.trim());
+  return a.length === b.length && a.every((t, k) => t === b[k]);
+}
+
+/** The ONE achievement line formatter: "Text (2023)" or "Text". Rendered as text, never HTML. */
+export const achievementLine = ({ text, year }: DatedAchievement): string =>
+  year === null ? text : `${text} (${year})`;
 
 const toNumberOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -172,6 +206,9 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     ...roleDetails,
     website: queryRecord.website_url,
   } as DancerPublicRecord;
+  const dated = normalizeDatedAchievements(
+    (canonicalRecord as { achievements_dated?: unknown }).achievements_dated,
+  );
   const rawPartnerDetails = canonicalRecord.partner_details;
   const partnerDetailsText =
     typeof rawPartnerDetails === "string"
@@ -210,6 +247,13 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     partnerRole: canonicalRecord.dance_role,
     lookingForPartner: Boolean(canonicalRecord.looking_for_partner),
     achievements: normalizeStringArray(canonicalRecord.achievements),
+    achievementsDated: dated,
+    // Use the dated list only when it is in step with the legacy list (admin save
+    // writes legacy only and leaves dated stale). Legacy empty = dated is the source.
+    achievementLines:
+      dated.length && datedMatchesLegacy(dated, normalizeStringArray(canonicalRecord.achievements))
+        ? dated.map(achievementLine)
+        : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
     partnerSearchRole: canonicalRecord.partner_search_role,
     partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
