@@ -9,6 +9,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
+const flagState = vi.hoisted(() => ({ v2: false }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleWinCopyV2() { return flagState.v2; } } }));
 const rpc = vi.hoisted(() => vi.fn());
 const signInWithOtp = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({
@@ -69,5 +71,27 @@ describe('flag on: raffle claimant gets neon', () => {
     await new Promise((r) => setTimeout(r, 20));
     const input = neon()!.querySelector('input[type="email"], input') as HTMLInputElement;
     expect(input.value).toBe('');
+  });
+});
+
+describe('raffleWinCopyV2 email screen copy', () => {
+  afterEach(() => { flagState.v2 = false; });
+  it('v2 ON: raffle screen uses new strings, old gone', () => {
+    flagState.v2 = true;
+    mount(winAuthHref('tok123'));
+    expect(screen.getByText('Enter your email')).toBeTruthy();
+    expect(screen.getByText('No password. We email you 8 digits code.')).toBeTruthy();
+    expect(screen.queryByText('Where do we send your code?')).toBeNull();
+  });
+  it('v2 OFF: old strings', () => {
+    mount(winAuthHref('tok123'));
+    expect(screen.getByText('Where do we send your code?')).toBeTruthy();
+    expect(screen.getByText('No password. We email you 8 digits.')).toBeTruthy();
+  });
+  it('v2 ON: non-raffle sign-in unchanged', () => {
+    flagState.v2 = true;
+    mount('/auth');
+    expect(neon()).toBeNull();
+    expect(screen.queryByText('Enter your email')).toBeNull();
   });
 });
