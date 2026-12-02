@@ -26,7 +26,8 @@ export function deploys(branch: string, table: Record<string, boolean> = rules):
 
 describe('vercel.json git.deploymentEnabled (real file)', () => {
   it.each([
-    ['main', true],
+    // main is OFF in Git since 2026-12-02: production deploys from GitHub Actions (deploy-production-trial.yml).
+    ['main', false],
     ['feat/organiser-rebuild', true],
     ['feat/account', true],
     ['dependabot/foo', false],
@@ -48,7 +49,7 @@ describe('vercel.json git.deploymentEnabled (real file)', () => {
 
   it('the only `true` keys are the keep-on branches (a stray true would re-enable claude/*)', () => {
     const on = Object.keys(rules).filter((k) => rules[k] === true).sort();
-    expect(on).toEqual(['feat/*', 'main']);
+    expect(on).toEqual(['feat/*']);
   });
 });
 
