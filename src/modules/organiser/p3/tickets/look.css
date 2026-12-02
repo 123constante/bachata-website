@@ -71,3 +71,6 @@
 .tix-look-page.v2-page .v2-tag { background: #e2f4ea; color: #17663f; border: 1px solid #e2f4ea; }
 .tix-look-page.v2-page .warn { background: #fde8dc; color: #8a3510; }
 .tix-look-page.v2-page .err { color: #9a1c1c; }
+/* D fix: price-step Save is the one orange button; remove-confirm keeps red text */
+.tix-look.p3-sheet .p3-btn-sm[data-testid="tix-step-save"] { background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
+.tix-look.p3-sheet .p3-btn-sm[data-testid="tix-step-remove-yes"] { color: #9a1c1c; }
