@@ -66,8 +66,8 @@ export function sheetCards(sides: readonly ProfileSide[], roles: RoleRow[] | und
   for (const kind of ['dancer', 'organiser'] as const) {
     for (const i of items.filter((x) => x.kind === kind)) cards.push({ key: i.key, role: kind, current: i.current, to: i.to, side: i });
   }
-  if (heldTeacher(roles)) cards.push({ key: 'teacher', role: 'teacher', current: false, to: AREA_PATHS.teacher });
-  if (heldDj(roles)) cards.push({ key: 'dj', role: 'dj', current: false, to: AREA_PATHS.dj });
+  if (heldTeacher(roles)) cards.push({ key: 'teacher', role: 'teacher', current: where.area === 'teacher', to: AREA_PATHS.teacher });
+  if (heldDj(roles)) cards.push({ key: 'dj', role: 'dj', current: where.area === 'dj', to: AREA_PATHS.dj });
   return cards;
 }
 
