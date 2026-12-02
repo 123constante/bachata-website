@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkStaleTab, idsDiffer, isStaleTab, resetStaleTab, staleReloadTarget, startStaleTabChecker } from "./staleTab";
+import { checkStaleTab, idsDiffer, isStaleTab, resetStaleTab, staleReloadTarget, startStaleTabChecker, ownDeploymentId } from "./staleTab";
 
 const ok = (id: unknown) => vi.fn().mockResolvedValue({ json: async () => ({ id }) }) as unknown as typeof fetch;
 afterEach(() => resetStaleTab());
@@ -49,5 +49,15 @@ describe("staleTab", () => {
     expect(staleReloadTarget({ state: "loading", location }, false)).toBeNull();
     expect(staleReloadTarget({ state: "loading", formMethod: "POST", location }, true)).toBeNull();
     expect(staleReloadTarget({ state: "idle" }, true)).toBeNull();
+  });
+  it("ownDeploymentId: baked id wins; else __vdpl cookie; else undefined", () => {
+    expect(ownDeploymentId("dpl_a", "__vdpl=dpl_b")).toBe("dpl_a");
+    expect(ownDeploymentId(undefined, "x=1; __vdpl=dpl_b; y=2")).toBe("dpl_b");
+    expect(ownDeploymentId(undefined, "__vdpl=dpl_b")).toBe("dpl_b");
+    expect(ownDeploymentId(undefined, "x=1")).toBeUndefined();
+    expect(ownDeploymentId(undefined, undefined)).toBeUndefined();
+    expect(ownDeploymentId(undefined, "x__vdpl=dpl_b")).toBeUndefined();
+    expect(ownDeploymentId(undefined, "__vdpl=")).toBeUndefined();
+    expect(ownDeploymentId(undefined, "__vdpl=%E0%A4%A")).toBe("%E0%A4%A");
   });
 });
