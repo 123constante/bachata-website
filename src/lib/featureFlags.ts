@@ -288,8 +288,8 @@ export const flags = {
   // with VITE_FESTIVAL_CREW_PILLS_REMOVED=false (Vercel env) -- no code change.
   festivalCrewPillsRemoved: import.meta.env.VITE_FESTIVAL_CREW_PILLS_REMOVED !== 'false',
   // /festivals cards: small flyer under the days countdown on the right (owner mockup
-  // option C, 2026-12-02). DEFAULT OFF; turn on with VITE_FESTIVAL_CARD_FLYER=true.
-  festivalCardFlyer: import.meta.env.VITE_FESTIVAL_CARD_FLYER === 'true',
+  // option C, 2026-12-02). DEFAULT OFF; turn on with VITE_ENABLE_FESTIVAL_CARD_FLYER=true.
+  festivalCardFlyer: import.meta.env.VITE_ENABLE_FESTIVAL_CARD_FLYER === 'true',
   // Vendor dashboard: the Linked Events and Team tiles open editor sections retired in
   // Phase 5.5 and always read "No linked events" / "No team members" (owner click
   // 2026-11-27: remove). DEFAULT ON; roll back with VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED=false.
