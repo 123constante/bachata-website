@@ -6,7 +6,7 @@ import { WorkspaceGate } from '../screens/EventPage';
 import { useManagedTypes, useSeriesTypes, useStartOnboarding, useStripe, useSummary, useP3Home } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { fetchManagedTypes, setEarlyBird, setTicketStatus, ticketKeys } from '../../tickets/ticketsApi';
-import { OPEN_STRIPE_LABEL, PAYOUTS_ASK_OWNER, STRIPE_WAITING_REASON, canSetUpPayouts, reasonMessage, type TicketType } from '../../tickets/ticketModel';
+import { PAYOUTS_ASK_OWNER, STRIPE_WAITING_REASON, canSetUpPayouts, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
   EARLY_COUNT_LABEL, EARLY_PRICE_LABEL, earlyCommand, earlyFormOf, earlyInvalid, earlyNote, earlyReasonMessage,
   type EarlyForm, type ManagedType, type PriceStep,
@@ -28,6 +28,8 @@ export const EDITOR_EARLY_OFF_FIRST = 'Free tickets cannot have a cheaper early 
 export const PAY_TITLE_CONNECT = 'Connect payments to sell this';
 export const PAY_LINE_CONNECT = 'Takes about 5 minutes. Your ticket is saved meanwhile.';
 export const PAY_BUTTON = 'Connect payments';
+export const PAY_TITLE_FINISH = 'Finish connecting payments';
+export const PAY_BLOCK_LIVE = 'Connect payments first, then save this ticket.';
 export const PAY_TITLE_WAITING = 'Stripe is checking your details';
 export const PAY_TITLE_ASK_OWNER = 'Ask the owner to connect payments';
 export const PAY_LINE_OFF = 'Payments are not available right now.';
@@ -101,7 +103,9 @@ export function TicketEditorForm(p: EditorFormProps) {
   const paid = !free && (penceOf(price) > 0 || (earlyOn && penceOf(early.price) > 0));
   // unknown Stripe (pending or failed read) shows nothing and holds nothing: the server still refuses a paid on-sale
   const payCard = !p.readOnly && paid && stripe.state !== null && stripe.state !== 'connected';
-  const holdNew = payCard && isNew;
+  // NOT live: a new ticket is saved as Not on sale and goes on sale with the event. LIVE: nothing ever publishes it later, so Save is blocked.
+  const holdNew = payCard && isNew && !p.seriesLive;
+  const blockLive = payCard && isNew && p.seriesLive;
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
   const keep = (n: Partial<{ free: boolean; price: string; birds: Bird[]; sold: boolean }> = {}) => {
     draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current, ...n });
@@ -158,9 +162,10 @@ export function TicketEditorForm(p: EditorFormProps) {
     const earlyBad = earlyShown ? earlyInvalid(early) : null;
     if (earlyBad) { setErr(earlyReasonMessage(earlyBad)); return; }
     if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EDITOR_EARLY_OFF_FIRST); return; }
+    if (blockLive && !savedId.current) { setErr(PAY_BLOCK_LIVE); return; }
     const out = savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
-      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, holdOnSale: payCard })
+      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold })
         .catch(() => ({ ok: false as const, error: T.notSaved, wrote: true, createdId: undefined as string | undefined }));
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
@@ -217,7 +222,7 @@ export function TicketEditorForm(p: EditorFormProps) {
             </>
           ) : canSetUpPayouts(p.role) ? (
             <>
-              <b className="tix3-pay-title">{PAY_TITLE_CONNECT}</b>
+              <b className="tix3-pay-title">{stripe.state === 'started' ? PAY_TITLE_FINISH : PAY_TITLE_CONNECT}</b>
               <span className="tix3-pay-line" data-testid="t-pay-line">{PAY_LINE_CONNECT}</span>
               <button type="button" className="tix3-pay-btn" data-testid="t-pay-connect" disabled={onboard.busy} aria-busy={onboard.busy} onClick={() => { void onboard.go(); }}>{PAY_BUTTON}</button>
               {onboard.note ? <p className="tix3-pay-err" role="alert" data-testid="t-pay-err">{onboard.note}</p> : null}

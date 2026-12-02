@@ -66,9 +66,8 @@ const liveNow = async (seriesId: string): Promise<boolean> => {
  * An untouched ticket sends nothing. On a draft series (seriesLive false) a NEW ticket is not put on sale: it stays a
  * draft row and goes on sale when the event goes live (ticket_type_set_status_v1 refuses series_not_live),
  * unless a fresh read finds the series already live (liveNow): then it goes on sale like on a live series.
- * holdOnSale (the editor's payments card is showing): a NEW ticket is saved but never put on sale, whatever the series state.
  */
-export async function writeTicket(a: { organiserId: string; seriesId: string; seriesLive: boolean; type: Existing | null; basePence: number; steps: readonly PriceStep[]; form: TicketForm; sold?: number; force?: boolean; holdOnSale?: boolean }): Promise<Out> {
+export async function writeTicket(a: { organiserId: string; seriesId: string; seriesLive: boolean; type: Existing | null; basePence: number; steps: readonly PriceStep[]; form: TicketForm; sold?: number; force?: boolean }): Promise<Out> {
   const w = wantedOf(a.form.free, a.form.price, a.form.birds);
   if ('error' in w) return { ok: false, error: w.error };
   const name = a.form.name.trim() || 'Ticket';
@@ -127,7 +126,6 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
     wrote = true;
   }
   if (!a.type && !a.seriesLive && !(await liveNow(a.seriesId))) return { ok: true, id, changed: true, draft: true };
-  if (!a.type && a.holdOnSale) return { ok: true, id, changed: true, draft: true };
   if (!a.type) {
     const st = await setTicketStatus(id, 'on_sale');
     if (!st.ok) return { ok: false, error: refusal(st), wrote, createdId };

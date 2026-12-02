@@ -22,6 +22,7 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
 }));
 
 import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
+import { PAY_BLOCK_LIVE } from '../TicketEditor';
 import type { TicketType } from '../../../tickets/ticketModel';
 
 const type = (o: Partial<TicketType> = {}): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'on_sale', manualSoldOut: false, ...o });
@@ -242,7 +243,7 @@ describe('ticket editor payments card', () => {
 
   it('owner, not connected, paid new ticket: card with Connect button, hold note', async () => {
     h.stripe.mockResolvedValue(none);
-    show({ type: null, basePence: 0, role: 'owner' });
+    show({ type: null, basePence: 0, role: 'owner', seriesLive: false });
     typePrice('8');
     expect(await screen.findByTestId('t-pay')).toBeTruthy();
     expect(card()!.textContent).toContain('Connect payments to sell this');
@@ -258,7 +259,7 @@ describe('ticket editor payments card', () => {
   });
   it('new paid ticket is saved but never put on sale while the card shows', async () => {
     h.stripe.mockResolvedValue(none);
-    const p = show({ type: null, basePence: 0, role: 'owner' });
+    const p = show({ type: null, basePence: 0, role: 'owner', seriesLive: false });
     fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
     typePrice('8');
     await screen.findByTestId('t-pay');
@@ -266,6 +267,28 @@ describe('ticket editor payments card', () => {
     await waitFor(() => expect(p.onBack).toHaveBeenCalledWith('Saved. Not on sale until payments are connected.'));
     expect(h.upsert).toHaveBeenCalledTimes(1);
     expect(h.status).not.toHaveBeenCalled();
+  });
+  it('LIVE event, not connected, new paid ticket: Save writes nothing, shows the block, keeps typing', async () => {
+    h.stripe.mockResolvedValue(none);
+    const p = show({ type: null, basePence: 0, role: 'owner', seriesLive: true });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'GA' } });
+    typePrice('8');
+    await screen.findByTestId('t-pay');
+    fireEvent.click(screen.getByTestId('t-save'));
+    expect((await screen.findByTestId('t-err')).textContent).toBe(PAY_BLOCK_LIVE);
+    expect(PAY_BLOCK_LIVE).toBe('Connect payments first, then save this ticket.');
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(h.status).not.toHaveBeenCalled();
+    expect(p.onBack).not.toHaveBeenCalled();
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('GA');
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('8');
+    expect(present('t-hold-note')).toBe(false);
+  });
+  it('LIVE event, partly set up Stripe: title says Finish connecting payments', async () => {
+    h.stripe.mockResolvedValue({ charges_enabled: false, details_submitted: false });
+    show({ type: null, basePence: 0, role: 'owner', seriesLive: true });
+    typePrice('8');
+    expect((await screen.findByTestId('t-pay')).textContent).toContain('Finish connecting payments');
   });
   it('connected: no card, new paid ticket goes on sale', async () => {
     const p = show({ type: null, basePence: 0, role: 'owner' });

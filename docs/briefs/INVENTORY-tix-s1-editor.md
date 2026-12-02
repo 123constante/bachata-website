@@ -56,4 +56,16 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Public buyer page | `modules/tickets/TicketPickerB1.tsx:101-102` (promo box) | promo GAP: B5, rest as above |
 | Admin app ticket form (bachata-admin-11april) | not read: `add_repo` was refused (no access from this session, 2 Dec) | GAP: not read. Not claimed as "none" because it could not be checked |
 
-36 items, 20 covered, 8 gaps
+## Fix round 3 re-check (2 Dec, file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Admin app ticket form (bachata-admin-11april) | no ticket form exists in the admin app (owner brief) | none: not a gap |
+| Website v1 TypeSheet | `p3/tickets/TypeSheet.tsx:454-572` | unchanged |
+| Website v2 sheet | `p3/v2/TicketSheetV2.tsx` writeTicket | holdOnSale removed (redundant: `!seriesLive` already drafts) |
+| Public buyer page | `modules/tickets/TicketPickerB1.tsx:101-102` | promo GAP: B5, rest unchanged |
+| NEW: live event, payments not connected, new paid ticket | `tickets3/TicketEditor.tsx` (blockLive, PAY_BLOCK_LIVE) | covered: Save blocked before any write, typed input kept |
+| NEW: not-live event, payments not connected | same (holdNew) | covered: saved as Not on sale, goes on sale with the event |
+| NEW: Stripe started, not finished | same (PAY_TITLE_FINISH) | covered |
+
+37 items, 22 covered, 8 gaps
