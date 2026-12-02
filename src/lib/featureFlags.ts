@@ -321,6 +321,9 @@ export const flags = {
   // Switch sheet and organiser Switch page: a person who holds the Teacher role gets a live Teacher link to /account/t.
   // OFF = both screens exactly as today. Turn on with VITE_ENABLE_TEACHER_SWITCH_LINK=true (Vercel env) -- no code change.
   teacherSwitchLink:   import.meta.env.VITE_ENABLE_TEACHER_SWITCH_LINK === 'true',
+  // New Switch sheet (SwitchSheetV2): white bottom sheet, one big card per profile, benefit cards for roles not held.
+  // OFF = today's sheets exactly. Turn on with VITE_ENABLE_SWITCH_SHEET_V2=true (Vercel env) -- no code change.
+  switchSheetV2:       import.meta.env.VITE_ENABLE_SWITCH_SHEET_V2 === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

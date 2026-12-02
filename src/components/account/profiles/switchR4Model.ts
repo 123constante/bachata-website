@@ -1,3 +1,5 @@
+import { switcherItems, type ProfileSide, type SwitcherWhere } from '@/lib/accountRouting';
+import { AREA_PATHS } from '@/lib/areaPaths';
 import type { RoleIntent, RoleRow } from '@/modules/areas/home/rolesApi';
 
 /**
@@ -40,3 +42,40 @@ export function comingSoonRolesFor(intent: RoleIntent | undefined, roles: RoleRo
 /** The top-right button: "Switch" even with ONE profile (the sheet then holds it and + Add a profile). */
 export const SWITCH_WORD = 'Switch';
 export const SWITCH_TITLE = 'Switch profile';
+
+/** Holds the DJ role: a my_roles_v1 row, role dj, active. Unknown (loading / failed) is not held. Same rule as heldTeacher. */
+export function heldDj(roles: RoleRow[] | undefined): boolean {
+  return !!roles && roles.some((r) => r.role === 'dj' && r.active);
+}
+
+/** New Switch sheet (flag switchSheetV2): one card per profile. */
+export type SheetRole = 'dancer' | 'organiser' | 'teacher' | 'dj';
+export interface SheetCard {
+  key: string;
+  role: SheetRole;
+  current: boolean;
+  to: string;
+  /** Dancer and organiser cards carry their side (name and photo); Teacher and DJ do not. */
+  side?: ProfileSide;
+}
+
+/** The cards in order: Dancer, Organiser(s), Teacher if held, DJ if held. `roles` undefined (loading / failed) = no Teacher or DJ. */
+export function sheetCards(sides: readonly ProfileSide[], roles: RoleRow[] | undefined, where: SwitcherWhere): SheetCard[] {
+  const items = switcherItems(sides, where);
+  const cards: SheetCard[] = [];
+  for (const kind of ['dancer', 'organiser'] as const) {
+    for (const i of items.filter((x) => x.kind === kind)) cards.push({ key: i.key, role: kind, current: i.current, to: i.to, side: i });
+  }
+  if (heldTeacher(roles)) cards.push({ key: 'teacher', role: 'teacher', current: false, to: AREA_PATHS.teacher });
+  if (heldDj(roles)) cards.push({ key: 'dj', role: 'dj', current: false, to: AREA_PATHS.dj });
+  return cards;
+}
+
+/** The roles not held, for the "Add a profile" benefit cards. Teacher and DJ only when the roles read succeeded. */
+export function missingRoles(sides: readonly ProfileSide[], roles: RoleRow[] | undefined): Array<'teacher' | 'dj' | 'organiser'> {
+  const out: Array<'teacher' | 'dj' | 'organiser'> = [];
+  if (roles && !heldTeacher(roles)) out.push('teacher');
+  if (roles && !heldDj(roles)) out.push('dj');
+  if (!sides.some((s) => s.kind === 'organiser')) out.push('organiser');
+  return out;
+}
