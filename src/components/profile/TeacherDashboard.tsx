@@ -6,11 +6,30 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DASHBOARD_LABELS } from '@/modules/profile/dashboardLabels';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
+import { flags } from '@/lib/featureFlags';
+import { ProfileDashboardLook } from './ProfileDashboardLook';
 
 export const TeacherDashboard = () => {
   const navigate = useNavigate();
   const { citySlug } = useCity();
   const classesPath = buildCityPath(citySlug, 'classes');
+  if (flags.dashboardLookTeacherDj) {
+    return (
+      <ProfileDashboardLook
+        title='Your classes'
+        line='Add a class so dancers can find you.'
+        primary={{ label: DASHBOARD_LABELS.addClass, to: '/create-event' }}
+        links={[
+          { label: DASHBOARD_LABELS.manageClasses, to: classesPath },
+          { label: DASHBOARD_LABELS.manageCalendar, to: classesPath },
+          { label: DASHBOARD_LABELS.updateAvailability, to: classesPath },
+          { label: DASHBOARD_LABELS.updateProfile, to: '/profile' },
+          { label: DASHBOARD_LABELS.addFaq, to: '/profile' },
+        ]}
+      />
+    );
+  }
+
 
   return (
     <div className='dashboard-neon pt-[85px] pb-24 px-4'>

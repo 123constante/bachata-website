@@ -6,11 +6,30 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DASHBOARD_LABELS } from '@/modules/profile/dashboardLabels';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
+import { flags } from '@/lib/featureFlags';
+import { ProfileDashboardLook } from './ProfileDashboardLook';
 
 export const DJDashboard = () => {
   const navigate = useNavigate();
   const { citySlug } = useCity();
   const partiesPath = buildCityPath(citySlug, 'parties');
+  if (flags.dashboardLookTeacherDj) {
+    return (
+      <ProfileDashboardLook
+        title='Your gigs'
+        line='Add a gig so dancers can find you.'
+        primary={{ label: DASHBOARD_LABELS.addGig, to: '/create-event' }}
+        links={[
+          { label: DASHBOARD_LABELS.manageEvents, to: partiesPath },
+          { label: DASHBOARD_LABELS.manageMixes, to: '/djs' },
+          { label: DASHBOARD_LABELS.updateVisibility, to: '/djs' },
+          { label: DASHBOARD_LABELS.updateProfile, to: '/profile' },
+          { label: DASHBOARD_LABELS.addFaq, to: '/profile' },
+        ]}
+      />
+    );
+  }
+
 
   return (
     <div className='dashboard-neon pt-[85px] pb-24 px-4'>

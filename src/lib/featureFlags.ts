@@ -156,6 +156,8 @@ export const flags = {
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
   // Organiser look, group 6 part A: bottom tabs Home, Events, Tickets, You (Team moves inside You). OFF = tabs exactly as today.
   organiserLookYou: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_YOU === 'true',
+  // Teacher and DJ dashboards new white look (restyle only). OFF = dashboards exactly as today.
+  dashboardLookTeacherDj: import.meta.env.VITE_ENABLE_DASHBOARD_LOOK_TEACHER_DJ === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
