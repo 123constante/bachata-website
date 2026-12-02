@@ -41,7 +41,6 @@ button "Continue browsing""
 exports[`/auth at '390x844' > sign-in error: otp_disabled switches to create-account with its notice 1`] = `
 "img "Bachata Calendar"
 heading "Join the community" level=1
-text "Three quick steps, then we email you a code."
 button "Sign in"
 button "Create account"
 text "Step 1 of 333%"
@@ -52,10 +51,10 @@ status
 heading "What do you do?" level=2
 text "Choose all that fit. You can change this later."
 group "What do you do?"
-  button "Dancer I go to classes, socials and festivals" [pressed=true]
-  button "Organiser I run events, socials or a school" [pressed=false]
-  button "Teacher I teach classes or workshops" [pressed=false]
-  button "DJ I play music at events" [pressed=false]
+  button "Dancer" [pressed=true]
+  button "Organiser" [pressed=false]
+  button "Teacher" [pressed=false]
+  button "DJ" [pressed=false]
 button "Continue""
 `;
 
@@ -107,10 +106,10 @@ progressbar "Sign-up progress"
 heading "What do you do?" level=2
 text "Choose all that fit. You can change this later."
 group "What do you do?"
-  button "Dancer I go to classes, socials and festivals" [pressed=true]
-  button "Organiser I run events, socials or a school" [pressed=false]
-  button "Teacher I teach classes or workshops" [pressed=false]
-  button "DJ I play music at events" [pressed=false]
+  button "Dancer" [pressed=true]
+  button "Organiser" [pressed=false]
+  button "Teacher" [pressed=false]
+  button "DJ" [pressed=false]
 button "Continue""
 `;
 
@@ -188,7 +187,8 @@ button "Instant dev login""
 `;
 
 exports[`/auth at '390x844' > sign-up: link sent 1`] = `
-"heading "Check your email" level=1
+"img "Bachata Calendar"
+heading "Check your email" level=1
 text "We sent a sign-in email to . Click the link in the email, or enter the code from it."
 text "sam @example.com"
 text "8-digit code"
@@ -242,7 +242,6 @@ button "Continue browsing""
 exports[`/auth at 'desktop' > sign-in error: otp_disabled switches to create-account with its notice 1`] = `
 "img "Bachata Calendar"
 heading "Join the community" level=1
-text "Three quick steps, then we email you a code."
 button "Sign in"
 button "Create account"
 text "Step 1 of 333%"
@@ -253,10 +252,10 @@ status
 heading "What do you do?" level=2
 text "Choose all that fit. You can change this later."
 group "What do you do?"
-  button "Dancer I go to classes, socials and festivals" [pressed=true]
-  button "Organiser I run events, socials or a school" [pressed=false]
-  button "Teacher I teach classes or workshops" [pressed=false]
-  button "DJ I play music at events" [pressed=false]
+  button "Dancer" [pressed=true]
+  button "Organiser" [pressed=false]
+  button "Teacher" [pressed=false]
+  button "DJ" [pressed=false]
 button "Continue""
 `;
 
@@ -308,10 +307,10 @@ progressbar "Sign-up progress"
 heading "What do you do?" level=2
 text "Choose all that fit. You can change this later."
 group "What do you do?"
-  button "Dancer I go to classes, socials and festivals" [pressed=true]
-  button "Organiser I run events, socials or a school" [pressed=false]
-  button "Teacher I teach classes or workshops" [pressed=false]
-  button "DJ I play music at events" [pressed=false]
+  button "Dancer" [pressed=true]
+  button "Organiser" [pressed=false]
+  button "Teacher" [pressed=false]
+  button "DJ" [pressed=false]
 button "Continue""
 `;
 
@@ -389,7 +388,8 @@ button "Instant dev login""
 `;
 
 exports[`/auth at 'desktop' > sign-up: link sent 1`] = `
-"heading "Check your email" level=1
+"img "Bachata Calendar"
+heading "Check your email" level=1
 text "We sent a sign-in email to . Click the link in the email, or enter the code from it."
 text "sam @example.com"
 text "8-digit code"
