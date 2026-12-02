@@ -20,9 +20,14 @@ name: Deploy Production
 # workflow's workflow_run), the same brake a failed Vercel deploy tripped.
 #
 # PR1 DOES NOT TURN VERCEL'S GIT BUILD OFF. Both builds run, so PR1 saves
-# nothing yet; it proves this path. The deploys are identical commits, so
-# whichever finishes last holds the alias with the same content, and the
-# post-deploy checks may run twice. PR2 (vercel.json git.deploymentEnabled.main
+# nothing yet; it proves this path. For ONE commit both deploys are identical;
+# for back-to-back merges Vercel's Git build can finish after an older run of
+# this workflow, so production may briefly show the older commit until this
+# workflow's newest run lands (PR1 window only). The post-deploy checks may run
+# twice. This workflow deploys EVERY push (no docs-only skip: Actions minutes
+# are free, and a skipped run behind a cancelled one left production stale),
+# and a run whose commit is no longer the tip of main skips its deploy because
+# a newer run will deploy (concurrency keeps the newest waiting run). PR2 (vercel.json git.deploymentEnabled.main
 # = false) is a separate owner-OK change, only after this has passed once.
 # ROLLBACK: `vercel rollback`, or revert this PR.
 #
@@ -76,8 +81,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
-    needs: decide
-    if: needs.decide.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: trusted
@@ -89,12 +92,15 @@ jobs:
       # exception: GITHUB_TOKEN may start workflow_dispatch runs).
       actions: write
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - name: Check the three Vercel secrets are set
+      - name: Check the Vercel secrets are set and this commit is still main's tip
         id: secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
           missing=""
           [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
@@ -104,9 +110,16 @@ jobs:
             echo "::notice title=Deploy skipped::Repo secret(s) not set:${missing}. See docs/ops/vercel-actions-deploy-trial.md."
             echo "SKIPPED: repo secret(s) not set:${missing} (docs/ops/vercel-actions-deploy-trial.md)" >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          tip=$(git ls-remote "https://github.com/${REPO}.git" refs/heads/main | cut -f1)
+          if [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then
+            echo "::notice title=Deploy skipped::main moved on to ${tip}; a newer run deploys it."
+            echo "SKIPPED: main is now ${tip}, not ${SHA}; the newer run deploys" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ok == 'true'
@@ -121,11 +134,15 @@ jobs:
 
       - name: Pull production project settings and env
         if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build (vercel build --prod)
         id: build
         if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           start=$(date +%s)
           vercel build --prod --yes --token="$VERCEL_TOKEN"
@@ -134,6 +151,8 @@ jobs:
       - name: Deploy prebuilt output to PRODUCTION
         id: deploy
         if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           url=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -180,7 +199,7 @@ jobs:
           exit $fail
 
       - name: Job summary
-        if: steps.secrets.outputs.ok == 'true'
+        if: always() && steps.secrets.outputs.ok == 'true'
         env:
           URL: ${{ steps.deploy.outputs.url }}
           SECONDS_TAKEN: ${{ steps.build.outputs.seconds }}

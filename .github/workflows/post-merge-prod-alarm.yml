@@ -15,6 +15,9 @@ name: Post-merge prod alarm
 #      (GITHUB_TOKEN has no variables:write), so the brake is per-PR; the owner still
 #      decides when to re-arm.
 #
+# Since PR1 of the Actions deploy it also listens for a red 'Deploy Production' run
+# (workflow_run), the same brake a failed Vercel deploy tripped.
+#
 # HONEST LIMITS: it does not roll anything back (a rollback is a production deploy
 # and is the owner's click). It reacts to a red; it cannot prevent the first one. The
 # probe covers two routes, not the whole site -- Prod Smoke remains the wide check.
