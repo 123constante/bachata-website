@@ -33,7 +33,7 @@ export default function HonestySheet({ night, ticked, busy, nudge, onTick, onCon
   const confirmBlocked = (needsTick && !ticked) || busy;
   const fixes = flags.raffleWinFixes;
   const v2 = flags.raffleWinCopyV2;
-  const warn = fixes && nudge && !ticked;
+  const warn = (fixes || v2) && nudge && !ticked;
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/65" onClick={busy ? undefined : onBack} aria-hidden="true" />

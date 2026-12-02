@@ -45,7 +45,8 @@ describe.each([false, true])('raffleWinFixes %s', (fixes) => {
     fs.v2 = true; fs.fixes = fixes;
     sheet(false, true);
     expect(screen.getByRole('checkbox')).toBeTruthy();
-    expect(screen.queryByTestId('honesty-nudge') !== null).toBe(fixes);
+    expect(screen.queryByTestId('honesty-nudge') !== null).toBe(true);
+    expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
   });
 });
 
