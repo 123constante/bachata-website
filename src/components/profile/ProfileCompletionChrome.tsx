@@ -12,6 +12,7 @@ import {
   profileGateValue,
 } from "@/lib/profileCompletion";
 import type { ProfileGateValue } from "@/hooks/useAuth";
+import { flags } from "@/lib/featureFlags";
 
 const PILL =
   "inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-primary px-4 text-[14px] font-semibold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
@@ -75,7 +76,8 @@ const ProfileCompletionChrome = ({ onGate }: { onGate?: (value: ProfileGateValue
     pathname: location.pathname,
     returnTo: here,
   });
-  if (!model) return null;
+  // Switch ON: no banner anywhere. Hooks and effects above still run (gate + sign-in hop).
+  if (!model || flags.profileBannerOff) return null;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 pt-3">

@@ -11,7 +11,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 
-const h = vi.hoisted(() => ({ completion: null as unknown as ProfileCompletion }));
+const h = vi.hoisted(() => ({ completion: null as unknown as ProfileCompletion, flags: { profileBannerOff: false } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.completion }),
 }));
@@ -56,6 +57,7 @@ const SHAPES: { name: string; c: ProfileCompletion; banner: boolean }[] = [
 beforeEach(() => {
   sessionStorage.clear();
   path = '';
+  h.flags.profileBannerOff = false;
 });
 afterEach(cleanup);
 
@@ -125,4 +127,32 @@ it('right after sign-in with a complete profile: no hop, flag cleared', async ()
   mount('/event/e1');
   await waitFor(() => expect(sessionStorage.getItem(POST_LOGIN_PROMPT_KEY)).toBeNull());
   expect(path).toBe('/event/e1');
+});
+
+describe('profileBannerOff switch ON', () => {
+  beforeEach(() => {
+    h.flags.profileBannerOff = true;
+  });
+
+  it('no banner on a normal page with an incomplete profile', () => {
+    h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
+    mount('/raffles');
+    expect(screen.queryByTestId('profile-completion-banner')).toBeNull();
+  });
+
+  it('still publishes the incomplete gate value', () => {
+    h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
+    const onGate = vi.fn();
+    mount('/raffles', onGate);
+    const value = onGate.mock.calls[onGate.mock.calls.length - 1][0] as ProfileGateValue;
+    expect(value.status).toBe('incomplete');
+    expect(value.gateFor('/x').allowed).toBe(false);
+  });
+
+  it('still makes the armed post-login hop to /finish-profile', async () => {
+    sessionStorage.setItem(POST_LOGIN_PROMPT_KEY, '1');
+    h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
+    mount('/event/e1');
+    await waitFor(() => expect(path).toBe(`/finish-profile?returnTo=${encodeURIComponent('/event/e1')}`));
+  });
 });
