@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
 import { useManagedTypes, useSeriesTypes, useSummary } from '../tickets/data';
@@ -20,11 +20,13 @@ export interface TicketListViewProps {
   readOnly?: boolean;
   onOpen?: (id: string) => void;
   onAdd?: () => void;
+  /** one line after a save or remove (router state from the editor) */
+  notice?: string;
 }
 
 
 /** The new tickets list (screen 1 of the mockup). Pure view: every state is a prop. */
-export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd }: TicketListViewProps) {
+export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice }: TicketListViewProps) {
   return (
     <div className="tix3" data-testid="tix3-page">
       <div className="tix3-top">
@@ -33,6 +35,7 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
         <div className="tix3-sub" data-testid="tix3-sub">{seriesName}</div>
       </div>
       <div className="tix3-body">
+        {notice ? <p className="tix3-hint" role="status" data-testid="tix3-notice">{notice}</p> : null}
         {state.kind === 'loading' ? (
           <div data-testid="tix3-loading" aria-busy="true">
             {[0, 1, 2].map((i) => <div key={i} className="tix3-card tix3-skel" />)}
@@ -76,6 +79,7 @@ export function TicketList() {
 
 function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; name: string; orgId: string | undefined; ended: boolean; dates: readonly ListDate[] }) {
   const nav = useNavigate();
+  const notice = (useLocation().state as { tix3Notice?: string } | null)?.tix3Notice;
   // money=false: this list shows no revenue, so owner and manager read the same counts-only answer.
   const types = useSeriesTypes(orgId, seriesId, false);
   const summary = useSummary(orgId, false);
@@ -88,16 +92,5 @@ function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; nam
     const sales = summary.data?.ok ? summary.data.types : undefined;
     state = { kind: 'ready', rows: ticketListRows(types.data, sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
   }
-  // B2 adds the new editor; until then both taps go to the stub.
-  return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} onOpen={() => nav(`${base}/new`)} onAdd={() => nav(`${base}/new`)} />;
-}
-
-/** "Coming soon" stub, only routed while the switch is on. */
-export function TicketListSoon() {
-  return <WorkspaceGate>{(ws) => (
-    <div className="tix3" data-testid="tix3-soon">
-      <div className="tix3-top"><Link to={`${P3_PATHS.event(ws.series.id)}/tickets`} className="tix3-back">&larr; Tickets</Link><h1 className="tix3-title">Coming soon</h1></div>
-      <div className="tix3-body"><p className="tix3-empty">The new ticket editor is on its way.</p></div>
-    </div>
-  )}</WorkspaceGate>;
+  return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />;
 }

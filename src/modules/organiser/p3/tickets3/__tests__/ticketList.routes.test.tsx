@@ -64,4 +64,16 @@ describe('tickets route and the ticketEditorV3 switch', () => {
     const asked = h.rpc.mock.calls.filter((c) => c[0] === 'ticket_sales_summary_v2').length;
     expect(asked).toBeGreaterThan(0);
   });
+  it('switch on: tickets/new renders the editor, not Coming soon', async () => {
+    h.fl.ticketEditorV3 = true;
+    at(`${PATH}/new`);
+    expect(await screen.findByTestId('tix3-editor')).toBeTruthy();
+    expect((await screen.findByTestId('tix3-title')).textContent).toBe('New ticket');
+    expect(screen.queryByTestId('tix3-soon')).toBeNull();
+  });
+  it('switch on: an unknown ticket id says it no longer exists', async () => {
+    h.fl.ticketEditorV3 = true;
+    at(`${PATH}/nope`);
+    expect((await screen.findByTestId('tix3-missing')).textContent).toMatch(/no longer exists/);
+  });
 });

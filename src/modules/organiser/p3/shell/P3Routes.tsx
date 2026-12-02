@@ -23,7 +23,7 @@ const R4DoorInvite = lazyWithRetry(() => import('../r4/R4DoorInvite').then((m) =
 // Editor v2 S1 (flag organiserEditorV2): the gate and the night screen load on their own, never on first load.
 const R4EditorGate = lazyWithRetry(() => import('../v2/EditorGate').then((m) => ({ default: m.R4EditorGate })));
 const TicketList = lazyWithRetry(() => import('../tickets3/TicketList').then((m) => ({ default: m.TicketList })));
-const TicketListSoon = lazyWithRetry(() => import('../tickets3/TicketList').then((m) => ({ default: m.TicketListSoon })));
+const TicketEditor = lazyWithRetry(() => import('../tickets3/TicketEditor').then((m) => ({ default: m.TicketEditor })));
 const TicketsV2 = lazyWithRetry(() => import('../v2/TicketsV2').then((m) => ({ default: m.TicketsV2 })));
 const inSuspense = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>;
 
@@ -117,7 +117,8 @@ export default function P3Routes() {
           <Route path="events/:seriesId/all" element={lazyScreen(<EventPage />, 'tab', toEvent)} />
           <Route path="events/:seriesId/edit" element={flags.organiserEditorV2 ? <ToEditor /> : lazyScreen(<R4EditNight />, 'tab', toEvent)} />
           {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets" element={lazyScreen(<TicketList />, 'tab', toEvent)} />}
-          {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets/new" element={lazyScreen(<TicketListSoon />, 'tab', toEvent)} />}
+          {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets/new" element={lazyScreen(<TicketEditor />, 'tab', toEvent)} />}
+          {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets/:ticketId" element={lazyScreen(<TicketEditor />, 'tab', toEvent)} />}
           {!flags.ticketEditorV3 && flags.organiserEditorV2 && <Route path="events/:seriesId/tickets" element={lazyScreen(<TicketsV2 />, 'tab', toEvent)} />}
           {flags.organiserEditorV2 && <Route path="events/:seriesId/night/:occurrenceId" element={<ToEditor />} />}
           <Route path="events/:seriesId/raffle" element={lazyScreen(<R4Raffle />, 'tab', toEvent)} />
