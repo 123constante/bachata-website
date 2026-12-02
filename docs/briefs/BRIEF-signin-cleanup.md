@@ -12,7 +12,7 @@ A cleanup sweep of PR #2707 (sign-in polish, merged) found two duplicates it add
 3. LEAVE ALONE: `export const STILL_SENDING_MS` (a test imports it), the `#ffa600` literals, the OTP input blocks, FocusHeader route check. They are judged not worth changing.
 
 ## Tests (must pass; behaviour unchanged)
-- Run: tests/client/authSigninPolish.test.tsx, tests/client/AuthNeonRaffleOnly.test.tsx, src/pages/__tests__/AuthCodeStep.test.tsx, any Auth*.test.tsx in src/pages/__tests__, any AuthStepper and MagicLinkConfirmation tests, src/lib/__tests__/personScopedStorage.test.tsx, src/components/account/profiles/__tests__/signOutStorageRace.test.tsx. All green before and after.
+- Run (find them with Grep, do not edit them): every existing test whose name contains Auth, AuthStepper, MagicLinkConfirmation, personScopedStorage or signOutStorageRace. All green before and after.
 - Add one tiny test `tests/client/lastAuthEmail.test.ts`: returns saved value, returns "" when unset, returns "" when localStorage.getItem throws. (New test files go under tests/client/.)
 - PR body: "Removed: <n> duplicate blocks, net lines <n>". State "no behaviour change" and list the test files run.
 
