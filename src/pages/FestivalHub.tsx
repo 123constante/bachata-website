@@ -19,13 +19,15 @@ import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
 
 // Small flyer under the days countdown. No flyer uploaded: a tile with the festival initial.
-const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) =>
-  posterUrl ? (
+const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) => {
+  const [broken, setBroken] = useState(false);
+  return posterUrl && !broken ? (
     <img
       src={posterUrl}
       alt=""
       loading="lazy"
       decoding="async"
+      onError={() => setBroken(true)}
       data-testid="festival-flyer"
       className="w-16 h-[86px] rounded-md object-cover border border-primary/20"
     />
@@ -38,6 +40,7 @@ const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: st
       {name?.trim().charAt(0).toUpperCase() || '★'}
     </div>
   );
+};
 
 const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   // First render pinned to the day the server filtered on (hydration-safe), then
@@ -165,7 +168,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
             const locationLabel = festival.city || 'Location TBA';
 
             return (
-              <StaggerItem key={festival.id}>
+              <StaggerItem key={festival.id} className="h-full">
                 <motion.div
                   className="h-full"
                   ref={trackImpression(festival.id)}
