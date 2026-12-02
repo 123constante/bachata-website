@@ -1,0 +1,39 @@
+/* Team, new organiser look (group 6 part C). Flag organiserLookYou. CSS skin only: no markup moves.
+   Every rule sits under .team-look (root of the Team list, Add someone and Person). Light only, no important flags.
+   Tokens: docs/design/organiser-look-arc.md. Never the old accent. */
+.team-look { --fg: #1d0a03; --mut: #5f5248; --card: #ffffff; --card2: #ffffff; --line: #e4dbd2; --danger: #9a1c1c; color: #1d0a03; color-scheme: light; gap: 28px; }
+.team-look h1, .team-look h2, .team-look h3 { color: #1d0a03; }
+.team-look .r4-label.r4-h2 { font-size: 20px; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 1.2; color: #1d0a03; }
+.team-look h1.r4-label.r4-h2 { font-size: 28px; line-height: 1.15; }
+
+/* The one big number */
+.team-look .team-look-count { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 600; color: #5f5248; }
+.team-look .team-look-num { font-size: 72px; font-weight: 700; line-height: 1; color: #1d0a03; }
+
+/* Cards and rows: 56px rows, 1px dividers */
+.team-look .r4-card { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.team-look .r4-row { min-height: 56px; color: #1d0a03; }
+.team-look .r4-row + .r4-row { border-top: 1px solid #e4dbd2; }
+.team-look .r4-row-t { color: #1d0a03; font-weight: 600; }
+.team-look .r4-row-end, .team-look .r4-row-line, .team-look .r4-sub, .team-look .r4-hint, .team-look .r4-mut { color: #5f5248; font-size: 15px; }
+.team-look .r4-err { color: #9a1c1c; font-size: 15px; }
+.team-look .r4-linkbtn { color: #a8461a; min-height: 44px; }
+
+/* Buttons: one orange, quiet white, danger white with red text */
+.team-look .r4-btn { min-height: 52px; height: auto; border-radius: 15px; font-size: 17px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; box-shadow: none; }
+.team-look .r4-btn.r4-btn-quiet { background: #ffffff; color: #1d0a03; border: 1px solid #e4dbd2; box-shadow: none; }
+.team-look .r4-btn.r4-btn-danger { background: #ffffff; color: #9a1c1c; border: 1px solid #e4dbd2; }
+.team-look .r4-btn:disabled, .team-look .r4-btn.r4-btn-42:disabled:not(.r4-btn-quiet):not(.r4-btn-danger) { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: 1; }
+.team-look .r4-chip { min-height: 44px; border: 1px solid #e4dbd2; border-radius: 15px; background: #ffffff; color: #1d0a03; }
+.team-look .r4-chip[aria-pressed="true"] { border-color: #a8461a; background: #ffffff; color: #a8461a; }
+.team-look .r4-in { min-height: 52px; border: 1px solid #e4dbd2; border-radius: 15px; background: #ffffff; color: #1d0a03; }
+
+/* Tags: Waiting is warn, Live/On is ok */
+.team-look .r4-pill { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; padding: 4px 10px; border: 0; }
+.team-look .r4-pill-grey { background: #fde8dc; color: #8a3510; }
+.team-look .r4-pill-live, .team-look .r4-pill-ok { background: #e2f4ea; color: #17663f; }
+
+/* Add someone and Person use the p3 utility classes: tokens above re-point them, controls get the border */
+.team-look [class*="bg-[var(--card2)]"], .team-look [class*="bg-[var(--card)]"] { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 44px; }
+.team-look a[data-testid="person-hand-over"] { min-height: 52px; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; border-radius: 15px; font-size: 17px; font-weight: 600; }
+.team-look [data-testid="person-remove"], .team-look [data-testid="person-remove-go"] { background: #ffffff; color: #9a1c1c; border: 1px solid #e4dbd2; }

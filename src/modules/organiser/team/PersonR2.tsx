@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { flags } from '@/lib/featureFlags';
+import '../p3/r4/team-look.css';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, removeOrganiserMember } from '@/modules/organiser/shared/selfServeApi';
@@ -68,7 +70,7 @@ export default function PersonR2() {
 
   return (
     <Shell title={p?.name ?? 'Team'} back={{ to: paths.team, label: 'Team' }} testId="org-page-team-person">
-      <div className="flex flex-col gap-3 p-3">
+      <div className={flags.organiserLookYou ? 'flex flex-col gap-3 p-3 team-look' : 'flex flex-col gap-3 p-3'}>
         {ctx.loading || (!!org && people.isPending) ? (
           <SkeletonRows count={2} label="Loading" testId="person-loading" />
         ) : ctx.failed || people.isError ? (

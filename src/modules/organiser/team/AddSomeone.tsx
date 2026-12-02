@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { flags } from '@/lib/featureFlags';
+import '../p3/r4/team-look.css';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Share2 } from 'lucide-react';
@@ -114,7 +116,7 @@ export default function AddSomeone() {
 
   return (
     <Shell title="Add someone" back={{ to: paths.team, label: 'Team' }} testId="org-page-team-add">
-      <div className="flex flex-col gap-3 p-3">
+      <div className={flags.organiserLookYou ? 'flex flex-col gap-3 p-3 team-look' : 'flex flex-col gap-3 p-3'}>
         <PageNameCaption name={organiser?.name} show={namePage} />
         <AnnounceRegion message={message} />
         {ctx.loading ? (
