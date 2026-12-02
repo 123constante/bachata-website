@@ -1,18 +1,36 @@
-#!/usr/bin/env node
 /**
  * review-label-gate: PASS only when the PR carries `review-passed`, the newest
- * `labeled` event for it was by kiki-claude-bot, and that event is later than the
- * head commit's committer date. Fails closed on any fetch error.
+ * `labeled` event for it was by kiki-claude-bot, AND the CURRENT head sha has a
+ * `review-passed` commit status in state success created by kiki-claude-bot.
+ * Fails closed on any fetch error, missing field or truncated pagination.
  */
 import { isEntryPoint } from './lib/entry-point.mjs';
 
 const LABEL = 'review-passed';
 const BOT = 'kiki-claude-bot';
+const STATUS_CONTEXT = 'review-passed';
+const MAX_PAGES = 30;
 
-export function decide({ pr, labelEvents = [], commits = [] }) {
+function sameRepoHead(pr) {
+  const h = pr?.head?.repo?.full_name;
+  const b = pr?.base?.repo?.full_name;
+  return Boolean(h) && Boolean(b) && h === b;
+}
+
+export function decide({ pr, labelEvents = [], statuses = [], files = [] }) {
   const head = pr?.head?.ref ?? '';
-  if (head.startsWith('claude/review-')) return { pass: true, reason: 'review branch (claude/review-*)' };
-  if (pr?.user?.login === 'dependabot[bot]') return { pass: true, reason: 'dependabot PR' };
+  if (
+    head.startsWith('claude/review-') &&
+    sameRepoHead(pr) &&
+    pr?.user?.login === BOT &&
+    files.length > 0 &&
+    files.every((f) => typeof f?.filename === 'string' && f.filename.startsWith('docs/review/'))
+  ) {
+    return { pass: true, reason: 'review branch (bot, same repo, docs/review/ only)' };
+  }
+  if (pr?.user?.login === 'dependabot[bot]' && sameRepoHead(pr)) {
+    return { pass: true, reason: 'dependabot PR' };
+  }
 
   const labels = (pr?.labels ?? []).map((l) => l.name);
   if (!labels.includes(LABEL)) return { pass: false, reason: `label ${LABEL} is missing` };
@@ -24,14 +42,23 @@ export function decide({ pr, labelEvents = [], commits = [] }) {
     return { pass: false, reason: `${LABEL} was last added by ${newest.actor?.login ?? 'unknown'}, not ${BOT}` };
   }
 
-  const headSha = pr?.head?.sha;
-  const commit = commits.find((c) => c.sha === headSha) ?? commits[commits.length - 1];
-  const committed = Date.parse(commit?.commit?.committer?.date);
-  if (!Number.isFinite(committed)) return { pass: false, reason: 'head commit date unknown' };
-  if (!(Date.parse(newest.created_at) > committed)) {
-    return { pass: false, reason: `${LABEL} predates the head commit; re-review needed` };
+  if (!pr?.head?.sha) return { pass: false, reason: 'head sha unknown' };
+  // statuses were fetched for pr.head.sha; newest status of the context decides.
+  const mine = statuses.filter((s) => s?.context === STATUS_CONTEXT);
+  if (mine.length === 0) return { pass: false, reason: 'no bot review status at this head' };
+  const latest = mine.reduce((a, b) => {
+    const ta = Date.parse(a.created_at);
+    const tb = Date.parse(b.created_at);
+    if (Number.isFinite(ta) && Number.isFinite(tb)) return tb > ta || (tb === ta && b.id > a.id) ? b : a;
+    return (b.id ?? 0) > (a.id ?? 0) ? b : a;
+  });
+  if (latest.creator?.login !== BOT) {
+    return { pass: false, reason: `review status created by ${latest.creator?.login ?? 'unknown'}, not ${BOT}` };
   }
-  return { pass: true, reason: `${LABEL} added by ${BOT} after the head commit` };
+  if (latest.state !== 'success') {
+    return { pass: false, reason: `review status at this head is ${latest.state ?? 'unknown'}` };
+  }
+  return { pass: true, reason: `${LABEL} label and success status by ${BOT} at the current head` };
 }
 
 async function gh(path) {
@@ -46,14 +73,15 @@ async function gh(path) {
   return res.json();
 }
 
-async function paged(path) {
+export async function paged(path, get = gh) {
   const out = [];
-  for (let page = 1; page <= 30; page++) {
-    const rows = await gh(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const rows = await get(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+    if (!Array.isArray(rows)) throw new Error(`GET ${path} did not return a list`);
     out.push(...rows);
-    if (rows.length < 100) break;
+    if (rows.length < 100) return out;
   }
-  return out;
+  throw new Error(`GET ${path} still full at page ${MAX_PAGES}; refusing truncated data`);
 }
 
 async function main() {
@@ -61,13 +89,14 @@ async function main() {
   const repo = process.env.REPO;
   if (!n || !repo || !process.env.GH_TOKEN) throw new Error('PR_NUMBER, REPO and GH_TOKEN are required');
   const pr = await gh(`/repos/${repo}/pulls/${n}`);
-  const early = decide({ pr });
-  if (early.pass) return early;
-  const [labelEvents, commits] = await Promise.all([
+  const sha = pr?.head?.sha;
+  if (!sha) throw new Error('head sha missing');
+  const [labelEvents, statuses, files] = await Promise.all([
     paged(`/repos/${repo}/issues/${n}/events`),
-    paged(`/repos/${repo}/pulls/${n}/commits`),
+    paged(`/repos/${repo}/commits/${sha}/statuses`),
+    paged(`/repos/${repo}/pulls/${n}/files`),
   ]);
-  return decide({ pr, labelEvents, commits });
+  return decide({ pr, labelEvents, statuses, files });
 }
 
 if (isEntryPoint(import.meta.url)) {

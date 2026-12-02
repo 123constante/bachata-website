@@ -1,11 +1,16 @@
 name: Review label gate
 
-# NOT a required check yet (P237). Passes only when the independent review label
-# `review-passed` was added by kiki-claude-bot AFTER the head commit. The owner rolls the
-# ruleset out after a week of clean runs. Never pull_request_target.
+# NOT a required check yet (P237/P298). Passes only when the `review-passed` label was
+# added by kiki-claude-bot AND the current head sha has a bot-created `review-passed`
+# success commit status. The owner rolls the ruleset out after a week of clean runs.
+#
+# pull_request_target is deliberate and safe HERE: the workflow and script always come
+# from main, so a PR cannot edit its own gate. Only `main` is checked out (never PR
+# head code, never github.event.pull_request.head.*), credentials are not persisted,
+# and the script only reads the GitHub API.
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
     branches: [main]
 
@@ -13,6 +18,7 @@ permissions:
   contents: read
   pull-requests: read
   issues: read
+  statuses: read
 
 concurrency:
   group: review-label-gate-${{ github.event.pull_request.number }}
@@ -24,6 +30,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
