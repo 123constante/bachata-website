@@ -233,9 +233,9 @@ describe.each(BOTH)('R4Tickets shell faces (flag %s)', (on) => {
 describe.each(BOTH)('Stripe status card (flag %s)', (on) => {
   beforeEach(() => { st.flagOn = on; });
   it.each([
-    ['none', 'not_started', 'Sell tickets for this night', 'Set up payouts', false],
-    ['half', 'half', 'Nearly there: 1 of 3 done', 'Finish setting up', false],
-    ['waiting', 'waiting', 'Stripe is checking your details. This can take a few minutes.', 'Check again', false],
+    ['none', 'not_started', 'Sell tickets for this night', 'Set up payouts'],
+    ['half', 'half', 'Nearly there: 1 of 3 done', 'Finish setting up'],
+    ['waiting', 'waiting', 'Stripe is checking your details. This can take a few minutes.', 'Check again'],
   ] as const)('%s', async (s, kind, title, button) => {
     st.stripe = s; setup();
     view();
