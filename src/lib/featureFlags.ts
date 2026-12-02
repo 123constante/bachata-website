@@ -151,6 +151,8 @@ export const flags = {
   // Organiser look, group 4 (Night page, door, guest list, edit night). Parts B and C reuse this switch.
   // OFF = the Night page exactly as today.
   organiserLookNight: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_NIGHT === 'true',
+  // Organiser look, group 5 (Tickets and payouts). Part B: Get paid screens. OFF = Get paid exactly as today.
+  organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
