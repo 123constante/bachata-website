@@ -127,6 +127,17 @@ describe('Switch sheet', () => {
       }
     });
   });
+  it('flag on, held Teacher + DJ picked: no stray heading, only the DJ chip says Coming soon', async () => {
+    world.link = true;
+    world.rows = [role('teacher')];
+    world.intent = { roles: ['teacher', 'dj'], declined: [] };
+    await open();
+    await screen.findByTestId('profile-switcher-teacher');
+    const card = screen.getByTestId('profile-switcher-soon');
+    expect(screen.getByTestId('profile-switcher-soon-dj')).toBeTruthy();
+    expect(card.querySelectorAll('h3')).toHaveLength(0);
+    expect(card.textContent?.match(/Coming soon/gi)).toHaveLength(1);
+  });
   it('flag off: roles are never read', async () => {
     world.rows = [role('teacher')];
     await open();
