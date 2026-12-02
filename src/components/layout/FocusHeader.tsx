@@ -27,15 +27,17 @@ export function focusNotNowHref(search: string): string {
  * spacer still fits. Lazy-loaded by AppChrome: only focus paths ever fetch it.
  */
 export default function FocusHeader() {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  // /auth draws its own logo under the bar: only "Not now" here, so sign-up fits one phone screen.
+  const onAuth = pathname.replace(/\/+$/, '').toLowerCase() === '/auth';
   return (
     <header
       id="app-header"
       data-testid="focus-header"
       className="fixed top-0 left-0 right-0 z-[60] h-[60px] border-b border-primary/10 bg-background/95"
     >
-      <div className="flex h-[58px] items-center justify-between gap-3 px-4">
-        <img
+      <div className={`flex h-[58px] items-center gap-3 px-4 ${onAuth ? 'justify-end' : 'justify-between'}`}>
+        {!onAuth && (<img
           src={bachataCalendarLogo}
           alt="Bachata Calendar"
           width={1639}
@@ -43,7 +45,7 @@ export default function FocusHeader() {
           className="h-5 w-auto"
           loading="eager"
           decoding="async"
-        />
+        />)}
         <Link
           to={focusNotNowHref(search)}
           className="inline-flex min-h-[44px] items-center px-2 text-[14px] font-medium text-muted-foreground underline underline-offset-2"

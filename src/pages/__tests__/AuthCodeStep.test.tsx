@@ -8,7 +8,7 @@
  *    (also across a reload).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -59,7 +59,12 @@ const box = () => screen.getByLabelText('8-digit code') as HTMLInputElement;
 const typeWrongCodes = async (user: ReturnType<typeof userEvent.setup>, n: number) => {
   for (let i = 1; i <= n; i += 1) {
     await waitFor(() => expect(box().disabled).toBe(false));
-    await user.type(box(), '00000000');
+    // A wrong code stays in the box: each try types a new code over it, never clearing first.
+    // input-otp selects the last slot, so the first key lands there; user-event cannot type
+    // into a full maxLength box, so that first key is a change event.
+    const code = String(i).repeat(8);
+    if (box().value) fireEvent.change(box(), { target: { value: box().value.slice(0, 7) + code[0] } });
+    await user.type(box(), box().value ? code.slice(1) : code);
     await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(i));
   }
 };
@@ -133,7 +138,8 @@ describe('3 wrong codes: the box stops accepting and offers "Send a new code"', 
     await typeWrongCodes(user, 1);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That code is not right. Check the latest email. 2 tries left.'));
     await waitFor(() => expect(box().disabled).toBe(false));
-    await user.type(box(), '00000000');
+    fireEvent.change(box(), { target: { value: box().value.slice(0, 7) + '0' } });
+    await user.type(box(), '0000000');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That code is not right. Check the latest email. 1 try left.'));
     await waitFor(() => expect(box().disabled).toBe(false));
     expect(screen.queryByRole('button', { name: 'Send a new code' })).toBeNull();

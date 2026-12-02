@@ -69,7 +69,8 @@ export const AuthFormProvider = ({ children }: { children: ReactNode }) => {
       if (!nextState.role && legacyRole) {
         nextState = { ...nextState, role: legacyRole };
       }
-      setFormState((prev) => ({ ...prev, ...nextState }));
+      // A page may have prefilled the email in its own mount effect: keep it when none was saved.
+      setFormState((prev) => ({ ...prev, ...nextState, email: nextState.email || prev.email }));
     } catch {
       // Ignore storage errors
     }

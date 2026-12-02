@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent } from 'react';
 import { Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -124,9 +124,25 @@ const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
+/** How long a send may be pending before its button says "Still sending". */
+export const STILL_SENDING_MS = 3000;
+
+/** True once `pending` has lasted STILL_SENDING_MS; the timer is cleared when it ends or on unmount. */
+export function useStillSending(pending: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!pending) return;
+    const id = setTimeout(() => setSlow(true), STILL_SENDING_MS);
+    return () => clearTimeout(id);
+  }, [pending]);
+  return pending && slow;
+}
+
 const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false }: MagicLinkConfirmationProps) => {
   const [countdown, setCountdown] = useState(COOLDOWN);
   const [isResending, setIsResending] = useState(false);
+  const stillSending = useStillSending(isResending);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -134,6 +150,8 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const [expired, setExpired] = useState(false);
   const locked = wrongCodes >= MAX_WRONG_CODES;
   const verifying = useRef(false);
+  // The last code sent for checking: a kept wrong code is never sent again unchanged.
+  const lastTried = useRef('');
   const sentAt = useRef(storedSentAt(email));
 
   useEffect(() => {
@@ -145,6 +163,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
     verifying.current = true;
+    lastTried.current = token;
     setIsVerifying(true);
     setCodeError(null);
     try {
@@ -176,13 +195,57 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         shown = wrong >= MAX_WRONG_CODES ? LOCKED_MESSAGE : wrongCodeMessage(MAX_WRONG_CODES - wrong);
       } else {
         shown = 'We could not check that code. Please try again.';
+        // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
+        lastTried.current = '';
       }
       setCodeError(shown);
-      setCode('');
+      // A wrong code keeps the typed digits (red slots) so one slip is one fix; a run-out
+      // code is cleared as before. The raffle neon screen keeps its old behaviour.
+      if (isExpired || (DANCER_ONBOARDING_V3_ENABLED && raffleClaim)) setCode('');
     } finally {
       verifying.current = false;
       setIsVerifying(false);
     }
+  };
+
+  // input-otp fires onComplete only on a short-to-full change. A kept wrong code is
+  // already full, so a different full code (one digit fixed, an autofill) is checked
+  // here. The same code is not sent twice; verify guards double fire and lockout.
+  const onCodeChange = (value: string) => {
+    let cleaned = value.replace(/\D/g, '');
+    const wasFull = code.length === CODE_LENGTH;
+    const kept = wasFull && (code === lastTried.current || codeError !== null);
+    // Typing into a box holding a failed code lands on its last slot (input-otp selects it):
+    // a change there alone is the first digit of a new code, not a fix of the old one.
+    const last = CODE_LENGTH - 1;
+    if (kept && cleaned.length === CODE_LENGTH && cleaned !== code && cleaned.slice(0, last) === code.slice(0, last)) {
+      cleaned = cleaned.slice(last);
+    }
+    setCode(cleaned);
+    if (codeError) setCodeError(null);
+    if (cleaned.length === CODE_LENGTH && cleaned !== lastTried.current && (codeError || wasFull)) void verify(cleaned);
+  };
+
+  // Back in a box that still holds a failed code: select all of it, so typing, a paste or
+  // an autofill replaces the whole code instead of only the last digit.
+  const onCodeFocus = (event: FocusEvent<HTMLInputElement>) => {
+    if (!codeError || code.length !== CODE_LENGTH) return;
+    const input = event.currentTarget;
+    // After input-otp's own focus and tap handling, which select the last slot.
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input.setSelectionRange(0, CODE_LENGTH);
+    });
+  };
+
+  // A pasted full code over a kept failed one replaces it whole (a native paste would
+  // only fill the selected last slot).
+  const onCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData('text/plain').replace(/\D/g, '');
+    if (pasted.length !== CODE_LENGTH || code.length !== CODE_LENGTH || (code !== lastTried.current && !codeError)) return;
+    event.preventDefault();
+    setCode(pasted);
+    setCodeError(null);
+    if (pasted !== lastTried.current) void verify(pasted);
   };
 
   const handleResend = async () => {
@@ -218,10 +281,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
               id="email-code"
               maxLength={CODE_LENGTH}
               value={code}
-              onChange={(value) => {
-                setCode(value.replace(/\D/g, ''));
-                if (codeError) setCodeError(null);
-              }}
+              onChange={onCodeChange}
+              onFocus={onCodeFocus}
+              onPaste={onCodePaste}
               onComplete={(value) => void verify(value)}
               disabled={isVerifying || locked || expired}
               autoFocus
@@ -290,10 +352,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
             id="email-code"
             maxLength={CODE_LENGTH}
             value={code}
-            onChange={(value) => {
-              setCode(value.replace(/\D/g, ''));
-              if (codeError) setCodeError(null);
-            }}
+            onChange={onCodeChange}
+            onFocus={onCodeFocus}
+            onPaste={onCodePaste}
             onComplete={(value) => void verify(value)}
             disabled={isVerifying || locked || expired}
             autoFocus
@@ -313,7 +374,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
                     <InputOTPSlot
                       key={i}
                       index={group * GROUP_SIZE + i}
-                      className="h-12 w-7 min-[440px]:w-9 rounded-md border bg-card text-base"
+                      className={`h-12 w-7 min-[440px]:w-9 rounded-md border bg-card text-base ${codeError || locked ? 'border-[#f26b6b]' : ''}`}
                     />
                   ))}
                 </InputOTPGroup>
@@ -337,7 +398,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           disabled={(countdown > 0 && !locked && !expired) || isResending}
           onClick={handleResend}
         >
-          {isResending ? 'Sending\u2026' : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
+          {isResending ? (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
         </Button>
 
         <Button variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={onChangeEmail}>
