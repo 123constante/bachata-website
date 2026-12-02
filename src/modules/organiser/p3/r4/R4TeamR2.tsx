@@ -6,7 +6,7 @@ import { TEAM_FULL_REASON, teamIsFull } from '@/modules/organiser/shared/teamMod
 import { canDecline } from '@/modules/organiser/shared/teamRules';
 import { useTeamContext } from '../../team/useTeamContext';
 import { JoinRequestCard } from '../../flows/fix/JoinRequest';
-import { WaitingSection } from './R4Team';
+import { TeamLookCount, WaitingSection } from './R4Team';
 import { buildR4Team, type R4Waiting } from './r4TeamModel';
 import { Sheet } from '../screens/Sheet';
 import { P3_PATHS } from '../shell/paths';
@@ -223,8 +223,9 @@ export function R4TeamR2() {
   const rows = buildRows(people.data!.people, ctx.viewerRole).filter((r) => !gone.has(r.person.userId));
   const invites = people.data!.invites;
   return (
-    <div className="r4-stack" data-testid="r4-team-r2">
+    <div className={flags.organiserLookYou ? 'r4-stack team-look' : 'r4-stack'} data-testid="r4-team-r2">
       <h1 className="r4-label r4-h2">Team</h1>
+      {flags.organiserLookYou && <TeamLookCount n={rows.length} />}
       <Link to={P3_PATHS.youTeamAdd} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-team-r2-add">Add someone</Link>
       {said && <p className="r4-sub" role="status" data-testid="r4-team-said">{said}</p>}
       {editor && requests.isError && (

@@ -21,6 +21,16 @@ import { ROLE_LINE } from '../dash/team/teamDashModel';
 import { R4_ADD_COPY, R4_ADD_ROLES, buildR4Team, r4AddButton, type R4AddRole, type R4TeamGroup, type R4Waiting } from './r4TeamModel';
 import { R4_INVITED_COPY, buildR4Invited, type R4InvitedModel } from './r4InvitedModel';
 import { fetchInvitesSent, invitesSentQueryKey } from './r4InvitedApi';
+import './team-look.css';
+
+/** Flag organiserLookYou: the one big number of the Team screen (people on the team). */
+export function TeamLookCount({ n }: { n: number }) {
+  return (
+    <p className="team-look-count" data-testid="team-look-count">
+      <span className="team-look-num">{n}</span> {n === 1 ? 'person' : 'people'} on your team
+    </p>
+  );
+}
 
 const Plus = () => (
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
@@ -265,8 +275,9 @@ export function R4Team() {
     else setAdding(true);
   };
   return (
-    <div className="r4-stack" data-testid="r4-team">
+    <div className={flags.organiserLookYou ? 'r4-stack team-look' : 'r4-stack'} data-testid="r4-team">
       <h1 className="sr-only">Team</h1>
+      {flags.organiserLookYou && <TeamLookCount n={members.length} />}
       {said && <p className="r4-sub" role="status" data-testid="r4-team-said">{said}</p>}
       {m.viewOnlyNote && <p className="r4-sub" role="note" data-testid="r4-team-viewonly">{m.viewOnlyNote}</p>}
       {m.add && (
