@@ -74,7 +74,7 @@ describe('role step: calm colours, compact cards', () => {
     expect(selected).toBeTruthy();
     expect(selected.className).not.toContain('--gold');
     expect(selected.className).toContain('border-[#ffa600]');
-    expect(selected.className).toContain('min-h-[56px]');
+    expect(selected.className).toContain('min-h-[48px]');
     const tick = selected.querySelector('span[aria-hidden="true"]') as HTMLElement;
     expect(tick.className).toContain('bg-[#ffa600]');
     expect(tick.className).toContain('text-black');
@@ -85,9 +85,9 @@ describe('role step: calm colours, compact cards', () => {
     expect(unselected.className).toContain('border-[#333]');
   });
 
-  it('top block is compact: 56px logo (w-14), and the focus bar draws no logo on /auth', () => {
+  it('top block is compact: 40px logo (w-[40px]), and the focus bar draws no logo on /auth', () => {
     renderAt('/auth?mode=signup');
-    expect(screen.getByAltText('Bachata Calendar').className).toContain('w-14');
+    expect(screen.getByAltText('Bachata Calendar').className).toContain('w-[40px]');
     cleanup();
     renderAt('/auth?mode=signup', <FocusHeader />);
     expect(screen.queryByAltText('Bachata Calendar')).toBeNull();

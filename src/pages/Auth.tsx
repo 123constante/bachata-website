@@ -602,7 +602,7 @@ const AuthContent = () => {
   return (
     <GlobalLayout showSubheader={false} showGradientBg={false}>
     <MotionConfig reducedMotion="user">
-    <div className="min-h-screen flex flex-col items-center justify-start pt-4 pb-8 px-4 bg-background">
+    <div className="min-h-screen flex flex-col items-center justify-start pt-[12px] pb-[12px] px-4 bg-background">
       <div className="w-full max-w-md space-y-3">
         {/* Logo + Brand */}
         <div className="flex flex-col items-center gap-1">
@@ -611,14 +611,17 @@ const AuthContent = () => {
             alt="Bachata Calendar"
             loading="eager"
             fetchPriority="high"
-            className="w-14 h-14 object-contain"
+            className="w-[40px] h-[40px] object-contain"
           />
           <h1 className="text-xl font-bold tracking-tight text-foreground">
             {mode === "signin" ? "Welcome back" : "Join the community"}
           </h1>
-          <p className="text-sm text-muted-foreground text-center">
-            {mode === "signin" ? SIGN_IN_SUB : "Three quick steps, then we email you a code."}
-          </p>
+          {/* Step 1 drops the subtitle so the role list and Continue fit one phone screen (390x640). */}
+          {(mode === "signin" || activeStep !== "role") && (
+            <p className="text-sm text-muted-foreground text-center">
+              {mode === "signin" ? SIGN_IN_SUB : "Three quick steps, then we email you a code."}
+            </p>
+          )}
         </div>
 
         {/* Tab toggle */}
@@ -784,7 +787,9 @@ const AuthContent = () => {
                           <button
                             key={role.value}
                             type="button"
-                            className={`min-h-[56px] w-full rounded-[var(--r-card)] border px-[12px] py-[8px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffa600] ${
+                            title={role.description}
+                            aria-description={role.description}
+                            className={`min-h-[48px] w-full rounded-[var(--r-card)] border px-[12px] py-[6px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffa600] ${
                               isActive ? "border-[#ffa600] bg-[#121212]" : "border-[#333] bg-[#121212]"
                             }`}
                             aria-pressed={isActive}
@@ -794,13 +799,10 @@ const AuthContent = () => {
                             }}
                           >
                             <div className="flex items-center gap-3">
-                              <div className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[#212121] ${isActive ? "text-white" : "text-[#ababab]"}`}>
+                              <div className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[10px] bg-[#212121] ${isActive ? "text-white" : "text-[#ababab]"}`}>
                                 <Icon className="w-4 h-4" aria-hidden="true" />
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[16px] font-semibold text-[var(--fg)]">{role.label}</p>
-                                <p className="truncate text-[14px] text-[var(--mut)]">{role.description}</p>
-                              </div>
+                              <p className="min-w-0 flex-1 text-[16px] font-semibold text-[var(--fg)]">{role.label}</p>
                               <span
                                 className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] border ${isActive ? "border-[#ffa600] bg-[#ffa600] text-black" : "border-[#333]"}`}
                                 aria-hidden="true"
