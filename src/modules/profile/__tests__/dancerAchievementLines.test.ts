@@ -13,6 +13,8 @@ const cases: Array<[string, Record<string, unknown>, string[]]> = [
   ["more than 4 capped", { achievements_dated: [1, 2, 3, 4, 5].map((n) => ({ text: `T${n}`, year: 2020 + n })) }, ["T1 (2021)", "T2 (2022)", "T3 (2023)", "T4 (2024)"]],
   ["html-looking text stays text", { achievements_dated: [{ text: "<b>Win</b> & co", year: 2022 }] }, ["<b>Win</b> & co (2022)"]],
   ["bad shapes dropped", { achievements_dated: [null, { text: "", year: 2020 }, { text: "Ok", year: 2020.5 }] }, ["Ok"]],
+  ["dated stale vs legacy -> legacy", { achievements: ["New text"], achievements_dated: [{ text: "Old text", year: 2020 }] }, ["New text"]],
+  ["dated in step with legacy -> dated", { achievements: ["Gold"], achievements_dated: [{ text: "Gold", year: 2023 }] }, ["Gold (2023)"]],
 ];
 
 describe("achievement lines", () => {

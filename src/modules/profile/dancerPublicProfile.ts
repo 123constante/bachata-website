@@ -147,6 +147,13 @@ export const normalizeDatedAchievements = (value: unknown): DatedAchievement[] =
 };
 
 /** The ONE achievement line formatter: "Text (2023)" or "Text". Rendered as text, never HTML. */
+function datedMatchesLegacy(dated: { text: string }[], legacy: string[]): boolean {
+  if (!legacy.length) return true;
+  const a = dated.map((d) => d.text.trim());
+  const b = legacy.map((t) => t.trim());
+  return a.length === b.length && a.every((t, k) => t === b[k]);
+}
+
 export const achievementLine = ({ text, year }: DatedAchievement): string =>
   year === null ? text : `${text} (${year})`;
 
@@ -240,9 +247,12 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     lookingForPartner: Boolean(canonicalRecord.looking_for_partner),
     achievements: normalizeStringArray(canonicalRecord.achievements),
     achievementsDated: dated,
-    achievementLines: dated.length
-      ? dated.map(achievementLine)
-      : normalizeStringArray(canonicalRecord.achievements),
+    // Use the dated list only when it is in step with the legacy list (admin save
+    // writes legacy only and leaves dated stale). Legacy empty = dated is the source.
+    achievementLines:
+      dated.length && datedMatchesLegacy(dated, normalizeStringArray(canonicalRecord.achievements))
+        ? dated.map(achievementLine)
+        : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
     partnerSearchRole: canonicalRecord.partner_search_role,
     partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
