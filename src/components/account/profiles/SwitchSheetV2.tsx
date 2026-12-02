@@ -213,7 +213,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
 }
 
 /** "Switch profile", new look (flag switchSheetV2). Same trigger as the R4 sheet; the sheet is white, light only. */
-export function SwitchSheetV2({ where }: { where: SwitcherWhere }) {
+export function SwitchSheetV2({ where, pill: pillProp = false }: { where: SwitcherWhere; pill?: boolean }) {
   const { state } = useProfileSides();
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -225,7 +225,7 @@ export function SwitchSheetV2({ where }: { where: SwitcherWhere }) {
     trigger.current?.focus();
   };
   const current = state.status === 'ready' ? sheetCards(state.sides, undefined, where).find((c) => c.current) : undefined;
-  const pill = flags.switchPillV2 && where.area === 'organiser';
+  const pill = pillProp && flags.switchPillV2 && where.area === 'organiser';
   return (
     <>
       {pill ? (

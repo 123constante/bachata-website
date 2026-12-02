@@ -6,11 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileSides, type SidesFacts } from '@/lib/accountRouting';
 
-const world = vi.hoisted(() => ({ pill: true, facts: null as unknown, badge: 2 }));
+const world = vi.hoisted(() => ({ pill: true, sheet: true, r4: true, facts: null as unknown, badge: 2 }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(async () => ({ data: [], error: null })), from: vi.fn() } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'switchPillV2' ? world.pill : k === 'switchSheetV2' || k === 'dashboardSwitchR4' ? true : t[k as keyof typeof t]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'switchPillV2' ? world.pill : k === 'switchSheetV2' ? world.sheet : k === 'dashboardSwitchR4' ? world.r4 : t[k as keyof typeof t]) }) };
 });
 vi.mock('../useProfileSides', () => ({
   useProfileSides: () => ({ facts: world.facts, state: profileSides(world.facts as SidesFacts), openRequestCount: 0 }),
@@ -25,6 +25,7 @@ vi.mock('@/modules/organiser/p3/model/strip', () => ({ switchBadgeOf: () => worl
 vi.mock('@/modules/organiser/p3/r4/EventChoice', () => ({ EventChoiceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/modules/organiser/p3/onboarding/GateHost', () => ({ GateHost: () => null }));
 
+import { ProfileSwitcher } from '../ProfileSwitcher';
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
 
 const dancer = { dancer: 'complete', areaAllowed: true, dancerFace: { firstName: 'Ana', avatarUrl: null } };
@@ -42,7 +43,7 @@ const shapes: Array<[string, unknown]> = [
   ['sides failed', { dancer: 'none', areaAllowed: true, organisers: null }],
 ];
 
-beforeEach(() => { world.pill = true; world.badge = 2; });
+beforeEach(() => { world.pill = true; world.sheet = true; world.r4 = true; world.badge = 2; });
 afterEach(cleanup);
 
 const mount = (facts: unknown) => {
@@ -58,7 +59,7 @@ describe('switchPillV2 on', () => {
   it.each(shapes)('%s: the new bar', async (_n, facts) => {
     mount(facts);
     const pill = await screen.findByTestId('profile-switcher-button');
-    expect(pill.style.background).toMatch(/#e2792a|rgb\(226, 121, 42\)/);
+    expect(pill.style.background).toMatch(/#b85a14|rgb\(184, 90, 20\)/);
     expect(pill.textContent).toContain('Switch');
     expect(pill.getAttribute('aria-label')).toBe('Switch profile');
     expect(screen.getByTestId('r4-role-word').textContent).toBe('Organiser');
@@ -102,5 +103,64 @@ describe('switchPillV2 off', () => {
     expect(await screen.findByTestId('r4-switch')).toBeTruthy();
     expect(screen.queryByTestId('r4-role-word')).toBeNull();
     expect(screen.queryByTestId('site-home-link')).toBeNull();
+  });
+});
+
+describe('trigger gating', () => {
+  it.each([
+    ['pill on, sheet off', true, false, true],
+    ['pill on, sheet on, R4 switch off', true, true, false],
+  ])('%s: today’s header, no pill', async (_n, pill, sheet, r4) => {
+    world.pill = pill; world.sheet = sheet; world.r4 = r4;
+    mount(orgFacts('Salsa Nights', null));
+    expect(await screen.findByTestId('r4-switch')).toBeTruthy();
+    expect(screen.queryByTestId('r4-role-word')).toBeNull();
+    expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
+    expect(screen.queryByTestId('switch-pill-avatar-img')).toBeNull();
+  });
+
+  it('all three on: the new bar', async () => {
+    mount(orgFacts('Salsa Nights', null));
+    expect(await screen.findByTestId('r4-role-word')).toBeTruthy();
+    expect(screen.queryByTestId('r4-switch')).toBeNull();
+  });
+
+  it('a switcher without the pill prop (OrganiserShell path) is the round avatar button', async () => {
+    world.facts = orgFacts('Salsa Nights', null);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><ProfileSwitcher where={{ area: 'organiser', organiserId: 'o1' }} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const b = await screen.findByTestId('profile-switcher-button');
+    expect(b.style.background).toBe('');
+    expect(screen.queryByTestId('profile-switcher-label')).toBeNull();
+    expect(b.className).toContain('w-[44px]');
+  });
+});
+
+describe('pill exact look', () => {
+  it('sizes, colours, focus return, dead photo', async () => {
+    mount(orgFacts('Salsa Nights', 'https://x.example/p.jpg'));
+    const pill = await screen.findByTestId('profile-switcher-button');
+    expect(pill.style.padding).toBe('0px 14px 0px 5px');
+    const img = screen.getByTestId('switch-pill-avatar-img');
+    expect(img.style.width).toBe('34px');
+    expect(img.style.height).toBe('34px');
+    expect(img.style.border).toMatch(/2px solid (#ffffff|rgb\(255, 255, 255\))/);
+    const bar = screen.getByTestId('r4-header');
+    expect(bar.style.height).toBe('64px');
+    expect(bar.style.borderBottom).toMatch(/2px solid (#17161a|rgb\(23, 22, 26\))/);
+    const word = screen.getByTestId('r4-role-word');
+    expect(word.style.fontSize).toBe('15px');
+    expect(word.style.fontWeight).toBe('700');
+    fireEvent.click(pill);
+    fireEvent.click(await screen.findByTestId('switch-sheet-v2-close'));
+    expect(screen.queryByTestId('switch-sheet-v2')).toBeNull();
+    expect(document.activeElement).toBe(pill);
+    fireEvent.error(screen.getByTestId('switch-pill-avatar-img'));
+    expect(screen.queryByTestId('switch-pill-avatar-img')).toBeNull();
+    const ph = screen.getByTestId('switch-pill-avatar');
+    expect(ph.style.background).toMatch(/#8f4510|rgb\(143, 69, 16\)/);
   });
 });

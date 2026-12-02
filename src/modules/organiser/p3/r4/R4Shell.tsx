@@ -56,7 +56,7 @@ function R4Header() {
   const badge = switchBadgeOf(home.data, pageId);
   const to = pageId ? `${P3_PATHS.youSwitch}?o=${encodeURIComponent(pageId)}` : P3_PATHS.youSwitch;
   const name = scope.selected?.name ?? '';
-  if (flags.switchPillV2) {
+  if (flags.switchPillV2 && flags.switchSheetV2 && flags.dashboardSwitchR4) {
     // Flag switchPillV2: calendar link, role word, To do count, role-colour Switch pill. No page name, no bell.
     return (
       <header
@@ -76,7 +76,7 @@ function R4Header() {
         )}
         <ErrorBoundary fallback={<></>}>
           <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
-            <ProfileSwitcher where={{ area: 'organiser', organiserId: pageId }} />
+            <ProfileSwitcher where={{ area: 'organiser', organiserId: pageId }} pill />
           </Suspense>
         </ErrorBoundary>
       </header>
