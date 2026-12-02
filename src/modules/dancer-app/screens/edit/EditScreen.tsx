@@ -128,6 +128,7 @@ const AchievementRows = ({
             return (
               <li key={i} data-testid={`achievement-row-${i}`} className="grid gap-[4px]">
                 <div className="flex items-center gap-[8px]">
+                  <div className="min-w-0 flex-1">
                   <input
                     id={i === 0 ? 'achievements' : `achievement-${i}-text`}
                     aria-label={`Achievement ${i + 1}`}
@@ -138,8 +139,10 @@ const AchievementRows = ({
                     aria-invalid={err ? true : undefined}
                     aria-describedby={err ? errId : 'achievements-hint'}
                     onChange={(e) => setRow(i, { text: e.target.value })}
-                    className={`${INPUT_CLASS} min-w-0 flex-1${err ? ' border-[var(--danger)]' : ''}`}
+                    className={`${INPUT_CLASS}${err ? ' border-[var(--danger)]' : ''}`}
                   />
+                  </div>
+                  <div className="w-[76px] flex-none">
                   <input
                     id={`achievement-${i}-year`}
                     aria-label={`Year for achievement ${i + 1}`}
@@ -151,8 +154,9 @@ const AchievementRows = ({
                     aria-invalid={err ? true : undefined}
                     aria-describedby={err ? errId : undefined}
                     onChange={(e) => setRow(i, { year: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                    className={`${INPUT_CLASS} w-[76px] flex-none text-center${err ? ' border-[var(--danger)]' : ''}`}
+                    className={`${INPUT_CLASS} text-center${err ? ' border-[var(--danger)]' : ''}`}
                   />
+                  </div>
                   <button
                     type="button"
                     aria-label={`Remove achievement ${i + 1}`}
@@ -255,10 +259,11 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
       const e = toDancerError(err);
       const row = e.code === 'invalid_achievement_year' && sentDraft.current ? rowForSentIndex(sentDraft.current.achievementsDated, e.detail) : null;
       if (row !== null) {
-        setRowServerErrors({ [row]: achievementYearMessage(new Date().getFullYear()) });
+        const words = achievementYearMessage(new Date().getFullYear());
+        setRowServerErrors({ [row]: words });
         setServerErrors({});
         setTopError(null);
-        setSaveLine(e.message);
+        setSaveLine(words);
         return;
       }
       const placed = placeServerError(err, d);
