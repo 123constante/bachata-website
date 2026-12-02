@@ -23,7 +23,7 @@ Card .tix3-pay: background #fff4e5; color #7a4300; border 1px solid #f0c27a; bor
 Empty/new, existing paid ticket, free ticket (no card), cancelled/ended event (read-only, no card), owner vs manager, waiting, slow phone (Connect button disabled + aria-busy while busy), onboarding error, typed input never lost (draft untouched; leaving to Stripe keeps the typed draft via useTicketDraft).
 
 ## What main lacks
-- grep: TicketEditor (editor exists on main from #2756); no `holdOnSale` and no `tix3-pay` yet.
+- editor exists on main from #2756; no holdOnSale and no payments card yet -- grep: holdOnSale
 
 ## Files
 - src/modules/organiser/p3/tickets3/TicketEditor.tsx (edit: card + pass holdOnSale)
