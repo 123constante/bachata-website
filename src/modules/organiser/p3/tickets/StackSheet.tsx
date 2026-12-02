@@ -1,3 +1,5 @@
+import { flags } from '@/lib/featureFlags';
+import './look.css';
 import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 
 /*
@@ -110,7 +112,7 @@ export function StackSheet({
       data-testid={`${testId}-scrim`}
     >
       <div
-        className={full ? 'p3-sheet p3-sheet-full' : 'p3-sheet'}
+        className={`${full ? 'p3-sheet p3-sheet-full' : 'p3-sheet'}${flags.organiserLookTickets ? ' tix-look' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-t`}

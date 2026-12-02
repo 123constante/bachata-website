@@ -1,0 +1,34 @@
+/* Tickets sheets, new organiser look (group 5 part C). Flag organiserLookTickets. CSS skin only: no markup moves.
+   Every rule sits under .tix-look, the second class on the sheet panel (.p3-sheet). Light only, no important flags.
+   `.tix-look.p3-sheet` is three classes with a descendant, above p3.css (.p3-theme .x) and r4.css (.r4-x). */
+.tix-look.p3-sheet { background: #ffffff; color: #1d0a03; color-scheme: light; border-radius: 20px 20px 0 0; gap: 20px; }
+.tix-look.p3-sheet h3 { font-size: 28px; font-weight: 700; line-height: 1.15; color: #1d0a03; }
+.tix-look.p3-sheet .p3-sheet-head .p3-link { color: #a8461a; min-height: 44px; min-width: 44px; }
+.tix-look.p3-sheet .p3-sheet-foot { background: #ffffff; border-top: 1px solid #e4dbd2; }
+
+/* Cards and who-bought rows: 56px rows, 1px separators */
+.tix-look.p3-sheet .p3-card, .tix-look.p3-sheet .r4-card { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.tix-look.p3-sheet .p3-row + .p3-row, .tix-look.p3-sheet .p3-todo + .p3-todo { border-top: 1px solid #e4dbd2; }
+.tix-look.p3-sheet .p3-row { min-height: 56px; align-items: center; }
+.tix-look.p3-sheet .p3-row-t, .tix-look.p3-sheet .r4-row-t { color: #1d0a03; }
+.tix-look.p3-sheet .p3-row-s, .tix-look.p3-sheet .p3-note, .tix-look.p3-sheet .r4-hint, .tix-look.p3-sheet .r4-row-line { color: #5f5248; font-size: 16px; }
+.tix-look.p3-sheet .p3-field { color: #1d0a03; }
+.tix-look.p3-sheet .p3-in { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 52px; background: #ffffff; color: #1d0a03; }
+.tix-look.p3-sheet .p3-chips button, .tix-look.p3-sheet .p3-chip { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 44px; background: #ffffff; color: #1d0a03; }
+.tix-look.p3-sheet .p3-chips [aria-pressed="true"] { border-color: #a8461a; color: #a8461a; background: #ffffff; }
+.tix-look.p3-sheet .r4-order-amt { color: #1d0a03; font-weight: 700; }
+
+/* Buttons: one orange, quiet white, danger white with red text */
+.tix-look.p3-sheet .p3-btn, .tix-look.p3-sheet .r4-btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; box-shadow: none; }
+.tix-look.p3-sheet .p3-btn-line, .tix-look.p3-sheet .r4-btn-quiet, .tix-look.p3-sheet .r4-btn-line { background: #ffffff; color: #1d0a03; border: 1px solid #e4dbd2; box-shadow: none; }
+.tix-look.p3-sheet .p3-btn-danger, .tix-look.p3-sheet .r4-btn-danger { background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
+.tix-look.p3-sheet .p3-btn:disabled, .tix-look.p3-sheet .r4-btn:disabled { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .6; }
+.tix-look.p3-sheet .p3-btn-sm { min-height: 44px; font-size: 16px; color: #9a1c1c; background: #ffffff; border: 1px solid #e4dbd2; }
+.tix-look.p3-sheet .p3-link, .tix-look.p3-sheet .r4-linkbtn { color: #a8461a; min-height: 44px; }
+
+/* Tags and messages */
+.tix-look.p3-sheet .p3-tag-live, .tix-look.p3-sheet .r4-pill-ok { background: #e2f4ea; color: #17663f; border-color: #e2f4ea; }
+.tix-look.p3-sheet .p3-tag-warn, .tix-look.p3-sheet .p3-tag-draft, .tix-look.p3-sheet .r4-pill-live { background: #fde8dc; color: #8a3510; border-color: #fde8dc; }
+.tix-look.p3-sheet .r4-pill-grey, .tix-look.p3-sheet .p3-tag-hidden, .tix-look.p3-sheet .p3-tag-finished { background: #f5f1ed; color: #5f5248; border-color: #e4dbd2; }
+.tix-look.p3-sheet .p3-error, .tix-look.p3-sheet .p3-danger-t, .tix-look.p3-sheet .r4-err { color: #9a1c1c; }
+.tix-look.p3-sheet .p3-warn { background: #fde8dc; color: #8a3510; }
