@@ -1,4 +1,4 @@
-import type { RoleIntent } from '@/modules/areas/home/rolesApi';
+import type { RoleIntent, RoleRow } from '@/modules/areas/home/rolesApi';
 
 /**
  * Dashboard switch, Round-4 everywhere (flag dashboardSwitchR4, docs/briefs/dashboard-switch-build.md).
@@ -24,6 +24,17 @@ export function pickedAtOnboarding(role: ComingSoonRole, intent: RoleIntent | un
 /** The Coming soon rows to show, in a fixed order. */
 export function comingSoonRoles(intent: RoleIntent | undefined): ComingSoonRole[] {
   return COMING_SOON_ROLES.filter((r) => pickedAtOnboarding(r, intent));
+}
+
+/** Holds the teaching role: a my_roles_v1 row, role teacher, active. Unknown (loading / failed) is not held. */
+export function heldTeacher(roles: RoleRow[] | undefined): boolean {
+  return !!roles && roles.some((r) => r.role === 'teacher' && r.active);
+}
+
+/** comingSoonRoles, minus Teacher when the link is on and the person holds it (they get a live link instead). */
+export function comingSoonRolesFor(intent: RoleIntent | undefined, roles: RoleRow[] | undefined, linkOn: boolean): ComingSoonRole[] {
+  const soon = comingSoonRoles(intent);
+  return linkOn && heldTeacher(roles) ? soon.filter((r) => r !== 'teacher') : soon;
 }
 
 /** The top-right button: "Switch" even with ONE profile (the sheet then holds it and + Add a profile). */
