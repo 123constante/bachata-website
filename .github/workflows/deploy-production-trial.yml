@@ -1,26 +1,38 @@
-name: Deploy Production Trial
+name: Deploy Production
 
-# STEP 1 TRIAL of moving production deploys from Vercel's Git integration to
-# GitHub Actions. Owner runbook + 5-merge comparison checklist:
-# docs/ops/vercel-actions-deploy-trial.md.
+# PR1 of "cut Vercel Build CPU". Production deploys from GitHub Actions
+# (free: the repo is public) instead of only from Vercel's Git build (~$0.04
+# of Build CPU per merge, 56-104 merges a day). Plan: plans/LIVE-main.md,
+# owner pick "Smaller" 2026-12-02. Runbook: docs/ops/vercel-actions-deploy-trial.md.
 #
-# WHAT IT DOES. On every push to main whose diff touches a build path, it builds
-# main the way production does (production env pulled from Vercel) and uploads
-# it as a PREVIEW deployment -- never `--prod`, never an alias. Production keeps
-# coming from Vercel's own Git build, which this file does not touch; the owner
-# compares the two for several merges before any Step 2.
+# WHAT IT DOES. On every push to main whose diff touches a build path, it
+# builds main the way production does (production env pulled from Vercel) and
+# deploys it with `vercel deploy --prebuilt --prod`. Then, because the Vercel
+# GitHub app may not post a deployment_status event for a CLI deploy (UNVERIFIED
+# until the first run), it starts the post-deploy checks itself:
+#   - Cloudflare purge   (cloudflare-purge-on-deploy.yml, workflow_dispatch)
+#   - Prod Smoke         (prod-smoke.yml, workflow_dispatch; its red trips
+#                         post-merge-prod-alarm.yml through workflow_run)
+#   - OG image check     (og-image-check.yml, workflow_dispatch)
+#   - new-deployment probe (inline below; the same two SSR routes the alarm's
+#                         own probe hits, against THIS deployment's own URL)
+# A red here trips post-merge-prod-alarm.yml too (it also listens for this
+# workflow's workflow_run), the same brake a failed Vercel deploy tripped.
+#
+# PR1 DOES NOT TURN VERCEL'S GIT BUILD OFF. Both builds run, so PR1 saves
+# nothing yet; it proves this path. The deploys are identical commits, so
+# whichever finishes last holds the alias with the same content, and the
+# post-deploy checks may run twice. PR2 (vercel.json git.deploymentEnabled.main
+# = false) is a separate owner-OK change, only after this has passed once.
+# ROLLBACK: `vercel rollback`, or revert this PR.
 #
 # ONE RULE. "Docs-only" is decided by scripts/deploy-trial-decide.mjs, which
 # reads BUILD_PATHS out of scripts/vercel-ignore-build.sh (via
 # scripts/lib/buildRule.mjs). There is no second path list here.
 #
-# SECRETS. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID. Until the owner adds
-# all three, the deploy job prints a ::notice:: and SKIPS its steps (green): the
-# trial is opt-in, and a red board on every merge before then would teach
-# everyone to ignore it.
-#
-# BUDGET. Each deploying run is one more Vercel deployment against the shared
-# Hobby limit (~100 per rolling 24 h), on main merges only.
+# SECRETS. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (and the existing
+# VERCEL_AUTOMATION_BYPASS_SECRET for the probe). If the three Vercel ones are
+# missing the deploy job prints a ::notice:: and SKIPS its steps (green).
 
 on:
   push:
@@ -57,13 +69,13 @@ jobs:
         run: |
           node scripts/deploy-trial-decide.mjs --ref "$REF" --base "$BEFORE" --head "$AFTER"
           {
-            echo "### Deploy trial decision"
+            echo "### Deploy decision"
             echo ""
             echo "- Commit: \`$AFTER\` (before \`$BEFORE\`)"
             grep -E '^(deploy|reason)=' "$GITHUB_OUTPUT" | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  deploy-preview:
+  deploy-production:
     needs: decide
     if: needs.decide.outputs.deploy == 'true'
     runs-on: ubuntu-latest
@@ -71,6 +83,11 @@ jobs:
       name: trusted
       deployment: false
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # `gh workflow run` for the post-deploy checks (GitHub's documented
+      # exception: GITHUB_TOKEN may start workflow_dispatch runs).
+      actions: write
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -84,7 +101,7 @@ jobs:
           [ -n "$VERCEL_ORG_ID" ] || missing="$missing VERCEL_ORG_ID"
           [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
           if [ -n "$missing" ]; then
-            echo "::notice title=Deploy trial skipped::Repo secret(s) not set:${missing}. See docs/ops/vercel-actions-deploy-trial.md."
+            echo "::notice title=Deploy skipped::Repo secret(s) not set:${missing}. See docs/ops/vercel-actions-deploy-trial.md."
             echo "SKIPPED: repo secret(s) not set:${missing} (docs/ops/vercel-actions-deploy-trial.md)" >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
@@ -104,27 +121,63 @@ jobs:
 
       - name: Pull production project settings and env
         if: steps.secrets.outputs.ok == 'true'
-        run: |
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          # `vercel build` without --prod targets preview and reads
-          # .vercel/.env.preview.local; give it the PRODUCTION values so the
-          # trial build matches what Vercel's Git production build sees.
-          cp .vercel/.env.production.local .vercel/.env.preview.local
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      - name: Build (vercel build, preview target)
+      - name: Build (vercel build --prod)
         id: build
         if: steps.secrets.outputs.ok == 'true'
         run: |
           start=$(date +%s)
-          vercel build --yes --token="$VERCEL_TOKEN"
+          vercel build --prod --yes --token="$VERCEL_TOKEN"
           echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy prebuilt output as a PREVIEW (no --prod, no alias)
+      - name: Deploy prebuilt output to PRODUCTION
         id: deploy
         if: steps.secrets.outputs.ok == 'true'
         run: |
-          url=$(vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN")
+          url=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Start the post-deploy checks (purge, smoke, og)
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          URL: ${{ steps.deploy.outputs.url }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # Purge first: its inputs are validated by that workflow (40-hex sha,
+          # https url, login-shaped creator).
+          gh workflow run cloudflare-purge-on-deploy.yml --ref main \
+            -f scope=html -f deploy_sha="$SHA" -f deploy_url="$URL" -f creator="$ACTOR"
+          gh workflow run prod-smoke.yml --ref main
+          gh workflow run og-image-check.yml --ref main
+
+      - name: Probe the new deployment's own URL (two SSR routes)
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -u
+          if [ -z "$BYPASS" ] || [ -z "$DEPLOY_URL" ]; then
+            echo "::error::missing bypass secret or deployment url -- cannot probe (red, not skipped)"
+            exit 1
+          fi
+          fail=0
+          for path in /tonight /city/london-gb; do
+            code=000
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' -H "x-vercel-protection-bypass: $BYPASS" "${DEPLOY_URL%/}$path" || echo 000)
+              [ "$code" = "200" ] && break
+              sleep 15
+            done
+            echo "$path -> $code (after $attempt attempt(s))"
+            [ "$code" = "200" ] || fail=1
+          done
+          exit $fail
 
       - name: Job summary
         if: steps.secrets.outputs.ok == 'true'
@@ -134,11 +187,11 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           {
-            echo "### Deploy trial (preview, not production)"
+            echo "### Production deploy (GitHub Actions)"
             echo ""
             echo "| Field | Value |"
             echo "|---|---|"
             echo "| Commit | \`$SHA\` |"
-            echo "| Preview URL | $URL |"
+            echo "| Deployment URL | $URL |"
             echo "| vercel build duration | ${SECONDS_TAKEN}s |"
           } >> "$GITHUB_STEP_SUMMARY"

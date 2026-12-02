@@ -22,7 +22,7 @@ name: Post-merge prod alarm
 
 on:
   workflow_run:
-    workflows: ['Prod Smoke']
+    workflows: ['Prod Smoke', 'Deploy Production']
     types: [completed]
   deployment_status:
   workflow_dispatch:
