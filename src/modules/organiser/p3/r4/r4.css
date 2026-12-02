@@ -152,3 +152,8 @@
 .r4-refund-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
 .r4-refund-head .r4-row-t { margin: 0; font-size: 15px; }
 .r4-guest-in { color: #097C4F; font-weight: 500; white-space: nowrap; }
+
+/* Flag organiserLookYou: bottom tab tokens of the new look (docs/design/organiser-look-arc.md). Only with .r4-tabs-you. */
+.r4-tabs-you { border-top-color: #e4dbd2; }
+.r4-tabs-you .r4-tab { font-size: 12px; font-weight: 600; color: #5f5248; min-height: 44px; }
+.r4-tabs-you .r4-tab[aria-current="page"] { color: #a8461a; font-weight: 600; }

@@ -10,6 +10,11 @@ export const R4_TABS = ['home', 'events', 'tickets', 'team'] as const;
 export type R4Tab = (typeof R4_TABS)[number];
 export const R4_TAB_WORD: Record<R4Tab, string> = { home: 'Home', events: 'Events', tickets: 'Tickets', team: 'Team' };
 
+/** Flag organiserLookYou: the fourth tab is You (the hub), Team lives inside it. */
+export const R4_TABS_YOU = ['home', 'events', 'tickets', 'you'] as const;
+export type R4TabYou = (typeof R4_TABS_YOU)[number];
+export const R4_TAB_WORD_YOU: Record<R4TabYou, string> = { home: 'Home', events: 'Events', tickets: 'Tickets', you: 'You' };
+
 export interface R4NextNight {
   seriesId: string;
   name: string;
