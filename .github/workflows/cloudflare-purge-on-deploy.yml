@@ -92,6 +92,13 @@ on:
         description: "GitHub deployment id (set by the listener)"
         type: string
         default: ''
+      # Set by deploy-production-trial.yml: the commit the PREVIOUS Actions deploy
+      # shipped. Needed because a CLI deploy may post no GitHub deployment, which
+      # would freeze the deployment-list range below. Empty = use the list.
+      base_sha:
+        description: "Previously deployed commit SHA (set by the Actions deploy)"
+        type: string
+        default: ''
       deploy_url:
         description: "Deployment URL (set by the listener)"
         type: string
@@ -169,6 +176,7 @@ jobs:
           DEPLOY_URL: ${{ inputs.deploy_url || 'manual run' }}
           SHA: ${{ inputs.deploy_sha || github.sha }}
           DEPLOY_ID: ${{ inputs.deploy_id }}
+          BASE_SHA: ${{ inputs.base_sha }}
         run: |
           set -euo pipefail
           # Inputs are caller-controlled text (TRIGGER CHAIN above): validate first.
@@ -181,6 +189,10 @@ jobs:
           esac
           if ! printf '%s' "${SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "::error::deploy_sha is not a 40-character lowercase hex commit SHA."
+            exit 1
+          fi
+          if [ -n "${BASE_SHA}" ] && ! printf '%s' "${BASE_SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::base_sha is not empty or a 40-character lowercase hex commit SHA."
             exit 1
           fi
           if [ -n "${DEPLOY_ID}" ] && ! printf '%s' "${DEPLOY_ID}" | grep -Eq '^[0-9]+$'; then
@@ -273,6 +285,10 @@ jobs:
           # successful one, i.e. what production serves). Fails if either is missing.
           deploy_range() {
             local id sha state cur="" base="" seen=0
+            if [ -n "${BASE_SHA}" ]; then
+              echo "${BASE_SHA} ${SHA}"
+              return 0
+            fi
             gh_api "deployments?environment=Production&per_page=15" > /tmp/deploys.json || return 1
             while read -r id sha; do
               if [ -n "${DEPLOY_ID}" ] && [ "${seen}" = "0" ]; then
