@@ -13,7 +13,7 @@ name: Deploy Production
 #   - Cloudflare purge   (cloudflare-purge-on-deploy.yml, workflow_dispatch)
 #   - Prod Smoke         (prod-smoke.yml, workflow_dispatch; its red trips
 #                         post-merge-prod-alarm.yml through workflow_run)
-#   - OG image check     (og-image-check.yml, workflow_dispatch)
+#   (OG Image Guard is switched off in GitHub on purpose; not dispatched here)
 #   - new-deployment probe (inline below; the same two SSR routes the alarm's
 #                         own probe hits, against THIS deployment's own URL)
 # A red here trips post-merge-prod-alarm.yml too (it also listens for this
@@ -159,7 +159,7 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Start the post-deploy checks (purge, smoke, og)
+      - name: Start the post-deploy checks (purge, smoke)
         if: steps.secrets.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,7 +174,6 @@ jobs:
           gh workflow run cloudflare-purge-on-deploy.yml --ref main \
             -f scope=html -f deploy_sha="$SHA" -f deploy_url="$URL" -f creator="$ACTOR"
           gh workflow run prod-smoke.yml --ref main
-          gh workflow run og-image-check.yml --ref main
 
       - name: Probe the new deployment's own URL (two SSR routes)
         if: steps.secrets.outputs.ok == 'true'
