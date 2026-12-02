@@ -61,7 +61,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at '390x844' > complete + all extras > as 'signed-in stranger' 1`] = `
@@ -98,7 +98,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at '390x844' > complete + all extras > as 'visitor' 1`] = `
@@ -135,7 +135,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at '390x844' > empty stub (nameless) > as 'owner' 1`] = `
@@ -367,7 +367,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at 'desktop' > complete + all extras > as 'signed-in stranger' 1`] = `
@@ -404,7 +404,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at 'desktop' > complete + all extras > as 'visitor' 1`] = `
@@ -441,7 +441,7 @@ text "Dominican"
 text "Highlights"
 text "Best newcomer 2022"
 heading "Event appearances" level=2
-text "No event appearances yet."
+text "No event appearances yet.""
 `;
 
 exports[`/dancers/:id page at 'desktop' > empty stub (nameless) > as 'owner' 1`] = `
