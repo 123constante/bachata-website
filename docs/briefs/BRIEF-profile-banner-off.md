@@ -13,7 +13,8 @@ Worker rule: NEVER run `gh api`. Read this brief with `git fetch origin brief/pr
 
 ## What main lacks
 - Main has no switch to turn the site-wide profile banner off; it only hides it on a fixed path list (BANNER_HIDDEN_ON in src/lib/profileCompletion.ts, e.g. #1094 for /ambassador). Not a duplicate of #1093/#1094: those hide it on one route, this hides it everywhere behind a switch. -- grep: `profileBannerOff` is absent from src.
-- Context: Owner decision 2026-12-02 (clicks): the site-wide reminder banner "Finish your profile / Add your photo to rate parties" must go. It draws on every public page for any signed-in person with an incomplete profile (prod: 33 of 91 signed-in profiles), including over the raffle entry sheet. Dismiss lasts one page view only. The profile is already asked for at the moment it matters: rating a party (ratingGate, src/lib/profileCompletion.ts) and "I'm going" (src/modules/going/goingState.ts blocks it with a Finish-your-profile link, owner rule, do NOT change it), plus the dancer home card and the post-sign-in hop to /finish-profile.
+## Context
+Owner decision 2026-12-02 (clicks): the site-wide reminder banner "Finish your profile / Add your photo to rate parties" must go. It draws on every public page for any signed-in person with an incomplete profile (prod: 33 of 91 signed-in profiles), including over the raffle entry sheet. Dismiss lasts one page view only. The profile is already asked for at the moment it matters: rating a party (ratingGate, src/lib/profileCompletion.ts) and "I'm going" (src/modules/going/goingState.ts blocks it with a Finish-your-profile link, owner rule, do NOT change it), plus the dancer home card and the post-sign-in hop to /finish-profile.
 Grep proof: `profile-completion-banner` is drawn only in ProfileCompletionChrome.tsx.
 
 ## Change
