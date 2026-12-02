@@ -101,7 +101,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
   const name = ROLE_NAME[role];
   const blocked = blockedCode(details.error, lineup.error);
   return (
-    <AreaFrame title={name} back={{ to: paths.back, label: paths.backLabel ?? 'Account' }} testId={`${role}-area`}>
+    <AreaFrame title={name} pillRole={role} back={{ to: paths.back, label: paths.backLabel ?? 'Account' }} testId={`${role}-area`}>
       {blocked ? (
         <BlockedState code={blocked} paths={paths.blocked} />
       ) : !settled ? (

@@ -147,7 +147,7 @@ export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaP
     return <Navigate to={areaPath} replace />;
   }
   return (
-    <AreaFrame title={`${name} details`} back={returnTo ? { to: returnTo, label: BACK_TO_TASK } : { to: areaPath, label: name }} testId={`${role}-profile`}>
+    <AreaFrame title={`${name} details`} pillRole={role} back={returnTo ? { to: returnTo, label: BACK_TO_TASK } : { to: areaPath, label: name }} testId={`${role}-profile`}>
       <AnnounceRegion message={announcement} />
       <SavedToast show={toast} onDone={hideToast} />
       {details.status === 'pending' || roles.status === 'pending' || progress.status === 'pending' ? (
