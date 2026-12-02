@@ -10,7 +10,7 @@ Owner: "build this" (2026-12-02) after picking "Smaller" in /critique: PR 1 is t
 
 ## What main lacks
 - No switch for these two dashboards. -- grep: dashboardLookTeacherDj
-- `src/components/profile/TeacherDashboard.tsx` and `DJDashboard.tsx` show a hardcoded "Classes: 0" / "Upcoming gigs: 0" and five dark tabs (Overview, Operations, Content, Contact, FAQ). Both are mounted at `ProfileEntryRouter.tsx:149-150` with no props.
+- `src/components/profile/TeacherDashboard.tsx` and `DJDashboard.tsx` show a hardcoded "Classes: 0" / "Upcoming gigs: 0" and five dark tabs (Overview, Operations, Content, Contact, FAQ). Both are mounted at `ProfileEntryRouter.tsx:149-150` with no props. -- src/components/profile/TeacherDashboard.tsx
 
 ## Files
 1. EDIT `src/lib/featureFlags.ts`: add `dashboardLookTeacherDj: import.meta.env.VITE_ENABLE_DASHBOARD_LOOK_TEACHER_DJ === 'true'` next to `organiserLookYou`, one-line comment (OFF = dashboards exactly as today).
