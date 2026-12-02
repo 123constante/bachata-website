@@ -154,6 +154,8 @@ export const flags = {
   // Organiser look, group 5 (Tickets tab; parts B, C, D reuse this switch). Money screens: look only.
   // OFF = the Tickets tab exactly as today.
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
+  // Organiser look, group 6 part A: bottom tabs Home, Events, Tickets, You (Team moves inside You). OFF = tabs exactly as today.
+  organiserLookYou: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_YOU === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.

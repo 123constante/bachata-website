@@ -7,7 +7,7 @@ import { switchBadgeOf } from '../model/strip';
 import { isPushed } from '../shell/pushed';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EventChoiceProvider } from './EventChoice';
-import { R4_TABS, R4_TAB_WORD, type R4Tab } from './r4Model';
+import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from './r4Model';
 import '../theme/p3.css';
 import './r4.css';
 import { flags } from '@/lib/featureFlags';
@@ -21,16 +21,20 @@ export const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
 export const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
 
 export const R4_PATHS: Record<R4Tab, string> = { home: P3_PATHS.home, events: P3_PATHS.events, tickets: `${P3_BASE}/tickets`, team: P3_PATHS.youTeam };
+const R4_PATHS_YOU: Record<R4TabYou, string> = { home: P3_PATHS.home, events: P3_PATHS.events, tickets: `${P3_BASE}/tickets`, you: P3_PATHS.you };
 
 /** Which tab a path belongs to: Team owns the team pushes, Events owns one event's screens. */
-export function r4TabOf(pathname: string): R4Tab {
+export function r4TabOf(pathname: string): R4Tab | 'you' {
+  // Flag organiserLookYou: every path under the You hub lights You (hub, team, switch, add, account, page).
+  if (flags.organiserLookYou && pathname.startsWith(P3_PATHS.you)) return 'you';
   if (pathname.startsWith(R4_PATHS.team)) return 'team';
   if (pathname.startsWith(R4_PATHS.tickets)) return 'tickets';
   if (pathname.startsWith(R4_PATHS.events) || pathname.startsWith(`${P3_BASE}/create`)) return 'events';
   return 'home';
 }
 
-const ICON: Record<R4Tab, ReactNode> = {
+const ICON: Record<R4Tab | 'you', ReactNode> = {
+  you: (<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>),
   home: (<><path d="M3 11 12 3l9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></>),
   events: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></>),
   tickets: (<><path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Z" /><path d="M14 5v14" strokeDasharray="2 3" /></>),
@@ -82,8 +86,10 @@ function R4Header() {
 export function R4Shell() {
   const { pathname } = useLocation();
   const tab = r4TabOf(pathname);
+  const youTabs = flags.organiserLookYou;
+  const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
-  const pushed = isPushed(pathname) && tab !== 'team' && pathname !== P3_PATHS.compare;
+  const pushed = isPushed(pathname) && !pathname.startsWith(R4_PATHS.team) && pathname !== P3_PATHS.compare;
   return (
     <div className="p3-theme p3-frame r4-look" data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
@@ -96,11 +102,11 @@ export function R4Shell() {
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
-        <nav className="r4-tabs" aria-label="Main">
-          {R4_TABS.map((t) => (
-            <Link key={t} to={R4_PATHS[t]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
+        <nav className={youTabs ? 'r4-tabs r4-tabs-you' : 'r4-tabs'} aria-label="Main">
+          {tabList.map((t) => (
+            <Link key={t} to={t === 'you' ? R4_PATHS_YOU.you : R4_PATHS[t as R4Tab]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICON[t]}</svg>
-              {R4_TAB_WORD[t]}
+              {t === 'you' ? R4_TAB_WORD_YOU.you : R4_TAB_WORD[t as R4Tab]}
             </Link>
           ))}
         </nav>
