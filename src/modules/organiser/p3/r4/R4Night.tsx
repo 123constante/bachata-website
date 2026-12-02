@@ -16,6 +16,7 @@ import { RaffleRow } from '../events/raffle/RaffleParts';
 import { P3NightGoing } from '../screens/P3Going';
 import { WorkspaceGate } from '../screens/EventPage';
 import type { SendOnce } from '../screens/CancelEventSheet';
+import type { Done } from '../screens/StatusSheet';
 import { useToast } from '../screens/Toast';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EVENT_PARAM } from './eventChoiceModel';
@@ -23,6 +24,8 @@ import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { R4GuestList } from './R4GuestList';
 import { R4CancelSheet } from './R4CancelSheet';
+import { R4CancelSheetV2 } from './R4CancelSheetV2';
+import { R4NightV2 } from './R4NightV2';
 import { R4NightRefund } from './R4NightRefund';
 import { refundNightsOf } from './r4RefundModel';
 import { R4Chevron } from './R4Shell';
@@ -102,6 +105,24 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
   const shareWhy = !link ? 'It gets a link once it is live.' : v.status.key === 'live' ? null : 'Only a live event can be shared.';
+
+  // New look (flag organiserLookNight): same reads and handlers as below; after every hook, so hook order is stable.
+  if (flags.organiserLookNight) {
+    const done = (d: Done) => {
+      setCancel(false);
+      if (d.removed) navigate(P3_PATHS.events, { state: { p3Toast: d.text } });
+      else toast.show(d);
+    };
+    return (
+      <R4NightV2 id={id} m={m} door={door} today={today} nightOn={nightOn} nightDate={m.nightDate}
+        ticketing={flags.organiserTicketing} moneyTile={moneyTile} moneyQuiet={moneyQuiet} doorError={doorRead.isError} moneyError={moneyRead.isError}
+        onMoneyRetry={() => void moneyRead.refetch()} refundNights={refundNights} raffleNight={raffleNight}
+        onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
+        cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
+        cancelSheet={plan && <R4CancelSheetV2 name={m.title} plan={plan} sold={door?.sold ?? null} send={sendOnce} onClose={() => setCancel(false)} onDone={done} />}
+        toast={toast.node} />
+    );
+  }
 
   return (
     <div className="r4-stack" data-testid="r4-night" data-id={id}>
