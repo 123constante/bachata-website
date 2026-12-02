@@ -43,6 +43,19 @@ describe('raffleWinCopyV2 share step', () => {
     expect(screen.queryByText(/Tell your friends/)).toBeNull();
   });
 
+  it('ON: friends note sits directly after the h1', () => {
+    h.v2 = true;
+    setup();
+    const note = screen.getByTestId('share-friends-note');
+    expect(note.textContent).toBe('Your friends can enter the next draw too.');
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(note);
+  });
+
+  it('OFF: no friends note', () => {
+    setup();
+    expect(screen.queryByTestId('share-friends-note')).toBeNull();
+  });
+
   it.each(['x/e1', 'https://x/e1', 'http://x/e1'])('ON: WhatsApp href for %s has no double scheme', (link) => {
     h.v2 = true;
     const onDone = setup(link);
