@@ -63,7 +63,7 @@ export function staleReloadTarget(
 export function ownDeploymentId(baked: string | undefined, cookie: string | undefined): string | undefined {
   if (baked) return baked;
   const m = /(?:^|;\s*)__vdpl=([^;]+)/.exec(cookie ?? "");
-  return m ? decodeURIComponent(m[1]) : undefined;
+  return m ? m[1] : undefined;
 }
 
 // Call once in the root component (inside the router context).

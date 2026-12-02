@@ -56,5 +56,8 @@ describe("staleTab", () => {
     expect(ownDeploymentId(undefined, "__vdpl=dpl_b")).toBe("dpl_b");
     expect(ownDeploymentId(undefined, "x=1")).toBeUndefined();
     expect(ownDeploymentId(undefined, undefined)).toBeUndefined();
+    expect(ownDeploymentId(undefined, "x__vdpl=dpl_b")).toBeUndefined();
+    expect(ownDeploymentId(undefined, "__vdpl=")).toBeUndefined();
+    expect(ownDeploymentId(undefined, "__vdpl=%E0%A4%A")).toBe("%E0%A4%A");
   });
 });
