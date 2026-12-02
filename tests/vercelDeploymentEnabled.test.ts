@@ -5,8 +5,8 @@
 //   - a branch no key matches deploys (the default is true);
 //   - a branch several keys match deploys if AT LEAST ONE of them is true, so a
 //     `true` entry always wins over a `false` one (not "most specific wins").
-// Policy (docs/pr-batching-policy.md): a deployment exists only for main,
-// feat/* integration branches and bot/dependabot PRs; worker slice branches
+// Policy (docs/pr-batching-policy.md): a Vercel Git deployment exists only for
+// feat/* integration branches and bot/dependabot PRs (main deploys from Actions); worker slice branches
 // (claude/*) and brief branches (arc/briefs-*) get none.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

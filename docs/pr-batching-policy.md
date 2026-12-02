@@ -66,8 +66,9 @@ for NON-production builds only:
 - **A preview exists ONLY for `main`, `feat/*` and PRs from `feat/*`** (VB2,
   2026-10-17). Every `claude/*` branch (worker slices, review and done-signal
   branches) and `arc/briefs-*` get no deployment: `vercel.json` has
-  `"claude/*": false`, `"arc/briefs-*": false`, and the keep-on entries
-  `"main": true`, `"feat/*": true`. Vercel deploys a branch when ANY matching key
+  `"claude/*": false`, `"arc/briefs-*": false`, `"main": false` (production
+  deploys from the GitHub Actions workflow Deploy Production), and the keep-on entry
+  `"feat/*": true`. Vercel deploys a branch when ANY matching key
   is `true` (a `true` always wins; unmatched branches deploy), so the guard
   allows no other `true` key: a stray glob such as `*-dev` would re-enable
   slices. `bot/*` is unmatched and keeps deploying (its
