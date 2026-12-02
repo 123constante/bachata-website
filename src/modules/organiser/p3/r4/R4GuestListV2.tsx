@@ -40,7 +40,7 @@ export function R4GuestListV2({ seriesId, face, onRetry, rows = [], truncated = 
   return (
     <section aria-label={GUEST_COPY.title} data-testid="r4-guests" {...frame}>
       <div style={CARD}>
-        <h2 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 }}>{GUEST_COPY.title}</h2>
+        <h2 style={{ color: '#1d0a03', fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 }}>{GUEST_COPY.title}</h2>
         {face === 'error' && (
           <p style={NOTE} role="alert" data-testid="r4-guests-error">{GUEST_COPY.error} <button type="button" style={LINK} onClick={onRetry}>{GUEST_COPY.retry}</button></p>
         )}

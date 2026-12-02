@@ -19,6 +19,7 @@ const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 import { Door } from '../DoorScreen';
+import { R4GuestListV2 } from '../../r4/R4GuestListV2';
 
 const row = (id: string, name: string | null, inAt: string | null, q = 1) => ({ ticket_id: id, first_name: name, quantity_in_order: q, ticket_type_name: 'General entry', checked_in_at: inAt });
 const MIXED = { result: 'ok', rows: [row('t1', 'Amira', '2026-11-14T20:12:00Z'), row('t2', 'Zoe', null), row('t3', 'Maya', null, 2)], truncated: false, in_count: 1, total_count: 3 };
@@ -187,5 +188,30 @@ describe('new look only', () => {
     expect(screen.getByTestId('door-count').textContent).toContain('2 still to come');
     fireEvent.click(screen.getByTestId('door-find-name'));
     expect((await screen.findAllByTestId('door-row')).length).toBe(3);
+  });
+});
+
+describe('new look headings are dark ink (the global h2 rule is light)', () => {
+  beforeEach(() => { fl.on = true; });
+  const allDark = () => {
+    const hs = Array.from(document.querySelectorAll('h2'));
+    expect(hs.length).toBeGreaterThan(0);
+    for (const h of hs) expect(h.style.color).toBe('rgb(29, 10, 3)');
+  };
+  it('empty face', async () => { answer(NONE); show(); await screen.findByTestId('door-empty'); allDark(); });
+  it('result face', async () => {
+    answer(MIXED); show({ deps: camErr('NotAllowedError') });
+    await screen.findByTestId('door-codebox');
+    fireEvent.change(screen.getByTestId('door-code-input'), { target: { value: 'K7M2QX' } });
+    await act(async () => { fireEvent.click(screen.getByTestId('door-code-check')); });
+    await screen.findByTestId('door-headline'); allDark();
+  });
+  it('signed-out face', async () => {
+    rpc.mockImplementation(async () => ({ data: null, error: { code: '42501' } }));
+    show(); await screen.findByTestId('door-signed-out', {}, { timeout: 5000 }); allDark();
+  });
+  it('guest list heading', () => {
+    render(<MemoryRouter><R4GuestListV2 seriesId="ser-1" face="empty" onRetry={() => undefined} /></MemoryRouter>);
+    allDark();
   });
 });

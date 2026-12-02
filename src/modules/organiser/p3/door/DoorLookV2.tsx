@@ -16,7 +16,7 @@ const SITE_HOME = { to: '/', label: 'Back to Bachata Calendar' } as const;
 const INK = '#1d0a03'; const MUTED = '#5f5248'; const LINE = '#e4dbd2'; const ACC = '#a8461a';
 const BAND: Record<string, string> = { ok: '#1f7a3d', warn: ACC, bad: '#b3261e', grey: MUTED };
 const CARD: CSSProperties = { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, color: INK, boxSizing: 'border-box' };
-const HEAD: CSSProperties = { fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };
+const HEAD: CSSProperties = { color: INK, fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };
 const SUB: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
 const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 14, border: 0, borderRadius: 15, background: '#f0703a', color: INK, fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
 const QUIET: CSSProperties = { ...BTN, background: '#fff', border: `1px solid ${LINE}` };
