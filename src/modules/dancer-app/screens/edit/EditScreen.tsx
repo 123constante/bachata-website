@@ -23,12 +23,14 @@ import type { DancerDelta, MyDancerEdit } from '../../api/types';
 import {
   ACHIEVEMENT_ROWS_FULL,
   ACHIEVEMENT_ROWS_MAX,
+  ACHIEVEMENT_ROWS_TOO_MANY,
   ACHIEVEMENT_TEXT_MAX,
   BIO_MAX,
   DISPLAY_NAME_MAX,
   achievementRowErrors,
   achievementYearMessage,
   addAchievementRow,
+  datedFromRows,
   rowForSentIndex,
   type AchievementRow,
   PHOTO_PATH,
@@ -116,6 +118,7 @@ const AchievementRows = ({
   onChange: (next: AchievementRow[]) => void;
 }) => {
   const full = rows.length >= ACHIEVEMENT_ROWS_MAX;
+  const tooMany = datedFromRows(rows).length > ACHIEVEMENT_ROWS_MAX;
   const setRow = (i: number, patch: Partial<AchievementRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   return (
     <div className="grid gap-[8px]" data-testid="achievement-rows">
@@ -189,8 +192,8 @@ const AchievementRows = ({
         Add an achievement
       </button>
       {full && (
-        <p id="achievements-full" data-testid="achievement-full" className="m-0 text-[14px] text-[var(--mut)]">
-          {ACHIEVEMENT_ROWS_FULL}
+        <p id="achievements-full" data-testid="achievement-full" className={`m-0 text-[14px] ${tooMany ? 'text-[var(--danger)]' : 'text-[var(--mut)]'}`}>
+          {tooMany ? ACHIEVEMENT_ROWS_TOO_MANY : ACHIEVEMENT_ROWS_FULL}
         </p>
       )}
     </div>

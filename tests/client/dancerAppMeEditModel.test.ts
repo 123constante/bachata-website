@@ -9,7 +9,7 @@ import { DancerApiError, codeFromMessage } from '@/modules/dancer-app/api/errors
 import { parseMyDancerEdit } from '@/modules/dancer-app/api/rpc';
 import { nextStepFor } from '@/modules/dancer-app/api/nextStep';
 import {
-  ACHIEVEMENT_ROWS_INVALID, ACHIEVEMENT_ROWS_MAX, ACHIEVEMENT_TEXT_NEEDED, achievementRowErrors, achievementRowsFromProfile, achievementYearMessage,
+  ACHIEVEMENT_ROWS_INVALID, ACHIEVEMENT_ROWS_MAX, ACHIEVEMENT_ROWS_TOO_MANY, ACHIEVEMENT_TEXT_NEEDED, achievementRowErrors, achievementRowsFromProfile, achievementYearMessage,
   addAchievementRow, fieldForKey, rowForSentIndex,
   BIO_MAX, NEXT_STEP, addChip, bandForYear, buildDelta, draftFromProfile, mainAction, nextStepCopy, parseLanguages,
   profileName, roleCityLine, saveDisabledReason, validateDraft, yearForBand, YEAR_BANDS,
@@ -199,6 +199,16 @@ describe('dated achievements (S5c part 1, achievementYearsFlag)', () => {
     for (let i = 0; i < 6; i += 1) rows = addAchievementRow(rows);
     expect(rows).toHaveLength(ACHIEVEMENT_ROWS_MAX);
     expect(addAchievementRow(rows)).toBe(rows);
+  });
+  it('more than 4 stored (legacy longer than the dated 4): every row shown, untouched sends nothing, a change is held back', () => {
+    const six = makeProfile({ ...moved, achievements: ['a', 'b', 'c', 'd', 'e', 'f'], achievements_dated: ['a', 'b', 'c', 'd'].map((text) => ({ text, year: null })) });
+    const d = draftFromProfile(six);
+    expect(d.achievementsDated.map((r) => r.text)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(buildDelta(six, d, ON)).toEqual({});
+    const changed = withYear(six, 0, '2020');
+    expect(validateDraft(changed, six, ON).achievements).toBe(ACHIEVEMENT_ROWS_TOO_MANY);
+    const four = { ...changed, achievementsDated: changed.achievementsDated.slice(0, 4) };
+    expect(validateDraft(four, six, ON)).toEqual({});
   });
   it('server error keeps typed rows: invalid_achievement_year DETAIL index -> the row on screen', () => {
     const rows = [{ text: 'a', year: '' }, { text: '', year: '' }, { text: 'b', year: '1900' }];

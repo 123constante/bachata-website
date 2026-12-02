@@ -110,8 +110,10 @@ const thisYear = (o?: AchievementOpts): number => o?.nowYear ?? new Date().getFu
 /** The rows the form starts from: the dated list, or (only when it is empty) the legacy texts with no year. */
 export const achievementRowsFromProfile = (p: Pick<MyDancerEdit, 'achievements' | 'achievements_dated'>): AchievementRow[] => {
   const dated = p.achievements_dated ?? [];
-  if (dated.length > 0) return dated.map((a) => ({ text: a.text, year: a.year === null ? '' : String(a.year) }));
-  return p.achievements.slice(0, ACHIEVEMENT_ROWS_MAX).map((text) => ({ text, year: '' }));
+  const rows = dated.map((a) => ({ text: a.text, year: a.year === null ? '' : String(a.year) }));
+  // Review fix: a legacy list longer than the dated one (the old chip input had no cap, the parser keeps 4) is shown
+  // in full, never cut: Save is held back with ACHIEVEMENT_ROWS_TOO_MANY until the dancer is down to 4.
+  return [...rows, ...p.achievements.slice(rows.length).map((text) => ({ text, year: '' }))];
 };
 
 /** A row with nothing in it is not an achievement: it is dropped, never sent, never an error. */
@@ -127,6 +129,7 @@ export const achievementYearMessage = (nowYear: number): string =>
 export const ACHIEVEMENT_TEXT_NEEDED = 'Write the achievement, or clear the year.';
 export const ACHIEVEMENT_TEXT_LONG = `Keep each achievement to ${ACHIEVEMENT_TEXT_MAX} characters.`;
 export const ACHIEVEMENT_ROWS_INVALID = 'Fix the achievement marked below, then save.';
+export const ACHIEVEMENT_ROWS_TOO_MANY = `You can keep up to ${ACHIEVEMENT_ROWS_MAX} achievements. Remove one to save.`;
 
 /** Client mirror of the server rule, per row (same index as `rows`); null = fine. */
 export const achievementRowErrors = (rows: AchievementRow[], nowYear: number = new Date().getFullYear()): (string | null)[] =>
@@ -271,8 +274,9 @@ export const validateDraft = (d: EditDraft, p: MyDancerEdit, opts?: AchievementO
   const out = Object.fromEntries(Object.entries(ruleFindings(withInstagramMoved(p, d), p)).filter(([k]) => k in changed)) as FieldMessages;
   if (websiteInstagramMove(p, d).kind === 'conflict') out.website_url = INSTAGRAM_IN_WEBSITE;
   // Dated rows: the per-row words show under each row; this key only holds Save back (with its reason).
-  if (yearsOn(opts) && 'achievements_dated' in changed && achievementRowErrors(d.achievementsDated, thisYear(opts)).some((x) => x !== null)) {
-    out.achievements = ACHIEVEMENT_ROWS_INVALID;
+  if (yearsOn(opts) && 'achievements_dated' in changed) {
+    if (datedFromRows(d.achievementsDated).length > ACHIEVEMENT_ROWS_MAX) out.achievements = ACHIEVEMENT_ROWS_TOO_MANY;
+    else if (achievementRowErrors(d.achievementsDated, thisYear(opts)).some((x) => x !== null)) out.achievements = ACHIEVEMENT_ROWS_INVALID;
   }
   return out;
 };
