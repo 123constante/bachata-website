@@ -385,3 +385,136 @@ describe('ticket editor payments card', () => {
     expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('9');
   });
 });
+
+describe('sale dates row (B4a)', () => {
+  const type2 = (o: Partial<TicketType> = {}) => type(o);
+  const own = (o: Partial<EditorFormProps> = {}) => show({ role: 'owner', ...o });
+  const setv = (id: string, v: string) => fireEvent.change(screen.getByTestId(id), { target: { value: v } });
+  const sent = () => h.upsert.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
+
+  it('no dates: collapsed, says Off', () => {
+    own();
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Off · opens now, closes at the event');
+    expect(present('t-sd-open')).toBe(false);
+  });
+  it('tap opens both fields', () => {
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    expect(present('t-sd-open')).toBe(true);
+    expect(present('t-sd-close')).toBe(true);
+  });
+  it('both stored: opens expanded with a day-month line', () => {
+    own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: '2100-02-05T12:00:00Z' }) });
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('31 Dec to 5 Feb');
+    expect((screen.getByTestId('t-sd-open') as HTMLInputElement).value).toBe('2099-12-31T12:00');
+  });
+  it('only open / only close lines', () => {
+    own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Opens 31 Dec');
+    cleanup();
+    own({ type: type2({ salesCloseAt: '2100-02-05T12:00:00Z' }) });
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Closes 5 Feb');
+  });
+  it('closed window says Sales closed and stays editable', () => {
+    own({ type: type2({ salesCloseAt: '2020-11-30T12:00:00Z' }) });
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Sales closed 30 Nov');
+    expect((screen.getByTestId('t-sd-close') as HTMLInputElement).disabled).toBe(false);
+  });
+  it('untouched ticket sends nothing (even with stored dates)', async () => {
+    const p = own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it('changed dates are sent as instants', async () => {
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-open', '2099-12-31T12:00');
+    setv('t-sd-close', '2100-02-05T20:00');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ salesOpenAt: '2099-12-31T12:00:00.000Z', salesCloseAt: '2100-02-05T20:00:00.000Z' });
+  });
+  it('Clear sends null for that date and keeps the other', async () => {
+    own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: '2100-02-05T12:00:00Z' }) });
+    fireEvent.click(screen.getByTestId('t-sd-close-clear'));
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: null });
+  });
+  it('London DST: 29 Mar and 25 Oct round trip without a write', async () => {
+    for (const iso of ['2099-03-29T00:30:00Z', '2099-10-25T12:30:00Z']) {
+      cleanup(); h.upsert.mockClear();
+      const p = own({ type: type2({ salesOpenAt: iso }) });
+      fireEvent.click(screen.getByTestId('t-save'));
+      await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+      expect(h.upsert).not.toHaveBeenCalled();
+    }
+  });
+  it('close before open: refused before any write, typed input kept', async () => {
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-open', '2099-12-31T12:00');
+    setv('t-sd-close', '2099-12-30T12:00');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(screen.getByTestId('t-sd-close-err').textContent).toBe('Sales close must be after sales open.'));
+    expect(screen.getByTestId('t-sd-close').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByTestId('t-sd-close-err').getAttribute('role')).toBe('alert');
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect((screen.getByTestId('t-sd-close') as HTMLInputElement).value).toBe('2099-12-30T12:00');
+  });
+  it('new ticket with a close in the past is refused', async () => {
+    own({ type: null, basePence: 0 });
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-close', '2020-01-01T12:00');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(screen.getByTestId('t-sd-close-err').textContent).toBe('Sales close is in the past.'));
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it('server invalid_sales_window shows the same first line', async () => {
+    h.upsert.mockResolvedValue({ ok: false, reason: 'invalid_sales_window' });
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-close', '2100-02-05T20:00');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(screen.getByTestId('t-sd-close-err').textContent).toBe('Sales close must be after sales open.'));
+    expect((screen.getByTestId('t-sd-close') as HTMLInputElement).value).toBe('2100-02-05T20:00');
+  });
+  it('manager: read-only row, no fields, nothing sent', () => {
+    show({ role: 'manager', type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
+    expect(screen.getByTestId('t-sd-owner').textContent).toBe('The owner sets sale dates.');
+    expect(present('t-sd-open')).toBe(false);
+  });
+  it('event over: fields disabled', () => {
+    own({ readOnly: true, type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
+    expect((screen.getByTestId('t-sd-open') as HTMLInputElement).disabled).toBe(true);
+  });
+  it('typed dates survive a leave and return; an old draft without dates still restores', () => {
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-open', '2099-12-31T12:00');
+    cleanup();
+    own();
+    expect((screen.getByTestId('t-sd-open') as HTMLInputElement).value).toBe('2099-12-31T12:00');
+    expect(present('t-sd-close')).toBe(true);
+    cleanup();
+    const key = Object.keys(window.localStorage).find((k) => k.startsWith('tixdraft:'))!;
+    const d = JSON.parse(window.localStorage.getItem(key)!);
+    delete d.opensAt; delete d.closesAt; d.name = 'Typed';
+    window.localStorage.setItem(key, JSON.stringify(d));
+    own();
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
+    expect((screen.getByTestId('t-sd-line').textContent)).toMatch(/^Off/);
+  });
+  it('Save is disabled and aria-busy while saving', async () => {
+    let done: (v: unknown) => void = () => {};
+    h.upsert.mockReturnValue(new Promise((r) => { done = r; }));
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-close', '2100-02-05T20:00');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(disabled('t-save')).toBe(true));
+    expect(screen.getByTestId('t-save').getAttribute('aria-busy')).toBe('true');
+    done(ok);
+  });
+});

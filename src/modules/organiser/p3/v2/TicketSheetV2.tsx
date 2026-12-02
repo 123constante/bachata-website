@@ -24,6 +24,7 @@ type Existing = Pick<TicketType, 'id' | 'name' | 'capacity' | 'occurrenceId' | '
 
 /** A step starting this soon counts as the current price (a sold price change goes in 60 s ahead). */
 export const SOLD_STEP_WINDOW_MS = 120_000;
+const sameInstantOrNull = (a: string | null, b: string | null): boolean => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
 const sameAt = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
 /** A step that has started, or starts within SOLD_STEP_WINDOW_MS: it is the price that counts now (one rule for the list, the form and the save). */
 export const isCurrentStep = (s: Pick<PriceStep, 'effectiveFrom' | 'isLive'>, now = Date.now()): boolean =>
@@ -67,7 +68,7 @@ const liveNow = async (seriesId: string): Promise<boolean> => {
  * draft row and goes on sale when the event goes live (ticket_type_set_status_v1 refuses series_not_live),
  * unless a fresh read finds the series already live (liveNow): then it goes on sale like on a live series.
  */
-export async function writeTicket(a: { organiserId: string; seriesId: string; seriesLive: boolean; type: Existing | null; basePence: number; steps: readonly PriceStep[]; form: TicketForm; sold?: number; force?: boolean }): Promise<Out> {
+export async function writeTicket(a: { organiserId: string; seriesId: string; seriesLive: boolean; type: Existing | null; basePence: number; steps: readonly PriceStep[]; form: TicketForm; sold?: number; force?: boolean; /** undefined = keep stored, null = clear */ salesOpenAt?: string | null; salesCloseAt?: string | null }): Promise<Out> {
   const w = wantedOf(a.form.free, a.form.price, a.form.birds);
   if ('error' in w) return { ok: false, error: w.error };
   const name = a.form.name.trim() || 'Ticket';
@@ -93,7 +94,9 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
   // a sold type refuses a base price change in the upsert: its new price goes in as a step that counts from now on
   // compare with the price that counts NOW (base, or the latest step already started), not the stored base
   const soldPrice = soldType && w.basePence !== nowPence;
-  const baseSame = !a.force && !!a.type && (soldPrice || nowPence === w.basePence) && a.type.name === name && a.type.capacity === a.form.qty;
+  // sale dates: undefined = keep the stored value, null = clear it; only a different instant counts as a change
+  const datesSame = (a.salesOpenAt === undefined || sameInstantOrNull(a.salesOpenAt, a.type?.salesOpenAt ?? null)) && (a.salesCloseAt === undefined || sameInstantOrNull(a.salesCloseAt, a.type?.salesCloseAt ?? null));
+  const baseSame = !a.force && !!a.type && (soldPrice || nowPence === w.basePence) && a.type.name === name && a.type.capacity === a.form.qty && datesSame;
   if (!a.force && a.type && baseSame && !soldPrice && !moves.length && !gone.length) return { ok: true, id: a.type.id, changed: false };
   for (const g of [...gone].reverse()) {
     const r = await removePriceStep(g.id);
@@ -104,7 +107,7 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
   if (!a.type || !baseSame) {
     const r = await upsertTicketType({
       id, organiserId: a.organiserId, seriesId: a.seriesId, occurrenceId: a.type?.occurrenceId ?? null, name, pricePence: soldType && a.type ? a.type.pricePence : w.basePence, capacity: a.form.qty,
-      salesOpenAt: a.type?.salesOpenAt ?? null, salesCloseAt: a.type?.salesCloseAt ?? null,
+      salesOpenAt: a.salesOpenAt !== undefined ? a.salesOpenAt : a.type?.salesOpenAt ?? null, salesCloseAt: a.salesCloseAt !== undefined ? a.salesCloseAt : a.type?.salesCloseAt ?? null,
     });
     if (!r.ok) return { ok: false, error: refusal(r), wrote };
     wrote = true;
