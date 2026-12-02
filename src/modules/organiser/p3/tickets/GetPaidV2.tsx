@@ -97,7 +97,7 @@ export function MoneyV2({ sold, gross, note }: { sold: string; gross: string; no
 export interface GetPaidCtx {
   org: HomeOrganiser; state: StripeState; tag: string; title: string; body: string;
   owner: boolean; manager: boolean; canGo: boolean; switchedOff: boolean; busy: boolean; note: string | null; hub: boolean;
-  backNote: string | null; still: boolean; backWords: { off: string; why: string; leave: string; ownerAsk: string; open: string; open2: string };
+  backNote: string | null; still: boolean; backWords: { off: string; leave: string; ownerAsk: string; open: string; open2: string };
   go: () => void; again: () => void; check: () => void;
   backLink: ReactNode; extra: ReactNode;
 }
@@ -122,7 +122,7 @@ export function GetPaidBodyV2(c: GetPaidCtx) {
           {connected && <p role="status" data-testid="tix-hub-connected" style={{ ...TAG, ...TAG_OK, margin: 0 }}>{HUB_COPY.connected}</p>}
           <h2 style={{ ...HEAD, fontSize: 22, marginTop: connected ? 12 : 0 }}>{HUB_COPY.label}</h2>
           <StepsV2 steps={hubSteps(c.state)} testId={(k) => `tix-hub-step-${k}`} />
-          {!connected && big(c.busy ? 'Opening Stripe…' : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
+          {!connected && big(c.busy ? 'Opening Stripe\u2026' : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
           {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
           <p style={NOTE} data-testid="tix-hub-note">{HUB_COPY.note}</p>
           {connected && c.manager && <AddTicketV2 org={c.org} idPrefix="tix-getpaid-add" />}
@@ -134,9 +134,9 @@ export function GetPaidBodyV2(c: GetPaidCtx) {
           <p style={SUB}>{c.body}</p>
           {c.switchedOff && <p style={{ ...WARN, marginTop: 12 }} role="status" data-testid="tix-getpaid-off">{c.backWords.off}</p>}
           {!connected && !c.owner && <p style={NOTE} id="tix-getpaid-why" data-testid="tix-getpaid-why">{c.backWords.ownerAsk}</p>}
-          {c.owner && !connected && !c.switchedOff && big(c.busy && c.state !== 'waiting' ? 'Opening Stripe…' : c.backWords.open, c.state === 'waiting' ? c.check : c.go, 'tix-getpaid-go', !c.canGo || c.busy)}
+          {c.owner && !connected && !c.switchedOff && big(c.busy && c.state !== 'waiting' ? 'Opening Stripe\u2026' : c.backWords.open, c.state === 'waiting' ? c.check : c.go, 'tix-getpaid-go', !c.canGo || c.busy)}
           {c.owner && c.state === 'waiting' && !c.switchedOff && (
-            <button type="button" style={LINKBTN} disabled={!c.canGo || c.busy} aria-busy={c.busy || undefined} onClick={c.go} data-testid="tix-getpaid-open">{c.busy ? 'Opening Stripe…' : c.backWords.open2}</button>
+            <button type="button" style={LINKBTN} disabled={!c.canGo || c.busy} aria-busy={c.busy || undefined} onClick={c.go} data-testid="tix-getpaid-open">{c.busy ? 'Opening Stripe\u2026' : c.backWords.open2}</button>
           )}
           {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
           {connected && c.manager && <AddTicketV2 org={c.org} idPrefix="tix-getpaid-add" />}

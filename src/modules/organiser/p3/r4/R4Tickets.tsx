@@ -13,6 +13,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventChoice, type EventChoice } from './EventChoice';
 import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
+import { NightPickV2, TicketsEmptyV2, TicketsFailedV2, TicketsLoadingV2, TicketsNoEventV2, TicketsOffV2, TicketsReadyV2 } from './R4TicketsV2';
 import { R4LookContext } from './r4Look';
 import { r4TicketsOf, type R4TicketsModel } from './r4TicketsModel';
 
@@ -40,6 +41,15 @@ function NightPick({ c }: { c: EventChoice }) {
 function Empty({ c, m }: { c: EventChoice; m: R4TicketsModel }) {
   const [open, setOpen] = useState(false);
   const draft = c.event?.lifecycle === 'draft' && canManage(c.page?.role as Parameters<typeof canManage>[0]);
+  const addSheet = open && (
+    <StackSheet title="Tickets" onClose={() => setOpen(false)} testId="r4-tix-sheet-all" full>
+      <TicketsEntry seriesId={c.event!.id} />
+    </StackSheet>
+  );
+  if (flags.organiserLookTickets) {
+    return <TicketsEmptyV2 c={c} m={m} stripe={<StripeStatusCard organiserId={c.page?.id} role={c.page?.role ?? null} look />}
+      draftCard={draft ? <DraftTicketsCard seriesId={c.event!.id} orgId={c.page?.id} /> : null} onAdd={() => setOpen(true)} sheet={addSheet} />;
+  }
   return (
     <section className="r4-stack" data-testid="r4-tix-empty">
       <StripeStatusCard organiserId={c.page?.id} role={c.page?.role ?? null} />
@@ -51,11 +61,7 @@ function Empty({ c, m }: { c: EventChoice; m: R4TicketsModel }) {
       <button type="button" className="r4-btn r4-btn-42" disabled={!!m.addWhy} onClick={() => setOpen(true)} data-testid="r4-tix-add">+ Add a ticket</button>
       {draft ? <DraftTicketsCard seriesId={c.event!.id} orgId={c.page?.id} />
         : m.addWhy && <p className="r4-hint" data-testid="r4-tix-add-why">{m.addWhy}</p>}
-      {open && (
-        <StackSheet title="Tickets" onClose={() => setOpen(false)} testId="r4-tix-sheet-all" full>
-          <TicketsEntry seriesId={c.event!.id} />
-        </StackSheet>
-      )}
+      {addSheet}
     </section>
   );
 }
@@ -112,10 +118,34 @@ function Body({ c }: { c: EventChoice }) {
     }
   };
 
-  if (m.state === 'error') return <div className="r4-stack"><NightPick c={c} /><Failed retry={retry} /></div>;
+  const look = flags.organiserLookTickets;
+  if (m.state === 'error') return look ? <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}><NightPickV2 c={c} /><TicketsFailedV2 retry={retry} /></div> : <div className="r4-stack"><NightPick c={c} /><Failed retry={retry} /></div>;
+  if (m.state === 'loading' && look) return <TicketsLoadingV2 pick={<NightPickV2 c={c} />} />;
   if (m.state === 'loading') return <div className="r4-stack" data-testid="r4-tix-loading"><NightPick c={c} /><div className="r4-skel" /><div className="r4-skel" /></div>;
   if (m.state === 'empty') return <Empty c={c} m={m} />;
   const totals = sales ? totalsOf(sales) : null;
+  const sheets = (
+    <>
+      {sheet === 'money' && totals && (
+        <StackSheet title="Money and payouts" onClose={() => setSheet(null)} testId="r4-tix-sheet-money">
+          <ul className="r4-plain-list">
+            <li>Taken: <strong>{formatPence(totals.grossPence)}</strong></li>
+            <li>Refunded: <strong>{formatPence(totals.refundedPence)}</strong></li>
+            <li>Booking fees: <strong>{formatPence(totals.bookingFeesPence)}</strong></li>
+          </ul>
+          <p className="r4-hint">Payout date and amount: coming soon.</p>
+        </StackSheet>
+      )}
+      {sheet === 'all' && (
+        // Straight onto the orders (Refund lives on each order); closing it comes back here.
+        <TicketsEntry seriesId={row.id} startOn="orders" onOrdersClose={() => setSheet(null)} />
+      )}
+    </>
+  );
+  if (look) {
+    return <TicketsReadyV2 c={c} m={m} stripe={<StripeStatusCard organiserId={org.id} role={role} look />} opening={opening} openMsg={openMsg}
+      onOpenNow={() => void openNow()} onWho={() => setSheet('all')} onMoney={() => setSheet('money')} sheets={sheets} />;
+  }
   return (
     <div className="r4-stack r4-stack-32" data-testid="r4-tix" data-id={row.id}>
       <StripeStatusCard organiserId={org.id} role={role} />
@@ -165,20 +195,7 @@ function Body({ c }: { c: EventChoice }) {
         )}
       </div>
       {!m.money && <p className="r4-hint">You see counts. The owner sees the money.</p>}
-      {sheet === 'money' && totals && (
-        <StackSheet title="Money and payouts" onClose={() => setSheet(null)} testId="r4-tix-sheet-money">
-          <ul className="r4-plain-list">
-            <li>Taken: <strong>{formatPence(totals.grossPence)}</strong></li>
-            <li>Refunded: <strong>{formatPence(totals.refundedPence)}</strong></li>
-            <li>Booking fees: <strong>{formatPence(totals.bookingFeesPence)}</strong></li>
-          </ul>
-          <p className="r4-hint">Payout date and amount: coming soon.</p>
-        </StackSheet>
-      )}
-      {sheet === 'all' && (
-        // Straight onto the orders (Refund lives on each order); closing it comes back here.
-        <TicketsEntry seriesId={row.id} startOn="orders" onOrdersClose={() => setSheet(null)} />
-      )}
+      {sheets}
     </div>
   );
 }
@@ -186,9 +203,11 @@ function Body({ c }: { c: EventChoice }) {
 /** Boards R4Tickets / R4EmptyTickets (flag organiserR4): one night in focus. Without ticketing, the V2 tab's own words stand. */
 export function R4Tickets() {
   const c = useEventChoice();
+  if (c.loading && flags.organiserLookTickets) return <TicketsLoadingV2 />;
   if (c.loading) return <div className="r4-stack" data-testid="r4-tix-loading"><div className="r4-skel" /><div className="r4-skel" /></div>;
-  if (c.error) return <Failed retry={c.retry} />;
+  if (c.error) return flags.organiserLookTickets ? <TicketsFailedV2 retry={c.retry} /> : <Failed retry={c.retry} />;
   if (c.noPage || !c.event || !c.page) {
+    if (flags.organiserLookTickets) return <TicketsNoEventV2 noPage={c.noPage} />;
     return (
       <div className="r4-card r4-tile" data-testid="r4-tix-noevent">
         <p className="r4-sub">{c.noPage ? 'You don\u2019t have an organiser page yet.' : 'This page has no events yet. Add a night to sell tickets for it.'}</p>
@@ -197,6 +216,7 @@ export function R4Tickets() {
     );
   }
   if (!flags.organiserTicketing) {
+    if (flags.organiserLookTickets) return <TicketsOffV2 />;
     return <div className="r4-card r4-tile" data-testid="r4-tix-off"><p className="r4-sub">Selling tickets is not switched on for your page yet.</p></div>;
   }
   return <R4LookContext.Provider value><Body key={c.event.id} c={c} /></R4LookContext.Provider>;

@@ -151,7 +151,8 @@ export const flags = {
   // Organiser look, group 4 (Night page, door, guest list, edit night). Parts B and C reuse this switch.
   // OFF = the Night page exactly as today.
   organiserLookNight: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_NIGHT === 'true',
-  // Organiser look, group 5 (Tickets and payouts). Part B: Get paid screens. OFF = Get paid exactly as today.
+  // Organiser look, group 5 (Tickets tab; parts B, C, D reuse this switch). Money screens: look only.
+  // OFF = the Tickets tab exactly as today.
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
@@ -292,6 +293,9 @@ export const flags = {
   // /festivals cards: small flyer under the days countdown on the right (owner mockup
   // option C, 2026-12-02). DEFAULT OFF; turn on with VITE_ENABLE_FESTIVAL_CARD_FLYER=true.
   festivalCardFlyer: import.meta.env.VITE_ENABLE_FESTIVAL_CARD_FLYER === 'true',
+  // /festivals cards as a small 3:4 poster grid (owner mockup v2, 2026-12-02). DEFAULT OFF;
+  // turn on with VITE_ENABLE_FESTIVAL_CARD_GRID=true.
+  festivalCardGrid: import.meta.env.VITE_ENABLE_FESTIVAL_CARD_GRID === 'true',
   // Vendor dashboard: the Linked Events and Team tiles open editor sections retired in
   // Phase 5.5 and always read "No linked events" / "No team members" (owner click
   // 2026-11-27: remove). DEFAULT ON; roll back with VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED=false.

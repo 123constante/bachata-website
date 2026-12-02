@@ -2,14 +2,16 @@ import { useNavigate } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { useStripe } from '../tickets/data';
 import { P3_TICKET_PATHS } from '../tickets/paths';
+import { StripeStatusCardV2 } from './StripeStatusCardV2';
 import { r4StripeCardOf } from './r4StripeCardModel';
 
 /** One outlined card (look A) saying where payouts stand. Renders nothing when connected, for other roles, or flag off. */
-export function StripeStatusCard({ organiserId, role, hasNight = true }: { organiserId: string | undefined; role: string | null | undefined; hasNight?: boolean }) {
+export function StripeStatusCard({ organiserId, role, hasNight = true, look = false }: { organiserId: string | undefined; role: string | null | undefined; hasNight?: boolean; look?: boolean }) {
   const navigate = useNavigate();
   const { query } = useStripe(flags.stripeNudgeV2 ? organiserId : undefined);
   const m = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role, loaded: query.isSuccess, hasNight, row: query.data });
   if (!m) return null;
+  if (look) return <StripeStatusCardV2 m={m} onGo={() => navigate(P3_TICKET_PATHS.getPaid(organiserId))} />;
   return (
     <div className="r4-card" data-testid="stripe-status-card" data-kind={m.kind}
       style={{ border: '1px solid #C2410C', borderRadius: 8, padding: 12, background: '#FFFFFF' }}>
