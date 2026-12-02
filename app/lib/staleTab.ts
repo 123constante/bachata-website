@@ -56,6 +56,16 @@ export function staleReloadTarget(
   return nav.location.pathname + nav.location.search + nav.location.hash;
 }
 
+// This tab's own deployment id. The build bakes it in on Vercel Git builds; a CLI
+// build (GitHub Actions deploy) has no baked id, but the head script wrote the
+// rendering deployment's id to the __vdpl cookie before any JS ran. Read it ONCE at
+// mount: the cookie is shared by all tabs, so a later read could see a newer id.
+export function ownDeploymentId(baked: string | undefined, cookie: string | undefined): string | undefined {
+  if (baked) return baked;
+  const m = /(?:^|;\s*)__vdpl=([^;]+)/.exec(cookie ?? "");
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
+
 // Call once in the root component (inside the router context).
 export function useStaleTabRefresh(): void {
   const nav = useNavigation();
@@ -64,7 +74,10 @@ export function useStaleTabRefresh(): void {
     () =>
       startStaleTabChecker({
         flagOn: import.meta.env.VITE_ENABLE_STALE_TAB_REFRESH === "true",
-        deploymentId: import.meta.env.VITE_VERCEL_DEPLOYMENT_ID,
+        deploymentId: ownDeploymentId(
+          import.meta.env.VITE_VERCEL_DEPLOYMENT_ID,
+          typeof document === "undefined" ? undefined : document.cookie,
+        ),
       }),
     [],
   );
