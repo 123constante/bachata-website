@@ -1,0 +1,57 @@
+name: Main red alarm
+
+# WHY (2026-12-02): main sat red for two hours (broken unit tests from a merge whose PR
+# had deferred them to push-to-main) and every other PR was blocked behind it. Nothing told
+# anyone. This workflow does ONE thing: when a main-branch check goes red it opens (or
+# updates) ONE issue naming the commit and the run, and when the same check goes green
+# again it closes that issue. It reverts nothing, merges nothing and disables nothing:
+# revert-on-red.yml (disabled by the owner) is the auto-undo; this is only the alarm.
+# UNDO: delete this file.
+
+on:
+  workflow_run:
+    workflows:
+      - Unit & Contract Tests
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: main-red-alarm-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  alarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.workflow_run.event == 'push' && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success')
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      WF_NAME: ${{ github.event.workflow_run.name }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - name: Open, update or close the red-main issue for this check
+        run: |
+          set -eu
+          gh label create main-red --color B60205 --description "A check on main is red" --force
+          title="Main is red: ${WF_NAME}"
+          existing=$(gh issue list --label main-red --state open --json number,title --jq "map(select(.title == \"${title}\")) | .[0].number // empty")
+          if [ "$CONCLUSION" = "success" ]; then
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "Green again at ${SHA}. Run: ${RUN_URL}"
+              gh issue close "$existing"
+            fi
+            exit 0
+          fi
+          body=$(printf 'A check on main failed.\n\nCheck: %s\nCommit: %s\nRun: %s\n\nEvery open PR waits behind a red main. Fix forward or revert that commit. This issue closes itself when the check is green again.' "$WF_NAME" "$SHA" "$RUN_URL")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --label main-red --title "$title" --body "$body"
+          fi
