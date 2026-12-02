@@ -58,9 +58,6 @@ function Entries(props: SwitcherSoonR4Props) {
                 </Link>
               </li>
             )}
-            {teacherLink && soon.length > 0 && (
-              <li style={{ borderTop: `1px solid ${lineColor}` }}><h3 className={headingClass}>{COMING_SOON_LABEL}</h3></li>
-            )}
             {soon.map((role, i) => (
               <li
                 key={role}
