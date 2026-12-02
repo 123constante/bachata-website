@@ -28,7 +28,10 @@ vi.mock('../../events/raffle/RaffleSheet', () => ({ RaffleSheet: () => <div data
 vi.mock('../r4RaffleModel', async (orig) => ({ ...(await orig<typeof import('../r4RaffleModel')>()), r4RaffleOf: (...a: unknown[]) => rf.of(...a) }));
 const rf = vi.hoisted(() => ({ of: vi.fn() }));
 
+vi.mock('../../screens/P3Going', () => ({ P3NightGoing: () => null }));
 import { R4GuestList } from '../R4GuestList';
+import { R4NightV2 } from '../R4NightV2';
+import { r4NightOf } from '../r4NightModel';
 import { R4Raffle } from '../R4Raffle';
 import { R4DoorInvite } from '../R4DoorInvite';
 import { P3_PATHS } from '../../shell/paths';
@@ -67,6 +70,26 @@ describe('R4GuestList flag OFF is the old DOM, ON is V2 with the same data', () 
     fireEvent.click(screen.getByTestId('r4-guests-chip-in'));
     expect(screen.getAllByTestId('r4-guests-row')[0].textContent).toContain('Ana');
     expect(screen.getAllByTestId('r4-guests-row')[0].textContent).toMatch(/In \d\d:\d\d/);
+  });
+  it('ON: a truncated list shows the server totals, never the row count', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list({ rows: rows.map((r) => ({ ...r, checkedInAt: null })), truncated: true, inCount: 120, totalCount: 600 }));
+    wrap(<R4GuestList seriesId="s1" />);
+    expect((await screen.findByTestId('r4-guests-big')).textContent).toBe('120 of 600');
+  });
+  it('ON: empty face has the second line', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list({ rows: [] }));
+    wrap(<R4GuestList seriesId="s1" />);
+    expect((await screen.findByTestId('r4-guests-empty-share')).textContent).toBe('Share the night to sell tickets.');
+  });
+  it('ON embedded: one line, no 72px number, no scanner button', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list());
+    wrap(<R4GuestList seriesId="s1" embedded />);
+    expect((await screen.findByTestId('r4-guests-line')).textContent).toBe('1 of 3 checked in');
+    expect(screen.queryByTestId('r4-guests-big')).toBeNull();
+    expect(screen.queryByTestId('r4-guests-scanner')).toBeNull();
   });
   it.each([
     ['empty', { rows: [] }, 'r4-guests-empty', 'No tickets yet'],
@@ -179,5 +202,22 @@ describe('R4DoorInvite flag OFF old DOM, ON V2', () => {
     fireEvent.click(screen.getByTestId('r4-door-invite-copy'));
     await waitFor(() => expect(screen.getByTestId('r4-door-invite-why').textContent).toBeTruthy());
     expect((screen.getByTestId('r4-door-invite-copy') as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('Night page with the guest list inside: one big number, one orange button', () => {
+  const page = (today: string) => {
+    const door2 = { sold: 41, cameIn: 12 };
+    const m = r4NightOf({ row: { id: 's1', name: 'Friday Social', lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date: '2026-12-10', status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: 's1' } as never, name: 'Friday Social', place: 'Soho', repeatWords: null, door: door2, cancellable: true });
+    return { id: 's1', m, door: door2, today, nightOn: true, nightDate: '2026-12-10', ticketing: true, moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {}, refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {}, cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null } as never;
+  };
+  it.each([['tonight', '2026-12-10'], ['upcoming', '2026-12-01']])('%s face', async (_n, today) => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list());
+    const { container } = wrap(<R4NightV2 {...page(today)} />);
+    await screen.findByTestId('r4-guests-line');
+    const all = Array.from(container.querySelectorAll<HTMLElement>('*'));
+    expect(all.filter((e) => e.style.fontSize === '72px')).toHaveLength(1);
+    expect(all.filter((e) => e.style.minHeight === '52px' && e.style.background === 'rgb(240, 112, 58)')).toHaveLength(1);
   });
 });

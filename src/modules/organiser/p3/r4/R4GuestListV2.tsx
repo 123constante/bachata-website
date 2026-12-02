@@ -23,12 +23,19 @@ interface Props {
   truncated?: string | null;
   chip?: GuestChip;
   onChip?: (c: GuestChip) => void;
+  /** Inside the night page: no big number and no scanner button (the page already has both). */
+  embedded?: boolean;
+  /** Server totals (door list in_count / total_count); both must be present to be used. */
+  inCount?: number | null;
+  totalCount?: number | null;
 }
 
-export function R4GuestListV2({ seriesId, face, onRetry, rows = [], truncated = null, chip = 'all', onChip = () => undefined }: Props) {
+export function R4GuestListV2({ seriesId, face, onRetry, rows = [], truncated = null, chip = 'all', onChip = () => undefined, embedded = false, inCount = null, totalCount = null }: Props) {
   const frame = { style: { display: 'flex', flexDirection: 'column', gap: 16, background: '#fff', color: '#1d0a03' } as CSSProperties, 'data-v2': '1' };
   if (face === 'loading') return <p {...frame} data-testid="r4-guests-loading" style={NOTE}>{GUEST_COPY.loading}</p>;
   const counts = chipCounts(rows);
+  const doneIn = inCount != null && totalCount != null ? inCount : counts.in;
+  const doneAll = inCount != null && totalCount != null ? totalCount : counts.all;
   const shown = filterGuests(rows, chip);
   return (
     <section aria-label={GUEST_COPY.title} data-testid="r4-guests" {...frame}>
@@ -39,13 +46,15 @@ export function R4GuestListV2({ seriesId, face, onRetry, rows = [], truncated = 
         )}
         {face === 'no_night' && <p style={NOTE} data-testid="r4-guests-no-night">{GUEST_COPY.noNight}</p>}
         {face === 'empty' && <p style={NOTE} data-testid="r4-guests-empty">{GUEST_COPY.empty}</p>}
-        {face === 'rows' && (
+        {face === 'empty' && <p style={NOTE} data-testid="r4-guests-empty-share">Share the night to sell tickets.</p>}
+        {face === 'rows' && embedded && <p style={NOTE} data-testid="r4-guests-line">{doneIn} of {doneAll} checked in</p>}
+        {face === 'rows' && !embedded && (
           <p style={{ margin: '16px 0 0', display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1 }} data-testid="r4-guests-big">{counts.in} of {counts.all}</span>
+            <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1 }} data-testid="r4-guests-big">{doneIn} of {doneAll}</span>
             <span style={{ fontSize: 17, color: '#5f5248' }}>checked in</span>
           </p>
         )}
-        {face !== 'error' && face !== 'no_night' && <Link to={P3_PATHS.eventDoor(seriesId)} style={BTN} data-testid="r4-guests-scanner">Open door scanner</Link>}
+        {!embedded && face !== 'error' && face !== 'no_night' && <Link to={P3_PATHS.eventDoor(seriesId)} style={BTN} data-testid="r4-guests-scanner">Open door scanner</Link>}
       </div>
       {face === 'rows' && (
         <>

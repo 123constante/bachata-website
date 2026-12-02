@@ -41,27 +41,6 @@ export function R4DoorInviteV2(p: R4DoorInviteV2Props) {
         </div>
       ) : (
         <>
-          <section style={CARD}>
-            <p style={{ ...NOTE, margin: 0 }} data-testid="r4-door-invite-intro">{C.intro}</p>
-            <button type="button" style={{ ...BTN, ...(m.canCopy ? null : { opacity: 0.5, cursor: 'default' }) }} disabled={!m.canCopy} aria-describedby={m.copyWhy ? 'r4-door-invite-why' : undefined} onClick={p.onCopy} data-testid="r4-door-invite-copy">{m.busy ? C.copying : C.copy}</button>
-            {m.copyWhy && <p id="r4-door-invite-why" style={NOTE} role={p.alertWhy ? 'alert' : undefined} data-testid="r4-door-invite-why">{m.copyWhy}</p>}
-            {m.nightRetry && <button type="button" style={QUIET} onClick={p.onNightRetry} data-testid="r4-door-invite-night-retry">{C.retry}</button>}
-          </section>
-          {m.link && (
-            <section style={CARD} data-testid="r4-door-invite-link">
-              <p style={{ ...NOTE, margin: 0, fontWeight: 600 }}>{C.linkLabel}</p>
-              <p style={{ margin: '4px 0 0', fontSize: 14, wordBreak: 'break-all', userSelect: 'all' }} data-testid="r4-door-invite-url">{m.link.url}</p>
-              {m.link.ends && <p style={NOTE} data-testid="r4-door-invite-ends">Access ends {m.link.ends}.</p>}
-              <p style={NOTE}>{C.oneUse}</p>
-              {p.copied !== null && <p style={{ ...NOTE, color: p.copied ? '#17663f' : '#5f5248' }} role="status" data-testid="r4-door-invite-copied">{p.copied ? C.copied : C.copyFailed}</p>}
-              <button type="button" style={QUIET} onClick={p.onShare} data-testid="r4-door-invite-share">{C.share}</button>
-            </section>
-          )}
-          {m.facts.length > 0 && (
-            <div data-testid="r4-door-invite-facts">
-              {m.facts.map((f) => <p key={f} style={{ ...NOTE, margin: '4px 0 0' }}>{f}</p>)}
-            </div>
-          )}
           <div style={{ ...CARD, padding: 0, overflow: 'hidden' }}>
             {m.pick && (
               <label style={ROW} data-testid="r4-door-invite-pick">
@@ -83,6 +62,27 @@ export function R4DoorInviteV2(p: R4DoorInviteV2Props) {
               </Link>
             )}
           </div>
+          <section style={CARD}>
+            <p style={{ ...NOTE, margin: 0 }} data-testid="r4-door-invite-intro">{C.intro}</p>
+            <button type="button" style={{ ...BTN, ...(m.canCopy ? null : { opacity: 0.5, cursor: 'default' }) }} disabled={!m.canCopy} aria-describedby={m.copyWhy ? 'r4-door-invite-why' : undefined} onClick={p.onCopy} data-testid="r4-door-invite-copy">{m.busy ? C.copying : C.copy}</button>
+            {m.copyWhy && <p id="r4-door-invite-why" style={NOTE} role={p.alertWhy ? 'alert' : undefined} data-testid="r4-door-invite-why">{m.copyWhy}</p>}
+            {m.nightRetry && <button type="button" style={QUIET} onClick={p.onNightRetry} data-testid="r4-door-invite-night-retry">{C.retry}</button>}
+          </section>
+          {m.link && (
+            <section style={CARD} data-testid="r4-door-invite-link">
+              <p style={{ ...NOTE, margin: 0, fontWeight: 600 }}>{C.linkLabel}</p>
+              <p style={{ margin: '4px 0 0', fontSize: 14, wordBreak: 'break-all', userSelect: 'all' }} data-testid="r4-door-invite-url">{m.link.url}</p>
+              {m.link.ends && <p style={NOTE} data-testid="r4-door-invite-ends">Access ends {m.link.ends}.</p>}
+              <p style={NOTE}>{C.oneUse}</p>
+              {p.copied !== null && <p style={{ ...NOTE, color: p.copied ? '#17663f' : '#5f5248' }} role="status" data-testid="r4-door-invite-copied">{p.copied ? C.copied : C.copyFailed}</p>}
+              <button type="button" style={QUIET} onClick={p.onShare} data-testid="r4-door-invite-share">{C.share}</button>
+            </section>
+          )}
+          {m.facts.length > 0 && (
+            <div data-testid="r4-door-invite-facts">
+              {m.facts.map((f) => <p key={f} style={{ ...NOTE, margin: '4px 0 0' }}>{f}</p>)}
+            </div>
+          )}
         </>
       )}
     </div>

@@ -67,6 +67,12 @@ Check in, Undo, Search, add a guest: NOT on this screen. They live on the door s
 and lists three new components; the scanner is a camera screen with its own r4 look and its own test suite. NOT wired in this PR.
 GAP / follow-up: a scanner V2 needs its own brief. The guest list V2 links to it unchanged.
 
+## Review fixes (PR #2700 review r1)
+- M1: guest list gets an `embedded` prop (R4NightV2 passes it): no 72px number, no scanner button, one 16px "N of M checked in" line. Standalone route unchanged. Test: one 72px number and one orange 52px button on the whole night page, tonight and upcoming.
+- M2: V2 big number and line use server `inCount` / `totalCount` when both are present, else `chipCounts(rows)`. Model untouched.
+- Nit 1: empty face adds "Share the night to sell tickets." (V2 only).
+- Nit 3: door invite night picker moved back above Copy and the link card.
+
 ## Coverage
 Controls and states listed: 12 (guest list) + 17 (raffle) + 11 (invite) = 40. Kept or moved: 37. GAPs (mockup draws, code does not, added as rows):
 2 (big number, scanner button). Left on the old look on purpose: 1 shared part (SeriesSwitchCard) + the scanner page. Dropped: 0.
