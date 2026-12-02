@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const steps = [{ id: 'p1', effectiveFrom: '2099-01-01T00:00:00Z', pricePence: 500, isLive: false }];
+const started = [{ id: 'p0', effectiveFrom: '2020-01-01T00:00:00Z', pricePence: 800, isLive: true }];
 const disabled = (id: string) => (screen.getByTestId(id) as HTMLButtonElement).disabled;
 const present = (id: string) => !!screen.queryByTestId(id);
 
@@ -161,9 +162,11 @@ describe('ticket editor fix round 1', () => {
     r.rerender(ui({ ...p, sold: 4, soldMax: 4, steps }));
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
     expect(window.localStorage.length).toBeGreaterThan(0);
+    // the stored draft follows the new row (needs draft.save in the effect deps)
+    expect(JSON.parse(window.localStorage.getItem('tixdraft:s1:t1')!).base).toContain('true');
   });
   it('untouched form + sales arrive: Save raises no SHAPE_CHANGED error', async () => {
-    const p = base({ steps });
+    const p = base({ steps: started });
     const qc = new QueryClient();
     const ui = (q: EditorFormProps) => <QueryClientProvider client={qc}><MemoryRouter><TicketEditorForm {...q} /></MemoryRouter></QueryClientProvider>;
     const r = render(ui(p));
@@ -171,6 +174,19 @@ describe('ticket editor fix round 1', () => {
     fireEvent.click(screen.getByTestId('t-save'));
     await waitFor(() => expect(p.onBack).toHaveBeenCalled());
     expect(present('t-err')).toBe(false);
+  });
+  it('typed price + sales arrive: Save asks for a second tap, never says Done', async () => {
+    const p = base({ steps: started });
+    const qc = new QueryClient();
+    const ui = (q: EditorFormProps) => <QueryClientProvider client={qc}><MemoryRouter><TicketEditorForm {...q} /></MemoryRouter></QueryClientProvider>;
+    const r = render(ui(p));
+    fireEvent.change(screen.getByTestId('t-price'), { target: { value: '12' } });
+    r.rerender(ui({ ...p, sold: 4, soldMax: 4 }));
+    fireEvent.click(screen.getByTestId('t-save'));
+    const txt = (await screen.findByTestId('t-err')).textContent ?? '';
+    expect(txt).toContain('tap Save ticket again');
+    expect(txt).not.toContain('Done');
+    expect(p.onBack).not.toHaveBeenCalled();
   });
   it('error strings never say Done or Cheaper first tickets', async () => {
     h.fl.ticketEarlyBird = true;

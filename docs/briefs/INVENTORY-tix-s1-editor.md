@@ -47,4 +47,13 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Public picker: promo box | TicketPickerB1.tsx:33,101-128 | GAP: B5 (promo codes) |
 | Admin ticket form (bachata-admin-11april) | not read: repo not attached | GAP: not read |
 
+## Fix round 2 re-check (file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Website v2 sheet (name, free, price, early, qty, busiest, sold, remove) | `p3/v2/TicketSheetV2.tsx:317-355` | all covered as above |
+| Website v1 TypeSheet | `p3/tickets/TypeSheet.tsx:454-572` | rows above unchanged |
+| Public buyer page | `modules/tickets/TicketPickerB1.tsx:101-102` (promo box) | promo GAP: B5, rest as above |
+| Admin app ticket form (bachata-admin-11april) | not read: `add_repo` was refused (no access from this session, 2 Dec) | GAP: not read. Not claimed as "none" because it could not be checked |
+
 36 items, 18 covered, 10 gaps
