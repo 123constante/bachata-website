@@ -1,0 +1,59 @@
+# INVENTORY: ticket editor (tix s1 B2)
+
+Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix round 1 adds the v1 TypeSheet and the public picker below, each with file:line. The admin repo (bachata-admin-11april) is not attached to this cloud session, so its rows are GAP (not read).
+
+| Field / state / option (v2 sheet) | Sheet line area | New editor |
+|---|---|---|
+| Name text (blank saves as "Ticket") | t-name input | covered (Name) |
+| Free switch | t-free | covered (Free) |
+| Price (hidden when free; "after early bird" label with date birds) | t-price | covered |
+| "New price counts from now on" hint when sold | t-price-from-now | covered |
+| Cheaper first tickets (count tier, flag ticketEarlyBird, not with date birds / free) | t-early, t-early-price, t-early-count | covered, as an option card |
+| Date early birds (EarlyBirds.tsx) | eb | covered (same component, same rule) |
+| How many | t-qty | covered ("How many"; "per date" hint on a series-wide recurring ticket) |
+| Busiest-night hint | t-busiest | covered |
+| Sold line with money | t-sold | changed: counts only, no revenue (list is counts-only too) |
+| Remove (disabled when sold or count unknown, with reason) | t-remove | covered |
+| Validation order + error words, shape-changed, early-off-first | done() | covered (same order) |
+| Write order, new-ticket-stays-draft, failure restore | writeTicket / done() | covered (reused) |
+| Typed draft on the phone | useTicketDraft | covered (same key and shape) |
+| Undo toast | onDone undo | dropped on purpose (brief: not required) |
+| Per-date price table, per-date stock | v1 | GAP: B4 |
+| Sale open / close dates | v1, writeTicket keeps stored values | GAP: B4 |
+| Payments card / Stripe | TicketsV2 | GAP: B3 |
+| Promo codes | tickets/promo | GAP: B5 |
+| Admin banner | admin app | GAP: B6 |
+| Course kind, festival passes, per-date prices | v1 | stays on v1 |
+
+
+## Added in fix round 1 (file:line)
+
+| Field / state / option | Where | New editor |
+|---|---|---|
+| Kind: night or course chips | v1 `p3/tickets/TypeSheet.tsx:454-457` | stays on v1 |
+| Course start / end dates | TypeSheet.tsx:462-466 | stays on v1 |
+| Name | TypeSheet.tsx:472 | covered |
+| Price | TypeSheet.tsx:476 | covered |
+| Cheaper early tickets switch, price, count | TypeSheet.tsx:490-498 | covered |
+| Date early birds | TypeSheet.tsx (price steps) | covered (EarlyBirds) |
+| Places | TypeSheet.tsx:544 | covered ("How many") |
+| Sales open (chips + London time) | TypeSheet.tsx:548-555 | GAP: B4 |
+| Sales close (chips + London time) | TypeSheet.tsx:562-572 | GAP: B4 |
+| Put on sale / Selling switch, draft wording | TypeSheet.tsx:292-293, 409 | changed: list shows the four status words, editor keeps series state |
+| Connect Stripe step | TypeSheet.tsx:378-399 | GAP: B3 |
+| Course presets | TypeSheet.tsx:183 | stays on v1 |
+| Public picker: quantity per type, max per order | `tickets/TicketPickerB1.tsx:13` (MAX_PER_ORDER) | not editable here (buyer side, no setting) |
+| Public picker: early bird rows and early-ran-out copy | TicketPickerB1.tsx:17,137 | covered (the early tier the editor writes) |
+| Public picker: promo box | TicketPickerB1.tsx:33,101-128 | GAP: B5 (promo codes) |
+| Admin ticket form (bachata-admin-11april) | not read: repo not attached | GAP: not read |
+
+## Fix round 2 re-check (file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Website v2 sheet (name, free, price, early, qty, busiest, sold, remove) | `p3/v2/TicketSheetV2.tsx:317-355` | all covered as above |
+| Website v1 TypeSheet | `p3/tickets/TypeSheet.tsx:454-572` | rows above unchanged |
+| Public buyer page | `modules/tickets/TicketPickerB1.tsx:101-102` (promo box) | promo GAP: B5, rest as above |
+| Admin app ticket form (bachata-admin-11april) | not read: `add_repo` was refused (no access from this session, 2 Dec) | GAP: not read. Not claimed as "none" because it could not be checked |
+
+36 items, 18 covered, 10 gaps

@@ -1,0 +1,231 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+import type { ReactNode } from 'react';
+
+const h = vi.hoisted(() => ({
+  fl: {} as Record<string, boolean>,
+  upsert: vi.fn(), step: vi.fn(), rmStep: vi.fn(), status: vi.fn(), early: vi.fn(), manage: vi.fn(),
+  wsLife: 'live', wsFormat: 'recurring',
+}));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const actual = await orig<{ flags: Record<string, unknown> }>();
+  return { ...actual, flags: new Proxy(actual.flags, { get: (t, k: string) => (k in h.fl ? h.fl[k] : t[k]) }) };
+});
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({
+  ...(await orig<object>()),
+  upsertTicketType: (...a: unknown[]) => h.upsert(...a), setPriceStep: (...a: unknown[]) => h.step(...a), removePriceStep: (...a: unknown[]) => h.rmStep(...a),
+  setTicketStatus: (...a: unknown[]) => h.status(...a), setEarlyBird: (...a: unknown[]) => h.early(...a), fetchManagedTypes: (...a: unknown[]) => h.manage(...a),
+}));
+
+import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
+import type { TicketType } from '../../../tickets/ticketModel';
+
+const type = (o: Partial<TicketType> = {}): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'on_sale', manualSoldOut: false, ...o });
+const base = (o: Partial<EditorFormProps> = {}): EditorFormProps => ({
+  organiserId: 'o1', seriesId: 's1', seriesName: 'Ritmo Fridays', seriesLive: true, oneOff: false, type: type(), basePence: 800, steps: [], sold: 0, soldMax: 0, soldKnown: true, readOnly: false, onBack: vi.fn(), ...o,
+});
+const show = (o: Partial<EditorFormProps> = {}) => {
+  const p = base(o);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><TicketEditorForm {...p} /></MemoryRouter></QueryClientProvider>);
+  return p;
+};
+const ok = { ok: true, id: 't1' };
+
+beforeEach(() => {
+  window.localStorage.clear();
+  h.fl = { ticketEarlyBird: false };
+  for (const f of [h.upsert, h.step, h.rmStep, h.status, h.early]) f.mockReset().mockResolvedValue(ok);
+  h.manage.mockReset().mockResolvedValue({ ok: true, types: [] });
+});
+afterEach(cleanup);
+
+const steps = [{ id: 'p1', effectiveFrom: '2099-01-01T00:00:00Z', pricePence: 500, isLive: false }];
+const started = [{ id: 'p0', effectiveFrom: '2020-01-01T00:00:00Z', pricePence: 800, isLive: true }];
+const disabled = (id: string) => (screen.getByTestId(id) as HTMLButtonElement).disabled;
+const present = (id: string) => !!screen.queryByTestId(id);
+
+describe('ticket editor matrix', () => {
+  const rows: Array<{ name: string; o: Partial<EditorFormProps>; flag?: boolean; fields: string[]; save: boolean; remove: 'none' | 'on' | 'off' }> = [
+    { name: 'new', o: { type: null, basePence: 0 }, fields: ['t-name', 't-price', 't-qty'], save: true, remove: 'none' },
+    { name: 'existing unsold', o: {}, fields: ['t-name', 't-price', 't-qty', 't-sold'], save: true, remove: 'on' },
+    { name: 'sold', o: { sold: 7, soldMax: 7 }, fields: ['t-qty', 't-busiest', 't-remove-hint'], save: true, remove: 'off' },
+    { name: 'free', o: { type: type({ pricePence: 0 }), basePence: 0 }, fields: ['t-free-hint'], save: true, remove: 'on' },
+    { name: 'early tier available', o: {}, flag: true, fields: ['t-early'], save: true, remove: 'on' },
+    { name: 'date early birds', o: { steps }, fields: ['eb'], save: true, remove: 'on' },
+    { name: 'draft series', o: { seriesLive: false }, fields: ['t-qty'], save: true, remove: 'on' },
+    { name: 'live series', o: { seriesLive: true }, fields: ['t-qty'], save: true, remove: 'on' },
+    { name: 'ended', o: { readOnly: true }, fields: ['tix3-readonly'], save: false, remove: 'none' },
+    { name: 'manager (counts only)', o: { sold: 3, soldMax: 3 }, fields: ['t-sold'], save: true, remove: 'off' },
+    { name: 'sales count unknown', o: { soldKnown: false }, fields: ['t-remove-hint'], save: true, remove: 'off' },
+    { name: 'series-wide recurring', o: {}, fields: ['t-per-date'], save: true, remove: 'on' },
+  ];
+  for (const r of rows) {
+    it(r.name, () => {
+      h.fl.ticketEarlyBird = !!r.flag;
+      show(r.o);
+      for (const f of r.fields) expect(present(f), f).toBe(true);
+      expect(present('t-save')).toBe(r.save);
+      if (r.remove === 'none') expect(present('t-remove')).toBe(false);
+      else expect(disabled('t-remove')).toBe(r.remove === 'off');
+      if (r.name === 'ended') expect((screen.getByTestId('t-name') as HTMLInputElement).disabled).toBe(true);
+      expect(document.body.textContent).not.toMatch(/revenue|earned|gross|£\d+ taken/i);
+    });
+  }
+  it('manager sees no money on the sold line', () => {
+    show({ sold: 3 });
+    expect(screen.getByTestId('t-sold').textContent).toBe('3 sold across all dates');
+  });
+  it('one-off has no "per date" hint', () => {
+    show({ oneOff: true });
+    expect(present('t-per-date')).toBe(false);
+  });
+});
+
+describe('ticket editor saving', () => {
+  it('existing: a changed name calls the upsert and goes back with Saved', async () => {
+    const p = show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Early' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith('Saved'));
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert.mock.calls[0][0]).toMatchObject({ id: 't1', name: 'Early', pricePence: 800, capacity: 50 });
+  });
+  it('untouched save sends nothing', async () => {
+    const p = show();
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith(undefined));
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it('new on a draft series: upsert, no status write', async () => {
+    h.upsert.mockResolvedValue({ ok: true, id: 'new1' });
+    const p = show({ type: null, basePence: 0, seriesLive: false });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Door' } });
+    fireEvent.change(screen.getByTestId('t-price'), { target: { value: '10' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.upsert.mock.calls[0][0]).toMatchObject({ id: null, name: 'Door', pricePence: 1000, capacity: 50 });
+    expect(h.status).not.toHaveBeenCalled();
+  });
+  it('quantity below the busiest night is refused before any write', async () => {
+    show({ sold: 7, soldMax: 7 });
+    fireEvent.change(screen.getByTestId('t-qty'), { target: { value: '3' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    expect((await screen.findByTestId('t-err')).textContent).toMatch(/cannot be lower than 7/);
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it('a failed save keeps what was typed and shows the error', async () => {
+    h.upsert.mockResolvedValue({ ok: false, reason: 'stale' });
+    const p = show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await screen.findByTestId('t-err');
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
+    expect(p.onBack).not.toHaveBeenCalled();
+    expect(disabled('t-save')).toBe(false);
+  });
+  it('a second tap while busy is ignored', async () => {
+    let release: (v: unknown) => void = () => undefined;
+    h.upsert.mockReturnValue(new Promise((r) => { release = r; }));
+    show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Slow' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    fireEvent.click(screen.getByTestId('t-save'));
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    release(ok);
+    await waitFor(() => expect(disabled('t-save')).toBe(false));
+  });
+  it('remove closes the ticket and goes back with the removed line', async () => {
+    const p = show();
+    fireEvent.click(screen.getByTestId('t-remove'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith('Ticket removed'));
+    expect(h.status).toHaveBeenCalledWith('t1', 'closed');
+  });
+  it('restores a typed draft made against the same row', () => {
+    const first = show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Half typed' } });
+    cleanup();
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><TicketEditorForm {...first} /></MemoryRouter></QueryClientProvider>);
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Half typed');
+  });
+});
+
+describe('ticket editor fix round 1', () => {
+  it('sales arriving mid-typing keep the typed draft', () => {
+    const p = base();
+    const ui = (q: EditorFormProps) => <QueryClientProvider client={qc}><MemoryRouter><TicketEditorForm {...q} /></MemoryRouter></QueryClientProvider>;
+    const qc = new QueryClient();
+    const r = render(ui(p));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Typed' } });
+    r.rerender(ui({ ...p, sold: 4, soldMax: 4, steps }));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Typed');
+    expect(window.localStorage.length).toBeGreaterThan(0);
+    // the stored draft follows the new row (needs draft.save in the effect deps)
+    expect(JSON.parse(window.localStorage.getItem('tixdraft:s1:t1')!).base).toContain('true');
+  });
+  it('untouched form + sales arrive: Save raises no SHAPE_CHANGED error', async () => {
+    const p = base({ steps: started });
+    const qc = new QueryClient();
+    const ui = (q: EditorFormProps) => <QueryClientProvider client={qc}><MemoryRouter><TicketEditorForm {...q} /></MemoryRouter></QueryClientProvider>;
+    const r = render(ui(p));
+    r.rerender(ui({ ...p, sold: 4, soldMax: 4 }));
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(present('t-err')).toBe(false);
+  });
+  it('typed price + sales arrive: Save asks for a second tap, never says Done', async () => {
+    const p = base({ steps: started });
+    const qc = new QueryClient();
+    const ui = (q: EditorFormProps) => <QueryClientProvider client={qc}><MemoryRouter><TicketEditorForm {...q} /></MemoryRouter></QueryClientProvider>;
+    const r = render(ui(p));
+    fireEvent.change(screen.getByTestId('t-price'), { target: { value: '12' } });
+    r.rerender(ui({ ...p, sold: 4, soldMax: 4 }));
+    fireEvent.click(screen.getByTestId('t-save'));
+    const txt = (await screen.findByTestId('t-err')).textContent ?? '';
+    expect(txt).toContain('tap Save ticket again');
+    expect(txt).not.toContain('Done');
+    expect(p.onBack).not.toHaveBeenCalled();
+  });
+  it('error strings never say Done or Cheaper first tickets', async () => {
+    h.fl.ticketEarlyBird = true;
+    h.manage.mockResolvedValue({ ok: true, types: [] });
+    show({ managed: { id: 't1', earlyPricePence: 500, earlyCapacity: 5 } as never });
+    fireEvent.click(screen.getByTestId('t-free'));
+    fireEvent.click(screen.getByTestId('t-save'));
+    const txt = (await screen.findByTestId('t-err')).textContent ?? '';
+    expect(txt).toMatch(/then save\.$/);
+    expect(txt).not.toMatch(/Done|Cheaper first tickets/);
+  });
+  it('archived read-only text uses the event lock wording', () => {
+    show({ readOnly: true, lockText: "This event is archived, so it can't be changed here." });
+    expect(screen.getByTestId('tix3-readonly').textContent).toMatch(/archived/);
+  });
+  it('early tier is written after the upsert', async () => {
+    h.fl.ticketEarlyBird = true;
+    h.early.mockResolvedValue({ ok: true });
+    const order: string[] = [];
+    h.upsert.mockImplementation(async () => { order.push('upsert'); return ok; });
+    h.early.mockImplementation(async () => { order.push('early'); return { ok: true }; });
+    const p = show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Tier' } });
+    fireEvent.click(screen.getByTestId('t-early'));
+    fireEvent.change(screen.getByTestId('t-early-price'), { target: { value: '5' } });
+    fireEvent.change(screen.getByTestId('t-early-count'), { target: { value: '10' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(order).toEqual(['upsert', 'early']);
+  });
+  it('failure restore: refetch the managed row and force-write the old form', async () => {
+    h.step.mockResolvedValueOnce({ ok: false, reason: 'stale' }).mockResolvedValue(ok);
+    show({ sold: 3, soldMax: 3 });
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Broken' } });
+    fireEvent.change(screen.getByTestId('t-price'), { target: { value: '12' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await screen.findByTestId('t-err');
+    await waitFor(() => expect(h.manage).toHaveBeenCalledWith('s1'));
+    await waitFor(() => expect(h.upsert).toHaveBeenCalledTimes(2));
+    expect(h.upsert.mock.calls[1][0]).toMatchObject({ id: 't1', name: 'General' });
+  });
+});

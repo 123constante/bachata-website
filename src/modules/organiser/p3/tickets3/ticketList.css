@@ -14,3 +14,20 @@
 .tix3-skel { height: 64px; background: #f6f6f2; margin-bottom: 9px; }
 .tix3-empty { font-size: 14px; color: #62625c; margin: 0; }
 .tix3-btn { background: #e8590c; color: #fff; font-weight: 700; text-align: center; border-radius: 12px; padding: 13px; font-size: 15px; margin-top: auto; min-height: 44px; border: 0; cursor: pointer; width: 100%; }
+.tix3-row { border: 1px solid #dcdcd6; border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #62625c; font: inherit; font-size: 14px; width: 100%; text-align: left; }
+.tix3-in { border: 0; background: transparent; text-align: right; font: inherit; font-size: 16px; color: #1a1a1a; min-width: 0; width: 55%; outline: none; }
+.tix3-opt { border: 1px solid #dcdcd6; border-radius: 12px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 9px; }
+.tix3-optbtn { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; min-height: 44px; cursor: pointer; }
+.tix3-hint { font-size: 12px; color: #62625c; margin: 0; }
+.tix3-err { font-size: 12px; color: #b3261e; margin: 0; }
+.tix3-remove { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; color: #b3261e; text-align: center; background: #fff; min-height: 44px; font-size: 14px; cursor: pointer; }
+.tix3-btn:disabled, .tix3-remove:disabled { opacity: .5; }
+a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
+.tix3 .fld { font-size: 16px; border: 1px solid #dcdcd6; border-radius: 10px; padding: 8px; background: #fff; color: #1a1a1a; }
+.tix3 .flab, .tix3 .hint { font-size: 12px; color: #62625c; }
+/* early bird controls inside .tix3 */
+.tix3 .fld { min-height: 44px; box-sizing: border-box; width: 100%; }
+.tix3 .btn.sec { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; min-height: 44px; background: #fff; width: 100%; }
+.tix3 .warn { font-size: 12px; color: #7a4300; background: #fff4e5; border-radius: 10px; padding: 8px 10px; }
+.tix3 .grp { display: flex; flex-direction: column; gap: 6px; }
+.tix3 .btn.sec { font: inherit; font-size: 14px; color: #1a1a1a; }
