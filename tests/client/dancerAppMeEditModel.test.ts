@@ -83,9 +83,9 @@ describe('validation mirrors the server codes', () => {
   const p = makeProfile({ first_name: 'Ana', based_city_id: 'c1000000-0000-4000-8000-000000000001', other_roles: ['teaching'] });
   const base = draftFromProfile(p);
   it.each([
-    ['bio 279', { bio: 'x'.repeat(279) }, null],
-    ['bio 280', { bio: 'x'.repeat(280) }, null],
-    ['bio 281', { bio: 'x'.repeat(BIO_MAX + 1) }, 'bio'],
+    ['bio 1199', { bio: 'x'.repeat(1199) }, null],
+    ['bio 1200', { bio: 'x'.repeat(1200) }, null],
+    ['bio 1201', { bio: 'x'.repeat(BIO_MAX + 1) }, 'bio'],
     ['bio https', { bio: 'see https://x.co' }, 'bio'],
     ['bio www', { bio: 'see www.x.co' }, 'bio'],
     ['bio tld/', { bio: 'x.com/me' }, 'bio'],

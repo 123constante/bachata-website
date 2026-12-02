@@ -31,7 +31,7 @@ const COPY: Record<DancerErrorCode, string> = {
   // The chips' own words (api/nextStep ROLE_CHOICES labels), not the stored value 'Lead and Follow' (L17).
   invalid_role: 'Pick Leader, Follower or Both.',
   invalid_year: 'Pick a year between 1950 and this year.',
-  bio_too_long: 'Your bio can be up to 280 characters.',
+  bio_too_long: 'Your bio can be up to 1200 characters.',
   bio_has_link: 'Links are not allowed in your bio. Add your Instagram, Facebook or website in their own fields.',
   invalid_handle: 'That does not look like a valid handle. Use letters, numbers, dots or underscores.',
   invalid_url: 'That link must start with http:// or https://.',

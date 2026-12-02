@@ -94,7 +94,7 @@ const validate = (delta: DancerDelta): DancerErrorCode | [DancerErrorCode, strin
   if ('avatar_url' in delta && isEmpty(delta.avatar_url)) return 'photo_required';
   if ('bio' in delta && !isEmpty(delta.bio)) {
     const v = String(delta.bio);
-    if (v.length > 280) return 'bio_too_long';
+    if (v.length > 1200) return 'bio_too_long';
     if (BIO_LINK_RE.test(v)) return 'bio_has_link';
   }
   for (const k of ['instagram', 'facebook'] as const) {

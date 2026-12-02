@@ -30,7 +30,7 @@ export {
   type YearBand,
 } from '../../api/nextStep';
 
-export const BIO_MAX = 280;
+export const BIO_MAX = 1200;
 export const DISPLAY_NAME_MAX = 40;
 export const LIST_MAX_ITEMS = 20;
 export const LIST_ITEM_MAX = 60;
@@ -257,7 +257,7 @@ export const instagramMoveNotes = (d: EditDraft, p: MyDancerEdit): FieldMessages
 /** What to change in an untouched stored value the rules would refuse. Not an error: no alert, no aria-invalid. */
 export const STORED_VALUE_HINT: FieldMessages = {
   display_name: 'Change this to a name without links or @ next time you save it.',
-  bio: 'Take the link out of your bio and keep it under 280 characters so it can be saved again.',
+  bio: `Take the link out of your bio and keep it under ${BIO_MAX} characters so it can be saved again.`,
   instagram: 'Change this to your Instagram name, like @yourname, next time you save it.',
   facebook: 'Use just your handle here, for example your.handle, so this works as a link.',
   website_url: 'Add https:// at the start so this works as a link.',

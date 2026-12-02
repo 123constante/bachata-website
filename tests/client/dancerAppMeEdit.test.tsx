@@ -184,14 +184,14 @@ describe('Edit: replace-only fields refuse empty, inline', () => {
   });
 });
 
-describe('Edit: bio 279 / 280 / 281 and links', () => {
-  it.each([[279, true], [280, true], [281, false]] as const)('%i chars -> can save: %s', async (n, ok) => {
+describe('Edit: bio 1199 / 1200 / 1201 and links', () => {
+  it.each([[1199, true], [1200, true], [1201, false]] as const)('%i chars -> can save: %s', async (n, ok) => {
     const { backend } = await openEdit('fourFieldComplete');
     type('bio', 'x'.repeat(n));
-    expect(screen.getByTestId('bio-count').textContent).toBe(`${n}/280`);
+    expect(screen.getByTestId('bio-count').textContent).toBe(`${n}/1200`);
     expect(saveBtn().disabled).toBe(!ok);
     if (!ok) {
-      expect(screen.getByTestId('error-bio').textContent).toMatch(/280/);
+      expect(screen.getByTestId('error-bio').textContent).toMatch(/1200/);
       fireEvent.submit(screen.getByTestId('dancer-screen-edit'));
       expect(saves(backend)).toHaveLength(0);
     }
@@ -272,6 +272,18 @@ describe('Edit: errors', () => {
     await waitFor(() => expect(backend.writes).toBe(1));
     expect(saves(backend)).toHaveLength(2);
     expect(saves(backend)[1].args).toEqual({ languages: ['French'] });
+  });
+  it('a bio over the old 280 limit saves, and typed bio text is kept when the server answers bio_too_long', async () => {
+    const { backend } = await openEdit('fourFieldComplete');
+    type('bio', 'x'.repeat(900));
+    fireEvent.click(saveBtn());
+    await waitFor(() => expect(saves(backend)).toHaveLength(1));
+    expect((saves(backend)[0].args as { bio: string }).bio).toHaveLength(900);
+    type('bio', 'y'.repeat(901));
+    backend.failNextWith('bio_too_long');
+    fireEvent.click(saveBtn());
+    expect((await screen.findByTestId('error-bio')).textContent).toBe(copyFor('bio_too_long'));
+    expect((document.getElementById('bio') as HTMLTextAreaElement).value).toBe('y'.repeat(901));
   });
   it('invalid_handle lands under the handle that was sent', async () => {
     const { backend } = await openEdit('fourFieldComplete');
