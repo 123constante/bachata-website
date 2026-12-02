@@ -82,6 +82,18 @@ describe('festival poster grid', () => {
     fireEvent.click(screen.getByTestId('festival-grid-card'));
     expect(open).toHaveBeenCalledTimes(1);
   });
+  it('Enter on card opens; Enter on a child button does not', () => {
+    const open = vi.fn();
+    render(
+      <FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw={null} now={new Date()} onOpen={open}>
+        <button type="button">inner</button>
+      </FestivalGridCard>,
+    );
+    fireEvent.keyDown(screen.getByText('inner'), { key: 'Enter' });
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByTestId('festival-grid-card'), { key: 'Enter' });
+    expect(open).toHaveBeenCalledTimes(1);
+  });
   it('flag off: old card, no grid', async () => {
     h.grid = false;
     await mount();

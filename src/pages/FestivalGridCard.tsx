@@ -23,7 +23,7 @@ export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, onOpen, 
       tabIndex={0}
       data-testid="festival-grid-card"
       onClick={onOpen}
-      onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === "Enter") onOpen(); }}
       className="bg-card border border-border rounded-xl overflow-hidden flex flex-col min-w-0 h-full cursor-pointer"
     >
       <div className="relative aspect-[3/4]">
