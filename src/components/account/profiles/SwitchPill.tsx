@@ -1,0 +1,35 @@
+import { forwardRef } from 'react';
+import type { ProfileSide } from '@/lib/accountRouting';
+import { SWITCH_TITLE, SWITCH_WORD } from './switchR4Model';
+import { avatarInitial } from './avatarFallback';
+
+/** Organiser colour and its darker shade (initial circle). Owner decision 2026-12-02. */
+const FILL = '#e2792a';
+const DARK = '#b85a14';
+
+/** The organiser top-bar trigger (flag switchPillV2): role-colour pill, round photo or initial, "Switch". */
+export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide }>(function SwitchPill({ open, onOpen, side }, ref) {
+  const url = (side?.avatarUrl ?? '').trim();
+  const name = side ? (side.kind === 'organiser' ? side.name : side.firstName) : null;
+  const letter = avatarInitial(name);
+  const circle = { width: 34, height: 34, borderRadius: '50%', border: '2px solid #ffffff', flex: '0 0 auto', boxSizing: 'border-box' } as const;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={SWITCH_TITLE}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-testid="profile-switcher-button"
+      onClick={onOpen}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, minWidth: 44, padding: '0 14px 0 5px', borderRadius: 999, border: 'none', background: FILL, color: '#ffffff', fontSize: 15, fontWeight: 700, flex: 'none' }}
+    >
+      {url !== '' ? (
+        <img src={url} alt="" width={34} height={34} data-testid="switch-pill-avatar-img" style={{ ...circle, objectFit: 'cover' }} />
+      ) : (
+        <span aria-hidden="true" data-testid="switch-pill-avatar" style={{ ...circle, display: 'flex', alignItems: 'center', justifyContent: 'center', background: DARK, fontSize: 15, lineHeight: 1 }}>{letter}</span>
+      )}
+      <span data-testid="profile-switcher-label">{SWITCH_WORD}</span>
+    </button>
+  );
+});
