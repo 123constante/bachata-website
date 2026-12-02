@@ -13,8 +13,8 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[])
 vi.mock('canvas-confetti', () => ({ default: () => undefined }));
 vi.mock('../../../../tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" /> }));
 vi.mock('../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ data: { first_name: 'Maya', avatar_url: null } }) }));
-const flag = vi.hoisted(() => ({ on: true, look: false }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleGoldenTicket() { return flag.on; }, get homeGoldenLook() { return flag.look; } } }));
+const flag = vi.hoisted(() => ({ on: true, look: false, v2: false }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleGoldenTicket() { return flag.on; }, get homeGoldenLook() { return flag.look; }, get raffleWinCopyV2() { return flag.v2; } } }));
 vi.mock('@/lib/londonDate', () => ({ londonTodayKey: () => '2026-11-26' }));
 
 import HomeRaffleWin, { useHasRaffleWin } from '../homeRaffleWin';
@@ -23,7 +23,7 @@ const NIGHT = { title: 'Noche Dominicana', start_local: '2026-11-29T20:00', venu
 const WIN = (night: unknown, extra = {}) => [{ win: { id: 'w1', state: 'locked', qr_token: 'a'.repeat(64), night, ...extra } }];
 const shell = () => render(<QueryClientProvider client={new QueryClient()}><HomeRaffleWin /></QueryClientProvider>);
 
-beforeEach(() => { flag.on = true; flag.look = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
+beforeEach(() => { flag.on = true; flag.look = false; flag.v2 = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
 afterEach(cleanup);
 
 describe('model helpers', () => {
@@ -188,5 +188,28 @@ describe('homeGoldenLook (prototype A)', () => {
     shell();
     expect(await screen.findByTestId('raffle-win-flyer')).toBeTruthy();
     expect((screen.getByTestId('gt-heading') as HTMLElement).style.fontFamily).not.toContain('Fraunces');
+  });
+});
+
+describe('raffleWinCopyV2 trims the safe line and brightness line', () => {
+  let safe: HTMLElement | null = null;
+  const open = async () => {
+    rpc.mockResolvedValue({ data: WIN(NIGHT), error: null });
+    shell();
+    await screen.findByText('Your free night is in 3 days');
+    safe = screen.queryByTestId('gt-safe');
+    fireEvent.click(screen.getByTestId('raffle-win-qr'));
+    await screen.findByText('Show this at the door');
+  };
+  it('v2 ON: gt-safe and brightness text absent', async () => {
+    flag.v2 = true;
+    await open();
+    expect(safe).toBeNull();
+    expect(screen.queryByText(/Turn your screen brightness all the way up/)).toBeNull();
+  });
+  it('v2 OFF: both present', async () => {
+    await open();
+    expect(safe).not.toBeNull();
+    expect(screen.getByText(/Turn your screen brightness all the way up/)).toBeTruthy();
   });
 });

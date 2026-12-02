@@ -139,7 +139,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare }: { card: RaffleWinCard; fre
         )}
       </div>
       {(won || card.attended || !!n) && shareBtn}
-      {!card.attended && <p data-testid="gt-safe" style={look ? { margin: '14px 2px 0', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start', color: 'var(--muted)' } : { margin: 0, fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={18} aria-hidden="true" style={{ flex: 'none', ...(look ? { color: 'var(--ok)' } : {}) }} /> <span>Your code never runs out. Only the organiser can cancel it.</span></p>}
+      {!card.attended && !flags.raffleWinCopyV2 && <p data-testid="gt-safe" style={look ? { margin: '14px 2px 0', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start', color: 'var(--muted)' } : { margin: 0, fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={18} aria-hidden="true" style={{ flex: 'none', ...(look ? { color: 'var(--ok)' } : {}) }} /> <span>Your code never runs out. Only the organiser can cancel it.</span></p>}
       {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
     </section>
   );

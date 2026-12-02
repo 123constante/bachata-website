@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Sun } from 'lucide-react';
+import { flags } from '@/lib/featureFlags';
 
 import { doorUrl } from '../../../raffle-win/model';
 
@@ -38,7 +39,7 @@ const GoldenDoor = ({ token, onBack, who }: { token: string; onBack: () => void;
           : <span aria-label="Your photo" data-testid="golden-door-avatar" style={{ width: 60, height: 60, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg,#f2b544,#dc4433)', color: '#fff', fontWeight: 800, fontSize: 25, border: '2px solid #eee' }}>{who.name.slice(0, 1)}</span>}
         <div><b style={{ display: 'block', fontSize: 22, fontWeight: 800 }}>{who.name}</b><span style={{ fontSize: 14, color: '#555' }}>Free entry, {who.event}</span></div>
       </div>
-      <p style={{ margin: 0, fontSize: 13, color: '#666', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Sun size={16} aria-hidden="true" /> <span>Turn your screen brightness all the way up</span></p>
+      {!flags.raffleWinCopyV2 && <p style={{ margin: 0, fontSize: 13, color: '#666', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Sun size={16} aria-hidden="true" /> <span>Turn your screen brightness all the way up</span></p>}
     </section>,
     document.body,
   );
