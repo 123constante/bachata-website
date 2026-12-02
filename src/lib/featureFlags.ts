@@ -48,6 +48,8 @@ export const flags = {
   raffleWinPolish:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_POLISH === 'true',
   // /raffle/win/:token winner-link fixes (owner build-this 2026-11-30). OFF = today's screens, unchanged.
   raffleWinFixes:      import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES === 'true',
+  // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
+  raffleWinCopyV2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true',
   // /classes "Two doors" (SEO arc, owner pick C 2026-11-27): This week / First class switch, day drawers,
   // first-class steps, FAQ. DEFAULT ON; rollback = set VITE_ENABLE_CLASSES_TWO_DOORS=false and redeploy
   // (OFF = the 2026-11-27 article layout, unchanged).
