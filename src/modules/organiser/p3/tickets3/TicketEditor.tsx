@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
-import { useManagedTypes, useSeriesTypes, useSummary } from '../tickets/data';
+import { useManagedTypes, useSeriesTypes, useStartOnboarding, useStripe, useSummary, useP3Home } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { fetchManagedTypes, setEarlyBird, setTicketStatus, ticketKeys } from '../../tickets/ticketsApi';
-import { reasonMessage, type TicketType } from '../../tickets/ticketModel';
+import { OPEN_STRIPE_LABEL, PAYOUTS_ASK_OWNER, STRIPE_WAITING_REASON, canSetUpPayouts, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
   EARLY_COUNT_LABEL, EARLY_PRICE_LABEL, earlyCommand, earlyFormOf, earlyInvalid, earlyNote, earlyReasonMessage,
   type EarlyForm, type ManagedType, type PriceStep,
@@ -24,7 +24,19 @@ const T = V2.ticketSheet;
 export const EDITOR_SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then tap Save ticket again.';
 export const EDITOR_EARLY_OFF_FIRST = 'Free tickets cannot have a cheaper early price. Turn Free off, or turn Cheaper early tickets off, then save.';
 
+/** Payments card wording (editor-only; the v2 sheet copy is untouched). */
+export const PAY_TITLE_CONNECT = 'Connect payments to sell this';
+export const PAY_LINE_CONNECT = 'Takes about 5 minutes. Your ticket is saved meanwhile.';
+export const PAY_BUTTON = 'Connect payments';
+export const PAY_TITLE_WAITING = 'Stripe is checking your details';
+export const PAY_TITLE_ASK_OWNER = 'Ask the owner to connect payments';
+export const PAY_LINE_OFF = 'Payments are not available right now.';
+export const PAY_SAVED_HOLD = 'Saved as Not on sale';
+export const PAY_NOTICE_HOLD = 'Saved. Not on sale until payments are connected.';
+
 export interface EditorFormProps {
+  /** the person's role on this organiser page (owner may connect payments) */
+  role?: string | null;
   organiserId: string;
   seriesId: string;
   seriesName: string;
@@ -62,6 +74,9 @@ export function EditorShell({ title, sub, backTo, children }: { title: string; s
 /** The editor form: the sheet's logic (writeTicket, validation order, error words, failure handling) on one page. */
 export function TicketEditorForm(p: EditorFormProps) {
   const qc = useQueryClient();
+  const here = useLocation().pathname;
+  const stripe = useStripe(p.organiserId);
+  const onboard = useStartOnboarding(p.organiserId, undefined, here);
   const isNew = !p.type;
   const first = p.type ? formOfType(p.type, p.steps, p.basePence, p.sold > 0) : { name: '', free: false, price: '', qty: 50, birds: [] as Bird[] };
   const startJson = JSON.stringify({ name: first.name, free: first.free, price: first.price, qty: String(first.qty), birds: first.birds });
@@ -83,6 +98,10 @@ export function TicketEditorForm(p: EditorFormProps) {
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
   const earlyOn = earlyShown && early.on;
   const off = busy || p.readOnly;
+  const paid = !free && (penceOf(price) > 0 || (earlyOn && penceOf(early.price) > 0));
+  // unknown Stripe (pending or failed read) shows nothing and holds nothing: the server still refuses a paid on-sale
+  const payCard = !p.readOnly && paid && stripe.state !== null && stripe.state !== 'connected';
+  const holdNew = payCard && isNew;
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
   const keep = (n: Partial<{ free: boolean; price: string; birds: Bird[]; sold: boolean }> = {}) => {
     draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current, ...n });
@@ -141,7 +160,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EDITOR_EARLY_OFF_FIRST); return; }
     const out = savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
-      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold })
+      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, holdOnSale: payCard })
         .catch(() => ({ ok: false as const, error: T.notSaved, wrote: true, createdId: undefined as string | undefined }));
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
@@ -163,7 +182,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     }
     draft.clear();
     refresh();
-    p.onBack(out.changed || cmd ? savedLine(out) : undefined);
+    p.onBack(out.changed || cmd ? (holdNew && out.draft ? PAY_NOTICE_HOLD : savedLine(out)) : undefined);
   });
 
   const remove = () => run(async () => {
@@ -184,6 +203,33 @@ export function TicketEditorForm(p: EditorFormProps) {
   return (
     <EditorShell title={isNew ? 'New ticket' : 'Edit ticket'} sub={p.seriesName} backTo={`${P3_PATHS.event(p.seriesId)}/tickets`}>
       {p.readOnly ? <p className="tix3-hint" data-testid="tix3-readonly">{p.lockText ?? 'This event is over, so its tickets cannot be changed.'}</p> : null}
+      {payCard ? (
+        <div className="tix3-pay" data-testid="t-pay">
+          {onboard.switchedOff ? (
+            <>
+              <b className="tix3-pay-title">{canSetUpPayouts(p.role) ? PAY_TITLE_CONNECT : PAY_TITLE_ASK_OWNER}</b>
+              <span className="tix3-pay-line" data-testid="t-pay-line">{PAY_LINE_OFF}</span>
+            </>
+          ) : stripe.state === 'waiting' ? (
+            <>
+              <b className="tix3-pay-title">{PAY_TITLE_WAITING}</b>
+              <span className="tix3-pay-line" data-testid="t-pay-line">{STRIPE_WAITING_REASON}</span>
+            </>
+          ) : canSetUpPayouts(p.role) ? (
+            <>
+              <b className="tix3-pay-title">{PAY_TITLE_CONNECT}</b>
+              <span className="tix3-pay-line" data-testid="t-pay-line">{PAY_LINE_CONNECT}</span>
+              <button type="button" className="tix3-pay-btn" data-testid="t-pay-connect" disabled={onboard.busy} aria-busy={onboard.busy} onClick={() => { void onboard.go(); }}>{PAY_BUTTON}</button>
+              {onboard.note ? <p className="tix3-pay-err" role="alert" data-testid="t-pay-err">{onboard.note}</p> : null}
+            </>
+          ) : (
+            <>
+              <b className="tix3-pay-title">{PAY_TITLE_ASK_OWNER}</b>
+              <span className="tix3-pay-line" data-testid="t-pay-line">{PAYOUTS_ASK_OWNER}</span>
+            </>
+          )}
+        </div>
+      ) : null}
       {row('Name', 't-name', <input id="t-name" data-testid="t-name" className="tix3-in" type="text" disabled={off} placeholder={T.namePlaceholder} value={name} onChange={(e) => { setName(e.target.value); }} />)}
       <button type="button" className="tix3-row" data-testid="t-free" role="switch" aria-checked={free} disabled={off} onClick={() => typed(() => { setFree(!free); })}>
         <span>Free</span><span>{free ? 'On' : 'Off'}</span>
@@ -217,6 +263,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       {p.readOnly ? null : (
         <>
           <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>
+          {holdNew ? <p className="tix3-saved-note" data-testid="t-hold-note">{PAY_SAVED_HOLD}</p> : null}
           {isNew ? null : (
             <>
               <button type="button" className="tix3-remove" data-testid="t-remove" disabled={removeOff} onClick={() => { void remove(); }}>Remove ticket</button>
@@ -242,6 +289,8 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   const back = `${P3_PATHS.event(s.id)}/tickets`;
   const types = useSeriesTypes(orgId, s.id, false);
   const summary = useSummary(orgId, false);
+  const home = useP3Home();
+  const role = home.data?.organisers.find((o) => o.id === orgId)?.role ?? null;
   const managed = useManagedTypes(s.id, true);
   const title = ticketId && ticketId !== 'new' ? 'Edit ticket' : 'New ticket';
   const sub = s.name ?? '';
@@ -284,7 +333,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   const sales = summary.data?.ok ? summary.data.types.find((t) => t.id === type?.id) : undefined;
   const sold = sales?.ticketsSold ?? 0;
   return (
-    <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
+    <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
       soldKnown={!!summary.data?.ok} readOnly={lock !== null} lockText={lock ?? undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />

@@ -20,7 +20,7 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Undo toast | onDone undo | dropped on purpose (brief: not required) |
 | Per-date price table, per-date stock | v1 | GAP: B4 |
 | Sale open / close dates | v1, writeTicket keeps stored values | GAP: B4 |
-| Payments card / Stripe | TicketsV2 | GAP: B3 |
+| Payments card / Stripe | TicketsV2 | covered (B3: `tix3-pay` card, `TicketEditor.tsx`) |
 | Promo codes | tickets/promo | GAP: B5 |
 | Admin banner | admin app | GAP: B6 |
 | Course kind, festival passes, per-date prices | v1 | stays on v1 |
@@ -40,7 +40,7 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Sales open (chips + London time) | TypeSheet.tsx:548-555 | GAP: B4 |
 | Sales close (chips + London time) | TypeSheet.tsx:562-572 | GAP: B4 |
 | Put on sale / Selling switch, draft wording | TypeSheet.tsx:292-293, 409 | changed: list shows the four status words, editor keeps series state |
-| Connect Stripe step | TypeSheet.tsx:378-399 | GAP: B3 |
+| Connect Stripe step | TypeSheet.tsx:378-399 (connect: Connect button, waiting line, Open Stripe link, start error) | covered (B3: card, Connect payments, waiting, ask-owner, error, switched off; return path = this editor). Open Stripe link not repeated (waiting shows no button) |
 | Course presets | TypeSheet.tsx:183 | stays on v1 |
 | Public picker: quantity per type, max per order | `tickets/TicketPickerB1.tsx:13` (MAX_PER_ORDER) | not editable here (buyer side, no setting) |
 | Public picker: early bird rows and early-ran-out copy | TicketPickerB1.tsx:17,137 | covered (the early tier the editor writes) |
@@ -56,4 +56,4 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Public buyer page | `modules/tickets/TicketPickerB1.tsx:101-102` (promo box) | promo GAP: B5, rest as above |
 | Admin app ticket form (bachata-admin-11april) | not read: `add_repo` was refused (no access from this session, 2 Dec) | GAP: not read. Not claimed as "none" because it could not be checked |
 
-36 items, 18 covered, 10 gaps
+36 items, 20 covered, 8 gaps

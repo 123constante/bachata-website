@@ -21,6 +21,13 @@
 .tix3-hint { font-size: 12px; color: #62625c; margin: 0; }
 .tix3-err { font-size: 12px; color: #b3261e; margin: 0; }
 .tix3-remove { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; color: #b3261e; text-align: center; background: #fff; min-height: 44px; font-size: 14px; cursor: pointer; }
+.tix3-pay { background: #fff4e5; color: #7a4300; border: 1px solid #f0c27a; border-radius: 12px; padding: 10px 12px; margin: 0 0 9px; }
+.tix3-pay-title { display: block; font-weight: 700; font-size: 14px; }
+.tix3-pay-line { display: block; font-size: 12px; color: inherit; margin-top: 2px; }
+.tix3-pay-btn { margin-top: 8px; min-height: 44px; width: 100%; background: #e8590c; color: #fff; font-weight: 700; font-size: 15px; border: 0; border-radius: 12px; padding: 13px; text-align: center; cursor: pointer; }
+.tix3-pay-btn:disabled { opacity: .5; }
+.tix3-pay-err { font-size: 12px; color: #b3261e; margin: 6px 0 0; }
+.tix3-saved-note { font-size: 12px; color: #62625c; text-align: center; margin: 0; }
 .tix3-btn:disabled, .tix3-remove:disabled { opacity: .5; }
 a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .fld { font-size: 16px; border: 1px solid #dcdcd6; border-radius: 10px; padding: 8px; background: #fff; color: #1a1a1a; }
