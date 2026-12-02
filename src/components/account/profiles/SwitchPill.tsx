@@ -17,7 +17,7 @@ const ROLE_PILL: Record<SwitchPillRole, { fill: string; dark: string; word: stri
   dj: { fill: '#b3306a', dark: '#8a2150', word: 'DJ' },
 };
 
-/** The organiser top-bar trigger (flag switchPillV2): role-colour pill, round photo or initial, "Switch". */
+/** The top-bar trigger for Organiser (flag switchPillV2), Teacher and DJ (flag switchPillAreas): role-colour pill, round photo or initial, "Switch". */
 export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide; role?: SwitchPillRole }>(function SwitchPill({ open, onOpen, side, role = 'organiser' }, ref) {
   const look = ROLE_PILL[role];
   const url = (side?.avatarUrl ?? '').trim();

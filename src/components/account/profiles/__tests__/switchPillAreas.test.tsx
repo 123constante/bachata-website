@@ -87,6 +87,27 @@ describe('switchPillAreas', () => {
     expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
   });
 
+  it('dancer area + flag on: no role pill', () => {
+    mount({ area: 'dancer' } as never);
+    expect(screen.getByTestId('profile-switcher-button').style.background).not.toMatch(/rgb\(1(22|79), /);
+    expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
+  });
+
+  it('organiser with switchPillV2 off + flag on: no pill', () => {
+    world.orgPill = false;
+    mount({ area: 'organiser', organiserId: 'o1' });
+    expect(screen.queryByTestId('profile-switcher-label')).toBeNull();
+    expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
+  });
+
+  it('failed teacher photo falls back to the initial letter', () => {
+    world.facts = facts('https://x.example/broken.jpg');
+    mount({ area: 'teacher' });
+    fireEvent.error(screen.getByTestId('switch-pill-avatar-img'));
+    expect(screen.queryByTestId('switch-pill-avatar-img')).toBeNull();
+    expect(screen.getByTestId('switch-pill-avatar').textContent).toBe('A');
+  });
+
   it('organiser pill unchanged', () => {
     mount({ area: 'organiser', organiserId: 'o1' });
     expect(screen.getByTestId('profile-switcher-button').style.background).toBe('rgb(184, 90, 20)');
