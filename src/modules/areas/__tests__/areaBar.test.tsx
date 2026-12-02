@@ -29,6 +29,8 @@ vi.mock('@/hooks/useAuth', async () => ({
 
 import { AreaFrame } from '../shared/AreaFrame';
 import { useLeaveGuard } from '../shared/leaveGuard';
+import { RoleAreaPage } from '../shared/RoleAreaPage';
+import { RoleProfilePage } from '../shared/RoleProfilePage';
 
 const Dirty = () => {
   useLeaveGuard(true);
@@ -36,11 +38,11 @@ const Dirty = () => {
 };
 
 type Role = 'teacher' | 'dj' | undefined;
-const mount = (pillRole: Role, dirty = false) =>
+const mount = (pillRole: Role, dirty = false, back: { to: string; label: string } | null = { to: '/account', label: 'Account' }) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <AreaFrame title="Ana" back={{ to: '/account', label: 'Account' }} pillRole={pillRole}>
+        <AreaFrame title="Ana" back={back ?? undefined} pillRole={pillRole}>
           {dirty ? <Dirty /> : 'x'}
         </AreaFrame>
       </MemoryRouter>
@@ -74,11 +76,13 @@ describe('area bar', () => {
   ] as const)('%s: the white bar', async (role, word, colour) => {
     mount(role);
     const bar = screen.getByTestId('area-bar');
-    expect(bar.style.height).toBe('64px');
+    const inner = screen.getByTestId('area-bar-inner');
+    expect(inner.style.height).toBe('64px');
     expect(bar.style.background).toBe('rgb(255, 255, 255)');
-    expect(bar.style.padding).toBe('0px 10px 0px 14px');
-    expect(bar.style.gap).toBe('10px');
+    expect(inner.style.padding).toBe('0px 10px 0px 14px');
+    expect(inner.style.gap).toBe('10px');
     expect(bar.style.borderBottom).toBe('2px solid rgb(23, 22, 26)');
+    expect(inner.className).toContain('max-w-[640px]');
     expect(screen.getByTestId('area-role-word').textContent).toBe(word);
     expect(screen.getByTestId('area-back').style.color).toBe(colour);
     const home = screen.getByTestId('site-home-link');
@@ -86,6 +90,44 @@ describe('area bar', () => {
     expect(screen.getAllByTestId('site-home-link')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect((await screen.findByTestId('profile-switcher-button')).style.background).toBe(colour);
+  });
+
+  it('title block and calendar link sizes', () => {
+    mount('teacher');
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.style.fontSize).toBe('28px');
+    expect(h1.style.fontWeight).toBe('800');
+    const home = screen.getByTestId('site-home-link');
+    expect(home.style.minWidth).toBe('44px');
+    expect(home.style.minHeight).toBe('44px');
+  });
+
+  it('no back prop: no back link, bar still shown', () => {
+    mount('dj', false, null);
+    expect(screen.getByTestId('area-bar')).toBeTruthy();
+    expect(screen.queryByTestId('area-back')).toBeNull();
+  });
+
+  it.each(['teacher', 'dj'] as const)('RoleAreaPage passes %s to the frame', (role) => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <RoleAreaPage role={role} paths={{ profile: '/p', back: '/account', blocked: { signIn: '/auth', account: '/account' } as never }} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('area-role-word').textContent).toBe(role === 'dj' ? 'DJ' : 'Teacher');
+  });
+
+  it.each(['teacher', 'dj'] as const)('RoleProfilePage passes %s to the frame', (role) => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <RoleProfilePage role={role} areaPath="/a" blocked={{ signIn: '/auth', account: '/account' } as never} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('area-role-word').textContent).toBe(role === 'dj' ? 'DJ' : 'Teacher');
   });
 
   it('pill tap opens the sheet with Teacher current', async () => {

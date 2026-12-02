@@ -39,23 +39,27 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
     <EmberWorld data-testid={testId} className="org-theme min-h-[100dvh]">
       {bar && pillRole ? (
         <header style={{ background: '#ffffff', paddingTop: 'env(safe-area-inset-top)', colorScheme: 'light' }}>
+          <div data-testid="area-bar" style={{ background: '#ffffff', borderBottom: '2px solid #17161a' }}>
           <div
-            data-testid="area-bar"
-            style={{ height: 64, background: '#ffffff', padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '2px solid #17161a' }}
+            data-testid="area-bar-inner"
+            className="mx-auto max-w-[640px]"
+            style={{ height: 64, padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10 }}
           >
             <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="inline-flex flex-none items-center" style={{ minWidth: 44, minHeight: 44, color: '#17161a' }}>
               <Calendar aria-hidden="true" style={{ width: 26, height: 26 }} strokeWidth={2} />
-              <ArrowUpRight aria-hidden="true" style={{ width: 12, height: 12 }} strokeWidth={2} />
+              <ArrowUpRight aria-hidden="true" style={{ width: 12, height: 12 }} strokeWidth={2.5} />
             </GuardedLink>
             <span style={{ flex: 1 }} />
             <span data-testid="area-role-word" style={{ fontSize: 15, fontWeight: 700, color: '#17161a' }}>{ROLE_WORD[pillRole]}</span>
             <ErrorBoundary fallback={<></>}>
-              <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
+              <Suspense fallback={<span style={{ display: 'inline-block', height: 44, width: 44 }} aria-hidden="true" />}>
                 <ProfileSwitcher where={{ area: pillRole }} pill />
               </Suspense>
             </ErrorBoundary>
           </div>
-          <div style={{ background: '#ffffff', color: '#17161a', padding: '12px 16px 4px' }}>
+          </div>
+          <div style={{ background: '#ffffff', color: '#17161a' }}>
+          <div className="mx-auto max-w-[640px]" style={{ padding: '12px 16px 4px' }}>
             {back && (
               <GuardedLink
                 to={back.to}
@@ -68,6 +72,7 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
               </GuardedLink>
             )}
             <h1 style={{ fontSize: 28, fontWeight: 800, lineHeight: '34px', letterSpacing: '-0.3px', margin: '0 0 6px', color: '#17161a' }}>{title}</h1>
+          </div>
           </div>
         </header>
       ) : (
