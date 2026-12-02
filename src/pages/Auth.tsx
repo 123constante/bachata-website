@@ -43,7 +43,8 @@ import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } fro
 import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
-import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
 import authLogo from "@/assets/bachata-calendar-logo-auth.png";
@@ -167,12 +168,7 @@ const AuthContent = () => {
   // saved form has none, so a saved address still wins.
   useEffect(() => {
     if (raffleClaim || email) return;
-    let saved = "";
-    try {
-      saved = localStorage.getItem("auth_last_email") ?? "";
-    } catch {
-      saved = "";
-    }
+    const saved = readLastAuthEmail();
     if (saved) updateEmail(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -523,7 +519,7 @@ const AuthContent = () => {
   const stepLabelIndex = activeStepIndex + 1;
 
   const primaryButtonClass = "w-full min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90";
-  const sendingText = stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>;
+  const sendingText = sendingLabel(stillSending);
   const emailErrorId = "auth-email-error";
   // The invite-only refusal carries the same contact the AuthStepper toast uses.
   const sendError = (
