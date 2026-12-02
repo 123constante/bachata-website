@@ -31,6 +31,7 @@ import { useWaysInGuideSave } from './useWaysInGuideSave';
 import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
 import { parsePayment, type PaymentMethod } from '../../events/paymentModel';
 import './v2.css';
+import '../tickets/look.css';
 
 export interface TicketRow {
   id: string;
@@ -82,7 +83,7 @@ export function TicketsView(p: TicketsViewProps) {
   const on = p.on ?? {};
   const doorLine = p.doorPrice != null ? formatPence(Math.round(p.doorPrice * 100)) : null;
   return (
-    <div className="ev2 ev2-page v2-page" data-testid="tickets-v2">
+    <div className={flags.organiserLookTickets ? 'ev2 ev2-page v2-page tix-look-page' : 'ev2 ev2-page v2-page'} data-testid="tickets-v2">
       <Link to={p.backTo} className="back" data-testid="tk-back">&larr; {p.name}</Link>
       <h1 className="ttl" data-testid="tk-title">Tickets</h1>
       {!p.oneOff && <div className="sub" data-testid="tk-weekly-sub">The usual prices, for every {p.day}.</div>}

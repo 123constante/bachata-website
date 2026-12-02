@@ -34,3 +34,40 @@
 .tix-look.p3-sheet .r4-pill-grey, .tix-look.p3-sheet .p3-tag-hidden, .tix-look.p3-sheet .p3-tag-finished { background: #f5f1ed; color: #5f5248; border-color: #e4dbd2; }
 .tix-look.p3-sheet .p3-error, .tix-look.p3-sheet .p3-danger-t, .tix-look.p3-sheet .r4-err { color: #9a1c1c; }
 .tix-look.p3-sheet .p3-warn { background: #fde8dc; color: #8a3510; }
+
+/* Part D: prices, early bird, promo codes and the editor Tickets tab. Scope: .tix-look-page on the section / page root. */
+.tix-look-page { color: #1d0a03; color-scheme: light; }
+.tix-look-page h4, .tix-look-page h5, .tix-look-page .p3-h2 { color: #1d0a03; font-weight: 700; line-height: 1.15; }
+.tix-look-page .p3-h2 { font-size: 22px; }
+.tix-look-page .p3-field { color: #1d0a03; font-size: 16px; font-weight: 600; }
+.tix-look-page .p3-note, .tix-look-page .p3-row-s, .tix-look-page .p3-hint { color: #5f5248; font-size: 16px; }
+.tix-look-page .p3-row-t { color: #1d0a03; }
+.tix-look-page .p3-row + .p3-row { border-top: 1px solid #e4dbd2; }
+.tix-look-page .p3-row { min-height: 56px; align-items: center; }
+.tix-look-page .p3-card { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.tix-look-page .p3-in { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 52px; background: #ffffff; color: #1d0a03; }
+.tix-look-page .p3-btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; box-shadow: none; }
+.tix-look-page .p3-btn-line { background: #ffffff; color: #1d0a03; border: 1px solid #e4dbd2; }
+.tix-look-page .p3-btn-sm { min-height: 44px; font-size: 16px; }
+.tix-look-page .p3-btn-danger { background: #ffffff; color: #9a1c1c; border: 1px solid #e4dbd2; }
+.tix-look-page .p3-btn:disabled { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .6; }
+.tix-look-page .p3-link { color: #a8461a; min-height: 44px; }
+.tix-look-page .p3-error, .tix-look-page .p3-danger-t { color: #9a1c1c; }
+.tix-look-page .p3-tag-live { background: #e2f4ea; color: #17663f; border-color: #e2f4ea; }
+.tix-look-page .p3-tag-warn, .tix-look-page .p3-tag-draft { background: #fde8dc; color: #8a3510; border-color: #fde8dc; }
+.tix-look-page .p3-tag-hidden, .tix-look-page .p3-tag-finished { background: #f5f1ed; color: #5f5248; border-color: #e4dbd2; }
+
+/* Editor Tickets tab (TicketsView root carries .ev2.ev2-page.v2-page.tix-look-page) */
+.tix-look-page.v2-page { background: #ffffff; gap: 28px; }
+.tix-look-page.v2-page .back { color: #5f5248; }
+.tix-look-page.v2-page .ttl { font-size: 28px; font-weight: 700; line-height: 1.15; color: #1d0a03; }
+.tix-look-page.v2-page .sub, .tix-look-page.v2-page .sent { color: #5f5248; font-size: 16px; }
+.tix-look-page.v2-page .tcard { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; color: #1d0a03; }
+.tix-look-page.v2-page .tcard .s { color: #5f5248; }
+.tix-look-page.v2-page .btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; border: 1px solid transparent; }
+.tix-look-page.v2-page .btn.pri { background: #f0703a; color: #1d0a03; border-color: #f0703a; }
+.tix-look-page.v2-page .btn.sec { background: #ffffff; color: #1d0a03; border-color: #e4dbd2; }
+.tix-look-page.v2-page .inl { color: #a8461a; min-height: 44px; }
+.tix-look-page.v2-page .v2-tag { background: #e2f4ea; color: #17663f; border: 1px solid #e2f4ea; }
+.tix-look-page.v2-page .warn { background: #fde8dc; color: #8a3510; }
+.tix-look-page.v2-page .err { color: #9a1c1c; }
