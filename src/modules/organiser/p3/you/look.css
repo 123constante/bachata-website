@@ -1,0 +1,30 @@
+/* You hub, Switch page, Add page, Account: new organiser look (group 6 part B). Flag organiserLookYou. CSS skin only.
+   Every rule sits under .you-look (the page frame). Light only, no important flags. Doubled class (.you-look.x) where p3.css would win. */
+.you-look { background: #ffffff; color: #1d0a03; color-scheme: light; }
+.you-look h1, .you-look h2, .you-look h3 { color: #1d0a03; }
+.you-look .you-head { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
+.you-look .you-title { font-size: 28px; font-weight: 700; line-height: 1.15; color: #1d0a03; margin: 0; overflow-wrap: anywhere; }
+.you-look .you-sub { font-size: 16px; color: #5f5248; margin: 0; }
+.you-look .you-share { min-height: 52px; width: 100%; margin-top: 12px; border-radius: 15px; border: 1px solid #f0703a; background: #f0703a; color: #1d0a03; font-size: 17px; font-weight: 600; cursor: pointer; }
+
+/* Cards, rows, chevrons */
+.you-look .p3-card, .you-look.p3-card { background: #ffffff; border: 1px solid #e4dbd2; border-radius: 20px; box-shadow: none; }
+.you-look .p3-navrow { min-height: 56px; align-items: center; color: #1d0a03; }
+.you-look .p3-navrow + .p3-navrow { border-top: 1px solid #e4dbd2; }
+.you-look .p3-chev { color: #5f5248; }
+.you-look .p3-row-t { color: #1d0a03; }
+.you-look .p3-row-s, .you-look .p3-note { color: #5f5248; font-size: 16px; }
+.you-look .p3-link { color: #a8461a; min-height: 44px; }
+
+/* Buttons */
+.you-look .p3-btn { min-height: 52px; border-radius: 15px; font-size: 17px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; box-shadow: none; }
+.you-look .p3-btn-line { background: #ffffff; color: #1d0a03; border: 1px solid #e4dbd2; }
+.you-look .p3-btn-danger { background: #ffffff; color: #9a1c1c; border: 1px solid #e4dbd2; }
+.you-look .p3-btn:disabled { background: #f0f0f0; color: #8a8a8a; border-color: #e4dbd2; opacity: .6; }
+.you-look .p3-in { border: 1px solid #e4dbd2; border-radius: 15px; min-height: 52px; background: #ffffff; color: #1d0a03; }
+
+/* Tags and counts */
+.you-look .p3-tag-live { background: #e2f4ea; color: #17663f; border-color: #e2f4ea; }
+.you-look .p3-tag-draft, .you-look .p3-tag-warn, .you-look .p3-count-warn { background: #fde8dc; color: #8a3510; border-color: #fde8dc; }
+.you-look .p3-tag-hidden { background: #f5f1ed; color: #5f5248; border-color: #e4dbd2; }
+.you-look .p3-error, .you-look .p3-danger-t { color: #9a1c1c; }

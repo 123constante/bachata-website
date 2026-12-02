@@ -1,10 +1,12 @@
 import { Suspense, type ReactNode } from 'react';
+import { flags } from '@/lib/featureFlags';
 import { Link, Outlet, useLocation, type Params } from 'react-router-dom';
 import { StateCard } from '../screens/parts';
 import type { OrganiserShellProps } from '../../shell/OrganiserShell';
 import { ORG_PATHS } from '../../shell/paths';
 import { OrgSurfaceProvider, type OrgSurface } from '../../shell/surface';
 import { P3_PATHS } from '../shell/paths';
+import './look.css';
 import { P3RouteBoundary, type P3RouteBack } from '../shell/P3RouteBoundary';
 
 /**
@@ -15,7 +17,7 @@ import { P3RouteBoundary, type P3RouteBack } from '../shell/P3RouteBoundary';
 export function P3PushedShell({ title, back, topBarEnd, children, testId }: OrganiserShellProps) {
   return (
     <>
-      <header className="p3-top">
+      <header className={flags.organiserLookYou ? 'p3-top you-look' : 'p3-top'}>
         <div className="p3-top-row">
           {back && (
             <Link to={back.to} className="p3-back" data-testid="org-back">
@@ -26,7 +28,7 @@ export function P3PushedShell({ title, back, topBarEnd, children, testId }: Orga
           {topBarEnd}
         </div>
       </header>
-      <main className="p3-main p3-main-pushed" data-testid={testId}>{children}</main>
+      <main className={flags.organiserLookYou ? 'p3-main p3-main-pushed you-look' : 'p3-main p3-main-pushed'} data-testid={testId}>{children}</main>
     </>
   );
 }
