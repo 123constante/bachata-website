@@ -8,6 +8,7 @@ import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { isLeaveDirty, requestLeave } from '@/modules/areas/shared/leaveGuard';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/home/rolesApi';
 import { SideAvatar, sideTitle } from './SideAvatar';
+import { avatarInitial } from './avatarFallback';
 import { PersonAvatar } from './PersonAvatar';
 import { useProfileSides } from './useProfileSides';
 import { missingRoles, sheetCards, SWITCH_TITLE, SWITCH_WORD, type SheetCard, type SheetRole } from './switchR4Model';
@@ -38,10 +39,37 @@ export function statusFact(_card: SheetCard): string | undefined {
   return undefined;
 }
 
-const statusLine = (c: SheetCard): string => {
-  const f = statusFact(c);
-  return f ? `${ROLE_COLOUR[c.role].word} · ${f}` : ROLE_COLOUR[c.role].word;
-};
+/** Role word (bold, role colour) plus the optional fact (grey, inherited). */
+function StatusLine({ card }: { card: SheetCard }) {
+  const f = statusFact(card);
+  const col = ROLE_COLOUR[card.role];
+  return (
+    <>
+      <b style={{ color: col.fg, fontWeight: 700 }}>{col.word}</b>
+      {f ? ` \u00b7 ${f}` : ''}
+    </>
+  );
+}
+
+/** Round avatar: the photo when there is one, else the first letter in white on the role colour. */
+function RoleAvatar({ photoUrl, name, role, size }: { photoUrl: string | null | undefined; name: string | null; role: SheetRole; size: number }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const url = (photoUrl ?? '').trim();
+  const box = { width: size, height: size, borderRadius: '50%', flex: '0 0 auto' } as const;
+  if (url !== '' && failed !== url) {
+    return <img src={url} alt="" width={size} height={size} loading="lazy" data-testid="switch-sheet-v2-avatar-img" style={{ ...box, objectFit: 'cover' }} onError={() => setFailed(url)} />;
+  }
+  const letter = avatarInitial(name) || ROLE_COLOUR[role].word.charAt(0);
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="switch-sheet-v2-avatar"
+      style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: ROLE_COLOUR[role].fg, color: '#ffffff', fontWeight: 700, fontSize: Math.round(size * 0.42), lineHeight: 1 }}
+    >
+      {letter}
+    </span>
+  );
+}
 
 const TAP = 'flex min-h-[64px] w-full items-center gap-[12px] rounded-[14px] px-[14px] py-[10px] text-left';
 
@@ -58,6 +86,8 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
   const sheet = useRef<HTMLDivElement>(null);
   const sides = state.status === 'ready' ? state.sides : [];
   const cards = state.status === 'ready' ? sheetCards(sides, roles, where) : [];
+  const dancerSide = sides.find((x) => x.kind === 'dancer');
+  const dancerName = dancerSide?.kind === 'dancer' ? dancerSide.firstName : null;
   const missing = state.status === 'ready' ? missingRoles(sides, roles) : [];
 
   // Same leave-guard as the R4 sheet's rows: unsaved typing asks Discard first.
@@ -103,7 +133,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
       >
         <div aria-hidden="true" className="mx-auto mb-[4px] h-[5px] w-[40px] rounded-full" style={{ background: '#d9d9d9' }} />
         <div className="flex items-center justify-between pl-[16px] pr-[4px]">
-          <h2 id={titleId} className="text-[16px] font-semibold">{SWITCH_TITLE}</h2>
+          <h2 id={titleId} style={{ fontSize: 20, fontWeight: 700, color: '#17161a', margin: 0, textAlign: 'left', lineHeight: 1.2 }}>{SWITCH_TITLE}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex min-h-[44px] min-w-[44px] items-center justify-center" data-testid="switch-sheet-v2-close">
             <X aria-hidden="true" style={{ width: 20, height: 20 }} />
           </button>
@@ -117,6 +147,9 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
           )}
           {cards.map((c) => {
             const col = ROLE_COLOUR[c.role];
+            const person = dancerName?.trim() || null;
+            const title = c.side ? sideTitle(c.side) : person ?? col.word;
+            const avatarName = c.side ? (c.side.kind === 'organiser' ? c.side.name : c.side.firstName) : person;
             return (
               <Link
                 key={c.key}
@@ -131,10 +164,10 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
                     : { border: '1px solid #e5e5e5', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
                 }
               >
-                {c.side ? <SideAvatar side={c.side} size={44} /> : <PersonAvatar photoUrl={null} name={col.word} size={44} shape="circle" />}
+                <RoleAvatar photoUrl={c.side?.avatarUrl} name={avatarName ?? null} role={c.role} size={48} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{c.side ? sideTitle(c.side) : col.word}</span>
-                  <span className="block text-[13px]" style={{ color: '#464646' }}>{statusLine(c)}</span>
+                  <span className="block truncate text-[16px] font-semibold">{title}</span>
+                  <span className="block text-[13px]" style={{ color: '#464646' }}><StatusLine card={c} /></span>
                 </span>
                 {c.current ? (
                   <span

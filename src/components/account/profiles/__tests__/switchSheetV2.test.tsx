@@ -134,4 +134,41 @@ describe('SwitchSheetV2', () => {
     expect(screen.queryByTestId('switch-sheet-v2')).toBeNull();
     expect(rpc).not.toHaveBeenCalledWith('my_roles_v1', undefined);
   });
+
+  it('fix round: visible heading, role-colour initials, person name on Teacher and DJ cards', async () => {
+    world.rows = [role('teacher'), role('dj')];
+    world.facts = { ...dancer, organisers: [{ id: 'a', name: 'Ritmo', avatarUrl: null }] };
+    await open({ area: 'organiser', organiserId: 'a' });
+    const h = await screen.findByRole('heading', { name: 'Switch profile' });
+    expect(h.style.display).not.toBe('none');
+    expect(h.className).not.toContain('sr-only');
+    expect(h.style.fontWeight).toBe('700');
+    expect(h.style.fontSize).toBe('20px');
+    await screen.findByTestId('switch-sheet-v2-card-dj');
+    const bg = (k: string) => (screen.getByTestId(`switch-sheet-v2-card-${k}`).querySelector('[data-testid="switch-sheet-v2-avatar"]') as HTMLElement).style.background;
+    expect(bg('dancer')).toBe('rgb(47, 107, 220)');
+    expect(bg('organiser:a')).toBe('rgb(226, 121, 42)');
+    expect(bg('teacher')).toBe('rgb(122, 69, 200)');
+    expect(bg('dj')).toBe('rgb(207, 59, 120)');
+    const teacher = screen.getByTestId('switch-sheet-v2-card-teacher');
+    const lines = teacher.querySelectorAll('.min-w-0 > span');
+    expect(lines[0].textContent).toBe('Ana');
+    expect(lines[1].textContent).toContain('Teacher');
+    expect((lines[1].querySelector('b') as HTMLElement).style.color).toBe('rgb(122, 69, 200)');
+  });
+
+  it('fix round: no dancer name falls back to the role word', async () => {
+    world.rows = [role('teacher')];
+    world.facts = { dancer: 'none', areaAllowed: true, dancerFace: null, organisers: [{ id: 'a', name: 'Ritmo', avatarUrl: null }] };
+    await open({ area: 'organiser', organiserId: 'a' });
+    const teacher = await screen.findByTestId('switch-sheet-v2-card-teacher');
+    expect(teacher.querySelectorAll('.min-w-0 > span')[0].textContent).toBe('Teacher');
+  });
+
+  it('fix round: a photo is used when the side has one', async () => {
+    world.facts = { dancer: 'complete', areaAllowed: true, dancerFace: { firstName: 'Ana', avatarUrl: 'https://x.example/a.jpg' }, organisers: [] };
+    await open({ area: 'organiser', organiserId: 'zz' });
+    const card = await screen.findByTestId('switch-sheet-v2-card-dancer');
+    expect(card.querySelector('img')?.getAttribute('src')).toBe('https://x.example/a.jpg');
+  });
 });

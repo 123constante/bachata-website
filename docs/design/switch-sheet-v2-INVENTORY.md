@@ -18,3 +18,13 @@ Source: website repo only. GAP: the admin repo (bachata-admin-11april) is not re
 | heldTeacher, switcherItems, sides | switchR4Model.ts, accountRouting.ts | keeps (heldDj, sheetCards, missingRoles added) |
 
 Coverage: 12 / 12 website items covered. GAP: admin app, public page (no switcher there in this repo).
+
+## Fix round (brief switch-sheet-v2-fix)
+
+| Item | Where | Verdict |
+|---|---|---|
+| "Switch profile" heading visible: 20px, 700, #17161a, inline style | SwitchSheetV2.tsx h2 | changes |
+| Avatars: photo, else white initial on the role-colour circle, 48px | SwitchSheetV2.tsx RoleAvatar | changes |
+| Teacher / DJ first line = dancer name (fallback role word); role word bold in role colour on every card | SwitchSheetV2.tsx | changes |
+
+Coverage: 3 / 3 items covered.
