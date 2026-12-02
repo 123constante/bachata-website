@@ -227,7 +227,12 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   // Back in a box that still holds a failed code: select all of it, so typing, a paste or
   // an autofill replaces the whole code instead of only the last digit.
   const onCodeFocus = (event: FocusEvent<HTMLInputElement>) => {
-    if (codeError && code.length === CODE_LENGTH) event.currentTarget.setSelectionRange(0, CODE_LENGTH);
+    if (!codeError || code.length !== CODE_LENGTH) return;
+    const input = event.currentTarget;
+    // After input-otp's own focus and tap handling, which select the last slot.
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input.setSelectionRange(0, CODE_LENGTH);
+    });
   };
 
   // A pasted full code over a kept failed one replaces it whole (a native paste would

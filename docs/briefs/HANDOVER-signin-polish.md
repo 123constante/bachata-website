@@ -47,3 +47,44 @@ https://claude.ai/code/session_01WoGkiD8JQzgMXTaQFS6PGn
 - tsc run on 3d1b60b: 0 errors in branch files.
 - prepush-check.mjs does not exist here; the PR body labels were checked by hand and by both scripts. There are no migrations, Undo SQL or new entry-point scripts.
 - No /code-review round: this is not a risky class (no saves, uploads, routing or cache changes).
+
+---
+
+# Fix round 1 (review 2707-r1, dt_734533e7baaa)
+
+Done: blocker fixed (MagicLinkConfirmation onCodeChange/onCodeFocus/onCodePaste), logo back on sign-up code + terms screens (Auth.tsx focusLogo), prefill without setTimeout (Auth.tsx + one line in AuthFormContext restore). Brief allowed 3 files; nits 3/4 needed Auth.tsx and AuthFormContext.tsx, and the raffle no-prefill test went into tests/client/AuthNeonRaffleOnly.test.tsx.
+
+Left / next steps:
+- PR #2707 body NOT updated: gh is off-limits in the worker. Paste the body below into the PR (both label checks exit 0 on it).
+- Preview URL: Vercel API blocked by the sandbox proxy; take it from the Vercel check.
+- Review nit 6 (60px empty document scroll) still deferred, as before.
+- No /code-review round run (auth UI, not a listed risky class).
+
+## Gate lines
+- tsc run on 226c15d: 0 errors in branch files (tsc -p tsconfig.app.json: 19 total, baseline 106).
+- prepush-check.mjs does not exist here; PR body labels checked by both scripts (exit 0). No migrations, Undo SQL or new entry-point scripts.
+
+## PR body (paste)
+
+Sign-in polish, plus fix round 1 for the review 2707-r1 blocker.
+
+Fix round 1 (dt_734533e7baaa):
+- A wrong code still keeps its digits, and the person can now get out of it. Three ways now trigger a new check: a full code that differs from the kept one (one digit fixed with the arrows, or an autofill), a pasted 8-digit code (it replaces the whole kept code), and a whole retyped code (refocusing selects the kept code, and a change on the last slot alone starts a new code). The same code is never sent twice. `verify` still guards against double fire and lockout.
+- The sign-up code screen and the terms card show the logo again (FocusHeader hides it on /auth).
+- The email prefill no longer uses `setTimeout(0)`. It runs in the mount effect, and AuthFormProvider's restore keeps that email when the saved form has none, so a saved email still wins.
+
+Preview: the Vercel preview for branch `claude/signin-polish` (its URL is in the Vercel check on this PR; the Vercel API was blocked from the worker sandbox).
+
+## Verified on real data
+- Shapes surveyed: none needed. These screens read no rows. Browser shapes tested: a kept wrong code fixed by one digit, pasted over, retyped over (including a new code that starts with the kept last digit), and the same code again; a run-out code; a resend; saved email present, absent, or overridden by a saved form; storage throwing; the raffle screen.
+- Checks run: 10 new or changed tests, 8 of which fail on the unfixed head 53ebdea. The 4 AuthCodeStep lockout tests no longer clear the box. 110 auth/pages/components test files (2266 tests) pass. `tsc -p tsconfig.app.json` reports 19 errors in total (baseline 106), none in branch files. eslint shows no new findings on the touched files (one react-hooks/refs error was removed). check:mojibake passes. The branch merges cleanly with main.
+- NOT verified: the full `npm run pre-ship`, the full unit suite and the lint chain. CI checks on the PR were not watched. Real iOS Safari "From Mail" autofill and paste were not tested. No phone test by Ricky.
+
+## Phone QA
+- Sizes checked: 390x844 (Playwright Chromium, mobile and touch, local dev server, Supabase verify stubbed to "invalid")
+- Walked: sign-in code screen. After a wrong 12345678, retyping 87654321 sends 87654321, pasting 87654321 sends it, and fixing one digit with the arrows sends 12349678. Each sends once. The sign-up code screen shows the logo under the "Not now" bar.
+- Not verified: real iOS keyboard tap-selection and "From Mail" autofill over a kept code. If iOS only replaces the last slot, a new code is still started (it is not lost). There is no 360x740 walk in this round.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiBKKdbPYdPxLhEQkXC
