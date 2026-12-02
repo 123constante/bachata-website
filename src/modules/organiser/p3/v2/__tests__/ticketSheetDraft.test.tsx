@@ -151,7 +151,7 @@ describe('sales arriving after the sheet opened (live price step)', () => {
     fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Renamed' } });
     r.rerender(at(3));
     fireEvent.click(screen.getByTestId('t-done'));
-    await waitFor(() => expect(screen.getByTestId('t-err').textContent).toBe('Sales came in while you were editing. Check the price, then press Done again.'));
+    await waitFor(() => expect(screen.getByTestId('t-err').textContent).toBe('The sales count changed while you were editing. Check the price, then press Done again.'));
     expect(h.upsert).not.toHaveBeenCalled();
     expect(h.step).not.toHaveBeenCalled();
     expect(h.rmStep).not.toHaveBeenCalled();
@@ -180,6 +180,40 @@ describe('sales arriving after the sheet opened (live price step)', () => {
     expect(h.upsert).not.toHaveBeenCalled();
     expect(h.step).not.toHaveBeenCalled();
     expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('15.00');
+  });
+  // review 2748w-r3 BLOCK: with no started step the sold and unsold forms are identical, so a typed price is not a
+  // shape change: Done must save it (as a sold price change), never put the old price back
+  describe('no started step (no steps, or future-only): typed price survives sales arriving', () => {
+    const future = [{ id: 'fs1', effectiveFrom: '2099-01-01T00:00:00Z', pricePence: 1800, isLive: false }];
+    for (const [label, st] of [['no steps', []], ['future-only steps', future]] as const) {
+      const at = (soldAll: number, onDone = vi.fn()) => <TicketSheetV2 {...props} onDone={onDone} steps={st} type={type} soldAll={soldAll} soldKnown />;
+      it(`${label}: typed 14.00, sales arrive, Done saves 1400 with no message`, async () => {
+        const onDone = vi.fn();
+        const r = render(at(0, onDone));
+        fireEvent.change(screen.getByTestId('t-price'), { target: { value: '14.00' } });
+        r.rerender(at(3, onDone));
+        fireEvent.click(screen.getByTestId('t-done'));
+        await waitFor(() => expect(onDone).toHaveBeenCalled());
+        expect(screen.queryByTestId('t-err')).toBeNull();
+        expect(h.step).toHaveBeenCalledTimes(1);
+        expect(h.step.mock.calls[0][0]).toMatchObject({ p_ticket_type_id: 't1', p_price_pence: 1400 });
+        expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('14.00');
+      });
+      it(`${label}: typed 14.00 kept through close and reopen after sales arrived, Done saves 1400`, async () => {
+        const onDone = vi.fn();
+        const r = render(at(0, onDone));
+        fireEvent.change(screen.getByTestId('t-price'), { target: { value: '14.00' } });
+        r.rerender(at(3, onDone));
+        r.unmount();
+        render(at(3, onDone));
+        expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('14.00');
+        fireEvent.click(screen.getByTestId('t-done'));
+        await waitFor(() => expect(onDone).toHaveBeenCalled());
+        expect(screen.queryByTestId('t-err')).toBeNull();
+        expect(h.step).toHaveBeenCalledTimes(1);
+        expect(h.step.mock.calls[0][0]).toMatchObject({ p_price_pence: 1400 });
+      });
+    }
   });
   it('a draft made in the unsold shape is dropped once the ticket has sales', () => {
     const r = render(el(0));

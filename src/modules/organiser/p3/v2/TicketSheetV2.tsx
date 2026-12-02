@@ -140,12 +140,22 @@ export const formOfType = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity
   return { name: t.name, free: b === 0 && !s.length, qty: t.capacity, ...formOfStored(b, s) };
 };
 
+/**
+ * The unsold and sold forms of a ticket have the same price fields (free / price / birds): no step has started, so
+ * a typed form is valid in either sales state and nothing needs re-deriving (review 2748w-r3).
+ */
+export const sameSoldShape = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity'>, steps: readonly PriceStep[], base = t.pricePence): boolean => {
+  const o = formOfType(t, steps, base, false);
+  const f = formOfType(t, steps, base, true);
+  return o.free === f.free && o.price === f.price && JSON.stringify(o.birds) === JSON.stringify(f.birds);
+};
+
 /** The success line: a draft ticket says when it goes on sale (behind flag waysInRebuild). */
 export const savedLine = (out: { draft?: true }): string => (out.draft && flags.waysInRebuild ? T.savedDraft : T.saved);
 
 export const EARLY_OFF_FIRST = 'A free ticket cannot have an early bird price. Turn Free off, turn Cheaper first tickets off, then save.';
 /** Done found the price fields built for the other sales state (sales came in, or went back to 0, while typing): nothing written. */
-export const SHAPE_CHANGED = 'Sales came in while you were editing. Check the price, then press Done again.';
+export const SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then press Done again.';
 
 export interface TicketSheetProps {
   organiserId: string;
@@ -214,6 +224,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
     if (now === was) return;
     soldWas.current = now;
     if (!p.type) return;
+    // no started step: both shapes have the same price fields, so a typed form already fits the new state
+    if (sameSoldShape(p.type, p.steps, p.basePence)) { formSoldShape.current = now; return; }
     const o = formOfType(p.type, p.steps, p.basePence, was);
     if (JSON.stringify({ name, free, price, qty, birds }) !== JSON.stringify({ name: o.name, free: o.free, price: o.price, qty: String(o.qty), birds: o.birds })) return;
     const f = formOfType(p.type, p.steps, p.basePence, now);
@@ -240,7 +252,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
     if (!isNew && p.soldKnown === false) { setErr(T.notSaved); return; }
     // shapeMismatch: the price fields were built for the other sales state; saving them through this state's path would
     // write a wrong live price (review 2748w-r2). Write nothing, keep what is typed, rebuild only the price fields.
-    const shapeMismatch = !!p.type && formSoldShape.current !== sold > 0;
+    // shapes that do not really differ (no started step) are no mismatch: the typed price saves as it is (review 2748w-r3)
+    const shapeMismatch = !!p.type && formSoldShape.current !== sold > 0 && !sameSoldShape(p.type, p.steps, p.basePence);
     if (p.type && shapeMismatch) {
       const g = formOfType(p.type, p.steps, p.basePence, sold > 0);
       formSoldShape.current = sold > 0;

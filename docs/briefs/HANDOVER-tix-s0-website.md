@@ -30,3 +30,22 @@ PR body section to paste:
 - Round 1: untouched form re-derived to the sold shape when sales arrive; typed form kept; draft keyed on the sold flag; malformed drafts ignored.
 - Round 2 (money): Done refuses to write when the form was built for the other sales state (`shapeMismatch`), keeps typing, rebuilds only the price, asks to check the price and press Done again. Tests fail on 41de819, pass now.
 - NOT verified: browser walk 390x844, prod shape survey, CI per job, pre-ship.
+
+## Fix round 3 (brief BRIEF-tix-s0-website-fix3, review 2748w-r3 BLOCK, typed price lost)
+Done:
+- TicketSheetV2: new `sameSoldShape(type, steps, base)`: the unsold and sold forms have equal free / price / birds (no started step: no steps, or future-only steps).
+- soldAll effect: when `sameSoldShape`, `formSoldShape.current = now` even for a touched form (nothing to re-derive) and return. A real shape change (started step) keeps round 1/2 behaviour.
+- `done()`: `shapeMismatch` also requires `!sameSoldShape(...)`. Needed for the reopen path: the draft-save effect runs before the soldAll effect, so a draft re-saved as sales arrive still carries `sold:false`; without this the reopened form would still hit the false mismatch.
+- `SHAPE_CHANGED` copy now neutral: "The sales count changed while you were editing. Check the price, then press Done again." (covers sold going back to 0). Existing test updated.
+- Tests (4 new, rerender): for no steps AND future-only steps: typed 14.00, soldAll 0 -> 3, Done -> no t-err, setPriceStep once with 1400, t-price still 14.00; same through close/reopen.
+Run against the unfixed code first (ebee905b0): all 4 new tests FAILED (plus the copy assertion). Now: vitest src/modules/organiser/p3/v2 67 files, 803 passed. The two fix2 tests (live started step) stay green.
+Shape survey (prod, read-only count): ticket_types by price-step shape: no steps 26, started step 1, future-only 0. The fixed path is the commonest shape.
+Verified: vitest p3/v2 green; tsc -p tsconfig.app.json 49 errors total (baseline 106), 0 in branch files; check:mojibake clean; eslint on the two files 0 errors (warnings only).
+Not verified: PR #2748 body "Fix round 3" section NOT added (worker barred from gh / gh api this run; paste below); browser walk 390x844 (no visual change apart from the err line copy; behaviour covered by component tests); pre-ship; full lint chain; PR checks per job (cannot read CI without gh api); branch still behind main (not merged in); /code-review skill not run (self-review only).
+
+PR body section to paste:
+## Fix round 3
+- Review 2748w-r3 BLOCK fixed: with no started price step (no steps or future-only, 26 of 27 prod ticket types) the sold and unsold forms are the same, so sales arriving is no longer a "shape change": a typed price / Free / bird rows save on Done (sold path: setPriceStep at +60 s). A real change (started step) still writes nothing and asks to check the price.
+- SHAPE_CHANGED copy neutral ("The sales count changed while you were editing...").
+- 4 new tests fail on ebee905b0, pass now; fix2 tests still green.
+- NOT verified: browser walk 390x844, CI per job, pre-ship.
