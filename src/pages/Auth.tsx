@@ -1,5 +1,5 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
@@ -162,23 +162,18 @@ const AuthContent = () => {
 
   // Start the email field with the last address a code went to. Once, on mount, and only
   // when nothing is typed yet; never on the raffle neon screen. Storage may throw: stay empty.
-  // Deferred a tick: AuthFormProvider restores the saved form in its own mount effect, which
-  // runs after this one and would replace the email; the ref reads the value after that.
-  const emailRef = useRef(email);
-  emailRef.current = email;
+  // This mount effect runs before AuthFormProvider's restore (child effects first), in the
+  // same commit, so nothing typed can be lost; the restore keeps this email only when the
+  // saved form has none, so a saved address still wins.
   useEffect(() => {
-    if (raffleClaim) return;
-    const id = setTimeout(() => {
-      if (emailRef.current) return;
-      let saved = "";
-      try {
-        saved = localStorage.getItem("auth_last_email") ?? "";
-      } catch {
-        saved = "";
-      }
-      if (saved) updateEmail(saved);
-    }, 0);
-    return () => clearTimeout(id);
+    if (raffleClaim || email) return;
+    let saved = "";
+    try {
+      saved = localStorage.getItem("auth_last_email") ?? "";
+    } catch {
+      saved = "";
+    }
+    if (saved) updateEmail(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -476,10 +471,16 @@ const AuthContent = () => {
     }
   };
 
+  // Sign-up's focus bar shows no logo on /auth (FocusHeader), so these two screens draw it.
+  const focusLogo = mode === "signup" && !raffleClaim ? (
+    <img src={authLogo} alt="Bachata Calendar" loading="eager" className="mx-auto mb-3 w-14 h-14 object-contain" />
+  ) : null;
+
   if (needsAccept) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-background">
         <div className="w-full max-w-md">
+          {focusLogo}
           <Card className="shadow-none">
             <CardContent className="pt-6">
               <TermsAcceptCard busy={accepting} onAccept={() => void handleAccept()} />
@@ -494,6 +495,7 @@ const AuthContent = () => {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-background">
         <div className="w-full max-w-md">
+          {focusLogo}
           <Card className="shadow-none">
             <CardContent className="pt-6">
               <MagicLinkConfirmation

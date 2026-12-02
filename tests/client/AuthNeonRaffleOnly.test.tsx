@@ -62,4 +62,12 @@ describe('flag on: raffle claimant gets neon', () => {
     expect(neon()).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
   });
+
+  it('the raffle screen does not prefill the last email (signin-polish)', async () => {
+    localStorage.setItem('auth_last_email', 'ada@example.com');
+    mount(winAuthHref('tok123'));
+    await new Promise((r) => setTimeout(r, 20));
+    const input = neon()!.querySelector('input[type="email"], input') as HTMLInputElement;
+    expect(input.value).toBe('');
+  });
 });

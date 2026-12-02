@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent } from 'react';
 import { Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -150,6 +150,8 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const [expired, setExpired] = useState(false);
   const locked = wrongCodes >= MAX_WRONG_CODES;
   const verifying = useRef(false);
+  // The last code sent for checking: a kept wrong code is never sent again unchanged.
+  const lastTried = useRef('');
   const sentAt = useRef(storedSentAt(email));
 
   useEffect(() => {
@@ -161,6 +163,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
     verifying.current = true;
+    lastTried.current = token;
     setIsVerifying(true);
     setCodeError(null);
     try {
@@ -203,6 +206,41 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     }
   };
 
+  // input-otp fires onComplete only on a short-to-full change. A kept wrong code is
+  // already full, so a different full code (one digit fixed, an autofill) is checked
+  // here. The same code is not sent twice; verify guards double fire and lockout.
+  const onCodeChange = (value: string) => {
+    let cleaned = value.replace(/\D/g, '');
+    const wasFull = code.length === CODE_LENGTH;
+    const kept = wasFull && code === lastTried.current;
+    // Typing into a box holding a failed code lands on its last slot (input-otp selects it):
+    // a change there alone is the first digit of a new code, not a fix of the old one.
+    const last = CODE_LENGTH - 1;
+    if (kept && cleaned.length === CODE_LENGTH && cleaned !== code && cleaned.slice(0, last) === code.slice(0, last)) {
+      cleaned = cleaned.slice(last);
+    }
+    setCode(cleaned);
+    if (codeError) setCodeError(null);
+    if (cleaned.length === CODE_LENGTH && cleaned !== lastTried.current && (codeError || wasFull)) void verify(cleaned);
+  };
+
+  // Back in a box that still holds a failed code: select all of it, so typing, a paste or
+  // an autofill replaces the whole code instead of only the last digit.
+  const onCodeFocus = (event: FocusEvent<HTMLInputElement>) => {
+    if (codeError && code.length === CODE_LENGTH) event.currentTarget.setSelectionRange(0, CODE_LENGTH);
+  };
+
+  // A pasted full code over a kept failed one replaces it whole (a native paste would
+  // only fill the selected last slot).
+  const onCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData('text/plain').replace(/\D/g, '');
+    if (pasted.length !== CODE_LENGTH || code.length !== CODE_LENGTH || code !== lastTried.current) return;
+    event.preventDefault();
+    setCode(pasted);
+    setCodeError(null);
+    if (pasted !== lastTried.current) void verify(pasted);
+  };
+
   const handleResend = async () => {
     setIsResending(true);
     try {
@@ -236,10 +274,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
               id="email-code"
               maxLength={CODE_LENGTH}
               value={code}
-              onChange={(value) => {
-                setCode(value.replace(/\D/g, ''));
-                if (codeError) setCodeError(null);
-              }}
+              onChange={onCodeChange}
+              onFocus={onCodeFocus}
+              onPaste={onCodePaste}
               onComplete={(value) => void verify(value)}
               disabled={isVerifying || locked || expired}
               autoFocus
@@ -308,10 +345,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
             id="email-code"
             maxLength={CODE_LENGTH}
             value={code}
-            onChange={(value) => {
-              setCode(value.replace(/\D/g, ''));
-              if (codeError) setCodeError(null);
-            }}
+            onChange={onCodeChange}
+            onFocus={onCodeFocus}
+            onPaste={onCodePaste}
             onComplete={(value) => void verify(value)}
             disabled={isVerifying || locked || expired}
             autoFocus
