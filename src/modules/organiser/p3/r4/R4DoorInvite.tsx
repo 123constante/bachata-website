@@ -7,6 +7,7 @@ import { mintDoorInvite } from '../door/join/doorJoinApi';
 import { doorInviteUrl } from '../door/join/doorJoinModel';
 import { useEventChoice } from './EventChoice';
 import { R4Chevron } from './R4Shell';
+import { R4DoorInviteV2 } from './R4DoorInviteV2';
 import { R4_DOOR_INVITE_COPY as C, r4DoorInviteOf, type R4DoorInviteIn } from './r4DoorInviteModel';
 
 async function copyText(text: string): Promise<boolean> {
@@ -79,6 +80,11 @@ export function R4DoorInvite({ mint: mintFn = mintDoorInvite }: { mint?: typeof 
     }
     setCopied(await copyText(m.link.url));
   }, [m.link]);
+
+  // New look (flag organiserLookNight): same model and handlers; after every hook, so hook order is stable.
+  if (flags.organiserLookNight) {
+    return <R4DoorInviteV2 m={m} alertWhy={typeof mint === 'object' || mint === 'failed' || m.nightRetry} copied={copied} nights={c.rows} eventId={c.eventId ?? null} onChoose={c.choose} onRetryLoad={c.retry} onCopy={onCopy} onShare={() => void onShare()} onNightRetry={() => void ws.refetch()} />;
+  }
 
   return (
     <div className="r4-stack" data-testid="r4-door-invite">

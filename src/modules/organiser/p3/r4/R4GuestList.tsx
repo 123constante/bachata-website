@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { doorKeys, fetchDoorList } from '../door/data';
+import { R4GuestListV2 } from './R4GuestListV2';
 import { GUEST_CHIPS, GUEST_COPY, chipCounts, filterGuests, guestRowOf, guestViewOf, type GuestChip } from './r4GuestListModel';
 
 /** The guest list under the numbers on the night page. Names, tickets and in / not yet only: no money, for anyone. */
@@ -16,6 +18,14 @@ export function R4GuestList({ seriesId }: { seriesId: string }) {
     retry: 1,
     networkMode: 'always',
   });
+  // New look (flag organiserLookNight): same read and same view model; after every hook, so hook order is stable.
+  if (flags.organiserLookNight) {
+    if (q.isError && !q.data) return <R4GuestListV2 seriesId={seriesId} face="error" onRetry={() => void q.refetch()} />;
+    if (!q.data) return <R4GuestListV2 seriesId={seriesId} face="loading" onRetry={() => undefined} />;
+    const w = guestViewOf(q.data);
+    if (w.kind === 'hidden') return null;
+    return <R4GuestListV2 seriesId={seriesId} face={w.kind} onRetry={() => undefined} rows={w.kind === 'rows' ? w.rows : []} truncated={w.kind === 'rows' ? w.truncated : null} chip={chip} onChip={setChip} />;
+  }
   if (q.isError && !q.data) {
     return (
       <section className="r4-section" aria-label={GUEST_COPY.title} data-testid="r4-guests">
