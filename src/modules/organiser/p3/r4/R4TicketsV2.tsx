@@ -80,7 +80,7 @@ export function TicketsNoEventV2({ noPage }: { noPage: boolean }) {
   return (
     <div style={PAGE} data-v2="1">
       <TixHero title={noPage ? 'Set up your page' : 'Add your first night'} testId="r4-tix-noevent">
-        <TixNote>{noPage ? 'You don’t have an organiser page yet.' : 'This page has no events yet. Add a night to sell tickets for it.'}</TixNote>
+        <TixNote>{noPage ? 'You don\u2019t have an organiser page yet.' : 'This page has no events yet. Add a night to sell tickets for it.'}</TixNote>
         <Link style={TIX_BTN} to={noPage ? P3_PATHS.start : P3_PATHS.create}>{noPage ? 'Find or create a page' : 'Add a night'}</Link>
       </TixHero>
     </div>
@@ -146,7 +146,7 @@ export function TicketsReadyV2({ c, m, stripe, opening, openMsg, onOpenNow, onWh
               <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1 }}>{m.big.sold}</span>
               <span style={{ fontSize: 17, color: MUTED }}>tickets sold</span>
             </p>
-            <p style={NOTE}>{m.big.of !== null ? `of ${m.big.of} sold` : 'sold'}</p>
+            {m.big.of !== null && <p style={NOTE}>{`of ${m.big.of} sold`}</p>}
             {m.big.pct !== null && (
               <div role="img" aria-label={m.big.label} data-testid="r4-tix-bar" style={{ height: 6, borderRadius: 3, background: '#efe8e1', margin: '10px 0 0', overflow: 'hidden' }}>
                 <div style={{ width: `${m.big.pct}%`, height: 6, background: '#f0703a' }} />
@@ -166,7 +166,7 @@ export function TicketsReadyV2({ c, m, stripe, opening, openMsg, onOpenNow, onWh
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px 12px' }} data-testid="r4-tix-batch-line">
               <p style={{ ...NOTE, margin: 0, flex: 1, fontSize: 14 }}>{m.batch.openWhy ?? m.batch.line}</p>
               {m.batch.open && (
-                <TixQuiet disabled={!!m.batch.openWhy || opening} onClick={onOpenNow} data-testid="r4-tix-open-now">{opening ? 'Opening…' : 'Open now'}</TixQuiet>
+                <TixQuiet disabled={!!m.batch.openWhy || opening} onClick={onOpenNow} data-testid="r4-tix-open-now">{opening ? 'Opening\u2026' : 'Open now'}</TixQuiet>
               )}
             </div>
           )}
