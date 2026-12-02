@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 /** What the ticket sheet keeps on the phone: the typed fields only. */
-export interface TicketDraft { name: string; free: boolean; price: string; qty: string; birds: unknown[]; early?: unknown; base: string }
+export interface TicketDraft { name: string; free: boolean; price: string; qty: string; birds: unknown[]; early?: unknown; base: string; /** the sales state the price fields were built in (sheet: formSoldShape) */ sold?: boolean }
 
 export const ticketDraftKey = (seriesId: string, ticketId: string | null): string => `tixdraft:${seriesId}:${ticketId ?? 'new'}`;
 

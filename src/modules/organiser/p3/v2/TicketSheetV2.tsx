@@ -144,6 +144,8 @@ export const formOfType = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity
 export const savedLine = (out: { draft?: true }): string => (out.draft && flags.waysInRebuild ? T.savedDraft : T.saved);
 
 export const EARLY_OFF_FIRST = 'A free ticket cannot have an early bird price. Turn Free off, turn Cheaper first tickets off, then save.';
+/** Done found the price fields built for the other sales state (sales came in, or went back to 0, while typing): nothing written. */
+export const SHAPE_CHANGED = 'Sales came in while you were editing. Check the price, then press Done again.';
 
 export interface TicketSheetProps {
   organiserId: string;
@@ -199,7 +201,10 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const sold = p.soldAll;
   // keep the draft while typing (an untouched form stores nothing)
   // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
-  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined }); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the sales state (sold or unsold) the price fields were built in: a sold save takes the price counting now plus the
+  // coming steps, an unsold one the base plus every step. A restored draft says which; an older draft is this open's shape.
+  const formSoldShape = useRef(typeof d0?.sold === 'boolean' ? d0.sold : p.soldAll > 0);
+  useEffect(() => { draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current }); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
   // the sold count can arrive after the sheet opened: re-derive an UNTOUCHED form from it, never a typed one
   // compare against the form as it was derived BEFORE this change (the previous sold flag), not startJson (already the new shape)
   const soldWas = useRef(p.soldAll > 0);
@@ -212,6 +217,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
     const o = formOfType(p.type, p.steps, p.basePence, was);
     if (JSON.stringify({ name, free, price, qty, birds }) !== JSON.stringify({ name: o.name, free: o.free, price: o.price, qty: String(o.qty), birds: o.birds })) return;
     const f = formOfType(p.type, p.steps, p.basePence, now);
+    formSoldShape.current = now;
     setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
   }, [p.soldAll]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = (): TicketForm => ({ name, free, price, qty: Math.round(Number(qty)), birds });
@@ -232,6 +238,17 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const done = () => run(async () => {
     const f = current();
     if (!isNew && p.soldKnown === false) { setErr(T.notSaved); return; }
+    // shapeMismatch: the price fields were built for the other sales state; saving them through this state's path would
+    // write a wrong live price (review 2748w-r2). Write nothing, keep what is typed, rebuild only the price fields.
+    const shapeMismatch = !!p.type && formSoldShape.current !== sold > 0;
+    if (p.type && shapeMismatch) {
+      const g = formOfType(p.type, p.steps, p.basePence, sold > 0);
+      formSoldShape.current = sold > 0;
+      setFree(g.free); setPrice(g.price); setBirds(g.birds);
+      draft.save({ name, free: g.free, price: g.price, qty, birds: g.birds, early: early.on ? early : undefined, sold: sold > 0 });
+      setErr(SHAPE_CHANGED);
+      return;
+    }
     if (!Number.isFinite(f.qty) || f.qty < 0) { setErr(T.qtyBad); return; }
     if (f.qty < p.soldMax) { setErr(T.qtyLow(p.soldMax)); return; }
     const back = p.type ? formOfType(p.type, p.steps, p.basePence, sold > 0) : null;

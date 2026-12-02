@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 
-const h = vi.hoisted(() => ({ upsert: vi.fn(), status: vi.fn(), ws: vi.fn() }));
+const h = vi.hoisted(() => ({ upsert: vi.fn(), status: vi.fn(), ws: vi.fn(), step: vi.fn(), rmStep: vi.fn() }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   ...((await orig()) as object),
   setTicketStatus: (id: string, s: string) => h.status(id, s),
   upsertTicketType: (d: unknown) => h.upsert(d),
+  setPriceStep: (d: unknown) => h.step(d),
+  removePriceStep: (id: string) => h.rmStep(id),
   fetchManagedTypes: () => Promise.resolve({ ok: true, types: [] }),
 }));
 vi.mock('@/modules/organiser/shared/runCommands', async (orig) => ({ ...((await orig()) as object), fetchEventWorkspace: (id: string) => h.ws(id) }));
@@ -29,7 +31,7 @@ function Parent({ keyOf }: { keyOf: (loaded: boolean) => string }) {
   );
 }
 
-beforeEach(() => { localStorage.clear(); h.upsert.mockReset().mockResolvedValue({ ok: true, reason: null, id: 't1' }); h.status.mockReset().mockResolvedValue({ ok: true, reason: null }); });
+beforeEach(() => { localStorage.clear(); h.upsert.mockReset().mockResolvedValue({ ok: true, reason: null, id: 't1' }); h.status.mockReset().mockResolvedValue({ ok: true, reason: null }); h.step.mockReset().mockResolvedValue({ ok: true, reason: null }); h.rmStep.mockReset().mockResolvedValue({ ok: true, reason: null }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('sheet does not remount when the sales read finishes', () => {
@@ -139,6 +141,45 @@ describe('sales arriving after the sheet opened (live price step)', () => {
     r.unmount();
     render(el(3));
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('My typing');
+  });
+  // review 2748w-r2 BLOCK: a typed form still in the UNSOLD shape must not go through the sold save path
+  // (it dropped the live price 15.00 -> 10.00... here 12.00 and added a past-dated copy of the started step)
+  it('Done after sales arrived on a typed unsold-shape form writes nothing, then saves the sold way', async () => {
+    const onDone = vi.fn();
+    const at = (soldAll: number) => <TicketSheetV2 {...props} onDone={onDone} steps={steps} type={type} soldAll={soldAll} soldKnown />;
+    const r = render(at(0));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Renamed' } });
+    r.rerender(at(3));
+    fireEvent.click(screen.getByTestId('t-done'));
+    await waitFor(() => expect(screen.getByTestId('t-err').textContent).toBe('Sales came in while you were editing. Check the price, then press Done again.'));
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(h.step).not.toHaveBeenCalled();
+    expect(h.rmStep).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    // typed values kept; only the price fields are rebuilt in the sold shape
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Renamed');
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('15.00');
+    expect(screen.queryByTestId('eb-row-0')).toBeNull();
+    fireEvent.click(screen.getByTestId('t-done'));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert.mock.calls[0][0]).toMatchObject({ id: 't1', name: 'Renamed', pricePence: 1200, capacity: 40 });
+    // the live price is untouched: no new step, nothing removed
+    expect(h.step).not.toHaveBeenCalled();
+    expect(h.rmStep).not.toHaveBeenCalled();
+  });
+  it('a draft saved in the unsold shape after sales arrived is still caught on reopen', async () => {
+    const r = render(el(0));
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Renamed' } });
+    r.rerender(el(3));
+    r.unmount();
+    render(el(3));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Renamed');
+    fireEvent.click(screen.getByTestId('t-done'));
+    await waitFor(() => expect(screen.queryByTestId('t-err')).not.toBeNull());
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(h.step).not.toHaveBeenCalled();
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('15.00');
   });
   it('a draft made in the unsold shape is dropped once the ticket has sales', () => {
     const r = render(el(0));
