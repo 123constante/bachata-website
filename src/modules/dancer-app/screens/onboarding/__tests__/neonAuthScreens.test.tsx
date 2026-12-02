@@ -15,13 +15,14 @@ afterEach(() => {
   verifyOtp.mockClear();
 });
 
+// Neon is for raffle claimants only: the flag alone is not enough, Auth passes raffleClaim.
 const setup = (extra = {}) => {
-  const props = { email: 'a@b.co', onResend: vi.fn().mockResolvedValue('sent'), onChangeEmail: vi.fn(), onVerified: vi.fn(), ...extra };
+  const props = { email: 'a@b.co', onResend: vi.fn().mockResolvedValue('sent'), onChangeEmail: vi.fn(), onVerified: vi.fn(), raffleClaim: true, ...extra };
   render(<MagicLinkConfirmation {...props} />);
   return props;
 };
 
-describe('neon code screen (flag on)', () => {
+describe('neon code screen (flag on, raffle claimant)', () => {
   it('keep-list: heading, sub, 8 boxes, Sign me in disabled, resend line', () => {
     setup();
     expect(screen.getByRole('heading').textContent).toBe('Check your email');
@@ -43,5 +44,17 @@ describe('neon code screen (flag on)', () => {
     await waitFor(() => expect(props.onVerified).toHaveBeenCalled());
     fireEvent.click(screen.getByText('Use a different email'));
     expect(props.onChangeEmail).toHaveBeenCalled();
+  });
+});
+
+describe('code screen for a normal visitor (flag on, no raffle claim)', () => {
+  it.each([
+    ['raffleClaim false', { raffleClaim: false }],
+    ['raffleClaim omitted', { raffleClaim: undefined }],
+  ])('%s: normal code step, not neon', (_l, extra) => {
+    setup(extra);
+    expect(document.querySelector('[data-testid="neon-auth-code"]')).toBeNull();
+    expect(document.querySelectorAll('.nauth-slot').length).toBe(0);
+    expect(screen.queryByText('Sign me in')).toBeNull();
   });
 });

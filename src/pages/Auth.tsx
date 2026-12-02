@@ -121,6 +121,10 @@ const AuthContent = () => {
   // H9: "Continue browsing" is for someone who is NOT signed in, so it never goes
   // to the signed-in landing (a guarded page that bounces straight back here).
   const browseTo = explicitReturnTo || "/";
+  // Neon sign-in screens are for raffle claimants only (they arrive via
+  // winAuthHref, returnTo=/raffle/win/<token>). Everyone else gets the normal
+  // logo + Sign in / Create account tabs, even with the v3 flag on.
+  const raffleClaim = DANCER_ONBOARDING_V3_ENABLED && !!explicitReturnTo?.startsWith("/raffle/win/");
   const userType = searchParams.get("userType");
   // L1: only an explicit mode=signup opens sign-up; a bare /auth (or any other
   // value) is a returning person following a link, so it opens sign-in.
@@ -479,6 +483,7 @@ const AuthContent = () => {
                 }}
                 onVerified={handleCodeVerified}
                 showConsent={mode === "signup"}
+                raffleClaim={raffleClaim}
                 // Sign-up runs in focus mode: its one exit is "Not now" in the top bar.
                 extraAction={mode === "signin" ? { label: "Continue browsing", onClick: () => navigate(browseTo) } : undefined}
               />
@@ -521,7 +526,7 @@ const AuthContent = () => {
     ) : null;
 
   // v8 (flag on): the neon email screen. Same handlers, validation and consent; look and copy only.
-  if (DANCER_ONBOARDING_V3_ENABLED && (mode === "signin" || activeStep === "email")) {
+  if (raffleClaim && (mode === "signin" || activeStep === "email")) {
     return (
       <div className="neon" data-testid="neon-auth-email">
         <NeonPhoto />
