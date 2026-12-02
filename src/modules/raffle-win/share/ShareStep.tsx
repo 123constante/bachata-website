@@ -30,7 +30,9 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
   }, [firstName, night, dancersInDraw, link]);
   const [readyFor, setReadyFor] = useState<typeof text | null>(null);
   const ready = readyFor === text;
-  const fixes = flags.raffleWinFixes;
+  const v2 = flags.raffleWinCopyV2;
+  const fixes = flags.raffleWinFixes || v2;
+  const waText = `I won a free night at ${night.title}! https://${link.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')}`;
   const [shareFailed, setShareFailed] = useState(false);
 
   useEffect(() => {
@@ -60,13 +62,13 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
         <span className="flex items-center gap-[6px] text-[11.5px] font-semibold uppercase tracking-[.14em] text-[#3ddbb4]">
           <Check aria-hidden="true" className="h-[14px] w-[14px]" /> Night confirmed
         </span>
-        <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-tight">Share your win</h1>
-        <p className="text-[16px] text-[rgba(247,236,217,.68)]">Tell your friends you are going. Your QR code is one tap back.</p>
+        <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-tight">{v2 ? 'You won! Show your friends' : 'Share your win'}</h1>
+        {!v2 && <p className="text-[16px] text-[rgba(247,236,217,.68)]">Tell your friends you are going. Your QR code is one tap back.</p>}
         <canvas
           ref={ref}
           role="img"
           aria-label={`Share poster: won a free night at ${text.title}`}
-          className={`mx-auto aspect-[4/5] w-[232px] rounded-[16px] shadow-lg transition-opacity ${ready ? '' : 'opacity-35'}`}
+          className={`mx-auto aspect-[4/5] ${v2 ? 'w-[272px]' : 'w-[232px]'} rounded-[16px] shadow-lg transition-opacity ${ready ? '' : 'opacity-35'}`}
         />
         {ready ? null : <p role="status" className="text-center text-[13.5px] text-[rgba(247,236,217,.68)]">Drawing your poster&hellip;</p>}
         {fixes && <p className="text-center text-[13.5px] text-[rgba(247,236,217,.68)]">Your QR is saved in your dashboard and emailed to you.</p>}
@@ -74,7 +76,19 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
           <p role="alert" data-testid="share-failed" className="text-center text-[13.5px] font-semibold text-[#ff5470]">Couldn&rsquo;t share. Try Save image.</p>
         )}
       </main>
-      {fixes ? (
+      {v2 ? (
+        <footer className="flex flex-col gap-[10px] px-[20px] pb-[22px] pt-[12px]">
+          <a data-testid="share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
+            target="_blank" rel="noopener noreferrer"
+            className={`${btn} bg-[#25D366] text-[#0b2e13]`}>Send on WhatsApp</a>
+          <button type="button" disabled={!ready} onClick={() => void share()}
+            className={`${btn} border-[1.5px] border-[rgba(247,236,217,.16)] disabled:opacity-40`}>Share</button>
+          <button type="button" disabled={!ready} onClick={() => void save()}
+            className="min-h-[44px] text-[15px] font-semibold text-[rgba(247,236,217,.68)] disabled:opacity-40">Save image</button>
+          <button type="button" data-testid="share-show-qr" onClick={onDone}
+            className="min-h-[44px] text-[15px] font-semibold text-[rgba(247,236,217,.68)] underline underline-offset-4">Show my QR</button>
+        </footer>
+      ) : fixes ? (
         <footer className="flex flex-col gap-[10px] px-[20px] pb-[22px] pt-[12px]">
           <button type="button" data-testid="share-show-qr" onClick={onDone}
             className={`${btn} bg-[#ec3458] text-white`}>Show my QR</button>
