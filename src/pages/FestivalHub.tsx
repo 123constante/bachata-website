@@ -17,6 +17,7 @@ import { GOING_COPY } from "@/modules/going/goingCopy";
 import { fetchFestivalNight, festivalNightQueryKey } from "@/pages/festivalHubNights";
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
+import { FestivalGridCard } from "@/pages/FestivalGridCard";
 
 // Small flyer under the days countdown. No flyer uploaded: a tile with the festival initial.
 const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) => {
@@ -157,6 +158,41 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
 
       {/* Festival Cards Grid */}
       <section id="festivals" className="px-4 mb-24 relative z-10">
+        {flags.festivalCardGrid ? (
+          <div
+            data-testid="festival-grid"
+            className="grid grid-cols-3 gap-x-[18px] gap-y-5 p-5 items-stretch md:grid-cols-[repeat(auto-fill,150px)] md:justify-start md:gap-x-[22px] md:gap-y-[26px] md:p-[26px]"
+          >
+            {festivals.map((festival, index) => {
+              const nightQuery = nightQueries[index];
+              return (
+                <div key={festival.id} ref={trackImpression(festival.id)} className="min-w-0">
+                  <FestivalGridCard
+                    name={festival.name}
+                    city={festival.city}
+                    posterUrl={festival.poster_url}
+                    dateRaw={festival.date || festival.start_time}
+                    now={now}
+                    onOpen={() => navigate(`/event/${festival.id}`)}
+                  >
+                    {GOING_CHECKIN_ENABLED && (
+                      <FestivalGoing
+                        festivalId={festival.id}
+                        night={nightQuery?.data}
+                        nightFailed={Boolean(nightQuery?.isError)}
+                        onRetryNight={() => void nightQuery?.refetch()}
+                        batchIds={nightIds}
+                        ready={nightsReady}
+                        now={now}
+                        onSignIn={() => setShowAuthModal(true)}
+                      />
+                    )}
+                  </FestivalGridCard>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
         <StaggerContainer staggerDelay={0.15} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {festivals.map((festival, index) => {
             const nightQuery = nightQueries[index];
@@ -257,6 +293,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
             );
           })}
         </StaggerContainer>
+        )}
       </section>
 
       {/* Bottom CTA */}
