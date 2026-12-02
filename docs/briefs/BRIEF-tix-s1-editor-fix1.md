@@ -1,12 +1,12 @@
 # BRIEF: ticketing slice 1, B2 fix round 1 (review 2756-r1 FAIL)
 
 Brief-version: 2
-Size: 6 files, 150 lines
+Size: 5 files, 150 lines (plus deleting HANDOVER-tix-s1-editor.md, 0 lines)
 Repo: bachata-website. Branch: claude/tix-s1-editor (EXISTING PR #2756, push to it, no new PR). Review: docs/review/2756-r1.md on branch claude/review-2756-r1. Mockup: screen 2 of https://claude.ai/artifact/SRhNarEzASo7yYcThiCdTG.
 Read first: src/modules/organiser/p3/tickets3/TicketEditor.tsx, TicketList.tsx, ticketList.css, v2/TicketSheetV2.tsx lines 200-240, v2/useTicketDraft.ts.
 
 ## What to fix
-0. FIRST update docs/briefs/INVENTORY-tix-s1-editor.md: add rows for the v1 TypeSheet, the admin ticket form (bachata-admin-11april) and the public ticket picker, each with file:line and marked covered / changed / dropped / GAP; end with ONE clean count line "N items, N covered, N gaps". Docs only.
+0. FIRST update INVENTORY.md (docs/briefs/INVENTORY-tix-s1-editor.md, already in the PR) BEFORE drawing or building: re-check every field, state and option of today's ticket form from the admin app, the current Website (v1 TypeSheet, TicketSheetV2) and the public buyer page, each with file:line, GAPs listed; add rows for the v1 TypeSheet, the admin ticket form (bachata-admin-11april) and the public ticket picker, each with file:line and marked covered / changed / dropped / GAP; end with an updated coverage count, ONE clean line "N items, N covered, N gaps". Docs only.
 1. Draft loss (TicketEditor.tsx ~line 86): add `draft.save` to the draft-saving effect deps, as TicketSheetV2.tsx:217 does. Port the sheet's untouched-form re-derive effect (TicketSheetV2.tsx:218-234, soldWas, formOfType, sameSoldShape) so an untouched form follows new sales and Save does not raise SHAPE_CHANGED. Add tests: sales arrive mid-typing keeps the draft; untouched form + sales arrive = Save sends no error.
 2. Copy: do NOT edit TicketSheetV2.tsx. In TicketEditor use editor-only strings, same meaning: SHAPE_CHANGED -> "...then tap Save ticket again."; EARLY_OFF_FIRST -> "Free tickets cannot have a cheaper early price. Turn Free off, or turn Cheaper early tickets off, then save." Test that no error string contains "Done" or "Cheaper first tickets".
 3. Removed ticket still listed: filter `status === 'closed'` types out in TicketList.tsx (Loaded) as TicketsV2.tsx:201 does. Add a matrix row: closed ticket not listed.
@@ -19,7 +19,7 @@ Read first: src/modules/organiser/p3/tickets3/TicketEditor.tsx, TicketList.tsx, 
 
 ## Files
 - src/modules/organiser/p3/tickets3/TicketEditor.tsx, TicketList.tsx, ticketList.css (edit)
-- src/modules/organiser/p3/tickets3/__tests__/ticketEditor.test.tsx, ticketList.routes.test.tsx (edit)
+- src/modules/organiser/p3/tickets3/__tests__/ticketEditor.test.tsx (edit; put ALL new tests here, including the closed-ticket-not-listed row)
 - docs/briefs/INVENTORY-tix-s1-editor.md (edit); docs/briefs/HANDOVER-tix-s1-editor.md (delete)
 
 ## Rules
