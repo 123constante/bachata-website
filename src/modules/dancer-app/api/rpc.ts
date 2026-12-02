@@ -4,7 +4,7 @@ import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import type { GoingNextNight } from '@/modules/going/goingRpc';
 import { DancerApiError, codeFromMessage, toDancerError } from './errors';
 import { DANCER_GATE_RPC, backendOverride, fetchGateRaw, type DancerBackend } from './gateRpc';
-import { BUYER_ROLES, DANCE_ROLES, FEEDBACK_KINDS, STRENGTH_STEPS, type BuyerRole, type DanceRole, type DancerDelta, type DancerGate, type FeatureKey, type FeedbackKind, type FeedbackReceipt, type MyDancerEdit, type MyDancerStats, type MyFeatureInterest, type MyProfileViews, type PublicDancerExtras, type StrengthStep } from './types';
+import { BUYER_ROLES, DANCE_ROLES, FEEDBACK_KINDS, STRENGTH_STEPS, type BuyerRole, type DanceRole, type DancerDelta, type DancerGate, type DatedAchievement, type FeatureKey, type FeedbackKind, type FeedbackReceipt, type MyDancerEdit, type MyDancerStats, type MyFeatureInterest, type MyProfileViews, type PublicDancerExtras, type StrengthStep } from './types';
 
 export { setFakeBackend, parseGate, type DancerBackend } from './gateRpc';
 
@@ -95,6 +95,18 @@ const parseSteps = (v: unknown): StrengthStep[] =>
     return false;
   });
 
+/** achievements_dated -> [{text, year}]: never null, blank texts dropped, a year only when a whole number, max 4. */
+export const parseDatedAchievements = (v: unknown): DatedAchievement[] => {
+  if (!Array.isArray(v)) return [];
+  const out: DatedAchievement[] = [];
+  for (const item of v) {
+    if (!isRecord(item) || typeof item.text !== 'string' || item.text.trim() === '') continue;
+    out.push({ text: item.text, year: typeof item.year === 'number' && Number.isInteger(item.year) ? item.year : null });
+    if (out.length === 4) break;
+  }
+  return out;
+};
+
 /** my_dancer_edit_v1 / save_my_dancer_profile_v2 -> MyDancerEdit; arrays are never null. */
 export const parseMyDancerEdit = (data: unknown): MyDancerEdit => {
   if (!isRecord(data) || typeof data.profile_id !== 'string') {
@@ -126,6 +138,7 @@ export const parseMyDancerEdit = (data: unknown): MyDancerEdit => {
     favorite_styles: strings(data.favorite_styles),
     favorite_songs: strings(data.favorite_songs),
     achievements: strings(data.achievements),
+    achievements_dated: parseDatedAchievements(data.achievements_dated),
     other_roles: strings(data.other_roles),
     buyer_roles: parseBuyerRoles(data.buyer_roles),
     looking_for_partner: typeof data.looking_for_partner === 'boolean' ? data.looking_for_partner : null,

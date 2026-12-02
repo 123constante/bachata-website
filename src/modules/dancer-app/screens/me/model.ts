@@ -12,9 +12,10 @@ import { diffDelta, sameValue } from '../../api/delta';
 import { copyFor } from '../../api/errors';
 import { checkInstagramField, instagramProfileLinkHandle, stripInstagram } from '@/lib/instagramHandle';
 import { normalizePhoneE164 } from '@/lib/phoneRules';
-import type { DancerDelta, DanceRole, MyDancerEdit, SaveKey } from '../../api/types';
+import type { DancerDelta, DanceRole, DatedAchievement, MyDancerEdit, SaveKey } from '../../api/types';
 import { EDIT_PATH, nextStepFor, nextStepLine, roleLabel, type EditFocus, type NextStepProfile } from '../../api/nextStep';
 import { ownPublicName } from '../../api/publicName';
+import { achievementYearsFlag } from '../edit/achievementYearsFlag';
 
 // The shared vocabulary (api/nextStep.ts, review S2), re-exported for the Me / Edit screens.
 export {
@@ -91,6 +92,75 @@ export const addChip = (list: string[], raw: string): string[] => {
   return [...list, item];
 };
 
+/* ---------- dated achievements (dancer fields S5c part 1, behind achievementYearsFlag) ---------- */
+
+/** The server's own limits (save_my_dancer_profile_v2, admin#2724). */
+export const ACHIEVEMENT_ROWS_MAX = 4;
+export const ACHIEVEMENT_TEXT_MAX = 80;
+export const ACHIEVEMENT_YEAR_MIN = 1950;
+
+/** One row as typed: the year stays text until it is sent, so a half-typed year is never lost. */
+export type AchievementRow = { text: string; year: string };
+
+/** Options the flag decides in the app; tests pass them explicitly. */
+export type AchievementOpts = { achievementYears?: boolean; nowYear?: number };
+const yearsOn = (o?: AchievementOpts): boolean => o?.achievementYears ?? achievementYearsFlag.on;
+const thisYear = (o?: AchievementOpts): number => o?.nowYear ?? new Date().getFullYear();
+
+/** The rows the form starts from: the dated list, or (only when it is empty) the legacy texts with no year. */
+export const achievementRowsFromProfile = (p: Pick<MyDancerEdit, 'achievements' | 'achievements_dated'>): AchievementRow[] => {
+  const dated = p.achievements_dated ?? [];
+  const rows = dated.map((a) => ({ text: a.text, year: a.year === null ? '' : String(a.year) }));
+  // Review fix: a legacy list longer than the dated one (the old chip input had no cap, the parser keeps 4) is shown
+  // in full, never cut: Save is held back with ACHIEVEMENT_ROWS_TOO_MANY until the dancer is down to 4.
+  return [...rows, ...p.achievements.slice(rows.length).map((text) => ({ text, year: '' }))];
+};
+
+/** A row with nothing in it is not an achievement: it is dropped, never sent, never an error. */
+const isBlankRow = (r: AchievementRow): boolean => r.text.trim() === '' && r.year.trim() === '';
+
+/** Up to four rows; a fifth is refused (the add control is disabled with the reason). */
+export const addAchievementRow = (rows: AchievementRow[]): AchievementRow[] =>
+  rows.length >= ACHIEVEMENT_ROWS_MAX ? rows : [...rows, { text: '', year: '' }];
+
+export const ACHIEVEMENT_ROWS_FULL = `You can add up to ${ACHIEVEMENT_ROWS_MAX} achievements.`;
+export const achievementYearMessage = (nowYear: number): string =>
+  `Use a year from ${ACHIEVEMENT_YEAR_MIN} to ${nowYear + 1}, or leave the year empty.`;
+export const ACHIEVEMENT_TEXT_NEEDED = 'Write the achievement, or clear the year.';
+export const ACHIEVEMENT_TEXT_LONG = `Keep each achievement to ${ACHIEVEMENT_TEXT_MAX} characters.`;
+export const ACHIEVEMENT_ROWS_INVALID = 'Fix the achievement marked below, then save.';
+export const ACHIEVEMENT_ROWS_TOO_MANY = `You can keep up to ${ACHIEVEMENT_ROWS_MAX} achievements. Remove one to save.`;
+
+/** Client mirror of the server rule, per row (same index as `rows`); null = fine. */
+export const achievementRowErrors = (rows: AchievementRow[], nowYear: number = new Date().getFullYear()): (string | null)[] =>
+  rows.map((r) => {
+    if (isBlankRow(r)) return null;
+    const y = r.year.trim();
+    if (y !== '' && (!/^\d{4}$/.test(y) || Number(y) < ACHIEVEMENT_YEAR_MIN || Number(y) > nowYear + 1)) return achievementYearMessage(nowYear);
+    if (r.text.trim() === '') return ACHIEVEMENT_TEXT_NEEDED;
+    if (r.text.trim().length > ACHIEVEMENT_TEXT_MAX) return ACHIEVEMENT_TEXT_LONG;
+    return null;
+  });
+
+/** The rows as the server stores them: blank rows dropped, texts trimmed, an empty year = null. */
+export const datedFromRows = (rows: AchievementRow[]): DatedAchievement[] =>
+  rows.filter((r) => !isBlankRow(r)).map((r) => ({ text: r.text.trim(), year: r.year.trim() === '' ? null : Number(r.year.trim()) }));
+
+/** The server's DETAIL (0-based index into the SENT list) -> the row on screen, or null. */
+export const rowForSentIndex = (rows: AchievementRow[], detail: string | null): number | null => {
+  if (detail === null || !/^\d+$/.test(detail.trim())) return null;
+  let sent = -1;
+  for (let i = 0; i < rows.length; i += 1) {
+    if (isBlankRow(rows[i])) continue;
+    sent += 1;
+    if (sent === Number(detail.trim())) return i;
+  }
+  return null;
+};
+
+const sameDated = (a: DatedAchievement[], b: DatedAchievement[]): boolean =>
+  a.length === b.length && a.every((x, i) => x.text === b[i].text && x.year === b[i].year);
+
 /* ---------- field rules (client mirror of the server's codes) ---------- */
 
 /** Same rule as the server's bio_has_link: http://, https://, www., or a .tld/ pattern. */
@@ -130,6 +200,8 @@ export type EditDraft = {
   favorite_styles: string[];
   favorite_songs: string[];
   achievements: string[];
+  /** The dated rows (used only while achievementYearsFlag is on). */
+  achievementsDated: AchievementRow[];
   bio: string;
   instagram: string;
   facebook: string;
@@ -152,6 +224,7 @@ export const draftFromProfile = (p: MyDancerEdit): EditDraft => ({
   favorite_styles: [...p.favorite_styles],
   favorite_songs: [...p.favorite_songs],
   achievements: [...p.achievements],
+  achievementsDated: achievementRowsFromProfile(p),
   bio: p.bio ?? '',
   instagram: p.instagram ?? '',
   facebook: p.facebook ?? '',
@@ -195,11 +268,16 @@ const ruleFindings = (d: EditDraft, p: Pick<MyDancerEdit, 'other_roles' | 'first
  * not an error (prod 2026-10-15: 4 websites with no scheme, 3 handles): it gets a
  * calm hint (storedValueHints) and never blocks a save of the other fields.
  */
-export const validateDraft = (d: EditDraft, p: MyDancerEdit): FieldMessages => {
+export const validateDraft = (d: EditDraft, p: MyDancerEdit, opts?: AchievementOpts): FieldMessages => {
   // Move FIRST (instagram-refusal r2, N1): the rules see the draft as it will be saved.
-  const changed = buildDelta(p, d);
+  const changed = buildDelta(p, d, opts);
   const out = Object.fromEntries(Object.entries(ruleFindings(withInstagramMoved(p, d), p)).filter(([k]) => k in changed)) as FieldMessages;
   if (websiteInstagramMove(p, d).kind === 'conflict') out.website_url = INSTAGRAM_IN_WEBSITE;
+  // Dated rows: the per-row words show under each row; this key only holds Save back (with its reason).
+  if (yearsOn(opts) && 'achievements_dated' in changed) {
+    if (datedFromRows(d.achievementsDated).length > ACHIEVEMENT_ROWS_MAX) out.achievements = ACHIEVEMENT_ROWS_TOO_MANY;
+    else if (achievementRowErrors(d.achievementsDated, thisYear(opts)).some((x) => x !== null)) out.achievements = ACHIEVEMENT_ROWS_INVALID;
+  }
   return out;
 };
 
@@ -299,7 +377,7 @@ const phoneValue = (stored: string | null, typed: string): string | null => {
  * are never here: the switch and the photo screen write through their own paths.
  * A pure dancer (no other_roles) can NEVER produce a whatsapp key.
  */
-export const buildDelta = (current: MyDancerEdit, typed: EditDraft): DancerDelta => {
+export const buildDelta = (current: MyDancerEdit, typed: EditDraft, opts?: AchievementOpts): DancerDelta => {
   // An Instagram profile link typed into Website goes to Instagram in the SAME save, and Website
   // is sent as null (v2 clears the column); diffDelta keeps that null as a change.
   const d = withInstagramMoved(current, typed);
@@ -327,7 +405,14 @@ export const buildDelta = (current: MyDancerEdit, typed: EditDraft): DancerDelta
   // Every going surface sits behind the going switch: while it is off this key is never sent.
   // diffDelta drops it when untouched (absent = unchanged in save_my_dancer_profile_v2).
   if (GOING_CHECKIN_ENABLED) candidate.show_going_photo = d.show_going_photo;
-  return diffDelta(current, candidate);
+  if (!yearsOn(opts)) return diffDelta(current, candidate);
+  // Switch on: the dated list replaces the legacy key (never both; the server sets the text[] from it).
+  // Compared with the rows the form STARTED from (legacy seed included), so an untouched form sends nothing.
+  delete candidate.achievements;
+  const out = diffDelta(current, candidate);
+  const next = datedFromRows(d.achievementsDated);
+  if (!sameDated(next, datedFromRows(achievementRowsFromProfile(current)))) out.achievements_dated = next;
+  return out;
 };
 
 /** Why Save is off, or null when it can be pressed. Visible text, one mapping. */
@@ -343,4 +428,8 @@ export const saveDisabledReason = (delta: DancerDelta, errors: Partial<Record<Fo
 
 /** The delta key -> the form field that shows its server error. */
 export const fieldForKey = (key: SaveKey): FormFieldId | null =>
-  key === 'hide_surname_publicly' || key === 'show_whatsapp_publicly' || key === 'show_going_photo' ? null : (key as FormFieldId);
+  key === 'hide_surname_publicly' || key === 'show_whatsapp_publicly' || key === 'show_going_photo'
+    ? null
+    : key === 'achievements_dated'
+      ? 'achievements'
+      : (key as FormFieldId);

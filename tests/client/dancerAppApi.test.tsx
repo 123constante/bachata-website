@@ -32,6 +32,8 @@ afterEach(() => {
 
 /** INTERFACE "Round-2 additions": every gate + member code the SQL raises (admin-only codes excluded: no Website caller). */
 const INTERFACE_CODES = [
+  // save_my_dancer_profile_v2, admin#2724 (DETAIL = the dated item's 0-based index).
+  'invalid_achievement_year',
   'area_closed',
   'not_signed_in',
   'no_profile',
