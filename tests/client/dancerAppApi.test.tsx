@@ -361,7 +361,7 @@ describe('fakeBackend: the server mirror', () => {
     ['clear city', { based_city_id: null }, 'city_required'],
     ['unknown city', { based_city_id: 'c9999999-0000-4000-8000-000000000009' }, 'city_required'],
     ['clear photo', { avatar_url: null }, 'photo_required'],
-    ['bio 281', { bio: 'x'.repeat(281) }, 'bio_too_long'],
+    ['bio 1201', { bio: 'x'.repeat(1201) }, 'bio_too_long'],
     ['bio with www.', { bio: 'find me at www.example.com' }, 'bio_has_link'],
     ['bio with a .tld/ path', { bio: 'example.com/ana' }, 'bio_has_link'],
     ['bad instagram', { instagram: 'not a handle!' }, 'invalid_handle'],
