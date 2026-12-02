@@ -4,6 +4,7 @@ Brief-version: 2
 
 Repo: Website. Branch: claude/raffle-win-copy-1 (EXISTING, PR #2735 is open on it). Add ONE commit on top and push to the same branch. Do not open a new PR. Do not rebase or force-push.
 Size: 3 files, 40 lines max. No new switch (rides raffleWinCopyV2, still off).
+Design: owner journey page https://claude.ai/artifact/3cp8oS1BPTCPEG2cLKsVnU (screen 4 wording).
 Owner click 2026-12-02: the winner must still be told that photo and first name are public. Join both in one line.
 Worker rule: NEVER run `gh api`. Read this brief with `git fetch origin brief/raffle-win-copy-1b && git show FETCH_HEAD:docs/briefs/BRIEF-raffle-win-copy-1b.md`.
 Start: `git fetch origin claude/raffle-win-copy-1 && git checkout -B claude/raffle-win-copy-1 origin/claude/raffle-win-copy-1`.
