@@ -225,11 +225,14 @@ export function SwitchSheetV2({ where, pill: pillProp = false }: { where: Switch
     trigger.current?.focus();
   };
   const current = state.status === 'ready' ? sheetCards(state.sides, undefined, where).find((c) => c.current) : undefined;
-  const pill = pillProp && flags.switchPillV2 && where.area === 'organiser';
+  const areaRole = where.area === 'teacher' || where.area === 'dj' ? where.area : null;
+  const pill = pillProp && ((flags.switchPillV2 && where.area === 'organiser') || (flags.switchPillAreas && areaRole !== null));
+  // Teacher and DJ cards carry no side: the pill shows the person's dancer photo.
+  const pillSide = areaRole ? (state.status === 'ready' ? state.sides.find((s) => s.kind === 'dancer') : undefined) : current?.side;
   return (
     <>
       {pill ? (
-        <SwitchPill ref={trigger} open={open} onOpen={() => setOpen(true)} side={current?.side} />
+        <SwitchPill ref={trigger} open={open} onOpen={() => setOpen(true)} side={pillSide} role={areaRole ?? 'organiser'} />
       ) : (
       <button
         ref={trigger}

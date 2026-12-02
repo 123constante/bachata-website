@@ -329,6 +329,9 @@ export const flags = {
   // Switch pill (organiser top bar): calendar link, role word, role-colour "Switch" pill with the round photo.
   // OFF = today's headers exactly. Turn on with VITE_ENABLE_SWITCH_PILL_V2=true (Vercel env) -- no code change.
   switchPillV2:        import.meta.env.VITE_ENABLE_SWITCH_PILL_V2 === 'true',
+  // Switch pill (Teacher and DJ top bar): same pill in the role colour. Building blocks only until the bar lands.
+  // OFF = today's headers exactly. Turn on with VITE_ENABLE_SWITCH_PILL_AREAS=true (Vercel env) -- no code change.
+  switchPillAreas:     import.meta.env.VITE_ENABLE_SWITCH_PILL_AREAS === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

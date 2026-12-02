@@ -10,13 +10,21 @@ import { avatarInitial } from './avatarFallback';
 const FILL = '#b85a14';
 const DARK = '#8f4510';
 
+export type SwitchPillRole = 'organiser' | 'teacher' | 'dj';
+const ROLE_PILL: Record<SwitchPillRole, { fill: string; dark: string; word: string }> = {
+  organiser: { fill: FILL, dark: DARK, word: 'Organiser' },
+  teacher: { fill: '#7a45c8', dark: '#5b2f9a', word: 'Teacher' },
+  dj: { fill: '#b3306a', dark: '#8a2150', word: 'DJ' },
+};
+
 /** The organiser top-bar trigger (flag switchPillV2): role-colour pill, round photo or initial, "Switch". */
-export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide }>(function SwitchPill({ open, onOpen, side }, ref) {
+export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide; role?: SwitchPillRole }>(function SwitchPill({ open, onOpen, side, role = 'organiser' }, ref) {
+  const look = ROLE_PILL[role];
   const url = (side?.avatarUrl ?? '').trim();
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
   const name = side ? (side.kind === 'organiser' ? side.name : side.firstName) : null;
-  const letter = avatarInitial(name);
+  const letter = role === 'organiser' ? avatarInitial(name) : avatarInitial(name) || look.word.charAt(0);
   const circle = { width: 34, height: 34, borderRadius: '50%', border: '2px solid #ffffff', flex: '0 0 auto', boxSizing: 'border-box' } as const;
   return (
     <button
@@ -27,12 +35,12 @@ export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen:
       aria-expanded={open}
       data-testid="profile-switcher-button"
       onClick={onOpen}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, minWidth: 44, padding: '0 14px 0 5px', borderRadius: 999, border: 'none', background: FILL, color: '#ffffff', fontSize: 15, fontWeight: 700, flex: 'none' }}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, minWidth: 44, padding: '0 14px 0 5px', borderRadius: 999, border: 'none', background: look.fill, color: '#ffffff', fontSize: 15, fontWeight: 700, flex: 'none' }}
     >
       {url !== '' && !failed ? (
         <img src={url} alt="" width={34} height={34} data-testid="switch-pill-avatar-img" style={{ ...circle, objectFit: 'cover' }} onError={() => setFailed(true)} />
       ) : (
-        <span aria-hidden="true" data-testid="switch-pill-avatar" style={{ ...circle, display: 'flex', alignItems: 'center', justifyContent: 'center', background: DARK, fontSize: 15, lineHeight: 1 }}>{letter}</span>
+        <span aria-hidden="true" data-testid="switch-pill-avatar" style={{ ...circle, display: 'flex', alignItems: 'center', justifyContent: 'center', background: look.dark, fontSize: 15, lineHeight: 1 }}>{letter}</span>
       )}
       <span data-testid="profile-switcher-label">{SWITCH_WORD}</span>
     </button>
