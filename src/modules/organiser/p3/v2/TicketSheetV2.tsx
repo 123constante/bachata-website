@@ -19,12 +19,12 @@ export const ticketSheetKey = (ticketOpen: string): string => ticketOpen;
 
 export interface TicketForm { name: string; free: boolean; price: string; qty: number; birds: Bird[] }
 
-type Out = { ok: true; id: string | null; changed: boolean; draft?: true } | { ok: false; error: string; wrote?: boolean; createdId?: string };
+type Out = { ok: true; id: string | null; changed: boolean; draft?: true } | { ok: false; error: string; wrote?: boolean; createdId?: string; reason?: string | null };
 type Existing = Pick<TicketType, 'id' | 'name' | 'capacity' | 'occurrenceId' | 'salesOpenAt' | 'salesCloseAt' | 'pricePence'>;
 
 /** A step starting this soon counts as the current price (a sold price change goes in 60 s ahead). */
 export const SOLD_STEP_WINDOW_MS = 120_000;
-const sameInstantOrNull = (a: string | null, b: string | null): boolean => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
+export const sameInstantOrNull = (a: string | null, b: string | null): boolean => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
 const sameAt = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
 /** A step that has started, or starts within SOLD_STEP_WINDOW_MS: it is the price that counts now (one rule for the list, the form and the save). */
 export const isCurrentStep = (s: Pick<PriceStep, 'effectiveFrom' | 'isLive'>, now = Date.now()): boolean =>
@@ -109,7 +109,7 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
       id, organiserId: a.organiserId, seriesId: a.seriesId, occurrenceId: a.type?.occurrenceId ?? null, name, pricePence: soldType && a.type ? a.type.pricePence : w.basePence, capacity: a.form.qty,
       salesOpenAt: a.salesOpenAt !== undefined ? a.salesOpenAt : a.type?.salesOpenAt ?? null, salesCloseAt: a.salesCloseAt !== undefined ? a.salesCloseAt : a.type?.salesCloseAt ?? null,
     });
-    if (!r.ok) return { ok: false, error: refusal(r), wrote };
+    if (!r.ok) return { ok: false, error: refusal(r), wrote, reason: r.reason };
     wrote = true;
     id = id ?? r.id ?? null;
   }

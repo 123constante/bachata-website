@@ -16,7 +16,8 @@ import { flags } from '@/lib/featureFlags';
 import { V2 } from '../v2/copy';
 import { useTicketDraft } from '../v2/useTicketDraft';
 import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
-import { formOfType, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
+import { dayOf } from './ticketListModel';
+import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import './ticketList.css';
 
 const T = V2.ticketSheet;
@@ -43,14 +44,12 @@ export const SD_OWNER_ONLY = 'The owner sets sale dates.';
 export const SD_CLOSE_BEFORE_OPEN = 'Sales close must be after sales open.';
 export const SD_CLOSE_PAST = 'Sales close is in the past.';
 export const SD_BAD_DATE = 'Pick a date and time.';
-const dayMonth = (iso: string): string => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }).format(new Date(iso));
-const sameInstantOrNull = (a: string | null, b: string | null): boolean => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
 /** The collapsed row's second line, from the dates as typed (ISO or null). */
 export const saleDatesLine = (open: string | null, close: string | null, now = Date.now()): string => {
-  if (close && Date.parse(close) < now) return `Sales closed ${dayMonth(close)}`;
-  if (open && close) return `${dayMonth(open)} to ${dayMonth(close)}`;
-  if (open) return `Opens ${dayMonth(open)}`;
-  if (close) return `Closes ${dayMonth(close)}`;
+  if (close && Date.parse(close) < now) return `Sales closed ${dayOf(close)}`;
+  if (open && close) return `${dayOf(open)} to ${dayOf(close)}`;
+  if (open) return `Opens ${dayOf(open)}`;
+  if (close) return `Closes ${dayOf(close)}`;
   return SD_OFF_LINE;
 };
 
@@ -198,8 +197,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       if (opensAt && !openIso) de.open = SD_BAD_DATE;
       if (closesAt && !closeIso) de.close = SD_BAD_DATE;
       if (!de.open && !de.close && openIso && closeIso && Date.parse(closeIso) <= Date.parse(openIso)) de.close = SD_CLOSE_BEFORE_OPEN;
-      const closeChanged = closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null);
-      if (!de.close && closeIso && (isNew || closeChanged) && Date.parse(closeIso) < Date.now() && isNew) de.close = SD_CLOSE_PAST;
+      if (!de.close && closeIso && isNew && Date.parse(closeIso) < Date.now()) de.close = SD_CLOSE_PAST;
     }
     setDateErr(de);
     if (de.open || de.close) { setSdOpen(true); return; }
@@ -212,7 +210,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
-      if (out.error === reasonMessage('invalid_sales_window' as never)) { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
+      if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
       fail(out.error);
       return;
     }

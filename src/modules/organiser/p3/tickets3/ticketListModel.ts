@@ -17,7 +17,7 @@ export interface TicketListRow {
 export interface ListDate { id: string; occurrence_date: string; lifecycle_status?: string | null }
 
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long' });
-const dayOf = (iso: string): string | null => {
+export const dayOf = (iso: string): string | null => {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? DAY.format(new Date(t)) : null;
 };

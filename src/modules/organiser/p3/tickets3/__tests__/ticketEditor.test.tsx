@@ -23,7 +23,7 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
 
 import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
 import { PAY_BLOCK_LIVE } from '../TicketEditor';
-import type { TicketType } from '../../../tickets/ticketModel';
+import { isoToLondonInput, londonInputToIso, type TicketType } from '../../../tickets/ticketModel';
 
 const type = (o: Partial<TicketType> = {}): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'on_sale', manualSoldOut: false, ...o });
 const base = (o: Partial<EditorFormProps> = {}): EditorFormProps => ({
@@ -405,19 +405,19 @@ describe('sale dates row (B4a)', () => {
   });
   it('both stored: opens expanded with a day-month line', () => {
     own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: '2100-02-05T12:00:00Z' }) });
-    expect(screen.getByTestId('t-sd-line').textContent).toBe('31 Dec to 5 Feb');
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('31 December to 5 February');
     expect((screen.getByTestId('t-sd-open') as HTMLInputElement).value).toBe('2099-12-31T12:00');
   });
   it('only open / only close lines', () => {
     own({ type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
-    expect(screen.getByTestId('t-sd-line').textContent).toBe('Opens 31 Dec');
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Opens 31 December');
     cleanup();
     own({ type: type2({ salesCloseAt: '2100-02-05T12:00:00Z' }) });
-    expect(screen.getByTestId('t-sd-line').textContent).toBe('Closes 5 Feb');
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Closes 5 February');
   });
   it('closed window says Sales closed and stays editable', () => {
     own({ type: type2({ salesCloseAt: '2020-11-30T12:00:00Z' }) });
-    expect(screen.getByTestId('t-sd-line').textContent).toBe('Sales closed 30 Nov');
+    expect(screen.getByTestId('t-sd-line').textContent).toBe('Sales closed 30 November');
     expect((screen.getByTestId('t-sd-close') as HTMLInputElement).disabled).toBe(false);
   });
   it('untouched ticket sends nothing (even with stored dates)', async () => {
@@ -442,8 +442,44 @@ describe('sale dates row (B4a)', () => {
     await waitFor(() => expect(h.upsert).toHaveBeenCalled());
     expect(sent()).toMatchObject({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: null });
   });
-  it('London DST: 29 Mar and 25 Oct round trip without a write', async () => {
-    for (const iso of ['2099-03-29T00:30:00Z', '2099-10-25T12:30:00Z']) {
+  it('London DST: typed wall-clock times are sent as the right instant', async () => {
+    const cases: Array<[string, string]> = [
+      ['2026-03-29T03:00', '2026-03-29T02:00:00.000Z'],
+      ['2026-10-25T00:30', '2026-10-24T23:30:00.000Z'],
+      ['2026-10-25T02:30', '2026-10-25T02:30:00.000Z'],
+    ];
+    for (const [typed, iso] of cases) {
+      cleanup(); h.upsert.mockClear();
+      own();
+      fireEvent.click(screen.getByTestId('t-sd-toggle'));
+      setv('t-sd-open', typed);
+      fireEvent.click(screen.getByTestId('t-save'));
+      await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+      expect(sent()).toMatchObject({ salesOpenAt: iso });
+    }
+  });
+  it('London DST: 29 Mar 01:30 does not exist; pinned to what londonInputToIso returns', async () => {
+    const expected = londonInputToIso('2026-03-29T01:30');
+    own();
+    fireEvent.click(screen.getByTestId('t-sd-toggle'));
+    setv('t-sd-open', '2026-03-29T01:30');
+    fireEvent.click(screen.getByTestId('t-save'));
+    if (expected === null) {
+      await waitFor(() => expect(screen.getByTestId('t-sd-open-err').textContent).toBe('Pick a date and time.'));
+      expect(h.upsert).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+      expect(sent()).toMatchObject({ salesOpenAt: expected });
+    }
+  });
+  it('London DST: stored instants convert to London time and back unchanged', () => {
+    for (const x of ['2026-03-29T01:30:00.000Z', '2026-10-25T01:30:00.000Z']) {
+      expect(londonInputToIso(isoToLondonInput(x))).toBe(x);
+    }
+  });
+  it('London DST: an untouched stored edge time is not rewritten', async () => {
+    // 2026-10-25T00:30Z is the FIRST 01:30 London; the input string cannot tell it from the second, so only the untouched short-circuit keeps it.
+    for (const iso of ['2026-03-29T00:30:00.000Z', '2026-10-25T00:30:00.000Z', '2026-10-25T01:30:00.000Z']) {
       cleanup(); h.upsert.mockClear();
       const p = own({ type: type2({ salesOpenAt: iso }) });
       fireEvent.click(screen.getByTestId('t-save'));
@@ -480,10 +516,14 @@ describe('sale dates row (B4a)', () => {
     await waitFor(() => expect(screen.getByTestId('t-sd-close-err').textContent).toBe('Sales close must be after sales open.'));
     expect((screen.getByTestId('t-sd-close') as HTMLInputElement).value).toBe('2100-02-05T20:00');
   });
-  it('manager: read-only row, no fields, nothing sent', () => {
-    show({ role: 'manager', type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
+  it('manager: read-only row, no fields, stored dates passed through unchanged', async () => {
+    show({ role: 'manager', type: type2({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: '2100-02-05T20:00:00Z' }) });
     expect(screen.getByTestId('t-sd-owner').textContent).toBe('The owner sets sale dates.');
     expect(present('t-sd-open')).toBe(false);
+    setv('t-name', 'Renamed');
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ salesOpenAt: '2099-12-31T12:00:00Z', salesCloseAt: '2100-02-05T20:00:00Z' });
   });
   it('event over: fields disabled', () => {
     own({ readOnly: true, type: type2({ salesOpenAt: '2099-12-31T12:00:00Z' }) });
