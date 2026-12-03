@@ -60,6 +60,8 @@ const AdminOrganisers = lazyWithRetry(() => import("@/modules/admin-organisers/A
 const AdminFrontDoor = lazyWithRetry(() => import("@/modules/admin-organisers/FrontDoorPage"));
 const AmbassadorQueue = lazyWithRetry(() => import("@/modules/ambassador/AmbassadorQueuePage"));
 const InviteRedeem = lazyWithRetry(() => import("@/modules/admin-organisers/InviteRedeemPage"));
+const AdminTeachersUnclaimed = lazyWithRetry(() => import("@/modules/teacher-claim/AdminTeachersUnclaimedPage"));
+const TeacherLinkClaim = lazyWithRetry(() => import("@/modules/teacher-claim/TeacherLinkClaimPage"));
 const ClaimLink = lazyWithRetry(() => import("@/modules/organiser/claim-link/ClaimLinkPage"));
 const SelfSignup = lazyWithRetry(() => import("@/modules/organiser/self-signup/SelfSignupPage"));
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
@@ -291,6 +293,8 @@ export const AnimatedRoutes = () => {
             <Route path="/account/t/*" element={<AreaRoutes area="teacher" />} />
             <Route path="/account/dj/*" element={<AreaRoutes area="dj" />} />
 
+            {flags.teacherAdminClaim && <Route path="/admin/teachers-unclaimed" element={<PageTransition><AdminTeachersUnclaimed /></PageTransition>} />}
+            {flags.teacherAdminClaim && <Route path="/claim/teacher-link/:token" element={<PageTransition><TeacherLinkClaim /></PageTransition>} />}
             <Route path="/admin/organisers" element={<PageTransition><AdminOrganisers /></PageTransition>} />
             <Route path="/ambassador/*" element={<PageTransition><AmbassadorQueue /></PageTransition>} />
             <Route path="/admin/organisers/front-door" element={<PageTransition><AdminFrontDoor /></PageTransition>} />
