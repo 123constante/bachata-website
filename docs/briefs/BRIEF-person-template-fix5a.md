@@ -3,7 +3,7 @@
 Repo: Website. Branch: claude/person-template-fix5a. One PR. Flag personTemplate stays OFF (no new switch).
 Size: 5 files, 400 lines max (TeacherCard.tsx, model.ts, 2 test files).
 
-Spec: docs/person-page/ARC.md (owner decisions 1-7). Code: src/modules/person-page/template/*.
+Design: owner-picked Midnight template (board M1-list, artifact HuZq8dc1RKUwbstWvj42wd; canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN; DESIGN-REGISTRY person template row). Spec: docs/person-page/ARC.md (owner decisions 1-7). Code: src/modules/person-page/template/*.
 Max 5 files, 400 lines. One branch, one PR. Flag off: prod pages must not change.
 Owner click 2026-12-03: "Fix the 5, then re-walk". Item 1 is data, not code (see bottom).
 
