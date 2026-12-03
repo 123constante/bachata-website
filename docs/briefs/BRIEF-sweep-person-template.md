@@ -13,3 +13,6 @@ Do NOT touch DjCard loading skeleton, month-name arrays, or the repeated chip `<
 
 ## Check
 `npm run test:unit -- person-page`, `npx tsc --noEmit`, `npm run lint`. Source files over 2 KB: edit with `scripts/safe-edit.py` (see CLAUDE.md "File-write safety"). PR body: "Removed: 4 exports, 1 type, 1 variable. Grep proved each." Max 5 files, 400 lines.
+
+Size: 2 files, 10 lines.
+Design: none, no visual change (removes unused exports only; design mockup not applicable).
