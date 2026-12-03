@@ -55,7 +55,7 @@ import { eventExit } from '@/lib/authRouting';
 
 // Shows where the app went instead (a failed wait prints it).
 const Where = () => <p>{`landed ${useLocation().pathname}${useLocation().search}`}</p>;
-const EVENT = 'https://salsa-night.bachatacalendar.co.uk/event/abc';
+const EVENT = 'https://salsanight.bachatacalendar.co.uk/event/abc';
 const mount = (mode: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
