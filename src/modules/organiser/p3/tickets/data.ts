@@ -111,8 +111,8 @@ export function useSeriesOrders(organiserId: string | undefined, seriesId: strin
  * series' next_dates occurrence ids), read in parallel, merged and sorted oldest ask first. `enabled`
  * false = no call at all. Invalidation after a decline is the caller's job (requestsKey / ticketKeys.all).
  */
-export const MAX_REQUEST_NIGHTS = 3;
-export const requestsKey = (ids: readonly string[]) => [...ticketKeys.all, 'requests', ids.join(',')] as const;
+const MAX_REQUEST_NIGHTS = 3;
+const requestsKey = (ids: readonly string[]) => [...ticketKeys.all, 'requests', ids.join(',')] as const;
 export function useRefundRequests(occurrenceIds: readonly string[], enabled: boolean) {
   const ids = occurrenceIds.slice(0, MAX_REQUEST_NIGHTS);
   return useQuery({
