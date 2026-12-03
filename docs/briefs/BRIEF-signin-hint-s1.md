@@ -2,6 +2,7 @@
 
 Repo: Website. Branch: claude/signin-hint-s1. One PR. New switch `signinHint` in src/lib/featureFlags.ts (env VITE_ENABLE_SIGNIN_HINT === 'true'), default OFF.
 Size: 5 files, 260 lines max (new src/lib/signedInHint.ts, src/components/GlobalHeader.tsx, src/hooks/useAuth.tsx or src/lib/authResolution.ts for set/clear, src/lib/featureFlags.ts, 1-2 test files).
+Design: owner-picked options page https://claude.ai/artifact/Rvvn2yAeWjeRKvvpqzvjic (Fix 1 A, Fix 2, Fix 3); no new screen, the header Account icon reuses the existing one (mockup: none needed, see DESIGN-REGISTRY header row).
 Owner words: "Seamless sign-in journeys: subdomain false Sign in, extra hops to dashboard." Owner clicks 2026-12-03: unknown state = show LAST KNOWN state on this phone; hint is a non-secret note, NOT a shared session (Fix 1 option A, owner chose).
 
 ## Problem (measured on the live site, 390x844, signed-in test account)
