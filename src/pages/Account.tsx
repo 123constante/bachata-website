@@ -39,7 +39,7 @@ const stickyLegacyChosen = (): boolean => {
  * rule (r1AreaRedirect) is asked here, so the person lands in ONE navigation;
  * `?legacy=1` (or the tab's sticky choice) still gets R1's home. Exported for tests.
  */
-export const organiserLanding = (search: string, hash: string): string => {
+const organiserLanding = (search: string, hash: string): string => {
   const r1 = legacyAccountPath("home", {}, search, hash);
   if (!flags.signinHint) return r1;
   const area = { organiserP3: flags.organiserP3, organiserSelfServe: flags.organiserSelfServe };

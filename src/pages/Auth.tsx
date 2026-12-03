@@ -110,7 +110,7 @@ const invalidProps = (id: string, message?: string) =>
   message ? { "aria-invalid": true as const, "aria-describedby": id } : {};
 
 // signinHint: the event-subdomain exit now lives in lib/authRouting (shared with /auth/callback); re-exported for tests.
-export { eventExit, leaveForEvent };
+export { eventExit };
 
 const AuthContent = () => {
   const navigate = useNavigate();
