@@ -47,7 +47,6 @@ const STATIC_ROUTES: StaticRoute[] = [
   { path: "/venues",                           changefreq: "weekly",  priority: "0.7" },
   { path: "/djs",                              changefreq: "weekly",  priority: "0.6" },
   { path: "/dancers",                          changefreq: "weekly",  priority: "0.6" },
-  { path: "/discounts",                        changefreq: "weekly",  priority: "0.5" },
   { path: "/videographers",                    changefreq: "weekly",  priority: "0.5" },
   { path: "/vendors",                          changefreq: "weekly",  priority: "0.5" },
   { path: "/learn-bachata-london",             changefreq: "monthly", priority: "0.9" },
