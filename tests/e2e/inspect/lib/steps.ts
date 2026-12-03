@@ -46,7 +46,7 @@ export function parseSteps(json: unknown): Step[] {
   });
 }
 
-const DESTRUCTIVE = /delete|remove|erase|cancel (event|order)|refund|archive|unpublish|clear|discard|close account/i;
+const DESTRUCTIVE = /delete|remove|erase|cancel\s+(event|order|ticket|booking)|refund|archive|unpublish|clear|discard|close account|void|deactivate|disconnect/i;
 
 /** Throws if ANY of the given texts (element text, aria-label, step text) looks destructive. */
 export function assertNotDestructive(...texts: Array<string | null | undefined>): void {
@@ -59,6 +59,10 @@ export function assertNotDestructive(...texts: Array<string | null | undefined>)
 export function assertGotoPath(p: string): void {
   if (typeof p !== 'string' || !/^\/(?![/\\])/.test(p) || /^[a-z][a-z0-9+.-]*:/i.test(p) || p.includes('\\')) {
     throw new Error(`goto needs a path starting with a single "/" (no scheme, no "//"): ${JSON.stringify(p)}`);
+  }
+  // eslint-disable-next-line no-control-regex
+  if (/[\x00-\x1f\x7f\s@]|%2f|%5c/i.test(p) || p.split(/[/?#]/).includes('..')) {
+    throw new Error(`goto path has a control char, whitespace, "@", encoded slash or ".." segment: ${JSON.stringify(p)}`);
   }
 }
 

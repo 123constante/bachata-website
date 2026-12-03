@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assertGotoPath, assertNotDestructive, parseSteps } from '../e2e/inspect/lib/steps';
+import { assertGotoPath, assertNotDestructive, parseSteps, runStep } from '../e2e/inspect/lib/steps';
 import { assertTestAccount, assertWalkValue } from '../e2e/inspect/lib/walkGuard';
 
 describe('parseSteps', () => {
@@ -69,5 +69,35 @@ describe('goto path', () => {
       expect(() => assertGotoPath(bad)).toThrow(/goto/);
       expect(() => parseSteps([{ goto: bad }])).toThrow(/goto/);
     }
+  });
+});
+
+describe('goto path hardening', () => {
+  it('rejects control chars, whitespace, @, encoded slashes and dot-dot', () => {
+    for (const bad of ['/a\tb', '/a\nb', '/a b', '/a\x7fb', '/x@evil.com', '/%2Fevil.com', '/%2fevil.com', '/%5Cevil.com', '/a/../b', '/..']) {
+      expect(() => assertGotoPath(bad), JSON.stringify(bad)).toThrow(/goto/);
+    }
+  });
+  it('still passes a normal path with query and hash', () => {
+    expect(() => assertGotoPath('/organiser/events?x=1#a')).not.toThrow();
+  });
+});
+
+describe('destructive widening', () => {
+  it('refuses cancel with any whitespace, plus void, deactivate, disconnect', () => {
+    for (const t of ['cancel   event', 'Cancel order', 'cancel\tticket', 'Cancel booking', 'Void sale', 'Deactivate', 'Disconnect Stripe']) {
+      expect(() => assertNotDestructive(t), t).toThrow(/destructive/);
+    }
+  });
+});
+
+describe('non-WALK rows', () => {
+  it('parseSteps rejects a tap on a real name', () => {
+    expect(() => parseSteps([{ tap: 'Save', row: 'real name' }])).toThrow(/row/);
+  });
+  it('runStep throws on a non-WALK row before touching the page', async () => {
+    const page = { locator: () => { throw new Error('page touched'); }, getByText: () => { throw new Error('page touched'); } } as never;
+    await expect(runStep(page, { tap: 'Save', row: 'real name' }, () => 'x')).rejects.toThrow(/WALK/);
+    await expect(runStep(page, { doubleTap: 'Save', row: 'real name' }, () => 'x')).rejects.toThrow(/WALK/);
   });
 });
