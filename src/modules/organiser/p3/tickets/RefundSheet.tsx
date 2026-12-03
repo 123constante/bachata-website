@@ -22,10 +22,42 @@ import {
   type Order,
 } from '../../tickets/ticketModel';
 import { TONE_CLASS } from './model';
+import { askedLabel } from './RequestsBlock';
 import { StackSheet } from './StackSheet';
 import { useR4Look } from '../r4/r4Look';
 
 type Mode = 'all' | 'part';
+
+// ---- Slice 2 B4 (flag ticketOrdersV2): plain refund words. Flag off never reads these. ----
+export const STRIPE_KEEPS = 'Stripe keeps its payment fee.';
+export const STRIPE_SAID_NO = 'Stripe said no. Nothing was refunded. Try again, or check the payment in Stripe.';
+export const NO_ANSWER = 'No answer. The refund may not have gone through. Tap Refund again to check.';
+
+/** What the buyer gets and what Stripe keeps. The figure is the one the sheet already shows (never a new sum). */
+export const refundBodyV2 = (o: Pick<Order, 'quantity' | 'bookingFeePence' | 'totalPence' | 'refundedPence'>, mode: Mode, validPence: number | null): string => {
+  const left = refundAmount(o);
+  if (mode === 'all') {
+    const what = o.bookingFeePence > 0 ? 'booking fee included' : 'the ticket price';
+    const door = o.quantity === 1 ? 'The ticket stops working at the door.' : `The ${o.quantity} tickets stop working at the door.`;
+    return `The buyer gets back ${formatPence(left)}, ${what}. ${STRIPE_KEEPS} ${door}`;
+  }
+  if (validPence === null) return `The buyer gets back the amount you enter. ${STRIPE_KEEPS} Their tickets stay valid.`;
+  // The whole remainder typed as a part: the server decides what happens to the tickets, so promise nothing.
+  if (validPence >= left) return `The buyer gets back ${formatPence(validPence)}. ${STRIPE_KEEPS}`;
+  return `The buyer gets back ${formatPence(validPence)}, the ticket price. ${STRIPE_KEEPS} Their tickets stay valid.`;
+};
+
+/** Why a refund did not start, in words. Network failures arrive as reason null (invokeEdge). */
+export const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed'; reason: string | null }): string => {
+  if (out.kind === 'not_configured') return NOT_SWITCHED_ON;
+  if (out.reason === 'stripe_error') return STRIPE_SAID_NO;
+  if (out.reason === null || out.reason === 'network') return NO_ANSWER;
+  return refundReasonMessage(out.reason);
+};
+
+/** "Asked by the buyer 2 days ago. Refunding closes the request." (the Requests block's day words). */
+export const requestLineV2 = (askedAt: string, today: string): string =>
+  `${askedLabel(askedAt, today).replace(/^asked/, 'Asked by the buyer')}. Refunding closes the request.`;
 
 /**
  * Confirm, then refund one order (ticket-refund edge function; owner / manager only).
@@ -45,6 +77,9 @@ export function RefundSheet({
   onSent,
   getKeys,
   setKey,
+  v2 = false,
+  request = null,
+  adminFor,
 }: {
   order: Order;
   /** The ticket type's name, or null when the event has one type. */
@@ -67,6 +102,12 @@ export function RefundSheet({
   getKeys: () => ReadonlyMap<number, string>;
   /** Hold (key) or drop (null) the key for an amount; the parent makes its Map on the first hold. */
   setKey: (pence: number, key: string | null) => void;
+  /** Flag ticketOrdersV2. Falsy = every path exactly as before; the two props below are then never read. */
+  v2?: boolean;
+  /** The buyer's open refund request for this order, else null. */
+  request?: { askedAt: string } | null;
+  /** The organiser's name when an admin acts for them (undefined or null = no banner). */
+  adminFor?: string | null;
 }) {
   const id = useId();
   const r4 = useR4Look();
@@ -88,8 +129,12 @@ export function RefundSheet({
   useEffect(() => () => { alive.current = false; }, []);
   // The refusal takes focus, so a keyboard or screen-reader user hears it inside the sheet.
   useEffect(() => { if (note) noteRef.current?.focus(); }, [note]);
+  // v2: one tap, one request, even when a second tap lands before the disabled button renders.
+  const sendingNow = useRef(false);
   const go = async () => {
     if (mode === 'part' && pence === null) return;
+    if (v2 && sendingNow.current) return;
+    sendingNow.current = true;
     let opts: { amountPence: number; requestId: string } | undefined;
     if (mode === 'part' && pence !== null) {
       // One key per press. A retry of the SAME amount after an unclear failure reuses it; a different
@@ -102,6 +147,7 @@ export function RefundSheet({
     setNote(null);
     onStart();
     const out = await refundOrder(order.id, opts);
+    sendingNow.current = false;
     onSettled();
     // A definite answer (done, payments off, or one of the refusals the server gives before it touches
     // Stripe) ends that press: the next press of this amount is a new refund. Anything unclear (network,
@@ -123,12 +169,22 @@ export function RefundSheet({
       const done = partialRefundDone(sent, left, out.value?.clearsBalance ?? false);
       return alive.current ? onDone(done) : onLate(`${whose}: ${done}`, true);
     }
-    const text = out.kind === 'not_configured' ? NOT_SWITCHED_ON : refundReasonMessage(out.reason);
+    const text = v2 ? refundFailV2(out) : out.kind === 'not_configured' ? NOT_SWITCHED_ON : refundReasonMessage(out.reason);
     if (!alive.current) return onLate(`Refund for ${whose} did not start. ${text}`, false);
     setBusy(false);
     setNote(text);
   };
   const confirmBlocked = mode === 'part' && pence === null;
+  const sending = v2 ? 'Sending\u2026' : 'Refunding\u2026';
+  const bodyText = v2 ? refundBodyV2(order, mode, pence) : mode === 'part' ? part.body : q.body;
+  const v2Top = v2 && (
+    <>
+      {adminFor !== undefined && adminFor !== null && (
+        <div className="tix-look-admin" role="note" data-testid="tix-refund-admin-banner">Refunding as admin for {adminFor || 'this organiser'}</div>
+      )}
+      {request && <p className="p3-note" data-testid="tix-refund-request">{requestLineV2(request.askedAt, today)}</p>}
+    </>
+  );
   const amountField = mode === 'part' && (
     <>
       <label className="p3-field" htmlFor={`${id}-amount`}>Amount to refund (&pound;)</label>
@@ -162,7 +218,7 @@ export function RefundSheet({
         footer={
           <div className="r4-section">
             <button type="button" className="r4-btn r4-btn-42 r4-btn-danger" onClick={() => void go()} disabled={busy || confirmBlocked} aria-busy={busy || undefined} aria-describedby={confirmBlocked ? `${id}-amount-err` : undefined} data-testid="tix-refund-confirm">
-              {busy ? 'Refunding\u2026' : mode === 'part' ? part.confirm : q.confirm}
+              {busy ? sending : mode === 'part' ? part.confirm : q.confirm}
             </button>
             <button type="button" className="r4-btn r4-btn-42 r4-btn-quiet" onClick={onClose} data-sheet-autofocus data-testid="tix-refund-cancel">Keep the order</button>
             <p className="r4-hint r4-center">Only the owner handles money.</p>
@@ -170,6 +226,7 @@ export function RefundSheet({
         }
       >
         <div className="r4-stack" data-testid="r4-refund">
+          {v2Top}
           <div className="r4-card r4-order" data-testid="tix-refund-order">
             <div className="r4-order-body">
               <span className="r4-row-t">{order.buyerName?.trim() || 'A buyer'}</span>
@@ -178,7 +235,7 @@ export function RefundSheet({
             </div>
             <span className={`r4-pill r4-pill-${r4Tag.tone === 'live' ? 'ok' : 'grey'}`} data-testid="tix-refund-order-tag">{r4Tag.label}</span>
           </div>
-          <p className="r4-refund-body" data-testid="tix-refund-body">{mode === 'part' ? part.body : q.body}</p>
+          <p className="r4-refund-body" data-testid="tix-refund-body">{bodyText}</p>
           {amountField}
           <button type="button" className="r4-linkbtn" disabled={busy} onClick={() => { setMode(mode === 'part' ? 'all' : 'part'); setAmount(''); }} aria-pressed={mode === 'part'} data-testid="tix-refund-part">
             {mode === 'part' ? 'Refund all of it instead' : 'Refund part of it instead'}
@@ -205,18 +262,19 @@ export function RefundSheet({
             aria-describedby={confirmBlocked ? `${id}-amount-err` : undefined}
             data-testid="tix-refund-confirm"
           >
-            {busy ? 'Refunding\u2026' : mode === 'part' ? part.confirm : q.confirm}
+            {busy ? sending : mode === 'part' ? part.confirm : q.confirm}
           </button>
           <button type="button" className="p3-btn p3-btn-line" onClick={onClose} data-sheet-autofocus data-testid="tix-refund-cancel">Keep the order</button>
         </div>
       }
     >
       <div className="p3-stack-s">
+        {v2Top}
         <div className="p3-chips" role="group" aria-label="How much to refund" data-testid="tix-refund-mode">
           <button type="button" aria-pressed={mode === 'all'} disabled={busy} onClick={() => setMode('all')} data-testid="tix-refund-all">Refund all remaining</button>
           <button type="button" aria-pressed={mode === 'part'} disabled={busy} onClick={() => setMode('part')} data-testid="tix-refund-part">Refund part of it</button>
         </div>
-        <p className="p3-row-t p3-plain" data-testid="tix-refund-body">{mode === 'part' ? part.body : q.body}</p>
+        <p className="p3-row-t p3-plain" data-testid="tix-refund-body">{bodyText}</p>
         {mode === 'part' && (
           <>
             <label className="p3-field" htmlFor={`${id}-amount`}>Amount to refund (&pound;)</label>

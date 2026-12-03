@@ -56,6 +56,7 @@ const FACES: Array<[string, () => void]> = [
     refundFor('op');
     fireEvent.click(screen.getByTestId('tix-refund-confirm'));
     await screen.findByTestId('tix-refund-note');
+    await screen.findByTestId('tix-report');
   }],
 ];
 

@@ -92,3 +92,10 @@
 .tix-look-rq-line { background: #ffffff; border-color: #e4dbd2; }
 .tix-look-rq-btn:disabled { background: #f0f0f0; color: #464646; border-color: #e4dbd2; opacity: .6; }
 .tix-look-rq-err { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; padding: 10px 16px; border: 1px solid #e4dbd2; border-radius: 20px; background: #ffffff; font-size: 16px; color: #1d0a03; }
+
+/* B4: the Refund sheet's admin banner, the same look as the ticket editor's (.tix3-admin). */
+.tix-look-admin {
+  background: #1a1a1a; color: #fff;
+  font-size: 12px; padding: 6px 14px;
+  border-radius: 8px;
+}

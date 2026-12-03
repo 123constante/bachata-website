@@ -67,3 +67,11 @@ B2 covers 18 of 43 items (B1-B19 minus none = 19 new data items? see below) -- c
 - B4: A18, B24 (Refund from a request reuses `setRefunding` -> existing RefundSheet; sheet wording is B4), B25.
 - Unchanged: A1-A12, A14, A15, A17 (manager: no requests read, no block, counts only as before).
 - Coverage: 18 of 18 B3 items (A4-A17, B20-B23) accounted for: 6 changed, 12 checked unchanged.
+
+## B4 coverage (claude/tix-s2-b4-refund-wording; flag ticketOrdersV2, flag off = unchanged, hash-pinned in refundWording.test.tsx)
+
+- A18 covered by B4: v2 wording `refundBodyV2` (RefundSheet.tsx:37), failure words `refundFailV2` (RefundSheet.tsx:51, used at :167), "Sending&hellip;" both branches, admin banner (RefundSheet.tsx:178; rule copied from TicketEditor.tsx:197 into `RefundSheetV2`, TicketsEntry.tsx:654). Keys and `endsRefundPress` unchanged.
+- B24 covered by B4: request line `requestLineV2` (RefundSheet.tsx:59, reuses RequestsBlock `askedLabel`); request matched by order_id (TicketsEntry.tsx:631); onDone refetches requests when v2 (N1, TicketsEntry.tsx `onDone`).
+- B3 nits: N2 one heading (RequestsBlock.tsx:140, `ordersHeading`), N6 requests read needs `showMoney` (TicketsEntry.tsx:192). N4 not in B4.
+- B25 unchanged / not covered: nights beyond the first 3 still not read (home_v1 returns 3); left for a later slice.
+- Coverage: 2 of 3 B4 items (A18, B24) covered; B25 left.
