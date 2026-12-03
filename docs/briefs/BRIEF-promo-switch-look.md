@@ -17,3 +17,6 @@ Found in the Acer walk of the ticket editor (state/walk-q5/09-created.png, 390x8
 
 ## Rules
 Source files over 2 KB via scripts/safe-edit.py. HTML entities in JSX (none expected). Run the CI steps that apply; PR body from the template with a "Verified on real data" block and an honest "Not verified: pixels".
+
+## Design
+Mockup (owner-approved ticket editor, promo screen): https://claude.ai/artifact/SRhNarEzASo7yYcThiCdTG . Expected: one white knob only; no other pixel changes. Also DESIGN-REGISTRY: no new look.
