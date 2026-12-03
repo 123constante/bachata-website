@@ -16,7 +16,9 @@ import { flags } from '@/lib/featureFlags';
 import { V2 } from '../v2/copy';
 import { useTicketDraft } from '../v2/useTicketDraft';
 import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
-import { dayOf } from './ticketListModel';
+import { dayOf, perDateRows, type ListDate } from './ticketListModel';
+import type { NightSold } from '../../tickets/ticketsApi';
+import { londonTodayKey } from '@/lib/londonDate';
 import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import './ticketList.css';
 
@@ -69,6 +71,12 @@ export interface EditorFormProps {
   sold: number;
   soldMax: number;
   soldKnown: boolean;
+  /** the series' dates (newest 100) for the per-date stock list */
+  dates?: readonly ListDate[];
+  /** per-night sold counts of THIS ticket; undefined = summary failed or not loaded */
+  nights?: readonly NightSold[];
+  /** the summary is still loading */
+  nightsLoading?: boolean;
   /** the whole event is over: read-only */
   readOnly: boolean;
   /** why it is read-only (eventLock wording) */
@@ -91,6 +99,34 @@ export function EditorShell({ title, sub, backTo, children }: { title: string; s
 }
 
 /** The editor form: the sheet's logic (writeTicket, validation order, error words, failure handling) on one page. */
+/** Stock per date: read-only list for a series-wide ticket on a recurring event. */
+function PerDate({ type, dates, nights, loading }: { type: TicketType; dates: readonly ListDate[]; nights?: readonly NightSold[]; loading: boolean }) {
+  const [shown, setShown] = useState(12);
+  const today = londonTodayKey();
+  const pd = perDateRows(type, nights, dates, today);
+  return (
+    <section className="tix3-pd" data-testid="t-pd">
+      <h2 className="tix3-pd-h">Stock per date</h2>
+      <p className="tix3-hint">Each date has its own {type.capacity} tickets.</p>
+      {loading ? <div className="tix3-card tix3-skel" data-testid="t-pd-loading" aria-busy="true" /> : pd.rows.length === 0 ? (
+        <p className="tix3-hint" data-testid="t-pd-empty">No dates coming up. Add dates on the event page.</p>
+      ) : (
+        <ul aria-label="Stock per date">
+          {pd.rows.slice(0, shown).map((r) => (
+            <li key={r.id} className="tix3-card" data-testid={`t-pd-row-${r.id}`}>
+              <b className="tix3-name">{r.label} <span className={`tix3-pill tix3-pill-${r.word.replace(/\s/g, '-').toLowerCase()}`}>{r.word}</span></b>
+              <span className="tix3-detail">{r.line}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!loading && pd.rows.length > shown ? <button type="button" className="tix3-pd-more" data-testid="t-pd-more" onClick={() => setShown((n) => n + 12)}>Show 12 more dates</button> : null}
+      {pd.past > 0 ? <p className="tix3-hint" data-testid="t-pd-past">{pd.past} past date{pd.past === 1 ? '' : 's'} not shown.</p> : null}
+      {pd.capped ? <p className="tix3-hint" data-testid="t-pd-capped">Showing the newest 100 dates.</p> : null}
+    </section>
+  );
+}
+
 export function TicketEditorForm(p: EditorFormProps) {
   const qc = useQueryClient();
   const here = useLocation().pathname;
@@ -325,6 +361,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       </div>
       {err ? <p className="tix3-err" role="alert" data-testid="t-err">{err}</p> : null}
       {isNew ? null : <p className="tix3-hint" data-testid="t-sold">{p.soldKnown ? `${p.sold} sold across all dates` : 'Sales count not available right now.'}</p>}
+      {!isNew && !p.oneOff && p.type && !p.type.occurrenceId ? <PerDate type={p.type} dates={p.dates ?? []} nights={p.nights} loading={!!p.nightsLoading} /> : null}
       {p.readOnly ? null : (
         <>
           <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>
@@ -346,7 +383,7 @@ export function TicketEditor() {
   return <WorkspaceGate>{(ws) => <Loaded ws={ws} />}</WorkspaceGate>;
 }
 
-function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; lifecycle_status?: string | null; format?: string | null }; organiserIds?: string[] } }) {
+function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; lifecycle_status?: string | null; format?: string | null }; organiserIds?: string[]; dates?: readonly ListDate[] } }) {
   const nav = useNavigate();
   const { ticketId } = useParams();
   const s = ws.series;
@@ -400,7 +437,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   return (
     <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
-      soldKnown={!!summary.data?.ok} readOnly={lock !== null} lockText={lock ?? undefined}
+      soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
   );
 }
