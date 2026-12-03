@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
-import { AUTH_PENDING_RETURN_TO_KEY, sanitizeReturnTo } from "@/lib/authRouting";
+import { AUTH_PENDING_RETURN_TO_KEY, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -112,6 +112,10 @@ const AuthCallback = () => {
   };
 
   const safeReturnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  // signinHint PR3: a sign-in started on an event subdomain carries that event's full URL.
+  // Only sanitizeEventReturnUrl's exact-host check lets it through, and it only ever leaves
+  // by window.location.assign (leaveForEvent), never navigate. Flag off: null.
+  const eventReturn = flags.signinHint && !safeReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   const callbackMode = searchParams.get("mode");
 
   // Signed in, but the profile could not be filled in. This used to go to
@@ -145,6 +149,10 @@ const AuthCallback = () => {
     if (shouldToastClaim(claimed, claimNoticeShown.current, path)) toast(claimToastProps(claimed));
     if (claimed.length > 0) claimNoticeShown.current = true;
     recordLanding();
+    if (eventReturn && path === eventReturn) {
+      leaveForEvent(path, navigate);
+      return;
+    }
     navigate(path, { replace: true });
   };
 
@@ -152,12 +160,17 @@ const AuthCallback = () => {
     const claimPath = claimLanding();
     const pendingReturnTo = sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
-    land(safeReturnTo ?? pendingReturnTo ?? claimPath ?? "/");
+    // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
+    // facts this fallback does not have, so it keeps today's landing.
+    const fallbackEvent = callbackMode === "signin" ? eventReturn : null;
+    land(safeReturnTo ?? fallbackEvent ?? pendingReturnTo ?? claimPath ?? "/");
   };
 
   const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout") => {
     recordCallback(reason === "timeout" ? "timeout" : "error");
-    const returnToParam = safeReturnTo ? `&returnTo=${encodeURIComponent(safeReturnTo)}` : "";
+    // signinHint PR3: an event return survives the "try again" bounce (eventReturn is null with the flag off).
+    const retryReturnTo = safeReturnTo ?? eventReturn;
+    const returnToParam = retryReturnTo ? `&returnTo=${encodeURIComponent(retryReturnTo)}` : "";
     navigate(`/auth?mode=signin&callbackError=${reason}${returnToParam}`, { replace: true });
   };
 
@@ -296,6 +309,13 @@ const AuthCallback = () => {
             land(safeReturnTo);
             return;
           }
+          // signinHint PR3: the event return, by the same rule (a sign-up it does not honour keeps today's landing).
+          if (eventReturn && honours(eventReturn)) {
+            // Leaving this origin: a stale stash would hijack the next sign-in here.
+            localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
+            land(eventReturn);
+            return;
+          }
 
           const pendingReturnTo = sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
           if (pendingReturnTo) {
@@ -432,7 +452,7 @@ const AuthCallback = () => {
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [callbackMode, navigate, safeReturnTo, queryClient]);
+  }, [callbackMode, navigate, safeReturnTo, eventReturn, queryClient]);
 
   useEffect(() => {
     if (resolved.current) return;

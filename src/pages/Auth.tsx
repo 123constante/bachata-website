@@ -37,7 +37,7 @@ import {
   toggleSignupRole,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
-import { sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { eventExit, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { authModeFromSearch } from "@/lib/focusMode";
 import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } from "@/lib/devAuthBypass";
 import { trackAuthStep } from "@/lib/trackAuthStep";
@@ -109,16 +109,8 @@ const FieldError = ({ id, message }: { id: string; message?: string }) =>
 const invalidProps = (id: string, message?: string) =>
   message ? { "aria-invalid": true as const, "aria-describedby": id } : {};
 
-/** signinHint PR2: back to the event subdomain (a full page load: a different origin). A
- *  blocked or throwing assign falls back to in-app home, so nobody is stuck on /auth. Exported for tests. */
-export const eventExit = { assign: (url: string) => window.location.assign(url) };
-export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
-  try {
-    eventExit.assign(url);
-  } catch {
-    navigate("/", { replace: true });
-  }
-};
+// signinHint: the event-subdomain exit now lives in lib/authRouting (shared with /auth/callback); re-exported for tests.
+export { eventExit, leaveForEvent };
 
 const AuthContent = () => {
   const navigate = useNavigate();
@@ -353,8 +345,10 @@ const AuthContent = () => {
     try {
       const callbackUrl = new URL("/auth/callback", window.location.origin);
       callbackUrl.searchParams.set("mode", isCreateAccount ? "signup" : "signin");
-      if (explicitReturnTo) {
-        callbackUrl.searchParams.set("returnTo", explicitReturnTo);
+      // signinHint PR3: an event return rides along too, so the e-mailed link comes back to the event.
+      const carried = explicitReturnTo ?? eventReturnUrl;
+      if (carried) {
+        callbackUrl.searchParams.set("returnTo", carried);
       }
       const { error } = await supabase.auth.signInWithOtp({
         email: normalizedEmail,
@@ -425,8 +419,10 @@ const AuthContent = () => {
   const continueToCallback = () => {
     forgetCodeStep();
     const callbackUrl = new URLSearchParams({ mode: mode === "signup" ? "signup" : "signin" });
-    if (explicitReturnTo) {
-      callbackUrl.set("returnTo", explicitReturnTo);
+    // signinHint PR3: the typed code returns to the event as well (null with the flag off).
+    const carried = explicitReturnTo ?? eventReturnUrl;
+    if (carried) {
+      callbackUrl.set("returnTo", carried);
     }
     navigate(`/auth/callback?${callbackUrl.toString()}`, { replace: true });
   };
