@@ -92,3 +92,22 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | per-date stock override ("Change stock for one date") | reserved for the owner | NOT covered |
 
 43 items, 27 covered, 6 gaps
+
+## B5 re-check: Promo codes (3 Dec, file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Admin app promo or ticket form (bachata-admin-11april) | none (admin app has no ticket form) | none: not a gap |
+| v1 promo list, create, edit | `p3/tickets/promo/PromoSection.tsx:48-130` | covered: same component mounted in the v3 editor |
+| Turn off / on, limit, end date | `p3/tickets/promo/PromoSection.tsx` (SWITCH_WORDS, usesLine, expiryLine in `promoModel.ts`) | covered |
+| Locked after use (discount cannot change) | `promoModel.ts:91-99` (isLocked, LOCKED_WHY) | covered |
+| Owner vs manager refusal in words | `promoModel.ts:118-130` (REASON_COPY, reasonCopy) | covered: the server decides, the section shows the words |
+| Free ticket cannot take a code | `tickets3/TicketEditor.tsx` (section hidden when price is 0) | covered |
+| One-off event | same list, codes belong to the event series | covered |
+| Ended event | `tickets3/TicketEditor.tsx` (section hidden when readOnly) | covered |
+| New ticket page | `tickets3/TicketEditor.tsx` (section hidden when new) | covered |
+| Promo toast and alert | `tickets3/TicketEditor.tsx` (t-promo-note, t-promo-alert) | covered |
+| Public buyer apply box | `modules/tickets/TicketPickerB1.tsx:101,10-11` (buyer side, not edited) | not editable here |
+| A real promo ORDER proven | none yet (0 paid orders carry a code) | GAP |
+
+B5: 12 items, 10 covered, 1 gap

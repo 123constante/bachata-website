@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { eventLock } from '../../shared/eventState';
@@ -20,7 +20,11 @@ import { dayOf, perDateRows, type ListDate } from './ticketListModel';
 import type { NightSold } from '../../tickets/ticketsApi';
 import { londonTodayKey } from '@/lib/londonDate';
 import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import './ticketList.css';
+
+// Promo codes ride in their own chunk (same as the v1 Tickets sheet): nothing added to the editor's first load.
+const PromoSection = lazyWithRetry(() => import('../tickets/promo/PromoSection'));
 
 const T = V2.ticketSheet;
 // editor-only wording (the sheet's strings say Done / Cheaper first tickets, which this page does not have)
@@ -155,6 +159,8 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const savedId = useRef<string | null>(null);
+  const [promoNote, setPromoNote] = useState<string | null>(null);
+  const [promoAlert, setPromoAlert] = useState<string | null>(null);
   const savedDraft = useRef(false);
   const formSoldShape = useRef(typeof d0?.sold === 'boolean' ? d0.sold : p.sold > 0);
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
@@ -362,6 +368,17 @@ export function TicketEditorForm(p: EditorFormProps) {
       {err ? <p className="tix3-err" role="alert" data-testid="t-err">{err}</p> : null}
       {isNew ? null : <p className="tix3-hint" data-testid="t-sold">{p.soldKnown ? `${p.sold} sold across all dates` : 'Sales count not available right now.'}</p>}
       {!isNew && !p.oneOff && p.type && !p.type.occurrenceId ? <PerDate type={p.type} dates={p.dates ?? []} nights={p.nights} loading={!!p.nightsLoading} /> : null}
+      {!isNew && p.type && (p.type.pricePence > 0 || p.basePence > 0) && !p.readOnly ? (
+        <section className="tix3-promo" data-testid="t-promo">
+          <h2 className="tix3-promo-h">Promo codes</h2>
+          <p className="tix3-hint">Codes work on every paid ticket of this event.</p>
+          <Suspense fallback={<div className="tix3-card tix3-skel" aria-busy="true" data-testid="t-promo-loading" />}>
+            <PromoSection organiserId={p.organiserId} seriesId={p.seriesId} onSay={setPromoNote} onAlert={setPromoAlert} />
+          </Suspense>
+          {promoNote ? <p className="tix3-saved-note" role="status" data-testid="t-promo-note">{promoNote}</p> : null}
+          {promoAlert ? <p className="tix3-err" role="alert" data-testid="t-promo-alert">{promoAlert}</p> : null}
+        </section>
+      ) : null}
       {p.readOnly ? null : (
         <>
           <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>
