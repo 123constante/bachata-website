@@ -51,7 +51,6 @@ export const SITE_IA = {
   vendors:          { label: 'Vendors',           path: '/vendors' },
   discounts:        { label: 'Active Organisers', path: '/discounts' },
   raffles:          { label: 'Raffles',           path: '/raffles' },
-  allProfiles:      { label: 'All Profiles',      path: '/all-profiles' },
   profile:          { label: 'Profile',           path: '/profile' },
   // The signed-in person's dancer home (src/pages/Account.tsx; signed-in, noindex).
   // /profile above is unrouted since 2026-09-12; only dead pages still use it.

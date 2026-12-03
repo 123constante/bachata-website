@@ -53,7 +53,7 @@ Every slice ships behind a flag in `src/lib/featureFlags` (one flag per slice, `
 ### People & places (S4)
 | Address | After | Sitemap | Checked by |
 |---|---|---|---|
-| `/dancers /djs /teachers /organisers /venues /vendors /videographers /all-profiles` (+ `/city/:slug/` forms in `vercel.json`) | 200, one directory, chip pre-selected, server-rendered title/h1 | in (bare forms) | smoke, unit (chip per address) |
+| `/dancers /djs /teachers /organisers /venues /vendors /videographers` (+ `/city/:slug/` forms in `vercel.json`; `/all-profiles` redirects to `/dancers`, 302) | 200, one directory, chip pre-selected, server-rendered title/h1 | in (bare forms) | smoke, unit (chip per address) |
 | `/venue-entity/:id`, `/vendors/:id` | 200 server-rendered | in | smoke |
 | organiser subdomains | 200 server-rendered | in | smoke |
 | `/dancers|djs|teachers|organisers|people/:id` | owned by bd arc | bd arc | bd arc |

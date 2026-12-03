@@ -80,7 +80,6 @@ export const subjectsOf = (files: string[]): string[] =>
 // entry fails, and an entry that becomes reachable (or is deleted) must come off
 // this list. Not deleted here: the owner decides what each one becomes.
 const KNOWN_UNREACHABLE: Record<string, string> = {
-  'src/pages/AllProfiles.tsx': '/all-profiles redirects to /dancers since 2026-12-03; page deleted in PR 2b',
   'src/pages/CreateVideographerProfile.tsx': 'create-profile page retired 2026-09-12; no route or link',
   'src/pages/DashboardPatternsDemo.tsx': 'design demo; no route',
   'src/pages/Debug.tsx': 'debug page; no route',
