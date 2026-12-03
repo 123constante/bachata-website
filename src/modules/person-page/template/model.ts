@@ -84,7 +84,7 @@ export type PersonTemplateInput = {
 
 export type TemplateTab = { key: PersonRole | 'team'; label: string; href: string; current: boolean };
 export type TemplateLink = { label: string; href: string; rel: string };
-export type TemplateClassRow = { eventId: string; day: string | null; date: string | null; time: string | null; name: string; venue: string | null };
+export type TemplateClassRow = { eventId: string; day: string | null; month: string | null; date: string | null; time: string | null; name: string; venue: string | null };
 
 export type RoleCard =
   | {
@@ -163,6 +163,18 @@ const isCancelled = (c: TemplateClass): boolean => c.cancelled === true || /^can
 const upcoming = (p: PersonTemplateInput): TemplateClass[] =>
   p.classes.filter((c) => c.event_id && !isCancelled(c) && (wallDayOf(c.event_start_time) ?? '') >= p.today);
 
+const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const monthShort = (raw: string | null | undefined): string | null => {
+  const key = wallDayOf(raw);
+  return key ? MONTHS_SHORT[Number(key.slice(5, 7)) - 1] ?? null : null;
+};
+/** "Thursday 11 February 2027": this row only (dateLabel stays year-less for other pages). */
+const dateLabelWithYear = (raw: string | null | undefined): string | null => {
+  const key = wallDayOf(raw);
+  const base = dateLabel(key);
+  return key && base ? `${base} ${key.slice(0, 4)}` : base;
+};
+
 /** Upcoming, not cancelled, soonest first, max 3, London date rule. Shared by the teacher (classes) and DJ (gigs) cards. */
 function nextEvents(p: PersonTemplateInput, fallbackName: string): TemplateClassRow[] {
   return upcoming(p)
@@ -171,7 +183,8 @@ function nextEvents(p: PersonTemplateInput, fallbackName: string): TemplateClass
     .map((c) => ({
       eventId: c.event_id,
       day: dayNumber(c.event_start_time),
-      date: dateLabel(wallDayOf(c.event_start_time)),
+      month: monthShort(c.event_start_time),
+      date: dateLabelWithYear(c.event_start_time),
       time: timeLabel(c.event_start_time),
       name: text(c.event_name) ?? fallbackName,
       venue: text(c.event_location),
@@ -252,7 +265,7 @@ function teacherCard(p: PersonTemplateInput): RoleCard {
     styles,
     next,
     noClassesNote: 'No classes coming up',
-    emptyNote: empty ? 'No teaching details or classes added yet.' : null,
+    emptyNote: empty ? 'Styles, levels and years teaching not filled in yet.' : null,
   };
 }
 

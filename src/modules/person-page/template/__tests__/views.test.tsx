@@ -40,7 +40,7 @@ describe('PersonTemplate + TeacherCard on real shapes', () => {
     expect(links[0].getAttribute('aria-current')).toBe('page');
     expect(links.slice(1).every((l) => !l.hasAttribute('aria-current'))).toBe(true);
     expect(links.every((l) => l.style.height === '44px')).toBe(true);
-    expect(screen.getByTestId('pt-empty-note').textContent).toBe('No teaching details or classes added yet.');
+    expect(screen.getByTestId('pt-empty-note').textContent).toBe('Styles, levels and years teaching not filled in yet.');
     expect(screen.queryByTestId('pt-bio')).toBeNull();
     expect(screen.getByText('Spanish, English')).toBeTruthy();
     const [top, tabs, card, about] = ['pt-top', 'pt-tabs', 'pt-role-card', 'pt-about'].map((id) => screen.getByTestId(id));
@@ -139,23 +139,30 @@ describe('S2b view fixes', () => {
     expect(screen.getByTestId('pt-no-classes').textContent).toBe('No classes coming up');
   });
 
-  it('N4: Julian loading is one text line, no heading, no taller than the loaded empty note', () => {
+  it('N3: no details, loading: same one-row skeleton as with details (no one-line flash, no jump)', () => {
     show(base(), null, false, 'loading');
     const loading = screen.getByTestId('pt-classes-loading');
-    expect(screen.queryByText('Next classes')).toBeNull();
-    expect(loading.children).toHaveLength(1);
-    expect((loading.children[0] as HTMLElement).style.height).toBe('19px');
-    const loadingClass = loading.className;
-    const loadingParentClass = loading.parentElement!.className;
-    cleanup();
-    show(base(), null, false, 'loaded');
-    const note = screen.getByTestId('pt-empty-note');
-    expect(loadingClass).toBe(note.className); // same box: m-0 py-3 (12+19+12)
-    expect(loadingParentClass).toBe(note.parentElement!.className);
-    cleanup();
-    show(base({}, { teaching_styles: ['Sensual'] }), null, false, 'loading'); // with details: heading + one-row skeleton
     expect(screen.getByText('Next classes')).toBeTruthy();
+    expect(loading.style.minHeight).toBe('44px');
+    expect(screen.queryByTestId('pt-empty-note')).toBeNull();
+    cleanup();
+    show(base({}, { teaching_styles: ['Sensual'] }), null, false, 'loading');
     expect(screen.getByTestId('pt-classes-loading').style.minHeight).toBe('44px');
+  });
+
+  it('class row: month over day tile (min 40x40) and a date line with the year', () => {
+    show(base({ classes: [cls(1, { event_start_time: '2027-02-11 19:30:00+00' })] }, { teaching_styles: ['Sensual'] }), null, false, 'loaded');
+    expect(screen.getByTestId('pt-class-month').textContent).toBe('FEB');
+    const tile = screen.getByTestId('pt-class-month').parentElement as HTMLElement;
+    expect(tile.textContent).toBe('FEB11');
+    expect(tile.style.minWidth).toBe('40px');
+    expect(tile.style.minHeight).toBe('40px');
+    expect(screen.getByTestId('pt-classes').textContent).toContain('Thursday 11 February 2027');
+  });
+
+  it('flag off: the template stays behind flags.personTemplate (prod pages unchanged)', () => {
+    const src = readFileSync(resolve(__dirname, '..', '..', '..', '..', 'pages', 'TeacherProfile.tsx'), 'utf8');
+    expect(src).toMatch(/if \(flags\.personTemplate && !embedded/);
   });
 
   it('always-on underline on Instagram, Website and class names; none on Back or tabs', () => {
@@ -197,7 +204,7 @@ describe('S2b view fixes', () => {
 
   it('classes loaded empty: the empty note / no-classes line still show', () => {
     show(base(), null, false, 'loaded');
-    expect(screen.getByTestId('pt-empty-note').textContent).toBe('No teaching details or classes added yet.');
+    expect(screen.getByTestId('pt-empty-note').textContent).toBe('Styles, levels and years teaching not filled in yet.');
   });
 });
 
