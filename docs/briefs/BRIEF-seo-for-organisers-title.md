@@ -3,7 +3,7 @@
 Owner click 2026-12-03 ("Titles: discounts + for-organisers"). Worker branch: claude/seo-for-organisers-title. One PR. Non-visual, text only.
 Read: `git fetch origin brief/seo-for-organisers-title && git show FETCH_HEAD:docs/briefs/BRIEF-seo-for-organisers-title.md`. NEVER run `gh api`.
 
-Size: 1 file + 1 test, about 15 lines (src/pages/ForOrganisers.tsx SEO_INPUT, one vitest)
+Size: 2 files, 15 lines (src/pages/ForOrganisers.tsx SEO_INPUT, one vitest)
 
 ## Problem (live 2026-12-03)
 /for-organisers title is "For organisers | Bachata Calendar": no search words (no tickets, no bachata event, no London). Page is in the sitemap and sells the tickets feature.
