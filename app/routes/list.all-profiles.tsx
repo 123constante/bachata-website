@@ -1,17 +1,11 @@
-import { buildSeoForRoute } from "@/lib/seo";
-import AllProfiles from "@/pages/AllProfiles";
-import type { MetaFunction } from "react-router";
-import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
-import { seoInputToMeta } from "../seoMeta";
+import { redirect } from "react-router";
 
-// Framework route for /all-profiles (site structure S4b-3), behind VITE_ENABLE_PEOPLE_SSR.
-// Server head = the same buildSeoForRoute('allProfiles') the page's useSeo uses.
-export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute("allProfiles"));
+export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
 
-export default function AllProfilesRoute() {
-  return (
-    <InitialVisiblePageTransition>
-      <AllProfiles />
-    </InitialVisiblePageTransition>
-  );
+// /all-profiles was removed (owner pick 2026-12-03); it now sends people to /dancers.
+// 302, not 301, until the owner confirms (browsers cache a 301 for good). The query
+// string is deliberately dropped. Registration in app/routes.ts stays so the path
+// redirects instead of 404ing; the old page, hook and SEO entries go in PR 2b.
+export function loader() {
+  throw redirect("/dancers", 302);
 }

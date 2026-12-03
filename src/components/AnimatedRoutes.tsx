@@ -34,7 +34,6 @@ const DJs = lazyWithRetry(() => import("../pages/DJs"));
 const Venues = lazyWithRetry(() => import("../pages/Venues"));
 const Organisers = lazyWithRetry(() => import("../pages/Organisers"));
 // OrganiserProfile is a framework route now (app/routes/organiser.tsx).
-const AllProfiles = lazyWithRetry(() => import("../pages/AllProfiles"));
 const SearchResults = lazyWithRetry(() => import("../pages/SearchResults"));
 const Vendors = lazyWithRetry(() => import("../pages/Vendors"));
 const VendorDetail = lazyWithRetry(() => import("../pages/VendorDetail"));
@@ -184,7 +183,7 @@ export const AnimatedRoutes = () => {
             <Route path="/city/:slug/teachers" element={teachersGate(<PageTransition><Teachers /></PageTransition>)} />
             {/* /teachers/:id is a framework route (app/routes/teachers.tsx),
                 which owns the ComingSoonGate + noindex-when-locked meta. */}
-            <Route path="/all-profiles" element={<PageTransition><AllProfiles /></PageTransition>} />
+            <Route path="/all-profiles" element={<Navigate to="/dancers" replace />} />
             <Route path="/djs" element={<PageTransition><DJs /></PageTransition>} />
             {/* /djs/:id is a framework route (app/routes/djs.tsx). */}
             <Route path="/venues" element={<PageTransition><Venues /></PageTransition>} />
