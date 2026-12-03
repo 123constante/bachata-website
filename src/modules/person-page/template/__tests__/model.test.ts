@@ -229,3 +229,23 @@ describe('tokens', () => {
     for (const h of old) expect(hexes).not.toContain(h);
   });
 });
+
+describe('personTemplateModel: role tab hrefs use the slug (ARC rule 3)', () => {
+  const U = '11111111-2222-3333-4444-555555555555';
+  const tabs = (over: Partial<PersonTemplateInput>) =>
+    personTemplateModel(base({ id: U, roles: ['dancer', 'dj', 'teacher'], team: { id: 'org1' }, ...over })).tabs;
+  it.each([
+    ['slug given', 'julian-m', ['/teachers/julian-m', '/djs/julian-m', '/dancers/julian-m']],
+    ['slug absent', undefined, [`/teachers/${U}`, `/djs/${U}`, `/dancers/${U}`]],
+    ['slug null', null, [`/teachers/${U}`, `/djs/${U}`, `/dancers/${U}`]],
+    ['slug blank', '  ', [`/teachers/${U}`, `/djs/${U}`, `/dancers/${U}`]],
+  ])('%s', (_n, slug, hrefs) => {
+    const t = tabs({ slug });
+    expect(t.slice(0, 3).map((x) => x.href)).toEqual(hrefs);
+    expect(t.map((x) => x.href).join()).not.toMatch(/undefined|null/);
+    expect(t[3].href).toBe('/organisers/org1');
+  });
+  it('closed teacher pages: still no Teacher tab link', () => {
+    expect(tabs({ slug: 'julian-m', teacherPagesOpen: false }).map((x) => x.key)).not.toContain('teacher');
+  });
+});
