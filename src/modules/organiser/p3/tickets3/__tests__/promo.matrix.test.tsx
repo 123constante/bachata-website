@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
+import { TicketEditorForm, PROMO_LOAD_FAILED, type EditorFormProps } from '../TicketEditor';
 import { REASON_COPY } from '../../tickets/promo/promoModel';
 import type { TicketType } from '../../../tickets/ticketModel';
 
@@ -113,7 +114,7 @@ describe('promo section in the v3 editor', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     show();
     const retry = await screen.findByTestId('promo-retry');
-    expect(retry.textContent).toBe('Promo codes did not load. Tap to try again.');
+    expect(retry.textContent).toBe(PROMO_LOAD_FAILED);
     fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'VIP' } });
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('VIP');
     expect(screen.getByTestId('t-save')).toBeTruthy();
@@ -139,5 +140,26 @@ describe('promo section in the v3 editor', () => {
     await screen.findByTestId('promo-mock');
     const own = Array.from(screen.getByTestId('t-promo').querySelectorAll('button')).filter((b) => !b.closest('[data-testid="promo-mock"]'));
     expect(own).toHaveLength(0);
+  });
+  it('promo chunk import REJECTS on first load: retry with no input touched loads a fresh chunk', async () => {
+    vi.resetModules();
+    let calls = 0;
+    vi.doMock('../../tickets/promo/PromoSection', () => {
+      calls += 1;
+      if (calls === 1) throw new Error('Failed to fetch dynamically imported module');
+      return { default: () => <div data-testid="promo-mock-2">loaded</div> };
+    });
+    vi.doMock('@/lib/lazyWithRetry', () => ({ lazyWithRetry: (f: () => Promise<{ default: never }>) => React.lazy(f) }));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const mod = await import('../TicketEditor');
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><mod.TicketEditorForm {...props()} /></MemoryRouter></QueryClientProvider>);
+    const retry = await screen.findByTestId('promo-retry');
+    expect(retry.textContent).toBe(mod.PROMO_LOAD_FAILED);
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'VIP' } });
+    fireEvent.click(retry);
+    await screen.findByTestId('promo-mock-2');
+    expect(screen.queryByTestId('promo-retry')).toBeNull();
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('VIP');
+    vi.doUnmock('../../tickets/promo/PromoSection'); vi.doUnmock('@/lib/lazyWithRetry');
   });
 });

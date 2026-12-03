@@ -25,19 +25,18 @@ import './ticketList.css';
 
 // Promo codes ride in their own chunk (same as the v1 Tickets sheet): nothing added to the editor's first load.
 const loadPromo = () => lazyWithRetry(() => import('../tickets/promo/PromoSection'));
-// React.lazy caches a rejection for good, so a retry builds a fresh lazy component.
-let PromoSection = loadPromo();
-
 /** Promo chunk failed to load: a plain retry line inside t-promo; the rest of the editor (typed input, Save) is untouched. */
 export const PROMO_LOAD_FAILED = 'Promo codes did not load. Tap to try again.';
-class PromoBoundary extends Component<{ children: ReactNode }, { failed: boolean; key: number }> {
-  state = { failed: false, key: 0 };
+type PromoCmp = ReturnType<typeof loadPromo>;
+/** Owns the lazy component: React.lazy caches a rejection for good, so a retry builds a fresh one. */
+class PromoBoundary extends Component<{ render: (C: PromoCmp) => ReactNode }, { failed: boolean; key: number; C: PromoCmp }> {
+  state = { failed: false, key: 0, C: loadPromo() };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
     if (this.state.failed) {
-      return <button type="button" className="tix3-err" data-testid="promo-retry" onClick={() => { PromoSection = loadPromo(); this.setState((s) => ({ failed: false, key: s.key + 1 })); }}>{PROMO_LOAD_FAILED}</button>;
+      return <button type="button" className="tix3-err tix3-retry" data-testid="promo-retry" onClick={() => this.setState((s) => ({ failed: false, key: s.key + 1, C: loadPromo() }))}>{PROMO_LOAD_FAILED}</button>;
     }
-    return <div key={this.state.key}>{this.props.children}</div>;
+    return <div key={this.state.key}>{this.props.render(this.state.C)}</div>;
   }
 }
 
@@ -387,11 +386,11 @@ export function TicketEditorForm(p: EditorFormProps) {
         <section className="tix3-promo" data-testid="t-promo">
           <h2 className="tix3-promo-h">Promo codes</h2>
           <p className="tix3-hint">Codes work on every paid ticket of this event.</p>
-          <PromoBoundary>
+          <PromoBoundary render={(C) => (
             <Suspense fallback={<div className="tix3-card tix3-skel" aria-busy="true" data-testid="t-promo-loading" />}>
-              <PromoSection organiserId={p.organiserId} seriesId={p.seriesId} onSay={(t) => { setPromoAlert(null); setPromoNote(t); }} onAlert={(t) => { setPromoNote(null); setPromoAlert(t); }} />
+              <C organiserId={p.organiserId} seriesId={p.seriesId} onSay={(t) => { setPromoAlert(null); setPromoNote(t); }} onAlert={(t) => { setPromoNote(null); setPromoAlert(t); }} />
             </Suspense>
-          </PromoBoundary>
+          )} />
           {promoNote ? <p className="tix3-saved-note" role="status" data-testid="t-promo-note">{promoNote}</p> : null}
           {promoAlert ? <p className="tix3-err" role="alert" data-testid="t-promo-alert">{promoAlert}</p> : null}
         </section>
