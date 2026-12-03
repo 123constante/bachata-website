@@ -37,7 +37,7 @@ import {
   toggleSignupRole,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
-import { sanitizeReturnTo } from "@/lib/authRouting";
+import { sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { authModeFromSearch } from "@/lib/focusMode";
 import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } from "@/lib/devAuthBypass";
 import { trackAuthStep } from "@/lib/trackAuthStep";
@@ -109,6 +109,17 @@ const FieldError = ({ id, message }: { id: string; message?: string }) =>
 const invalidProps = (id: string, message?: string) =>
   message ? { "aria-invalid": true as const, "aria-describedby": id } : {};
 
+/** signinHint PR2: back to the event subdomain (a full page load: a different origin). A
+ *  blocked or throwing assign falls back to in-app home, so nobody is stuck on /auth. Exported for tests. */
+export const eventExit = { assign: (url: string) => window.location.assign(url) };
+export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
+  try {
+    eventExit.assign(url);
+  } catch {
+    navigate("/", { replace: true });
+  }
+};
+
 const AuthContent = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -116,12 +127,20 @@ const AuthContent = () => {
   const { formState, setFirstName, setCityId, setCityName, setRole, setDanceRole, updateEmail } = useAuthForm();
 
   const explicitReturnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  // signinHint PR2: a sign-in started on an event subdomain carries that event's
+  // full URL (GlobalHeader). Only sanitizeEventReturnUrl's exact-host check lets it
+  // through, and only to window.location.assign, never to navigate. Flag off: null.
+  const eventReturnUrl = flags.signinHint && !explicitReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   // With organiser self-serve on, a sign-in with no destination lands on
   // /account/continue (the person's sides: straight on, or "Continue as...").
   const returnTo = explicitReturnTo || (flags.organiserSelfServe ? SIGNED_IN_LANDING_PATH : "/");
   // H9: "Continue browsing" is for someone who is NOT signed in, so it never goes
   // to the signed-in landing (a guarded page that bounces straight back here).
   const browseTo = explicitReturnTo || "/";
+  // signinHint PR2: from an event subdomain, "Continue browsing" goes back to that event.
+  const browse = () => (eventReturnUrl ? leaveForEvent(eventReturnUrl, navigate) : navigate(browseTo));
+  // The tabs (Sign in / Create account) keep whichever returnTo this page was given.
+  const carriedReturnTo = explicitReturnTo ?? eventReturnUrl;
   // Neon sign-in screens are for raffle claimants only (they arrive via
   // winAuthHref, returnTo=/raffle/win/<token>). Everyone else gets the normal
   // logo + Sign in / Create account tabs, even with the v3 flag on.
@@ -151,8 +170,12 @@ const AuthContent = () => {
   useEffect(() => {
     // An anonymous session (dev auth bypass) is not a sign-in: keep the form, like every other signed-in check.
     if (authLoading || !signedInUser || signedInUser.is_anonymous || magicLinkSent || isSubmitting) return;
+    if (eventReturnUrl) {
+      leaveForEvent(eventReturnUrl, navigate);
+      return;
+    }
     navigate(returnTo, { replace: true });
-  }, [authLoading, signedInUser, magicLinkSent, isSubmitting, navigate, returnTo]);
+  }, [authLoading, signedInUser, magicLinkSent, isSubmitting, navigate, returnTo, eventReturnUrl]);
 
   const [stepDirection, setStepDirection] = useState(1);
   const [step2Touched, setStep2Touched] = useState(false);
@@ -226,8 +249,8 @@ const AuthContent = () => {
     }
   }, [mode]);
 
-  const signInAuthUrl = `/auth?mode=signin${explicitReturnTo ? `&returnTo=${encodeURIComponent(explicitReturnTo)}` : ""}`;
-  const signUpAuthUrl = `/auth?mode=signup${explicitReturnTo ? `&returnTo=${encodeURIComponent(explicitReturnTo)}` : ""}${selectedRoleValue ? `&userType=${encodeURIComponent(selectedRoleValue)}` : ""}`;
+  const signInAuthUrl = `/auth?mode=signin${carriedReturnTo ? `&returnTo=${encodeURIComponent(carriedReturnTo)}` : ""}`;
+  const signUpAuthUrl = `/auth?mode=signup${carriedReturnTo ? `&returnTo=${encodeURIComponent(carriedReturnTo)}` : ""}${selectedRoleValue ? `&userType=${encodeURIComponent(selectedRoleValue)}` : ""}`;
 
   const normalizeEmail = (value: string) =>
     value
@@ -507,7 +530,7 @@ const AuthContent = () => {
                 showConsent={mode === "signup"}
                 raffleClaim={raffleClaim}
                 // Sign-up runs in focus mode: its one exit is "Not now" in the top bar.
-                extraAction={mode === "signin" ? { label: "Continue browsing", onClick: () => navigate(browseTo) } : undefined}
+                extraAction={mode === "signin" ? { label: "Continue browsing", onClick: browse } : undefined}
               />
             </CardContent>
           </Card>
@@ -1006,7 +1029,7 @@ const AuthContent = () => {
 
         {/* Sign-up runs in focus mode: its one exit is "Not now" in the top bar. */}
         {mode === "signin" && (
-          <Button variant="ghost" className="w-full min-h-[44px] rounded-full text-muted-foreground" onClick={() => navigate(browseTo)}>
+          <Button variant="ghost" className="w-full min-h-[44px] rounded-full text-muted-foreground" onClick={browse}>
             Continue browsing
           </Button>
         )}

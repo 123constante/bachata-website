@@ -11,7 +11,10 @@ import { PAGE_TITLE } from "@/modules/areas/shared/typeScale";
 import { useAuth } from "@/hooks/useAuth";
 import { useNoindexMeta } from "@/hooks/useNoindexMeta";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
-import { accountHome, isLegacyAccountLink } from "@/lib/accountRouting";
+import { accountHome, isLegacyAccountLink, ORGANISER_HOME_PATH } from "@/lib/accountRouting";
+import { flags } from "@/lib/featureFlags";
+import { londonTodayKey } from "@/lib/londonDate";
+import { r1AreaRedirect } from "@/lib/organiserAreaHome";
 import { legacyAccountPath } from "@/modules/organiser/shell/legacyPaths";
 import {
   fetchMyAccessRequests,
@@ -19,6 +22,30 @@ import {
   myAccessRequestsQueryKey,
   organiserHomeQueryKey,
 } from "@/modules/organiser/shared/selfServeApi";
+
+// Same sessionStorage key as OrganiserRoutes' LEGACY_KEY (the tab chose the old area with ?legacy=1).
+const ORGANISER_LEGACY_KEY = "organiser.legacyArea";
+const stickyLegacyChosen = (): boolean => {
+  try {
+    return window.sessionStorage.getItem(ORGANISER_LEGACY_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Where /account sends an organiser. Flag off: R1's home, whose own redirect
+ * (OrganiserRoutes) then moves on to P3 -- two hops. signinHint on: that same
+ * rule (r1AreaRedirect) is asked here, so the person lands in ONE navigation;
+ * `?legacy=1` (or the tab's sticky choice) still gets R1's home. Exported for tests.
+ */
+export const organiserLanding = (search: string, hash: string): string => {
+  const r1 = legacyAccountPath("home", {}, search, hash);
+  if (!flags.signinHint) return r1;
+  const area = { organiserP3: flags.organiserP3, organiserSelfServe: flags.organiserSelfServe };
+  const sticky = flags.organiserP3 && stickyLegacyChosen();
+  return r1AreaRedirect(area, { pathname: ORGANISER_HOME_PATH, search, hash }, londonTodayKey(), sticky) ?? r1;
+};
 
 /** A query that failed, or is paused offline with nothing cached, reads as failed (null). */
 const settled = <T, R>(q: { data: T | undefined; isError: boolean; isPending: boolean; isPaused: boolean }, pick: (d: T) => R) =>
@@ -54,7 +81,7 @@ export const AccountScreen = ({ view = "resolve" }: { view?: "resolve" | "dancer
   const [actedHere, setActedHere] = useState<string | null>(null);
 
   if (view === "resolve" && where === "organiser" && !actedHere) {
-    return <Navigate to={legacyAccountPath("home", {}, search, hash)} replace />;
+    return <Navigate to={organiserLanding(search, hash)} replace />;
   }
 
   // After a claim / create / request made here, the "Done" card takes over from the
