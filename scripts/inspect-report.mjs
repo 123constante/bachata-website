@@ -1,13 +1,17 @@
 // Inspector report builder: turns findings.ndjson run(s) into one ranked report.
 // PROOF RULE: a finding is "confirmed" only when it shows in BOTH runs.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './lib/entry-point.mjs';
 
 export function parseRows(text) {
   const rows = [];
-  String(text ?? '').split(/\r?\n/).forEach((line, i) => {
+  const lines = String(text ?? '').split(/\r?\n/);
+  let last = lines.length - 1;
+  while (last >= 0 && !lines[last].trim()) last -= 1;
+  lines.forEach((line, i) => {
     if (!line.trim()) return;
     try { rows.push(JSON.parse(line)); } catch (e) {
+      if (i === last) return; // cut-off final write
       throw new Error(`findings line ${i + 1}: bad JSON (${e.message})`);
     }
   });
@@ -15,7 +19,9 @@ export function parseRows(text) {
 }
 
 const pathOf = (url) => { try { return new URL(url, 'http://x').pathname; } catch { return String(url ?? ''); } };
-export const keyOf = (r) => `${r.finding?.rule}|${r.finding?.sig}|${pathOf(r.url)}`;
+export const keyOf = (r) => (r.finding?.rule === 'note'
+  ? `note|${r.finding?.detail ?? ''}|${pathOf(r.url)}`
+  : `${r.finding?.rule}|${r.finding?.sig}|${pathOf(r.url)}`);
 
 export function dedupe(rows) {
   const map = new Map();
@@ -26,8 +32,9 @@ export function dedupe(rows) {
       f = { key: k, rule: r.finding?.rule, sig: r.finding?.sig, path: pathOf(r.url), steps: [], screenshot: r.screenshot ?? null, detail: r.finding?.detail ?? '', count: 0 };
       map.set(k, f);
     }
-    f.count += 1;
-    if (typeof r.step === 'number' && !f.steps.includes(r.step)) f.steps.push(r.step);
+    if (typeof r.step === 'number') {
+      if (!f.steps.includes(r.step)) { f.steps.push(r.step); f.count += 1; }
+    } else f.count += 1;
     if (!f.screenshot && r.screenshot) f.screenshot = r.screenshot;
   }
   for (const f of map.values()) f.steps.sort((a, b) => a - b);
@@ -66,22 +73,25 @@ export function build(run1Rows, run2Rows) {
     const keys1 = new Set(d1.map((f) => f.key));
     for (const f of d2) if (!keys1.has(f.key) && f.rule !== 'note') maybe.push({ ...f, ...classify(f) });
   }
-  confirmed.sort(sortF); maybe.sort(sortF);
+  confirmed.sort(sortF); maybe.sort(sortF); notes.sort(sortF);
   return { top: confirmed[0] ?? null, confirmed, maybe, notes };
 }
 
-const line = (f) => `- [${f.impact}] ${f.rule} at ${f.path} (steps ${f.steps.join(', ') || 'n/a'}; seen ${f.count}x; screenshot ${f.screenshot ?? 'none'}): ${f.detail} -- ${f.why}`;
+const mask = (t) => String(t ?? '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]');
+const line = (f) => `- [${f.impact}] ${f.rule} at ${f.path} (steps ${f.steps.join(', ') || 'n/a'}; seen ${f.count}x; screenshot ${f.screenshot ?? 'none'}): ${mask(f.detail)} -- ${f.why}`;
 
 export function renderMarkdown(report) {
   const out = [];
   out.push(report.top ? `Top fix: ${report.top.rule} at ${report.top.path} -- ${report.top.why}` : 'No confirmed finding');
+  const lost = report.notes.find((n) => n.impact === 'blocks-sale');
+  if (lost) out.push(`Typed input lost: ${lost.path}`);
   out.push('', '## Confirmed', ...(report.confirmed.length ? report.confirmed.map(line) : ['- none']));
   out.push('', '## Maybe (seen in one run only)', ...(report.maybe.length ? report.maybe.map(line) : ['- none']));
   if (report.notes.length) out.push('', '## Notes', ...report.notes.map(line));
   return out.join('\n') + '\n';
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const args = process.argv.slice(2);
   const oi = args.indexOf('--out');
   const outPath = oi >= 0 ? args.splice(oi, 2)[1] : null;
