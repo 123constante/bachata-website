@@ -75,7 +75,7 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
       <CardHead title={card.title} headline={card.headline} />
       <div className="flex flex-col px-3 pb-1">
         {card.emptyNote && classesState === 'loading' ? (
-          // Julian shape (no styles/details): the loaded card ends as one empty-note line, so load as one line too.
+          // No teaching details: the loaded card is one empty-note line, so the loading state is one line too.
           <div data-testid="pt-classes-loading" aria-busy="true" className="m-0 py-3">
             <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
           </div>
