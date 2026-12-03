@@ -32,6 +32,7 @@ export default [
         route("dancers", "routes/list.dancers.tsx"),
         route("djs", "routes/list.djs.tsx"),
         route("teachers", "routes/list.teachers.tsx"),
+        route("city/:slug/teachers", "routes/city.teachers.tsx"),
       ]
     : []),
   route("festival/:id", "routes/festival.tsx"),
