@@ -26,3 +26,19 @@ describe('buildSeoForRoute noindex policy', () => {
     expect(buildSeoForRoute('organiser.detail', { entityName: 'Org' }).ogType).toBe('profile');
   });
 });
+
+describe('discounts is a noindexed duplicate of /organisers', () => {
+  it('builder marks discounts noindex and the meta emits robots noindex', async () => {
+    const { seoInputToMeta } = await import('../app/seoMeta');
+    const seo = buildSeoForRoute('discounts', { cityDisplay: 'London' });
+    expect(seo.noindex).toBe(true);
+    const meta = seoInputToMeta(seo);
+    expect(meta.some((t) => t.name === 'robots' && /noindex/.test(t.content))).toBe(true);
+  });
+
+  it('sitemap static list no longer contains /discounts', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('app/routes/sitemap.tsx', 'utf8');
+    expect(src).not.toMatch(/path:\s*["']\/discounts["']/);
+  });
+});

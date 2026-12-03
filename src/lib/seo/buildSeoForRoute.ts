@@ -108,6 +108,7 @@ const SPECS: Record<string, Spec> = {
     title: (c) => `Bachata Organisers With Upcoming Events in ${city(c)}`,
     description: (c) => `Bachata organisers with events coming up in ${city(c)} - no membership or discount programme exists yet.`,
     path: () => '/discounts',
+    noindex: true,
   },
   raffles: {
     title: () => `Win Your Next Night Free - Bachata Raffles`,
