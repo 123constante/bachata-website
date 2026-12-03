@@ -2,7 +2,7 @@
 
 Owner pick 2026-12-03. PR 1 (chip, #2798) and PR 2a (redirect, #2800) are merged; `/all-profiles` now 302s to `/dancers` on prod. This PR deletes the code nothing reaches any more. Deletions and small edits only; no behaviour change.
 
-Size: 9 files (3 deleted, 6 edited), about 330 lines removed, no additions
+Size: 9 files, 330 lines (3 deleted, 6 edited; pure removal, owner-approved split already used once)
 
 ## Delete
 1. `src/pages/AllProfiles.tsx`
