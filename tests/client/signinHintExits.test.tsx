@@ -29,9 +29,10 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => h.backend.client }));
+const me = vi.hoisted(() => ({ signedIn: true }));
 vi.mock('@/hooks/useAuth', async (orig) => ({
   ...(await orig<typeof import('@/hooks/useAuth')>()),
-  useAuth: () => ({ user: { id: 'u1', email: 'ana@example.com', is_anonymous: false }, session: null, isLoading: false, authStatus: 'ready' }),
+  useAuth: () => ({ user: me.signedIn ? { id: 'u1', email: 'ana@example.com', is_anonymous: false } : null, session: null, isLoading: false, authStatus: 'ready' }),
 }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-gb' }) }));
@@ -59,6 +60,7 @@ function Landed() {
 beforeEach(() => {
   navs = [];
   over.v = {};
+  me.signedIn = true;
   h.backend = makeBackend({ row: ROW_SHAPES[1].row, organisers: 0, requests: [] }) as Backend;
   try { window.sessionStorage.clear(); } catch { /* jsdom */ }
 });
@@ -122,6 +124,18 @@ describe('/auth already signed in, returnTo = event URL', () => {
     renderAuth(`/auth?mode=signin&returnTo=${encodeURIComponent(LUX)}`);
     expect((await screen.findByTestId('landed')).textContent).toBe('/account/continue');
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe('/auth signed out, returnTo = event URL', () => {
+  it('flag on: Continue browsing goes back to the event', async () => {
+    over.v = { signinHint: true, organiserSelfServe: true };
+    me.signedIn = false;
+    const assign = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+    renderAuth(`/auth?mode=signin&returnTo=${encodeURIComponent(LUX)}`);
+    const browse = await screen.findAllByRole('button', { name: /Continue browsing/ });
+    browse[0].click();
+    expect(assign).toHaveBeenCalledWith(LUX);
   });
 });
 

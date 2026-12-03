@@ -24,8 +24,8 @@ vi.mock('@/lib/signedInHint', async (orig) => ({
 }));
 
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { sanitizeEventReturnUrl } from '@/lib/authRouting';
-import { RESERVED_LABELS } from '../../app/lib/eventSubdomain';
+import { EVENT_RESERVED_LABELS, sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { RESERVED_LABELS, parseEventHost } from '../../app/lib/eventSubdomain';
 
 afterEach(cleanup);
 
@@ -37,8 +37,11 @@ const ROWS: [string | null, string | null][] = [
   [LUX, LUX],
   ['https://bachataluxlounge.bachatacalendar.co.uk/', 'https://bachataluxlounge.bachatacalendar.co.uk/'],
   ['https://bachataluxlounge.bachatacalendar.co.uk', 'https://bachataluxlounge.bachatacalendar.co.uk/'],
-  ['https://salsa-night.bachatacalendar.co.uk/19-dec', 'https://salsa-night.bachatacalendar.co.uk/19-dec'],
-  ['https://salsa-night.bachatacalendar.co.uk/19-dec?x=1#top', 'https://salsa-night.bachatacalendar.co.uk/19-dec?x=1'],
+  ['https://salsanight.bachatacalendar.co.uk/19-dec', 'https://salsanight.bachatacalendar.co.uk/19-dec'],
+  ['https://salsanight.bachatacalendar.co.uk/19-dec?x=1#top', 'https://salsanight.bachatacalendar.co.uk/19-dec?x=1'],
+  // Hyphens: the server's label rule (app/lib/eventSubdomain LABEL_RE) never serves these
+  ['https://salsa-night.bachatacalendar.co.uk/', null],
+  ['https://-x.bachatacalendar.co.uk/', null],
   ['https://abc123.bachatacalendar.co.uk?occurrenceId=1', 'https://abc123.bachatacalendar.co.uk/?occurrenceId=1'],
   // Empty
   [null, null],
@@ -81,13 +84,21 @@ const ROWS: [string | null, string | null][] = [
   ['https://bachataluxlounge.bachatacalendar.co.uk./', null],
   [' https://bachataluxlounge.bachatacalendar.co.uk/', null],
   ['https://bachataluxlounge.bachatacalendar.co.uk/\tx', null],
-  ['https://xn--bcher-kva.bachatacalendar.co.uk/', 'https://xn--bcher-kva.bachatacalendar.co.uk/'],
+  ['https://xn--bcher-kva.bachatacalendar.co.uk/', null],
   ['https://bücher.bachatacalendar.co.uk/', null],
 ];
 
 describe('sanitizeEventReturnUrl', () => {
   it.each(ROWS)('%s -> %s', (input, want) => {
     expect(sanitizeEventReturnUrl(input)).toBe(want);
+  });
+
+  it('the restated reserved list equals the server one', () => {
+    expect([...EVENT_RESERVED_LABELS]).toEqual([...RESERVED_LABELS]);
+  });
+
+  it('every URL it passes is on a host the server parses as an event', () => {
+    for (const [, want] of ROWS) if (want) expect(parseEventHost(new URL(want).hostname).kind).toBe('event');
   });
 
   it('every reserved label is refused (list in step with app/lib/eventSubdomain)', () => {
@@ -111,7 +122,12 @@ describe('header Sign in href', () => {
   const ENTRY = '/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64';
   it('flag on, event subdomain: returnTo is the full event URL', () => {
     const href = hrefAt(true, SUB, ENTRY);
-    expect(href).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(`${window.location.origin}${ENTRY}`)}`);
+    expect(href).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(`https://${SUB}${ENTRY}`)}`);
+  });
+  it('flag on, a subdomain the sanitizer refuses (reserved / www.<label>): unchanged relative returnTo', () => {
+    expect(hrefAt(true, 'admin.bachatacalendar.co.uk', ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);
+    cleanup();
+    expect(hrefAt(true, 'www.salsa.bachatacalendar.co.uk', ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);
   });
   it('flag on, www: unchanged relative returnTo', () => {
     expect(hrefAt(true, WWW, ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);

@@ -30,11 +30,12 @@ export const sanitizeReturnTo = (value: string | null, opts: { exclude?: string 
   return trimmed;
 };
 
-// Restated from app/lib/eventSubdomain.ts RESERVED_LABELS (asserted equal in
-// tests/client/sanitizeEventReturnUrl.test.ts): importing that module would pull
-// londonDate into the header's first-load graph.
-const EVENT_RESERVED_LABELS = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs"];
-const EVENT_HOST_RE = /^([a-z0-9-]+)\.bachatacalendar\.co\.uk$/;
+// Restated from app/lib/eventSubdomain.ts (RESERVED_LABELS, LABEL_RE; the list is
+// asserted equal in tests/client/signinHintReturnUrl.test.tsx): importing that
+// module would pull londonDate into the header's first-load graph. Same label rule
+// as the server's parseEventHost, so only a host that can serve an event passes.
+export const EVENT_RESERVED_LABELS: readonly string[] = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs"];
+const EVENT_HOST_RE = /^([a-z0-9]+)\.bachatacalendar\.co\.uk$/;
 
 /**
  * signinHint (PR2): an ABSOLUTE return URL, allowed only back to an event

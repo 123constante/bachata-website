@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { flags } from '@/lib/featureFlags';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { useAuth } from '@/hooks/useAuth';
-import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
+import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib/authRouting';
 import { ACCOUNT_HOME_PATH, isAccountPath } from '@/lib/accountPaths';
 import { currentHost, hasSignedInHint, isEventSubdomain } from '@/lib/signedInHint';
 
@@ -120,9 +120,13 @@ export const GlobalHeader = () => {
     && !showHintAccount && sanitizeReturnTo(here) !== null;
   // signinHint PR2: /auth on a subdomain is forwarded to www (app/lib/eventHostForward),
   // where a relative returnTo means www's own page, not this event. So the full
-  // event URL rides along; Auth checks it with sanitizeEventReturnUrl. Off / www: unchanged.
-  const signInHref = flags.signinHint && typeof window !== 'undefined' && isEventSubdomain(currentHost())
-    ? `/auth?mode=signin&returnTo=${encodeURIComponent(`${window.location.origin}${here}`)}`
+  // event URL rides along, judged by the same rule Auth uses (sanitizeEventReturnUrl);
+  // a host it refuses keeps today's href. Off / www: unchanged.
+  const eventHere = flags.signinHint && isEventSubdomain(currentHost())
+    ? sanitizeEventReturnUrl(`https://${currentHost()}${here}`)
+    : null;
+  const signInHref = eventHere
+    ? `/auth?mode=signin&returnTo=${encodeURIComponent(eventHere)}`
     : buildSignInHref(here);
 
   useEffect(() => {
