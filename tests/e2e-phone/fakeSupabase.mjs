@@ -314,10 +314,6 @@ export const RPCS = {
     entity_id: p.id, first_name: p.first_name, surname: p.surname, hide_surname: false, photo_url: p.photo_url, city, nationality: p.nationality,
     nationality_code: p.nationality_code, years_teaching: 5, teaching_styles: ['Bachata'], offers_group: true, offers_private: false, languages: [], instagram: null, website: null,
   })),
-  get_all_profiles_v1: () => mixed(24).map((p, i) => ({
-    profile_id: p.id, role: ['teacher', 'dj', 'dancer'][i % 3], display_name: fullName(p), photo_url: p.photo_url ?? PHOTO, city_name: 'London', country_code: 'GB',
-    bio: null, specialties: [], is_verified: false, nationality_code: p.nationality_code ?? (i % 3 === 1 ? 'CO' : null),
-  })),
   // By slug or by id (/event/<uuid>, the link shape the build smoke opens).
   resolve_public_event_ref_v1: (args) => {
     const slug = EVENT_REFS[args.p_param] ? args.p_param : Object.keys(EVENT_REFS).find((s) => EVENT_REFS[s] === args.p_param);
