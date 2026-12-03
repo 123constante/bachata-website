@@ -2,7 +2,7 @@
 
 Repo: Website. Branch: claude/inspector-pr1 (existing, PR #2767, head 13fbbaf70). Start from it: `git fetch origin claude/inspector-pr1 && git checkout claude/inspector-pr1`. Push new commits on the SAME branch; do NOT open a new PR. Do not merge.
 Read this brief with `git fetch origin brief/inspector-pr1-fix && git show FETCH_HEAD:docs/briefs/BRIEF-inspector-pr1-fix.md`. NEVER run `gh api`.
-Size: 6 files, 250 lines max. Tooling only, no src/ change, no switch.
+Size: 5 files, 300 lines max (playwright.config.ts, check-e2e-spec-coverage script if needed, walkGuard.ts, steps.ts, inspectSteps.test.ts). Tooling only, no src/ change, no switch.
 
 An independent review FAILED PR 1. Fix exactly these:
 
