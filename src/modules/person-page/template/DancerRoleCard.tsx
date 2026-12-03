@@ -32,9 +32,12 @@ export function DancerRoleCard({ card }: { card: Dancer }) {
   const shown = [card.rows.length > 0, card.styles.length > 0, card.songs.length > 0, card.achievements.length > 0, Boolean(p)];
   // divider before section i only when some earlier section is shown
   const div = (i: number) => shown.slice(0, i).some(Boolean);
+  // years-only dancer: no section and no empty note, so no body wrapper (an empty 4px strip otherwise)
+  const hasBody = Boolean(card.emptyNote) || shown.some(Boolean);
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-dancer-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <CardHead title={card.title} headline={card.headline} />
+      {hasBody ? (
       <div className="flex flex-col px-3 pb-1">
         {card.emptyNote ? (
           <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
@@ -84,6 +87,7 @@ export function DancerRoleCard({ card }: { card: Dancer }) {
           </>
         )}
       </div>
+      ) : null}
     </section>
   );
 }

@@ -75,7 +75,8 @@ describe('DancerProfile behind flags.personTemplate', () => {
 
   it('ON, full shape: card, About bio and languages, never the email', async () => {
     setFlag(true);
-    h.row = { ...rowOf(), facebook: null, dancing_role_details: { ...ROLE } };
+    // the row carries an email so the "never the email" check below can fail if the page ever renders it
+    h.row = { ...rowOf(), facebook: null, email: 'ana@example.test', dancing_role_details: { ...ROLE } };
     mount();
     await screen.findByTestId('pt-dancer-card');
     expect(screen.getByTestId('pt-styles').textContent).toContain('Sensual');

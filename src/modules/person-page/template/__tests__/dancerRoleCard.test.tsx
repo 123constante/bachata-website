@@ -50,6 +50,14 @@ describe('DancerRoleCard', () => {
     expect(dividers()).toBe(0);
   });
 
+  it('years only: no empty body wrapper under the head', () => {
+    show({ yearsDancing: '4' });
+    const root = screen.getByTestId('pt-dancer-card');
+    expect(sections()).toEqual(['pt-headline']);
+    expect([...root.children].filter((c) => (c.textContent ?? '') === '')).toEqual([]);
+    expect(root.querySelector('.pb-1')).toBeNull();
+  });
+
   it('looking with no other partner fields: partner block is the title only', () => {
     show({ yearsDancing: '3', partner: { looking: true } });
     const partner = screen.getByTestId('pt-partner');
