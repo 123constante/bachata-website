@@ -64,7 +64,6 @@ import { MIN_FLAG_PHOTO_PX, pickNationalityCode, smallPhotoNationalityProps } fr
 import DJs from '@/pages/DJs';
 import Teachers from '@/pages/Teachers';
 import Dancers from '@/pages/Dancers';
-import AllProfiles from '@/pages/AllProfiles';
 import Videographers from '@/pages/Videographers';
 import VendorDetail from '@/pages/VendorDetail';
 import { DjHero } from '@/components/dj/DjTiles';
@@ -176,16 +175,6 @@ const SURFACES: Surface[] = [
       fixtures.table.dancer_profiles = [{ id: ID, display_name: s.name, ...split(s), avatar_url: s.photo, nationality: s.code, dance_role: null, cities: null, dancing_role_details: null }];
       fixtures.rpc.get_public_people_badges_v1 = [{ id: ID, roles: ['dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false }];
       withProviders(<Dancers />);
-      await waitName(s.name.split(' ')[0]);
-    },
-  },
-  {
-    name: '/all-profiles (AllProfiles.tsx)',
-    read: 'get_all_profiles_v1',
-    flagWithoutPhoto: false,
-    mount: async (s) => {
-      fixtures.rpc.get_all_profiles_v1 = [{ profile_id: ID, role: 'dancer', display_name: s.name, photo_url: s.photo, city_id: null, city_name: null, country_code: null, specialties: [], bio: null, nationality: 'ES', nationality_code: s.code, instagram: null, website: null, is_verified: false, is_active: true, person_entity_id: null }];
-      withProviders(<AllProfiles />);
       await waitName(s.name.split(' ')[0]);
     },
   },

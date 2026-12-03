@@ -124,12 +124,6 @@ const SPECS: Record<string, Spec> = {
     description: () => `Vendors serving the bachata community - shoes, clothing, accessories, services.`,
     path: () => '/vendors',
   },
-  allProfiles: {
-    title: () => `All Bachata Profiles`,
-    description: () => `Browse bachata dancers, teachers, DJs, organisers, vendors and videographers.`,
-    path: () => '/all-profiles',
-    noindex: true,
-  },
   search: {
     title: () => `Search`,
     description: (c) => `Search Bachata Calendar - events, venues, teachers, organisers and DJs across ${city(c)}.`,
