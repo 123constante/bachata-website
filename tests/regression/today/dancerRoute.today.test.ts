@@ -138,6 +138,15 @@ describe('/dancers/:id route, by shape (requested by slug)', () => {
     if (named.kind === 'ok') expect(pick(named.metaTags).robots).toBeNull();
   });
 
+  it('a named dancer with no avatar is noindex (thin profile), unlike the one with an avatar', async () => {
+    const bea = await callLoader('bea');
+    expect(bea.kind).toBe('ok');
+    if (bea.kind === 'ok') expect(pick(bea.metaTags).robots).toBe('noindex,nofollow');
+    const ana = await callLoader('ana-lopez');
+    expect(ana.kind).toBe('ok');
+    if (ana.kind === 'ok') expect(pick(ana.metaTags).robots).toBeNull();
+  });
+
   it('hidden surname: only the masked name reaches the head and the entity name', async () => {
     const out = await callLoader('fay');
     expect(out.kind).toBe('ok');
