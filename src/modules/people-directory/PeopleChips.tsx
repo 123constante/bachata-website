@@ -23,7 +23,6 @@ export function peopleChipRows(
   const cityTeachers = /^\/city\/[^/]+\/teachers\/?$/.test(pathname);
   const cityVenues = /^\/city\/[^/]+\/venues\/?$/.test(pathname);
   const defs: Array<{ id: string; label: string; href: string; show: boolean; alt?: boolean }> = [
-    { id: 'all', label: 'All', href: '/all-profiles', show: true },
     { id: 'dancers', label: 'Dancers', href: '/dancers', show: true },
     { id: 'djs', label: 'DJs', href: '/djs', show: true },
     { id: 'teachers', label: 'Teachers', href: '/teachers', show: open.teachers, alt: cityTeachers },

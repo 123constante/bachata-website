@@ -15,7 +15,6 @@ import { PeopleChips, peopleChipRows } from '../PeopleChips';
 const OPEN = { teachers: true, organisers: true };
 
 const CASES: Array<[string, string]> = [
-  ['/all-profiles', 'all'],
   ['/dancers', 'dancers'],
   ['/djs', 'djs'],
   ['/teachers', 'teachers'],
@@ -39,7 +38,6 @@ describe('peopleChipRows', () => {
 
   it('keeps the listed order and hrefs', () => {
     expect(peopleChipRows('/djs', OPEN).map((r) => [r.id, r.label, r.href])).toEqual([
-      ['all', 'All', '/all-profiles'],
       ['dancers', 'Dancers', '/dancers'],
       ['djs', 'DJs', '/djs'],
       ['teachers', 'Teachers', '/teachers'],
@@ -50,11 +48,15 @@ describe('peopleChipRows', () => {
     ]);
   });
 
+  it('selects no chip on /all-profiles', () => {
+    expect(peopleChipRows('/all-profiles', OPEN).some((r) => r.selected)).toBe(false);
+  });
+
   it('omits teachers and organisers when closed, includes them when open', () => {
     const closed = peopleChipRows('/djs', { teachers: false, organisers: false }).map((r) => r.id);
     expect(closed).not.toContain('teachers');
     expect(closed).not.toContain('organisers');
-    expect(closed).toHaveLength(6);
+    expect(closed).toHaveLength(5);
     const open = peopleChipRows('/djs', OPEN).map((r) => r.id);
     expect(open).toContain('teachers');
     expect(open).toContain('organisers');
@@ -73,7 +75,7 @@ describe('PeopleChips', () => {
     mockFlags.peopleChips = true;
   });
 
-  it('renders 8 links with hrefs and aria-current on DJs only', () => {
+  it('renders 7 links with hrefs and aria-current on DJs only', () => {
     render(
       <MemoryRouter initialEntries={['/djs']}>
         <PeopleChips />
@@ -81,7 +83,7 @@ describe('PeopleChips', () => {
     );
     const links = screen.getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/all-profiles', '/dancers', '/djs', '/teachers', '/organisers', '/venues', '/vendors', '/videographers',
+      '/dancers', '/djs', '/teachers', '/organisers', '/venues', '/vendors', '/videographers',
     ]);
     const current = links.filter((l) => l.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
