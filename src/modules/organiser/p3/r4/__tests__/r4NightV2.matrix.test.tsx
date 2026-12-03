@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../../screens/P3Going', () => ({ P3NightGoing: () => <div data-testid="going-stub" /> }));
-vi.mock('../R4GuestList', () => ({ R4GuestList: () => <div data-testid="r4-guests" /> }));
+const gl = vi.hoisted(() => ({ v: null as null | 'checked' | 'empty' }));
+vi.mock('../R4GuestList', () => ({ R4GuestList: () => <div data-testid="r4-guests" />, useGuestListLine: () => gl.v }));
 vi.mock('../R4NightRefund', () => ({ R4NightRefund: () => <div data-testid="refund-stub" /> }));
 vi.mock('../../events/raffle/RaffleParts', () => ({ RaffleRow: () => <div data-testid="raffle-row" /> }));
 vi.mock('../R4CancelSheetV2', () => ({ R4CancelSheetV2: () => <div data-testid="cancel-v2" /> }));
@@ -27,7 +28,7 @@ const base = (over: Partial<R4NightV2Props> = {}): R4NightV2Props => {
   };
 };
 const view = (p: R4NightV2Props) => render(<MemoryRouter><R4NightV2 {...p} /></MemoryRouter>);
-afterEach(cleanup);
+afterEach(() => { cleanup(); gl.v = null; });
 const txt = (id: string) => screen.getByTestId(id).textContent;
 
 describe('R4NightV2 faces', () => {
@@ -51,6 +52,26 @@ describe('R4NightV2 faces', () => {
     expect(txt('r4-night-big')).toBe('0');
     expect(txt('r4-night-empty')).toBe('No tickets sold yet');
     expect(screen.queryByTestId('r4-night-checked')).toBeNull();
+  });
+  it('guest list showing its own checked-in line: the night card drops its checked-in line, number stays', () => {
+    gl.v = 'checked';
+    view(base());
+    expect(txt('r4-night-big')).toBe('41');
+    expect(screen.queryByTestId('r4-night-checked')).toBeNull();
+    expect(screen.queryAllByText(/checked in/)).toHaveLength(0);
+  });
+  it('guest list showing its own empty line: the night card drops No tickets sold yet, number 0 stays', () => {
+    gl.v = 'empty';
+    view(base({ door: { sold: 0, cameIn: 0 } }));
+    expect(txt('r4-night-big')).toBe('0');
+    expect(screen.queryByTestId('r4-night-empty')).toBeNull();
+  });
+  it('guest list not showing a line (loading, error, hidden): both night lines stay', () => {
+    view(base());
+    expect(txt('r4-night-checked')).toBe('12 checked in');
+    cleanup();
+    view(base({ door: { sold: 0, cameIn: 0 } }));
+    expect(txt('r4-night-empty')).toBe('No tickets sold yet');
   });
   it('door read pending (no error yet): no number and no could-not-read line, so nothing flashes', () => {
     view(base({ door: null, doorError: false }));

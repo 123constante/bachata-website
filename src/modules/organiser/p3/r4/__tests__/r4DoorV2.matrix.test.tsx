@@ -55,7 +55,7 @@ describe('R4GuestList flag OFF is the old DOM, ON is V2 with the same data', () 
     expect(document.querySelector('[data-v2]')).toBeNull();
     expect(screen.queryByTestId('r4-guests-big')).toBeNull();
   });
-  it('ON: big number is in of all (same as the chips), scanner button, rows with pills, chips filter', async () => {
+  it('ON: big number is in of all (server totals, equal to the chips here), scanner button, rows with pills, chips filter', async () => {
     fl.organiserLookNight = true;
     door.fn.mockResolvedValue(list());
     wrap(<R4GuestList seriesId="s1" />);
@@ -76,6 +76,28 @@ describe('R4GuestList flag OFF is the old DOM, ON is V2 with the same data', () 
     door.fn.mockResolvedValue(list({ rows: rows.map((r) => ({ ...r, checkedInAt: null })), truncated: true, inCount: 120, totalCount: 600 }));
     wrap(<R4GuestList seriesId="s1" />);
     expect((await screen.findByTestId('r4-guests-big')).textContent).toBe('120 of 600');
+  });
+  const twoIn = rows.map((r, i) => (i < 2 ? { ...r, checkedInAt: '2026-12-10T21:40:00Z' } : r));
+  it.each([
+    ['both totals null', { inCount: null, totalCount: null }],
+    ['only inCount null', { inCount: null, totalCount: 600 }],
+    ['only totalCount null', { inCount: 50, totalCount: null }],
+  ])('ON %s: the number falls back to the chip counts, never half a server total', async (_n, over) => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list({ rows: twoIn, ...over }));
+    wrap(<R4GuestList seriesId="s1" />);
+    expect((await screen.findByTestId('r4-guests-big')).textContent).toBe('2 of 3');
+    expect(screen.getByTestId('r4-guests-chip-in').textContent).toBe('In 2');
+    cleanup();
+    wrap(<R4GuestList seriesId="s1" embedded />);
+    expect((await screen.findByTestId('r4-guests-line')).textContent).toBe('2 of 3 checked in');
+  });
+  it('ON: both totals present and different from the chips: the server totals win', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list({ rows: twoIn, inCount: 50, totalCount: 600 }));
+    wrap(<R4GuestList seriesId="s1" />);
+    expect((await screen.findByTestId('r4-guests-big')).textContent).toBe('50 of 600');
+    expect(screen.getByTestId('r4-guests-chip-in').textContent).toBe('In 2');
   });
   it('ON: empty face has the second line', async () => {
     fl.organiserLookNight = true;
@@ -206,10 +228,9 @@ describe('R4DoorInvite flag OFF old DOM, ON V2', () => {
 });
 
 describe('Night page with the guest list inside: one big number, one orange button', () => {
-  const page = (today: string) => {
-    const door2 = { sold: 41, cameIn: 12 };
+  const page = (today: string, door2 = { sold: 41, cameIn: 12 }, ticketing = true) => {
     const m = r4NightOf({ row: { id: 's1', name: 'Friday Social', lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date: '2026-12-10', status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: 's1' } as never, name: 'Friday Social', place: 'Soho', repeatWords: null, door: door2, cancellable: true });
-    return { id: 's1', m, door: door2, today, nightOn: true, nightDate: '2026-12-10', ticketing: true, moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {}, refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {}, cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null } as never;
+    return { id: 's1', m, door: door2, today, nightOn: true, nightDate: '2026-12-10', ticketing, moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {}, refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {}, cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null } as never;
   };
   it.each([['tonight', '2026-12-10'], ['upcoming', '2026-12-01']])('%s face', async (_n, today) => {
     fl.organiserLookNight = true;
@@ -219,5 +240,38 @@ describe('Night page with the guest list inside: one big number, one orange butt
     const all = Array.from(container.querySelectorAll<HTMLElement>('*'));
     expect(all.filter((e) => e.style.fontSize === '72px')).toHaveLength(1);
     expect(all.filter((e) => e.style.minHeight === '52px' && e.style.background === 'rgb(240, 112, 58)')).toHaveLength(1);
+  });
+  it.each([['tonight', '2026-12-10'], ['upcoming', '2026-12-01']])('%s: the checked-in fact shows exactly once (the guest list line)', async (_n, today) => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list());
+    wrap(<R4NightV2 {...page(today)} />);
+    await screen.findByTestId('r4-guests-line');
+    await waitFor(() => expect(screen.queryByTestId('r4-night-checked')).toBeNull());
+    expect(screen.queryAllByText(/checked in/)).toHaveLength(1);
+    expect(screen.getByTestId('r4-night-big').textContent).toBe('41');
+  });
+  it('empty night: the no-tickets fact shows exactly once (the guest list lines)', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockResolvedValue(list({ rows: [], inCount: 0, totalCount: 0 }));
+    wrap(<R4NightV2 {...page('2026-12-01', { sold: 0, cameIn: 0 })} />);
+    await screen.findByTestId('r4-guests-empty');
+    await waitFor(() => expect(screen.queryByTestId('r4-night-empty')).toBeNull());
+    expect(screen.queryAllByText(/^No tickets/)).toHaveLength(1);
+    expect(screen.getByTestId('r4-guests-empty-share')).toBeTruthy();
+    expect(screen.getByTestId('r4-night-big').textContent).toBe('0');
+  });
+  it('guest list errors: the night card keeps its own checked-in line', async () => {
+    fl.organiserLookNight = true;
+    door.fn.mockRejectedValue(new Error('x'));
+    wrap(<R4NightV2 {...page('2026-12-10')} />);
+    await screen.findByTestId('r4-guests-error', {}, { timeout: 5000 });
+    expect(screen.getByTestId('r4-night-checked').textContent).toBe('12 checked in');
+  });
+  it('no guest list on the page (ticketing off): the night card keeps its own checked-in line', () => {
+    fl.organiserLookNight = true;
+    wrap(<R4NightV2 {...page('2026-12-10', { sold: 41, cameIn: 12 }, false)} />);
+    expect(screen.queryByTestId('r4-night-guests')).toBeNull();
+    expect(screen.getByTestId('r4-night-checked').textContent).toBe('12 checked in');
+    expect(door.fn).not.toHaveBeenCalled();
   });
 });

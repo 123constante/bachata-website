@@ -21,7 +21,7 @@ vi.mock('../../model/repeat', () => ({ repeatWords: () => null }));
 vi.mock('../../../shared/runCommands', () => ({ useSendOnce: () => vi.fn() }));
 vi.mock('../../screens/Toast', () => ({ useToast: () => ({ show: vi.fn(), node: null }) }));
 vi.mock('../../screens/P3Going', () => ({ P3NightGoing: () => null }));
-vi.mock('../R4GuestList', () => ({ R4GuestList: () => null }));
+vi.mock('../R4GuestList', () => ({ R4GuestList: () => null, useGuestListLine: () => null }));
 vi.mock('../R4NightRefund', () => ({ R4NightRefund: () => null }));
 vi.mock('../../events/raffle/RaffleParts', () => ({ RaffleRow: () => null }));
 vi.mock('../r4Nights', () => ({ nightsOfChoice: () => [] }));
