@@ -161,7 +161,14 @@ describe('/auth/callback with an event returnTo, signed in', () => {
     expect(screen.queryByTestId('landed')).toBeNull();
   });
 
-  it.each(['https://evil.com/', 'https://x.bachatacalendar.co.uk.evil.com/', 'javascript:alert(1)'])('unsafe %s: today\u2019s landing', async (bad) => {
+  it.each([
+    'https://evil.com/',
+    'https://x.bachatacalendar.co.uk.evil.com/',
+    'javascript:alert(1)',
+    'https://www.bachatacalendar.co.uk/',
+    'http://bachataluxlounge.bachatacalendar.co.uk/',
+    'https://BachataLuxLounge.bachatacalendar.co.uk/',
+  ])('unsafe %s: today\u2019s landing', async (bad) => {
     renderAt(cb(bad));
     expect((await screen.findByTestId('landed')).textContent).toBe('/account/continue');
     expect(assign).not.toHaveBeenCalled();
@@ -178,6 +185,24 @@ describe('/auth/callback with an event returnTo, signed in', () => {
     assign.mockImplementation(() => { throw new Error('blocked'); });
     renderAt(cb(LUX));
     expect((await screen.findByTestId('landed')).textContent).toBe('/');
+  });
+
+  it('leaving for the event clears a stale pending return on this origin', async () => {
+    localStorage.setItem('auth_pending_return_to', '/old/place');
+    renderAt(cb(LUX));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(LUX));
+    expect(localStorage.getItem('auth_pending_return_to')).toBeNull();
+  });
+
+  it('"Already listed?" then Continue: leaves for the event, once', async () => {
+    user.user_metadata = { role_intent: ['teacher'] };
+    localStorage.setItem('pending_role_intent', JSON.stringify(['teacher']));
+    renderAt(cb(LUX, 'signup'));
+    const go = await screen.findByRole('button', { name: 'Continue' });
+    expect(assign).not.toHaveBeenCalled();
+    go.click();
+    expect(assign).toHaveBeenCalledWith(LUX);
+    expect(assign).toHaveBeenCalledTimes(1);
   });
 
   // [name, organiserSelfServe, sign-up roles]

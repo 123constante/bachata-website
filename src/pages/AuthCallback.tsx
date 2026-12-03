@@ -160,7 +160,10 @@ const AuthCallback = () => {
     const claimPath = claimLanding();
     const pendingReturnTo = sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
-    land(safeReturnTo ?? eventReturn ?? pendingReturnTo ?? claimPath ?? "/");
+    // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
+    // facts this fallback does not have, so it keeps today's landing.
+    const fallbackEvent = callbackMode === "signin" ? eventReturn : null;
+    land(safeReturnTo ?? fallbackEvent ?? pendingReturnTo ?? claimPath ?? "/");
   };
 
   const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout") => {
@@ -308,6 +311,8 @@ const AuthCallback = () => {
           }
           // signinHint PR3: the event return, by the same rule (a sign-up it does not honour keeps today's landing).
           if (eventReturn && honours(eventReturn)) {
+            // Leaving this origin: a stale stash would hijack the next sign-in here.
+            localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
             land(eventReturn);
             return;
           }
