@@ -37,7 +37,7 @@ const stickyLegacyChosen = (): boolean => {
  * Where /account sends an organiser. Flag off: R1's home, whose own redirect
  * (OrganiserRoutes) then moves on to P3 -- two hops. signinHint on: that same
  * rule (r1AreaRedirect) is asked here, so the person lands in ONE navigation;
- * `?legacy=1` (or the tab's sticky choice) still gets R1's home. Exported for tests.
+ * `?legacy=1` (or the tab's sticky choice) still gets R1's home.
  */
 const organiserLanding = (search: string, hash: string): string => {
   const r1 = legacyAccountPath("home", {}, search, hash);
