@@ -123,6 +123,15 @@ export function buildRows(people: R4TeamR2Person[], viewerRole: string): R4TeamR
   }));
 }
 
+/**
+ * The ONE "people on your team" rule for the Team screen's big number: every row except an expired door
+ * helper (the RPC keeps those listed for 30 days so the owner can see who helped, but they are no longer
+ * on the team). P300: counting them made Team say 7 while the You hub said 4.
+ */
+export function teamHeadCount(rows: readonly R4TeamR2Row[]): number {
+  return rows.filter((r) => r.kind !== 'door-expired').length;
+}
+
 function Switch({ label, on, disabled, onToggle, testId }: { label: string; on: boolean; disabled: boolean; onToggle: () => void; testId: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} data-testid={testId}
@@ -225,7 +234,7 @@ export function R4TeamR2() {
   return (
     <div className={flags.organiserLookYou ? 'r4-stack team-look' : 'r4-stack'} data-testid="r4-team-r2">
       <h1 className="r4-label r4-h2">Team</h1>
-      {flags.organiserLookYou && <TeamLookCount n={rows.length} />}
+      {flags.organiserLookYou && <TeamLookCount n={teamHeadCount(rows)} />}
       <Link to={P3_PATHS.youTeamAdd} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-team-r2-add">Add someone</Link>
       {said && <p className="r4-sub" role="status" data-testid="r4-team-said">{said}</p>}
       {editor && requests.isError && (
