@@ -9,7 +9,7 @@ import { declineRefundRequest, type DeclineReason, type RefundRequest } from './
  * Owner only (the caller gates it). Refund opens the SAME Refund sheet the order row uses; Decline
  * only closes the request (no money moves). Words: the one status map (ticketStatus.ts).
  */
-export interface RequestsQuery {
+interface RequestsQuery {
   data?: readonly RefundRequest[];
   isError: boolean;
   refetch: () => unknown;
@@ -28,7 +28,7 @@ export const askedLabel = (askedAt: string, today: string): string => {
   return days === 1 ? 'asked 1 day ago' : `asked ${days} days ago`;
 };
 
-export const requestLine = (r: RefundRequest, today: string): string =>
+const requestLine = (r: RefundRequest, today: string): string =>
   [`${r.quantity} ${r.quantity === 1 ? 'ticket' : 'tickets'}`, formatPence(r.amountPence), askedLabel(r.askedAt, today)].join(' \u00B7 ');
 
 export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone, today, ordersHeading = false }: {
@@ -75,7 +75,7 @@ export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone,
       onGone();
       return;
     }
-    setErrors((e) => new Map(e).set(id, DECLINE_ERR[reason] ?? 'You can\u2019t do this.'));
+    setErrors((e) => new Map(e).set(id, DECLINE_ERR[reason]));
   };
 
   return (

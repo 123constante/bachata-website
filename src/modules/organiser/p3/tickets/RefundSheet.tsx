@@ -29,7 +29,7 @@ import { useR4Look } from '../r4/r4Look';
 type Mode = 'all' | 'part';
 
 // ---- Slice 2 B4 (flag ticketOrdersV2): plain refund words. Flag off never reads these. ----
-export const STRIPE_KEEPS = 'Stripe keeps its payment fee.';
+const STRIPE_KEEPS = 'Stripe keeps its payment fee.';
 export const STRIPE_SAID_NO = 'Stripe said no. Nothing was refunded. Try again, or check the payment in Stripe.';
 export const NO_ANSWER = 'No answer. The refund may not have gone through. Tap Refund again to check.';
 

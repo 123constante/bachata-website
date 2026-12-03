@@ -30,7 +30,7 @@ export interface RefundRequest {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export const parseRefundRequest = (raw: unknown): RefundRequest | null => {
+const parseRefundRequest = (raw: unknown): RefundRequest | null => {
   const r = (raw ?? {}) as Record<string, unknown>;
   if (typeof r.request_id !== 'string' || r.request_id === '') return null;
   const name = typeof r.buyer_name === 'string' ? r.buyer_name.trim() : '';
@@ -61,7 +61,7 @@ export async function fetchRefundRequests(occurrenceId: string): Promise<RefundR
 }
 
 export type DeclineReason = 'not_allowed' | 'not_open' | 'network';
-export type DeclineResult = { ok: true } | { ok: false; reason: DeclineReason };
+type DeclineResult = { ok: true } | { ok: false; reason: DeclineReason };
 
 /** "Say no" to a request. Never throws, so a screen keeps what the person typed. */
 export async function declineRefundRequest(requestId: string): Promise<DeclineResult> {
