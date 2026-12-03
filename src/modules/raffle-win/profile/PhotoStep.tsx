@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { uploadToR2 } from '@/lib/uploadToR2';
-import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
+import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
+import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
 import { ProfileStep, type StepProps } from './ProfileStep';
 import { cutOutPerson } from './cutout';
@@ -22,6 +23,13 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   const upload = async (file: Blob, ext: string) => {
     onChange(await uploadToR2(file as File, 'avatars', `${userId}-${Math.random()}.${ext}`));
   };
+  // P311: a failure is shown AND counted. The report is a fixed tag only --
+  // never the raw message (it can echo a file type), a file name or the user id.
+  const fail = (stage: 'validate' | 'upload' | 'cutout_upload', err: unknown) => {
+    const message = uploadErrorMessage(err);
+    setError(message);
+    reportClientErrorLazy(new Error(`raffle_photo:${stage}:${message === UPLOAD_NETWORK_MESSAGE ? 'network' : 'failed'}`), 'error');
+  };
   const clearCut = () => {
     if (cut) URL.revokeObjectURL(cut.url);
     setCut(null);
@@ -34,7 +42,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       await upload(cut.blob, 'png');
       clearCut();
     } catch (err: unknown) {
-      setError(uploadErrorMessage(err));
+      fail('cutout_upload', err);
     } finally {
       setBusy(false);
     }
@@ -46,9 +54,11 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     if (!file) return;
     setBusy(true);
     setError(null);
+    let stage: 'validate' | 'upload' = 'validate';
     try {
       const check = validateImageFile(file);
       if (check.ok === false) throw new Error(check.message);
+      stage = 'upload';
       if (featureFlags.raffleCutout) {
         const png = await cutOutPerson(file);
         if (png) {
@@ -60,7 +70,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       const ext = file.name.split('.').pop();
       await upload(file, ext ?? 'jpg');
     } catch (err: unknown) {
-      setError(uploadErrorMessage(err));
+      fail(stage, err);
     } finally {
       setBusy(false);
     }
