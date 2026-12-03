@@ -1,0 +1,83 @@
+// Signed-in hint (signin-hint arc, PR1; flag `signinHint`, default OFF).
+//
+// Event pages live on <name>.bachatacalendar.co.uk. The Supabase session is in
+// localStorage, which is per origin, so a subdomain never has it and the header
+// used to say "Sign in" to a signed-in person. This cookie is a NON-SECRET note
+// ("this phone was signed in on www last time"), shared across the subdomains so
+// the header can show the Account icon instead. It holds NO token, id or email:
+// the value is always the literal "1". It is not a session (owner pick, Fix 1 A).
+
+export const SIGNED_IN_HINT_COOKIE = 'bc_hint';
+const SITE_DOMAIN = 'bachatacalendar.co.uk';
+const MAX_AGE_S = 90 * 24 * 60 * 60;
+
+export const currentHost = (): string => {
+  try {
+    return typeof location === 'undefined' ? '' : location.hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+/** Exact suffix check: x.bachatacalendar.co.uk.evil.com and evilbachatacalendar.co.uk are NOT ours. */
+export function isSiteHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === SITE_DOMAIN || h.endsWith(`.${SITE_DOMAIN}`);
+}
+
+/** An event subdomain: one of ours, but not the apex and not www (those own the session). */
+export function isEventSubdomain(host: string): boolean {
+  const h = host.toLowerCase();
+  return h.endsWith(`.${SITE_DOMAIN}`) && h !== `www.${SITE_DOMAIN}`;
+}
+
+/** The cookie string for a value and max-age on a host. Exported for tests. */
+export function buildHintCookie(host: string, maxAge: number, secure: boolean): string {
+  const parts = [`${SIGNED_IN_HINT_COOKIE}=${maxAge > 0 ? '1' : ''}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
+  if (isSiteHost(host)) parts.push(`Domain=.${SITE_DOMAIN}`);
+  if (secure) parts.push('Secure');
+  return parts.join('; ');
+}
+
+const write = (maxAge: number) => {
+  try {
+    if (typeof document === 'undefined') return;
+    const secure = typeof location !== 'undefined' && location.protocol === 'https:';
+    document.cookie = buildHintCookie(currentHost(), maxAge, secure);
+  } catch {
+    // Cookies blocked: the header falls back to today's behaviour.
+  }
+};
+
+export function setSignedInHint(): void {
+  write(MAX_AGE_S);
+}
+
+export function clearSignedInHint(): void {
+  write(0);
+}
+
+export function hasSignedInHint(): boolean {
+  try {
+    if (typeof document === 'undefined') return false;
+    return document.cookie.split(';').some((c) => c.trim() === `${SIGNED_IN_HINT_COOKIE}=1`);
+  } catch {
+    return false;
+  }
+}
+
+type SessionLike = { user?: { is_anonymous?: boolean | null } | null } | null;
+
+/**
+ * Keep the hint in step with a RESOLVED session. A real (non-anonymous) session
+ * sets it. A null session clears it only on a host that owns the session (www,
+ * apex, localhost, previews): an event subdomain NEVER has the session, so a null
+ * there says nothing about the person and must not wipe the note.
+ */
+export function syncSignedInHint(session: SessionLike, host: string = currentHost()): void {
+  if (session) {
+    if (session.user && !session.user.is_anonymous) setSignedInHint();
+    return;
+  }
+  if (!isEventSubdomain(host)) clearSignedInHint();
+}
