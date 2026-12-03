@@ -30,6 +30,41 @@ export const sanitizeReturnTo = (value: string | null, opts: { exclude?: string 
   return trimmed;
 };
 
+// Restated from app/lib/eventSubdomain.ts RESERVED_LABELS (asserted equal in
+// tests/client/sanitizeEventReturnUrl.test.ts): importing that module would pull
+// londonDate into the header's first-load graph.
+const EVENT_RESERVED_LABELS = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs"];
+const EVENT_HOST_RE = /^([a-z0-9-]+)\.bachatacalendar\.co\.uk$/;
+
+/**
+ * signinHint (PR2): an ABSOLUTE return URL, allowed only back to an event
+ * subdomain (https://<label>.bachatacalendar.co.uk/...). Separate from
+ * sanitizeReturnTo, whose relative result goes to React Router navigate; this
+ * one may only ever go to window.location.assign. Path and query kept, hash
+ * dropped. Anything else -> null. The raw text must already be the canonical
+ * lower-case form, so encoded, mixed-case, credentialed or ported hosts fail.
+ */
+export const sanitizeEventReturnUrl = (raw: string | null): string | null => {
+  if (!raw) return null;
+  for (const ch of raw) {
+    const code = ch.charCodeAt(0);
+    if (ch === "\\" || ch === "@" || code <= 0x20 || code === 0x7f) return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  const host = url.hostname;
+  const m = EVENT_HOST_RE.exec(host);
+  if (!m || EVENT_RESERVED_LABELS.includes(m[1])) return null;
+  // The typed text must name that host verbatim (no %2e, no upper case, no tricks the parser folded).
+  if (raw !== `https://${host}` && !raw.startsWith(`https://${host}/`) && !raw.startsWith(`https://${host}?`)) return null;
+  return `${url.origin}${url.pathname}${url.search}`;
+};
+
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {

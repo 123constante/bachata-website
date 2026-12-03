@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+/**
+ * signin-hint PR2: the absolute event return URL. sanitizeEventReturnUrl is a
+ * table (only https://<label>.bachatacalendar.co.uk/... passes, exactly as typed),
+ * and the header's Sign in href carries the full event URL only on an event
+ * subdomain with the flag on. sanitizeReturnTo is untouched (its own tests).
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false, authStatus: 'ready' } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
+const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, rafflesPage: false, signinHint: false }));
+vi.mock('@/lib/featureFlags', () => ({ flags }));
+vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london' }) }));
+vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
+vi.mock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => null }));
+const env = vi.hoisted(() => ({ host: 'www.bachatacalendar.co.uk' }));
+vi.mock('@/lib/signedInHint', async (orig) => ({
+  ...(await orig<typeof import('@/lib/signedInHint')>()),
+  currentHost: () => env.host,
+  hasSignedInHint: () => false,
+}));
+
+import { GlobalHeader } from '@/components/GlobalHeader';
+import { sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { RESERVED_LABELS } from '../../app/lib/eventSubdomain';
+
+afterEach(cleanup);
+
+const LUX = 'https://bachataluxlounge.bachatacalendar.co.uk/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64';
+
+// [input, expected]
+const ROWS: [string | null, string | null][] = [
+  // Valid: kept as typed (hash dropped)
+  [LUX, LUX],
+  ['https://bachataluxlounge.bachatacalendar.co.uk/', 'https://bachataluxlounge.bachatacalendar.co.uk/'],
+  ['https://bachataluxlounge.bachatacalendar.co.uk', 'https://bachataluxlounge.bachatacalendar.co.uk/'],
+  ['https://salsa-night.bachatacalendar.co.uk/19-dec', 'https://salsa-night.bachatacalendar.co.uk/19-dec'],
+  ['https://salsa-night.bachatacalendar.co.uk/19-dec?x=1#top', 'https://salsa-night.bachatacalendar.co.uk/19-dec?x=1'],
+  ['https://abc123.bachatacalendar.co.uk?occurrenceId=1', 'https://abc123.bachatacalendar.co.uk/?occurrenceId=1'],
+  // Empty
+  [null, null],
+  ['', null],
+  // Relative / scheme tricks
+  ['/', null],
+  ['/event/abc', null],
+  ['//evil.com', null],
+  ['//bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['javascript:alert(1)', null],
+  ['JavaScript:alert(1)//.bachatacalendar.co.uk', null],
+  ['http://bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['data:text/html,hi', null],
+  ['ftp://bachataluxlounge.bachatacalendar.co.uk/', null],
+  // Host tricks
+  ['https://x.bachatacalendar.co.uk.evil.com/', null],
+  ['https://evilbachatacalendar.co.uk/', null],
+  ['https://bachatacalendar.co.uk/', null],
+  ['https://a.b.bachatacalendar.co.uk/', null],
+  ['https://www.bachatacalendar.co.uk/', null],
+  ['https://admin.bachatacalendar.co.uk/', null],
+  ['https://api.bachatacalendar.co.uk/', null],
+  ['https://docs.bachatacalendar.co.uk/', null],
+  ['https://evil.com/.bachatacalendar.co.uk', null],
+  ['https://evil.com?x.bachatacalendar.co.uk', null],
+  // Credentials, @, ports
+  ['https://evil.com@bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge.bachatacalendar.co.uk@evil.com/', null],
+  ['https://user:pw@bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge.bachatacalendar.co.uk:8443/', null],
+  ['https://bachataluxlounge.bachatacalendar.co.uk:443/', null],
+  // Backslashes, encoded dots, case, whitespace
+  ['https:\\\\evil.com\\.bachatacalendar.co.uk', null],
+  ['https://evil.com\\@bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge%2ebachatacalendar.co.uk/', null],
+  ['https://evil.com%2f.bachatacalendar.co.uk/', null],
+  ['https://BachataLuxLounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge.BACHATACALENDAR.co.uk/', null],
+  ['HTTPS://bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge.bachatacalendar.co.uk./', null],
+  [' https://bachataluxlounge.bachatacalendar.co.uk/', null],
+  ['https://bachataluxlounge.bachatacalendar.co.uk/\tx', null],
+  ['https://xn--bcher-kva.bachatacalendar.co.uk/', 'https://xn--bcher-kva.bachatacalendar.co.uk/'],
+  ['https://bücher.bachatacalendar.co.uk/', null],
+];
+
+describe('sanitizeEventReturnUrl', () => {
+  it.each(ROWS)('%s -> %s', (input, want) => {
+    expect(sanitizeEventReturnUrl(input)).toBe(want);
+  });
+
+  it('every reserved label is refused (list in step with app/lib/eventSubdomain)', () => {
+    for (const label of RESERVED_LABELS) {
+      expect(sanitizeEventReturnUrl(`https://${label}.bachatacalendar.co.uk/`)).toBeNull();
+    }
+  });
+});
+
+const SUB = 'bachataluxlounge.bachatacalendar.co.uk';
+const WWW = 'www.bachatacalendar.co.uk';
+
+const hrefAt = (flag: boolean, host: string, entry: string): string | null => {
+  flags.signinHint = flag;
+  env.host = host;
+  render(<MemoryRouter initialEntries={[entry]}><GlobalHeader /></MemoryRouter>);
+  return screen.getByTestId('header-sign-in-link').getAttribute('href');
+};
+
+describe('header Sign in href', () => {
+  const ENTRY = '/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64';
+  it('flag on, event subdomain: returnTo is the full event URL', () => {
+    const href = hrefAt(true, SUB, ENTRY);
+    expect(href).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(`${window.location.origin}${ENTRY}`)}`);
+  });
+  it('flag on, www: unchanged relative returnTo', () => {
+    expect(hrefAt(true, WWW, ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);
+  });
+  it('flag off, event subdomain: unchanged relative returnTo', () => {
+    expect(hrefAt(false, SUB, ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);
+  });
+});

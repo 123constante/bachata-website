@@ -118,6 +118,12 @@ export const GlobalHeader = () => {
   const showHintAccount = flags.signinHint && flags.organiserSelfServe && hintAccount && !user && !searching;
   const showSignIn = flags.organiserSelfServe && authStatus === 'ready' && !user && !searching
     && !showHintAccount && sanitizeReturnTo(here) !== null;
+  // signinHint PR2: /auth on a subdomain is forwarded to www (app/lib/eventHostForward),
+  // where a relative returnTo means www's own page, not this event. So the full
+  // event URL rides along; Auth checks it with sanitizeEventReturnUrl. Off / www: unchanged.
+  const signInHref = flags.signinHint && typeof window !== 'undefined' && isEventSubdomain(currentHost())
+    ? `/auth?mode=signin&returnTo=${encodeURIComponent(`${window.location.origin}${here}`)}`
+    : buildSignInHref(here);
 
   useEffect(() => {
     // rAF-coalesced (perf): the cost here is `window.scrollY`, a synchronous
@@ -319,7 +325,7 @@ export const GlobalHeader = () => {
 
         {showSignIn && (
           <Link
-            to={buildSignInHref(here)}
+            to={signInHref}
             className={cn("inline-flex items-center justify-center h-[44px] min-w-[44px] px-2 sm:px-3 rounded-md shrink-0 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary/10", flags.homePolish && !v2 && "max-md:hidden")}
             data-testid="header-sign-in-link"
           >

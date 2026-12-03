@@ -37,7 +37,7 @@ import {
   toggleSignupRole,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
-import { sanitizeReturnTo } from "@/lib/authRouting";
+import { sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { authModeFromSearch } from "@/lib/focusMode";
 import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } from "@/lib/devAuthBypass";
 import { trackAuthStep } from "@/lib/trackAuthStep";
@@ -109,6 +109,17 @@ const FieldError = ({ id, message }: { id: string; message?: string }) =>
 const invalidProps = (id: string, message?: string) =>
   message ? { "aria-invalid": true as const, "aria-describedby": id } : {};
 
+/** signinHint PR2: back to the event subdomain (a full page load: a different origin). A
+ *  blocked or throwing assign falls back to in-app home, so nobody is stuck on /auth. Exported for tests. */
+export const eventExit = { assign: (url: string) => window.location.assign(url) };
+export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
+  try {
+    eventExit.assign(url);
+  } catch {
+    navigate("/", { replace: true });
+  }
+};
+
 const AuthContent = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -116,6 +127,10 @@ const AuthContent = () => {
   const { formState, setFirstName, setCityId, setCityName, setRole, setDanceRole, updateEmail } = useAuthForm();
 
   const explicitReturnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  // signinHint PR2: a sign-in started on an event subdomain carries that event's
+  // full URL (GlobalHeader). Only sanitizeEventReturnUrl's exact-host check lets it
+  // through, and only to window.location.assign, never to navigate. Flag off: null.
+  const eventReturnUrl = flags.signinHint && !explicitReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   // With organiser self-serve on, a sign-in with no destination lands on
   // /account/continue (the person's sides: straight on, or "Continue as...").
   const returnTo = explicitReturnTo || (flags.organiserSelfServe ? SIGNED_IN_LANDING_PATH : "/");
@@ -151,8 +166,12 @@ const AuthContent = () => {
   useEffect(() => {
     // An anonymous session (dev auth bypass) is not a sign-in: keep the form, like every other signed-in check.
     if (authLoading || !signedInUser || signedInUser.is_anonymous || magicLinkSent || isSubmitting) return;
+    if (eventReturnUrl) {
+      leaveForEvent(eventReturnUrl, navigate);
+      return;
+    }
     navigate(returnTo, { replace: true });
-  }, [authLoading, signedInUser, magicLinkSent, isSubmitting, navigate, returnTo]);
+  }, [authLoading, signedInUser, magicLinkSent, isSubmitting, navigate, returnTo, eventReturnUrl]);
 
   const [stepDirection, setStepDirection] = useState(1);
   const [step2Touched, setStep2Touched] = useState(false);
