@@ -10,8 +10,8 @@ import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { buildSignInHref } from '@/lib/authRouting';
 
 export const SEO_INPUT: SeoInput = {
-  title: 'For organisers | Bachata Calendar',
-  description: 'List your bachata event in London, manage it, sell tickets and run raffles.',
+  title: 'Sell Tickets for Your Bachata Event in London | Bachata Calendar',
+  description: 'List your bachata event in London, sell tickets online, run raffles and manage it all from your phone.',
   canonical: `${SITE_ORIGIN}/for-organisers`,
 };
 
