@@ -11,7 +11,7 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   fetchStripeAccount: (...a: unknown[]) => h.stripe(...a),
 }));
 
-import { TicketEditorForm, type EditorFormProps, NAME_NEEDED, PRICE_NEEDED, RESTORED_WARN, RESTORED_SAVED, OFFLINE_KEPT } from '../TicketEditor';
+import { TicketEditorForm, type EditorFormProps, NAME_NEEDED, PRICE_NEEDED, RESTORED_WARN, OFFLINE_KEPT } from '../TicketEditor';
 import type { TicketType } from '../../../tickets/ticketModel';
 
 const existing = (): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'open' } as unknown as TicketType);
@@ -134,19 +134,27 @@ describe('restored draft banner', () => {
     expect((id('t-name') as HTMLInputElement).value).toBe('Changed');
     expect(has('t-restored')).toBe(false);
   });
-  it('restored name already in the list: saved banner, Save becomes Back, no write, draft cleared', async () => {
-    const p = reopen({ existingNames: ['  door '] });
-    expect(id('t-restored').textContent).toBe(RESTORED_SAVED);
-    expect(id('t-restored').className).not.toContain('warn');
-    expect(id('t-save').textContent).toBe('Back to tickets');
-    fireEvent.click(id('t-save'));
-    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith(undefined));
-    expect(h.upsert).not.toHaveBeenCalled();
-    expect(window.localStorage.getItem('tixdraft:s1:new')).toBeNull();
-  });
-  it('name not in the list: default banner', () => {
-    reopen({ existingNames: ['General'] });
+  it('restored draft whose name equals an existing ticket: still the warn banner, Save ticket, Save writes, draft kept until the write', async () => {
+    const p = reopen();
     expect(id('t-restored').textContent).toBe(RESTORED_WARN);
+    expect(id('t-save').textContent).toBe('Save ticket');
+    expect(window.localStorage.getItem('tixdraft:s1:new')).not.toBeNull();
+    let draftAtWrite: string | null = 'unset';
+    h.upsert.mockImplementation(async () => { draftAtWrite = window.localStorage.getItem('tixdraft:s1:new'); return { ok: true, id: 'new1' }; });
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(h.upsert).toHaveBeenCalled());
+    expect(draftAtWrite).not.toBeNull();
+    expect(p.onBack).toBeDefined();
+  });
+  it('restored draft with a name not in the list: warn banner', () => {
+    reopen();
+    expect(id('t-restored').textContent).toBe(RESTORED_WARN);
+  });
+  it('edit of a ticket with a blank stored name, untouched: no name error', async () => {
+    show({ type: { ...existing(), name: '' } as TicketType, basePence: 800 });
+    fireEvent.click(id('t-save'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(has('t-name-err')).toBe(false);
   });
 });
 

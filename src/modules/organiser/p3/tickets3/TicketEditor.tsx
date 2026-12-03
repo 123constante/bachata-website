@@ -46,8 +46,6 @@ const T = V2.ticketSheet;
 export const NAME_NEEDED = 'Give the ticket a name.';
 export const PRICE_NEEDED = 'Enter a price like 8 or 8.50, or switch on Free.';
 export const RESTORED_WARN = 'We kept what you typed. Check your list before saving again.';
-export const RESTORED_SAVED = 'Saved. This ticket is already in your list.';
-export const BACK_TO_TICKETS = 'Back to tickets';
 export const OFFLINE_KEPT = 'No signal. Your text is kept. Tap Save again.';
 // editor-only wording (the sheet's strings say Done / Cheaper first tickets, which this page does not have)
 export const EDITOR_SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then tap Save ticket again.';
@@ -101,8 +99,6 @@ export interface EditorFormProps {
   soldKnown: boolean;
   /** the series' dates (newest 100) for the per-date stock list */
   dates?: readonly ListDate[];
-  /** names of the tickets already in this series (already-loaded list; used only to spot a restored draft that was in fact saved) */
-  existingNames?: readonly string[];
   /** per-night sold counts of THIS ticket; undefined = summary failed or not loaded */
   nights?: readonly NightSold[];
   /** the summary is still loading */
@@ -188,9 +184,8 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [dateErr, setDateErr] = useState<{ open?: string; close?: string }>({});
   const [fieldErr, setFieldErr] = useState<{ name?: string; price?: string }>({});
   const scrollBad = useRef(false);
-  // restored draft on a NEW ticket: fixed at mount (a banner, and maybe "already saved")
+  // restored draft on a NEW ticket: fixed at mount (a banner)
   const [restoredBanner] = useState(() => isNew && d0 !== null);
-  const [alreadySaved] = useState(() => isNew && d0 !== null && !!p.existingNames?.some((n) => n.trim().toLowerCase() === d0.name.trim().toLowerCase()));
   useEffect(() => {
     if (!scrollBad.current) return;
     scrollBad.current = false;
@@ -258,7 +253,6 @@ export function TicketEditorForm(p: EditorFormProps) {
   const fail = (text: string) => { setErr(text); refresh(); };
 
   const save = () => run(async () => {
-    if (alreadySaved) { draft.clear(); p.onBack(undefined); return; }
     const f: TicketForm = { name, free, price, qty: Math.round(Number(qty)), birds };
     if (!isNew && !p.soldKnown) { setErr(T.notSaved); return; }
     const shapeMismatch = !!p.type && formSoldShape.current !== p.sold > 0 && !sameSoldShape(p.type, p.steps, p.basePence);
@@ -292,7 +286,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (de.open || de.close) { setSdOpen(true); return; }
     // name and price: checked before any write; the message sits under the box, typed input is kept
     const fe: { name?: string; price?: string } = {};
-    if (name.trim() === '') fe.name = NAME_NEEDED;
+    if (name.trim() === '' && (isNew || name !== p.type?.name)) fe.name = NAME_NEEDED;
     if (!free && (price.trim() === '' || !Number.isFinite(Number(price)) || Number(price) <= 0)) fe.price = PRICE_NEEDED;
     setFieldErr(fe);
     if (fe.name || fe.price) { scrollBad.current = true; return; }
@@ -374,7 +368,7 @@ export function TicketEditorForm(p: EditorFormProps) {
           )}
         </div>
       ) : null}
-      {restoredBanner ? <p className={alreadySaved ? 'tix3-banner' : 'tix3-banner warn'} role="status" data-testid="t-restored">{alreadySaved ? RESTORED_SAVED : RESTORED_WARN}</p> : null}
+      {restoredBanner ? <p className="tix3-banner warn" role="status" data-testid="t-restored">{RESTORED_WARN}</p> : null}
       {row('Name', 't-name', <input id="t-name" data-testid="t-name" className="tix3-in" type="text" disabled={off} placeholder={T.namePlaceholder} value={name} aria-invalid={fieldErr.name ? true : undefined} onChange={(e) => { setName(e.target.value); setFieldErr((x) => ({ ...x, name: undefined })); }} />, fieldErr.name)}
       <button type="button" className="tix3-row" data-testid="t-free" role="switch" aria-checked={free} disabled={off} onClick={() => typed(() => { setFree(!free); setFieldErr((x) => ({ ...x, price: undefined })); })}>
         <span>Free</span><span>{free ? 'On' : 'Off'}</span>
@@ -440,7 +434,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       ) : null}
       {p.readOnly ? null : (
         <>
-          <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>{alreadySaved ? BACK_TO_TICKETS : 'Save ticket'}</button>
+          <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>
           {holdNew ? <p className="tix3-saved-note" data-testid="t-hold-note">{PAY_SAVED_HOLD}</p> : null}
           {isNew ? null : (
             <>
@@ -513,7 +507,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   return (
     <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} organiserName={home.data?.organisers.find((o) => o.id === orgId)?.name ?? null} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
-      soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} existingNames={types.data.filter((t) => t.status !== 'closed').map((t) => t.name)} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
+      soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
   );
 }
