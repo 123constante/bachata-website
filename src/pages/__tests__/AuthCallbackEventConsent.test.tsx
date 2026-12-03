@@ -14,7 +14,7 @@ vi.mock('@/integrations/supabase/client', () => ({
       if (fn === 'accept_terms_v1') return new Promise((res) => { h.release = () => res({ data: null, error: null }); });
       return Promise.resolve({ data: null, error: null });
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' }, error: null }) }) }) }),
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'u1', user_metadata: {}, email_confirmed_at: null, last_sign_in_at: null } } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
@@ -22,8 +22,19 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: vi.fn(async () => ({ data: null, error: null })) }));
-vi.mock('@/lib/myPersona', () => ({ fetchMyPersonaId: vi.fn(async () => null) }));
-vi.mock('@/lib/claimMyDancerProfile', () => ({ claimAtSignIn: vi.fn(async () => ({})), shouldArmFinishHop: () => false }));
+// A person with a complete profile, so the callback reaches routeOnwards (a null persona takes the fallback instead).
+vi.mock('@/lib/myPersona', () => ({ fetchMyPersonaId: async () => 'u1' }));
+vi.mock('@/lib/claimMyDancerProfile', () => ({
+  claimAtSignIn: async () => ({ status: 'no_match', profileId: null }),
+  shouldArmFinishHop: () => false,
+}));
+vi.mock('@/lib/claimMyOrganisers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/claimMyOrganisers')>()),
+  claimMyOrganisers: async () => [],
+  claimOrganisersAtSignIn: async () => [],
+}));
+vi.mock('@/lib/accountDeletion', () => ({ signInDeletionTarget: async () => null }));
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: vi.fn() }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, signinHint: true } }));

@@ -252,7 +252,8 @@ const AuthCallback = () => {
         }
         // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the
         // consent here (idempotent server-side, so a typed-code sign-up that already did is harmless).
-        // Not awaited: it never holds the person back; acceptTerms has its own timeout and never throws.
+        // Not awaited here: it never holds the person back (acceptTerms has its own timeout and never throws);
+        // only the leave for an event page waits for it (routeOnwards below).
         let alreadyRecorded = false;
         try {
           alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
