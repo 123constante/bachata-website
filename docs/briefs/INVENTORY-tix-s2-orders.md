@@ -60,3 +60,10 @@ Each item: what it is, where (file:line on main 621ec3d), and who owns it: **B2*
 ## Coverage
 
 B2 covers 18 of 43 items (B1-B19 minus none = 19 new data items? see below) -- counted at build end.
+
+## B3 coverage (claude/tix-s2-b3-requests-ui; flag ticketOrdersV2, flag off = unchanged, hash-pinned in requestsBlock.test.tsx)
+
+- Covered by B3: B20 (decline invalidates `[...ticketKeys.all,'requests']`, TicketsEntry.tsx `requestsBlock`), B21 (RequestsBlock.tsx rows, "Waiting" from ticketStatus.ts, formatPence), B22 (Decline + confirm + refusal copy, RequestsBlock.tsx `decline`), B23 (block hidden at 0 requests; error line + Retry), A13 (v2 empty card when a type is on sale, TicketsEntry.tsx `ordersCard`), A16 (orders view pages 50 + Load more, TicketsEntry.tsx `ORDER_PAGE`).
+- B4: A18, B24 (Refund from a request reuses `setRefunding` -> existing RefundSheet; sheet wording is B4), B25.
+- Unchanged: A1-A12, A14, A15, A17 (manager: no requests read, no block, counts only as before).
+- Coverage: 18 of 18 B3 items (A4-A17, B20-B23) accounted for: 6 changed, 12 checked unchanged.

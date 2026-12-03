@@ -74,3 +74,21 @@
 /* D fix: price-step Save is the one orange button; remove-confirm keeps red text */
 .tix-look.p3-sheet .p3-btn-sm[data-testid="tix-step-save"] { background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
 .tix-look.p3-sheet .p3-btn-sm[data-testid="tix-step-remove-yes"] { color: #9a1c1c; }
+
+/* Slice 2 B3 (flag ticketOrdersV2): Requests block above All orders. Own tix-look-rq-* names, so no other screen moves. px, never rem. */
+.tix-look-rq-sec { margin: 0 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #5f5248; }
+.tix-look-rq-card { list-style: none; margin: 0 0 20px; padding: 0; background: #ffffff; border: 1px solid #f0703a; border-radius: 20px; color: #1d0a03; }
+.tix-look-rq-card > li + li { border-top: 1px solid #e4dbd2; }
+.tix-look-rq-rw { display: flex; align-items: center; min-height: 56px; padding: 10px 16px; gap: 12px; }
+.tix-look-rq-rw + .tix-look-rq-rw { border-top: 1px solid #e4dbd2; }
+.tix-look-rq-col { flex-direction: column; align-items: stretch; }
+.tix-look-rq-grow { flex: 1; min-width: 0; }
+.tix-look-rq-t { font-size: 16px; font-weight: 600; color: #1d0a03; }
+.tix-look-rq-s { margin: 0; font-size: 16px; color: #5f5248; }
+.tix-look-rq-bad { color: #9a1c1c; }
+.tix-look-rq-pill { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #fde8dc; color: #8a3510; white-space: nowrap; }
+.tix-look-rq-acts { display: flex; gap: 8px; }
+.tix-look-rq-btn { min-height: 44px; padding: 0 16px; border-radius: 15px; font-size: 16px; font-weight: 600; background: #f0703a; color: #1d0a03; border: 1px solid #f0703a; }
+.tix-look-rq-line { background: #ffffff; border-color: #e4dbd2; }
+.tix-look-rq-btn:disabled { background: #f0f0f0; color: #464646; border-color: #e4dbd2; opacity: .6; }
+.tix-look-rq-err { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; padding: 10px 16px; border: 1px solid #e4dbd2; border-radius: 20px; background: #ffffff; font-size: 16px; color: #1d0a03; }
