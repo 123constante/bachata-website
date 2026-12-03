@@ -11,7 +11,7 @@ import { hrefFor, orderedRoles, type PersonRole } from '@/lib/searchEntities';
 import { roleTagsFor } from '../badges';
 import { cityLabel, countLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, stageName, timeLabel, wallDayOf, yearsDancingLine } from '../facts';
 
-export const MAX_NEXT_CLASSES = 3;
+const MAX_NEXT_CLASSES = 3;
 
 export type TemplateClass = {
   event_id: string;
@@ -85,9 +85,9 @@ export type PersonTemplateInput = {
   today: string;
 };
 
-export type TemplateTab = { key: PersonRole | 'team'; label: string; href: string; current: boolean };
-export type TemplateLink = { label: string; href: string; rel: string };
-export type TemplateClassRow = { eventId: string; day: string | null; month: string | null; date: string | null; time: string | null; name: string; venue: string | null };
+type TemplateTab = { key: PersonRole | 'team'; label: string; href: string; current: boolean };
+type TemplateLink = { label: string; href: string; rel: string };
+type TemplateClassRow = { eventId: string; day: string | null; month: string | null; date: string | null; time: string | null; name: string; venue: string | null };
 
 export type RoleCard =
   | {

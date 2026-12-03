@@ -72,12 +72,11 @@ export function NextEvents({ label, errorText, emptyText, emptyTestId, state, ne
 }
 
 export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; classesState?: ClassesState }) {
-  const settled = classesState === 'loaded';
   return (
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <CardHead title={card.title} headline={card.headline} />
       <div className="flex flex-col px-3 pb-1">
-        {card.emptyNote && settled ? (
+        {card.emptyNote && classesState === 'loaded' ? (
           <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
         ) : (
           <>
