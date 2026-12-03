@@ -14,7 +14,7 @@ const O = "https://www.bachatacalendar.co.uk";
 describe("site structure S2b: server meta for client pages", () => {
   it.each([
     ["/tonight", "Bachata Tonight in London", `${O}/tonight`, null],
-    ["/discounts", "Bachata Organisers With Upcoming Events in London", `${O}/discounts`, null],
+    ["/discounts", "Bachata Organisers With Upcoming Events in London", `${O}/discounts`, "noindex,nofollow"],
     ["/search", "Search", `${O}/search`, "noindex,nofollow"],
     ["/city/bristol-gb/tonight", "Bachata Tonight in Bristol", `${O}/tonight`, null],
     ["/city/bristol-gb/parties", "Bachata Socials & Parties in Bristol", `${O}/parties`, null],
