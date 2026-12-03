@@ -77,7 +77,7 @@ type TeacherRow = {
  */
 const noSubscribe = () => () => {};
 
-function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow }) {
+function TeacherTemplatePage({ id, slug, teacher }: { id: string; slug?: string | null; teacher: TeacherRow }) {
   const person = usePersonSnapshot(id);
   // The timeline is not dehydrated by the loader: read it after mount (server and first client render match).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -87,6 +87,7 @@ function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow 
     () => personTemplateModel({
       role: 'teacher',
       id,
+      slug,
       roles: snap?.heldRoles ?? snap?.roles ?? ['teacher'],
       teacherPagesOpen: flags.teacherDetail,
       team: snap?.organisers?.[0] ?? null,
@@ -106,7 +107,7 @@ function TeacherTemplatePage({ id, teacher }: { id: string; teacher: TeacherRow 
       classes: timeline.data ?? [],
       today: londonTodayKey(),
     }),
-    [id, snap, teacher, timeline.data],
+    [id, slug, snap, teacher, timeline.data],
   );
   const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: model.top.name ?? undefined, isLoading: false });
   const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data })} /> : null;
@@ -285,7 +286,7 @@ const TeacherProfile = () => {
         </PersonTemplateShell>
       );
     }
-    return <TeacherTemplatePage id={id} teacher={teacher} />;
+    return <TeacherTemplatePage id={id} slug={resolved.slug} teacher={teacher} />;
   }
   if (flags.personWorlds && !embedded) {
     const name = teacher ? resolvePublicName({ id: teacher.id, first_name: teacher.first_name, surname: teacher.surname }) : null;

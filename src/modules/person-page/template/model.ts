@@ -6,6 +6,7 @@ import { nationalityCountryName } from '@/components/people/nationality';
 import { checkInstagramField, instagramProfileLinkHandle, instagramProfileUrl } from '@/lib/instagramHandle';
 import { resolvePublicName } from '@/lib/publicName';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
+import { rolePagePath } from '../personRoles';
 import { hrefFor, orderedRoles, type PersonRole } from '@/lib/searchEntities';
 import { roleTagsFor } from '../badges';
 import { cityLabel, countLabel, dateLabel, dayNumber, flagCode, initials, languageLine, plural, stageName, timeLabel, wallDayOf, yearsDancingLine } from '../facts';
@@ -26,6 +27,8 @@ export type PersonTemplateInput = {
   role: PersonRole;
   /** The person id (hrefs for the role tabs). */
   id: string;
+  /** The slug the page was opened with (ARC rule 3: slug URLs). Absent/blank = tabs fall back to the id. */
+  slug?: string | null;
   /** get_public_person_roles_v1 roles, any order / spelling. */
   roles: readonly string[] | null | undefined;
   teacherPagesOpen: boolean;
@@ -271,9 +274,10 @@ function teacherCard(p: PersonTemplateInput): RoleCard {
 
 function tabsOf(p: PersonTemplateInput): TemplateTab[] {
   const have = orderedRoles(p.roles);
+  const slug = p.slug?.trim() || null;
   const roleTabs: TemplateTab[] = roleTagsFor({ id: p.id, roles: have, djName: null, djHasUpcoming: false, nextGigDate: null }, { teacherPagesOpen: p.teacherPagesOpen })
     .filter((t): t is typeof t & { href: string } => t.href !== null)
-    .map((t) => ({ key: t.role, label: t.label, href: t.href, current: t.role === p.role }));
+    .map((t) => ({ key: t.role, label: t.label, href: slug ? rolePagePath(t.role, slug) : t.href, current: t.role === p.role }));
   const team: TemplateTab[] = p.team?.id ? [{ key: 'team', label: 'Team', href: hrefFor('organiser', p.team.id), current: false }] : [];
   const all = [...roleTabs, ...team];
   return all.length >= 2 ? all : [];

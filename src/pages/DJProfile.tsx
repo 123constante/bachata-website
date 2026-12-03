@@ -138,7 +138,7 @@ const DjShare = ({ title, path }: { title: string; path: string }) => {
  */
 const noSubscribe = () => () => {};
 
-function DjTemplatePage({ id, dj, appearances }: { id: string; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined } }) {
+function DjTemplatePage({ id, slug, dj, appearances }: { id: string; slug?: string | null; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined } }) {
   const person = usePersonSnapshot(id);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   // Hidden profile (null) or error = no bio and no extras languages; About is optional, so never an error line.
@@ -155,6 +155,7 @@ function DjTemplatePage({ id, dj, appearances }: { id: string; dj: DJRow; appear
     () => personTemplateModel({
       role: 'dj',
       id,
+      slug,
       roles: snap?.heldRoles ?? snap?.roles ?? ['dj'],
       teacherPagesOpen: flags.teacherDetail,
       team: snap?.organisers?.[0] ?? null,
@@ -176,7 +177,7 @@ function DjTemplatePage({ id, dj, appearances }: { id: string; dj: DJRow; appear
       classes: appearances.rows ?? [],
       today: londonTodayKey(),
     }),
-    [id, snap, dj, extras, appearances.rows],
+    [id, slug, snap, dj, extras, appearances.rows],
   );
   const breadcrumbs = buildBreadcrumbs('dj.detail', { entityName: model.top.name ?? undefined, isLoading: false });
   const card = model.roleCard.kind === 'dj'
@@ -288,7 +289,7 @@ const DJProfile = () => {
         </PersonTemplateShell>
       );
     }
-    return <DjTemplatePage id={id} dj={dj} appearances={{ data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances }} />;
+    return <DjTemplatePage id={id} slug={resolved.slug} dj={dj} appearances={{ data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances }} />;
   }
 
   if (isLoading && worlds) {

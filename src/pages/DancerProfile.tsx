@@ -50,13 +50,14 @@ type DancerProfileProps = {
  * dancer card, About. Bio and languages come from the loader's extras (no new read). Email and phone
  * stay private: connectLinks.email is never passed.
  */
-function DancerTemplatePage({ id, view, extras }: { id: string; view: DancerPublicViewModel; extras: PublicPageExtras | null }) {
+function DancerTemplatePage({ id, slug, view, extras }: { id: string; slug?: string | null; view: DancerPublicViewModel; extras: PublicPageExtras | null }) {
   const person = usePersonSnapshot(id);
   const snap = person.snapshot;
   const model = useMemo(
     () => personTemplateModel({
       role: 'dancer',
       id,
+      slug,
       roles: snap?.heldRoles ?? snap?.roles ?? ['dancer'],
       teacherPagesOpen: flags.teacherDetail,
       team: snap?.organisers?.[0] ?? null,
@@ -89,7 +90,7 @@ function DancerTemplatePage({ id, view, extras }: { id: string; view: DancerPubl
       classes: [],
       today: londonTodayKey(),
     }),
-    [id, snap, view, extras],
+    [id, slug, snap, view, extras],
   );
   const breadcrumbs = buildBreadcrumbs('dancer.detail', { entityName: model.top.name ?? undefined, isLoading: false });
   const card = model.roleCard.kind === 'dancer' ? <DancerRoleCard card={model.roleCard} /> : null;
@@ -164,7 +165,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
         </PersonTemplateShell>
       );
     }
-    return <DancerTemplatePage id={id} view={dancerView} extras={publicPage?.extras ?? null} />;
+    return <DancerTemplatePage id={id} slug={resolved.slug} view={dancerView} extras={publicPage?.extras ?? null} />;
   }
   // People arc S2b (flags.personWorlds, not embedded): every state in the one world shell, so the
   // frame sits where the DJ world's does. OFF (and embedded) = the states below, unchanged.
