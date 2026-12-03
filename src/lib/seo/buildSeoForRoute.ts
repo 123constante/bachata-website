@@ -144,8 +144,8 @@ const SPECS: Record<string, Spec> = {
     ogType: 'article',
   },
   'venue.detail': {
-    title: (c) => `${c.entityName ?? 'Venue'} - Bachata in ${city(c)}`,
-    description: (c) => `${c.entityName ?? 'Bachata venue'} in ${city(c)} - what's on, who plays, address and details.`,
+    title: (c) => `${c.entityName ?? 'Venue'} - Bachata Nights, ${city(c)}`,
+    description: (c) => `${c.entityName ?? 'Bachata venue'}, ${city(c)} - bachata venue: upcoming dates, address and details.`,
     path: (c) => `/venue-entity/${c.entitySlug ?? ''}`,
   },
   'organiser.detail': {

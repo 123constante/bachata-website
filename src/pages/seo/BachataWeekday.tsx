@@ -9,7 +9,7 @@
  *   - venue names read e.location (the real RPC field, not missing e.venueName)
  *   - event links use eventHref() (slug-ready, uuid fallback)
  *   - recurring events deduplicated to the soonest occurrence per event
- *   - title: "Bachata in London on {Day}s - Classes & Socials"
+ *   - title: "{Day} Bachata in London - Parties & Classes"
  *   - canonical uses SITE_ORIGIN (www)
  *   - ItemList JSON-LD for the live event list
  *   - closing links to guide, parties, classes
@@ -126,8 +126,8 @@ export function weekdaySeoInput(pathname: string): SeoInput {
   const meta = weekdayMatch ? WEEKDAYS[weekdayMatch[1].toLowerCase()] : undefined;
   return meta
     ? {
-        title: `Bachata in London on ${meta.label}s - Classes & Socials`,
-        description: meta.intro,
+        title: `${meta.label} Bachata in London - Parties & Classes`,
+        description: `Every ${meta.label} bachata party, social and class in London. See this week's dates, venues and start times.`,
         canonical: `${SITE_ORIGIN}/bachata-london-${meta.slug}`,
         ogType: 'article',
       }
@@ -219,7 +219,7 @@ const BachataWeekday = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       <article className="mx-auto max-w-3xl px-4 py-8 space-y-8">
         <header className="space-y-2">
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
-            Bachata in London on {meta.label}s &mdash; Classes &amp; Socials
+            {meta.label} Bachata in London &mdash; Parties &amp; Classes
           </h1>
           <p className="text-base text-muted-foreground">{meta.intro}</p>
         </header>
