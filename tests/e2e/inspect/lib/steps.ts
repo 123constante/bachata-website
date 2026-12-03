@@ -4,10 +4,10 @@ import { assertWalkValue, recordCreated, WALK_PREFIX } from './walkGuard';
 export type BadKind = 'empty' | 'emoji' | 'script' | 'rtl' | 'spaces';
 export type Step =
   | { goto: string }
-  | { tap: string; exact?: boolean; role?: string; nth?: number; allowDestructive?: boolean }
+  | { tap: string; exact?: boolean; role?: string; nth?: number; row?: string }
   | { fill: string; value: string }
   | { shot: string }
-  | { doubleTap: string }
+  | { doubleTap: string; row?: string }
   | { longInput: string; chars?: number }
   | { offline: boolean }
   | { reloadMidSave: string }
@@ -25,7 +25,13 @@ export function parseSteps(json: unknown): Step[] {
       throw new Error(`steps[${i}]: ${why}: ${JSON.stringify(raw)}`);
     };
     if (!s || typeof s !== 'object') return bad('not an object');
-    if ('goto' in s) return str(s.goto) ? (s as Step) : bad('goto needs a path');
+    if ('allowDestructive' in s) return bad('allowDestructive is not supported (no deletes in v1)');
+    if ('row' in s && (typeof s.row !== 'string' || !s.row.startsWith(WALK_PREFIX))) return bad(`row must be a string starting with "${WALK_PREFIX}"`);
+    if ('goto' in s) {
+      if (!str(s.goto)) return bad('goto needs a path');
+      try { assertGotoPath(s.goto as string); } catch (e) { return bad((e as Error).message); }
+      return s as Step;
+    }
     if ('tap' in s) return str(s.tap) ? (s as Step) : bad('tap needs text');
     if ('fill' in s) return str(s.fill) && typeof s.value === 'string' ? (s as Step) : bad('fill needs selector and value');
     if ('shot' in s) return str(s.shot) ? (s as Step) : bad('shot needs a name');
@@ -40,7 +46,21 @@ export function parseSteps(json: unknown): Step[] {
   });
 }
 
-const DESTRUCTIVE = /delete|remove account|erase/i;
+const DESTRUCTIVE = /delete|remove|erase|cancel (event|order)|refund|archive|unpublish|clear|discard|close account/i;
+
+/** Throws if ANY of the given texts (element text, aria-label, step text) looks destructive. */
+export function assertNotDestructive(...texts: Array<string | null | undefined>): void {
+  for (const t of texts) {
+    if (t && DESTRUCTIVE.test(t)) throw new Error(`refusing destructive tap on "${t.trim().slice(0, 60)}"`);
+  }
+}
+
+/** goto accepts only a same-origin path: starts with one `/`, no `//`, no scheme, no backslash. */
+export function assertGotoPath(p: string): void {
+  if (typeof p !== 'string' || !/^\/(?![/\\])/.test(p) || /^[a-z][a-z0-9+.-]*:/i.test(p) || p.includes('\\')) {
+    throw new Error(`goto needs a path starting with a single "/" (no scheme, no "//"): ${JSON.stringify(p)}`);
+  }
+}
 
 export function badValue(kind: BadKind): string {
   switch (kind) {
@@ -52,23 +72,39 @@ export function badValue(kind: BadKind): string {
   }
 }
 
-function locate(page: Page, s: { tap: string; exact?: boolean; role?: string; nth?: number }) {
+function locate(page: Page, s: { tap: string; exact?: boolean; role?: string; nth?: number; row?: string }) {
+  if (s.row !== undefined) assertWalkValue(s.row);
+  const scope = s.row === undefined ? page : page.locator('li, tr, [role=row], article').filter({ hasText: s.row }).first();
   const loc = s.role
-    ? page.getByRole(s.role as Parameters<Page['getByRole']>[0], { name: s.tap, exact: s.exact })
-    : page.getByText(s.tap, { exact: s.exact });
+    ? scope.getByRole(s.role as Parameters<Page['getByRole']>[0], { name: s.tap, exact: s.exact })
+    : scope.getByText(s.tap, { exact: s.exact });
   return loc.nth(s.nth ?? 0);
+}
+
+/** Resolve the element, then refuse on its OWN text and aria-label (not just the step text). */
+async function guardedClickTarget(loc: ReturnType<typeof locate>, stepText: string) {
+  assertNotDestructive(stepText);
+  const [text, aria] = await Promise.all([loc.innerText().catch(() => ''), loc.getAttribute('aria-label').catch(() => null)]);
+  assertNotDestructive(text, aria);
 }
 
 export type StepResult = { note?: string };
 
-/** Run one step. Typed values pass assertWalkValue first (except deliberate empty). */
+/**
+ * Run one step. Typed values pass assertWalkValue first (except badInput kind
+ * `empty`, which is logged). A tap/doubleTap with no `row` is only safe because
+ * the signed-in account is the walk account (assertTestAccount); give `row`
+ * ("WALK ...") to scope the tap to a row of walk data.
+ */
 export async function runStep(page: Page, s: Step, shotPath: (name: string) => string): Promise<StepResult> {
   if ('goto' in s) {
+    assertGotoPath(s.goto);
     await page.goto(s.goto, { waitUntil: 'domcontentloaded' });
     recordCreated({ kind: 'url', value: page.url() });
   } else if ('tap' in s) {
-    if (DESTRUCTIVE.test(s.tap) && !s.allowDestructive) throw new Error(`refusing destructive tap "${s.tap}" without allowDestructive:true`);
-    await locate(page, s).click();
+    const loc = locate(page, s);
+    await guardedClickTarget(loc, s.tap);
+    await loc.click();
   } else if ('fill' in s) {
     assertWalkValue(s.value);
     await page.locator(s.fill).fill(s.value);
@@ -76,8 +112,8 @@ export async function runStep(page: Page, s: Step, shotPath: (name: string) => s
   } else if ('shot' in s) {
     await page.screenshot({ path: shotPath(s.shot), fullPage: true });
   } else if ('doubleTap' in s) {
-    if (DESTRUCTIVE.test(s.doubleTap)) throw new Error(`refusing destructive doubleTap "${s.doubleTap}"`);
-    const loc = page.getByText(s.doubleTap).first();
+    const loc = locate(page, { tap: s.doubleTap, row: s.row });
+    await guardedClickTarget(loc, s.doubleTap);
     await Promise.all([loc.click(), loc.click({ delay: 0 }).catch(() => undefined)]);
   } else if ('longInput' in s) {
     const n = s.chars ?? 2000;
@@ -89,7 +125,7 @@ export async function runStep(page: Page, s: Step, shotPath: (name: string) => s
     await page.context().setOffline(s.offline);
   } else if ('reloadMidSave' in s) {
     const sel = s.reloadMidSave;
-    if (DESTRUCTIVE.test(sel)) throw new Error(`refusing destructive save "${sel}"`);
+    assertNotDestructive(sel);
     const before = await page.locator('input:not([type=hidden]), textarea').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
     await page.getByText(sel).first().click({ noWaitAfter: true });
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -98,9 +134,9 @@ export async function runStep(page: Page, s: Step, shotPath: (name: string) => s
     return { note: `reloadMidSave: ${kept}/${before.filter(Boolean).length} typed values still in fields after reload` };
   } else if ('badInput' in s) {
     const v = badValue(s.kind);
-    if (v) assertWalkValue(v);
+    if (s.kind !== 'empty') assertWalkValue(v);
     await page.locator(s.badInput).fill(v);
-    if (v) recordCreated({ kind: 'typed', value: v });
+    recordCreated(s.kind === 'empty' ? { kind: 'empty', value: `(empty) ${s.badInput}` } : { kind: 'typed', value: v });
   }
   return {};
 }
