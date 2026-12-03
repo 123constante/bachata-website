@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 const h = vi.hoisted(() => ({ terms: 0, release: null as null | (() => void) }));
@@ -53,6 +53,8 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 import AuthCallback from '../AuthCallback';
 import { eventExit } from '@/lib/authRouting';
 
+// Shows where the app went instead (a failed wait prints it).
+const Where = () => <p>{`landed ${useLocation().pathname}${useLocation().search}`}</p>;
 const EVENT = 'https://salsa-night.bachatacalendar.co.uk/event/abc';
 const mount = (mode: string) =>
   render(
@@ -60,7 +62,7 @@ const mount = (mode: string) =>
       <MemoryRouter initialEntries={[`/auth/callback?mode=${mode}&returnTo=${encodeURIComponent(EVENT)}`]}>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="*" element={<p>landed</p>} />
+          <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
