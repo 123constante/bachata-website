@@ -294,6 +294,7 @@
 .p3-theme .p3-switch i { position: absolute; top: 5px; left: 5px; width: 32px; height: 32px; border-radius: 50%; background: var(--fg); transition: left 0.3s; }
 .p3-theme .p3-switch[aria-checked="true"] { background: var(--gold); border-color: var(--gold); }
 .p3-theme .p3-switch[aria-checked="true"] i { left: 27px; }
+.p3-theme button.p3-switch::after { content: none; }
 .p3-theme .p3-switch:disabled { opacity: 0.6; cursor: default; }
 .p3-theme .p3-switch:focus-visible { outline: 2px solid var(--gold-fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .p3-theme .p3-switch i { transition: none; } }
