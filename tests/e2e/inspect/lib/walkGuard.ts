@@ -3,7 +3,7 @@ import path from 'node:path';
 
 // Same prefix as NAME_PREFIX in scripts/walk-seed.mjs.
 export const WALK_PREFIX = 'WALK ';
-export const CREATED_LOG = 'test-results/inspect/created.ndjson';
+const CREATED_LOG = 'test-results/inspect/created.ndjson';
 
 /** Every string the runner types must start with `WALK `; else throw BEFORE typing. */
 export function assertWalkValue(v: unknown): asserts v is string {
@@ -13,7 +13,7 @@ export function assertWalkValue(v: unknown): asserts v is string {
 }
 
 /** Email of the signed-in Supabase user in a storageState JSON (key sb-*-auth-token), or null. */
-export function stateEmail(statePath: string | undefined): string | null {
+function stateEmail(statePath: string | undefined): string | null {
   if (!statePath) return null;
   try {
     const st = JSON.parse(fs.readFileSync(statePath, 'utf8')) as { origins?: Array<{ localStorage?: Array<{ name: string; value: string }> }> };

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { assertWalkValue, recordCreated, WALK_PREFIX } from './walkGuard';
 
-export type BadKind = 'empty' | 'emoji' | 'script' | 'rtl' | 'spaces';
+type BadKind = 'empty' | 'emoji' | 'script' | 'rtl' | 'spaces';
 export type Step =
   | { goto: string }
   | { tap: string; exact?: boolean; role?: string; nth?: number; row?: string }
@@ -66,7 +66,7 @@ export function assertGotoPath(p: string): void {
   }
 }
 
-export function badValue(kind: BadKind): string {
+function badValue(kind: BadKind): string {
   switch (kind) {
     case 'empty': return '';
     case 'emoji': return `${WALK_PREFIX}\u{1F3B6}\u{1F483}\u{1F468}‍\u{1F469}‍\u{1F467}`;
@@ -92,7 +92,7 @@ async function guardedClickTarget(loc: ReturnType<typeof locate>, stepText: stri
   assertNotDestructive(text, aria);
 }
 
-export type StepResult = { note?: string };
+type StepResult = { note?: string };
 
 /**
  * Run one step. Typed values pass assertWalkValue first (except badInput kind
