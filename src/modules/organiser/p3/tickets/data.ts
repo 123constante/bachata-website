@@ -8,6 +8,7 @@ import { useP3Home } from '../data/useP3Data';
 import { useEventWorkspace } from '../../shared/runCommands';
 import { useMyEventGoing } from '../../../going/useMyEventGoing';
 import { P3_TICKET_PATHS } from './paths';
+import { fetchRefundRequests, type RefundRequest } from './requestsApi';
 
 /**
  * The P3 ticketing reads. Same query keys as the shipped area (ticketsApi.ticketKeys),
@@ -102,6 +103,25 @@ export function useSeriesOrders(organiserId: string | undefined, seriesId: strin
     queryKey: [...ticketKeys.orders(organiserId, seriesId), typeIds.join(','), money ? 'money' : 'counts'],
     queryFn: () => fetchOrders(typeIds, { money, organiserId }),
     enabled: enabled && typeIds.length > 0,
+  });
+}
+
+/**
+ * Slice 2 (B2, flag ticketOrdersV2): the open refund requests of up to 3 nights (the caller passes the
+ * series' next_dates occurrence ids), read in parallel, merged and sorted oldest ask first. `enabled`
+ * false = no call at all. Invalidation after a decline is the caller's job (requestsKey / ticketKeys.all).
+ */
+export const MAX_REQUEST_NIGHTS = 3;
+export const requestsKey = (ids: readonly string[]) => [...ticketKeys.all, 'requests', ids.join(',')] as const;
+export function useRefundRequests(occurrenceIds: readonly string[], enabled: boolean) {
+  const ids = occurrenceIds.slice(0, MAX_REQUEST_NIGHTS);
+  return useQuery({
+    queryKey: requestsKey(ids),
+    queryFn: async (): Promise<RefundRequest[]> => {
+      const lists = await Promise.all(ids.map((id) => fetchRefundRequests(id)));
+      return lists.flat().sort((a, b) => (a.askedAt < b.askedAt ? -1 : a.askedAt > b.askedAt ? 1 : 0));
+    },
+    enabled: enabled && ids.length > 0,
   });
 }
 
