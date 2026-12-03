@@ -258,7 +258,8 @@ const AuthCallback = () => {
           alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
           sessionStorage.removeItem("terms_recorded_this_signup");
         } catch { /* unreadable: record again, harmless */ }
-        if (callbackMode === "signup" && !alreadyRecorded) void acceptTerms();
+        // signinHint N1: kept so the event leave below can wait for it (a full page load would cancel the save).
+        const termsSave: Promise<boolean> | null = callbackMode === "signup" && !alreadyRecorded ? acceptTerms() : null;
         const meta = user.user_metadata || {};
         // Called for its side effect (it persists a metadata role); routing reads the role itself.
         resolveRolePreference(pendingRole, meta.user_type);
@@ -313,6 +314,9 @@ const AuthCallback = () => {
           if (eventReturn && honours(eventReturn)) {
             // Leaving this origin: a stale stash would hijack the next sign-in here.
             localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
+            // Leaving this origin cancels in-flight requests: let the consent save settle first (acceptTerms has
+            // its own 2.5 s timeout and never rejects).
+            if (termsSave) await termsSave;
             land(eventReturn);
             return;
           }
