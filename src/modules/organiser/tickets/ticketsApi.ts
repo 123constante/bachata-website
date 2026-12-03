@@ -33,7 +33,7 @@ type UntypedQuery = {
   maybeSingle(): Resp;
 } & Resp;
 type Untyped = { rpc(fn: string, args?: Record<string, unknown>): Resp; from(table: string): UntypedQuery };
-export const db = () => supabase as unknown as Untyped;
+const db = () => supabase as unknown as Untyped;
 
 /** PostgREST answers at most 100 rows a request on this project: page until a short page. */
 const PAGE = 100;

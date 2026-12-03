@@ -22,7 +22,6 @@ import { londonTodayKey } from '@/lib/londonDate';
 import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { auditTicketWrite } from './ticketAudit';
 import './ticketList.css';
 
 // Promo codes ride in their own chunk (same as the v1 Tickets sheet): nothing added to the editor's first load.
@@ -121,9 +120,9 @@ export function EditorShell({ title, sub, backTo, banner, children }: { title: s
   );
 }
 
-/** Shown to an admin who holds no seat on this organiser: the work is logged. Never blocks anything. */
+/** Shown to an admin who holds no seat on this organiser: a heads-up only. Never blocks anything. */
 function AdminBanner({ name }: { name?: string | null }) {
-  return <div className="tix3-admin" role="note" data-testid="tix3-admin-banner">Editing as admin for {name || 'this organiser'} &middot; logged</div>;
+  return <div className="tix3-admin" role="note" data-testid="tix3-admin-banner">Editing as admin for {name || 'this organiser'}</div>;
 }
 
 /** The editor form: the sheet's logic (writeTicket, validation order, error words, failure handling) on one page. */
@@ -283,14 +282,6 @@ export function TicketEditorForm(p: EditorFormProps) {
       return;
     }
     const id = out.id;
-    // one audit row per write that went through (best effort, never awaited, never shown); an untouched save wrote nothing
-    if (out.changed && id && !savedId.current) {
-      void auditTicketWrite({ seriesId: p.seriesId, ticketTypeId: id, action: isNew ? 'ticket_create' : 'ticket_edit' });
-      const was = p.type ? formOfType(p.type, p.steps, p.basePence, p.sold > 0) : null;
-      if (was && (was.free !== f.free || was.price !== f.price || JSON.stringify(was.birds) !== JSON.stringify(f.birds))) {
-        void auditTicketWrite({ seriesId: p.seriesId, ticketTypeId: id, action: 'ticket_price', detail: { price_pence: f.free ? 0 : penceOf(f.price), was_price_pence: was.free ? 0 : penceOf(was.price) } });
-      }
-    }
     const row = earlyShown && id ? (p.managed && p.managed.id === id ? p.managed : ({ id, earlyPricePence: null, earlyCapacity: null } as unknown as ManagedType)) : undefined;
     const cmd = row ? earlyCommand(early, row) : null;
     if (cmd) {
