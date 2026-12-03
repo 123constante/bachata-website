@@ -59,4 +59,6 @@ Each item: what it is, where (file:line on main 621ec3d), and who owns it: **B2*
 
 ## Coverage
 
-B2 covers 18 of 43 items (B1-B19 minus none = 19 new data items? see below) -- counted at build end.
+43 items in all (A1-A18, B1-B25). Built here: **19 / 43** (B1-B19), all covered by
+`__tests__/refundRequests.test.ts`; A1-A3 are left exactly as they were (flag OFF = the orders view as today).
+B2 unchanged: 3 (A1-A3). B3: 18 items (A4-A17, B20-B23). B4: 3 items (A18, B24, B25). 19 + 3 + 18 + 3 = 43.
