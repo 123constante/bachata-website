@@ -61,3 +61,5 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .tix3-promo { display: flex; flex-direction: column; gap: 9px; margin: 0 0 9px; }
 .tix3 .tix3-promo-h { font-size: 14px; font-weight: 700; margin: 0; }
 .tix3 .tix3-pd-more { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; text-align: center; background: #fff; min-height: 44px; width: 100%; font-size: 14px; cursor: pointer; }
+
+.tix3-admin{background:#1a1a1a;color:#fff;font-size:12px;padding:6px 14px}

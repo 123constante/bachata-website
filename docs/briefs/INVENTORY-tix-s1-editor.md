@@ -111,3 +111,22 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | A real promo ORDER proven | none yet (0 paid orders carry a code) | GAP |
 
 B5: 12 items, 10 covered, 1 gap
+
+## B6 re-check: Admin banner and audit (3 Dec, file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Admin app admin banner (bachata-admin-11april) | none (admin app has no ticket form) | none: not a gap |
+| Admin app audit writes | none (admin app has no ticket form) | none: not a gap |
+| v1 TicketsEntry admin cue | `p3/tickets/TicketsEntry.tsx:89` (no useIsAdmin) | none: not a gap |
+| v1 TicketsEntry audit call | `p3/tickets/TicketsEntry.tsx:89` (no ticket_audit_write_v1) | GAP: v1/v2 editors not audited |
+| v2 TicketSheetV2 admin cue | `p3/v2/TicketSheetV2.tsx:71` (writeTicket, no cue) | none: not a gap |
+| v2 TicketSheetV2 audit call | `p3/v2/TicketSheetV2.tsx:71` (writeTicket, no audit) | GAP: v1/v2 editors not audited |
+| Public buyer page admin cue and audit | `modules/tickets/TicketPickerB1.tsx` (buyer side, not edited) | none: not a gap |
+| v3 admin banner (admin, no seat) | `tickets3/TicketEditor.tsx` (AdminBanner), `ticketList.css` (.tix3-admin) | covered |
+| v3 no banner for owner, manager, admin with a seat, pending or failed admin check | `tickets3/TicketEditor.tsx` (showAdmin) | covered |
+| v3 organiser name in the banner | `TicketEditor.tsx` (Loaded: home organisers; an admin with no seat has none) | covered: fallback wording |
+| v3 audit after save | none: ticket_audit_write_v1 is service_role only, browser cannot call it (P315, server-side B6b) | GAP |
+| list status change not audited | `tickets3/TicketList.tsx` (follow-up B6b) | GAP |
+
+B6: 12 items, 3 covered, 4 gaps

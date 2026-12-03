@@ -21,6 +21,7 @@ import type { NightSold } from '../../tickets/ticketsApi';
 import { londonTodayKey } from '@/lib/londonDate';
 import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import './ticketList.css';
 
 // Promo codes ride in their own chunk (same as the v1 Tickets sheet): nothing added to the editor's first load.
@@ -76,6 +77,8 @@ export const saleDatesLine = (open: string | null, close: string | null, now = D
 export interface EditorFormProps {
   /** the person's role on this organiser page (owner may connect payments) */
   role?: string | null;
+  /** the organiser's name when already known (admin banner); absent = fallback wording */
+  organiserName?: string | null;
   organiserId: string;
   seriesId: string;
   seriesName: string;
@@ -103,9 +106,10 @@ export interface EditorFormProps {
 }
 
 /** Page chrome shared by every state of the editor. */
-export function EditorShell({ title, sub, backTo, children }: { title: string; sub: string; backTo: string; children: React.ReactNode }) {
+export function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="tix3" data-testid="tix3-editor">
+      {banner}
       <div className="tix3-top">
         <Link to={backTo} className="tix3-back" data-testid="tix3-back">&larr; Tickets</Link>
         <h1 className="tix3-title" data-testid="tix3-title">{title}</h1>
@@ -114,6 +118,11 @@ export function EditorShell({ title, sub, backTo, children }: { title: string; s
       <div className="tix3-body">{children}</div>
     </div>
   );
+}
+
+/** Shown to an admin who holds no seat on this organiser: a heads-up only. Never blocks anything. */
+function AdminBanner({ name }: { name?: string | null }) {
+  return <div className="tix3-admin" role="note" data-testid="tix3-admin-banner">Editing as admin for {name || 'this organiser'}</div>;
 }
 
 /** The editor form: the sheet's logic (writeTicket, validation order, error words, failure handling) on one page. */
@@ -169,6 +178,8 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [sdOpen, setSdOpen] = useState(!!(d0?.opensAt ?? storedOpen) || !!(d0?.closesAt ?? storedClose));
   const [dateErr, setDateErr] = useState<{ open?: string; close?: string }>({});
   const owner = canSetUpPayouts(p.role);
+  const admin = useIsAdmin();
+  const showAdmin = admin.isAdmin && !p.role && !admin.isPending;
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -303,7 +314,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     <label className="tix3-row" htmlFor={id}><span>{label}</span>{input}</label>
   );
   return (
-    <EditorShell title={isNew ? 'New ticket' : 'Edit ticket'} sub={p.seriesName} backTo={`${P3_PATHS.event(p.seriesId)}/tickets`}>
+    <EditorShell title={isNew ? 'New ticket' : 'Edit ticket'} sub={p.seriesName} backTo={`${P3_PATHS.event(p.seriesId)}/tickets`} banner={showAdmin ? <AdminBanner name={p.organiserName} /> : undefined}>
       {p.readOnly ? <p className="tix3-hint" data-testid="tix3-readonly">{p.lockText ?? 'This event is over, so its tickets cannot be changed.'}</p> : null}
       {payCard ? (
         <div className="tix3-pay" data-testid="t-pay">
@@ -468,7 +479,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   const sales = summary.data?.ok ? summary.data.types.find((t) => t.id === type?.id) : undefined;
   const sold = sales?.ticketsSold ?? 0;
   return (
-    <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
+    <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} organiserName={home.data?.organisers.find((o) => o.id === orgId)?.name ?? null} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
       soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
