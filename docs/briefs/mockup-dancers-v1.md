@@ -9,7 +9,7 @@ Round 1 (five mockups A-E) was rejected. The owner's round-2 words: "I like the 
 
 ## What main lacks
 - No mockup of the live Meet Dancers look plus the two buttons, the Any role / Any city dropdowns and restyled round-photo cards exists to judge. -- grep: dancers-v1.html
-- Live cards use 48px avatars (src/pages/Dancers.tsx:229) and look plain. -- grep: w-12 h-12 rounded-full
+- Live cards use 48px avatars (src/pages/Dancers.tsx:229) and look plain. -- grep: mockup-dancers-data
 
 ## Style direction
 SAME DESIGN AS THE LIVE SITE: site header (Bachata Calendar logo, search, menu), big "Meet Dancers" title (white + orange word) with the dancer emoji, dark navy-to-black background with faint gold doodles (stars, music notes). Read src/pages/Dancers.tsx and the live look; do not invent a new look. Owner choice: **4 columns of profiles on the 390px phone** (about 85px per column, tight). Do not change that to 3.
