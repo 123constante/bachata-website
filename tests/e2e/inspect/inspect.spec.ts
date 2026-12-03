@@ -22,7 +22,7 @@ test.describe('inspector walk', () => {
     test(`walk ${path.basename(file)}`, async ({ page }) => {
       const steps: Step[] = parseSteps(JSON.parse(fs.readFileSync(file, 'utf8')));
       let hardFail: string | null = null;
-      await page.route(/stripe\.com/, (r) => r.abort());
+      await page.context().route(/stripe\.com/, (r) => r.abort());
       page.on('pageerror', (e) => { hardFail ??= `uncaught exception: ${e.message}`; });
       page.on('response', (r) => {
         if (r.status() >= 500 && r.request().method() !== 'GET') hardFail ??= `HTTP ${r.status()} on ${r.request().method()} ${r.url()}`;
