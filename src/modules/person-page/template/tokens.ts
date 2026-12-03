@@ -22,5 +22,3 @@ export const tokens = {
   tabGap: 6,
   maxWidth: 480,
 } as const;
-
-export type Tokens = typeof tokens;
