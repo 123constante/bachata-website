@@ -343,7 +343,7 @@ function matches(p) {
 
 function cardHtml(p, i) {
   var flag = flagOf(p.nationality);
-  var meta = [p.role, p.city].filter(Boolean).join(" · ");
+  var meta = [p.role, p.city].filter(Boolean).join(" \u00b7 ");
   var tags = p.styles.slice(0, MAX_TAGS).map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; });
   if (p.styles.length > MAX_TAGS) tags.push('<span class="tag">+' + (p.styles.length - MAX_TAGS) + " more</span>");
   if (p.since) tags.push('<span class="tag">Dancing since ' + esc(p.since) + "</span>");
