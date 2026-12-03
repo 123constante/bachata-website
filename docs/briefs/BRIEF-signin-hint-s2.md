@@ -2,6 +2,7 @@
 
 Repo: Website. Branch: claude/signin-hint-s2. One PR. Same switch `signinHint` as PR1 (src/lib/featureFlags.ts, VITE_ENABLE_SIGNIN_HINT === 'true'); add the flag line only if absent. Default OFF.
 Size: 5 files, 300 lines max (src/lib/authRouting.ts new function only, src/components/GlobalHeader.tsx, src/pages/Auth.tsx, src/pages/Account.tsx, 1-2 test files in tests/client/).
+Design: owner-picked options page https://claude.ai/artifact/Rvvn2yAeWjeRKvvpqzvjic (Fix 1 A, Fix 2, Fix 3); no new screen, the header Account icon reuses the existing one (mockup: none needed, see DESIGN-REGISTRY header row).
 Owner words: "Seamless sign-in journeys: subdomain false Sign in, extra hops to dashboard." Owner click 2026-12-03: landing = STRAIGHT to dashboard (one hop); plan "Smaller" chosen after an independent critique.
 
 ## Problems (measured live at 390x844)
