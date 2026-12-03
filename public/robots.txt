@@ -2,6 +2,11 @@
 # 2026-08-14, so this file exists to keep crawl volume off the meter without
 # costing search visibility.
 #
+# AI SEARCH bots (OAI-SearchBot, PerplexityBot) are allowed since 2026-12-03
+# (owner click) so the site can be cited in AI search answers; they fall through
+# to the "*" group. AI TRAINING bots stay blocked. Watch the Vercel edge-request
+# meter after deploy.
+#
 # There is no per-agent group for Googlebot or Bingbot, so both fall through
 # to the "*" group and keep the same access as any ordinary visitor. No
 # Crawl-delay is set: Googlebot ignores it, Bingbot honours it, so setting one
@@ -18,9 +23,6 @@ Disallow: /
 User-agent: ChatGPT-User
 Disallow: /
 
-User-agent: OAI-SearchBot
-Disallow: /
-
 User-agent: ClaudeBot
 Disallow: /
 
@@ -31,9 +33,6 @@ User-agent: CCBot
 Disallow: /
 
 User-agent: Bytespider
-Disallow: /
-
-User-agent: PerplexityBot
 Disallow: /
 
 User-agent: AhrefsBot

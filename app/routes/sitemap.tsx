@@ -1,3 +1,4 @@
+import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { withPublicNames } from "@/lib/publicDancerNames";
 import { supabase } from "@/integrations/supabase/client";
 import { flags } from "@/lib/featureFlags";
@@ -156,10 +157,10 @@ async function fetchVenues(): Promise<UrlRow[]> {
 // Returns the name columns too, not a bare ProfileRow: /teachers URLs are derived
 // from these same rows but resolve their name from a NARROWER basis (below), and
 // that comparison needs the fields to survive the return type.
-async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSource>> {
+async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSource & { avatar_url?: string | null }>> {
   const { data, error } = await db
     .from("dancer_profiles")
-    .select("id, slug, updated_at, first_name")
+    .select("id, slug, updated_at, first_name, avatar_url")
     .not(...NOT_DEACTIVATED)
     .order("updated_at", { ascending: false })
     .limit(500);
@@ -220,8 +221,6 @@ async function fetchActiveCities(): Promise<CityRow[]> {
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {
   let xml: string;
   try {
-    const today = new Date().toISOString().split("T")[0];
-
     const staticRoutes = [...STATIC_ROUTES];
     // Feature-gated directory listings render noindex while off - keep them out
     // of the sitemap until the flag flips, else GSC logs "submitted URL marked
@@ -241,7 +240,9 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
     }
 
-    const dancerUrls: UrlRow[] = dancerRows.map((d) => ({
+    // Thin profiles (no photo) render noindex, so they stay out of the sitemap.
+    // dancerRows is NOT filtered: teacher URLs derive from it.
+    const dancerUrls: UrlRow[] = dancerRows.filter((d) => !isThinDancerProfile(d)).map((d) => ({
       loc: `${BASE_URL}/dancers/${d.slug || d.id}`,
       lastmod: toDate(d.updated_at),
       changefreq: "weekly",
@@ -277,7 +278,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
       ...staticRoutes.map((r) =>
-        urlEntry({ loc: `${BASE_URL}${r.path}`, lastmod: today, changefreq: r.changefreq, priority: r.priority }),
+        urlEntry({ loc: `${BASE_URL}${r.path}`, changefreq: r.changefreq, priority: r.priority }),
       ),
       ...[...events, ...venueUrls, ...dancerUrls, ...teacherUrls, ...organiserUrls].map(urlEntry),
       "</urlset>",

@@ -23,6 +23,7 @@ import { stampDancer } from "../cacheTags";
 import { personPageTtlBound } from "../personPageTtl";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/dancers";
+import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 
 // See app/lib/ssrLoaderTimeout.ts -- #425.
 export const loader = withSsrLoaderTimeout("dancer-loader", async function loaderImpl({
@@ -88,6 +89,7 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
       // into the routing decision Ricky chose -- 200 + noindex, not a 404, so an
       // existing link into a thin profile still resolves.
       entityName: view.displayName ?? undefined,
+      noindex: isThinDancerProfile(dancer as { avatar_url?: string | null }),
       entitySlug: ref.slug ?? params.id,
       // S5: the person's own city on the card (was always London).
       entityCity: view.city ?? null,
@@ -113,6 +115,7 @@ export const meta: Route.MetaFunction = ({ data }) =>
   seoInputToMeta(
     buildSeoForRoute("dancer.detail", {
       entityName: data?.entityName,
+      noindex: data?.noindex,
       entitySlug: data?.entitySlug,
       ogImage: data?.ogImage,
       cityDisplay: data?.entityCity,

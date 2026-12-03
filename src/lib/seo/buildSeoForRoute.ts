@@ -15,6 +15,8 @@ const CITY_DEFAULT = 'London';
 
 export interface SeoContext {
   entityName?: string | null;
+  /** Caller-decided noindex (e.g. thin dancer profile). */
+  noindex?: boolean;
   entitySlug?: string | null;
   cityDisplay?: string | null;
   ogImage?: string | null;
@@ -198,6 +200,6 @@ export function buildSeoForRoute(routeId: string, ctx: SeoContext = {}): SeoInpu
     canonical: ctx.canonicalPath ? abs(ctx.canonicalPath) : abs(spec.path(ctx)),
     ogImage: ctx.ogImage ?? undefined,
     ogType: spec.ogType ?? 'website',
-    noindex: spec.noindex || noindex,
+    noindex: spec.noindex || noindex || !!ctx.noindex,
   };
 }
