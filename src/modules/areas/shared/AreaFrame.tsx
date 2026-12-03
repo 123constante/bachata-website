@@ -43,7 +43,7 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
           <div
             data-testid="area-bar-inner"
             className="mx-auto max-w-[640px]"
-            style={{ height: 64, padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10 }}
+            style={{ height: 62, padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10 }}
           >
             <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="inline-flex flex-none items-center" style={{ minWidth: 44, minHeight: 44, color: '#17161a' }}>
               <Calendar aria-hidden="true" style={{ width: 26, height: 26 }} strokeWidth={2} />

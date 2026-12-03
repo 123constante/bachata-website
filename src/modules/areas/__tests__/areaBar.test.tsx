@@ -77,7 +77,11 @@ describe('area bar', () => {
     mount(role);
     const bar = screen.getByTestId('area-bar');
     const inner = screen.getByTestId('area-bar-inner');
-    expect(inner.style.height).toBe('64px');
+    // P312: border-box bar total = inner height + bottom border = 64px on every width.
+    expect(inner.style.height).toBe('62px');
+    expect(bar.style.height).toBe('');
+    expect(bar.style.padding).toBe('');
+    expect(parseFloat(inner.style.height) + parseFloat(bar.style.borderBottomWidth)).toBe(64);
     expect(bar.style.background).toBe('rgb(255, 255, 255)');
     expect(inner.style.padding).toBe('0px 10px 0px 14px');
     expect(inner.style.gap).toBe('10px');
