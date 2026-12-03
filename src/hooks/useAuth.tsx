@@ -4,6 +4,8 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import type { ProfileCompletionStatus, ProfileField, RatingGate } from "@/lib/profileCompletion";
 import { clearPersonScopedStorage } from "@/lib/personScopedStorage";
+import { flags } from "@/lib/featureFlags";
+import { syncSignedInHint } from "@/lib/signedInHint";
 import {
   startAuthResolution,
   AUTH_RESOLVE_TIMEOUT_MS,
@@ -119,6 +121,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const handle = startAuthResolution<Session>({
       getClient: getSupabase,
       onSession: (next) => {
+        // signinHint: a resolved session keeps the cross-subdomain note in step
+        // (set when signed in; cleared on a null session only where the session lives).
+        if (flags.signinHint) syncSignedInHint(next);
         startTransition(() => {
           setSession(next);
           setUser(next?.user ?? null);

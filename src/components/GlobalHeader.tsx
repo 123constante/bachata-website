@@ -14,6 +14,10 @@ import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
 import { ACCOUNT_HOME_PATH, isAccountPath } from '@/lib/accountPaths';
+import { currentHost, hasSignedInHint, isEventSubdomain } from '@/lib/signedInHint';
+
+// signinHint: www owns the session, so the subdomain Account icon goes there.
+const WWW_ACCOUNT_URL = `https://www.bachatacalendar.co.uk${ACCOUNT_HOME_PATH}`;
 
 // NO framer-motion here (perf, Pillar A): the header mounts on every page, so
 // a `motion.*` import would drag the whole library into the first-load bundle.
@@ -102,8 +106,18 @@ export const GlobalHeader = () => {
   // auth pages themselves. The hash is left out, as AuthGuard does: nothing
   // scrolls to it on return.
   const here = `${pathname}${search}`;
+  // signinHint (flag on only): on an event subdomain the session never exists
+  // (localStorage is per origin), so a "this phone is signed in" cookie note
+  // shows the Account icon (to www) instead of a false "Sign in" -- even before
+  // auth resolves. Read after mount so the server HTML and hydration agree.
+  const [hintAccount, setHintAccount] = useState(false);
+  useEffect(() => {
+    if (!flags.signinHint) return;
+    setHintAccount(isEventSubdomain(currentHost()) && hasSignedInHint());
+  }, []);
+  const showHintAccount = flags.signinHint && flags.organiserSelfServe && hintAccount && !user && !searching;
   const showSignIn = flags.organiserSelfServe && authStatus === 'ready' && !user && !searching
-    && sanitizeReturnTo(here) !== null;
+    && !showHintAccount && sanitizeReturnTo(here) !== null;
 
   useEffect(() => {
     // rAF-coalesced (perf): the cost here is `window.scrollY`, a synchronous
@@ -287,6 +301,20 @@ export const GlobalHeader = () => {
           >
             <UserRound className="w-5 h-5" aria-hidden="true" />
           </Link>
+        )}
+
+        {showHintAccount && (
+          <a
+            href={WWW_ACCOUNT_URL}
+            className={cn(
+              'inline-flex items-center justify-center w-[44px] h-[44px] rounded-md shrink-0 transition-colors text-muted-foreground hover:text-foreground hover:bg-primary/5',
+              flags.homePolish && !v2 && 'max-md:hidden',
+            )}
+            aria-label="Your account"
+            data-testid="header-account-link"
+          >
+            <UserRound className="w-5 h-5" aria-hidden="true" />
+          </a>
         )}
 
         {showSignIn && (

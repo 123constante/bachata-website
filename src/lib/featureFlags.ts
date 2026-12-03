@@ -339,6 +339,10 @@ export const flags = {
   // Switch pill (Teacher and DJ top bar): same pill in the role colour. Building blocks only until the bar lands.
   // OFF = today's headers exactly. Turn on with VITE_ENABLE_SWITCH_PILL_AREAS=true (Vercel env) -- no code change.
   switchPillAreas:     import.meta.env.VITE_ENABLE_SWITCH_PILL_AREAS === 'true',
+  // Signed-in hint (signin-hint PR1): a non-secret bc_hint cookie on .bachatacalendar.co.uk so an event subdomain
+  // header shows the Account icon (to www) instead of a false "Sign in". OFF = today's header, no cookie written.
+  // Turn on with VITE_ENABLE_SIGNIN_HINT=true (Vercel env) -- no code change.
+  signinHint:          import.meta.env.VITE_ENABLE_SIGNIN_HINT === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
