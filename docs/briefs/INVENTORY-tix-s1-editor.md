@@ -126,8 +126,7 @@ B5: 12 items, 10 covered, 1 gap
 | v3 admin banner (admin, no seat) | `tickets3/TicketEditor.tsx` (AdminBanner), `ticketList.css` (.tix3-admin) | covered |
 | v3 no banner for owner, manager, admin with a seat, pending or failed admin check | `tickets3/TicketEditor.tsx` (showAdmin) | covered |
 | v3 organiser name in the banner | `TicketEditor.tsx` (Loaded: home organisers; an admin with no seat has none) | covered: fallback wording |
-| v3 audit after save: create, edit, price | `tickets3/ticketAudit.ts`, `TicketEditor.tsx` (save) | covered |
-| v3 audit never blocks or shows | `ticketAudit.ts` (best effort, warn only) | covered |
+| v3 audit after save | none: ticket_audit_write_v1 is service_role only, browser cannot call it (P315, server-side B6b) | GAP |
 | list status change not audited | `tickets3/TicketList.tsx` (follow-up B6b) | GAP |
 
-B6: 13 items, 5 covered, 3 gaps
+B6: 12 items, 3 covered, 4 gaps
