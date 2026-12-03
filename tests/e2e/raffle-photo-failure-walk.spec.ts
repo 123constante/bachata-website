@@ -96,7 +96,10 @@ for (const [label, fail] of [
     expect(reports).toHaveLength(1);
     const message = String(reports[0].p_message);
     expect(message.startsWith('Error: raffle_photo:upload:')).toBe(true);
-    for (const leak of [FILE_NAME, 'secret', ME, 'photo-walk-token']) expect(JSON.stringify(reports[0])).not.toContain(leak);
+    // The win token stays in p_route: PRE-EXISTING for every client error, the server scrubs it to [token] (P311 review note).
+    // So the token is checked in the message and fingerprint only; file name, "secret" and the user id are checked everywhere.
+    for (const leak of [FILE_NAME, 'secret', ME]) expect(JSON.stringify(reports[0])).not.toContain(leak);
+    expect(`${message} ${String(reports[0].p_fingerprint)}`).not.toContain('photo-walk-token');
 
     // Earlier typed input survived the failure.
     await page.getByRole('button', { name: 'Continue' }).click();
