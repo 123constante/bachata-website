@@ -48,7 +48,10 @@ export function NextEvents({ label, errorText, emptyText, emptyTestId, state, ne
           {next.map((c, i) => (
             <li key={`${c.eventId}-${i}`} style={{ borderTop: i ? `1px solid ${t.rowLine}` : undefined }}>
               <Link to={`/event/${c.eventId}`} className={`flex items-center gap-3 py-2 ${PT_FOCUS}`} style={{ minHeight: t.tap, color: t.ink }}>
-                <span aria-hidden className="flex shrink-0 flex-col items-center justify-center" style={{ width: 40, height: 40, borderRadius: 8, background: t.chip.bg, color: t.chip.ink, fontWeight: 700, fontSize: 16 }}>{c.day}</span>
+                <span aria-hidden className="flex shrink-0 flex-col items-center justify-center" style={{ minWidth: 40, minHeight: 40, borderRadius: 8, background: t.chip.bg, color: t.chip.ink, fontWeight: 700, lineHeight: 1.1 }}>
+                  {c.month ? <span data-testid="pt-class-month" style={{ fontSize: 10, letterSpacing: 0.5 }}>{c.month}</span> : null}
+                  <span style={{ fontSize: 16 }}>{c.day}</span>
+                </span>
                 <span className="flex min-w-0 flex-col">
                   <span data-testid="pt-class-name" className="truncate" style={{ fontWeight: 600, ...LINK_UNDERLINE }}>{c.name}</span>
                   <span className="truncate" style={{ fontSize: 12, color: t.muted }}>
@@ -74,12 +77,7 @@ export function TeacherCard({ card, classesState = 'loaded' }: { card: Teacher; 
     <section aria-labelledby="pt-role-h" data-testid="pt-role-card" className="flex flex-col overflow-hidden" style={cardStyle}>
       <CardHead title={card.title} headline={card.headline} />
       <div className="flex flex-col px-3 pb-1">
-        {card.emptyNote && classesState === 'loading' ? (
-          // No teaching details: the loaded card is one empty-note line, so the loading state is one line too.
-          <div data-testid="pt-classes-loading" aria-busy="true" className="m-0 py-3">
-            <div className="animate-pulse" style={{ width: 200, height: 19, borderRadius: 4, background: t.rowLine }} />
-          </div>
-        ) : card.emptyNote && settled ? (
+        {card.emptyNote && settled ? (
           <p data-testid="pt-empty-note" className="m-0 py-3" style={{ color: t.muted }}>{card.emptyNote}</p>
         ) : (
           <>

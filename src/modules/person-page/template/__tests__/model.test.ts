@@ -68,7 +68,7 @@ describe('personTemplateModel: real prod shapes (ARC Situations)', () => {
     const card = personTemplateModel(base({ classes: many })).roleCard;
     if (card.kind !== 'teacher') throw new Error('teacher');
     expect(card.next).toHaveLength(3);
-    expect(card.next[0]).toMatchObject({ date: 'Wednesday 9 December', day: '9', time: '20:00' });
+    expect(card.next[0]).toMatchObject({ date: 'Wednesday 9 December 2026', day: '9', month: 'DEC', time: '20:00' });
   });
   it('a class today still counts; yesterday does not', () => {
     const card = personTemplateModel(base({ classes: [cls(1, { event_start_time: '2026-12-01 10:00:00+00' }), cls(2, { event_start_time: '2026-11-30 10:00:00+00' })] })).roleCard;
