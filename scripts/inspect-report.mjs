@@ -71,7 +71,10 @@ export function build(run1Rows, run2Rows) {
   }
   if (d2) {
     const keys1 = new Set(d1.map((f) => f.key));
-    for (const f of d2) if (!keys1.has(f.key) && f.rule !== 'note') maybe.push({ ...f, ...classify(f) });
+    for (const f of d2) {
+      if (keys1.has(f.key)) continue;
+      (f.rule === 'note' ? notes : maybe).push({ ...f, ...classify(f) });
+    }
   }
   confirmed.sort(sortF); maybe.sort(sortF); notes.sort(sortF);
   return { top: confirmed[0] ?? null, confirmed, maybe, notes };

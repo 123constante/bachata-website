@@ -50,6 +50,13 @@ describe('inspect-report', () => {
     expect(md.split('\n')[0]).toBe('No confirmed finding');
     expect(md.split('\n')[1]).toBe('Typed input lost: /organiser/e/1');
   });
+  it('note only in run 2 (1/3) is kept and surfaces typed input lost', () => {
+    const b = build([row(1, 'note', 'note', 'x: 3/3 typed values kept')], [row(1, 'note', 'note', 'x: 3/3 typed values kept'), row(2, 'note', 'note', 'x: 1/3 typed values kept')]);
+    expect(b.notes).toHaveLength(2);
+    expect(b.notes[0].detail).toContain('1/3');
+    expect(b.notes[0].impact).toBe('blocks-sale');
+    expect(renderMarkdown(b)).toContain('Typed input lost');
+  });
   it('masks email-like text in markdown', () => {
     const md = renderMarkdown(build([row(1, 'axe', 'x', 'label for jo.bloggs@example.com missing')]));
     expect(md).toContain('[email]');
