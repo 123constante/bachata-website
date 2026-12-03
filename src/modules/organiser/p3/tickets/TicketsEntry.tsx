@@ -47,7 +47,7 @@ import {
 } from '../../tickets/ticketModel';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
 import type { HomeSeriesFull } from '../../shared/homeModel';
-import { organiserOfSeries, useManagedTypes, useP3Home, useSeriesGoing, useSeriesOrders, useSeriesTicketLink, useSeriesTypes, useStartOnboarding, useStripe, useSummary } from './data';
+import { organiserOfSeries, useManagedTypes, useP3Home, useRefundRequests, useSeriesGoing, useSeriesOrders, useSeriesTicketLink, useSeriesTypes, useStartOnboarding, useStripe, useSummary } from './data';
 import { earlyBirdOf, ticketEarlyBird, type EarlyBirdView } from './earlyBird';
 import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, useConnectReturn } from './connectReturn';
 import { P3_TICKET_PATHS } from './paths';
@@ -69,6 +69,8 @@ import { RefundSheet } from './RefundSheet';
 import { StackSheet, refocusTop } from './StackSheet';
 import { ReasonText, SellingElsewhere, TypeSheet } from './TypeSheet';
 import { useGatedCopy } from '../onboarding/gate';
+import { flags } from '@/lib/featureFlags';
+import { RequestsBlock } from './RequestsBlock';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
 // Promo codes ride in their own chunk: nothing added to the Tickets sheet's first load.
@@ -105,6 +107,9 @@ type View = 'list' | 'orders';
 
 /** After Stripe sends the person back: refetch every 3 s, for at most 30 s. */
 export { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS };
+
+/** Slice 2 B3: the orders view shows this many, then Load more (client side; the read returns every order). */
+const ORDER_PAGE = 50;
 
 function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; series: HomeSeriesFull; startOn?: 'orders'; onOrdersClose?: () => void }) {
   const queryClient = useQueryClient();
@@ -180,6 +185,10 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   const showMoney = canRefund(org.role) && summary.data?.moneyVisible === true;
   // A failed summary must not hold the orders read forever: showMoney is false then, so it reads counts only.
   const orders = useSeriesOrders(org.id, series.id, list.map((t) => t.id), types.isSuccess && (summary.isSuccess || summary.isError), showMoney);
+  // Slice 2 B3 (flag ticketOrdersV2): refund requests on the next 3 nights, owner only; flag off = no call, no markup change.
+  const ordersV2 = flags.ticketOrdersV2;
+  const requests = useRefundRequests((series.next_dates ?? []).map((d) => d.occurrence_id), ordersV2 && canRefund(org.role));
+  const [orderPage, setOrderPage] = useState(ORDER_PAGE);
   const { state: stripe, query: stripeQuery } = useStripe(org.id);
   // The one Connect payments press: Stripe sends the person back to THIS event's Tickets sheet.
   const onboardRaw = useStartOnboarding(org.id, undefined, P3_TICKET_PATHS.eventTickets(series.id));
@@ -357,19 +366,45 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
         </div>
       );
     }
+    if (shown.length === 0 && ordersV2 && list.some((t) => t.status === 'on_sale')) {
+      return (
+        <div className="p3-state" data-testid="tix-orders-empty">
+          <strong>No orders yet</strong>
+          <p>Share the event so people can buy.</p>
+        </div>
+      );
+    }
     if (shown.length === 0) return <p className="p3-note p3-pad-y" data-testid="tix-orders-empty">{noOrdersText(list, manager)}</p>;
     const more = seeAllLabel(shown.length);
+    const paged = all && ordersV2;
+    const left = paged ? Math.min(ORDER_PAGE, shown.length - orderPage) : 0;
     return (
       <>
         {!manager && shown.some(refundableByStatus) && <p className="p3-note p3-pad-y" data-testid="tix-refund-reason">{NOT_MANAGER_REFUND}</p>}
         {!owner && <p className="p3-note p3-pad-y" data-testid="tix-counts-only">{COUNTS_ONLY_NOTE}</p>}
-        {orderRows(all ? shown : shown.slice(0, PREVIEW_ORDERS))}
+        {orderRows(all ? (paged ? shown.slice(0, orderPage) : shown) : shown.slice(0, PREVIEW_ORDERS))}
+        {left > 0 && (
+          <button type="button" className="p3-btn p3-btn-line" onClick={() => setOrderPage((n) => n + ORDER_PAGE)} data-testid="tix-load-more">
+            Load more ({left} more)
+          </button>
+        )}
         {!all && more && (
           <button type="button" className="p3-link" onClick={() => setView('orders')} data-testid="tix-see-all">{more}</button>
         )}
       </>
     );
   };
+
+  const requestsBlock = ordersV2 && owner && shown.length > 0 ? (
+    <RequestsBlock
+      query={requests}
+      orders={shown}
+      canRefundOrder={(o) => refundable(withPendingRefund(o, pendingRefund.get(o.id))) && !inFlight.has(o.id)}
+      onRefund={setRefunding}
+      onGone={() => void queryClient.invalidateQueries({ queryKey: [...ticketKeys.all, 'requests'] })}
+      today={today}
+    />
+  ) : null;
 
   let body;
   if (types.isPending) body = <p className="p3-note" data-testid="tix-types-loading">Loading tickets&hellip;</p>;
@@ -420,6 +455,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   }
   const ordersBlock = view === 'list' && types.isSuccess && list.length > 0 ? (
     <>
+      {requestsBlock}
       <h4 className="p3-h2 p3-h2-s">Orders</h4>
       <div className="p3-card p3-tight" data-testid="tix-orders">{ordersCard(false)}</div>
     </>
@@ -525,6 +561,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
           onBack={ordersOnly ? onOrdersClose : () => setView('list')}
           testId="tix-orders-sheet"
         >
+          {requestsBlock}
           <div className="p3-card p3-tight" data-testid="tix-orders-view">{ordersCard(true)}</div>
           {orders.isSuccess && (
             <Suspense fallback={null}>
