@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+
+const h = vi.hoisted(() => ({ upsert: vi.fn(), stripe: vi.fn() }));
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({
+  ...(await orig<object>()),
+  upsertTicketType: (...a: unknown[]) => h.upsert(...a),
+  fetchStripeAccount: (...a: unknown[]) => h.stripe(...a),
+}));
+
+import { TicketEditorForm, type EditorFormProps, NAME_NEEDED, PRICE_NEEDED, RESTORED_WARN, RESTORED_SAVED, OFFLINE_KEPT } from '../TicketEditor';
+import type { TicketType } from '../../../tickets/ticketModel';
+
+const existing = (): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'open' } as unknown as TicketType);
+const base = (o: Partial<EditorFormProps> = {}): EditorFormProps => ({
+  organiserId: 'o1', seriesId: 's1', seriesName: 'Ritmo Fridays', seriesLive: false, oneOff: false, type: null, basePence: 0, steps: [], sold: 0, soldMax: 0, soldKnown: true, readOnly: false, onBack: vi.fn(), ...o,
+});
+const show = (o: Partial<EditorFormProps> = {}) => {
+  const p = base(o);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><TicketEditorForm {...p} /></MemoryRouter></QueryClientProvider>);
+  return p;
+};
+const id = (x: string) => screen.getByTestId(x);
+const has = (x: string) => !!screen.queryByTestId(x);
+const type = (x: string, v: string) => fireEvent.change(id(x), { target: { value: v } });
+
+beforeEach(() => {
+  window.localStorage.clear();
+  h.upsert.mockReset().mockResolvedValue({ ok: true, id: 'new1' });
+  h.stripe.mockReset().mockResolvedValue({ charges_enabled: true, details_submitted: true });
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+/** type a draft on a new ticket, leave, and come back: the editor re-opens from the saved draft */
+const reopen = (o: Partial<EditorFormProps> = {}) => {
+  show();
+  type('t-name', 'Door'); type('t-price', '10');
+  cleanup();
+  return show(o);
+};
+
+describe('field errors under the box (new ticket)', () => {
+  it('empty name + empty price: both errors under their rows, rows red, no write', async () => {
+    show();
+    fireEvent.click(id('t-save'));
+    expect((await screen.findByTestId('t-name-err')).textContent).toBe(NAME_NEEDED);
+    expect(id('t-price-err').textContent).toBe(PRICE_NEEDED);
+    expect(id('t-name').closest('label')!.className).toContain('bad');
+    expect(id('t-price').closest('label')!.className).toContain('bad');
+    expect(id('t-name').getAttribute('aria-invalid')).toBe('true');
+    expect(id('t-price').getAttribute('aria-invalid')).toBe('true');
+    expect(id('t-name-err').getAttribute('role')).toBe('alert');
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  for (const bad of ['0', '-3', 'abc']) {
+    it(`price "${bad}" is refused with the price message`, async () => {
+      show();
+      type('t-name', 'Door'); type('t-price', bad);
+      fireEvent.click(id('t-save'));
+      // type=number drops non-numbers to ''; either way the same message shows
+      expect((await screen.findByTestId('t-price-err')).textContent).toBe(PRICE_NEEDED);
+      expect(has('t-name-err')).toBe(false);
+      expect(h.upsert).not.toHaveBeenCalled();
+    });
+  }
+  it('name filled, Free on: no price error, it saves', async () => {
+    const p = show();
+    type('t-name', 'Free entry');
+    fireEvent.click(id('t-free'));
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(has('t-price-err')).toBe(false);
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+  });
+  it('errors clear when that field is typed in; typed input is kept', async () => {
+    show();
+    fireEvent.click(id('t-save'));
+    await screen.findByTestId('t-name-err');
+    type('t-name', 'Door');
+    expect(has('t-name-err')).toBe(false);
+    expect(has('t-price-err')).toBe(true);
+    expect((id('t-name') as HTMLInputElement).value).toBe('Door');
+    type('t-price', '8');
+    expect(has('t-price-err')).toBe(false);
+    expect(id('t-name').closest('label')!.className).not.toContain('bad');
+  });
+  it('the Free switch clears the price error', async () => {
+    show();
+    fireEvent.click(id('t-save'));
+    await screen.findByTestId('t-price-err');
+    fireEvent.click(id('t-free'));
+    expect(has('t-price-err')).toBe(false);
+  });
+  it('price placeholder is the example', () => {
+    show();
+    expect(id('t-price').getAttribute('placeholder')).toBe('e.g. 8.50');
+  });
+  it('scrolls the first red row into view when the browser can', async () => {
+    const fn = vi.fn();
+    Element.prototype.scrollIntoView = fn;
+    show();
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(fn).toHaveBeenCalledWith({ block: 'center' }));
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+  it('editing an existing ticket: untouched save still sends nothing', async () => {
+    const p = show({ type: existing(), basePence: 800 });
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith(undefined));
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(has('t-name-err')).toBe(false);
+  });
+});
+
+describe('restored draft banner', () => {
+  it('new ticket with a restored draft: warn banner', () => {
+    reopen();
+    expect(id('t-restored').textContent).toBe(RESTORED_WARN);
+    expect(id('t-restored').className).toContain('warn');
+    expect(id('t-save').textContent).toBe('Save ticket');
+  });
+  it('no banner without a draft', () => {
+    show();
+    expect(has('t-restored')).toBe(false);
+  });
+  it('no banner when editing an existing ticket', () => {
+    show({ type: existing(), basePence: 800 });
+    type('t-name', 'Changed');
+    cleanup();
+    show({ type: existing(), basePence: 800 });
+    expect((id('t-name') as HTMLInputElement).value).toBe('Changed');
+    expect(has('t-restored')).toBe(false);
+  });
+  it('restored name already in the list: saved banner, Save becomes Back, no write, draft cleared', async () => {
+    const p = reopen({ existingNames: ['  door '] });
+    expect(id('t-restored').textContent).toBe(RESTORED_SAVED);
+    expect(id('t-restored').className).not.toContain('warn');
+    expect(id('t-save').textContent).toBe('Back to tickets');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalledWith(undefined));
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem('tixdraft:s1:new')).toBeNull();
+  });
+  it('name not in the list: default banner', () => {
+    reopen({ existingNames: ['General'] });
+    expect(id('t-restored').textContent).toBe(RESTORED_WARN);
+  });
+});
+
+describe('offline save', () => {
+  for (const [online, shown] of [[false, OFFLINE_KEPT], [true, 'notSaved']] as const) {
+    it(`navigator.onLine=${online}`, async () => {
+      vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(online);
+      h.upsert.mockRejectedValue(new Error('net'));
+      show();
+      type('t-name', 'Door'); type('t-price', '10');
+      fireEvent.click(id('t-save'));
+      const t = (await screen.findByTestId('t-err')).textContent;
+      if (shown === OFFLINE_KEPT) expect(t).toBe(OFFLINE_KEPT); else expect(t).not.toBe(OFFLINE_KEPT);
+      expect((id('t-name') as HTMLInputElement).value).toBe('Door');
+    });
+  }
+});
