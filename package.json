@@ -102,6 +102,7 @@
     "test:e2e:nojs": "playwright test --project=nojs",
     "test:e2e:all": "playwright test --project=chromium",
     "test:e2e:live": "playwright test --config playwright.live.config.ts",
+    "test:e2e:inspect": "playwright test --config playwright.inspect.config.ts",
     "test:e2e:prod-ssr": "playwright test tests/e2e/event-hydration-421.spec.ts tests/e2e/event-ended-cls.spec.ts --project=chromium",
     "synthetic:ssr": "playwright test --config playwright.synthetic.config.ts",
     "test:e2e:vendor:real": "node scripts/run-real-vendor-e2e.mjs",

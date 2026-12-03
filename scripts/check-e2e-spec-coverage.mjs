@@ -59,6 +59,7 @@ export const CI_LISTS = {
 /** Directories under tests/e2e/ whose specs are not this guard's business. */
 export const IGNORED_DIRS = {
   live: 'own config (playwright.live.config.ts) hitting prod; run by live-qa.yml via npm run test:e2e:live. Ignored at ANY depth, mirroring the chromium project testIgnore **/live/**',
+  inspect: 'own config (playwright.inspect.config.ts), signed-in write walk on the test account; run by hand via npm run test:e2e:inspect, never a gate. Ignored at ANY depth, mirroring the chromium project testIgnore **/inspect/**',
 };
 // helpers/ and harness/ are NOT ignored: they hold no specs today, and a
 // *.spec.ts dropped there would still be collected by playwright, so it must
