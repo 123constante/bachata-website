@@ -30,7 +30,7 @@ const rf = vi.hoisted(() => ({ of: vi.fn() }));
 
 vi.mock('../../screens/P3Going', () => ({ P3NightGoing: () => null }));
 import { R4GuestList } from '../R4GuestList';
-import { R4NightV2 } from '../R4NightV2';
+import { R4NightV2, type R4NightV2Props } from '../R4NightV2';
 import { r4NightOf } from '../r4NightModel';
 import { R4Raffle } from '../R4Raffle';
 import { R4DoorInvite } from '../R4DoorInvite';
@@ -230,7 +230,7 @@ describe('R4DoorInvite flag OFF old DOM, ON V2', () => {
 describe('Night page with the guest list inside: one big number, one orange button', () => {
   const page = (today: string, door2 = { sold: 41, cameIn: 12 }, ticketing = true) => {
     const m = r4NightOf({ row: { id: 's1', name: 'Friday Social', lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date: '2026-12-10', status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: 's1' } as never, name: 'Friday Social', place: 'Soho', repeatWords: null, door: door2, cancellable: true });
-    return { id: 's1', m, door: door2, today, nightOn: true, nightDate: '2026-12-10', ticketing, moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {}, refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {}, cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null } as never;
+    return { id: 's1', m, door: door2, today, nightOn: true, nightDate: '2026-12-10', ticketing, moneyTile: null, moneyQuiet: null, doorError: false, moneyError: false, onMoneyRetry: () => {}, refundNights: [], raffleNight: null, onRaffleOpen: () => {}, shareWhy: null, said: null, onShare: () => {}, cancelOpen: false, onCancelOpen: () => {}, cancelSheet: null, toast: null } as R4NightV2Props;
   };
   it.each([['tonight', '2026-12-10'], ['upcoming', '2026-12-01']])('%s face', async (_n, today) => {
     fl.organiserLookNight = true;
