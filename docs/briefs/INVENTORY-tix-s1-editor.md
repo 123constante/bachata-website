@@ -79,3 +79,16 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Closed window line, owner-only, manager read-only | `TicketEditor.tsx` (saleDatesLine, SD_OWNER_ONLY) | covered |
 
 37 items, 25 covered, 5 gaps
+
+## B4b re-check: Per-date stock (2 Dec, file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Admin app per-date stock field | none (admin app has no ticket form) | none: not a gap |
+| v1 TypeSheet per-date stock | `p3/tickets/TypeSheet.tsx:205-209` (one capacity field, no per-date) | none: not a gap |
+| TicketsV2 per-date sold count | `p3/v2/TicketsV2.tsx:46,114,209-211` (night absent = 0) | covered: same rule in `perDateRows` |
+| Public buyer page, sold-out night of a recurring event | `modules/tickets/TicketPickerB1.tsx` (buyer side, not edited) | not editable here |
+| per-date sold/left (read-only) | `tickets3/TicketEditor.tsx` (PerDate), `ticketListModel.ts` (perDateRows) | covered |
+| per-date stock override ("Change stock for one date") | reserved for the owner | NOT covered |
+
+43 items, 27 covered, 6 gaps

@@ -2,6 +2,10 @@ import { ticketStatusWord, type TicketWord } from '../../tickets/ticketStatus';
 import { formatPence, type TicketType, type TypeSales } from '../../tickets/ticketModel';
 import type { ManagedType } from '../../tickets/priceSteps';
 import { earlyBirdOf } from '../tickets/earlyBird';
+import type { NightSold } from '../../tickets/ticketsApi';
+import { fullDate } from '../../shared/dateWords';
+import { upcomingOf } from '../v2/editorModel';
+import { londonTodayKey } from '@/lib/londonDate';
 
 /** One card on the new tickets list (ticketing slice 1). Pure: no money beyond the ticket's own price. */
 export interface TicketListRow {
@@ -72,4 +76,42 @@ export function ticketListRows(
     if (live) parts.push(`${m?.earlyLeft} left at this price`);
     return { id: t.id, name: t.name, word: w.label, reason: w.reason, line: parts.join(' · ') };
   });
+}
+
+export interface PerDateRow { id: string; label: string; word: TicketWord; line: string }
+
+/**
+ * Stock per date for ONE series-wide ticket (occurrence_id null): the same capacity applies to every night.
+ * `nights` undefined = the summary failed or is loading: no counts, and never Sold out. A night missing from `nights` = 0 sold.
+ * Read-only: nothing here writes anything.
+ */
+export function perDateRows(
+  type: Pick<TicketType, 'occurrenceId' | 'status' | 'capacity' | 'pricePence' | 'salesCloseAt'>,
+  nights: readonly NightSold[] | undefined,
+  dates: readonly ListDate[],
+  today: string = londonTodayKey(),
+  opts: { now?: number } = {},
+): { rows: PerDateRow[]; past: number; capped: boolean } {
+  if (type.occurrenceId) return { rows: [], past: 0, capped: false };
+  const now = opts.now ?? Date.now();
+  const sold = new Map((nights ?? []).map((n) => [n.occurrenceId, n.ticketsSold]));
+  const closed = type.status === 'closed' || (!!type.salesCloseAt && Date.parse(type.salesCloseAt) < now);
+  const notOn = type.status === 'draft' || type.status === 'paused';
+  const unknownStatus = !['draft', 'paused', 'on_sale', 'sold_out', 'closed'].includes(type.status);
+  const verb = type.pricePence === 0 ? 'reserved' : 'sold';
+  const rows = upcomingOf(dates, today).map((d): PerDateRow => {
+    const label = fullDate(d.occurrence_date, today);
+    if (d.lifecycle_status === 'cancelled') return { id: d.id, label, word: 'Ended', line: 'This date is cancelled' };
+    const n = sold.get(d.id) ?? 0;
+    const known = nights !== undefined;
+    let word: TicketWord;
+    if (closed || unknownStatus) word = 'Ended';
+    else if (notOn) word = 'Not on sale';
+    else if (known && n >= type.capacity) word = 'Sold out';
+    else word = 'On sale';
+    let line = 'Sales count not available right now.';
+    if (known) line = n >= type.capacity ? `${n} of ${type.capacity} ${verb}` : `${n} of ${type.capacity} ${verb} \u00b7 ${type.capacity - n} left`;
+    return { id: d.id, label, word, line };
+  });
+  return { rows, past: dates.length - rows.length, capped: dates.length >= 100 };
 }
