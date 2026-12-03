@@ -1,0 +1,23 @@
+# BRIEF: Inspector PR 1 (stress moves + page checks + WALK guard, tooling only)
+
+Repo: Website. Branch: claude/inspector-pr1. One PR. No switch (test tooling, no shipped screen).
+Size: 6 files, 400 lines max. If more is needed, stop and say so in the PR body.
+Read this brief with `git fetch origin <brief-branch> && git show FETCH_HEAD:docs/briefs/BRIEF-inspector-pr1.md`. NEVER run `gh api` (the permission prompt hangs forever in this repo).
+Plan of record (owner picked SMALLER, 2026-12-03). A worker cannot read the plan file; everything needed is below.
+
+## Why
+The owner wants an "Inspector": an agent that walks a changed feature in a phone-size browser, taps through journeys, stress tests, and reports dead ends. The existing `tests/e2e/live/` suite is signed-out and READ-ONLY (its `visit()` installs a write guard from `lib/pageGuard.ts`). The Inspector needs a signed-in, write-allowed walk on ONE test account only. PR 1 builds the runner. The reporting skill (`/inspect`) is PR 2 and is NOT in this brief.
+
+## Change
+1. `playwright.inspect.config.ts` (new). Copy the shape of `playwright.live.config.ts`. baseURL from env `INSPECT_BASE_URL` (required, no default; refuse to start if unset). `storageState` from env `INSPECT_STATE` (required path). Viewport 390x844, Chromium, `workers: 1`, `fullyParallel: false`, `testDir: tests/e2e/inspect`, retries 0, output under `test-results/inspect`. No global setup that writes a baseline.
+2. `tests/e2e/inspect/lib/steps.ts` (new). Step types read from the JSON file named in env `INSPECT_STEPS`: `{goto}`, `{tap:text, exact?, role?, nth?}`, `{fill:selector, value}`, `{shot:name}`, and the NEW stress steps: `{doubleTap:text}` (two taps within 50 ms), `{longInput:selector, chars:N}` (fills N characters, default 2000, all starting with `WALK `), `{offline:true|false}` (`context.setOffline`), `{reloadMidSave:text}` (tap a save button, reload at once, then record whether typed values are still in the fields), `{badInput:selector, kind:'empty'|'emoji'|'script'|'rtl'|'spaces'}`. Mirror the semantics of `~/.claude/bin/dell-steps-remote.js` for goto/tap/fill/shot (a text with curly quotes will not match straight quotes). Export a pure `parseSteps(json)` that throws a clear error on an unknown step.
+3. `tests/e2e/inspect/lib/walkGuard.ts` (new). `assertWalkValue(v)`: every string the runner types into a field must start with `WALK ` (same prefix as `NAME_PREFIX` in `scripts/walk-seed.mjs`); anything else throws before typing. Record every typed value and every URL visited to `test-results/inspect/created.ndjson` so a later clean-up step knows what to remove. PR 1 does NOT delete anything. Also `assertTestAccount()`: refuses to run unless env `INSPECT_WALK_ACCOUNT=1` is set.
+4. `tests/e2e/inspect/inspect.spec.ts` (new). One test per step file. After EVERY step call `runAllChecks(page)` from `tests/e2e/live/lib/pageChecks.ts` (tap-target 44, axe, dangling-control-ref, disabled-no-reason, overflow) and append each finding to `test-results/inspect/findings.ndjson` with: step index, step JSON, URL, finding, screenshot path. Do NOT use `visit()` or `guardPage` (they block writes). Stop at the first hard failure (page error, HTTP 5xx on a save, uncaught exception) and save `FAIL.png`. Never tap a button whose text matches /delete|remove account|erase/i unless the step names it explicitly with `allowDestructive:true`.
+5. `tests/client/inspectSteps.test.ts` (new, Vitest). Cases: `parseSteps` accepts every step type and rejects an unknown one with a clear message; `assertWalkValue('WALK x')` passes and `assertWalkValue('real name')` throws; `assertTestAccount` throws without the env var. Run these tests against a deliberately broken version first (they must fail) and say so in the PR body.
+6. `package.json`: add `"test:e2e:inspect": "playwright test --config playwright.inspect.config.ts"`. Do NOT add it to `test:e2e` or any CI workflow.
+
+## Do NOT touch
+`tests/e2e/live/*` (read-only suite), `playwright.live.config.ts`, any `src/` file, flag files, `.github/workflows`, `scripts/check-*.mjs`. Import `pageChecks.ts` as is; if it needs a change, stop and say so.
+
+## Rules
+Source files over 2 KB via `scripts/safe-edit.py` / `scripts/safe-write.py`. The new unit test goes under `tests/client/`. Run the CI steps that apply (`npm run test:unit` for the new file, `npm run lint`, `npm run pre-ship`). PR body from `~/.claude/docs/pr-body-template.md` with a "Verified on real data" block. HONEST NOT VERIFIED: the cloud worker cannot reach the Dell, so state plainly "not run against a real page on the Dell; PR 1 is unit-tested only". Do not merge.
