@@ -1,6 +1,6 @@
 .tix3 { background: #fff; color: #1a1a1a; color-scheme: light; min-height: 100%; display: flex; flex-direction: column; }
 .tix3-top { padding: 12px 14px; border-bottom: 1px solid #dcdcd6; }
-.tix3-back { display: inline-block; min-height: 44px; line-height: 44px; font-size: 12px; color: #62625c; text-decoration: none; }
+.tix3-back { display: inline-block; min-height: 44px; min-width: 44px; line-height: 44px; font-size: 12px; color: #62625c; text-decoration: none; }
 .tix3-title { font-size: 16px; font-weight: 700; margin: 0; }
 .tix3-sub { font-size: 12px; color: #62625c; font-weight: 400; }
 .tix3-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
@@ -13,7 +13,7 @@
 .tix3-pill-sold-out { color: #b3261e; }
 .tix3-skel { height: 64px; background: #f6f6f2; margin-bottom: 9px; }
 .tix3-empty { font-size: 14px; color: #62625c; margin: 0; }
-.tix3-btn { background: #e8590c; color: #fff; font-weight: 700; text-align: center; border-radius: 12px; padding: 13px; font-size: 15px; margin-top: auto; min-height: 44px; border: 0; cursor: pointer; width: 100%; }
+.tix3-btn { background: #c2410c; color: #fff; font-weight: 700; text-align: center; border-radius: 12px; padding: 13px; font-size: 15px; margin-top: auto; min-height: 44px; border: 0; cursor: pointer; width: 100%; }
 .tix3-row { border: 1px solid #dcdcd6; border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #62625c; font: inherit; font-size: 14px; width: 100%; text-align: left; }
 .tix3-in { border: 0; background: transparent; text-align: right; font: inherit; font-size: 16px; color: #1a1a1a; min-width: 0; width: 55%; outline: none; }
 .tix3-opt { border: 1px solid #dcdcd6; border-radius: 12px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 9px; }
@@ -29,7 +29,7 @@
 .tix3-pay { background: #fff4e5; color: #7a4300; border: 1px solid #f0c27a; border-radius: 12px; padding: 10px 12px; margin: 0 0 9px; }
 .tix3-pay-title { display: block; font-weight: 700; font-size: 14px; }
 .tix3-pay-line { display: block; font-size: 12px; color: inherit; margin-top: 2px; }
-.tix3-pay-btn { margin-top: 8px; min-height: 44px; width: 100%; background: #e8590c; color: #fff; font-weight: 700; font-size: 15px; border: 0; border-radius: 12px; padding: 13px; text-align: center; cursor: pointer; }
+.tix3-pay-btn { margin-top: 8px; min-height: 44px; width: 100%; background: #c2410c; color: #fff; font-weight: 700; font-size: 15px; border: 0; border-radius: 12px; padding: 13px; text-align: center; cursor: pointer; }
 .tix3-pay-btn:disabled { opacity: .5; }
 .tix3-pay-err { font-size: 12px; color: #b3261e; margin: 6px 0 0; }
 .tix3-saved-note { font-size: 12px; color: #62625c; text-align: center; margin: 0; }
@@ -54,7 +54,7 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .tix3-sdlab { display: block; font-size: 12px; color: #62625c; margin-bottom: 4px; }
 .tix3 .tix3-sdin { min-height: 44px; box-sizing: border-box; width: 100%; font-size: 15px; border: 1px solid #dcdcd6; border-radius: 10px; padding: 10px 12px; background: #fff; color: #1a1a1a; }
 .tix3 .tix3-sdin[aria-invalid="true"] { border-color: #b3261e; }
-.tix3 .tix3-sdclear { min-height: 44px; color: #e8590c; font-weight: 600; background: none; border: 0; font-size: 14px; cursor: pointer; }
+.tix3 .tix3-sdclear { min-height: 44px; min-width: 44px; color: #c2410c; font-weight: 600; background: none; border: 0; font-size: 14px; cursor: pointer; }
 .tix3 .tix3-sdclear:disabled { opacity: .4; }
 .tix3 .tix3-sderr { font-size: 12px; color: #b3261e; margin: 0; }
 
