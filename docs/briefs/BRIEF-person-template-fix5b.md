@@ -1,7 +1,7 @@
 # BRIEF: person template PR B (fix 5: slug role-tab links), flag personTemplate stays OFF
 
 Repo: Website. Branch: claude/person-template-fix5b. One PR. No new switch.
-Size: max 5 files, 400 lines (model.ts, PersonTemplate.tsx if needed, TeacherProfile.tsx, DJProfile.tsx, DancerProfile.tsx, tests may need a 6th: stop and say so if over cap).
+Size: 5 files, 150 lines (model.ts, PersonTemplate.tsx if needed, TeacherProfile.tsx, DJProfile.tsx, DancerProfile.tsx, tests may need a 6th: stop and say so if over cap).
 
 Design: owner-picked Midnight template (board M1-list, artifact HuZq8dc1RKUwbstWvj42wd; canvas https://claude.ai/artifact/KjwRuYpoby1CdCnhbkdLPN). Spec: docs/person-page/ARC.md rule 3.
 
