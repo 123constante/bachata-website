@@ -24,7 +24,7 @@ vi.mock('../r4TeamR2Api', async (orig) => ({
 vi.mock('../../../team/useTeamContext', () => ({
   useTeamContext: () => ({ organiser: { id: 'org1', name: 'Page' }, members: [], listed: null, loading: false, failed: false, retry: () => {}, viewerRole: ctx.viewerRole }),
 }));
-import { R4TeamR2, buildRows, changeSentence, doorUntilWords, switchErrorLine } from '../R4TeamR2';
+import { R4TeamR2, buildRows, changeSentence, doorUntilWords, switchErrorLine, teamHeadCount } from '../R4TeamR2';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); ctx.viewerRole = 'owner'; });
 
@@ -40,6 +40,22 @@ describe('R4 Team R2 model', () => {
     expect(asOwner.map((r) => r.signInLocked)).toEqual([true, false, false, false]);
     expect(asOwner.map((r) => r.kind)).toEqual(['normal', 'normal', 'door', 'door-expired']);
     expect(buildRows(people, 'manager').every((r) => r.signInLocked)).toBe(true);
+  });
+  // P300: the You hub said "Team 4 people", the Team page big number said 7 -- expired door helpers were counted.
+  it.each<[string, Partial<R4TeamR2Person>[], number]>([
+    ['empty list', [], 0],
+    ['owner only', [{ role: 'owner' }], 1],
+    ['owner + manager + contributor', [{ role: 'owner' }, { role: 'manager' }, { role: 'contributor' }], 3],
+    ['live door helper counts', [{ role: 'owner' }, { role: 'door', doorUntil: '2026-12-10T23:00:00Z' }], 2],
+    ['expired door helper does not count', [{ role: 'owner' }, { role: 'door', doorExpired: true }], 1],
+    ['4 people + 3 expired door helpers = 4', [
+      { role: 'owner' }, { role: 'manager' }, { role: 'manager' }, { role: 'contributor' },
+      { role: 'door', doorExpired: true }, { role: 'door', doorExpired: true }, { role: 'door', doorExpired: true },
+    ], 4],
+    ['only expired door helpers', [{ role: 'door', doorExpired: true }], 0],
+  ])('head count: %s', (_n, ps, want) => {
+    const rows = buildRows(ps.map((o, i) => P({ userId: `u${i}`, ...o })), 'owner');
+    expect(teamHeadCount(rows)).toBe(want);
   });
   it.each([
     ['raise exception cannot_lock_out_owner', "You can't switch off your own sign-in."],
