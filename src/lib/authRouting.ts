@@ -66,6 +66,18 @@ export const sanitizeEventReturnUrl = (raw: string | null): string | null => {
   return `${url.origin}${url.pathname}${url.search}`;
 };
 
+/** signinHint: back to the event subdomain (a full page load: a different origin), shared by
+ *  /auth and /auth/callback. A blocked or throwing assign falls back to in-app home, so
+ *  nobody is stuck. `eventExit` is an object so tests can stub assign. */
+export const eventExit = { assign: (url: string) => window.location.assign(url) };
+export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
+  try {
+    eventExit.assign(url);
+  } catch {
+    navigate("/", { replace: true });
+  }
+};
+
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {
