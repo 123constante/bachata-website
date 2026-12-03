@@ -6,18 +6,36 @@ import { doorKeys, fetchDoorList } from '../door/data';
 import { R4GuestListV2 } from './R4GuestListV2';
 import { GUEST_CHIPS, GUEST_COPY, chipCounts, filterGuests, guestRowOf, guestViewOf, type GuestChip } from './r4GuestListModel';
 
-/** The guest list under the numbers on the night page. Names, tickets and in / not yet only: no money, for anyone. */
-export function R4GuestList({ seriesId, embedded = false }: { seriesId: string; embedded?: boolean }) {
+/** One read for the guest list and for the night page asking what the list shows (same key, so one fetch). */
+function useDoorListQuery(seriesId: string, on = true) {
   const { user } = useAuth();
-  const [chip, setChip] = useState<GuestChip>('all');
-  const q = useQuery({
+  return useQuery({
     queryKey: doorKeys.list(user?.id, seriesId),
     queryFn: () => fetchDoorList(seriesId),
-    enabled: !!user?.id && !!seriesId,
+    enabled: on && !!user?.id && !!seriesId,
     staleTime: 15_000,
     retry: 1,
     networkMode: 'always',
   });
+}
+
+/**
+ * Which count line the embedded new-look guest list is showing right now, so the night page does not say it twice
+ * (review 2700 r2 nit 1): 'checked' = its "N of M checked in" line, 'empty' = its "No tickets yet" lines,
+ * null = it shows neither (loading, error, no night, hidden, not shown, or flag off).
+ */
+export function useGuestListLine(seriesId: string, shown: boolean): 'checked' | 'empty' | null {
+  const on = shown && flags.organiserLookNight;
+  const q = useDoorListQuery(seriesId, on);
+  if (!on || !q.data) return null;
+  const kind = guestViewOf(q.data).kind;
+  return kind === 'rows' ? 'checked' : kind === 'empty' ? 'empty' : null;
+}
+
+/** The guest list under the numbers on the night page. Names, tickets and in / not yet only: no money, for anyone. */
+export function R4GuestList({ seriesId, embedded = false }: { seriesId: string; embedded?: boolean }) {
+  const [chip, setChip] = useState<GuestChip>('all');
+  const q = useDoorListQuery(seriesId);
   // New look (flag organiserLookNight): same read and same view model; after every hook, so hook order is stable.
   if (flags.organiserLookNight) {
     if (q.isError && !q.data) return <R4GuestListV2 seriesId={seriesId} face="error" onRetry={() => void q.refetch()} />;

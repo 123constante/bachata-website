@@ -5,7 +5,7 @@ import { RaffleRow } from '../events/raffle/RaffleParts';
 import { P3NightGoing } from '../screens/P3Going';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EVENT_PARAM } from './eventChoiceModel';
-import { R4GuestList } from './R4GuestList';
+import { R4GuestList, useGuestListLine } from './R4GuestList';
 import { R4NightRefund } from './R4NightRefund';
 import type { R4Door, R4Tile } from './r4Model';
 import type { R4NightModel } from './r4NightModel';
@@ -64,6 +64,8 @@ export function R4NightV2(p: R4NightV2Props) {
   const heading = p.nightOn && p.nightDate ? fullDate(p.nightDate, p.today) : m.title;
   const tonight = p.nightOn && p.nightDate === p.today && !!p.door;
   const guestsOn = p.ticketing && p.nightOn;
+  // The embedded guest list says "N of M checked in" or "No tickets yet" itself; only then drop our copy of that line.
+  const guestLine = useGuestListLine(id, guestsOn);
   const shareBtnStyle: CSSProperties = { ...BTN, opacity: p.shareWhy ? 0.5 : 1 };
   return (
     <div data-testid="r4-night" data-id={id} data-v2="1" data-face={!p.nightOn ? 'no-night' : tonight ? 'tonight' : 'upcoming'} style={{ display: 'flex', flexDirection: 'column', gap: 28, background: '#fff', color: '#1d0a03', padding: '8px 0' }}>
@@ -82,8 +84,8 @@ export function R4NightV2(p: R4NightV2Props) {
             <span style={{ fontSize: 17, color: '#5f5248' }}>tickets sold</span>
           </p>
         )}
-        {p.nightOn && sold && sold.value === '0' && <p style={NOTE} data-testid="r4-night-empty">No tickets sold yet</p>}
-        {p.nightOn && cameIn && <p style={NOTE} data-testid="r4-night-checked">{cameIn.value} checked in</p>}
+        {p.nightOn && sold && sold.value === '0' && guestLine !== 'empty' && <p style={NOTE} data-testid="r4-night-empty">No tickets sold yet</p>}
+        {p.nightOn && cameIn && guestLine !== 'checked' && <p style={NOTE} data-testid="r4-night-checked">{cameIn.value} checked in</p>}
         {p.nightOn && !sold && p.ticketing && p.doorError && <p style={NOTE} data-testid="r4-night-nocount">We could not read ticket sales just now. Everything else here still works.</p>}
         {p.moneyTile && (
           <p style={NOTE} data-testid="r4-night-money">{p.moneyTile.label} {p.moneyTile.value}{p.moneyQuiet && <> &middot; <span data-testid="r4-night-money-quiet">{p.moneyQuiet}</span></>}</p>
