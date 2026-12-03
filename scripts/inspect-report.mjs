@@ -19,7 +19,7 @@ export function parseRows(text) {
 }
 
 const pathOf = (url) => { try { return new URL(url, 'http://x').pathname; } catch { return String(url ?? ''); } };
-export const keyOf = (r) => (r.finding?.rule === 'note'
+const keyOf = (r) => (r.finding?.rule === 'note'
   ? `note|${r.finding?.detail ?? ''}|${pathOf(r.url)}`
   : `${r.finding?.rule}|${r.finding?.sig}|${pathOf(r.url)}`);
 
