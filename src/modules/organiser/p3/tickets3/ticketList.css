@@ -38,3 +38,17 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .warn { font-size: 12px; color: #7a4300; background: #fff4e5; border-radius: 10px; padding: 8px 10px; }
 .tix3 .grp { display: flex; flex-direction: column; gap: 6px; }
 .tix3 .btn.sec { font: inherit; font-size: 14px; color: #1a1a1a; }
+
+/* sale dates row (mockup screen 2) */
+.tix3 .tix3-sd { border: 1px solid #dcdcd6; border-radius: 12px; padding: 10px 12px; background: #fff; margin: 0 0 9px; }
+.tix3 .tix3-sdbtn { display: block; width: 100%; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; min-height: 44px; cursor: pointer; }
+.tix3 .tix3-sdbtn:disabled { cursor: default; opacity: 1; }
+.tix3 .tix3-sdbtn b { display: block; font-weight: 700; font-size: 14px; }
+.tix3 .tix3-sdline { display: block; font-size: 12px; color: #62625c; }
+.tix3 .tix3-sdfield { margin-top: 9px; }
+.tix3 .tix3-sdlab { display: block; font-size: 12px; color: #62625c; margin-bottom: 4px; }
+.tix3 .tix3-sdin { min-height: 44px; box-sizing: border-box; width: 100%; font-size: 15px; border: 1px solid #dcdcd6; border-radius: 10px; padding: 10px 12px; background: #fff; color: #1a1a1a; }
+.tix3 .tix3-sdin[aria-invalid="true"] { border-color: #b3261e; }
+.tix3 .tix3-sdclear { min-height: 44px; color: #e8590c; font-weight: 600; background: none; border: 0; font-size: 14px; cursor: pointer; }
+.tix3 .tix3-sdclear:disabled { opacity: .4; }
+.tix3 .tix3-sderr { font-size: 12px; color: #b3261e; margin: 0; }

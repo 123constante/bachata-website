@@ -19,7 +19,7 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Typed draft on the phone | useTicketDraft | covered (same key and shape) |
 | Undo toast | onDone undo | dropped on purpose (brief: not required) |
 | Per-date price table, per-date stock | v1 | GAP: B4 |
-| Sale open / close dates | v1, writeTicket keeps stored values | GAP: B4 |
+| Sale open / close dates | v1, writeTicket keeps stored values | covered (B4a: `tix3-sd` row, `TicketEditor.tsx`; writeTicket salesOpenAt/salesCloseAt) |
 | Payments card / Stripe | TicketsV2 | covered (B3: `tix3-pay` card, `TicketEditor.tsx`) |
 | Promo codes | tickets/promo | GAP: B5 |
 | Admin banner | admin app | GAP: B6 |
@@ -37,8 +37,8 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | Cheaper early tickets switch, price, count | TypeSheet.tsx:490-498 | covered |
 | Date early birds | TypeSheet.tsx (price steps) | covered (EarlyBirds) |
 | Places | TypeSheet.tsx:544 | covered ("How many") |
-| Sales open (chips + London time) | TypeSheet.tsx:548-555 | GAP: B4 |
-| Sales close (chips + London time) | TypeSheet.tsx:562-572 | GAP: B4 |
+| Sales open (chips + London time) | TypeSheet.tsx:548-555 | covered (B4a: datetime-local + Clear; empty = open now) |
+| Sales close (chips + London time) | TypeSheet.tsx:562-572 | covered (B4a: datetime-local + Clear; empty = closes at the event) |
 | Put on sale / Selling switch, draft wording | TypeSheet.tsx:292-293, 409 | changed: list shows the four status words, editor keeps series state |
 | Connect Stripe step | TypeSheet.tsx:378-399 (connect: Connect button, waiting line, Open Stripe link, start error) | covered (B3: card, Connect payments, waiting, ask-owner, error, switched off; return path = this editor). Open Stripe link not repeated (waiting shows no button) |
 | Course presets | TypeSheet.tsx:183 | stays on v1 |
@@ -68,4 +68,14 @@ Source: `v2/TicketSheetV2.tsx` (the v2 sheet; logic reused, not copied). Fix rou
 | NEW: not-live event, payments not connected | same (holdNew) | covered: saved as Not on sale, goes on sale with the event |
 | NEW: Stripe started, not finished | same (PAY_TITLE_FINISH) | covered |
 
-37 items, 22 covered, 8 gaps
+## B4a re-check (2 Dec, file:line)
+
+| Surface | Where | Result |
+|---|---|---|
+| Admin app ticket form (bachata-admin-11april) | none (admin app has no ticket form) | none: not a gap |
+| v1 TypeSheet sales open / close, validation | `p3/tickets/TypeSheet.tsx:548-572` | covered |
+| v2 sheet `writeTicket` passes dates | `p3/v2/TicketSheetV2.tsx` upsert call (now takes salesOpenAt/salesCloseAt args) | covered |
+| Public buyer page before open / after close | `modules/tickets/TicketPickerB1.tsx` (not edited; buyer side has no setting) | not editable here |
+| Closed window line, owner-only, manager read-only | `TicketEditor.tsx` (saleDatesLine, SD_OWNER_ONLY) | covered |
+
+37 items, 25 covered, 5 gaps

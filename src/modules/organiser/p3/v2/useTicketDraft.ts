@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 /** What the ticket sheet keeps on the phone: the typed fields only. */
-export interface TicketDraft { name: string; free: boolean; price: string; qty: string; birds: unknown[]; early?: unknown; base: string; /** the sales state the price fields were built in (sheet: formSoldShape) */ sold?: boolean }
+export interface TicketDraft { name: string; free: boolean; price: string; qty: string; birds: unknown[]; early?: unknown; base: string; /** the sales state the price fields were built in (sheet: formSoldShape) */ sold?: boolean; /** sale dates as typed (London datetime-local text); stored only once touched */ opensAt?: string; closesAt?: string }
 
 export const ticketDraftKey = (seriesId: string, ticketId: string | null): string => `tixdraft:${seriesId}:${ticketId ?? 'new'}`;
 
@@ -14,6 +14,8 @@ const read = (key: string): TicketDraft | null => {
     // each early-bird row and the early tier (when present) must be objects, or the draft is ignored
     if (!v.birds.every((b) => !!b && typeof b === 'object' && !Array.isArray(b))) return null;
     if (v.early !== undefined && (!v.early || typeof v.early !== 'object' || Array.isArray(v.early))) return null;
+    // sale dates are optional (an older draft has none); when present they must be text
+    if ((v.opensAt !== undefined && typeof v.opensAt !== 'string') || (v.closesAt !== undefined && typeof v.closesAt !== 'string')) return null;
     return v as TicketDraft;
   } catch { return null; }
 };
@@ -41,7 +43,7 @@ export function useTicketDraft(seriesId: string, ticketId: string | null, base: 
     if (dead.current) return;
     // an untouched form is not a draft
     const core = JSON.stringify({ name: d.name, free: d.free, price: d.price, qty: d.qty, birds: d.birds });
-    write(key, d.early === undefined && core === untouched ? null : { ...d, base });
+    write(key, d.early === undefined && d.opensAt === undefined && d.closesAt === undefined && core === untouched ? null : { ...d, base });
   }, [key, base, untouched]);
   const clear = useCallback(() => write(key, null), [key]);
   return { restored: restored.current ?? null, save, clear };

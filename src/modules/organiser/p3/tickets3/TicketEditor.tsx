@@ -6,7 +6,7 @@ import { WorkspaceGate } from '../screens/EventPage';
 import { useManagedTypes, useSeriesTypes, useStartOnboarding, useStripe, useSummary, useP3Home } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { fetchManagedTypes, setEarlyBird, setTicketStatus, ticketKeys } from '../../tickets/ticketsApi';
-import { PAYOUTS_ASK_OWNER, STRIPE_WAITING_REASON, canSetUpPayouts, reasonMessage, type TicketType } from '../../tickets/ticketModel';
+import { PAYOUTS_ASK_OWNER, STRIPE_WAITING_REASON, canSetUpPayouts, isoToLondonInput, londonInputToIso, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
   EARLY_COUNT_LABEL, EARLY_PRICE_LABEL, earlyCommand, earlyFormOf, earlyInvalid, earlyNote, earlyReasonMessage,
   type EarlyForm, type ManagedType, type PriceStep,
@@ -16,7 +16,8 @@ import { flags } from '@/lib/featureFlags';
 import { V2 } from '../v2/copy';
 import { useTicketDraft } from '../v2/useTicketDraft';
 import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
-import { formOfType, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
+import { dayOf } from './ticketListModel';
+import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
 import './ticketList.css';
 
 const T = V2.ticketSheet;
@@ -35,6 +36,22 @@ export const PAY_TITLE_ASK_OWNER = 'Ask the owner to connect payments';
 export const PAY_LINE_OFF = 'Payments are not available right now.';
 export const PAY_SAVED_HOLD = 'Saved as Not on sale';
 export const PAY_NOTICE_HOLD = 'Saved. Not on sale until payments are connected.';
+
+/** Sale dates wording (editor-only). */
+export const SD_TITLE = 'Add sale dates';
+export const SD_OFF_LINE = 'Off \u00b7 opens now, closes at the event';
+export const SD_OWNER_ONLY = 'The owner sets sale dates.';
+export const SD_CLOSE_BEFORE_OPEN = 'Sales close must be after sales open.';
+export const SD_CLOSE_PAST = 'Sales close is in the past.';
+export const SD_BAD_DATE = 'Pick a date and time.';
+/** The collapsed row's second line, from the dates as typed (ISO or null). */
+export const saleDatesLine = (open: string | null, close: string | null, now = Date.now()): string => {
+  if (close && Date.parse(close) < now) return `Sales closed ${dayOf(close)}`;
+  if (open && close) return `${dayOf(open)} to ${dayOf(close)}`;
+  if (open) return `Opens ${dayOf(open)}`;
+  if (close) return `Closes ${dayOf(close)}`;
+  return SD_OFF_LINE;
+};
 
 export interface EditorFormProps {
   /** the person's role on this organiser page (owner may connect payments) */
@@ -91,6 +108,13 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [qty, setQty] = useState(d0 ? d0.qty : String(first.qty));
   const [birds, setBirds] = useState<Bird[]>(d0 ? (d0.birds as Bird[]) : first.birds);
   const [early, setEarlyForm] = useState<EarlyForm>(() => (d0?.early ? (d0.early as EarlyForm) : earlyFormOf(p.managed)));
+  const storedOpen = p.type ? isoToLondonInput(p.type.salesOpenAt) : '';
+  const storedClose = p.type ? isoToLondonInput(p.type.salesCloseAt) : '';
+  const [opensAt, setOpensAt] = useState(d0?.opensAt ?? storedOpen);
+  const [closesAt, setClosesAt] = useState(d0?.closesAt ?? storedClose);
+  const [sdOpen, setSdOpen] = useState(!!(d0?.opensAt ?? storedOpen) || !!(d0?.closesAt ?? storedClose));
+  const [dateErr, setDateErr] = useState<{ open?: string; close?: string }>({});
+  const owner = canSetUpPayouts(p.role);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -108,11 +132,13 @@ export function TicketEditorForm(p: EditorFormProps) {
   const blockLive = payCard && isNew && p.seriesLive;
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
   const keep = (n: Partial<{ free: boolean; price: string; birds: Bird[]; sold: boolean }> = {}) => {
-    draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current, ...n });
+    // dates are stored only once touched (an untouched form stores nothing)
+    const dates = owner && (opensAt !== storedOpen || closesAt !== storedClose) ? { opensAt, closesAt } : {};
+    draft.save({ name, free, price, qty, birds, early: early.on ? early : undefined, sold: formSoldShape.current, ...dates, ...n });
   };
   // keep the typed form on the phone while typing (an untouched form stores nothing)
   // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
-  useEffect(() => { if (!p.readOnly) keep(); }, [name, free, price, qty, birds, early, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!p.readOnly) keep(); }, [name, free, price, qty, birds, early, opensAt, closesAt, draft.save]); // eslint-disable-line react-hooks/exhaustive-deps
   // the sold count can arrive after the page opened: re-derive an UNTOUCHED form from it, never a typed one
   const soldWas = useRef(p.sold > 0);
   useEffect(() => {
@@ -163,13 +189,28 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (earlyBad) { setErr(earlyReasonMessage(earlyBad)); return; }
     if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EDITOR_EARLY_OFF_FIRST); return; }
     if (blockLive && !savedId.current) { setErr(PAY_BLOCK_LIVE); return; }
+    // sale dates (owner only): checked before any write, typed input kept
+    const openIso = londonInputToIso(opensAt);
+    const closeIso = londonInputToIso(closesAt);
+    const de: { open?: string; close?: string } = {};
+    if (owner) {
+      if (opensAt && !openIso) de.open = SD_BAD_DATE;
+      if (closesAt && !closeIso) de.close = SD_BAD_DATE;
+      if (!de.open && !de.close && openIso && closeIso && Date.parse(closeIso) <= Date.parse(openIso)) de.close = SD_CLOSE_BEFORE_OPEN;
+      if (!de.close && closeIso && isNew && Date.parse(closeIso) < Date.now()) de.close = SD_CLOSE_PAST;
+    }
+    setDateErr(de);
+    if (de.open || de.close) { setSdOpen(true); return; }
+    const sendOpen = owner && opensAt !== storedOpen && !sameInstantOrNull(openIso, p.type?.salesOpenAt ?? null) ? openIso : undefined;
+    const sendClose = owner && closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null) ? closeIso : undefined;
     const out = savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
-      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold })
+      : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
         .catch(() => ({ ok: false as const, error: T.notSaved, wrote: true, createdId: undefined as string | undefined }));
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
+      if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
       fail(out.error);
       return;
     }
@@ -263,6 +304,25 @@ export function TicketEditorForm(p: EditorFormProps) {
       {row('How many', 't-qty', <input id="t-qty" data-testid="t-qty" className="tix3-in" type="number" min="0" step="1" inputMode="numeric" disabled={off} value={qty} onChange={(e) => typed(() => setQty(e.target.value))} />)}
       {!p.oneOff && !p.type?.occurrenceId ? <p className="tix3-hint" data-testid="t-per-date">per date</p> : null}
       {p.soldMax ? <p className="tix3-hint" data-testid="t-busiest">{T.soldBusiest(p.soldMax)}</p> : null}
+      <div className="tix3-sd" data-testid="t-sd">
+        <button type="button" className="tix3-sdbtn" data-testid="t-sd-toggle" aria-expanded={sdOpen} disabled={!owner || sdOpen} onClick={() => setSdOpen(true)}>
+          <b>{SD_TITLE}</b>
+          <span className="tix3-sdline" data-testid="t-sd-line">{saleDatesLine(londonInputToIso(opensAt), londonInputToIso(closesAt))}</span>
+        </button>
+        {!owner ? <span className="tix3-sdline" data-testid="t-sd-owner">{SD_OWNER_ONLY}</span> : null}
+        {owner && sdOpen ? (
+          <>
+            {([['open', 'Sales open', opensAt, setOpensAt], ['close', 'Sales close', closesAt, setClosesAt]] as const).map(([k, label, val, set]) => (
+              <div className="tix3-sdfield" key={k}>
+                <label className="tix3-sdlab" htmlFor={`t-sd-${k}`}>{label}</label>
+                <input id={`t-sd-${k}`} data-testid={`t-sd-${k}`} className="tix3-sdin" type="datetime-local" disabled={off} value={val} aria-invalid={dateErr[k] ? true : undefined} onChange={(e) => { set(e.target.value); setDateErr({}); setErr(''); }} />
+                <button type="button" className="tix3-sdclear" data-testid={`t-sd-${k}-clear`} disabled={off || !val} onClick={() => { set(''); setDateErr({}); setErr(''); }}>Clear</button>
+                {dateErr[k] ? <p className="tix3-sderr" role="alert" data-testid={`t-sd-${k}-err`}>{dateErr[k]}</p> : null}
+              </div>
+            ))}
+          </>
+        ) : null}
+      </div>
       {err ? <p className="tix3-err" role="alert" data-testid="t-err">{err}</p> : null}
       {isNew ? null : <p className="tix3-hint" data-testid="t-sold">{p.soldKnown ? `${p.sold} sold across all dates` : 'Sales count not available right now.'}</p>}
       {p.readOnly ? null : (
