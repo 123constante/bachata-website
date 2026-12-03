@@ -36,7 +36,7 @@ Read first: src/modules/organiser/p3/tickets/promo/PromoSection.tsx (props: orga
 Failure list: promo list read error (PromoSection owns its words), sign-in ended (SIGNED_OUT), still saving (STILL_SAVING), locked_after_use. All stay as PromoSection already handles them; this PR only mounts.
 
 ## What main lacks
-- the v3 ticket editor has no promo codes section -- grep: t-promo
+- the v3 ticket editor has no promo codes section -- grep: t-promo-note
 
 ## Files
 - src/modules/organiser/p3/tickets3/TicketEditor.tsx (edit: lazy import, state, section, ~35 lines)
