@@ -31,7 +31,7 @@ export const askedLabel = (askedAt: string, today: string): string => {
 export const requestLine = (r: RefundRequest, today: string): string =>
   [`${r.quantity} ${r.quantity === 1 ? 'ticket' : 'tickets'}`, formatPence(r.amountPence), askedLabel(r.askedAt, today)].join(' \u00B7 ');
 
-export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone, today }: {
+export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone, today, ordersHeading = false }: {
   query: RequestsQuery;
   /** The loaded orders: Refund finds the request's order here. */
   orders: readonly Order[];
@@ -40,6 +40,8 @@ export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone,
   /** After a decline closed the request: refetch the requests. */
   onGone: () => void;
   today: string;
+  /** The orders card below already has its own heading: drop "All orders" (one heading, never two, never zero). */
+  ordersHeading?: boolean;
 }) {
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -66,12 +68,14 @@ export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone,
     lock.current = false;
     setSending(null);
     setConfirming(null);
-    if (out.ok || out.reason === 'not_open') {
+    // `in` narrows without strictNullChecks (this repo runs strict: false; `out.ok` alone does not narrow).
+    const reason = 'reason' in out ? out.reason : null;
+    if (reason === null || reason === 'not_open') {
       setGone((g) => new Set(g).add(id));
       onGone();
       return;
     }
-    setErrors((e) => new Map(e).set(id, DECLINE_ERR[out.reason] ?? 'You can\u2019t do this.'));
+    setErrors((e) => new Map(e).set(id, DECLINE_ERR[reason] ?? 'You can\u2019t do this.'));
   };
 
   return (
@@ -133,7 +137,7 @@ export function RequestsBlock({ query, orders, canRefundOrder, onRefund, onGone,
           );
         })}
       </ul>
-      <p className="tix-look-rq-sec">All orders</p>
+      {!ordersHeading && <p className="tix-look-rq-sec">All orders</p>}
     </div>
   );
 }

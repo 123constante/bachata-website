@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -71,6 +71,7 @@ import { ReasonText, SellingElsewhere, TypeSheet } from './TypeSheet';
 import { useGatedCopy } from '../onboarding/gate';
 import { flags } from '@/lib/featureFlags';
 import { RequestsBlock } from './RequestsBlock';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
 // Promo codes ride in their own chunk: nothing added to the Tickets sheet's first load.
@@ -186,8 +187,9 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   // A failed summary must not hold the orders read forever: showMoney is false then, so it reads counts only.
   const orders = useSeriesOrders(org.id, series.id, list.map((t) => t.id), types.isSuccess && (summary.isSuccess || summary.isError), showMoney);
   // Slice 2 B3 (flag ticketOrdersV2): refund requests on the next 3 nights, owner only; flag off = no call, no markup change.
+  // B4 N6: and only while money is visible (showMoney = owner AND moneyVisible): a seat without money makes no call.
   const ordersV2 = flags.ticketOrdersV2;
-  const requests = useRefundRequests((series.next_dates ?? []).map((d) => d.occurrence_id), ordersV2 && canRefund(org.role));
+  const requests = useRefundRequests((series.next_dates ?? []).map((d) => d.occurrence_id), ordersV2 && canRefund(org.role) && showMoney);
   const [orderPage, setOrderPage] = useState(ORDER_PAGE);
   const { state: stripe, query: stripeQuery } = useStripe(org.id);
   // The one Connect payments press: Stripe sends the person back to THIS event's Tickets sheet.
@@ -395,8 +397,10 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
     );
   };
 
-  const requestsBlock = ordersV2 && owner && shown.length > 0 ? (
+  // B4 N2: under the list view's own "Orders" heading the block drops its "All orders" label (one heading, never two).
+  const requestsBlock = (ordersHeading: boolean) => ordersV2 && owner && shown.length > 0 ? (
     <RequestsBlock
+      ordersHeading={ordersHeading}
       query={requests}
       orders={shown}
       canRefundOrder={(o) => refundable(withPendingRefund(o, pendingRefund.get(o.id))) && !inFlight.has(o.id)}
@@ -455,7 +459,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   }
   const ordersBlock = view === 'list' && types.isSuccess && list.length > 0 ? (
     <>
-      {requestsBlock}
+      {requestsBlock(true)}
       <h4 className="p3-h2 p3-h2-s">Orders</h4>
       <div className="p3-card p3-tight" data-testid="tix-orders">{ordersCard(false)}</div>
     </>
@@ -561,7 +565,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
           onBack={ordersOnly ? onOrdersClose : () => setView('list')}
           testId="tix-orders-sheet"
         >
-          {requestsBlock}
+          {requestsBlock(false)}
           <div className="p3-card p3-tight" data-testid="tix-orders-view">{ordersCard(true)}</div>
           {orders.isSuccess && (
             <Suspense fallback={null}>
@@ -603,25 +607,30 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
           }}
         />
       )}
-      {open && owner && refunding && (
-        <RefundSheet
-          order={withPendingRefund(refunding, pendingRefund.get(refunding.id))}
-          typeName={many ? typeName.get(refunding.typeId) ?? null : null}
-          today={today}
-          onClose={() => setRefunding(null)}
-          onLate={late}
-          onStart={() => flight(refunding.id, true)}
-          onSettled={() => flight(refunding.id, false)}
-          onSent={(p) => noteSent(refunding, p)}
-          getKeys={() => keysOf(`${refunding.id}:${refunding.refundedPence}`)}
-          setKey={(p, k) => holdKey(`${refunding.id}:${refunding.refundedPence}`, p, k)}
-          onDone={(text) => {
+      {open && owner && refunding && (() => {
+        const sheet: ComponentProps<typeof RefundSheet> = {
+          order: withPendingRefund(refunding, pendingRefund.get(refunding.id)),
+          typeName: many ? typeName.get(refunding.typeId) ?? null : null,
+          today,
+          onClose: () => setRefunding(null),
+          onLate: late,
+          onStart: () => flight(refunding.id, true),
+          onSettled: () => flight(refunding.id, false),
+          onSent: (p) => noteSent(refunding, p),
+          getKeys: () => keysOf(`${refunding.id}:${refunding.refundedPence}`),
+          setKey: (p, k) => holdKey(`${refunding.id}:${refunding.refundedPence}`, p, k),
+          onDone: (text) => {
             setRefunding(null);
             say(text);
+            // B4 N1: a refunded request leaves the Requests block (flag off adds no call).
+            if (ordersV2) void queryClient.invalidateQueries({ queryKey: [...ticketKeys.all, 'requests'] });
             void refresh().then(refocusTop);
-          }}
-        />
-      )}
+          },
+        };
+        if (!ordersV2) return <RefundSheet {...sheet} />;
+        const asked = requests.data?.find((r) => r.orderId === refunding.id);
+        return <RefundSheetV2 {...sheet} request={asked ? { askedAt: asked.askedAt } : null} orgRole={org.role} orgName={org.name} />;
+      })()}
       {/*
         Rendered after the sheets, outside their aria-modal dialogs (review r2 R6, kept): the
         alert is announced as a live region and Tab reaches Dismiss (no focus trap), but a screen
@@ -636,6 +645,16 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
       )}
     </>
   );
+}
+
+/**
+ * B4 (flag ticketOrdersV2 only, so flag off makes no admin check): the Refund sheet with the admin banner.
+ * The SAME rule as TicketEditor.tsx showAdmin: an admin who holds no role on this organiser, once known.
+ */
+function RefundSheetV2({ orgRole, orgName, ...sheet }: ComponentProps<typeof RefundSheet> & { orgRole: string | null; orgName: string }) {
+  const admin = useIsAdmin();
+  const showAdmin = admin.isAdmin && !orgRole && !admin.isPending;
+  return <RefundSheet {...sheet} v2 adminFor={showAdmin ? orgName : null} />;
 }
 
 const without = <V,>(m: ReadonlyMap<string, V>, k: string) => {
