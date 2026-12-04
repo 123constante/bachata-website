@@ -593,6 +593,38 @@ export function localFeedGroups(events: MapEvent[]): DateGroup[] {
   return groupByDate(stampFestivalRanges(events));
 }
 
+/**
+ * One row per festival in the All-Events feed (owner 2026-12-04; reverses the
+ * every-day listing above for this surface only). Run AFTER the When filter, so
+ * "visible" means the days the person can see now: the festival sits under the
+ * first visible day on or after `today` (today if it is running), preferring a
+ * non-cancelled day. Falls back to the first visible day if none is on/after
+ * today. The range badge stamped by localFeedGroups stays on the row.
+ */
+export function foldFestivalsToFirstVisibleDay(groups: DateGroup[], today: string): DateGroup[] {
+  // mode 'future': days on/after today. 'dated': any dated day. 'any': undated "Date TBC" group last resort.
+  const firstDay = (mode: 'future' | 'dated' | 'any') => {
+    const m = new Map<string, { key: string; cancelled: boolean }>();
+    for (const g of groups) {
+      if (mode === 'future' && g.key < today) continue;
+      if (mode === 'dated' && g.key === '') continue;
+      for (const e of g.items) {
+        if (!isFestivalFormat(e)) continue;
+        const cur = m.get(e.event_id);
+        if (!cur || (cur.cancelled && !e.is_cancelled)) m.set(e.event_id, { key: g.key, cancelled: !!e.is_cancelled });
+      }
+    }
+    return m;
+  };
+  const future = firstDay('future');
+  const dated = firstDay('dated');
+  const any = firstDay('any');
+  const dayFor = (id: string) => (future.get(id) ?? dated.get(id) ?? any.get(id))?.key;
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((e) => !isFestivalFormat(e) || dayFor(e.event_id) === g.key) }))
+    .filter((g) => g.items.length > 0);
+}
+
 // ---- colocated events: one map pin per venue-coordinate -------------------
 
 export interface LocationGroup {

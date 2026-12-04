@@ -18,6 +18,7 @@ import type { UseMapListResult } from '../useMapList';
 import {
   groupByDate,
   localFeedGroups,
+  foldFestivalsToFirstVisibleDay,
   collapseFestivals,
   partitionRemote,
   windowGroups,
@@ -251,11 +252,13 @@ export function AllEventsList({
     return { local: parts.local.filter((e) => matchesCats(e, cats)), remote: parts.remote.filter((e) => matchesCats(e, cats)) };
   }, [state.listEvents, citySlug, polish, cats]);
   const allGroups = useMemo(() => localFeedGroups(local), [local]);
-  const groups = useMemo(() => {
+  const visibleGroups = useMemo(() => {
     if (!when) return allGroups;
     const keep = whenKeys(when, today);
     return allGroups.filter((g) => keep.has(g.key));
   }, [allGroups, when, today]);
+  // One row per festival, under the first day the person can see (owner 2026-12-04).
+  const groups = useMemo(() => foldFestivalsToFirstVisibleDay(visibleGroups, today), [visibleGroups, today]);
 
   // Windowed SSR (see mapListDerivations.INITIAL_FEED_DAYS). The server and the
   // client's FIRST render must agree exactly or React #421 blanks the page, so the
