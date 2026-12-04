@@ -284,6 +284,8 @@ export const flags = {
   // Turn on with VITE_ENABLE_TEACHER_ADMIN_CLAIM=true (Vercel env) -- no code change.
   // Teacher claimed by an admin link (briefs teacher-claim-web-link / -aboutyou): the "Finish your page" steps on /account/t. OFF = no banner, nothing changes. VITE_ENABLE_TEACHER_ADMIN_CLAIM=true.
   teacherAdminClaim: import.meta.env.VITE_ENABLE_TEACHER_ADMIN_CLAIM === 'true',
+  // Teacher dashboard (/account/t): big "events coming up" number, "Tell my students" share button, share icon per line-up row. OFF = page exactly as today. VITE_ENABLE_TEACHER_SHARE=true.
+  teacherShare: import.meta.env.VITE_ENABLE_TEACHER_SHARE === 'true',
   // Organiser Home "<class> has no teacher yet" waiting row (brief #2286). OFF = Home is exactly as before, no extra call.
   organiserNoTeachersCard: import.meta.env.VITE_ENABLE_ORGANISER_NO_TEACHERS_CARD === 'true',
   // Organiser Home "Classes this week" card with each class's teachers (brief #2309). OFF = Home is exactly as before, no extra call.
