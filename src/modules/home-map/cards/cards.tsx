@@ -261,7 +261,7 @@ function OneLineStamp({ event }: { event: MapEvent }) {
   if (!rel) return null;
   return (
     <span className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap text-[11px] font-bold" style={{ color: '#3fb97f' }} data-testid="one-line-stamp">
-      <span className="inline-block h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} />
+      <span className="inline-block h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} aria-hidden="true" />
       {`${verb} ${rel}${rel === 'just now' ? '' : ' ago'}`}
     </span>
   );
@@ -618,7 +618,7 @@ export const RemoteFestivalRow = memo(function RemoteFestivalRow({ event }: { ev
             <TimePills event={event} className="text-[13px]" />
           </span>
           {event.festivalDateRange && (
-            <span className="mt-0.5 block text-[13px] font-semibold text-primary">{event.festivalDateRange}</span>
+            <span className="mt-0.5 block text-[13px] font-semibold text-[hsl(41_91%_58%)]">{event.festivalDateRange}</span>
           )}
           {city && (
             <span className="mt-0.5 flex items-center gap-1 text-[13px] text-[hsl(288_15%_70%)]" data-feed-city="">
