@@ -17,13 +17,13 @@ import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/s
 import { menuRows, type MenuRole, type MenuRow } from './menuModel';
 
 const CSS = `
-.msv2-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);border:0;padding:0;z-index:80;cursor:default}
+.msv2-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);border:0;padding:0;z-index:80;cursor:pointer}
 .msv2-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:#111;border-radius:20px 20px 0 0;z-index:81;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px;color:#f6f3ee}
 .msv2-handle{width:40px;height:4px;border-radius:4px;background:#444;margin:0 auto 4px;flex-shrink:0}
 .msv2-wide{display:flex;gap:8px;flex-wrap:wrap}
-.msv2-h{margin:0;font:700 12px inherit;font-family:inherit;color:#888;text-transform:uppercase;letter-spacing:.06em}
+.msv2-h{margin:0;font-size:12px;font-weight:700;font-family:inherit;color:#888;text-transform:uppercase;letter-spacing:.06em}
 .msv2-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.msv2-row{background:#1c1c1c;border:0;color:#f6f3ee;border-radius:12px;padding:10px 4px;font:600 13px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;text-align:center;text-decoration:none;box-sizing:border-box}
+.msv2-row{background:#1c1c1c;border:0;color:#f6f3ee;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;text-align:center;text-decoration:none;box-sizing:border-box}
 .msv2-row:focus-visible{outline:2px solid #ffa600;outline-offset:2px}
 .msv2-emoji{font-size:20px;line-height:1.2}
 .msv2-wide .msv2-row{flex:1 1 120px;flex-direction:row;justify-content:center;min-height:48px}
@@ -103,21 +103,17 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     if (pathname !== openedPath.current) onClose();
   }, [pathname, onClose]);
 
-  // Escape also works when focus sits on body.
+  // Escape closes from anywhere (the one Escape handler).
   useEffect(() => {
     const h = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !panelRef.current?.contains(e.target as Node)) onClose();
+      if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
   }, [onClose]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      onClose();
-      return;
-    }
+    // Escape is handled once, by the document listener above.
     if (e.key !== 'Tab' || !panelRef.current) return;
     const f = panelRef.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
     if (f.length === 0) return;
@@ -132,7 +128,7 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const wrap: CSSProperties = { position: 'fixed', inset: 0 };
+  const wrap: CSSProperties = { position: 'fixed', inset: 0, zIndex: 80 };
   return createPortal(
     <div style={wrap} data-testid="menu-sheet-v2-root" onKeyDown={onKeyDown}>
       <style>{CSS}</style>

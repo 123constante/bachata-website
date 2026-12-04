@@ -19,3 +19,13 @@ Coverage: 10 of 10 inventory items built or deliberately dropped.
 Left: browser walk at 390x844 / 360 and md+ with VITE_ENABLE_MENU_V2=true on the preview; full pre-ship chain.
 Note: eslint reports 3 pre-existing errors in GlobalHeader.tsx (set-state-in-effect), not from this change.
 tsc run on branch head: 0 errors.
+
+## Fix round 1 (brief BRIEF-menu-sheet-v2-fix1)
+11. MenuSheetV2.tsx:114 `font:700 12px inherit` (invalid, dropped by browser) -> longhands size 12 / weight 700 / family inherit.
+12. MenuSheetV2.tsx:116 `font:600 13px inherit` (invalid) -> longhands 13 / 600 / inherit.
+13. MenuSheetV2.tsx:225 fixed wrapper had no z-index (header z-60 painted over backdrop) -> `zIndex:80` on wrapper.
+14. Backdrop `cursor:default` -> `cursor:pointer` (mockup line 65).
+15. Escape ran onClose twice (React onKeyDown + document listener) -> only the document listener closes.
+16. Tests: CSS font assertion, z-index, focus trap/return/scroll lock/route close, real flag-matrix test via exported `menuV2On` (GlobalHeader.tsx:34).
+
+Coverage: 16 of 16 inventory items built or deliberately dropped.

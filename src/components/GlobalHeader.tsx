@@ -31,7 +31,7 @@ const EVENT_DETAIL_RE = /^\/event\/[^/]+/i;
 const MenuSheet = lazyWithRetry(() => import('@/modules/home-polish/MenuSheet'));
 const MenuSheetV2 = lazyWithRetry(() => import('@/modules/home-polish/MenuSheetV2'));
 // Menu v2 needs all three flags; any other combination keeps the old sheet exactly as today.
-const menuV2On = () => flags.menuV2 && flags.navV2 && flags.searchV5;
+export const menuV2On = () => flags.menuV2 && flags.navV2 && flags.searchV5;
 
 const WhatsAppGlyph = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">

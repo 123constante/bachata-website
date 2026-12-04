@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const st = vi.hoisted(() => ({ user: null as null | { id: string }, organisers: 0, status: 'ready' }));
@@ -12,7 +12,11 @@ vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   fetchOrganiserHome: async () => ({ organisers: Array.from({ length: st.organisers }, (_, i) => ({ id: i })) }),
 }));
 
+const fl = vi.hoisted(() => ({ menuV2: false, navV2: false, searchV5: false }));
+vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<Record<string, unknown>>()), flags: fl }));
+
 import MenuSheetV2 from '../MenuSheetV2';
+import { menuV2On } from '@/components/GlobalHeader';
 
 afterEach(() => { cleanup(); st.user = null; st.organisers = 0; st.status = 'ready'; });
 
@@ -81,18 +85,77 @@ describe('MenuSheetV2 behaviour', () => {
   });
 });
 
-describe('flag matrix', () => {
-  const pick = (f: Record<string, boolean>) => !!(f.menuV2 && f.navV2 && f.searchV5);
-  const rows: [Record<string, boolean>, boolean][] = [
-    [{ menuV2: true, navV2: true, searchV5: true }, true],
-    [{ menuV2: false, navV2: true, searchV5: true }, false],
-    [{ menuV2: true, navV2: false, searchV5: true }, false],
-    [{ menuV2: true, navV2: true, searchV5: false }, false],
-  ];
-  for (const [f, v2] of rows) it(JSON.stringify(f), () => expect(pick(f)).toBe(v2));
-  it('GlobalHeader gates on exactly these three flags', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync('src/components/GlobalHeader.tsx', 'utf8');
-    expect(src).toContain('flags.menuV2 && flags.navV2 && flags.searchV5');
+describe('MenuSheetV2 CSS and stacking', () => {
+  const css = () => document.querySelector('style')?.textContent ?? '';
+  it('no inherit inside a font shorthand; longhands present', () => {
+    mount();
+    const c = css();
+    expect(/font:[^;}]*inherit/.test(c)).toBe(false);
+    expect(c).toContain('font-size:12px;font-weight:700;font-family:inherit');
+    expect(c).toContain('font-size:13px;font-weight:600;font-family:inherit');
+    expect(c).toContain('cursor:pointer');
   });
+  it('wrapper z-index 80, covering the header z-60', () => {
+    mount();
+    const z = Number((screen.getByTestId('menu-sheet-v2-root') as HTMLElement).style.zIndex);
+    expect(z).toBe(80);
+    expect(z).toBeGreaterThan(60);
+    expect(css()).toMatch(/\.msv2-backdrop\{[^}]*z-index:80/);
+    expect(css()).toMatch(/\.msv2-sheet\{[^}]*z-index:81/);
+  });
+});
+
+describe('MenuSheetV2 focus, scroll lock, route', () => {
+  it('Tab wraps last->first and Shift+Tab first->last', () => {
+    mount();
+    const d = screen.getByRole('dialog');
+    const f = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
+    f[f.length - 1].focus();
+    fireEvent.keyDown(f[f.length - 1], { key: 'Tab' });
+    expect(document.activeElement).toBe(f[0]);
+    fireEvent.keyDown(f[0], { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(f[f.length - 1]);
+  });
+  it('scroll lock set on open, restored and focus returned on close', () => {
+    const btn = document.createElement('button');
+    document.body.appendChild(btn);
+    btn.focus();
+    document.body.style.overflow = 'auto';
+    mount();
+    expect(document.body.style.overflow).toBe('hidden');
+    cleanup();
+    expect(document.body.style.overflow).toBe('auto');
+    expect(document.activeElement).toBe(btn);
+    btn.remove();
+  });
+  it('Escape calls onClose exactly once', () => {
+    const close = mount();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close menu' }), { key: 'Escape' });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it('closes on route change', async () => {
+    const close = vi.fn();
+    let go: (p: string) => void = () => {};
+    const Nav = () => { const n = useNavigate(); go = n; return null; };
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Nav /><MenuSheetV2 onClose={close} /></MemoryRouter></QueryClientProvider>);
+    expect(close).not.toHaveBeenCalled();
+    const { act } = await import('@testing-library/react');
+    act(() => go('/elsewhere'));
+    expect(close).toHaveBeenCalled();
+  });
+});
+
+describe('flag matrix (real GlobalHeader selector)', () => {
+  const rows: [boolean, boolean, boolean, boolean][] = [
+    [true, true, true, true],
+    [false, true, true, false],
+    [true, false, true, false],
+    [true, true, false, false],
+  ];
+  for (const [m, n, s5, v2] of rows) {
+    it(`menuV2=${m} navV2=${n} searchV5=${s5} -> ${v2 ? 'V2' : 'old MenuSheet'}`, () => {
+      Object.assign(fl, { menuV2: m, navV2: n, searchV5: s5 });
+      expect(menuV2On()).toBe(v2);
+    });
+  }
 });
