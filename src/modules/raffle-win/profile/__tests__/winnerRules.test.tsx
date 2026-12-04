@@ -17,7 +17,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); m.flags.raffleWinnerRules = tru
 describe('isRealFirstName', () => {
   it.each([
     ['S', false], ['Li', false], ['Jo', false], ['Ana', true], ['Mary-Jane', true], ["O'Neil", true],
-    ['J0hn', false], ['\u{1F600}\u{1F600}\u{1F600}', false], ['  Ana  ', true], ['Ana Maria', true], ['A.na', false],
+    ['J0hn', false], ["O\u2019Neil", true], ['Zoe\u0308', true], ['Jose\u0301', true], ['Ann-', false], ['-Ann', false], ['A1a', false], ['Ana2', false], ['\u{1F600}\u{1F600}\u{1F600}', false], ['  Ana  ', true], ['Ana Maria', true], ['A.na', false],
   ])('%j -> %s', (s, ok) => expect(isRealFirstName(s)).toBe(ok));
 });
 
@@ -63,6 +63,32 @@ describe('PhotoStep face rule', () => {
     expect(m.upload).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
     expect(m.report.mock.calls[0][0].message).toBe('raffle_photo:no_face');
+  });
+  it('no-face message sits after the avatar and before the buttons', async () => {
+    m.face.mockResolvedValue(false);
+    pick();
+    const alert = await screen.findByRole('alert');
+    const retake = screen.getByRole('button', { name: 'Retake photo' });
+    expect(alert.compareDocumentPosition(retake) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.className).toContain('text-[#ff8a9d]');
+    expect(alert.className).toContain('text-center');
+  });
+  it('no-face message clears on the next pick', async () => {
+    m.face.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    m.upload.mockResolvedValue('new.jpg');
+    pick();
+    await screen.findByRole('alert');
+    fireEvent.change(screen.getByTestId('photo-library'), { target: { files: [new File(['x'], 'b.jpg', { type: 'image/jpeg' })] } });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+  it('other errors keep the old place and colour', async () => {
+    m.face.mockResolvedValue(true);
+    m.upload.mockRejectedValue(new Error('boom'));
+    pick();
+    const alert = await screen.findByRole('alert');
+    expect(alert.className).toContain('text-[#ff5470]');
+    const retake = screen.getByRole('button', { name: 'Retake photo' });
+    expect(retake.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it.each([[null], [true]])('%s allows upload', async (r) => {
     m.face.mockResolvedValue(r);

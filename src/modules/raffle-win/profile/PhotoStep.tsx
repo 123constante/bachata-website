@@ -17,6 +17,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   const library = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noFace, setNoFace] = useState(false);
   const has = value !== '';
   const [cut, setCut] = useState<{ blob: Blob; url: string } | null>(null);
 
@@ -54,6 +55,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     if (!file) return;
     setBusy(true);
     setError(null);
+    setNoFace(false);
     let stage: 'validate' | 'upload' = 'validate';
     try {
       const check = validateImageFile(file);
@@ -61,7 +63,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       if (featureFlags.raffleWinnerRules) {
         const f = await hasFace(file);
         if (f === false) {
-          setError('We could not see your face. Add a clear photo of your face.');
+          setNoFace(true);
           reportClientErrorLazy(new Error('raffle_photo:no_face'), 'warning');
           return;
         }
@@ -95,6 +97,9 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
       )}
+      {featureFlags.raffleWinnerRules && noFace && (
+        <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
+      )}
       {featureFlags.raffleWinFixes && !featureFlags.raffleWinCopyV2 && (
         <div data-testid="photo-door-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
       )}
@@ -108,7 +113,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       </div>
       <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={pick} />
       <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={pick} />
-      {error && <p role="alert" className={featureFlags.raffleWinnerRules && error.startsWith('We could not see') ? 'text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]' : 'text-[14px] font-semibold text-[#ff5470]'}>{error}</p>}
+      {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}
     </ProfileStep>
   );
 }

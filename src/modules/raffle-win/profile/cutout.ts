@@ -105,11 +105,20 @@ export async function hasFace(file: Blob): Promise<boolean | null> {
     const run = (async () => {
       const face = await loadFace();
       const bmp = await createImageBitmap(file);
-      return face.detect(bmp).detections.length > 0;
+      try {
+        return face.detect(bmp).detections.length > 0;
+      } finally {
+        bmp.close?.();
+      }
     })();
     run.catch(() => {});
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<null>((res) => { timer = setTimeout(() => res(null), 8000); });
+    const timeout = new Promise<null>((res) => {
+      timer = setTimeout(() => {
+        faceLoading = null; // a hung loader must not block the next pick
+        res(null);
+      }, 8000);
+    });
     try {
       return await Promise.race([run, timeout]);
     } finally {
