@@ -10,13 +10,12 @@ import { useCity } from '@/contexts/CityContext';
 import { resolvePageCity } from '@/lib/pageCity';
 import { flags } from '@/lib/featureFlags';
 import { HOME_ANNOUNCE_HREF } from '@/lib/homeAnnounceBanner';
-import { MEDIA_BOOKING_HREF } from '@/modules/person-page/wall/lists';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { usePeopleBadges } from '@/modules/person-page/badges';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
 import {
-  COMMUNITY_ROLE_LABEL, fetchCommunityProfiles, organiserRows, profileRows, sortCommunity, stripCards,
+  fetchCommunityProfiles, mergePeople, organiserRows, profileRows, roleText, sortCommunity, stripCards,
   type CommunityPerson, type StripCard,
 } from './communityModel';
 import './community.css';
@@ -96,18 +95,39 @@ function Strip({ cards }: { cards: StripCard[] }) {
 }
 
 function Cell({ p }: { p: CommunityPerson }) {
-  const label = COMMUNITY_ROLE_LABEL[p.role];
+  const roles = roleText(p.roles);
   return (
     <Link to={p.href} className="cm-card" data-testid="community-cell"
-      aria-label={`${p.name}, ${label}${p.city ? `, ${p.city}` : ''}`}
+      aria-label={roles ? `${p.name}, ${roles}` : p.name}
       onClick={() => emitProfileView({ personId: p.id, profileType: p.viewType, context: 'listing:community' })}>
       <Face person={p} size={68} />
       <span className="cm-nm">{p.name}</span>
-      <span className="cm-rl">{label}</span>
-      {p.city && <span className="cm-ct">{p.city}</span>}
+      {roles && <span className="cm-rl">{roles}</span>}
     </Link>
   );
 }
+
+/** Rings spin only for cells on screen: an IntersectionObserver toggles .is-visible (no observer = all run). */
+function Grid({ people }: { people: CommunityPerson[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const cells = Array.from(ref.current?.querySelectorAll<HTMLElement>('.cm-card') ?? []);
+    if (typeof IntersectionObserver === 'undefined') { cells.forEach((c) => c.classList.add('is-visible')); return; }
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle('is-visible', e.isIntersecting);
+    });
+    cells.forEach((c) => io.observe(c));
+    return () => io.disconnect();
+  }, [people]);
+  return (
+    <div className="cm-grid" data-testid="community-grid" ref={ref}>
+      {people.map((p) => <Cell key={p.key} p={p} />)}
+    </div>
+  );
+}
+
+const ICONS: Array<[string, string, string]> = [['8%', '12%', '\u2726'], ['20%', '46%', '\u2606'], ['74%', '18%', '\u266B'], ['86%', '56%', '\u2726']];
+const TWINKLES: Array<[string, string, string]> = [['24%', '18px', '\u2726'], ['70%', '10px', '\u2726'], ['16%', '70px', '\u2727'], ['78%', '64px', '\u2727']];
 
 const SKELETON = Array.from({ length: 8 }, (_, i) => i);
 
@@ -136,10 +156,10 @@ export default function CommunityPage() {
     [badges, badgesLoading],
   );
   const people = useMemo(
-    () => sortCommunity([
+    () => sortCommunity(mergePeople([
       ...profileRows(profiles.data, { teacherPagesOpen, isDancer }),
       ...(open.organisers ? organiserRows(orgs.data) : []),
-    ]),
+    ])),
     [profiles.data, orgs.data, teacherPagesOpen, open.organisers, isDancer],
   );
   const loading = profiles.isLoading || (open.organisers && orgs.isLoading) || (dancerIds.length > 0 && badgesLoading);
@@ -147,18 +167,21 @@ export default function CommunityPage() {
   const cards = useMemo(() => stripCards(pathname, open, people), [pathname, open.teachers, open.organisers, people]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <GlobalLayout showSubheader={false} breadcrumbs={buildBreadcrumbs('dancers')}>
+    <GlobalLayout showSubheader={false} gradientPalette="dj" breadcrumbs={buildBreadcrumbs('dancers')}>
       <div className="cm-page" data-testid="community-page">
         <main className="cm-wrap">
-          <p className="cm-kicker">Bachata Calendar</p>
-          <h1 className="cm-h1">Meet the Community</h1>
+          <div className="cm-hero">
+            {ICONS.map(([l, t, g]) => <span key={l + t} className="cm-ic" style={{ left: l, top: t }} aria-hidden="true">{g}</span>)}
+            <div className="cm-ballwrap" aria-hidden="true">
+              <div className="cm-ball" />
+              {TWINKLES.map(([l, t, g]) => <span key={l + t} className="cm-tw" style={{ left: l, top: t }}>{g}</span>)}
+            </div>
+            <h1 className="cm-h1">Meet the <b>Community</b></h1>
+            <p className="cm-subt">Bachata dancers, DJs, teachers and organisers</p>
+          </div>
 
           <div className="cm-ctas">
-            <Link className="cm-btn cm-btn-gold" to={HOME_ANNOUNCE_HREF}>Create a Profile</Link>
-            <Link className="cm-btn cm-btn-line" to={MEDIA_BOOKING_HREF}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.2" r="3.6" /></svg>
-              <span>Book a Photoshoot</span>
-            </Link>
+            <Link className="cm-btn cm-btn-or" to={HOME_ANNOUNCE_HREF}>Create your free profile</Link>
           </div>
 
           {!failed && (loading || cards.length > 0) && (
@@ -174,17 +197,15 @@ export default function CommunityPage() {
           ) : failed ? (
             <div className="cm-empty" role="alert" data-testid="community-error">
               <p>We could not load the community.</p>
-              <button type="button" className="cm-btn cm-btn-gold" onClick={() => { void profiles.refetch(); }}>Retry</button>
+              <button type="button" className="cm-btn cm-btn-or" onClick={() => { void profiles.refetch(); }}>Retry</button>
             </div>
           ) : people.length === 0 ? (
             <div className="cm-empty" data-testid="community-empty">
               <p>No one is listed yet. Make a profile and be the first.</p>
-              <Link className="cm-btn cm-btn-gold" to={HOME_ANNOUNCE_HREF}>Create a Profile</Link>
+              <Link className="cm-btn cm-btn-or" to={HOME_ANNOUNCE_HREF}>Create your free profile</Link>
             </div>
           ) : (
-            <div className="cm-grid" data-testid="community-grid">
-              {people.map((p) => <Cell key={p.key} p={p} />)}
-            </div>
+            <Grid people={people} />
           )}
         </main>
       </div>

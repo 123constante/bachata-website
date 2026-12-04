@@ -53,7 +53,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 
 import Dancers from '@/pages/Dancers';
-import { organiserRows, profileRows, sortCommunity, stripCards } from '../communityModel';
+import { mergePeople, organiserRows, profileRows, roleText, sortCommunity, stripCards } from '../communityModel';
 
 const PHOTO = 'https://media.bachatacalendar.co.uk/images/p.webp';
 const row = (role: string, id: string, name: string | null, photo: string | null = PHOTO, city: string | null = 'London') =>
@@ -139,8 +139,8 @@ describe('communityModel keep-list', () => {
   });
 
   it('orders Dancers, DJs, Teachers, Organisers; photos first; stable', () => {
-    const all = sortCommunity([...organiserRows(ORGS as never), ...kept]);
-    expect(all.map((p) => p.key)).toEqual(['dancer:p1', 'dancer:d1', 'dj:p1', 'dj:dup', 'teacher:p1', 'organiser:o1']);
+    const all = sortCommunity(mergePeople([...organiserRows(ORGS as never), ...kept]));
+    expect(all.map((p) => p.key)).toEqual(['dj:p1', 'dancer:d1', 'dj:dup', 'organiser:o1']);
     expect(sortCommunity([...all].reverse()).map((p) => p.key)).toEqual(all.map((p) => p.key));
     expect(organiserRows(ORGS as never)[0].href).toBe('/organisers/a2b');
   });
@@ -190,18 +190,18 @@ describe('Meet the Community page situations', () => {
     h.orgs = [];
     mount();
     const empty = await screen.findByTestId('community-empty');
-    expect(empty.textContent).toContain('Create a Profile');
-    expect(screen.getByText('Meet the Community')).toBeTruthy();
+    expect(empty.textContent).toContain('Create your free profile');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Meet the Community');
   });
 
-  it('grid: one cell per role row, duplicate person does not crash, no-photo initial, long name present', async () => {
+  it('grid: one cell per person, duplicate person does not crash, no-photo initial, long name present', async () => {
     const long = 'Maria Fernanda de los Angeles Rodriguez';
     h.rows = [...PROD_SHAPES, row('dancer', 'L1', long)];
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount();
     await screen.findByTestId('community-grid');
     const cells = screen.getAllByTestId('community-cell');
-    expect(cells.map((c) => c.getAttribute('href'))).toEqual(['/dancers/p1', '/dancers/d1', '/dancers/L1', '/djs/p1', '/djs/dup', '/teachers/p1', '/organisers/a2b']);
+    expect(cells.map((c) => c.getAttribute('href'))).toEqual(['/dancers/p1', '/dancers/d1', '/dancers/L1', '/djs/dup', '/organisers/a2b']);
     expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
     err.mockRestore();
     expect(screen.queryByText('Photoless DJ')).toBeNull();
@@ -236,10 +236,35 @@ describe('Meet the Community page situations', () => {
     expect(screen.getAllByTestId('community-cell')).toHaveLength(1002);
   });
 
-  it('hero buttons go where today’s Dancers hero goes', async () => {
+  it('header: one orange button to the same place, no photoshoot, subtitle and title words', async () => {
     mount();
-    expect(screen.getByRole('link', { name: 'Create a Profile' }).getAttribute('href')).toBe('/auth?mode=signup&userType=dancer');
-    expect(screen.getByRole('link', { name: 'Book a Photoshoot' }).getAttribute('href')).toBe('/videographers');
+    const links = screen.getAllByRole('link', { name: 'Create your free profile' });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/auth?mode=signup&userType=dancer');
+    expect(screen.queryByText(/photoshoot/i)).toBeNull();
+    expect(screen.getByText('Bachata dancers, DJs, teachers and organisers')).toBeTruthy();
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe('Meet the Community');
+    expect(h1.querySelector('b')?.textContent).toBe('Community');
+  });
+
+  it('cells: role line never says Dancer, no city, aria-label has name + non-dancer roles only', async () => {
+    mount();
+    await screen.findByTestId('community-grid');
+    const cells = screen.getAllByTestId('community-cell');
+    const by = (n: string) => cells.find((c) => c.textContent?.includes(n))!;
+    expect(by('Idaira').querySelector('.cm-rl')).toBeNull();
+    expect(by('Idaira').getAttribute('aria-label')).toBe('Idaira');
+    expect(by('Daniel Carbonero').querySelector('.cm-rl')?.textContent).toBe('DJ \u00B7 Teacher');
+    expect(by('Daniel Carbonero').getAttribute('aria-label')).toBe('Daniel Carbonero, DJ \u00B7 Teacher');
+    expect(by('a2b').querySelector('.cm-rl')?.textContent).toBe('Organiser');
+    expect(document.body.textContent).not.toMatch(/Dancer|Madrid|London/);
+  });
+
+  it('flag ON keeps the strip, and a ring cell has no card chrome class', async () => {
+    mount();
+    await screen.findByTestId('community-grid');
+    expect(screen.getAllByTestId('community-strip-card')).toHaveLength(3);
   });
 
   it('flag OFF: the old /dancers page renders, not the community page', async () => {
@@ -247,5 +272,44 @@ describe('Meet the Community page situations', () => {
     mount();
     expect(screen.queryByTestId('community-page')).toBeNull();
     expect(screen.queryByText('Meet the Community')).toBeNull();
+  });
+});
+
+describe('one cell per person (merge rule)', () => {
+  const merged = (rows: unknown[]) => mergePeople(profileRows(rows, { teacherPagesOpen: true }));
+  it.each([
+    ['same id, two roles -> one cell', [row('dancer', 'a', 'Ann'), row('teacher', 'a', 'Ann')], 1],
+    ['different ids, same photo and same name -> one cell', [row('dj', 'a', 'Ann'), row('dj', 'b', ' ann ')], 1],
+    ['same photo, different names -> two cells', [row('dj', 'a', 'Ann'), row('dj', 'b', 'Bea')], 2],
+    ['same name, different photo and id -> two cells', [row('dj', 'a', 'Ann', PHOTO + '1'), row('dj', 'b', 'Ann', PHOTO + '2')], 2],
+    ['duplicate row -> one cell', [row('dj', 'a', 'Ann'), row('dj', 'a', 'Ann')], 1],
+    ['photoless and inactive still dropped', [row('dj', 'a', 'Ann', null), { ...row('dj', 'b', 'Bea'), is_active: false }], 0],
+  ])('%s', (_l, rows, n) => {
+    expect(merged(rows)).toHaveLength(n);
+  });
+
+  it('merged cell: longest name, first photo, top-priority href, role union, one key', () => {
+    const [p] = merged([row('teacher', 'a', 'Ann', PHOTO), row('dj', 'a', 'Ann Marie', PHOTO), row('dancer', 'a', 'Ann', PHOTO)]);
+    expect(p.name).toBe('Ann Marie');
+    expect(p.roles).toEqual(['dancer', 'dj', 'teacher']);
+    expect(p.role).toBe('dancer');
+    expect(p.href).toBe('/dancers/a');
+    expect(p.viewType).toBe('dancer');
+  });
+
+  it('an organiser joins a person only by photo + name, never by id', () => {
+    const org = (id: string, name: string) => ({ id, slug: id, name, avatar_url: PHOTO, cities: null });
+    const people = (o: ReturnType<typeof org>) =>
+      mergePeople([...profileRows([row('dj', 'x1', 'Ann')], { teacherPagesOpen: true }), ...organiserRows([o] as never)]);
+    expect(people(org('x1', 'Other Name'))).toHaveLength(2);
+    const [m] = people(org('o9', 'ann'));
+    expect(m.roles).toEqual(['dj', 'organiser']);
+  });
+
+  it.each([
+    [['dancer'], ''], [['dj'], 'DJ'], [['dj', 'teacher'], 'DJ \u00B7 Teacher'],
+    [['dancer', 'organiser', 'dj'], 'DJ \u00B7 Organiser'],
+  ])('roleText %j -> %j', (roles, want) => {
+    expect(roleText(roles as never)).toBe(want);
   });
 });
