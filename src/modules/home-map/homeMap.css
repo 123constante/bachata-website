@@ -513,7 +513,12 @@
 .hm-look button.hm-stamp-col::after { content: "\21C5"; position: absolute; left: 0; bottom: 0; font-size: 9px; line-height: 1; opacity: .7; color: hsl(var(--hm-look-dim)); }
 .hm-look .hm-stamp-rows { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; width: 100%; height: 100%; }
 .hm-look .hm-stamp-label { display: flex; align-items: center; gap: 3px; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #3fb97f; }
-.hm-look .hm-stamp-dot { width: 5px; height: 5px; border-radius: 50%; background: #3fb97f; flex: 0 0 auto; }
+.hm-look .hm-stamp-dot { position: relative; width: 5px; height: 5px; border-radius: 50%; background: #3fb97f; flex: 0 0 auto; }
+/* Radar ripple: two rings spread and fade, 2.2s loop, second delayed 1.1s. Decorative, no layout. */
+.hm-look .hm-stamp-dot::before, .hm-look .hm-stamp-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #3fb97f; pointer-events: none; animation: hm-stamp-rp 2.2s ease-out infinite; }
+.hm-look .hm-stamp-dot::after { animation-delay: 1.1s; }
+@keyframes hm-stamp-rp { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hm-look .hm-stamp-dot::before, .hm-look .hm-stamp-dot::after { animation: none; display: none; } }
 .hm-look .hm-stamp-val { font-size: 9px; font-weight: 700; color: #3fb97f; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 9px; }
 .hm-look .hm-stamp-ago { font-size: 9px; color: hsl(var(--hm-look-dim)); font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 9px; }
 .hm-look .hm-stamp-dist { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
