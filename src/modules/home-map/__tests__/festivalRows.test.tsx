@@ -147,12 +147,14 @@ describe('EventRow look stamp + title', () => {
     const btns = () => Array.from(container.querySelectorAll('button.hm-stamp-col'));
     fireEvent.click(btns()[0]);
     const d = Array.from(container.querySelectorAll('[data-testid="look-distance"]'));
-    expect(d.map((n) => n.textContent)).toEqual(['12mi away', '0.8mi away']);
+    expect(d.map((n) => n.textContent)).toEqual(['12miles', '0.8miles']);
     expect(btns()[1].getAttribute('aria-pressed')).toBe('true');
+    expect(btns().every((b) => b.classList.contains('hm-stamp-col--dist'))).toBe(true);
     expect(localStorage.getItem('home_stamp_distance')).toBe('1');
     fireEvent.click(btns()[1]);
     expect(container.querySelectorAll('[data-testid="look-distance"]').length).toBe(0);
     expect(container.querySelectorAll('[data-testid="one-line-stamp"]').length).toBe(2);
+    expect(btns().some((b) => b.classList.contains('hm-stamp-col--dist'))).toBe(false);
     expect(onSelect).not.toHaveBeenCalled();
   });
   it('on: a stored distance choice is read; a throwing localStorage still works', async () => {
@@ -170,12 +172,29 @@ describe('EventRow look stamp + title', () => {
     fireEvent.click(r.container.querySelector('button.hm-stamp-col')!);
     expect(r.container.querySelector('[data-testid="look-distance"]')).not.toBeNull();
   });
+  it('on: the div variant (no distance) never gets the wide modifier, even in distance mode', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    localStorage.setItem('home_stamp_distance', '1');
+    resetStampModeForTest();
+    const { container } = await row(mk(), true, null);
+    const col = container.querySelector('.hm-stamp-col')!;
+    expect(col.tagName).toBe('DIV');
+    expect(col.classList.contains('hm-stamp-col--dist')).toBe(false);
+  });
+  it('css: ripple reaches 8x; miles view is 70px wide with a 28px number', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/modules/home-map/homeMap.css', 'utf8');
+    expect(css).toContain('scale(8)');
+    expect(css).not.toContain('scale(4.5)');
+    expect(css).toContain('70px');
+    expect(css).toContain('28px');
+  });
   it('on: nearMe adds the ~ prefix in the distance view', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true, nearMe: true };
     localStorage.setItem('home_stamp_distance', '1');
     resetStampModeForTest();
     const { container } = await row(mk(), true, 2.3);
-    expect(container.querySelector('[data-testid="look-distance"]')!.textContent).toBe('~2.3mi away');
+    expect(container.querySelector('[data-testid="look-distance"]')!.textContent).toBe('~2.3miles');
   });
   it('on: cancelled pill replaces the stamp', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
