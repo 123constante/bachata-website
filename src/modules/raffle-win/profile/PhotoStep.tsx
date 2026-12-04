@@ -5,7 +5,7 @@ import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
 import { ProfileStep, type StepProps } from './ProfileStep';
-import { cutOutPerson } from './cutout';
+import { cutOutPerson, hasFace } from './cutout';
 import { CutoutPreview, FaceGuide } from './PhotoCutoutPreview';
 
 // Same upload path AvatarUpload uses (validateImageFile + uploadToR2 'avatars' bucket);
@@ -58,6 +58,14 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     try {
       const check = validateImageFile(file);
       if (check.ok === false) throw new Error(check.message);
+      if (featureFlags.raffleWinnerRules) {
+        const f = await hasFace(file);
+        if (f === false) {
+          setError('We could not see your face. Add a clear photo of your face.');
+          reportClientErrorLazy(new Error('raffle_photo:no_face'), 'warning');
+          return;
+        }
+      }
       stage = 'upload';
       if (featureFlags.raffleCutout) {
         const png = await cutOutPerson(file);
@@ -100,7 +108,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       </div>
       <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={pick} />
       <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={pick} />
-      {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}
+      {error && <p role="alert" className={featureFlags.raffleWinnerRules && error.startsWith('We could not see') ? 'text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]' : 'text-[14px] font-semibold text-[#ff5470]'}>{error}</p>}
     </ProfileStep>
   );
 }

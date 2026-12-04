@@ -35,3 +35,9 @@ export function introLineFor(opts: { isNewAccount: boolean; missing: readonly Pr
 }
 
 export const stepCount = (missing: readonly ProfileField[]): number => missing.length;
+
+/** Real first name: first word only, 3+ chars, letters with hyphen or apostrophe inside. */
+export function isRealFirstName(s: string): boolean {
+  const first = s.trim().split(/\s+/)[0] ?? '';
+  return /^[\p{L}][\p{L}'-]{2,}$/u.test(first);
+}

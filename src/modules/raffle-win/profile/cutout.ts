@@ -82,3 +82,40 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
     return null;
   }
 }
+
+// Face check only (flag raffleWinnerRules). Own loader: never builds the segmenter.
+// true / false = answer; null = could not check (loader failed, threw, over 8s). Never throws.
+let faceLoading: Promise<Awaited<ReturnType<Mp['FaceDetector']['createFromOptions']>>> | null = null;
+function loadFace() {
+  if (!faceLoading) {
+    faceLoading = (async () => {
+      const mp = (await import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`)) as Mp;
+      const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+      return mp.FaceDetector.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: `${MODEL_BASE}/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite` },
+      });
+    })();
+    faceLoading.catch(() => { faceLoading = null; });
+  }
+  return faceLoading;
+}
+
+export async function hasFace(file: Blob): Promise<boolean | null> {
+  try {
+    const run = (async () => {
+      const face = await loadFace();
+      const bmp = await createImageBitmap(file);
+      return face.detect(bmp).detections.length > 0;
+    })();
+    run.catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((res) => { timer = setTimeout(() => res(null), 8000); });
+    try {
+      return await Promise.race([run, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}
