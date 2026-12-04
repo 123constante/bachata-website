@@ -2,6 +2,9 @@
 
 Repo: 123constante/bachata-website. Branch claude/festival-feed-v2-web. One PR, max 5 source files + tests. NEVER run `gh api` (permission prompt hangs); read files with git.
 
+Size: 5 files, 250 lines
+Design: no new screen. Display already built in PR1 (#2841); owner-approved mockup https://claude.ai/artifact/BeBj9YbYUJXbb6LNuuCsAX (design = festival row with date range, already shipped behind flag homeFestivalRows). This PR only feeds the range data.
+
 ## Context
 Admin#2854 is merged and applied to prod: `public.get_public_festivals_list_v2()` = v1 columns + `end_date date` (last programme day; NULL when one day or no programme days). Same grants (anon ok). PR1 (#2841) already shipped flag `homeFestivalRows` (src/lib/featureFlags.ts:247, OFF) and `festivalDateRange` display in src/modules/home-map/cards/cards.tsx.
 
