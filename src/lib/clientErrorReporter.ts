@@ -51,7 +51,8 @@ const EXTENSION_RE = /(chrome|moz|safari|safari-web|ms-browser)-extension:\/\//i
 // a fetch that never reached a server (supabase-js prefixes "TypeError: ").
 const OFFLINE_RE = /^(TypeError: )?(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
 
-import { LONG_HEX_RE } from './scrubPathSecrets';
+// Same rule as scrubPathSecrets.LONG_HEX_RE, copied here because this module must import nothing (tests/clientErrorReporterLazy.test.ts).
+const LONG_HEX_RE = /[0-9a-f]{32,}/gi;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const EMAIL_RE = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const JWT_RE = /eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g;
