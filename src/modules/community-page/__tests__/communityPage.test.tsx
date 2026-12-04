@@ -209,7 +209,7 @@ describe('Meet the Community page situations', () => {
     expect(screen.queryByText('Denisa Cremenea')).toBeNull();
     expect(screen.queryByText('Gone DJ')).toBeNull();
     expect(cells.find((c) => c.textContent?.includes('Idaira'))!.querySelector('.cm-ph')?.textContent).toContain('I');
-    expect(screen.getByText(long).className).toBe('cm-nm');
+    expect(screen.getByText(long).classList.contains('cm-nm')).toBe(true);
   });
 
   it('strip: Teachers first and gold, counts from loaded rows, closed directories hidden', async () => {
@@ -256,6 +256,9 @@ describe('Meet the Community page situations', () => {
     const by = (n: string) => cells.find((c) => c.textContent?.includes(n))!;
     expect(by('Idaira').querySelector('.cm-rl')?.textContent).toBe('Dancer');
     expect(by('Idaira').querySelector('.cm-rl')?.classList.contains('cm-rl-dancer')).toBe(true);
+    expect(by('Idaira').querySelector('.cm-nm')?.classList.contains('cm-nm-dancer')).toBe(true);
+    expect(by('Daniel Carbonero').querySelector('.cm-rl')?.classList.contains('cm-rl-dancer')).toBe(false);
+    expect(by('Daniel Carbonero').querySelector('.cm-nm')?.classList.contains('cm-nm-dancer')).toBe(false);
     expect(by('Daniel Carbonero').textContent).not.toContain('Dancer');
     expect(by('Idaira').getAttribute('aria-label')).toBe('Idaira');
     expect(by('Daniel Carbonero').querySelector('.cm-rl')?.textContent).toBe('DJ \u00B7 Teacher');
