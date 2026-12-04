@@ -83,16 +83,19 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
   }
 }
 
+// Same-origin assets (public/mediapipe): prod CSP script-src blocks the CDN.
+const FACE_BASE = `/mediapipe/${MP_VERSION}`;
+const FACE_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
 // Face check only (flag raffleWinnerRules). Own loader: never builds the segmenter.
 // true / false = answer; null = could not check (loader failed, threw, over 8s). Never throws.
 let faceLoading: Promise<Awaited<ReturnType<Mp['FaceDetector']['createFromOptions']>>> | null = null;
 function loadFace() {
   if (!faceLoading) {
     faceLoading = (async () => {
-      const mp = (await import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`)) as Mp;
-      const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+      const mp = (await import(/* @vite-ignore */ `${FACE_BASE}/vision_bundle.mjs`)) as Mp;
+      const fs = await mp.FilesetResolver.forVisionTasks(`${FACE_BASE}/wasm`);
       return mp.FaceDetector.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: `${MODEL_BASE}/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite` },
+        baseOptions: { modelAssetPath: FACE_MODEL },
       });
     })();
     faceLoading.catch(() => { faceLoading = null; });

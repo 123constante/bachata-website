@@ -18,7 +18,7 @@ export function contentSecurityPolicy(nonce: string, opts?: { forMeta?: boolean 
     // injected at the edge (no nonce), so it needs a host source. Its reports
     // go to cloudflareinsights.com (connect-src below). Drop both together
     // only if Web Analytics auto-inject is switched off in Cloudflare.
-    `script-src 'self' 'nonce-${nonce}' https://static.cloudflareinsights.com`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://static.cloudflareinsights.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     // server.arcgisonline.com is the BASEMAP host (was *.basemaps.cartocdn.com,
