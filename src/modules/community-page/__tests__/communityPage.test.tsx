@@ -53,7 +53,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 
 import Dancers from '@/pages/Dancers';
-import { mergePeople, organiserRows, profileRows, roleText, sortCommunity, stripCards } from '../communityModel';
+import { mergePeople, organiserRows, profileRows, roleLine, roleText, sortCommunity, stripCards } from '../communityModel';
 
 const PHOTO = 'https://media.bachatacalendar.co.uk/images/p.webp';
 const row = (role: string, id: string, name: string | null, photo: string | null = PHOTO, city: string | null = 'London') =>
@@ -161,6 +161,7 @@ describe('communityModel keep-list', () => {
     expect(dj.count).toBe(5);
     expect(dj.faces).toHaveLength(4);
     expect(dj.faces.every((f) => f.photo)).toBe(true);
+    expect(dj.faces.map((f) => f.id)).toEqual(['j2', 'j3', 'j4', 'j5']);
   });
 });
 
@@ -253,12 +254,15 @@ describe('Meet the Community page situations', () => {
     await screen.findByTestId('community-grid');
     const cells = screen.getAllByTestId('community-cell');
     const by = (n: string) => cells.find((c) => c.textContent?.includes(n))!;
-    expect(by('Idaira').querySelector('.cm-rl')).toBeNull();
+    expect(by('Idaira').querySelector('.cm-rl')?.textContent).toBe('Dancer');
+    expect(by('Idaira').querySelector('.cm-rl')?.classList.contains('cm-rl-dancer')).toBe(true);
+    expect(by('Daniel Carbonero').textContent).not.toContain('Dancer');
     expect(by('Idaira').getAttribute('aria-label')).toBe('Idaira');
     expect(by('Daniel Carbonero').querySelector('.cm-rl')?.textContent).toBe('DJ \u00B7 Teacher');
     expect(by('Daniel Carbonero').getAttribute('aria-label')).toBe('Daniel Carbonero, DJ \u00B7 Teacher');
     expect(by('a2b').querySelector('.cm-rl')?.textContent).toBe('Organiser');
-    expect(document.body.textContent).not.toMatch(/Dancer|Madrid|London/);
+    expect(document.body.textContent).not.toMatch(/Madrid|London/);
+    expect(cells.every((c) => !(c.getAttribute('aria-label') ?? '').includes('Dancer'))).toBe(true);
   });
 
   it('flag ON keeps the strip, and a ring cell has no card chrome class', async () => {
@@ -311,5 +315,16 @@ describe('one cell per person (merge rule)', () => {
     [['dancer', 'organiser', 'dj'], 'DJ \u00B7 Organiser'],
   ])('roleText %j -> %j', (roles, want) => {
     expect(roleText(roles as never)).toBe(want);
+  });
+});
+
+describe('roleLine', () => {
+  it.each([
+    [['dancer'], 'Dancer', true],
+    [['dancer', 'teacher'], 'Teacher', false],
+    [['dj', 'teacher'], 'DJ \u00B7 Teacher', false],
+    [['organiser'], 'Organiser', false],
+  ])('%j', (roles, text, dancerOnly) => {
+    expect(roleLine(roles as never)).toEqual({ text, dancerOnly });
   });
 });

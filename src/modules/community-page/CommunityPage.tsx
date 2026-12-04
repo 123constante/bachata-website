@@ -15,7 +15,7 @@ import { usePeopleBadges } from '@/modules/person-page/badges';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
 import {
-  fetchCommunityProfiles, mergePeople, organiserRows, profileRows, roleText, sortCommunity, stripCards,
+  fetchCommunityProfiles, mergePeople, organiserRows, profileRows, roleLine, roleText, sortCommunity, stripCards,
   type CommunityPerson, type StripCard,
 } from './communityModel';
 import './community.css';
@@ -96,13 +96,14 @@ function Strip({ cards }: { cards: StripCard[] }) {
 
 function Cell({ p }: { p: CommunityPerson }) {
   const roles = roleText(p.roles);
+  const line = roleLine(p.roles);
   return (
     <Link to={p.href} className="cm-card" data-testid="community-cell"
       aria-label={roles ? `${p.name}, ${roles}` : p.name}
       onClick={() => emitProfileView({ personId: p.id, profileType: p.viewType, context: 'listing:community' })}>
       <Face person={p} size={68} />
       <span className="cm-nm">{p.name}</span>
-      {roles && <span className="cm-rl">{roles}</span>}
+      <span className={line.dancerOnly ? 'cm-rl cm-rl-dancer' : 'cm-rl'}>{line.text}</span>
     </Link>
   );
 }
