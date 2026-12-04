@@ -173,25 +173,23 @@ const GlobalLayout = ({
     : `sticky top-[60px] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
 
   const showBackToMe = flags.dancerBackToMe && isBackToMePath(location.pathname);
+  const chevron = backHref ? (
+    <Link
+      to={backHref}
+      aria-label="Back"
+      className={`flex items-center justify-center w-7 h-7 -ml-1 rounded-md ${subheaderTone === 'onDark' ? 'text-[#f5c518] hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-primary hover:bg-primary/10'} transition-colors shrink-0`}
+    >
+      <ChevronLeft className="w-4 h-4" />
+    </Link>
+  ) : null;
   const subHeader = (
     <div className={subHeaderClasses}>
       <div className="flex items-center gap-1.5 min-w-0 pointer-events-auto">
-        {backHref && !showBackToMe && (
-          <Link
-            to={backHref}
-            aria-label="Back"
-            className={`flex items-center justify-center w-7 h-7 -ml-1 rounded-md ${subheaderTone === 'onDark' ? 'text-[#f5c518] hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-primary hover:bg-primary/10'} transition-colors shrink-0`}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Link>
-        )}
+        {showBackToMe ? (
+          <Suspense fallback={chevron}><BackToMe fallback={chevron} /></Suspense>
+        ) : chevron}
         <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} />
       </div>
-      {showBackToMe && (
-        <Suspense fallback={null}>
-          <div className="pointer-events-auto shrink-0"><BackToMe /></div>
-        </Suspense>
-      )}
       {headerActions && (
         <div className="flex items-center gap-2 shrink-0 pointer-events-auto">{headerActions}</div>
       )}
