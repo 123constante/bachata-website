@@ -80,6 +80,8 @@ export const SITE_IA = {
   // Admin-only, noindex; the page passes these crumbs only to a confirmed admin.
   'admin.organisers': { label: 'Organiser access', path: '/admin/organisers' },
   'admin.organisers.frontDoor': { label: 'Add and manage', parent: 'admin.organisers' },
+  'admin.teachersUnclaimed': { label: 'Teachers waiting', path: '/admin/teachers-unclaimed' },
+  'claim.teacherLink': { label: 'Claim your profile' },
   // Signed-in, noindex, linked from nowhere yet (A4 links it).
   ambassador:       { label: 'Pending review', path: '/ambassador' },
   'ambassador.review': { label: 'Review', parent: 'ambassador' },

@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import GlobalLayout from '@/components/layout/GlobalLayout';
+import { useAuth } from '@/hooks/useAuth';
+import { useSeo } from '@/lib/seo/useSeo';
+import { useNoindexMeta } from '@/hooks/useNoindexMeta';
+import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
+import {
+  peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekStatus, type RedeemStatus,
+} from './teacherAdminClaimApi';
+
+const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
+const DEAD = 'This link doesn\u2019t work any more. Ask the person who sent it for a new one.';
+const OUTCOME_COPY: Partial<Record<RedeemStatus, string>> = {
+  used: DEAD, revoked: DEAD, expired: DEAD, invalid: DEAD,
+  taken: 'This profile already has an owner.',
+  rate_limited: 'Too many tries. Wait a minute, then try again.',
+  already_linked: 'Your account already has a profile. Ask the person who sent the link.',
+};
+
+/** /claim/teacher-link/:token (flag teacherAdminClaim). */
+export default function TeacherLinkClaimPage() {
+  useNoindexMeta(true);
+  useSeo({ title: 'Claim your profile', description: 'Make your teacher profile yours on Bachata Calendar.' });
+  const { token = '' } = useParams<{ token: string }>();
+  const { user, authStatus } = useAuth();
+  const navigate = useNavigate();
+  const [peek, setPeek] = useState<{ status: PeekStatus; displayName: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    peekTeacherAdminClaim(token).then((p) => { if (live) setPeek(p); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [token]);
+
+  // A signed-in owner tapping their own used link: the database answers already_linked + ok, so send them on.
+  const usedByMe = peek?.status === 'used' && !!user;
+  useEffect(() => {
+    if (!usedByMe) return;
+    let live = true;
+    redeemTeacherAdminClaim(token).then((r) => { if (live && r.status === 'already_linked' && r.ok) navigate('/account/t'); }).catch(() => {});
+    return () => { live = false; };
+  }, [usedByMe, token, navigate]);
+
+  const redeem = async () => {
+    setBusy(true); setError(null);
+    try {
+      const r = await redeemTeacherAdminClaim(token);
+      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) navigate('/account/t');
+      else setOutcome(r.status);
+    } catch { setError('Something went wrong. Try again.'); } finally { setBusy(false); }
+  };
+
+  let body: JSX.Element;
+  if (failed) {
+    body = <><h1 className="text-[22px] font-bold">Something went wrong</h1><p className="text-[14px] text-muted-foreground">Check your connection and open the link again.</p></>;
+  } else if (!peek || authStatus === 'resolving') {
+    body = <p className="text-[14px] text-muted-foreground" role="status">One moment&hellip;</p>;
+  } else if (peek.status !== 'open' || (outcome && outcome !== 'email_unproven')) {
+    const msg = (outcome && OUTCOME_COPY[outcome]) || DEAD;
+    body = <><h1 className="text-[22px] font-bold">{outcome === 'taken' ? 'Already claimed' : outcome === 'already_linked' ? 'Profile already linked' : 'Link not working'}</h1><p className="text-[14px] text-muted-foreground" data-testid="claim-dead">{msg}</p><Link to="/" className={BTN}>Go to Bachata Calendar</Link></>;
+  } else if (outcome === 'email_unproven') {
+    body = (
+      <>
+        <h1 className="text-[22px] font-bold">Check your email</h1>
+        {outcome === 'email_unproven' && <p className="text-[14px] text-muted-foreground" data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>}
+        <EmailCodeProof email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={() => { setOutcome(null); void redeem(); }} />
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <h1 className="text-[22px] font-bold">Is this you?</h1>
+        <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
+        <p className="text-[14px] text-muted-foreground">Sign in with your email. We send you a code. This link works once.</p>
+        {error && <p role="alert" className="text-[14px] text-destructive">{error}</p>}
+        {user ? (
+          <button type="button" className={BTN} disabled={busy} onClick={() => void redeem()}>This is me</button>
+        ) : (
+          <Link to={`/auth?mode=signin&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`} className={BTN}>Sign in with email code</Link>
+        )}
+      </>
+    );
+  }
+  return (
+    <GlobalLayout breadcrumbs={buildBreadcrumbs('claim.teacherLink')}>
+      <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="teacher-link-claim">{body}</main>
+    </GlobalLayout>
+  );
+}

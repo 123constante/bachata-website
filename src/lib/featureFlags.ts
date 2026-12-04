@@ -274,6 +274,9 @@ export const flags = {
   // Organiser class invites (brief #2247): invite a named teacher who is not on the site, from a stored class's Teachers group.
   // OFF = the session sheet is exactly as before. Stays OFF in production until /join/class/:token ships. VITE_ENABLE_ORGANISER_CLASS_INVITES=true.
   organiserClassInvites: import.meta.env.VITE_ENABLE_ORGANISER_CLASS_INVITES === 'true',
+  // Admin teacher claim link: /admin/teachers-unclaimed (admin makes a one-use link) and /claim/teacher-link/:token (teacher signs in by email code). OFF = no routes, nothing visible.
+  // Turn on with VITE_ENABLE_TEACHER_ADMIN_CLAIM=true (Vercel env) -- no code change.
+  teacherAdminClaim: import.meta.env.VITE_ENABLE_TEACHER_ADMIN_CLAIM === 'true',
   // Organiser Home "<class> has no teacher yet" waiting row (brief #2286). OFF = Home is exactly as before, no extra call.
   organiserNoTeachersCard: import.meta.env.VITE_ENABLE_ORGANISER_NO_TEACHERS_CARD === 'true',
   // Organiser Home "Classes this week" card with each class's teachers (brief #2309). OFF = Home is exactly as before, no extra call.

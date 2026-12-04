@@ -8,6 +8,7 @@
 // per-session, fire-and-forget (a lost beacon must never surface to the user).
 // Uses fetch(keepalive) straight at PostgREST rather than supabase-js because
 // web-vitals finalises LCP/CLS/INP at pagehide, where a normal fetch is killed.
+import { scrubPathSecrets } from './scrubPathSecrets';
 import { flags } from '@/lib/featureFlags';
 
 const SAMPLE_RATE = 0.2;
@@ -43,7 +44,7 @@ function report(metric: VitalMetric): void {
     // ms-valued metrics so the RPC takes one numeric column.
     p_value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
     p_rating: metric.rating,
-    p_path: window.location.pathname,
+    p_path: scrubPathSecrets(window.location.pathname),
     p_nav_type: metric.navigationType ?? null,
   });
   void fetch(`${url}/rest/v1/rpc/record_web_vital_v1`, {
