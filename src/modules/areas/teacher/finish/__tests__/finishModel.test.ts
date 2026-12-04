@@ -106,4 +106,9 @@ describe('teacher finish model', () => {
     expect(refusalFor('TypeError: Failed to fetch').text).toMatch(/kept/);
     expect(refusalFor('boom').text).toMatch(/kept/);
   });
+  it('confirmed number with unpublish leaves show_whatsapp_publicly unchanged', () => {
+    const pub: FinishPerson = { ...cur, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };
+    const d = buildAboutDelta({ ...form, whatsapp: '+44 7700 900123', whatsappChoice: 'confirmed', showContact: true, unpublish: true }, pub);
+    expect(d).not.toHaveProperty('show_whatsapp_publicly');
+  });
 });
