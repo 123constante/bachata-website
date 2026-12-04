@@ -1,9 +1,11 @@
 ﻿import { PLAIN_BACKGROUND_COLOR, isPlainBackgroundPath } from './plainBackground';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
+import { isBackToMePath } from '@/lib/accountRouting';
 import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import PageHero, { type HeroWidget } from '@/components/PageHero';
 import PageBreadcrumb, { type BreadcrumbItemType } from '@/components/PageBreadcrumb';
@@ -24,6 +26,8 @@ interface HeroProps {
   highlightColor?: string;
   largeTitle?: boolean;
 }
+
+const BackToMe = lazy(() => import('@/components/account/BackToMe'));
 
 export interface GlobalLayoutProps {
   breadcrumbs?: BreadcrumbItemType[];
@@ -168,10 +172,11 @@ const GlobalLayout = ({
     ? 'absolute top-0 left-0 right-0 z-10 px-4 pt-3 md:pt-20 flex items-center justify-between pointer-events-none'
     : `sticky top-[60px] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
 
+  const showBackToMe = flags.dancerBackToMe && isBackToMePath(location.pathname);
   const subHeader = (
     <div className={subHeaderClasses}>
       <div className="flex items-center gap-1.5 min-w-0 pointer-events-auto">
-        {backHref && (
+        {backHref && !showBackToMe && (
           <Link
             to={backHref}
             aria-label="Back"
@@ -182,6 +187,11 @@ const GlobalLayout = ({
         )}
         <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} />
       </div>
+      {showBackToMe && (
+        <Suspense fallback={null}>
+          <div className="pointer-events-auto shrink-0"><BackToMe /></div>
+        </Suspense>
+      )}
       {headerActions && (
         <div className="flex items-center gap-2 shrink-0 pointer-events-auto">{headerActions}</div>
       )}

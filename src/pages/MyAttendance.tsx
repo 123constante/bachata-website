@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { flags } from '@/lib/featureFlags';
 import { useSeo } from '@/lib/seo';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { GOING_COPY, useMyGoing } from '@/modules/going';
@@ -134,7 +135,7 @@ const MyAttendance = () => {
         <div className="max-w-5xl mx-auto space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-lg font-semibold text-foreground">My Event Attendance</h1>
+              <h1 className="text-lg font-semibold text-foreground">{flags.dancerBackToMe ? 'My attendance' : 'My Event Attendance'}</h1>
             </div>
             {goingCount > 0 && (
               <Badge className="border border-cyan-400/35 bg-cyan-500/10 text-cyan-100" data-testid="attendance-count">

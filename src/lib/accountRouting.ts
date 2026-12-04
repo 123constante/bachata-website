@@ -54,6 +54,12 @@ export const MY_ATTENDANCE_PATH = '/account/attendance';
 export const MY_TICKETS_ACCOUNT_PATH = '/account/my-tickets';
 /** Account settings (src/pages/AccountSettings.tsx): sign out, email, export, hide, erase. Never gated: see isDancerGatedPath. */
 export const ACCOUNT_SETTINGS_PATH = '/account/settings';
+/** The dancer app's Me screen: the one place the account pages send a dancer back to (flag dancerBackToMe). */
+export const APP_ME_PATH = '/app/me';
+export const BACK_TO_ME_LABEL = 'Back to Me';
+/** The five account pages that carry the "Back to Me" link (settings, delete, Your areas, My attendance, My tickets). */
+export const BACK_TO_ME_PATHS: readonly string[] = ['/account/settings', '/account/settings/delete', '/account/areas', '/account/attendance', '/account/my-tickets'];
+export const isBackToMePath = (pathname: string): boolean => BACK_TO_ME_PATHS.includes(pathname.replace(/\/+$/, '').toLowerCase());
 /** Settings opened from inside the dancer app: `?from=app` makes the page offer "Back to Options" (audit M4). */
 export const APP_ACCOUNT_SETTINGS_PATH = `${ACCOUNT_SETTINGS_PATH}?from=app`;
 /**

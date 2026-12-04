@@ -257,6 +257,8 @@ export const flags = {
   // dancer app and organiser area, the organiser Switch page and the Sign out link at the foot of Account settings.
   // OFF = every screen exactly as before. Turn on with VITE_ENABLE_DASHBOARD_SWITCH_R4=true (Vercel env) -- no code change.
   dashboardSwitchR4:   import.meta.env.VITE_ENABLE_DASHBOARD_SWITCH_R4 === 'true',
+  // Account pages (settings, delete, Your areas, My attendance, My tickets) show one "Back to Me" link to /app/me for a dancer; Sign out at the foot is a 44 px button. OFF = today's pages, unchanged. VITE_ENABLE_DANCER_BACK_TO_ME=true.
+  dancerBackToMe:      import.meta.env.VITE_ENABLE_DANCER_BACK_TO_ME === 'true',
   // Course rule card (docs/briefs/course-rule-card.md on brief/course-rule): "Sign up before you come" /
   // "Drop in welcome" above the Week rows on a course page, from event.signup_rule (admin #2037).
   // OFF = the course page is exactly as before. Turn on with VITE_ENABLE_COURSE_SIGNUP_RULE=true (Vercel env).

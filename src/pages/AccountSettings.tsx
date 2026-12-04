@@ -175,7 +175,7 @@ export function QuietSignOut() {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"
+          className={flags.dancerBackToMe ? OUTLINE : "flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"}
           data-testid="settings-signout"
         >
           Sign out
@@ -580,7 +580,7 @@ export const AccountSettingsScreen = ({ view = "home" }: { view?: View }) => {
       {/* Walk bug 2 (#789): the crumbs are this page's way out, so each link is a 44 px tap target. */}
       <style>{CRUMB_TAP_CSS}</style>
       <AccountShell testId="settings-shell" homeLink={false}>
-          {fromApp && (
+          {fromApp && !flags.dancerBackToMe && (
             <Link
               to={APP_OPTIONS_PATH}
               className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[var(--gold-fg)] underline underline-offset-2"
