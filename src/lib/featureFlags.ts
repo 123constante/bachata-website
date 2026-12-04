@@ -65,7 +65,7 @@ export const flags = {
   // Federated search v5 (Cmd+K / mobile full-screen overlay + search_public_v5).
   // When false the existing HeaderSearch omnibox (search_public_v4) renders
   // unchanged, so prod is untouched until this flips per-environment.
-  // Menu sheet v2 (bottom sheet + 3-col Explore grid). Needs navV2 + searchV5 too. OFF = old sheet.
+  // Menu sheet v2 (bottom sheet + 3-col Explore grid). Needs navV2 too (not searchV5). OFF = old sheet.
   menuV2:              import.meta.env.VITE_ENABLE_MENU_V2 === 'true',
   searchV5:            import.meta.env.VITE_ENABLE_SEARCH_V5 === 'true',
   // search_public_v6 = v5 + dancer-rated series level (derived_level,
