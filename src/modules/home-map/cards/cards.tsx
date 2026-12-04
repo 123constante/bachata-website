@@ -260,8 +260,8 @@ function OneLineStamp({ event }: { event: MapEvent }) {
   const rel = relativeShort(iso, now);
   if (!rel) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap text-[11px] font-bold" style={{ color: '#3fb97f' }} data-testid="one-line-stamp">
-      <span className="inline-block h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} aria-hidden="true" />
+    <span className="inline-flex shrink-0 items-center gap-[4px] whitespace-nowrap text-[10px] font-bold" style={{ color: '#3fb97f' }} data-testid="one-line-stamp">
+      <span className="inline-block h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} aria-hidden="true" />
       {`${verb} ${rel}${rel === 'just now' ? '' : ' ago'}`}
     </span>
   );
