@@ -47,7 +47,14 @@ export interface AboutForm {
   /** 'confirmed' = the teacher tapped "Yes, use it" on the found number; never inferred. */
   whatsappChoice: WhatsappChoice;
   showContact: boolean; hideSurname: boolean;
+  /** Teacher tapped "Hide it", unticked the box, or chose "Use a different one" (the screen sets one state for all three). Only acts while no number is confirmed or typed. */
+  unpublish?: boolean;
 }
+
+export const PUBLIC_NOW_LINE = 'This number is on your public page now.';
+/** A stored number that is already public and has not been confirmed or replaced this session. */
+export const publicUnconfirmed = (p: Pick<FinishPerson, 'whatsapp' | 'show_whatsapp_publicly'>, choice: WhatsappChoice): boolean =>
+  choice === 'none' && p.show_whatsapp_publicly && Boolean(p.whatsapp?.trim());
 
 const blank = (s: string) => (s.trim() === '' ? null : s.trim());
 
@@ -63,6 +70,8 @@ export function buildAboutDelta(f: AboutForm, cur: FinishPerson): Record<string,
   if (f.whatsappChoice !== 'none' && wa !== null) {
     set('whatsapp', wa);
     set('show_whatsapp_publicly', f.showContact);
+  } else if (f.unpublish && publicUnconfirmed(cur, f.whatsappChoice)) {
+    d.show_whatsapp_publicly = false;
   }
   set('hide_surname_publicly', f.hideSurname);
   return d;
