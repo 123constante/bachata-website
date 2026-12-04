@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -57,6 +57,27 @@ describe('which card starts (the server decides)', () => {
   it('a complete profile with extras has no onboarding: redirect to Home', async () => {
     const { location } = open('completeAllExtras');
     await waitFor(() => expect(location()).toBe('/app/home'));
+  });
+
+  // Brief dancer-fix-progress-count F12 (switch on): a dancer who already answered the sign-up questions is sent
+  // Home; an unfinished one still gets the questions; the photo hand-off's return still shows "You're in".
+  describe('switch VITE_ENABLE_DANCER_PROGRESS_COUNT on', () => {
+    beforeEach(() => { vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', 'true'); window.sessionStorage.clear(); });
+    afterEach(() => { vi.unstubAllEnvs(); window.sessionStorage.clear(); });
+    it.each(['fourFieldComplete', 'adminSurnameInDisplayName'] as const)('finished dancer (%s) opening /app/welcome lands on /app/home', async (shape) => {
+      const { location } = open(shape);
+      await waitFor(() => expect(location()).toBe('/app/home'));
+      expect(screen.queryByTestId('onboarding-in')).toBeNull();
+    });
+    it.each(['emptyStub', 'nameCityOnly', 'adminUnclaimedPhotoless'] as const)('unfinished dancer (%s) still sees the questions', async (shape) => {
+      open(shape);
+      await stage(START.find(([s]) => s === shape)![1]);
+    });
+    it('a setup that started with a question still lands on "You\u2019re in" after the photo return', async () => {
+      window.sessionStorage.setItem('da-onboarding-setup', '1');
+      open('fourFieldComplete');
+      await stage('in');
+    });
   });
 
   it('shows a skeleton, no card, until the server shape is known', async () => {

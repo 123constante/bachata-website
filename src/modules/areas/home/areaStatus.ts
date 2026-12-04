@@ -12,6 +12,7 @@ import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import type { StatusTone } from '@/modules/organiser/ui';
 import { requiredLeftText, type ProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { ROLE_NAME } from '../shared/fieldRegistry';
+import { progressCountEnabled, thingsLeftWords, type NextStepProfile } from '@/modules/dancer-app/api/nextStep';
 import { AREA_ROLES, type AreaRole, type RoleRow } from './rolesApi';
 
 export const YOUR_AREAS_LABEL = 'Your areas';
@@ -69,10 +70,29 @@ export function isAreaShown(role: AreaRole, row: RoleRow | undefined, progress: 
   return (role === 'teacher' || role === 'dj') && !!progress?.steps.some((s) => s.area === role);
 }
 
-export function areaStatus(role: AreaRole, row: RoleRow | undefined, progress: Pick<ProfileProgress, 'steps' | 'declined'> | undefined): AreaStatus {
+/**
+ * `dancer` is the person's own dancer profile (switch VITE_ENABLE_DANCER_PROGRESS_COUNT on): the dancer row then
+ * states the server strength's missing[] count, the same fact Me and Home show (thingsLeftWords). Without it the
+ * row never prints the wizard's step count (it disagreed with Me): it says "Not finished". Teacher, DJ and
+ * organiser rows are unchanged.
+ */
+export function areaStatus(
+  role: AreaRole,
+  row: RoleRow | undefined,
+  progress: Pick<ProfileProgress, 'steps' | 'declined'> | undefined,
+  dancer?: NextStepProfile | null,
+): AreaStatus {
   if (!isAreaShown(role, row, progress)) {
     const declined = (role === 'teacher' || role === 'dj') && !!progress?.declined.includes(role);
     return declined ? { kind: 'declined', words: DECLINED_WORDS } : { kind: 'not-held', words: NOT_HELD_WORDS };
+  }
+  if (role === 'dancer' && progressCountEnabled()) {
+    if (dancer) {
+      const words = thingsLeftWords(dancer);
+      return words ? { kind: 'to-finish', words } : { kind: 'complete', words: COMPLETE_WORDS };
+    }
+    if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };
+    return { kind: 'to-finish', words: UNFINISHED_WORDS };
   }
   if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };
   const n = stepsLeft(progress, role);

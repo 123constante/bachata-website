@@ -8,6 +8,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, GraduationCap, Headphones, User, type LucideIcon } from 'lucide-react';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
+import { useAuth } from '@/hooks/useAuth';
+import { progressCountEnabled } from '@/modules/dancer-app/api/nextStep';
+import { fetchMyDancerEdit } from '@/modules/dancer-app/api/rpc';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { Card, ErrorState, SkeletonRows, StatusTag } from '@/modules/organiser/ui';
 import { AreaFrame } from '../shared/AreaFrame';
 import { BlockedState, blockedCode } from '../shared/BlockedState';
@@ -39,6 +43,14 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
   // The same progress query the wizard and Home read: the step counts and the No answers.
   const progress = useProfileProgress(null);
+  // Switch on: the dancer row states the same "things left" as Me (the server strength), from Me's own cache entry.
+  const { user } = useAuth();
+  const dancer = useQuery({
+    queryKey: myDancerEditKey(user?.id),
+    queryFn: fetchMyDancerEdit,
+    enabled: progressCountEnabled() && Boolean(user?.id),
+    retry: false,
+  });
   const [asking, setAsking] = useState<'teacher' | 'dj' | null>(null);
   const blocked = blockedCode(roles.error);
 
@@ -63,7 +75,7 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
       <>
         <Card testId="areas-list">
           {AREA_ROLES.map((role) => {
-            const status = areaStatus(role, rows.find((r) => r.role === role), progress.data);
+            const status = areaStatus(role, rows.find((r) => r.role === role), progress.data, dancer.data);
             return (
               <div key={role} className="flex min-h-[56px] items-center gap-[12px] px-[16px] py-[8px]" data-testid={`area-row-${role}`} data-status={status.kind}>
                 <span aria-hidden="true" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--card2)] text-[var(--mut)]">

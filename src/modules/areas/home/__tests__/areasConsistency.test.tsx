@@ -17,6 +17,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
+vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), useAuth: () => ({ user: { id: 'u1' } }) }));
 
 import { CATCHALL_CLIENT_PATHS } from '@/components/catchallClientPaths';
 import { AREA_PATHS } from '@/lib/areaPaths';
@@ -26,8 +27,12 @@ import { parseProfileProgress, requiredLeftText } from '@/modules/organiser/shar
 import { ProgressBar } from '@/modules/organiser/wizard/LevelTrack';
 import { profileTodoSub } from '@/modules/organiser/home/ProfileButton';
 import {
-  AREA_HREF, COMPLETE_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
+  AREA_HREF, COMPLETE_WORDS, accountAreasWords, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
 } from '../areaStatus';
+import { NEXT_STEP, nextStepLine, type NextStepProfile } from '@/modules/dancer-app/api/nextStep';
+import { nextStepCopy } from '@/modules/dancer-app/screens/me/model';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import type { StrengthStep } from '@/modules/dancer-app/api/types';
 import { AREA_ROLES, answerDoYou, parseMyRoles, parseRoleIntent, type AreaRole, type RoleWriters } from '../rolesApi';
 
 type Case = 'complete' | 'n-left' | 'intent-only' | 'not-held' | 'declined';
@@ -234,5 +239,100 @@ describe('states', () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'my_roles_v1' ? { data: server.rows, error: null } : { data: null, error: { message: 'boom' } }));
     mount(<YourAreasPage />);
     await waitFor(() => expect(screen.getByTestId('area-status-dancer').textContent).toBe(UNFINISHED_WORDS));
+  });
+});
+
+/*
+ * Brief dancer-fix-progress-count F6/F7 (switch VITE_ENABLE_DANCER_PROGRESS_COUNT): the dancer row on Your areas,
+ * Me's strength card and Home's line state the SAME number of things left, the server strength's missing[].
+ * Shapes are the prod survey 2026-12-04 (_dancer_strength_v1 over every dancer profile: pct / next_step / missing).
+ * The wizard's progress steps deliberately disagree (5 open), the shape that read "5 answers left" beside Me's 70%.
+ */
+type Shape = { name: string; pct: number; missing: StrengthStep[]; bio?: string | null; instagram?: string | null };
+const SHAPES: Shape[] = [
+  { name: 'all filled (100%)', pct: 100, missing: [] },
+  { name: 'no dancing since (70%, the test dancer)', pct: 70, missing: ['started_year', 'styles', 'bio_social'] },
+  { name: 'no dancing since, styles set (80%)', pct: 80, missing: ['started_year', 'bio_social'] },
+  { name: 'no bio (90%)', pct: 90, missing: ['bio_social'], instagram: 'ana.dances' },
+  { name: 'no bio or link (90%)', pct: 90, missing: ['bio_social'] },
+  { name: 'no role (55%)', pct: 55, missing: ['role', 'started_year', 'styles', 'bio_social'] },
+  { name: 'no photo (55%)', pct: 55, missing: ['photo', 'started_year', 'styles', 'bio_social'] },
+  { name: 'brand new (10%)', pct: 10, missing: ['first_name', 'city', 'role', 'photo', 'started_year', 'styles', 'bio_social'] },
+];
+const dancerOf = (sh: Shape): NextStepProfile => ({
+  strength: { pct: sh.pct, next_step: sh.missing[0] ?? null, missing: sh.missing },
+  bio: sh.bio ?? null, instagram: sh.instagram ?? null, facebook: null, website_url: null,
+} as NextStepProfile);
+/** The number a sentence states: "One thing left" = 1, "N things left" = N, Complete / done = 0. */
+const stated = (words: string): number => {
+  if (words === COMPLETE_WORDS || words === 'Your profile is complete.') return 0;
+  if (words.startsWith('One thing left: ')) return 1;
+  const m = /^(\d+) things left/.exec(words);
+  if (!m) throw new Error(`no count in: ${words}`);
+  return Number(m[1]);
+};
+const WIZARD_FIVE_OPEN = {
+  rows: AREA_ROLES.map((r) => ({ role: r, active: true, complete: r !== 'dancer' })),
+  progress: {
+    percent: 70, required_left: 5, publish_ready: false, declined: [],
+    steps: ['a', 'b', 'c', 'd', 'e'].map((field) => ({ area: 'dancer', field, required: true, done: false })),
+  },
+};
+
+describe('switch on: one things-left fact on Your areas, Me and Home (server strength missing[])', () => {
+  beforeEach(() => vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', 'true'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(SHAPES.map((sh) => [sh.name, sh] as const))('%s', async (_n, sh) => {
+    const dancer = dancerOf(sh);
+    const row = parseMyRoles(WIZARD_FIVE_OPEN.rows).find((r) => r.role === 'dancer');
+    const progress = parseProfileProgress(WIZARD_FIVE_OPEN.progress);
+    const words = areaStatus('dancer', row, progress, dancer).words;
+    const me = nextStepCopy(dancer as never);
+    const home = nextStepLine(dancer);
+    expect(stated(words)).toBe(sh.missing.length);
+    expect(stated(me)).toBe(sh.missing.length);
+    expect(home).toBe(me);
+    expect(me.endsWith('towards 100%.')).toBe(false);
+    // The rendered Your areas row reads the same (the person's own dancer profile, Me's cache entry).
+    serve(WIZARD_FIVE_OPEN);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(myDancerEditKey('u1'), dancer);
+    render(<QueryClientProvider client={qc}><MemoryRouter><YourAreasPage /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(screen.getByTestId('area-status-dancer').textContent).toBe(words));
+  });
+
+  it('the account home row never prints the wizard count (the Switch sheet lists no dancer row)', () => {
+    const row = parseMyRoles(WIZARD_FIVE_OPEN.rows).find((r) => r.role === 'dancer');
+    const progress = parseProfileProgress(WIZARD_FIVE_OPEN.progress);
+    expect(areaStatus('dancer', row, progress).words).toBe(UNFINISHED_WORDS);
+    expect(accountAreasWords(parseMyRoles(WIZARD_FIVE_OPEN.rows), progress)).toBe(`Dancer: ${UNFINISHED_WORDS}`);
+  });
+
+  it('every step label reads as a plain sentence, none "towards 100%"', () => {
+    for (const step of Object.keys(NEXT_STEP) as StrengthStep[]) {
+      for (const missing of [[step], [step, 'bio_social' as StrengthStep].filter((v, i, a) => a.indexOf(v) === i)]) {
+        const line = nextStepLine(dancerOf({ name: step, pct: 50, missing }));
+        expect(line, step).toMatch(/^(One thing left: |\d+ things left\. Next: )[A-Z][^.]*\.$/);
+        expect(line).not.toMatch(/towards|reach 70/);
+      }
+    }
+  });
+
+  it('teacher and DJ rows keep their step count; organiser words unchanged', () => {
+    for (const role of ['teacher', 'dj', 'organiser'] as const) {
+      const s = serverFor(role, role === 'organiser' ? 'n-left' : 'intent-only');
+      expect(areaStatus(role, parseMyRoles(s.rows).find((r) => r.role === role), parseProfileProgress(s.progress)).words)
+        .toBe(role === 'organiser' ? requiredLeftText(2) : requiredLeftText(SEVEN.length));
+    }
+  });
+});
+
+describe('switch off: the dancer row is unchanged (wizard count)', () => {
+  it('reads "5 answers left" from the wizard steps, ignoring the dancer profile', () => {
+    const row = parseMyRoles(WIZARD_FIVE_OPEN.rows).find((r) => r.role === 'dancer');
+    const words = areaStatus('dancer', row, parseProfileProgress(WIZARD_FIVE_OPEN.progress), dancerOf(SHAPES[1]));
+    expect(words.words).toBe(requiredLeftText(5));
+    expect(nextStepLine(dancerOf(SHAPES[1]))).toBe('Add when you started dancing towards 100%.');
   });
 });
