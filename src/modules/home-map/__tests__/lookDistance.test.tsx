@@ -46,7 +46,7 @@ describe('homeFeedLook distance M', () => {
     const d = container.querySelector('[data-testid="look-distance"]');
     expect(d, 'look-distance present').not.toBeNull();
     expect(d!.querySelector('.hm-look-num')!.textContent).toBe('2.3');
-    expect(d!.querySelector('.hm-look-mi')!.textContent).toBe('mi');
+    expect(d!.querySelector('.hm-look-mi')!.textContent).toBe('miles');
     expect(d!.querySelector('.hm-look-ping'), 'ping ring').not.toBeNull();
     expect(d!.getAttribute('aria-label')).toBe('2.3 miles away');
   });
@@ -55,6 +55,16 @@ describe('homeFeedLook distance M', () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true };
     const { container } = await renderRow(12.6);
     expect(container.querySelector('.hm-look-num')!.textContent).toBe('13');
+  });
+
+  it.each([false, true])('number has no tilde (nearMe %s) and 12.4 shows 12', async (nearMe) => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, nearMe };
+    const { container } = await renderRow(12.4);
+    const d = container.querySelector('[data-testid="look-distance"]')!;
+    expect(d.querySelector('.hm-look-num')!.textContent).toBe('12');
+    expect(d.querySelector('.hm-look-mi')!.textContent).toBe('miles');
+    expect(d.getAttribute('aria-label')).toBe('12 miles away');
+    expect(d.querySelector('.hm-look-ping')).not.toBeNull();
   });
 
   it('shows no distance block when the distance is unknown', async () => {
