@@ -1,0 +1,181 @@
+// Meet the Community (flag communityPage, /dancers). Spec: the locked mockup
+// docs/design/community-locked-mockup.html.md; values live in community.css.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import GlobalLayout from '@/components/layout/GlobalLayout';
+import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { useSeo, buildSeoForRoute } from '@/lib/seo';
+import { useCity } from '@/contexts/CityContext';
+import { resolvePageCity } from '@/lib/pageCity';
+import { flags } from '@/lib/featureFlags';
+import { HOME_ANNOUNCE_HREF } from '@/lib/homeAnnounceBanner';
+import { MEDIA_BOOKING_HREF } from '@/modules/person-page/wall/lists';
+import { emitProfileView } from '@/lib/profileViewEmit';
+import { optimizedImageUrl } from '@/lib/imageCdn';
+import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
+import {
+  COMMUNITY_ROLE_LABEL, fetchCommunityProfiles, organiserRows, peopleCount, profileRows, sortCommunity, stripCards,
+  type CommunityPerson, type StripCard,
+} from './communityModel';
+import './community.css';
+
+const NUDGE_KEY = 'cm-strip-nudged';
+
+function Face({ person, size }: { person: Pick<CommunityPerson, 'name' | 'photo'>; size: number }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className="cm-ph" aria-hidden="true">
+      {(person.name.trim().charAt(0) || '?').toUpperCase()}
+      {person.photo && !broken && (
+        <img src={optimizedImageUrl(person.photo, size * 2)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+      )}
+    </span>
+  );
+}
+
+function Strip({ cards }: { cards: StripCard[] }) {
+  const car = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(0);
+
+  // One-time swipe nudge (once per visit to the site); a touch cancels it; none under reduced motion.
+  useEffect(() => {
+    const el = car.current;
+    if (!el || cards.length < 2) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let seen = false;
+    try { seen = sessionStorage.getItem(NUDGE_KEY) === '1'; } catch { /* storage blocked: nudge once per mount */ }
+    if (reduce || seen) return;
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    el.addEventListener('touchstart', stop, { passive: true });
+    el.addEventListener('pointerdown', stop, { passive: true });
+    let back: ReturnType<typeof setTimeout> | undefined;
+    const go = setTimeout(() => {
+      if (stopped) return;
+      try { sessionStorage.setItem(NUDGE_KEY, '1'); } catch { /* ignore */ }
+      el.scrollTo?.({ left: 64, behavior: 'smooth' });
+      back = setTimeout(() => { if (!stopped) el.scrollTo?.({ left: 0, behavior: 'smooth' }); }, 750);
+    }, 1400);
+    return () => {
+      clearTimeout(go); if (back) clearTimeout(back);
+      el.removeEventListener('touchstart', stop); el.removeEventListener('pointerdown', stop);
+    };
+  }, [cards.length]);
+
+  const onScroll = () => {
+    const el = car.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setOn(max > 0 ? Math.round((el.scrollLeft / max) * (cards.length - 1)) : 0);
+  };
+
+  return (
+    <>
+      <div className="cm-car" ref={car} onScroll={onScroll} data-testid="community-strip">
+        {cards.map((c) => (
+          <Link key={c.id} to={c.href} className={c.id === 'teachers' ? 'cm-fc t' : 'cm-fc'}
+            aria-label={`Open the ${c.title} directory, ${peopleCount(c.count)}`} data-testid="community-strip-card">
+            <span className="cm-faces cm-fx">
+              {c.faces.map((p) => <Face key={p.key} person={p} size={34} />)}
+            </span>
+            <h3>{c.title}</h3>
+            <p>{c.blurb} &middot; {peopleCount(c.count)}</p>
+            <span className="cm-fbtn">Open directory</span>
+          </Link>
+        ))}
+      </div>
+      {cards.length > 1 && (
+        <div className="cm-dots" aria-hidden="true">
+          {cards.map((c, i) => <i key={c.id} className={i === on ? 'on' : undefined} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Cell({ p }: { p: CommunityPerson }) {
+  const label = COMMUNITY_ROLE_LABEL[p.role];
+  return (
+    <Link to={p.href} className="cm-card" data-testid="community-cell"
+      aria-label={`${p.name}, ${label}${p.city ? `, ${p.city}` : ''}`}
+      onClick={() => emitProfileView({ personId: p.id, profileType: p.viewType, context: 'listing:community' })}>
+      <Face person={p} size={68} />
+      <span className="cm-nm">{p.name}</span>
+      <span className="cm-rl">{label}</span>
+      {p.city && <span className="cm-ct">{p.city}</span>}
+    </Link>
+  );
+}
+
+const SKELETON = Array.from({ length: 8 }, (_, i) => i);
+
+export default function CommunityPage() {
+  const { slug: urlSlug } = useParams<{ slug?: string }>();
+  const { citySlug } = useCity();
+  const city = resolvePageCity(urlSlug ?? citySlug);
+  useSeo(buildSeoForRoute('dancers', { cityDisplay: city.name }));
+  const { pathname } = useLocation();
+  const open = { teachers: flags.teachersDirectory, organisers: flags.organisersDirectory };
+  const teacherPagesOpen = flags.teacherDetail;
+
+  const profiles = useQuery({ queryKey: ['community-profiles'], queryFn: fetchCommunityProfiles, staleTime: 5 * 60 * 1000 });
+  // Same query key and read as /organisers, so the two pages share one cache entry.
+  const orgs = useQuery({ queryKey: ['entities-organisers'], queryFn: fetchDirectoryOrganisers, enabled: open.organisers });
+
+  const people = useMemo(
+    () => sortCommunity([
+      ...profileRows(profiles.data, { teacherPagesOpen }),
+      ...(open.organisers ? organiserRows(orgs.data) : []),
+    ]),
+    [profiles.data, orgs.data, teacherPagesOpen, open.organisers],
+  );
+  const loading = profiles.isLoading || (open.organisers && orgs.isLoading);
+  const failed = !loading && profiles.isError;
+  const cards = useMemo(() => stripCards(pathname, open, people), [pathname, open.teachers, open.organisers, people]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <GlobalLayout showSubheader={false} breadcrumbs={buildBreadcrumbs('dancers')}>
+      <div className="cm-page" data-testid="community-page">
+        <main className="cm-wrap">
+          <p className="cm-kicker">Bachata Calendar</p>
+          <h1 className="cm-h1">Meet the Community</h1>
+
+          <div className="cm-ctas">
+            <Link className="cm-btn cm-btn-gold" to={HOME_ANNOUNCE_HREF}>Create a Profile</Link>
+            <Link className="cm-btn cm-btn-line" to={MEDIA_BOOKING_HREF}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.2" r="3.6" /></svg>
+              <span>Book a Photoshoot</span>
+            </Link>
+          </div>
+
+          {!failed && cards.length > 0 && (
+            <div className="cm-strip">{loading ? null : <Strip cards={cards} />}</div>
+          )}
+
+          {loading ? (
+            <div className="cm-grid cm-skel" aria-busy="true" aria-label="Loading the community" data-testid="community-loading">
+              {SKELETON.map((i) => (
+                <div key={i} className="cm-card"><span className="cm-ph" /><span className="cm-bar" /></div>
+              ))}
+            </div>
+          ) : failed ? (
+            <div className="cm-empty" role="alert" data-testid="community-error">
+              <p>We could not load the community.</p>
+              <button type="button" className="cm-btn cm-btn-gold" onClick={() => { void profiles.refetch(); }}>Retry</button>
+            </div>
+          ) : people.length === 0 ? (
+            <div className="cm-empty" data-testid="community-empty">
+              <p>No one is listed yet. Make a profile and be the first.</p>
+              <Link className="cm-btn cm-btn-gold" to={HOME_ANNOUNCE_HREF}>Create a Profile</Link>
+            </div>
+          ) : (
+            <div className="cm-grid" data-testid="community-grid">
+              {people.map((p) => <Cell key={p.key} p={p} />)}
+            </div>
+          )}
+        </main>
+      </div>
+    </GlobalLayout>
+  );
+}

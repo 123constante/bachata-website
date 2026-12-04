@@ -1,0 +1,131 @@
+// Meet the Community (flag communityPage): the data rules, kept out of the page so they test alone.
+// Rows: get_all_profiles_v1 (dancer / dj / teacher; one row per person per role) plus the
+// /organisers directory read, because the RPC returns no organiser rows on prod (it reads
+// `entities`, organisers live in `organiser_profiles`). No RPC change, no new table.
+import { supabase } from '@/integrations/supabase/client';
+import { hrefForRole } from '@/modules/person-page/badges';
+import { peopleChipRows } from '@/modules/people-directory/PeopleChips';
+import type { OrgRow } from '@/lib/organiserDirectoryList';
+
+export type CommunityRole = 'dancer' | 'dj' | 'teacher' | 'organiser';
+export const COMMUNITY_ROLE_ORDER: readonly CommunityRole[] = ['dancer', 'dj', 'teacher', 'organiser'];
+export const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
+  dancer: 'Dancer', dj: 'DJ', teacher: 'Teacher', organiser: 'Organiser',
+};
+
+export type CommunityPerson = {
+  key: string;
+  id: string;
+  role: CommunityRole;
+  name: string;
+  photo: string | null;
+  city: string | null;
+  href: string;
+  /** The profile type the link opens (emitProfileView). */
+  viewType: CommunityRole;
+};
+
+type RawProfile = {
+  profile_id?: unknown; role?: unknown; display_name?: unknown;
+  photo_url?: unknown; city_name?: unknown; is_active?: unknown;
+};
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const isRole = (v: unknown): v is CommunityRole => typeof v === 'string' && (COMMUNITY_ROLE_ORDER as readonly string[]).includes(v);
+
+/** Keep dancer / dj / teacher rows with a name; dancers also need a photo (today's /dancers rule). */
+export function profileRows(raw: unknown, opts: { teacherPagesOpen: boolean }): CommunityPerson[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CommunityPerson[] = [];
+  for (const r of raw as RawProfile[]) {
+    if (!r || typeof r !== 'object') continue;
+    const id = str(r.profile_id);
+    const name = str(r.display_name);
+    const role = r.role;
+    if (!id || !name || !isRole(role) || role === 'organiser') continue;
+    if (r.is_active === false) continue;
+    const photo = str(r.photo_url);
+    if (role === 'dancer' && !photo) continue;
+    // A teacher is a dancer_profiles row too: while teacher pages are closed, the dancer page opens.
+    const teacherHref = role === 'teacher' ? hrefForRole('teacher', id, opts) : null;
+    const viewType: CommunityRole = role === 'teacher' && !teacherHref ? 'dancer' : role;
+    const href = teacherHref ?? hrefForRole(viewType === 'dj' ? 'dj' : 'dancer', id, opts);
+    out.push({ key: `${role}:${id}`, id, role, name, photo, city: str(r.city_name), href, viewType });
+  }
+  return out;
+}
+
+export function organiserRows(rows: readonly OrgRow[] | undefined): CommunityPerson[] {
+  return (rows ?? []).flatMap((o) => {
+    const name = str(o.name);
+    if (!o.id || !name) return [];
+    return [{
+      key: `organiser:${o.id}`, id: o.id, role: 'organiser' as const, name,
+      photo: str(o.avatar_url), city: str(o.cities?.name ?? null),
+      href: o.slug ? `/organisers/${o.slug}` : `/organisers/${o.id}`, viewType: 'organiser' as const,
+    }];
+  });
+}
+
+/** Mockup order: Dancers, DJs, Teachers, Organisers; inside a role photos first, then name A-Z, then id. */
+export function sortCommunity(rows: readonly CommunityPerson[]): CommunityPerson[] {
+  return [...rows].sort((a, b) =>
+    COMMUNITY_ROLE_ORDER.indexOf(a.role) - COMMUNITY_ROLE_ORDER.indexOf(b.role)
+    || Number(!a.photo) - Number(!b.photo)
+    || a.name.localeCompare(b.name)
+    || a.id.localeCompare(b.id));
+}
+
+export type StripCard = {
+  id: 'teachers' | 'djs' | 'organisers';
+  title: string;
+  blurb: string;
+  href: string;
+  count: number;
+  faces: CommunityPerson[];
+};
+
+const CARD_DEFS: Array<{ id: StripCard['id']; role: CommunityRole; blurb: string }> = [
+  { id: 'teachers', role: 'teacher', blurb: 'Find a class or a private lesson' },
+  { id: 'djs', role: 'dj', blurb: 'Who plays where, and their sets' },
+  { id: 'organisers', role: 'organiser', blurb: 'Every night and festival host' },
+];
+
+/** Teachers, DJs, Organisers; a closed directory has no card (peopleChipRows owns the open rules). */
+export function stripCards(
+  pathname: string,
+  open: { teachers: boolean; organisers: boolean },
+  people: readonly CommunityPerson[],
+): StripCard[] {
+  const chips = peopleChipRows(pathname, open);
+  return CARD_DEFS.flatMap((d) => {
+    const chip = chips.find((c) => c.id === d.id);
+    if (!chip) return [];
+    const mine = people.filter((p) => p.role === d.role);
+    return [{
+      id: d.id, title: chip.label, blurb: d.blurb, href: chip.href,
+      count: mine.length, faces: mine.filter((p) => p.photo).slice(0, 4),
+    }];
+  });
+}
+
+export const peopleCount = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+
+const PAGE = 1000;
+const KEEP_ROLES = ['dancer', 'dj', 'teacher'];
+
+/** All dancer / dj / teacher rows, paged so a server row cap can never cut a role off. */
+export async function fetchCommunityProfiles(): Promise<unknown[]> {
+  const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string) => {
+    in: (col: string, v: string[]) => { order: (c: string) => { order: (c: string) => { range: (a: number, b: number) => Promise<{ data: unknown; error: { message: string } | null }> } } };
+  };
+  const all: unknown[] = [];
+  for (let from = 0; from < 20 * PAGE; from += PAGE) {
+    const { data, error } = await rpc('get_all_profiles_v1').in('role', KEEP_ROLES).order('role').order('profile_id').range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    const page = Array.isArray(data) ? data : [];
+    all.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return all;
+}
