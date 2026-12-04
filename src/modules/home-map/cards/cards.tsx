@@ -30,8 +30,10 @@ import {
   monogram,
   CATEGORY_COLORS,
   CATEGORY_LABEL,
+  formatTime,
   formatTimeRange,
   formatSplitTimes,
+  isFestivalFormat,
   freshnessDisplay,
   relativeShort,
   isFreshNew,
@@ -115,6 +117,18 @@ export function CategoryDot({ category, className }: { category: MapCategory; cl
  *  coloured segments (Class teal, Party rose); everything else shows the single
  *  category dot + merged start/end range. Renders nothing if there are no times. */
 export function TimePills({ event, className, stack }: { event: MapEvent; className?: string; stack?: boolean }) {
+  if (flags.homeFestivalRows && isFestivalFormat(event)) {
+    // Festival row: never Class/Party. Multi-day (range known) = "Opens 7:00pm", else the normal range.
+    const start = formatTime(event.start_time);
+    const text = event.festivalDateRange ? (start ? `Opens ${start}` : '') : formatTimeRange(event);
+    return (
+      <span className={cn('inline-flex items-center gap-1.5 text-xs text-muted-foreground', className)} data-festival-times="">
+        <span className="inline-block h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: '#C57B2C' }} />
+        <span className="font-bold" style={{ color: '#C57B2C' }}>Festival</span>
+        {text && <span>{text}</span>}
+      </span>
+    );
+  }
   const split = formatSplitTimes(event);
   if (split) {
     return (
@@ -239,6 +253,20 @@ export function FreshnessClock({ event, className }: { event: MapEvent; classNam
   return <FreshnessClockBody event={event} now={now} className={className} />;
 }
 
+/** homeFestivalRows stamp: ONE line, "Updated 4d ago" / "Added 3h ago", green heat dot, nowrap. Leaf, like FreshnessClock. */
+function OneLineStamp({ event }: { event: MapEvent }) {
+  const now = useHomeNow();
+  const { verb, iso } = freshnessDisplay(event);
+  const rel = relativeShort(iso, now);
+  if (!rel) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap text-[11px] font-bold" style={{ color: '#3fb97f' }} data-testid="one-line-stamp">
+      <span className="inline-block h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} aria-hidden="true" />
+      {`${verb} ${rel}${rel === 'just now' ? '' : ' ago'}`}
+    </span>
+  );
+}
+
 /** "Cancelled" pill. */
 function CancelPill() {
   return (
@@ -303,6 +331,13 @@ interface RowProps {
   /** list-impression ref (useListImpressions(...).track(event_id)) */
   trackRef?: (el: Element | null) => void;
 }
+
+const CLAMP2 = {
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+} as const;
 
 const rowBase = cn(
   'flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors',
@@ -406,8 +441,11 @@ function LookRow({
           hourLabel={hour}
         />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className={cn('min-w-0 truncate text-[15px] font-bold leading-tight', cancelled && 'line-through')}>{event.name}</span>
+          <span className={cn('flex gap-2', flags.homeFestivalRows ? 'items-start' : 'items-center')}>
+            <span
+              className={cn('min-w-0 text-[15px] font-bold', flags.homeFestivalRows ? 'leading-[1.15]' : 'truncate leading-tight', cancelled && 'line-through')}
+              style={flags.homeFestivalRows ? CLAMP2 : undefined}
+            >{event.name}</span>
             {isTodayRow(event, today) && <LiveBadge event={event} today={today} />}
           </span>
           {/* FEED CARD CONTENT RULE (owner 2026-11-19): name, Class/Party time lines (dot + start-end),
@@ -429,8 +467,8 @@ function LookRow({
         {cancelled ? (
           <CancelPill />
         ) : stamp || mi != null ? (
-          <span className="hm-look-mcol" data-feed-right="">
-            {stamp && <FreshnessClock event={event} className="self-end" />}
+          <span className={cn('hm-look-mcol', flags.homeFestivalRows && 'justify-center')} data-feed-right="">
+            {stamp && (flags.homeFestivalRows ? <OneLineStamp event={event} /> : <FreshnessClock event={event} className="self-end" />)}
             {mi != null && <LookDistance mi={mi} />}
           </span>
         ) : null}
@@ -551,6 +589,48 @@ export const EventRow = memo(function EventRow({
  *  page and shows a pin icon + city name so users know they'd be travelling. */
 export const RemoteFestivalRow = memo(function RemoteFestivalRow({ event }: { event: MapEvent }) {
   const cancelled = event.is_cancelled;
+  if (flags.homeFestivalRows) {
+    // City: the row's area when it has one (real off-city rows -- venue_name there is a hotel);
+    // synthetic rows (Index.tsx sets venue_name = city, no area) fall back to venue_name.
+    const city = event.area || event.venue_name;
+    return (
+      <Link
+        to={`/festival/${event.event_id}`}
+        data-occ={event.occurrence_id}
+        className={cn(
+          flags.homeFeedLook ? 'hm-look-row flex w-full items-center gap-3 p-2 text-left' : rowBase,
+          focusRing,
+          !flags.homeFeedLook && 'hover:bg-muted/40',
+          cancelled && 'opacity-60',
+        )}
+      >
+        <CoverThumb
+          event={event}
+          className={cn(flags.homeFeedLook ? 'hm-look-thumb' : 'h-[68px] w-[68px] shrink-0 rounded-[10px]', cancelled && 'grayscale')}
+          monoClassName="text-[20px]"
+        />
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn('block text-[15px] font-bold leading-[1.15]', cancelled && 'line-through')}
+            style={CLAMP2}
+          >{event.name}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <TimePills event={event} className="text-[13px]" />
+          </span>
+          {event.festivalDateRange && (
+            <span className="mt-0.5 block text-[13px] font-semibold text-[hsl(41_91%_58%)]">{event.festivalDateRange}</span>
+          )}
+          {city && (
+            <span className="mt-0.5 flex items-center gap-1 text-[13px] text-[hsl(288_15%_70%)]" data-feed-city="">
+              <MapPin className="h-[11px] w-[11px] shrink-0" aria-hidden="true" />
+              <span className="truncate">{city}</span>
+            </span>
+          )}
+        </span>
+        {cancelled && <CancelPill />}
+      </Link>
+    );
+  }
   return (
     <Link
       to={`/festival/${event.event_id}`}
