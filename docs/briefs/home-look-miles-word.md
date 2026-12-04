@@ -5,6 +5,8 @@ Repo: Website. Branch: feat/home-look-miles-word. Flag: existing `homeFeedLook` 
 
 Owner decision (2026-12-04, phone screenshot of a row with no Updated stamp, "Sensual Vibes": ring around "~5.2" with "mi" under it): "I want it to say 5.2 miles not ~5.2".
 
+Design reference: mockup https://claude.ai/artifact/9ubUVpZ1qwgHhESvE2d8LP option 2 (word "miles" under the number, no tilde); owner text answer, no new mockup. DESIGN-REGISTRY: home feed row.
+
 ## Change (src/modules/home-map/cards/cards.tsx, `LookDistance`, ~line 404-416)
 - Number text: NO "~" prefix. `num = mi < 10 ? mi.toFixed(1) : String(Math.round(mi))`. Do not change `formatNearMiles` or `DistanceChip`.
 - Unit text under the number: `miles` (was `mi`). Class `hm-look-mi` stays. If the value rounds to 1, do not add plural logic: always the word `miles` (same as the stamp miles view).
