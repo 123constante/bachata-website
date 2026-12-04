@@ -13,7 +13,7 @@ import { HOME_ANNOUNCE_HREF } from '@/lib/homeAnnounceBanner';
 import { MEDIA_BOOKING_HREF } from '@/modules/person-page/wall/lists';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { usePeopleBadges } from '@/modules/person-page/badges';
-import { optimizedImageUrl } from '@/lib/imageCdn';
+import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
 import {
   COMMUNITY_ROLE_LABEL, fetchCommunityProfiles, organiserRows, profileRows, sortCommunity, stripCards,
@@ -29,7 +29,7 @@ function Face({ person, size }: { person: Pick<CommunityPerson, 'name' | 'photo'
     <span className="cm-ph" aria-hidden="true">
       {(person.name.trim().charAt(0) || '?').toUpperCase()}
       {person.photo && !broken && (
-        <img src={optimizedImageUrl(person.photo, size * 2)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+        <img src={optimizedImageUrl(person.photo, srcWidthFor(size))} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
       )}
     </span>
   );
