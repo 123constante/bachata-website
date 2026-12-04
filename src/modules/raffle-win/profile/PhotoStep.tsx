@@ -5,7 +5,7 @@ import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
 import { ProfileStep, type StepProps } from './ProfileStep';
-import { cutOutPerson } from './cutout';
+import { cutOutPerson, hasFace } from './cutout';
 import { CutoutPreview, FaceGuide } from './PhotoCutoutPreview';
 
 // Same upload path AvatarUpload uses (validateImageFile + uploadToR2 'avatars' bucket);
@@ -17,6 +17,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   const library = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noFace, setNoFace] = useState(false);
   const has = value !== '';
   const [cut, setCut] = useState<{ blob: Blob; url: string } | null>(null);
 
@@ -54,10 +55,19 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     if (!file) return;
     setBusy(true);
     setError(null);
+    setNoFace(false);
     let stage: 'validate' | 'upload' = 'validate';
     try {
       const check = validateImageFile(file);
       if (check.ok === false) throw new Error(check.message);
+      if (featureFlags.raffleWinnerRules) {
+        const f = await hasFace(file);
+        if (f === false) {
+          setNoFace(true);
+          reportClientErrorLazy(new Error('raffle_photo:no_face'), 'warning');
+          return;
+        }
+      }
       stage = 'upload';
       if (featureFlags.raffleCutout) {
         const png = await cutOutPerson(file);
@@ -86,6 +96,9 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       <div className="flex justify-center">
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
+      )}
+      {featureFlags.raffleWinnerRules && noFace && (
+        <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
       )}
       {featureFlags.raffleWinFixes && !featureFlags.raffleWinCopyV2 && (
         <div data-testid="photo-door-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>

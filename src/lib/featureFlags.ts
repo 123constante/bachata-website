@@ -48,6 +48,8 @@ export const flags = {
   raffleWinPolish:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_POLISH === 'true',
   // /raffle/win/:token winner-link fixes (owner build-this 2026-11-30). OFF = today's screens, unchanged.
   raffleWinFixes:      import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES === 'true',
+  // Winner must give a real first name + a photo with a face (brief 2026-12-04). OFF = today's screens, unchanged.
+  raffleWinnerRules:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_RULES === 'true',
   // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
   raffleWinCopyV2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true',
   // Hides the site-wide "Finish your profile" banner (owner decision 2026-12-02). OFF = today's banner, unchanged.
