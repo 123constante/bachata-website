@@ -1,3 +1,4 @@
+import { useShowsBackToMe } from "@/components/account/BackToMe";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -570,6 +571,8 @@ export const CRUMB_TAP_CSS =
 
 export const AccountSettingsScreen = ({ view = "home" }: { view?: View }) => {
   const fromApp = useFromApp();
+  // Flag on: hide "Back to Options" only when GlobalLayout's Back to Me link really renders (same test as BackToMe).
+  const showsBackToMe = useShowsBackToMe();
   return (
     // L7: a task page; no floating decoration under the form text.
     // S1 (review #789): the "Account settings" crumb keeps ?from=app, or "Back to Options" is lost one tap later.
@@ -580,7 +583,7 @@ export const AccountSettingsScreen = ({ view = "home" }: { view?: View }) => {
       {/* Walk bug 2 (#789): the crumbs are this page's way out, so each link is a 44 px tap target. */}
       <style>{CRUMB_TAP_CSS}</style>
       <AccountShell testId="settings-shell" homeLink={false}>
-          {fromApp && !flags.dancerBackToMe && (
+          {fromApp && !(flags.dancerBackToMe && showsBackToMe) && (
             <Link
               to={APP_OPTIONS_PATH}
               className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[var(--gold-fg)] underline underline-offset-2"

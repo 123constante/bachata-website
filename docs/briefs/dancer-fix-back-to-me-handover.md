@@ -18,3 +18,7 @@ tsc (tsconfig.app.json) run: 0 errors in branch files (52 pre-existing elsewhere
 - Review 789 S1 (crumb keeps `?from=app` so "Back to Options" survives one tap) still passes flag off; with the flag on "Back to Options" is gone by design, so S1's assertions need replacing when the flag defaults on. Stale comments in ProfileSwitcher, ProfileSwitcherR4, optionsModel left (over the 5-file cap).
 - Known gap: a user with both dancer and organiser profiles gets no Back to Me link (kept as is; keeps old back control).
 - Not verified: AccountSettings "Back to Options" hidden and MyAttendance heading are source-regex guards only, not renders; no browser walk at 390x844; no real-data survey; no /code-review; preview not checked.
+
+## Round 3
+- Settings now hides "Back to Options" only when Back to Me really renders (shared `useShowsBackToMe`), so dual-role people keep a back control; removed the no-op `useLocation()`. Flag off unchanged.
+- Tests: touched account tests + AccountSettings tests pass; tsc run on HEAD: 0 errors in branch files. Not verified: browser walk at 390x844, prod data shape survey.

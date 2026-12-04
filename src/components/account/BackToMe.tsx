@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { APP_ME_PATH, BACK_TO_ME_LABEL } from '@/lib/accountRouting';
@@ -11,11 +11,15 @@ import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/s
  * Same query key and fetcher as src/pages/Account.tsx, so it reads from the cache.
  * Anyone else (organiser-only, signed out, loading, read failed) gets `fallback` -- the page's old back control -- so nobody is left without one.
  */
-const BackToMe = ({ fallback = null }: { fallback?: ReactNode }) => {
+/** True only when the Back to Me link renders for this person (a dancer: read done, no organiser profile). */
+export const useShowsBackToMe = (): boolean => {
   const { user } = useAuth();
-  useLocation();
   const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id) });
-  if (!home.data || home.data.organisers.length > 0) return <>{fallback}</>;
+  return Boolean(home.data) && home.data!.organisers.length === 0;
+};
+
+const BackToMe = ({ fallback = null }: { fallback?: ReactNode }) => {
+  if (!useShowsBackToMe()) return <>{fallback}</>;
   return (
     <Link
       to={APP_ME_PATH}

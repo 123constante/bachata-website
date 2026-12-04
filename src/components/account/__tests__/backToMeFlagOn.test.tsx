@@ -21,7 +21,7 @@ vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
 
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { AreaFrame } from '@/modules/areas/shared/AreaFrame';
-import { QuietSignOut } from '@/pages/AccountSettings';
+import { QuietSignOut, AccountSettingsScreen } from '@/pages/AccountSettings';
 import { BACK_TO_ME_PATHS } from '@/lib/accountRouting';
 
 const wrap = (at: string, ui: ReactNode) =>
@@ -75,11 +75,27 @@ describe('flag ON: Settings foot and My attendance', () => {
   });
 });
 
+describe('flag ON: Settings opened from the app (?from=app)', () => {
+  const at = '/account/settings?from=app';
+  it('dancer-only sees Back to Me and not Back to Options', async () => {
+    wrap(at, <AccountSettingsScreen view="delete" />);
+    expect(await screen.findByTestId('back-to-me')).toBeTruthy();
+    expect(screen.queryByTestId('settings-back-to-options')).toBeNull();
+  });
+  it('dual-role person (dancer + organiser) still has a back control', async () => {
+    s.orgs = 1;
+    wrap(at, <AccountSettingsScreen view="delete" />);
+    expect(await screen.findByTestId('settings-back-to-options')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('back-to-me')).toBeNull());
+    expect(screen.getByTestId('settings-back-to-options')).toBeTruthy();
+  });
+});
+
 // Source-level guards (full-page renders need the whole settings/going mock stack; NOT a render test).
 import { readFileSync } from 'node:fs';
 describe('flag ON: page wiring (source guard)', () => {
   it('Settings hides "Back to Options" behind the flag', () => {
-    expect(readFileSync('src/pages/AccountSettings.tsx', 'utf8')).toMatch(/fromApp && !flags\.dancerBackToMe/);
+    expect(readFileSync('src/pages/AccountSettings.tsx', 'utf8')).toMatch(/fromApp && !\(flags\.dancerBackToMe && showsBackToMe\)/);
   });
   it('My attendance heading is "My attendance" with the flag on', () => {
     expect(readFileSync('src/pages/MyAttendance.tsx', 'utf8')).toMatch(/flags\.dancerBackToMe \? 'My attendance'/);
