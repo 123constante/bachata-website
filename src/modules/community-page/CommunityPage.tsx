@@ -102,7 +102,7 @@ function Cell({ p }: { p: CommunityPerson }) {
       aria-label={roles ? `${p.name}, ${roles}` : p.name}
       onClick={() => emitProfileView({ personId: p.id, profileType: p.viewType, context: 'listing:community' })}>
       <Face person={p} size={68} />
-      <span className="cm-nm">{p.name}</span>
+      <span className={line.dancerOnly ? 'cm-nm cm-nm-dancer' : 'cm-nm'}>{p.name}</span>
       <span className={line.dancerOnly ? 'cm-rl cm-rl-dancer' : 'cm-rl'}>{line.text}</span>
     </Link>
   );
