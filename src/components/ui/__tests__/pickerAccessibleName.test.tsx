@@ -183,6 +183,8 @@ const ROWS: Row[] = [
   { file: 'src/modules/admin-organisers/join/AboutStep.tsx', picker: 'CityPicker', id: 'join-city' },
   // raffle-win profile steps: each names its combobox with aria-label (CityStep, NationalityStep).
   { file: 'src/modules/raffle-win/profile/CityStep.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
+  // teacher Finish-your-page city step (website#2815): names its combobox with aria-label.
+  { file: 'src/modules/areas/teacher/finish/FinishYourPage.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
   { file: 'src/modules/raffle-win/profile/NationalityStep.tsx', picker: 'NationalityPicker', ariaLabel: 'Nationality' },
 ];
 
