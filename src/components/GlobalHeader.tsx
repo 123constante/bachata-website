@@ -30,8 +30,8 @@ const EVENT_DETAIL_RE = /^\/event\/[^/]+/i;
 // nothing to the every-page first load.
 const MenuSheet = lazyWithRetry(() => import('@/modules/home-polish/MenuSheet'));
 const MenuSheetV2 = lazyWithRetry(() => import('@/modules/home-polish/MenuSheetV2'));
-// Menu v2 needs all three flags; any other combination keeps the old sheet exactly as today.
-export const menuV2On = () => flags.menuV2 && flags.navV2 && flags.searchV5;
+// Menu v2 needs menuV2 + navV2 (not searchV5: v2 has no search box, the header keeps its own search); any other combination keeps the old sheet.
+export const menuV2On = () => flags.menuV2 && flags.navV2;
 
 const WhatsAppGlyph = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">

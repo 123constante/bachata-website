@@ -152,7 +152,7 @@ describe('flag matrix (real GlobalHeader selector)', () => {
     [true, true, true, true],
     [false, true, true, false],
     [true, false, true, false],
-    [true, true, false, false],
+    [true, true, false, true],
   ];
   for (const [m, n, s5, v2] of rows) {
     it(`menuV2=${m} navV2=${n} searchV5=${s5} -> ${v2 ? 'V2' : 'old MenuSheet'}`, () => {
@@ -167,7 +167,7 @@ describe('GlobalHeader mounts the right sheet per flag row', () => {
     [true, true, true, true],
     [false, true, true, false],
     [true, false, true, false],
-    [true, true, false, false],
+    [true, true, false, true],
   ];
   for (const [m, n, s5, v2] of rows) {
     it(`menuV2=${m} navV2=${n} searchV5=${s5} -> ${v2 ? 'V2' : 'old MenuSheet'}, preload follows`, async () => {
