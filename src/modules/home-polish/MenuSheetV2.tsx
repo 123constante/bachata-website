@@ -13,6 +13,7 @@ import { buildCityPath } from '@/lib/cityPath';
 import { buildSignInHref } from '@/lib/authRouting';
 import { DANCER_HOME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { menuRows, type MenuRole, type MenuRow } from './menuModel';
 
@@ -27,6 +28,8 @@ const CSS = `
 .msv2-row{background:#2c2c2c;border:0;color:#f6f3ee;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600;font-family:inherit;line-height:normal;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;text-align:center;text-decoration:none;box-sizing:border-box}
 .msv2-row:focus-visible{outline:2px solid #ffa600;outline-offset:2px}
 .msv2-emoji{font-size:20px;line-height:1.2}
+.msv2-wa{color:#25d366;display:inline-flex;align-items:center;justify-content:center;height:24px}
+.msv2-wa-svg{width:22px;height:22px}
 .msv2-wide .msv2-row{flex:1 1 120px;flex-direction:row;justify-content:center;min-height:48px}
 .msv2-wide .msv2-row.msv2-amber{background:#ffa600;color:#1a1200}
 @media (prefers-reduced-motion:no-preference){.msv2-sheet{animation:msv2up .22s ease-out}}
@@ -42,7 +45,13 @@ function Row({ row, amber, onNavigate }: { row: MenuRow; amber?: boolean; onNavi
   const cls = `msv2-row${amber ? ' msv2-amber' : ''}`;
   const inner = (
     <>
-      <span className="msv2-emoji" aria-hidden="true">{row.emoji}</span>
+      {row.id === 'community' ? (
+        <span className="msv2-emoji msv2-wa chrome-bob-sm" style={{ '--bob-dur': row.bob } as CSSProperties} aria-hidden="true" data-testid="menu-wa-logo">
+          <WhatsAppIcon className="msv2-wa-svg" />
+        </span>
+      ) : (
+        <span className="msv2-emoji chrome-bob-sm" style={{ '--bob-dur': row.bob } as CSSProperties} aria-hidden="true">{row.emoji}</span>
+      )}
       <span>{row.label}</span>
     </>
   );

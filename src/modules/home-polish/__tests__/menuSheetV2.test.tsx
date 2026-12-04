@@ -124,6 +124,25 @@ describe('MenuSheetV2 profile link and drag to close', () => {
   });
 });
 
+describe('MenuSheetV2 emoji motion and WhatsApp logo', () => {
+  it('every row icon bobs with its own duration; Community shows the WhatsApp logo, not an emoji', async () => {
+    st.user = { id: 'u1' }; st.organisers = 1;
+    mount();
+    await screen.findByText('Sell tickets');
+    const rows = Array.from(document.querySelectorAll('[data-testid^="menu-row-"]'));
+    expect(rows).toHaveLength(12);
+    for (const r of rows) {
+      const icon = r.querySelector('.msv2-emoji') as HTMLElement;
+      expect(icon.classList.contains('chrome-bob-sm')).toBe(true);
+      expect(icon.style.getPropertyValue('--bob-dur')).toMatch(/^\d(\.\d)?s$/);
+    }
+    const community = screen.getByTestId('menu-row-community');
+    expect(community.querySelector('svg')).not.toBeNull();
+    expect(community.textContent).toBe('Community');
+    expect(screen.getAllByTestId('menu-wa-logo')).toHaveLength(1);
+  });
+});
+
 describe('MenuSheetV2 CSS and stacking', () => {
   const css = () => document.querySelector('style')?.textContent ?? '';
   it('no inherit inside a font shorthand; longhands present', () => {
