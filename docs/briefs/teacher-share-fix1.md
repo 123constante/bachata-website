@@ -5,7 +5,7 @@ Lane: normal, Sonnet. Repo 123constante/bachata-website. One PR (continue the op
 Size: 3 files, 120 lines
 
 ## Goal
-Fix one important bug and four nits found in review of #2846 (teacher "Tell my students" share, flag teacherShare, OFF). Flag stays off. Original spec: docs/briefs/teacher-share.md on branch brief/teacher-share; keep every CSS value there.
+Fix one important bug and four nits found in review of #2846 (teacher "Tell my students" share, flag teacherShare, OFF). Flag stays off. Original spec: docs/briefs/teacher-share.md on branch brief/teacher-share; keep every CSS value there. Owner-approved design (mockup, 4 shapes, 390x844): C:/Users/ecual/.claude/plans/MOCKUP-teacher-share.html; spec C:/Users/ecual/.claude/plans/FEATURE-teacher-share.md. Do not change the design.
 
 ## What main lacks
 - no-shareable-events line in the share card -- grep: have no page to share yet
