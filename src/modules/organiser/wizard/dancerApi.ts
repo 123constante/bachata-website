@@ -7,7 +7,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 type UntypedRpc = {
-  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; details?: string | null } | null }>;
 };
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 
@@ -58,15 +58,19 @@ export async function fetchWizardDancer(): Promise<WizardDancer> {
   return parseWizardDancer(data);
 }
 
+/** The raw server code rides on the thrown error for callers that map their own copy; `message` stays plain. */
+export type RawSaveError = Error & { rawMessage: string; rawDetails: string | null };
+const withRaw = (e: Error, rawMessage: string, rawDetails: string | null): RawSaveError => Object.assign(e, { rawMessage, rawDetails });
+
 /** Send ONLY the answered key. Throws plain copy. */
 export async function saveWizardDancer(delta: Record<string, unknown>): Promise<WizardDancer> {
-  let res: { data: unknown; error: { message: string } | null };
+  let res: { data: unknown; error: { message: string; details?: string | null } | null };
   try {
     res = await rpc('save_my_dancer_profile_v2', { p_payload: delta });
   } catch (e) {
-    throw new Error(dancerSaveMessage(e instanceof Error ? e.message : ''));
+    throw withRaw(new Error(dancerSaveMessage(e instanceof Error ? e.message : '')), e instanceof Error ? e.message : '', null);
   }
-  if (res.error) throw new Error(dancerSaveMessage(res.error.message));
+  if (res.error) throw withRaw(new Error(dancerSaveMessage(res.error.message)), res.error.message, res.error.details ?? null);
   return parseWizardDancer(res.data);
 }
 

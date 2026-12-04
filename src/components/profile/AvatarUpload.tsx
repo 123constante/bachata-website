@@ -12,13 +12,16 @@ interface AvatarUploadProps {
   userId: string;
   /** The person's first name so far: its initial, or a person glyph with none. */
   name?: string | null;
+  /** Optional: told true while an upload runs, false when it ends. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export const AvatarUpload: React.FC<AvatarUploadProps> = ({ 
   value, 
   onChange, 
   userId,
-  name = null
+  name = null,
+  onBusyChange
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -26,6 +29,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
       setIsUploading(true);
+      onBusyChange?.(true);
       
       if (!event.target.files || event.target.files.length === 0) {
         throw new Error('You must select an image to upload.');
@@ -56,6 +60,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       });
     } finally {
       setIsUploading(false);
+      onBusyChange?.(false);
     }
   };
 

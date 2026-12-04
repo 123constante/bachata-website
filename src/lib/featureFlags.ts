@@ -274,6 +274,7 @@ export const flags = {
   organiserClassInvites: import.meta.env.VITE_ENABLE_ORGANISER_CLASS_INVITES === 'true',
   // Admin teacher claim link: /admin/teachers-unclaimed (admin makes a one-use link) and /claim/teacher-link/:token (teacher signs in by email code). OFF = no routes, nothing visible.
   // Turn on with VITE_ENABLE_TEACHER_ADMIN_CLAIM=true (Vercel env) -- no code change.
+  // Teacher claimed by an admin link (briefs teacher-claim-web-link / -aboutyou): the "Finish your page" steps on /account/t. OFF = no banner, nothing changes. VITE_ENABLE_TEACHER_ADMIN_CLAIM=true.
   teacherAdminClaim: import.meta.env.VITE_ENABLE_TEACHER_ADMIN_CLAIM === 'true',
   // Organiser Home "<class> has no teacher yet" waiting row (brief #2286). OFF = Home is exactly as before, no extra call.
   organiserNoTeachersCard: import.meta.env.VITE_ENABLE_ORGANISER_NO_TEACHERS_CARD === 'true',
