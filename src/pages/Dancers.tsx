@@ -10,6 +10,7 @@ import { flags } from '@/lib/featureFlags';
 import { dancerHref, dancerTags, onlyDancers } from '@/components/dancers/dancerListModel';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { PeopleChips } from '@/modules/people-directory/PeopleChips';
+import CommunityPage from '@/modules/community-page/CommunityPage';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
@@ -40,7 +41,7 @@ type Dancer = {
   dance_role: string | null;
 };
 
-const Dancers = () => {
+const DancersLegacy = () => {
   // The page's city: the /city/:slug URL, else the visitor's stored city.
   const { slug: urlSlug } = useParams<{ slug?: string }>();
   const { citySlug } = useCity();
@@ -261,6 +262,9 @@ const Dancers = () => {
     </GlobalLayout>
   );
 };
+
+// Thin switch so each page keeps its own hook order (flag read once per build).
+const Dancers = () => (flags.communityPage ? <CommunityPage /> : <DancersLegacy />);
 
 export default Dancers;
 

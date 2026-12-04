@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+/**
+ * Meet the Community (flag communityPage). Model keep-list + every situation in
+ * docs/briefs/build-community-page.md, table-driven; rows are prod shapes (2026-12-04 survey:
+ * nameless teacher rows, photo-less dancers, one person as dancer + dj + teacher, no organisers from the RPC).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { installJsdomPolyfills } from '../../../../tests/client/jsdomPolyfills';
+
+const h = vi.hoisted(() => ({
+  rows: [] as unknown[],
+  orgs: [] as unknown[],
+  fail: false,
+  pending: false,
+  ranges: [] as Array<[number, number]>,
+  flags: { communityPage: true, teachersDirectory: true, teacherDetail: true, organisersDirectory: true, peopleChips: false, peopleWall: false, enableProfileTracking: false } as Record<string, boolean>,
+}));
+vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
+vi.mock('@/hooks/useAuth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
+  useAuth: () => ({ user: null, isLoading: false, authStatus: 'ready' }),
+}));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
+vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-gb' }) }));
+vi.mock('@/lib/organiserDirectoryList', () => ({ fetchDirectoryOrganisers: async () => h.orgs }));
+vi.mock('@/integrations/supabase/client', () => {
+  const rpcBuilder = () => {
+    const b: Record<string, unknown> = {
+      in: () => b,
+      order: () => b,
+      range: (from: number, to: number) => {
+        h.ranges.push([from, to]);
+        if (h.pending) return new Promise(() => {});
+        if (h.fail) return Promise.resolve({ data: null, error: { message: 'statement timeout' } });
+        return Promise.resolve({ data: h.rows.slice(from, to + 1), error: null });
+      },
+    };
+    return b;
+  };
+  const tableBuilder = () => {
+    const b: Record<string, unknown> = {
+      select: () => b, or: () => b, not: () => b, neq: () => b, order: () => b, in: () => b,
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
+    };
+    return b;
+  };
+  return { supabase: { from: () => tableBuilder(), rpc: () => rpcBuilder() } };
+});
+
+import Dancers from '@/pages/Dancers';
+import { organiserRows, profileRows, sortCommunity, stripCards } from '../communityModel';
+
+const PHOTO = 'https://media.bachatacalendar.co.uk/images/p.webp';
+const row = (role: string, id: string, name: string | null, photo: string | null = PHOTO, city: string | null = 'London') =>
+  ({ profile_id: id, role, display_name: name, photo_url: photo, city_name: city, is_active: true });
+const PROD_SHAPES = [
+  row('dancer', 'd1', 'Idaira', PHOTO, 'Madrid'),
+  row('dancer', 'd2', 'No Photo Dancer', null),
+  row('dancer', 'd3', ''),
+  row('dj', 'p1', 'Daniel Carbonero'),
+  row('teacher', 'p1', 'Daniel Carbonero'),
+  row('dancer', 'p1', 'Daniel Carbonero'),
+  row('teacher', 't2', null, null),
+  row('teacher', 't3', 'Denisa Cremenea', null, 'Birmingham'),
+  row('dj', 'np', 'Photoless DJ', null),
+  row('dj', 'dup', 'Twice DJ'),
+  row('dj', 'dup', 'Twice DJ'),
+  row('vendor', 'v1', 'Shoe Shop'),
+  row('videographer', 'g1', 'Video Person'),
+  { ...row('dj', 'x1', 'Gone DJ'), is_active: false },
+];
+const ORGS = [{ id: 'o1', slug: 'a2b', name: 'a2b Dance Academy', avatar_url: PHOTO, bio: null, organisation_category: null, cities: { name: 'London' } }];
+
+const mount = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={['/dancers']}><Dancers /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+beforeEach(() => {
+  installJsdomPolyfills();
+  Object.assign(h, { rows: PROD_SHAPES, orgs: ORGS, fail: false, pending: false, ranges: [] });
+  Object.assign(h.flags, { communityPage: true, teachersDirectory: true, teacherDetail: true, organisersDirectory: true });
+});
+afterEach(cleanup);
+
+describe('communityModel keep-list', () => {
+  const kept = profileRows(PROD_SHAPES, { teacherPagesOpen: true });
+  it.each([
+    ['dancer with photo', 'dancer:d1', true],
+    ['dancer without photo (today’s /dancers rule)', 'dancer:d2', false],
+    ['nameless dancer', 'dancer:d3', false],
+    ['dj', 'dj:p1', true],
+    ['same person as teacher', 'teacher:p1', true],
+    ['same person as dancer', 'dancer:p1', true],
+    ['nameless teacher', 'teacher:t2', false],
+    ['teacher without photo', 'teacher:t3', false],
+    ['dj without photo', 'dj:np', false],
+    ['duplicate dj row kept once', 'dj:dup', true],
+    ['vendor', 'vendor:v1', false],
+    ['videographer', 'videographer:g1', false],
+    ['inactive dj', 'dj:x1', false],
+  ])('%s -> kept=%s', (_label, key, want) => {
+    expect(kept.some((p) => p.key === key)).toBe(want);
+  });
+
+  it('dedupes by role and id; dancer filter drops teachers and DJs repeated as dancers', () => {
+    expect(kept.filter((p) => p.key === 'dj:dup')).toHaveLength(1);
+    const onlyD1 = profileRows(PROD_SHAPES, { teacherPagesOpen: true, isDancer: (id) => id === 'd1' });
+    expect(onlyD1.filter((p) => p.role === 'dancer').map((p) => p.id)).toEqual(['d1']);
+    expect(onlyD1.some((p) => p.key === 'teacher:p1')).toBe(true);
+  });
+  it('organisers: photoless and duplicate rows are dropped', () => {
+    const o = (id: string, av: string | null) => ({ ...ORGS[0], id, slug: id, avatar_url: av });
+    expect(organiserRows([o('a', PHOTO), o('a', PHOTO), o('b', null)] as never).map((p) => p.id)).toEqual(['a']);
+  });
+  it('a role with no people has no strip card', () => {
+    const cards = stripCards('/dancers', { teachers: true, organisers: true }, profileRows([row('dj', 'j', 'DJ')], { teacherPagesOpen: true }));
+    expect(cards.map((c) => c.id)).toEqual(['djs']);
+  });
+
+  it.each([
+    [true, 'teacher:p1', '/teachers/p1', 'teacher'],
+    [false, 'teacher:p1', '/dancers/p1', 'dancer'],
+    [true, 'dj:p1', '/djs/p1', 'dj'],
+    [true, 'dancer:d1', '/dancers/d1', 'dancer'],
+  ])('teacher pages open=%s: %s links %s', (teacherPagesOpen, key, href, viewType) => {
+    const p = profileRows(PROD_SHAPES, { teacherPagesOpen }).find((x) => x.key === key)!;
+    expect(p.href).toBe(href);
+    expect(p.viewType).toBe(viewType);
+  });
+
+  it('orders Dancers, DJs, Teachers, Organisers; photos first; stable', () => {
+    const all = sortCommunity([...organiserRows(ORGS as never), ...kept]);
+    expect(all.map((p) => p.key)).toEqual(['dancer:p1', 'dancer:d1', 'dj:p1', 'dj:dup', 'teacher:p1', 'organiser:o1']);
+    expect(sortCommunity([...all].reverse()).map((p) => p.key)).toEqual(all.map((p) => p.key));
+    expect(organiserRows(ORGS as never)[0].href).toBe('/organisers/a2b');
+  });
+
+  it.each([
+    [{ teachers: true, organisers: true }, ['teachers', 'djs', 'organisers']],
+    [{ teachers: false, organisers: true }, ['djs', 'organisers']],
+    [{ teachers: true, organisers: false }, ['teachers', 'djs']],
+  ])('strip cards for open=%o', (open, ids) => {
+    const cards = stripCards('/dancers', open, [...kept, ...organiserRows(ORGS as never)]);
+    expect(cards.map((c) => c.id)).toEqual(ids);
+    expect(cards.map((c) => c.href)).toEqual(ids.map((i) => `/${i}`));
+  });
+
+  it('card counts and faces come from loaded rows, max 4 faces with a photo', () => {
+    const many = Array.from({ length: 6 }, (_, i) => row('dj', `j${i}`, `DJ ${i}`, i === 0 ? null : PHOTO));
+    const dj = stripCards('/dancers', { teachers: true, organisers: true }, profileRows(many, { teacherPagesOpen: true })).find((c) => c.id === 'djs')!;
+    expect(dj.count).toBe(5);
+    expect(dj.faces).toHaveLength(4);
+    expect(dj.faces.every((f) => f.photo)).toBe(true);
+  });
+});
+
+describe('Meet the Community page situations', () => {
+  it('loading: grey circles, never an empty message, strip space kept', async () => {
+    h.pending = true;
+    const { container } = mount();
+    expect(await screen.findByTestId('community-loading')).toBeTruthy();
+    expect(screen.queryByTestId('community-empty')).toBeNull();
+    expect(container.querySelector('.cm-strip')).toBeTruthy();
+  });
+
+  it('read failed: one line + Retry, strip hidden; Retry reads again', async () => {
+    h.fail = true;
+    const { container } = mount();
+    expect(await screen.findByTestId('community-error')).toBeTruthy();
+    expect(container.querySelector('.cm-strip')).toBeNull();
+    const before = h.ranges.length;
+    h.fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByTestId('community-grid')).toBeTruthy());
+    expect(h.ranges.length).toBeGreaterThan(before);
+  });
+
+  it('empty after the role filter: says what to do', async () => {
+    h.rows = [row('vendor', 'v1', 'Shoe Shop'), row('dancer', 'd2', 'No Photo', null)];
+    h.orgs = [];
+    mount();
+    const empty = await screen.findByTestId('community-empty');
+    expect(empty.textContent).toContain('Create a Profile');
+    expect(screen.getByText('Meet the Community')).toBeTruthy();
+  });
+
+  it('grid: one cell per role row, duplicate person does not crash, no-photo initial, long name present', async () => {
+    const long = 'Maria Fernanda de los Angeles Rodriguez';
+    h.rows = [...PROD_SHAPES, row('dancer', 'L1', long)];
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mount();
+    await screen.findByTestId('community-grid');
+    const cells = screen.getAllByTestId('community-cell');
+    expect(cells.map((c) => c.getAttribute('href'))).toEqual(['/dancers/p1', '/dancers/d1', '/dancers/L1', '/djs/p1', '/djs/dup', '/teachers/p1', '/organisers/a2b']);
+    expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
+    err.mockRestore();
+    expect(screen.queryByText('Photoless DJ')).toBeNull();
+    expect(screen.queryByText('Denisa Cremenea')).toBeNull();
+    expect(screen.queryByText('Gone DJ')).toBeNull();
+    expect(cells.find((c) => c.textContent?.includes('Idaira'))!.querySelector('.cm-ph')?.textContent).toContain('I');
+    expect(screen.getByText(long).className).toBe('cm-nm');
+  });
+
+  it('strip: Teachers first and gold, counts from loaded rows, closed directories hidden', async () => {
+    mount();
+    await screen.findByTestId('community-grid');
+    let cards = screen.getAllByTestId('community-strip-card');
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/teachers', '/djs', '/organisers']);
+    expect(cards[0].className).toContain('t');
+    expect(cards[0].textContent).not.toMatch(/\d+ (person|people)/);
+    expect(cards[2].textContent).not.toMatch(/\d+ (person|people)/);
+    cleanup();
+    Object.assign(h.flags, { teachersDirectory: false, organisersDirectory: false });
+    mount();
+    await screen.findByTestId('community-grid');
+    cards = screen.getAllByTestId('community-strip-card');
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/djs']);
+    expect(screen.queryAllByTestId('community-cell').some((c) => c.getAttribute('href')?.startsWith('/organisers'))).toBe(false);
+  });
+
+  it('pages through the RPC so a row cap cannot cut a role off', async () => {
+    h.rows = Array.from({ length: 1001 }, (_, i) => row('dj', `j${i}`, `DJ ${i}`));
+    mount();
+    await screen.findByTestId('community-grid');
+    expect(h.ranges.slice(0, 2)).toEqual([[0, 999], [1000, 1999]]);
+    expect(screen.getAllByTestId('community-cell')).toHaveLength(1002);
+  });
+
+  it('hero buttons go where today’s Dancers hero goes', async () => {
+    mount();
+    expect(screen.getByRole('link', { name: 'Create a Profile' }).getAttribute('href')).toBe('/auth?mode=signup&userType=dancer');
+    expect(screen.getByRole('link', { name: 'Book a Photoshoot' }).getAttribute('href')).toBe('/videographers');
+  });
+
+  it('flag OFF: the old /dancers page renders, not the community page', async () => {
+    h.flags.communityPage = false;
+    mount();
+    expect(screen.queryByTestId('community-page')).toBeNull();
+    expect(screen.queryByText('Meet the Community')).toBeNull();
+  });
+});
