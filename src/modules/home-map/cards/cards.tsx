@@ -442,9 +442,11 @@ function LookRow({
   const cancelled = event.is_cancelled;
   const hour = event.start_time ? event.start_time.slice(11, 16) : '';
   const open = () => onSelect(event.occurrence_id);
+  // Stamp column renders only here: top-align so the title's first line is level with its first row.
+  const stamped = !cancelled && !!flags.homeFestivalRows && stamp;
   return (
     <div
-      className={cn('hm-look-row flex w-full items-center gap-3 p-2', selected && 'ring-1 ring-[hsl(var(--hm-look-amber)/.6)]', cancelled && 'opacity-60', className)}
+      className={cn('hm-look-row flex w-full gap-3 p-2', stamped ? 'hm-row-stamped items-start' : 'items-center', selected && 'ring-1 ring-[hsl(var(--hm-look-amber)/.6)]', cancelled && 'opacity-60', className)}
       onPointerEnter={() => onHover?.(event.occurrence_id)}
       onPointerLeave={() => onHover?.(null)}
     >
@@ -456,7 +458,7 @@ function LookRow({
           e.preventDefault();
           open();
         }}
-        className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-xl', focusRing)}
+        className={cn('flex min-w-0 flex-1 gap-3 rounded-xl', stamped ? 'items-start' : 'items-center', focusRing)}
       >
         <CoverThumb
           event={event}
@@ -499,7 +501,7 @@ function LookRow({
           </span>
         ) : null}
       </a>
-      {!cancelled && flags.homeFestivalRows && stamp && mi != null && <StampColumn event={event} mi={mi} asButton />}
+      {stamped && mi != null && <StampColumn event={event} mi={mi} asButton />}
     </div>
   );
 }

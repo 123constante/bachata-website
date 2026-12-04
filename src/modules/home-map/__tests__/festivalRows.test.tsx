@@ -97,6 +97,28 @@ describe('EventRow look stamp + title', () => {
     expect(r.container.querySelector('[data-testid="look-distance"]')?.className).toBe('hm-look-dist');
     expect(r.container.querySelector('button.hm-stamp-col')).toBeNull();
   });
+  it('stamped rows carry hm-row-stamped; flag off, cancelled, no stamp do not', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    const has = (c: HTMLElement) => c.querySelector('.hm-row-stamped') !== null;
+    expect(has((await row(mk(), true, 2.3)).container)).toBe(true);
+    cleanup();
+    expect(has((await row(mk(), true, null)).container)).toBe(true);
+    cleanup();
+    expect(has((await row(mk(), false, 2.3)).container)).toBe(false);
+    cleanup();
+    expect(has((await row(mk({ is_cancelled: true }), true, 2.3)).container)).toBe(false);
+    cleanup();
+    flagsMock.value = { homePolish: true, homeFeedLook: true };
+    expect(has((await row(mk(), true, 2.3)).container)).toBe(false);
+  });
+  it('homeMap.css has the radar-ripple keyframes, 2.2s/1.1s timing and reduced-motion block', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/modules/home-map/homeMap.css', 'utf8');
+    expect(css).toContain('@keyframes hm-stamp-rp');
+    expect(css).toMatch(/animation: hm-stamp-rp 2\.2s ease-out infinite/);
+    expect(css).toMatch(/\.hm-stamp-dot::after \{ animation-delay: 1\.1s/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*hm-stamp-dot::before[^}]*display: none/);
+  });
   it('on: mi null renders 3 rows as a div, no button', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
     const { container } = await row(mk(), true, null);
