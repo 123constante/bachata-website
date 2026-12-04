@@ -495,7 +495,7 @@ function LookRow({
         ) : flags.homeFestivalRows && stamp ? (
           mi == null ? <StampColumn event={event} mi={null} asButton={false} /> : null
         ) : stamp || mi != null ? (
-          <span className={cn('hm-look-mcol', flags.homeFestivalRows && 'justify-center')} data-feed-right="">
+          <span className="hm-look-mcol" data-feed-right="">
             {stamp && <FreshnessClock event={event} className="self-end" />}
             {mi != null && <LookDistance mi={mi} />}
           </span>
