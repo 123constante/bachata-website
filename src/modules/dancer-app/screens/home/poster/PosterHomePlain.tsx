@@ -2,7 +2,7 @@ import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
-import { nextStepLine } from '../../../api/nextStep';
+import { nextStepLine, progressCountEnabled } from '../../../api/nextStep';
 import { dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
 import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
@@ -147,7 +147,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
           <div className="tally" style={hasHistory ? undefined : { marginTop: 8 }}>
             <div className={`bn${hasHistory ? '' : ' zero'}`}>{hasHistory ? count : 0}</div>
             <div className="bl">nights<br />out</div>
-            {(hasHistory ? thisYear : 0) !== null && <div className="yr"><b>{hasHistory ? thisYear : 0}</b>this year</div>}
+            {/* Switch on (F8): a dancer with no nights sees one zero, not "0 nights out" beside "0 this year". */}
+            {(hasHistory || !progressCountEnabled()) && (hasHistory ? thisYear : 0) !== null && <div className="yr"><b>{hasHistory ? thisYear : 0}</b>this year</div>}
           </div>
           {shown.length > 0 ? (
             <div className="wall" aria-label="Stamps: one per night attended" data-testid="poster-plain-wall">

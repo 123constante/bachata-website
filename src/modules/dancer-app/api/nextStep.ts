@@ -67,8 +67,32 @@ export const nextStepShort = (p: NextStepProfile): string => {
   return requiredLeft <= 1 ? `${target.label} to reach 70%` : `${target.label} towards 70%`;
 };
 
+/**
+ * Switch for brief dancer-fix-progress-count (F6/F7/F8/F12). OFF = every screen exactly as before.
+ * Turn on with VITE_ENABLE_DANCER_PROGRESS_COUNT=true (Vercel env). Read at call time so tests can stub it.
+ */
+export const progressCountEnabled = (): boolean => import.meta.env.VITE_ENABLE_DANCER_PROGRESS_COUNT === 'true';
+
+/**
+ * The ONE "things left" fact (switch on): the server's strength.missing, nothing else. Me, Home and
+ * the Your areas dancer row all read it, so they state the same number. Null when nothing is left.
+ */
+export const thingsLeftWords = (p: NextStepProfile): string | null => {
+  const n = p.strength.missing.length;
+  if (n === 0) return null;
+  const target = nextStepFor(p);
+  return n === 1 && target ? `One thing left: ${target.label}` : `${n} things left`;
+};
+
 /** The sentence every screen shows under the strength meter: identical words on Home, Me and Onboarding. */
-export const nextStepLine = (p: NextStepProfile): string => (p.strength.next_step ? `${nextStepShort(p)}.` : NEXT_STEP_DONE);
+export const nextStepLine = (p: NextStepProfile): string => {
+  if (!p.strength.next_step) return NEXT_STEP_DONE;
+  if (!progressCountEnabled()) return `${nextStepShort(p)}.`;
+  const words = thingsLeftWords(p);
+  const target = nextStepFor(p);
+  if (!words || !target) return NEXT_STEP_DONE;
+  return p.strength.missing.length === 1 ? `${words}.` : `${words}. Next: ${target.label}.`;
+};
 
 /* ---------- role chips ---------- */
 

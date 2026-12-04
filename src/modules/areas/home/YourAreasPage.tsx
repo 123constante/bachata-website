@@ -12,6 +12,7 @@ import { Card, ErrorState, SkeletonRows, StatusTag } from '@/modules/organiser/u
 import { AreaFrame } from '../shared/AreaFrame';
 import { BlockedState, blockedCode } from '../shared/BlockedState';
 import { DANCER_PROFILE_PATH, SIGN_IN_PATH } from '../shared/paths';
+import { useDancerForAreas } from './useDancerForAreas';
 import { DoYouSheet } from './DoYouSheet';
 import { AREA_NAME, AREA_TONE, YOUR_AREAS_LABEL, areaAction, areaStatus, type AreaAction } from './areaStatus';
 import { AREA_ROLES, REAL_ROLE_WRITERS, type AreaRole, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, type RoleWriters } from './rolesApi';
@@ -39,6 +40,8 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
   // The same progress query the wizard and Home read: the step counts and the No answers.
   const progress = useProfileProgress(null);
+  // Switch on: the dancer row states the same "things left" as Me (the server strength), from Me's own cache entry.
+  const dancer = useDancerForAreas();
   const [asking, setAsking] = useState<'teacher' | 'dj' | null>(null);
   const blocked = blockedCode(roles.error);
 
@@ -63,7 +66,7 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
       <>
         <Card testId="areas-list">
           {AREA_ROLES.map((role) => {
-            const status = areaStatus(role, rows.find((r) => r.role === role), progress.data);
+            const status = areaStatus(role, rows.find((r) => r.role === role), progress.data, dancer.data);
             return (
               <div key={role} className="flex min-h-[56px] items-center gap-[12px] px-[16px] py-[8px]" data-testid={`area-row-${role}`} data-status={status.kind}>
                 <span aria-hidden="true" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--card2)] text-[var(--mut)]">
@@ -71,7 +74,10 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-[var(--fg)]">{AREA_NAME[role]}</span>
-                  <StatusTag tone={AREA_TONE[status.kind]} testId={`area-status-${role}`} className="mt-[2px]">{status.words}</StatusTag>
+                  {/* Switch on: no words for the dancer row until Me's profile answers (no "Not finished" that flips). */}
+                  {!(role === 'dancer' && dancer.isPending) && (
+                    <StatusTag tone={AREA_TONE[status.kind]} testId={`area-status-${role}`} className="mt-[2px]">{status.words}</StatusTag>
+                  )}
                 </span>
                 <ActionControl action={areaAction(role, status)} onAsk={setAsking} />
               </div>

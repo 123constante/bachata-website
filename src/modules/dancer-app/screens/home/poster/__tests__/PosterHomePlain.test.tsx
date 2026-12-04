@@ -138,6 +138,16 @@ describe('PosterHomePlain matrix', () => {
     h.loading = false;
   });
 
+  // Brief dancer-fix-progress-count F8: a dancer with 0 nights sees ONE zero line, not "0 nights out" beside "0 this year".
+  it.each([['off', 1], ['on', 0]] as const)('0 nights, switch %s: %i "this year" line', (sw, yearLines) => {
+    vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', sw === 'on' ? 'true' : 'false');
+    h.view = NONE; h.past = []; h.upcoming = []; h.loading = false;
+    show({ went: 0 });
+    expect(document.querySelector('.bn')?.textContent).toBe('0');
+    expect(screen.queryAllByText('this year')).toHaveLength(yearLines);
+    vi.unstubAllEnvs();
+  });
+
   describe('going switch OFF (production): history comes from the stats number only', () => {
     beforeEach(() => { h.on = false; h.view = NONE; h.past = []; h.upcoming = []; h.loading = false; });
     afterEach(() => { h.on = true; });

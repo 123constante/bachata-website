@@ -20,6 +20,7 @@ import { resetDancerGate, useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import OnboardingV3 from './OnboardingV3';
 import { DANCER_ONBOARDING_V3_ENABLED } from './onboardingV3Flag';
+import { progressCountEnabled } from '../../api/nextStep';
 
 const nameOf = (p: MyDancerEdit) => p.first_name?.trim() || 'there';
 
@@ -32,7 +33,25 @@ const nameOf = (p: MyDancerEdit) => p.first_name?.trim() || 'there';
  * EVERY end replaces /app/welcome (owner decision, matrix M10/M24): browser Back from
  * the end never re-opens the "You're in" card.
  */
+/**
+ * Set while a setup that started with a sign-up question is in progress (switch VITE_ENABLE_DANCER_PROGRESS_COUNT),
+ * so the photo hand-off's return still shows "You're in"; a dancer who had ALREADY answered the sign-up questions
+ * and opens /app/welcome leaves for the end instead of seeing them again (F12).
+ */
+const SETUP_FLAG = 'da-onboarding-setup';
+const setupMark = (op: 'get' | 'set' | 'clear'): boolean => {
+  try {
+    if (op === 'set') window.sessionStorage.setItem(SETUP_FLAG, '1');
+    else if (op === 'clear') window.sessionStorage.removeItem(SETUP_FLAG);
+    else return window.sessionStorage.getItem(SETUP_FLAG) === '1';
+  } catch {
+    /* blocked storage: a finished dancer still leaves; a photo return lands on the end, not "You're in" */
+  }
+  return false;
+};
+
 const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
+  setupMark('clear');
   if (end !== APP_HOME_PATH) resetDancerGate(qc);
   navigate(end, { replace: true });
 };
@@ -62,9 +81,12 @@ const OnboardingCards = () => {
   // React's documented pattern); later cards come from save results.
   if (profile && stage === null && !redirectHome) {
     const start = stageFor(profile);
-    if (start === 'done') {
+    // A deep link to one step (?step=, the Home ring's optional chips) still opens the cards.
+    const finished = start === 'in' && progressCountEnabled() && !setupMark('get') && !params.get('step');
+    if (start === 'done' || finished) {
       setRedirectHome(true);
     } else {
+      if (progressCountEnabled() && start !== 'in') setupMark('set');
       setStage(start);
       setFirstStage(start);
       setRequiredStart(REQUIRED_STAGES.filter((s) => requiredMissing(profile, s)));
