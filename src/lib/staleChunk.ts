@@ -52,3 +52,14 @@ export function attemptChunkReloadOnce(): boolean {
   window.location.reload();
   return true;
 }
+
+// Optional assets (e.g. the self-hosted MediaPipe face detector) are fetched
+// with a dynamic import that Vite wraps in __vitePreload. A failed fetch there
+// fires vite:preloadError, but the caller already catches it, so a reload
+// would only throw the user back and lose typed input.
+export function isOptionalAssetPreloadError(ev: unknown): boolean {
+  const payload = (ev as { payload?: unknown } | null | undefined)?.payload;
+  if (payload == null) return false;
+  const msg = payload instanceof Error ? payload.message : String(payload);
+  return msg.includes('/mediapipe/');
+}

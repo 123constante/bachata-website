@@ -2,7 +2,7 @@ import { startTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 import { initWebVitals } from "@/lib/webVitals";
-import { attemptChunkReloadOnce } from "@/lib/staleChunk";
+import { attemptChunkReloadOnce, isOptionalAssetPreloadError } from "@/lib/staleChunk";
 import { scheduleDecorativeFonts } from "@/lib/decorativeFonts";
 import { setClientSkewCookie } from "./lib/clientSkewCookie";
 
@@ -19,7 +19,12 @@ if (typeof window !== "undefined") {
     flagOn: import.meta.env.VITE_ENABLE_CLIENT_SKEW_COOKIE === "true",
   });
 
-  window.addEventListener("vite:preloadError", () => {
+  window.addEventListener("vite:preloadError", (ev) => {
+    if (isOptionalAssetPreloadError(ev)) {
+      // Optional asset (face detector); its caller handles the failure.
+      ev.preventDefault();
+      return;
+    }
     attemptChunkReloadOnce();
   });
 
