@@ -16,7 +16,7 @@ import { usePeopleBadges } from '@/modules/person-page/badges';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
 import {
-  COMMUNITY_ROLE_LABEL, fetchCommunityProfiles, organiserRows, peopleCount, profileRows, sortCommunity, stripCards,
+  COMMUNITY_ROLE_LABEL, fetchCommunityProfiles, organiserRows, profileRows, sortCommunity, stripCards,
   type CommunityPerson, type StripCard,
 } from './communityModel';
 import './community.css';
@@ -76,12 +76,12 @@ function Strip({ cards }: { cards: StripCard[] }) {
       <div className="cm-car" ref={car} onScroll={onScroll} data-testid="community-strip">
         {cards.map((c) => (
           <Link key={c.id} to={c.href} className={c.id === 'teachers' ? 'cm-fc t' : 'cm-fc'}
-            aria-label={`Open the ${c.title} directory, ${peopleCount(c.count)}`} data-testid="community-strip-card">
+            aria-label={`Open the ${c.title} directory`} data-testid="community-strip-card">
             <span className="cm-faces cm-fx">
               {c.faces.map((p) => <Face key={p.key} person={p} size={34} />)}
             </span>
             <h3>{c.title}</h3>
-            <p>{c.blurb} &middot; {peopleCount(c.count)}</p>
+            <p>{c.blurb}</p>
             <span className="cm-fbtn">Open directory</span>
           </Link>
         ))}
