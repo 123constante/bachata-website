@@ -20,6 +20,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/raffle/win/:token',
   '/join/class/:token', // flags.organiserClassInvites; route only registered while on (flag off = client NotFound)
   '/claim/teacher/:token', // flags.organiserClassInvites
+  '/claim/teacher-link/:token', // flags.teacherAdminClaim
   '/claim/:token',
   '/start-organiser',
   '/videographers',
@@ -58,6 +59,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/ambassador/*',
   '/admin/organisers',
   '/admin/organisers/front-door',
+  '/admin/teachers-unclaimed', // flags.teacherAdminClaim
   '/invite',
   '/invite/:token',
   '/raffle/door/:token',

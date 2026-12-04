@@ -9,6 +9,8 @@ import { REAL_ROLE_WRITERS, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey,
 import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey } from './areaApi';
 import { AreaFrame } from './AreaFrame';
 import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
+import { flags } from '@/lib/featureFlags';
+import { FinishYourPage } from '../teacher/finish/FinishYourPage';
 import { roleErrorCode, roleErrorMessage } from './errorCopy';
 import { ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, type Role } from './fieldRegistry';
 import { LineupList } from './LineupList';
@@ -130,6 +132,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
               </div>
             )}
           </Card>
+          {flags.teacherAdminClaim && role === 'teacher' && <FinishYourPage />}
           <LineupList status={lineup.status} rows={lineup.data} onRetry={() => void lineup.refetch()} retrying={lineup.isFetching} />
         </>
       )}
