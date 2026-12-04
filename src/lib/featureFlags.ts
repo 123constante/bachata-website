@@ -241,6 +241,10 @@ export const flags = {
   // becomes Today / Weekend / Near me / Party / Class / Festival (one at a time; tap again = everything).
   // Needs homeFeedLook ON. OFF = home exactly as before. Turn on with VITE_ENABLE_HOME_ONE_ROW=true (Vercel env).
   homeOneRow:          import.meta.env.VITE_ENABLE_HOME_ONE_ROW === 'true' && import.meta.env.VITE_ENABLE_HOME_FEED_LOOK === 'true' && import.meta.env.VITE_ENABLE_HOME_POLISH === 'true',
+  // Festival feed rows (docs/briefs/festival-feed-screens.md): festival rows say "Festival" + "Opens 7:00pm",
+  // the look row's title takes 2 lines, the stamp is one line, remote rows show the city. Flag alone gates it.
+  // OFF = every row exactly as before. Turn on with VITE_ENABLE_HOME_FESTIVAL_ROWS=true (Vercel env).
+  homeFestivalRows:    import.meta.env.VITE_ENABLE_HOME_FESTIVAL_ROWS === 'true',
   // Site structure S3a: /learn-bachata-london absorbs the London Guide + FAQ (every question once, one FAQPage
   // JSON-LD). OFF = the Learn page exactly as before. Turn on with VITE_ENABLE_LEARN_MERGED=true (Vercel env).
   learnMerged:         import.meta.env.VITE_ENABLE_LEARN_MERGED === 'true',
