@@ -7,9 +7,9 @@ beforeEach(() => {
   bmp.close.mockClear();
   vi.stubGlobal('createImageBitmap', vi.fn(async () => bmp));
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.doUnmock('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.doUnmock('/mediapipe/0.10.14/vision_bundle.mjs'); });
 
-const URL_ = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+const URL_ = '/mediapipe/0.10.14/vision_bundle.mjs';
 
 describe('hasFace', () => {
   it('null after 8 seconds when the loader import hangs forever', async () => {
