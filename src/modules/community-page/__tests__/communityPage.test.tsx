@@ -150,7 +150,7 @@ describe('communityModel keep-list', () => {
     [{ teachers: false, organisers: true }, ['djs', 'organisers']],
     [{ teachers: true, organisers: false }, ['teachers', 'djs']],
   ])('strip cards for open=%o', (open, ids) => {
-    const cards = stripCards('/dancers', open, kept);
+    const cards = stripCards('/dancers', open, [...kept, ...organiserRows(ORGS as never)]);
     expect(cards.map((c) => c.id)).toEqual(ids);
     expect(cards.map((c) => c.href)).toEqual(ids.map((i) => `/${i}`));
   });

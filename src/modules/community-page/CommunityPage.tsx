@@ -142,7 +142,7 @@ export default function CommunityPage() {
     ]),
     [profiles.data, orgs.data, teacherPagesOpen, open.organisers, isDancer],
   );
-  const loading = profiles.isLoading || (open.organisers && orgs.isLoading);
+  const loading = profiles.isLoading || (open.organisers && orgs.isLoading) || (dancerIds.length > 0 && badgesLoading);
   const failed = !loading && profiles.isError;
   const cards = useMemo(() => stripCards(pathname, open, people), [pathname, open.teachers, open.organisers, people]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -161,7 +161,7 @@ export default function CommunityPage() {
             </Link>
           </div>
 
-          {!failed && cards.length > 0 && (
+          {!failed && (loading || cards.length > 0) && (
             <div className="cm-strip">{loading ? null : <Strip cards={cards} />}</div>
           )}
 
