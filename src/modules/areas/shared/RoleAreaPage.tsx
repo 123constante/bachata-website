@@ -13,7 +13,8 @@ import { flags } from '@/lib/featureFlags';
 import { FinishYourPage } from '../teacher/finish/FinishYourPage';
 import { roleErrorCode, roleErrorMessage } from './errorCopy';
 import { ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, type Role } from './fieldRegistry';
-import { LineupList } from './LineupList';
+import { LineupList, groupLineup } from './LineupList';
+import { TeacherShareCard, nextShareable, QUIET_LINK } from './teacherShare';
 import { completeness, completenessLine } from './roleModel';
 
 export interface RoleAreaPaths {
@@ -102,6 +103,9 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
   const shown = isAreaShown(role, row, progress.data);
   const name = ROLE_NAME[role];
   const blocked = blockedCode(details.error, lineup.error);
+  const share = flags.teacherShare && role === 'teacher';
+  const series = lineup.status === 'success' && lineup.data ? groupLineup(lineup.data) : [];
+  const sharing = share && lineup.status === 'success' && nextShareable(series) !== null;
   return (
     <AreaFrame title={name} pillRole={role} back={{ to: paths.back, label: paths.backLabel ?? 'Account' }} testId={`${role}-area`}>
       {blocked ? (
@@ -114,6 +118,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
         <NotAddedCard role={role} status={areaStatus(role, row, progress.data)} writers={writers} />
       ) : (
         <>
+          {share && lineup.status === 'success' && <TeacherShareCard series={series} onEdit={() => navigate(paths.profile)} />}
           <Card label={`Your ${ROLE_NOUN[role]} details`} variant="padded" testId="details-card">
             {/* The meter waits for my_roles_v1 too: its "Complete" word decides the zero line (S7, D118). */}
             {details.status === 'pending' ? (
@@ -128,12 +133,16 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
             ) : (
               <div className="space-y-[16px]">
                 <CompletenessMeter role={role} {...completeness(role, details.data.details)} complete={held?.complete === true} />
-                <PrimaryButton testId="edit-details" onClick={() => navigate(paths.profile)}>Edit details</PrimaryButton>
+                {share && lineup.status === 'success' ? (
+                  sharing && <button type="button" className={QUIET_LINK} data-testid="edit-details" onClick={() => navigate(paths.profile)}>Edit details</button>
+                ) : (
+                  <PrimaryButton testId="edit-details" onClick={() => navigate(paths.profile)}>Edit details</PrimaryButton>
+                )}
               </div>
             )}
           </Card>
           {flags.teacherAdminClaim && role === 'teacher' && <FinishYourPage />}
-          <LineupList status={lineup.status} rows={lineup.data} onRetry={() => void lineup.refetch()} retrying={lineup.isFetching} />
+          <LineupList status={lineup.status} rows={lineup.data} onRetry={() => void lineup.refetch()} retrying={lineup.isFetching} shareable={share} />
         </>
       )}
     </AreaFrame>
