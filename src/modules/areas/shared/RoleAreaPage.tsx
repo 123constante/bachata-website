@@ -133,8 +133,8 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
             ) : (
               <div className="space-y-[16px]">
                 <CompletenessMeter role={role} {...completeness(role, details.data.details)} complete={held?.complete === true} />
-                {share && lineup.status === 'success' ? (
-                  sharing && <button type="button" className={QUIET_LINK} data-testid="edit-details" onClick={() => navigate(paths.profile)}>Edit details</button>
+                {share ? (
+                  !(lineup.status === 'success' && !sharing) && <button type="button" className={QUIET_LINK} data-testid="edit-details" onClick={() => navigate(paths.profile)}>Edit details</button>
                 ) : (
                   <PrimaryButton testId="edit-details" onClick={() => navigate(paths.profile)}>Edit details</PrimaryButton>
                 )}

@@ -51,7 +51,9 @@ describe('flag off', () => {
     expect(screen.queryByTestId('share-count')).toBeNull();
     expect(screen.queryByTestId('lineup-share')).toBeNull();
     expect(screen.queryByTestId('tell-students')).toBeNull();
-    expect(screen.getByTestId('edit-details').className).not.toContain('underline');
+    expect(screen.queryByTestId('teacher-share-card')).toBeNull();
+    expect(screen.getByTestId('edit-details').className).toContain('bg-[var(--btn)]');
+    expect(screen.getAllByTestId('edit-details')).toHaveLength(1);
   });
 });
 
@@ -89,12 +91,24 @@ describe('flag on shapes', () => {
     expect(screen.getByTestId('edit-details').className).toContain('bg-[#f0703a]');
     expect(screen.getAllByTestId('edit-details')).toHaveLength(1);
   });
+  it('events without a slug: number, no-page line, no Tell my students', async () => {
+    lineup = ok([row('a', null), row('b', null, '2026-12-07')]);
+    mount();
+    expect((await screen.findByTestId('share-count')).textContent).toBe('2');
+    expect(screen.getByTestId('share-next').textContent).toBe('These events have no page to share yet.');
+    expect(screen.queryByText(/No line-ups yet/)).toBeNull();
+    expect(screen.queryByTestId('tell-students')).toBeNull();
+    expect(screen.getAllByTestId('edit-details')).toHaveLength(1);
+    expect(screen.getByTestId('edit-details').className).toContain('bg-[#f0703a]');
+  });
   it('loading: no number, no button', async () => {
     lineup = 'hang';
     mount();
     await screen.findByTestId('details-card');
     expect(screen.queryByTestId('share-count')).toBeNull();
     expect(screen.queryByTestId('tell-students')).toBeNull();
+    expect(screen.getAllByTestId('edit-details')).toHaveLength(1);
+    expect(screen.getByTestId('edit-details').className).toContain('underline');
   });
   it('list error: no number, retry works', async () => {
     lineup = { data: null, error: { message: 'boom' } };
@@ -102,6 +116,8 @@ describe('flag on shapes', () => {
     await screen.findByTestId('lineup-error');
     expect(screen.queryByTestId('share-count')).toBeNull();
     expect(screen.queryByTestId('tell-students')).toBeNull();
+    expect(screen.getAllByTestId('edit-details')).toHaveLength(1);
+    expect(screen.getByTestId('edit-details').className).toContain('underline');
     lineup = ok([row('a', 'alpha')]);
     fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
     expect((await screen.findByTestId('share-count')).textContent).toBe('1');
@@ -119,7 +135,8 @@ describe('sharing', () => {
     const arg = share.mock.calls[0][0];
     expect(arg.url).toBe(`${window.location.origin}/event/alpha`);
     expect(arg.url).not.toContain('/account');
-    expect(arg.text).toContain('Event a');
+    expect(arg.text).toBe('Event a\nSun 6 Dec');
+    expect(arg.text).not.toContain(arg.url);
   });
   it('row icon shares too', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
@@ -130,11 +147,13 @@ describe('sharing', () => {
   });
   it('AbortError: nothing', async () => {
     const share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
-    setShare(share);
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { share, clipboard: { writeText } }));
     mount();
     fireEvent.click(await screen.findByTestId('tell-students'));
     await waitFor(() => expect(share).toHaveBeenCalled());
-    await Promise.resolve();
+    await new Promise((res) => setTimeout(res, 20));
+    expect(writeText).not.toHaveBeenCalled();
     expect(h.success).not.toHaveBeenCalled();
     expect(h.error).not.toHaveBeenCalled();
   });
@@ -144,7 +163,7 @@ describe('sharing', () => {
     mount();
     fireEvent.click(await screen.findByTestId('tell-students'));
     await waitFor(() => expect(h.success).toHaveBeenCalledWith('Link copied'));
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/event/alpha`);
+    expect(writeText).toHaveBeenCalledWith(`Event a\nSun 6 Dec\n${window.location.origin}/event/alpha`);
   });
   it('no navigator.share: opens WhatsApp', async () => {
     const open = vi.fn();

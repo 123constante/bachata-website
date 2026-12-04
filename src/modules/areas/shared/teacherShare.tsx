@@ -24,13 +24,14 @@ export function shareMessage({ eventName, date, url }: ShareInput): string {
 /** Phone share sheet; no share sheet = WhatsApp link. Cancelling the sheet does nothing. */
 export async function shareEvent(input: ShareInput): Promise<void> {
   const message = shareMessage(input);
+  const text = [input.eventName, shareDateLabel(input.date)].join('\n');
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: input.eventName, text: message, url: input.url });
+      await navigator.share({ title: input.eventName, text, url: input.url });
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
       try {
-        await navigator.clipboard.writeText(input.url);
+        await navigator.clipboard.writeText(message);
         toast.success('Link copied');
       } catch {
         toast.error("Couldn't copy, try again");
@@ -65,7 +66,11 @@ export function TeacherShareCard({ series, onEdit }: { series: LineupSeries[]; o
         <span className="text-[17px] font-semibold text-[#6b7280]">{n === 1 ? 'event coming up' : 'events coming up'}</span>
       </div>
       <p className="mb-[16px] mt-[10px] text-[15px] text-[#6b7280]" data-testid="share-next">
-        {next ? `Next: ${next.eventName}, ${shareDateLabel(next.next.date)}` : 'No line-ups yet. When an organiser adds you, they show here.'}
+        {next
+          ? `Next: ${next.eventName}, ${shareDateLabel(next.next.date)}`
+          : n > 0
+            ? 'These events have no page to share yet.'
+            : 'No line-ups yet. When an organiser adds you, they show here.'}
       </p>
       {next ? (
         <button type="button" className={BIG} data-testid="tell-students" onClick={() => shareSeries(next)}>Tell my students</button>
