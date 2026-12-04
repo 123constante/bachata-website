@@ -123,9 +123,10 @@ export const OPEN_OR_ADD_WORDS = 'Open or add a role';
 export function accountAreasWords(
   rows: readonly RoleRow[] | undefined,
   progress: Pick<ProfileProgress, 'steps' | 'declined'> | undefined,
+  dancer?: NextStepProfile | null,
 ): string {
   for (const role of AREA_ROLES) {
-    const status = areaStatus(role, rows?.find((r) => r.role === role), progress);
+    const status = areaStatus(role, rows?.find((r) => r.role === role), progress, dancer);
     if (status.kind === 'to-finish') return `${AREA_NAME[role]}: ${status.words}`;
   }
   return OPEN_OR_ADD_WORDS;
@@ -141,8 +142,9 @@ export const OPEN_YOUR_AREAS_WORDS = 'Open Your areas';
 export function accountAreasRowWords(
   roles: { status: 'pending' | 'error' | 'success'; data?: readonly RoleRow[] },
   progress: { status: 'pending' | 'error' | 'success'; data?: Pick<ProfileProgress, 'steps' | 'declined'> },
+  dancer?: { isPending: boolean; data?: NextStepProfile | null },
 ): string | undefined {
   if (roles.status === 'error') return OPEN_YOUR_AREAS_WORDS;
-  if (roles.status === 'pending' || progress.status === 'pending') return undefined;
-  return accountAreasWords(roles.data, progress.data);
+  if (roles.status === 'pending' || progress.status === 'pending' || dancer?.isPending) return undefined;
+  return accountAreasWords(roles.data, progress.data, dancer?.data);
 }

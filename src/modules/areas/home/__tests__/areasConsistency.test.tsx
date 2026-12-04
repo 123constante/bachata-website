@@ -22,12 +22,13 @@ vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), use
 import { CATCHALL_CLIENT_PATHS } from '@/components/catchallClientPaths';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import YourAreasPage from '../YourAreasPage';
+import { AccountAreasRow } from '../AccountAreasRow';
 import { SwitcherAreas } from '../SwitcherAreas';
 import { parseProfileProgress, requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 import { ProgressBar } from '@/modules/organiser/wizard/LevelTrack';
 import { profileTodoSub } from '@/modules/organiser/home/ProfileButton';
 import {
-  AREA_HREF, COMPLETE_WORDS, accountAreasWords, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
+  AREA_HREF, COMPLETE_WORDS, accountAreasWords, OPEN_OR_ADD_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
 } from '../areaStatus';
 import { NEXT_STEP, nextStepLine, type NextStepProfile } from '@/modules/dancer-app/api/nextStep';
 import { nextStepCopy } from '@/modules/dancer-app/screens/me/model';
@@ -280,8 +281,8 @@ const WIZARD_FIVE_OPEN = {
 };
 
 describe('switch on: one things-left fact on Your areas, Me and Home (server strength missing[])', () => {
-  beforeEach(() => vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', 'true'));
-  afterEach(() => vi.unstubAllEnvs());
+  beforeEach(() => { vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', 'true'); });
+  afterEach(() => { vi.unstubAllEnvs(); });
 
   it.each(SHAPES.map((sh) => [sh.name, sh] as const))('%s', async (_n, sh) => {
     const dancer = dancerOf(sh);
@@ -295,11 +296,20 @@ describe('switch on: one things-left fact on Your areas, Me and Home (server str
     expect(home).toBe(me);
     expect(me.endsWith('towards 100%.')).toBe(false);
     // The rendered Your areas row reads the same (the person's own dancer profile, Me's cache entry).
-    serve(WIZARD_FIVE_OPEN);
+    serve(WIZARD_FIVE_OPEN as never);
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
     qc.setQueryData(myDancerEditKey('u1'), dancer);
     render(<QueryClientProvider client={qc}><MemoryRouter><YourAreasPage /></MemoryRouter></QueryClientProvider>);
     await waitFor(() => expect(screen.getByTestId('area-status-dancer').textContent).toBe(words));
+    cleanup();
+    // Agreement: account home's row words == Your areas row words == the Me / Home count, even with the wizard row
+    // incomplete (the 100% strength shape: Your areas "Complete", so account home names no dancer).
+    const expectedHome = sh.missing.length === 0 ? OPEN_OR_ADD_WORDS : `Dancer: ${words}`;
+    expect(accountAreasWords(parseMyRoles(WIZARD_FIVE_OPEN.rows), progress, dancer)).toBe(expectedHome);
+    const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc2.setQueryData(myDancerEditKey('u1'), dancer);
+    render(<QueryClientProvider client={qc2}><MemoryRouter><AccountAreasRow /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(screen.getByTestId('account-areas-row').textContent).toContain(expectedHome));
   });
 
   it('the account home row never prints the wizard count (the Switch sheet lists no dancer row)', () => {

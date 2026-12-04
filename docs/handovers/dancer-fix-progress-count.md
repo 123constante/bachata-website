@@ -30,3 +30,12 @@ Preview URL: see the Vercel bot comment on this PR (no VERCEL_TOKEN in this work
 2. Set `VITE_ENABLE_DANCER_PROGRESS_COUNT=true` on a preview, walk the four screens at 390x844 with the test dancer.
 3. Run `npm run pre-ship` and confirm every CI job green.
 4. Mirror the two new seams into the INTERFACE doc.
+
+## Round 2 (review of bfc28c090 said FAIL)
+- Account home's Your areas row now reads the same cached dancer profile (`useDancerForAreas`, Me's `myDancerEditKey` entry) and passes it through `accountAreasRowWords` / `accountAreasWords` to `areaStatus`, so it uses the same `thingsLeftWords` as Your areas. A 100% strength dancer with an incomplete wizard row reads "Complete" on Your areas and account home names no dancer. The row waits (no sublabel) while that profile loads.
+- Your areas: while the dancer query is pending the dancer row shows no words (no "Not finished" that flips). Switch off: the query is disabled and never counts as pending, nothing changes.
+- Table test: each surveyed shape now also asserts account home words == Your areas words == Me/Home count (rendered AccountAreasRow too). Also fixed 3 pre-existing tsc errors in that test file.
+- Seams added to the isolation allowlist: `useDancerForAreas.ts`, `AccountAreasRow.tsx`, the test file, this doc. ORCHESTRATOR: mirror into briefs/dancer-rebuild-INTERFACE.md section 5.
+- KNOWN, left alone per brief: the OnboardingScreen unmount-marker issue.
+- Checks: vitest src/modules/areas + src/modules/dancer-app 2459 passed; tsc 0 errors in touched files (other files have pre-existing errors); check:mojibake clean; check-dancer-area-isolation OK.
+- Not verified: the new table-test rows against unfixed code, 390x844 browser walk, pre-ship, CI.

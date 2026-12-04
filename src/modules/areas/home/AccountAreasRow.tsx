@@ -6,18 +6,20 @@ import { AREA_PATHS } from '@/lib/areaPaths';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { Card, SummaryRow } from '@/modules/organiser/ui';
 import { YOUR_AREAS_LABEL, accountAreasRowWords } from './areaStatus';
+import { useDancerForAreas } from './useDancerForAreas';
 import { fetchMyRoles, myRolesQueryKey } from './rolesApi';
 
 export function AccountAreasRow() {
   const navigate = useNavigate();
   const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
   const progress = useProfileProgress(null);
+  const dancer = useDancerForAreas();
   return (
     <Card testId="account-areas-row">
       <SummaryRow
         icon={<LayoutGrid />}
         label={YOUR_AREAS_LABEL}
-        sublabel={accountAreasRowWords(roles, progress)}
+        sublabel={accountAreasRowWords(roles, progress, dancer)}
         onPress={() => navigate(AREA_PATHS.areas)}
         testId="account-areas-link"
       />

@@ -8,14 +8,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, GraduationCap, Headphones, User, type LucideIcon } from 'lucide-react';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
-import { useAuth } from '@/hooks/useAuth';
-import { progressCountEnabled } from '@/modules/dancer-app/api/nextStep';
-import { fetchMyDancerEdit } from '@/modules/dancer-app/api/rpc';
-import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { Card, ErrorState, SkeletonRows, StatusTag } from '@/modules/organiser/ui';
 import { AreaFrame } from '../shared/AreaFrame';
 import { BlockedState, blockedCode } from '../shared/BlockedState';
 import { DANCER_PROFILE_PATH, SIGN_IN_PATH } from '../shared/paths';
+import { useDancerForAreas } from './useDancerForAreas';
 import { DoYouSheet } from './DoYouSheet';
 import { AREA_NAME, AREA_TONE, YOUR_AREAS_LABEL, areaAction, areaStatus, type AreaAction } from './areaStatus';
 import { AREA_ROLES, REAL_ROLE_WRITERS, type AreaRole, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, type RoleWriters } from './rolesApi';
@@ -44,13 +41,7 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   // The same progress query the wizard and Home read: the step counts and the No answers.
   const progress = useProfileProgress(null);
   // Switch on: the dancer row states the same "things left" as Me (the server strength), from Me's own cache entry.
-  const { user } = useAuth();
-  const dancer = useQuery({
-    queryKey: myDancerEditKey(user?.id),
-    queryFn: fetchMyDancerEdit,
-    enabled: progressCountEnabled() && Boolean(user?.id),
-    retry: false,
-  });
+  const dancer = useDancerForAreas();
   const [asking, setAsking] = useState<'teacher' | 'dj' | null>(null);
   const blocked = blockedCode(roles.error);
 
@@ -83,7 +74,10 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-[var(--fg)]">{AREA_NAME[role]}</span>
-                  <StatusTag tone={AREA_TONE[status.kind]} testId={`area-status-${role}`} className="mt-[2px]">{status.words}</StatusTag>
+                  {/* Switch on: no words for the dancer row until Me's profile answers (no "Not finished" that flips). */}
+                  {!(role === 'dancer' && dancer.isPending) && (
+                    <StatusTag tone={AREA_TONE[status.kind]} testId={`area-status-${role}`} className="mt-[2px]">{status.words}</StatusTag>
+                  )}
                 </span>
                 <ActionControl action={areaAction(role, status)} onAsk={setAsking} />
               </div>
