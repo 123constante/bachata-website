@@ -1,0 +1,9 @@
+# BRIEF: teacher finish page, fix review N1 (already-public number cannot be hidden)
+Lane: build, UI + save. Branch: claude/teacher-finish-n1. Repo bachata-website. Max 5 files / 150 lines. Context cap 40%. Fable not needed: sonnet.
+Size: 3 files, 150 lines
+Base: website main (has #2814 and #2815). Switch teacherAdminClaim stays OFF; no change while off.
+Problem (docs/review/web-2815-r2.md N1 on branch claude/review-web-2815-r2, read it): src/modules/areas/teacher/finish/FinishYourPage.tsx around line 142 draws the contact box as checked={showContact && blocker === null}. With a stored number that is already public (show_whatsapp_publicly true) and no confirm yet, the box shows unticked and disabled while the number is public, and "Use a different one" with an empty box sends no save, so the number stays public.
+Fix: (1) when the stored number is already public, say so in plain words on the screen: "This number is on your public page now." (2) offer an explicit "Hide it" tap and make "Use a different one" with an empty box send show_whatsapp_publicly: false, via the same save as the rest of the screen (save_my_dancer_profile_v2 wrapper already used there). (3) The box state must never read as hidden while the number is public. (4) Typed input is never lost on a save error.
+Tests: add rows to the finish tests for: stored public number + Hide it -> save sends show_whatsapp_publicly false; stored public number + different one + empty box -> false; stored private number unchanged behaviour. Keep all existing finish tests green.
+Do not touch other files than the finish screen, its model and tests. No new switch. PR body: label line "Label: look-only" is WRONG for saves, use "Label: risky"; add Verified / Not verified block.
+Stop after the push and open the PR; report head sha. Never merge, approve or apply.
