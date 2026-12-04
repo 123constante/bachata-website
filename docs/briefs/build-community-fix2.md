@@ -5,7 +5,7 @@ Model: sonnet
 
 # Meet the Community: show "Dancer" on dancer-only cells, strip faces from the end of the list
 
-Owner picked these in chat on 2026-12-04 (look-only change, flag communityPage already ON). Base: main (PR #2838 merged). Do NOT touch anything else.
+Design: the locked mockup `docs/design/community-djlook-mockup.html.md` (DJ-look page, already built); this brief only adds two owner-picked tweaks to it (owner clicks 2026-12-04: "Dancer, softer grey", "Faces from the end of the list"). Look-only change, flag communityPage already ON. Base: main (PR #2838 merged). Do NOT touch anything else.
 
 ## Step 0: inventory first (before any code)
 Write `INVENTORY-community-fix2.md` in the branch root (NOT `INVENTORY.md`, that file belongs to main and must never be changed or deleted). List every place that prints a role line or builds strip faces, with file:line: `roleText` and its uses in `src/modules/community-page/CommunityPage.tsx` (line ~98-105), `.cm-rl` in `community.css` (line ~72), `stripCards` faces in `communityModel.ts` (line ~160), the tests naming them. Mark each CHANGE / KEEP. End with "N of N rows built". Delete this file before the last commit and paste it into the PR body.
