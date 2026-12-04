@@ -6,7 +6,7 @@ const rpcMock = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: rpcMock } }));
 import { flags } from '@/lib/featureFlags';
 import {
-  buildAboutDelta, buildPhotoCityDelta, needsFinish, pageLine, refusalFor, showContactBlocker, suggestedWhatsapp,
+  PUBLIC_NOW_LINE, buildAboutDelta, buildPhotoCityDelta, needsFinish, pageLine, publicUnconfirmed, refusalFor, showContactBlocker, suggestedWhatsapp,
   type AboutForm, type FinishPerson,
 } from '../finishModel';
 
@@ -62,6 +62,23 @@ describe('teacher finish model', () => {
       expect(r.field ?? '').toBe(field);
       expect(r.text).toContain(text);
     }
+  });
+  it('N1: stored public number + Hide it sends show_whatsapp_publicly false', () => {
+    const pub = { ...cur, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };
+    expect(publicUnconfirmed(pub, 'none')).toBe(true);
+    expect(buildAboutDelta({ ...form, unpublish: true }, pub)).toEqual({ show_whatsapp_publicly: false });
+  });
+  it('N1: stored public number + different one + empty box sends false; typed number goes the normal path', () => {
+    const pub = { ...cur, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };
+    expect(buildAboutDelta({ ...form, unpublish: true, whatsapp: '' }, pub)).toEqual({ show_whatsapp_publicly: false });
+    expect(buildAboutDelta({ ...form, unpublish: true, whatsapp: '+44 7700 900999', whatsappChoice: 'typed', showContact: true }, pub))
+      .toEqual({ whatsapp: '+44 7700 900999' });
+  });
+  it('N1: stored private number unchanged: no save for Hide it or different one', () => {
+    const priv = { ...cur, whatsapp: '+44 7700 900123' };
+    expect(publicUnconfirmed(priv, 'none')).toBe(false);
+    expect(buildAboutDelta({ ...form, unpublish: true }, priv)).toEqual({});
+    expect(PUBLIC_NOW_LINE).toBe('This number is on your public page now.');
   });
   it('untouched form sends nothing', () => { expect(buildAboutDelta(form, cur)).toEqual({}); });
   it('whatsapp is never sent unless confirmed or typed', () => {

@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { afterDancerSave, type RawSaveError, fetchWizardDancer, saveWizardDancer, wizardDancerQueryKey, type WizardDancer } from '@/modules/organiser/wizard/dancerApi';
 import { Card, PrimaryButton } from '@/modules/organiser/ui';
 import {
-  PHOTO_CITY_NEEDED, buildAboutDelta, buildPhotoCityDelta, needsFinish, pageIsLive, pageLine, refusalFor, showContactBlocker, suggestedWhatsapp,
+  PHOTO_CITY_NEEDED, PUBLIC_NOW_LINE, buildAboutDelta, buildPhotoCityDelta, needsFinish, pageIsLive, pageLine, publicUnconfirmed, refusalFor, showContactBlocker, suggestedWhatsapp,
   type FinishPerson, type WhatsappChoice,
 } from './finishModel';
 
@@ -64,6 +64,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
   const [choice, setChoice] = useState<WhatsappChoice>('none');
   const [askedDifferent, setAskedDifferent] = useState(false);
   const [showContact, setShowContact] = useState(cur.show_whatsapp_publicly && Boolean(cur.whatsapp));
+  const [hideTapped, setHideTapped] = useState(false);
   const [hideSurname, setHideSurname] = useState(cur.hide_surname_publicly);
   const [photo, setPhoto] = useState(cur.avatar_url ?? '');
   const [city, setCity] = useState(cur.based_city_id ?? '');
@@ -110,6 +111,10 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
   if (step === 'about') {
     const showFound = found !== null && choice === 'none' && !askedDifferent;
     const blocker = showContactBlocker(found, choice, whatsapp);
+    // Stored number already public and not replaced: the box must read public until the teacher hides it.
+    const livePublic = publicUnconfirmed(now, choice);
+    const readsPublic = livePublic && !hideTapped;
+    const unpublish = hideTapped || (askedDifferent && whatsapp.trim() === '');
     return (
       <Card variant="padded" testId="finish-about">
         <div className="flex flex-col gap-3">
@@ -130,25 +135,31 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
               <p className="text-[14px]">We found this number on your account. Is it your WhatsApp for students?</p>
               <p className="text-[16px] font-semibold">{found}</p>
               <PrimaryButton testId="finish-use-found" onClick={() => { setWhatsapp(found); setChoice('confirmed'); }}>Yes, use it</PrimaryButton>
+              {readsPublic && <p className="text-[14px] font-medium" data-testid="finish-public-now">{PUBLIC_NOW_LINE}</p>}
+              {livePublic && hideTapped && <p className="text-[13px] text-muted-foreground" data-testid="finish-hide-pending">Your number will be hidden when you tap Next.</p>}
+              {livePublic && !hideTapped && <button type="button" className={GHOST} onClick={() => setHideTapped(true)} data-testid="finish-hide-it">Hide it</button>}
               <button type="button" className={GHOST} onClick={() => setAskedDifferent(true)} data-testid="finish-use-different">Use a different one</button>
             </div>
           ) : (
             <Input id="fy-wa" type="tel" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => { setWhatsapp(e.target.value); setChoice(e.target.value.trim() ? 'typed' : 'none'); }} className={INPUT} data-testid="finish-whatsapp" aria-label="WhatsApp" />
           )}
           {fieldErr('whatsapp')}
+          {!showFound && livePublic && (hideTapped
+            ? <p className="text-[13px] text-muted-foreground" data-testid="finish-hide-pending">Your number will be hidden when you tap Next.</p>
+            : <p className="text-[13px] text-muted-foreground" data-testid="finish-public-now">{PUBLIC_NOW_LINE} Leave the box empty and tap Next to hide it, or type a new number.</p>)}
           <p className={LABEL}>Email</p>
           <p className="text-[14px] text-muted-foreground" data-testid="finish-email">{email ?? ''}</p>
           <label className="flex min-h-[44px] items-center gap-3 text-[14px]">
-            <input type="checkbox" className="h-5 w-5" checked={showContact && blocker === null} disabled={blocker !== null} onChange={(e) => setShowContact(e.target.checked)} data-testid="finish-show-contact" />
+            <input type="checkbox" className="h-5 w-5" checked={livePublic ? readsPublic : showContact && blocker === null} disabled={blocker !== null && !livePublic} onChange={(e) => { if (livePublic) setHideTapped(!e.target.checked); else setShowContact(e.target.checked); }} data-testid="finish-show-contact" />
             Show my WhatsApp number on my public page
           </label>
-          {blocker && <p className="text-[13px] text-muted-foreground" data-testid="finish-show-contact-reason">{blocker}</p>}
+          {blocker && !livePublic && <p className="text-[13px] text-muted-foreground" data-testid="finish-show-contact-reason">{blocker}</p>}
           <label className="flex min-h-[44px] items-center gap-3 text-[14px]">
             <input type="checkbox" className="h-5 w-5" checked={hideSurname} onChange={(e) => setHideSurname(e.target.checked)} data-testid="finish-hide-surname" />
             Hide my surname on my public page
           </label>
           {generalErr}
-          <PrimaryButton testId="finish-about-next" disabled={saving} onClick={() => void run(buildAboutDelta({ bio, instagram, website, whatsapp, whatsappChoice: choice, showContact, hideSurname }, now), () => setStep('photo'))}>
+          <PrimaryButton testId="finish-about-next" disabled={saving} onClick={() => void run(buildAboutDelta({ bio, instagram, website, whatsapp, whatsappChoice: choice, showContact, hideSurname, unpublish }, now), () => setStep('photo'))}>
             {saving ? <>Saving&hellip;</> : 'Next'}
           </PrimaryButton>
           <button type="button" className={GHOST} onClick={onClose} data-testid="finish-later">Not now</button>
