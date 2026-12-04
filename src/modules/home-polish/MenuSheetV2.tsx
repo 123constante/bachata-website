@@ -140,6 +140,14 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     el.style.transform = '';
   };
 
+  const onDragCancel = () => {
+    drag.current = null;
+    const el = panelRef.current;
+    if (!el) return;
+    el.style.transition = 'transform .18s ease-out';
+    el.style.transform = '';
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Escape is handled once, by the document listener above.
     if (e.key !== 'Tab' || !panelRef.current) return;
@@ -169,7 +177,7 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
-          onPointerCancel={onDragEnd}
+          onPointerCancel={onDragCancel}
         >
           <div className="msv2-handle" />
         </div>
