@@ -16,7 +16,10 @@ export const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
 export type CommunityPerson = {
   key: string;
   id: string;
+  /** The primary role: the highest-priority one (dancer, dj, teacher, organiser). Drives href and the view event. */
   role: CommunityRole;
+  /** Every role this person has, in COMMUNITY_ROLE_ORDER. One cell per person. */
+  roles: CommunityRole[];
   name: string;
   photo: string | null;
   city: string | null;
@@ -57,7 +60,7 @@ export function profileRows(
     const teacherHref = role === 'teacher' ? hrefForRole('teacher', id, opts) : null;
     const viewType: CommunityRole = role === 'teacher' && !teacherHref ? 'dancer' : role;
     const href = teacherHref ?? hrefForRole(viewType === 'dj' ? 'dj' : 'dancer', id, opts);
-    out.push({ key: `${role}:${id}`, id, role, name, photo, city: str(r.city_name), href, viewType });
+    out.push({ key: `${role}:${id}`, id, role, roles: [role], name, photo, city: str(r.city_name), href, viewType });
   }
   return out;
 }
@@ -69,10 +72,50 @@ export function organiserRows(rows: readonly OrgRow[] | undefined): CommunityPer
     if (!o.id || !name || !str(o.avatar_url) || seen.has(o.id)) return [];
     seen.add(o.id);
     return [{
-      key: `organiser:${o.id}`, id: o.id, role: 'organiser' as const, name,
+      key: `organiser:${o.id}`, id: o.id, role: 'organiser' as const, roles: ['organiser' as const], name,
       photo: str(o.avatar_url), city: str(o.cities?.name ?? null),
       href: o.slug ? `/organisers/${o.slug}` : `/organisers/${o.id}`, viewType: 'organiser' as const,
     }];
+  });
+}
+
+/** The role line under a name: DJ, Teacher, Organiser only (never "Dancer"), joined with a middle dot. */
+export function roleText(roles: readonly CommunityRole[]): string {
+  return COMMUNITY_ROLE_ORDER.filter((r) => r !== 'dancer' && roles.includes(r)).map((r) => COMMUNITY_ROLE_LABEL[r]).join(' \u00B7 ');
+}
+
+const nameKey = (n: string) => n.trim().toLowerCase();
+
+/**
+ * One cell per person. Merge key, in order: (a) same profile_id (profile rows only);
+ * (b) same photo AND same lower-cased name (never photo alone, never name alone).
+ * Organisers merge into a person only by rule (b).
+ */
+export function mergePeople(rows: readonly CommunityPerson[]): CommunityPerson[] {
+  const parent = rows.map((_, i) => i);
+  const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const join = (a: number, b: number) => { const ra = find(a); const rb = find(b); if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb); };
+  const byId = new Map<string, number>();
+  const byPhotoName = new Map<string, number>();
+  rows.forEach((r, i) => {
+    if (r.role !== 'organiser') {
+      const at = byId.get(r.id);
+      if (at === undefined) byId.set(r.id, i); else join(at, i);
+    }
+    if (r.photo) {
+      const k = `${r.photo}\u0000${nameKey(r.name)}`;
+      const at = byPhotoName.get(k);
+      if (at === undefined) byPhotoName.set(k, i); else join(at, i);
+    }
+  });
+  const groups = new Map<number, CommunityPerson[]>();
+  rows.forEach((r, i) => { const g = groups.get(find(i)); if (g) g.push(r); else groups.set(find(i), [r]); });
+  return [...groups.values()].map((members) => {
+    const ranked = [...members].sort((a, b) => COMMUNITY_ROLE_ORDER.indexOf(a.role) - COMMUNITY_ROLE_ORDER.indexOf(b.role));
+    const lead = ranked[0];
+    const roles = COMMUNITY_ROLE_ORDER.filter((r) => members.some((m) => m.roles.includes(r)));
+    const name = members.reduce((best, m) => (m.name.length > best.length ? m.name : best), members[0].name);
+    return { ...lead, key: members[0].key, name, photo: members.find((m) => m.photo)?.photo ?? null, roles };
   });
 }
 
@@ -110,7 +153,7 @@ export function stripCards(
   return CARD_DEFS.flatMap((d) => {
     const chip = chips.find((c) => c.id === d.id);
     if (!chip) return [];
-    const mine = people.filter((p) => p.role === d.role);
+    const mine = people.filter((p) => p.roles.includes(d.role));
     if (mine.length === 0) return [];
     return [{
       id: d.id, title: chip.label, blurb: d.blurb, href: chip.href,
