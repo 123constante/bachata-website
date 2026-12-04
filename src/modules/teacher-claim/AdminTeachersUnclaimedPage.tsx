@@ -12,6 +12,7 @@ import {
 
 const BTN = 'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-primary px-3 text-[14px] font-semibold text-primary-foreground disabled:opacity-50';
 const COPY_FAILED = 'We could not make the link. Try again.';
+const PAIR_FAILED = 'Two people share this profile. Make this link by hand.';
 
 function Body() {
   const [search, setSearch] = useState('');
@@ -31,9 +32,7 @@ function Body() {
       const text = claimMessage(t.displayName, url);
       let shared = false;
       if (typeof navigator.share === 'function') {
-        try { await navigator.share({ text, url }); shared = true; } catch (err) {
-          if ((err as { name?: string })?.name === 'AbortError') shared = true;
-        }
+        try { await navigator.share({ text, url }); shared = true; } catch { /* cancelled or refused: fall back to copy */ }
       }
       if (!shared) {
         await navigator.clipboard.writeText(text);
@@ -41,8 +40,9 @@ function Body() {
         setTimeout(() => setToast(null), 2000);
       }
       setMadeIds((s) => new Set(s).add(t.profileId));
-    } catch {
-      setErrors((e) => ({ ...e, [t.profileId]: COPY_FAILED }));
+    } catch (err) {
+      const pair = err instanceof Error && err.message.includes('pair_profile');
+      setErrors((e) => ({ ...e, [t.profileId]: pair ? PAIR_FAILED : COPY_FAILED }));
     } finally { setBusyId(null); }
   };
 
@@ -57,7 +57,7 @@ function Body() {
       {q.data && waiting === 0 && <p className="text-[14px] text-muted-foreground">No one matches. Clear the search to see everyone.</p>}
       <ul className="flex flex-col gap-2">
         {rows.map((t) => {
-          const pair = isPairName(t.displayName);
+          const pair = isPairName(t.displayName, t.firstName, t.lastName);
           const sent = t.linkStatus === 'open' || madeIds.has(t.profileId);
           return (
             <li key={t.profileId} className="rounded-xl border border-border p-3" data-testid="unclaimed-row">
@@ -66,16 +66,17 @@ function Body() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold">{t.displayName}</p>
                   <p className="text-[13px] text-muted-foreground">
-                    {[t.cityName, t.hasPhoto ? 'photo' : 'no photo', `${t.upcomingClasses} upcoming ${t.upcomingClasses === 1 ? 'class' : 'classes'}`].filter(Boolean).join(' · ')}
+                    {[t.cityName, t.hasPhoto ? 'photo' : 'no photo', `${t.upcomingClasses} upcoming ${t.upcomingClasses === 1 ? 'class' : 'classes'}`].filter(Boolean).join(' \u00b7 ')}
                   </p>
                   {sent && !pair && <p className="text-[13px] text-muted-foreground">Link sent &middot; re-make</p>}
                 </div>
                 {pair ? (
-                  <button type="button" className={BTN} disabled>Make by hand</button>
+                  <button type="button" className={BTN} disabled aria-describedby={`pair-${t.profileId}`}>Make by hand</button>
                 ) : (
                   <button type="button" className={BTN} disabled={busyId === t.profileId} onClick={() => void copy(t)}>Copy link</button>
                 )}
               </div>
+              {pair && <p id={`pair-${t.profileId}`} className="mt-2 text-[13px] text-muted-foreground">Two people on one profile. Make this one by hand.</p>}
               {errors[t.profileId] && <p role="alert" className="mt-2 text-[13px] text-destructive">{errors[t.profileId]}</p>}
             </li>
           );
@@ -93,7 +94,7 @@ function Gate() {
   return (
     <GlobalLayout>
       <p className="mx-auto max-w-md px-4 pt-16 text-center text-[14px]" role={admin.isError ? 'alert' : 'status'}>
-        {admin.isPending ? 'One moment…' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
+        {admin.isPending ? 'One moment\u2026' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
       </p>
     </GlobalLayout>
   );

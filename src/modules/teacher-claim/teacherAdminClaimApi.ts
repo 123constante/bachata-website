@@ -3,7 +3,7 @@ import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 
 export type LinkStatus = 'none' | 'open' | 'expired';
 export type UnclaimedTeacher = {
-  profileId: string; displayName: string; cityName: string | null; hasPhoto: boolean;
+  profileId: string; displayName: string; firstName: string | null; lastName: string | null; cityName: string | null; hasPhoto: boolean;
   upcomingClasses: number; linkStatus: LinkStatus;
 };
 export type PeekStatus = 'open' | 'used' | 'revoked' | 'expired' | 'invalid';
@@ -14,10 +14,16 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !=
 const PEEK: PeekStatus[] = ['open', 'used', 'revoked', 'expired', 'invalid'];
 const REDEEM: RedeemStatus[] = ['redeemed', 'already_linked', 'used', 'revoked', 'expired', 'invalid', 'email_unproven', 'taken', 'rate_limited'];
 
-export const isPairName = (name: string): boolean => / (&|and) /i.test(name);
+// Same rule as the database (_teacher_admin_claim_is_pair_p5): '&', 'and', 'y' as whole words,
+// checked over display name, first name and surname. The list call returns the names it has.
+const PAIR_RE = /(?:^|\s)(?:&|and|y)(?:\s|$)/i;
+export const isPairName = (...names: Array<string | null | undefined>): boolean => names.some((n) => !!n && PAIR_RE.test(n));
 export const linkUrl = (origin: string, token: string): string => `${origin}/claim/teacher-link/${token}`;
-export const claimMessage = (name: string, url: string): string =>
-  `Hi ${name.split(/\s+/)[0] || 'there'}, your teacher profile is on Bachata Calendar. Tap to make it yours: ${url}`;
+export const UNNAMED = 'Unnamed teacher';
+export const claimMessage = (name: string, url: string): string => {
+  const first = name === UNNAMED ? '' : name.trim().split(/\s+/)[0];
+  return `${first ? `Hi ${first}` : 'Hi'}, your teacher profile is on Bachata Calendar. Tap to make it yours: ${url}`;
+};
 export const teacherLinkReturnTo = (token: string): string => `/claim/teacher-link/${token}`;
 
 export async function fetchUnclaimedTeachers(search: string): Promise<UnclaimedTeacher[]> {
@@ -26,7 +32,9 @@ export async function fetchUnclaimedTeachers(search: string): Promise<UnclaimedT
   if (!Array.isArray(data)) throw new Error('malformed_answer');
   return data.filter(isObj).map((r) => ({
     profileId: String(r.profile_id ?? ''),
-    displayName: str(r.display_name) ?? 'Unnamed teacher',
+    displayName: str(r.display_name) ?? UNNAMED,
+    firstName: str(r.first_name),
+    lastName: str(r.last_name ?? r.surname),
     cityName: str(r.city_name),
     hasPhoto: r.has_photo === true,
     upcomingClasses: typeof r.upcoming_classes === 'number' ? r.upcoming_classes : 0,
@@ -49,9 +57,9 @@ export async function peekTeacherAdminClaim(token: string): Promise<{ status: Pe
   return { status: s === 'open' && data.valid === false ? 'invalid' : s, displayName: str(data.display_name) };
 }
 
-export async function redeemTeacherAdminClaim(token: string): Promise<RedeemStatus> {
+export async function redeemTeacherAdminClaim(token: string): Promise<{ status: RedeemStatus; ok: boolean; profileId: string | null }> {
   const { data, error } = await rpcLoose('redeem_teacher_admin_claim_link_v1', { p_token: token });
   if (error) throw new Error(error.message);
   if (!isObj(data)) throw new Error('malformed_answer');
-  return REDEEM.find((x) => x === data.status) ?? 'invalid';
+  return { status: REDEEM.find((x) => x === data.status) ?? 'invalid', ok: data.ok === true, profileId: str(data.profile_id) };
 }
