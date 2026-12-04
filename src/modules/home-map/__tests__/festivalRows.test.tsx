@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** homeFestivalRows: festival rows (Festival tag, Opens time, 2-line title, one-line stamp, remote city). Flag OFF = today's markup. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { MapEvent } from '../mapTypes';
 import { installJsdomPolyfills } from '../../../../tests/client/jsdomPolyfills';
@@ -11,7 +11,8 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: new Proxy({}, { get: (_t, k: string) => flagsMock.value[k] ?? false }) };
 });
-afterEach(cleanup);
+import { resetStampModeForTest } from '@/lib/stampMode';
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); try { localStorage.clear(); } catch { /* ignore */ } resetStampModeForTest(); });
 
 const base = {
   occurrence_id: 'o1', event_id: 'e1', name: 'Fest', cover_image_url: null, venue_name: 'Grand Hotel', area: null,
@@ -78,22 +79,87 @@ describe('EventRow look stamp + title', () => {
   it('on: one-line stamp, 2-line clamp title', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
     const { container } = await row(mk(), true, null);
-    expect(container.querySelector('[data-testid="one-line-stamp"]')!.textContent).toMatch(/^Added \dd( \d+h)? ago$/);
+    expect(container.querySelector('[data-testid="one-line-stamp"]')!.textContent).toMatch(/^Added\d+d( \d+h)?ago$/);
     expect(container.querySelector('[style*="line-clamp"]')).not.toBeNull();
   });
-  it('on: stamp wins over distance; no stamp shows distance', async () => {
+  it('on: stamp + distance renders the 4-row column; no stamp shows old distance', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
     let r = await row(mk(), true, 2.3);
-    expect(r.container.querySelector('[data-testid="one-line-stamp"]')).not.toBeNull();
+    const rows = r.container.querySelectorAll('[data-testid="one-line-stamp"] > span');
+    expect(Array.from(rows).map((n) => n.textContent)).toEqual(['Added', expect.stringMatching(/^\dd( \d+h)?$/), 'ago', '2.3 mi']);
+    const btn = r.container.querySelector('button.hm-stamp-col')!;
+    expect(btn.closest('a')).toBeNull();
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    expect(btn.getAttribute('aria-label')).toBe('Showing when updated. Tap to show distance');
     cleanup();
     r = await row(mk(), false, 2.3);
     expect(r.container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
+    expect(r.container.querySelector('[data-testid="look-distance"]')?.className).toBe('hm-look-dist');
+    expect(r.container.querySelector('button.hm-stamp-col')).toBeNull();
+  });
+  it('on: mi null renders 3 rows as a div, no button', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    const { container } = await row(mk(), true, null);
+    expect(container.querySelector('button.hm-stamp-col')).toBeNull();
+    expect(container.querySelector('div.hm-stamp-col')).not.toBeNull();
+    expect(container.querySelectorAll('[data-testid="one-line-stamp"] > span').length).toBe(3);
+  });
+  it('on: "just now" leaves the ago row empty', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    const { container } = await row(mk({ created_at: new Date().toISOString() }), true, 1);
+    const rows = container.querySelectorAll('[data-testid="one-line-stamp"] > span');
+    expect(rows.length).toBe(4);
+    expect(rows[2].textContent).toBe('');
+  });
+  it('on: tap swaps every card, back again, persists, never selects or navigates', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    installJsdomPolyfills();
+    const { EventRow } = await import('../cards/cards');
+    const onSelect = vi.fn();
+    const { container } = render(
+      <MemoryRouter>
+        <EventRow event={mk()} selected={false} onSelect={onSelect} showFreshness today="2026-10-26" distanceMi={12.4} />
+        <EventRow event={mk({ occurrence_id: 'o2' })} selected={false} onSelect={onSelect} showFreshness today="2026-10-26" distanceMi={0.8} />
+      </MemoryRouter>,
+    );
+    const btns = () => Array.from(container.querySelectorAll('button.hm-stamp-col'));
+    fireEvent.click(btns()[0]);
+    const d = Array.from(container.querySelectorAll('[data-testid="look-distance"]'));
+    expect(d.map((n) => n.textContent)).toEqual(['12mi away', '0.8mi away']);
+    expect(btns()[1].getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('home_stamp_distance')).toBe('1');
+    fireEvent.click(btns()[1]);
+    expect(container.querySelectorAll('[data-testid="look-distance"]').length).toBe(0);
+    expect(container.querySelectorAll('[data-testid="one-line-stamp"]').length).toBe(2);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+  it('on: a stored distance choice is read; a throwing localStorage still works', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
+    localStorage.setItem('home_stamp_distance', '1');
+    resetStampModeForTest();
+    let r = await row(mk(), true, 2.3);
     expect(r.container.querySelector('[data-testid="look-distance"]')).not.toBeNull();
+    cleanup();
+    localStorage.clear();
+    resetStampModeForTest();
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } });
+    r = await row(mk(), true, 2.3);
+    expect(r.container.querySelector('[data-testid="one-line-stamp"]')).not.toBeNull();
+    fireEvent.click(r.container.querySelector('button.hm-stamp-col')!);
+    expect(r.container.querySelector('[data-testid="look-distance"]')).not.toBeNull();
+  });
+  it('on: nearMe adds the ~ prefix in the distance view', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true, nearMe: true };
+    localStorage.setItem('home_stamp_distance', '1');
+    resetStampModeForTest();
+    const { container } = await row(mk(), true, 2.3);
+    expect(container.querySelector('[data-testid="look-distance"]')!.textContent).toBe('~2.3mi away');
   });
   it('on: cancelled pill replaces the stamp', async () => {
     flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
     const { container } = await row(mk({ is_cancelled: true }), true, null);
     expect(container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
+    expect(container.querySelector('.hm-stamp-col')).toBeNull();
     expect(container.textContent).toContain('Cancelled');
   });
   it('off: old stack and truncate title', async () => {

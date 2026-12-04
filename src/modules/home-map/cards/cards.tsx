@@ -21,6 +21,7 @@ import { formatNearMiles } from '@/lib/geo/nearMeFix';
 import { memo, useState, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, MapPinOff, RotateCw } from 'lucide-react';
+import { toggleStampDistance, useStampDistance } from '@/lib/stampMode';
 import { cn } from '@/lib/utils';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import type { MapEvent, MapCategory } from '../mapTypes';
@@ -253,17 +254,40 @@ export function FreshnessClock({ event, className }: { event: MapEvent; classNam
   return <FreshnessClockBody event={event} now={now} className={className} />;
 }
 
-/** homeFestivalRows stamp: ONE line, "Updated 4d ago" / "Added 3h ago", green heat dot, nowrap. Leaf, like FreshnessClock. */
-function OneLineStamp({ event }: { event: MapEvent }) {
+/** homeFestivalRows stamp column: FOUR right-aligned rows as tall as the 68px flyer (label, value, "ago", distance).
+ *  A tap swaps every card between this view and a big-number distance view (shared store, remembered on the phone).
+ *  With `asButton` it is a real <button> that sits AFTER the row's <a> (never inside it); without it, a plain div. Leaf, like FreshnessClock. */
+function StampColumn({ event, mi, asButton }: { event: MapEvent; mi: number | null; asButton: boolean }) {
   const now = useHomeNow();
+  const distMode = useStampDistance();
   const { verb, iso } = freshnessDisplay(event);
   const rel = relativeShort(iso, now);
-  if (!rel) return null;
-  return (
-    <span className="inline-flex shrink-0 items-center gap-[4px] whitespace-nowrap text-[10px] font-bold" style={{ color: '#3fb97f' }} data-testid="one-line-stamp">
-      <span className="inline-block h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: '#3fb97f' }} aria-hidden="true" />
-      {`${verb} ${rel}${rel === 'just now' ? '' : ' ago'}`}
+  const num = mi == null ? '' : `${flags.nearMe ? '~' : ''}${mi < 10 ? mi.toFixed(1) : String(Math.round(mi))}`;
+  const showDist = asButton && distMode && mi != null;
+  const body = showDist ? (
+    <span className="hm-stamp-dist" data-testid="look-distance" aria-label={`${num} miles away`}>
+      <span className="hm-stamp-num">{num}</span>
+      <span className="hm-stamp-away">mi away</span>
     </span>
+  ) : (
+    <span className="hm-stamp-rows" data-testid="one-line-stamp">
+      <span className="hm-stamp-label"><span className="hm-stamp-dot" aria-hidden="true" />{verb}</span>
+      <span className="hm-stamp-val">{rel ?? ''}</span>
+      <span className="hm-stamp-ago">{rel && rel !== 'just now' ? 'ago' : ''}</span>
+      {mi != null && <span className="hm-stamp-ago">{`${num} mi`}</span>}
+    </span>
+  );
+  if (!asButton) return <div className="hm-stamp-col">{body}</div>;
+  return (
+    <button
+      type="button"
+      className={cn('hm-stamp-col', focusRing)}
+      aria-pressed={distMode}
+      aria-label={distMode ? 'Showing distance. Tap to show when updated' : 'Showing when updated. Tap to show distance'}
+      onClick={() => toggleStampDistance()}
+    >
+      {body}
+    </button>
   );
 }
 
@@ -466,13 +490,16 @@ function LookRow({
         </span>
         {cancelled ? (
           <CancelPill />
+        ) : flags.homeFestivalRows && stamp ? (
+          mi == null ? <StampColumn event={event} mi={null} asButton={false} /> : null
         ) : stamp || mi != null ? (
           <span className={cn('hm-look-mcol', flags.homeFestivalRows && 'justify-center')} data-feed-right="">
-            {stamp && (flags.homeFestivalRows ? <OneLineStamp event={event} /> : <FreshnessClock event={event} className="self-end" />)}
+            {stamp && <FreshnessClock event={event} className="self-end" />}
             {mi != null && <LookDistance mi={mi} />}
           </span>
         ) : null}
       </a>
+      {!cancelled && flags.homeFestivalRows && stamp && mi != null && <StampColumn event={event} mi={mi} asButton />}
     </div>
   );
 }
