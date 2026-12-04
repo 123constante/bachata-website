@@ -16071,6 +16071,18 @@ export type Database = {
           starts_at: string
         }[]
       }
+      get_public_festivals_list_v2: {
+        Args: never
+        Returns: {
+          city: string
+          end_date: string | null
+          event_id: string
+          name: string
+          poster_url: string
+          start_date: string
+          starts_at: string
+        }[]
+      }
       get_public_organiser_info: {
         Args: { organiser_id: string }
         Returns: {

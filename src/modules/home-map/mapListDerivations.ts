@@ -512,6 +512,17 @@ export function festivalRangeLabel(dates: string[]): string | null {
   return `${first.d} ${MONTHS[first.mo - 1]} ${DASH} ${last.d} ${MONTHS[last.mo - 1]}`;
 }
 
+/** Range label for a remote (list-RPC) festival row: only when the flag is on
+ *  and end_date is a later day than the start; otherwise null (no key stamped). */
+export function remoteFestivalRange(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  flagOn: boolean,
+): string | null {
+  if (!flagOn || !start || !end || end <= start) return null;
+  return festivalRangeLabel([start, end]);
+}
+
 /** Representative-row preference for a collapsed festival: a non-cancelled
  *  day wins over a cancelled one, then the earliest instance_date. Keeps a
  *  festival shown as live unless EVERY day is cancelled, so a cancelled first

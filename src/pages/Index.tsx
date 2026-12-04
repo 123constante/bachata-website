@@ -5,6 +5,8 @@ import { useCity } from '@/contexts/CityContext';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useMapEvents } from '@/hooks/useMapEvents';
 import { useMapList } from '@/modules/home-map/useMapList';
+import { remoteFestivalRange } from '@/modules/home-map/mapListDerivations';
+import { flags } from '@/lib/featureFlags';
 import { HomeClockProvider } from '@/modules/home-map/homeClock';
 import { useUpcomingFestivalsGlobal } from '@/hooks/useUpcomingFestivalsGlobal';
 import type { FestivalPreview } from '@/hooks/useUpcomingFestivalsGlobal';
@@ -113,7 +115,9 @@ const Index = ({
     const localIds = new Set(base.map((e) => e.event_id));
     const remote = globalFestivals
       .filter((f: FestivalPreview) => !localIds.has(f.id))
-      .map((f: FestivalPreview) => ({
+      .map((f: FestivalPreview) => {
+      const festivalRange = remoteFestivalRange(f.date, f.end_date, flags.homeFestivalRows);
+      return {
         occurrence_id: `remote-${f.id}`,
         event_id: f.id,
         name: f.name,
@@ -147,7 +151,9 @@ const Index = ({
         freshness_kind: null,
         is_cancelled: false,
         cancellation_reason_label: null,
-      }));
+        ...(festivalRange ? { festivalDateRange: festivalRange } : {}),
+      };
+      });
     return remote.length ? [...base, ...remote] : base;
   }, [mapEvents, globalFestivals]);
 

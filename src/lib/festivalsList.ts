@@ -33,6 +33,8 @@ export type FestivalListItem = {
   date: string | null;
   start_time: string | null;
   poster_url: string | null;
+  /** Last programme day (v2 RPC). null: one day, no programme days, or v1 fallback. */
+  end_date?: string | null;
 };
 
 type FestivalsListRow = {
@@ -42,6 +44,7 @@ type FestivalsListRow = {
   start_date: string | null;
   starts_at: string | null;
   poster_url: string | null;
+  end_date: string | null;
 };
 
 // Short-lived module cache. The search overlay calls this fetcher on every
@@ -53,9 +56,22 @@ type FestivalsListRow = {
 const CACHE_TTL_MS = 60_000;
 let cached: { at: number; promise: Promise<FestivalListItem[]> } | null = null;
 
+function isMissingFunctionError(err: { code?: string; message?: string }): boolean {
+  return (
+    err.code === 'PGRST202' ||
+    err.code === '42883' ||
+    (err.message ?? '').includes('Could not find the function')
+  );
+}
+
 async function fetchFestivalsListUncached(): Promise<FestivalListItem[]> {
   const supabase = await getSupabase();
-  const { data, error } = await supabase.rpc('get_public_festivals_list_v1' as never);
+  let res = await supabase.rpc('get_public_festivals_list_v2' as never);
+  if (res.error && isMissingFunctionError(res.error)) {
+    // v2 not deployed (yet): one fallback to v1, whose rows have no end_date.
+    res = await supabase.rpc('get_public_festivals_list_v1' as never);
+  }
+  const { data, error } = res;
   if (error) throw error;
   return ((data ?? []) as FestivalsListRow[]).map((row) => ({
     id: row.event_id,
@@ -64,6 +80,7 @@ async function fetchFestivalsListUncached(): Promise<FestivalListItem[]> {
     date: row.start_date,
     start_time: row.starts_at,
     poster_url: row.poster_url,
+    end_date: row.end_date ?? null,
   }));
 }
 
