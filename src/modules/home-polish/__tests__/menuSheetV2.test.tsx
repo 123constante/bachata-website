@@ -85,6 +85,45 @@ describe('MenuSheetV2 behaviour', () => {
   });
 });
 
+describe('MenuSheetV2 profile link and drag to close', () => {
+  it('My profile goes to the dancer home, not the organiser dashboard, for every signed-in role', async () => {
+    for (const org of [0, 1]) {
+      st.user = { id: 'u1' }; st.organisers = org;
+      mount();
+      if (org) await screen.findByText('Sell tickets');
+      expect(screen.getByTestId('menu-row-profile').getAttribute('href')).toBe('/account/dancer');
+      if (org) expect(screen.getByTestId('menu-row-orgdash').getAttribute('href')).not.toBe('/account/dancer');
+      cleanup();
+    }
+  });
+  const drag = (to: number) => {
+    const h = screen.getByTestId('menu-drag');
+    fireEvent.pointerDown(h, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(h, { clientY: to, pointerId: 1 });
+    fireEvent.pointerUp(h, { clientY: to, pointerId: 1 });
+  };
+  it('a long drag down closes', () => {
+    const close = mount();
+    drag(260);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it('a short drag snaps back and does not close', () => {
+    const close = mount();
+    drag(130);
+    expect(close).not.toHaveBeenCalled();
+    expect((screen.getByTestId('menu-sheet') as HTMLElement).style.transform).toBe('');
+  });
+  it('dragging up does not move the sheet', () => {
+    const close = mount();
+    const h = screen.getByTestId('menu-drag');
+    fireEvent.pointerDown(h, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(h, { clientY: 40, pointerId: 1 });
+    expect((screen.getByTestId('menu-sheet') as HTMLElement).style.transform).toBe('translateY(0px)');
+    fireEvent.pointerUp(h, { clientY: 40, pointerId: 1 });
+    expect(close).not.toHaveBeenCalled();
+  });
+});
+
 describe('MenuSheetV2 CSS and stacking', () => {
   const css = () => document.querySelector('style')?.textContent ?? '';
   it('no inherit inside a font shorthand; longhands present', () => {
