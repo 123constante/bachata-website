@@ -13,7 +13,7 @@ import { SIGN_OUT_FAILED, useSignOutToHome } from './signOutToHome';
 import { flags } from '@/lib/featureFlags';
 import { ProfileSwitcherR4 } from './ProfileSwitcherR4';
 import { SwitchSheetV2 } from './SwitchSheetV2';
-import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
+import { editFinishFlag } from '@/modules/dancer-app/screens/edit/editFinishFlag';
 
 /** Re-exported for older importers; the one value lives in ./signOutToHome. */
 export { SIGN_OUT_FAILED };

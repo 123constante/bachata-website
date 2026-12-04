@@ -37,6 +37,13 @@ export function useSaveBarPlace(active: boolean): SaveBarPlace {
       set({ keyboard: 0, hidden: false });
       return;
     }
+    // With no keyboard (tab-through, pinch-zoom) the browser scrolls a focused field into view itself; this
+    // padding keeps that field clear of the sticky bar and the tabs under it. The page scrolls on <html>.
+    const root = document.documentElement;
+    const prevPad = root.style.scrollPaddingBottom;
+    const shell = document.querySelector('.dancer-app');
+    const tabs = (shell ? getComputedStyle(shell).getPropertyValue('--da-tabs-h').trim() : '') || '0px';
+    root.style.scrollPaddingBottom = `calc(${tabs} + env(safe-area-inset-bottom) + ${SAVE_BAR_MAX_PX}px)`;
     const vv = window.visualViewport;
     const read = () => {
       const el = document.activeElement;
@@ -58,6 +65,7 @@ export function useSaveBarPlace(active: boolean): SaveBarPlace {
     vv?.addEventListener('scroll', later);
     vv?.addEventListener('resize', later);
     return () => {
+      root.style.scrollPaddingBottom = prevPad;
       cancelAnimationFrame(frame);
       doc.forEach((t) => document.removeEventListener(t, later, true));
       window.removeEventListener('scroll', later, { capture: true });

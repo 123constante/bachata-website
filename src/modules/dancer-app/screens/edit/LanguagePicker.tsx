@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Chip, FIELD_CLASS } from '@/modules/organiser/ui';
 import { LANGUAGES, filterLanguages, groupByInitial, selectedLanguages, toggleLanguage } from './languages';
-import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
+import { editFinishFlag } from './editFinishFlag';
 
 /**
  * Languages: searchable tick list (full ISO 639-1 list), ticked ones as chips above it. The value in and out is

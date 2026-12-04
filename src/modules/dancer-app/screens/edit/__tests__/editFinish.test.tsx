@@ -14,7 +14,7 @@ vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DANCER_SHAPES } from '@/modules/dancer-app/api/fixtures';
-import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
+import { editFinishFlag } from '../editFinishFlag';
 import { SAVE_BAR_MAX_PX, saveBarCoversField, useSaveBarPlace } from '../saveBar';
 
 afterEach(() => {
@@ -57,6 +57,16 @@ describe('sticky Save bar', () => {
     expect(screen.getAllByTestId('edit-save')).toHaveLength(1);
   });
 
+  it('switch on: the save sends only the changed keys', async () => {
+    const { backend, bio } = await open(true);
+    const name = screen.getByLabelText(/display name/i) as HTMLInputElement;
+    fireEvent.change(bio, { target: { value: 'Changed bio' } });
+    fireEvent.change(name, { target: { value: 'Changed Name' } });
+    fireEvent.click(screen.getByTestId('edit-save'));
+    await vi.waitFor(() => expect(saves(backend)).toHaveLength(1));
+    expect(saves(backend)[0].args).toEqual({ bio: 'Changed bio', display_name: 'Changed Name' });
+  });
+
   it.each([true, false])('switch %s: an offline save keeps every typed value', async (on) => {
     const { backend, bio } = await open(on, 'fourFieldComplete', true);
     const name = screen.getByLabelText(/display name/i) as HTMLInputElement;
@@ -72,7 +82,7 @@ describe('sticky Save bar', () => {
 });
 
 describe('Languages picker', () => {
-  it('switch on: no rows until the dancer types; rows are 44px; chips stay; typed bio survives', async () => {
+  it('switch on: no rows until the dancer types; rows keep the 44px from main; chips stay; typed bio survives', async () => {
     const { bio } = await open(true);
     fireEvent.change(bio, { target: { value: 'Kept bio' } });
     expect(screen.queryByTestId('languages-list')).toBeNull();
