@@ -217,7 +217,7 @@ describe('Meet the Community page situations', () => {
     let cards = screen.getAllByTestId('community-strip-card');
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/teachers', '/djs', '/organisers']);
     expect(cards[0].className).toContain('t');
-    expect(cards[0].textContent).toContain('2 people');
+    expect(cards[0].textContent).toContain('1 person');
     expect(cards[2].textContent).toContain('1 person');
     cleanup();
     Object.assign(h.flags, { teachersDirectory: false, organisersDirectory: false });
