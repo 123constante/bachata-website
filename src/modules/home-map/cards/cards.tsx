@@ -400,17 +400,17 @@ function DistanceChip({ mi }: { mi: number }) {
   );
 }
 
-/** homeFeedLook distance (option M): big number, small "mi" under it, slow ping ring (CSS, reduced-motion safe).
- *  Keeps the "~" prefix when flags.nearMe is on, exactly as DistanceChip does. */
+/** homeFeedLook distance (option M): big number, the word "miles" under it, slow ping ring (CSS, reduced-motion safe).
+ *  No "~" prefix (owner 2026-12-04); always the word "miles", no plural logic. */
 function LookDistance({ mi }: { mi: number }) {
-  const num = `${flags.nearMe ? '~' : ''}${mi < 10 ? mi.toFixed(1) : String(Math.round(mi))}`;
+  const num = mi < 10 ? mi.toFixed(1) : String(Math.round(mi));
   return (
     <span className="hm-look-dist" data-testid="look-distance" aria-label={`${num} miles away`}>
       <span className="hm-look-numw" aria-hidden="true">
         <span className="hm-look-ping" />
         <span className="hm-look-num">{num}</span>
       </span>
-      <span className="hm-look-mi" aria-hidden="true">mi</span>
+      <span className="hm-look-mi" aria-hidden="true">miles</span>
     </span>
   );
 }
