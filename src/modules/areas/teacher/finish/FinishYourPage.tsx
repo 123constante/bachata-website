@@ -114,7 +114,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
     // Stored number already public and not replaced: the box must read public until the teacher hides it.
     const livePublic = publicUnconfirmed(now, choice);
     const readsPublic = livePublic && !hideTapped;
-    const unpublish = hideTapped || (askedDifferent && whatsapp.trim() === '');
+    const unpublish = hideTapped;
     return (
       <Card variant="padded" testId="finish-about">
         <div className="flex flex-col gap-3">
@@ -138,7 +138,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
               {readsPublic && <p className="text-[14px] font-medium" data-testid="finish-public-now">{PUBLIC_NOW_LINE}</p>}
               {livePublic && hideTapped && <p className="text-[13px] text-muted-foreground" data-testid="finish-hide-pending">Your number will be hidden when you tap Next.</p>}
               {livePublic && !hideTapped && <button type="button" className={GHOST} onClick={() => setHideTapped(true)} data-testid="finish-hide-it">Hide it</button>}
-              <button type="button" className={GHOST} onClick={() => setAskedDifferent(true)} data-testid="finish-use-different">Use a different one</button>
+              <button type="button" className={GHOST} onClick={() => { setAskedDifferent(true); if (livePublic) setHideTapped(true); }} data-testid="finish-use-different">Use a different one</button>
             </div>
           ) : (
             <Input id="fy-wa" type="tel" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => { setWhatsapp(e.target.value); setChoice(e.target.value.trim() ? 'typed' : 'none'); }} className={INPUT} data-testid="finish-whatsapp" aria-label="WhatsApp" />
@@ -146,7 +146,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
           {fieldErr('whatsapp')}
           {!showFound && livePublic && (hideTapped
             ? <p className="text-[13px] text-muted-foreground" data-testid="finish-hide-pending">Your number will be hidden when you tap Next.</p>
-            : <p className="text-[13px] text-muted-foreground" data-testid="finish-public-now">{PUBLIC_NOW_LINE} Leave the box empty and tap Next to hide it, or type a new number.</p>)}
+            : <p className="text-[13px] text-muted-foreground" data-testid="finish-public-now">{PUBLIC_NOW_LINE} Untick the box above to hide it, or type a new number.</p>)}
           <p className={LABEL}>Email</p>
           <p className="text-[14px] text-muted-foreground" data-testid="finish-email">{email ?? ''}</p>
           <label className="flex min-h-[44px] items-center gap-3 text-[14px]">

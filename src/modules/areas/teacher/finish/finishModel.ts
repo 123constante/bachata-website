@@ -47,7 +47,7 @@ export interface AboutForm {
   /** 'confirmed' = the teacher tapped "Yes, use it" on the found number; never inferred. */
   whatsappChoice: WhatsappChoice;
   showContact: boolean; hideSurname: boolean;
-  /** Teacher tapped "Hide it", or chose "Use a different one" and left the box empty. Only acts while no number is confirmed or typed. */
+  /** Teacher tapped "Hide it", unticked the box, or chose "Use a different one" (the screen sets one state for all three). Only acts while no number is confirmed or typed. */
   unpublish?: boolean;
 }
 
