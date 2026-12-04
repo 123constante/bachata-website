@@ -25,7 +25,7 @@ const BackToMe = ({ fallback = null }: { fallback?: ReactNode }) => {
     <Link
       to={APP_ME_PATH}
       data-testid="back-to-me"
-      className="inline-flex min-h-[44px] items-center px-4 text-[14px] font-semibold text-[#f5c518] underline underline-offset-2"
+      className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap pl-4 pr-2 text-[14px] font-semibold text-[#f5c518] underline underline-offset-2"
     >
       {BACK_TO_ME_LABEL}
     </Link>
