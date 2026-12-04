@@ -6,7 +6,7 @@
  * an untouched form sends nothing. Plus the pure "would the bar cover the field" rule.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="button">City</button> }));
@@ -14,8 +14,8 @@ vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DANCER_SHAPES } from '@/modules/dancer-app/api/fixtures';
-import { editFinishFlag } from '../editFinishFlag';
-import { SAVE_BAR_MAX_PX, saveBarCoversField } from '../EditScreen';
+import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
+import { SAVE_BAR_MAX_PX, saveBarCoversField, useSaveBarPlace } from '../saveBar';
 
 afterEach(() => {
   cleanup();
@@ -92,7 +92,8 @@ describe('Languages picker', () => {
 
   it('switch on, nothing chosen: says what to do', async () => {
     await open(true, 'emptyStub');
-    if (!screen.queryByTestId('languages-chips')) expect(screen.getByTestId('languages-none').textContent).toMatch(/Type a language/);
+    expect(screen.queryByTestId('languages-chips')).toBeNull();
+    expect(screen.getByTestId('languages-none').textContent).toMatch(/Type a language/);
   });
 
   it('switch off: the full list shows as today', async () => {
@@ -118,4 +119,34 @@ describe('saveBarCoversField', () => {
 
 describe('save bar height cap', () => {
   it('is at most 72px', () => expect(SAVE_BAR_MAX_PX).toBeLessThanOrEqual(72));
+});
+
+describe('useSaveBarPlace: keyboard counts only with a focused field and no pinch-zoom', () => {
+  const setVV = (scale: number, height: number) => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), { scale, height, offsetTop: 0, width: 390 }),
+    });
+  };
+  afterEach(() => {
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined });
+    document.body.innerHTML = '';
+  });
+  it.each([
+    ['keyboard up, field focused at the top', 1, 500, true, 0, 300, false],
+    ['keyboard up, field focused under the bar', 1, 500, true, 460, 300, true],
+    ['pinch-zoom, nothing focused', 2, 422, false, 0, 0, false],
+    ['pinch-zoom, field focused', 2, 422, true, 0, 0, false],
+    ['no keyboard', 1, 844, true, 0, 0, false],
+  ] as const)('%s', (_n, scale, height, focus, fieldTop, wantKeyboard, wantHidden) => {
+    setVV(scale, height);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.getBoundingClientRect = () => ({ top: fieldTop, bottom: fieldTop + 48 }) as DOMRect;
+    if (focus) input.focus();
+    const { result } = renderHook(() => useSaveBarPlace(true));
+    expect(result.current.keyboard).toBe(wantKeyboard ? 844 - height : 0);
+    expect(result.current.hidden).toBe(wantHidden);
+  });
 });

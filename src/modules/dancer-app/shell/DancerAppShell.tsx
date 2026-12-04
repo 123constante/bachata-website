@@ -24,7 +24,7 @@ import '../screens/teaser/teaser.css';
 import { DANCER_BELL_ENABLED } from './bellFlag';
 import { GIG_POSTER_ENABLED, loadGigPosterFonts } from './gigPosterFlag';
 // Brief 6 (F13): the tab-word contrast fix and Edit's access fixes hang off this attribute; switch off = no attribute.
-import { editFinishFlag } from '../screens/edit/editFinishFlag';
+import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
 import { mayBeFocus, requiredDone, shellChrome } from './focusChrome';
 import { ProfileSheetProvider, useProfileSheet } from './profileSheet';
 import { activeTabFor, isPartyChatPath, shellTabs, type DancerTab } from './routes';

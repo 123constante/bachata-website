@@ -55,24 +55,11 @@ import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
 import { achievementYearsFlag } from './achievementYearsFlag';
-import { editFinishFlag } from './editFinishFlag';
-import { useKeyboardInset } from '@/lib/keyboard/useKeyboardInset';
+import { editFinishFlag } from '@/lib/dancerEditFinishFlag';
+import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';
 import './posterEdit.css';
 
 const LanguagePicker = lazyWithRetry(() => import('./LanguagePicker'));
-
-/** Brief 6 F10: the sticky Save bar's most screen it may take (52px button + 8px padding each side = 68). */
-export const SAVE_BAR_MAX_PX = 72;
-
-/**
- * True when the sticky Save bar, sitting on the keyboard's top edge, would cover the field being typed in.
- * `field` is the focused element's rect (layout-viewport px); the visible area is visualViewport's top + height.
- */
-export const saveBarCoversField = (field: { top: number; bottom: number } | null, visibleTop: number, visibleHeight: number): boolean => {
-  if (!field) return false;
-  const barTop = visibleTop + visibleHeight - SAVE_BAR_MAX_PX;
-  return field.bottom > barTop && field.top < visibleTop + visibleHeight;
-};
 const GoingPhotoSwitch = lazyWithRetry(() => import('./GoingPhotoSwitch'));
 
 type ServerErrors = Partial<Record<FormFieldId, string>>;
@@ -337,26 +324,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   // Brief 6 F10 (switch on): while the form has changes, Save sticks to the bottom (above the tabs, or above
   // the keyboard via useKeyboardInset) and steps aside while the keyboard is up and it would cover the focused field.
   const saveBar = editFinishFlag.on && dirty;
-  const kb = useKeyboardInset(saveBar);
-  const [focusTick, setFocusTick] = useState(0);
-  useEffect(() => {
-    if (!saveBar) return;
-    const on = () => setFocusTick((t) => t + 1);
-    document.addEventListener('focusin', on);
-    document.addEventListener('focusout', on);
-    return () => {
-      document.removeEventListener('focusin', on);
-      document.removeEventListener('focusout', on);
-    };
-  }, [saveBar]);
-  const saveBarHidden = useMemo(() => {
-    if (!saveBar || kb.inset <= 0) return false;
-    const el = document.activeElement;
-    const field = el && el !== document.body && el.matches('input,textarea,select,[contenteditable="true"]') ? el.getBoundingClientRect() : null;
-    const vv = window.visualViewport;
-    return saveBarCoversField(field, vv?.offsetTop ?? 0, kb.height ?? window.innerHeight);
-    // focusTick: re-read the focused field when focus moves while the keyboard stays up.
-  }, [saveBar, kb.inset, kb.height, focusTick]);
+  const barPlace = useSaveBarPlace(saveBar);
   // A programmatic submit with an empty delta sends NO request (the button is also disabled).
   const submit = () => {
     if (reason !== null) return;
@@ -608,18 +576,18 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         <div
           data-testid="edit-save-bar"
           data-sticky={saveBar ? 'on' : undefined}
-          data-hidden={saveBarHidden ? 'true' : undefined}
+          data-hidden={barPlace.hidden ? 'true' : undefined}
           className={saveBar ? 'edit-save-bar bg-[var(--da-bg)]' : undefined}
           // 68px tall (52px button + 8px each side), under SAVE_BAR_MAX_PX. Above the tabs; above the keyboard while it is up.
           style={
             saveBar
               ? {
                   position: 'sticky',
-                  bottom: kb.inset > 0 ? kb.inset : 'calc(var(--da-tabs-h) + env(safe-area-inset-bottom))',
+                  bottom: barPlace.keyboard > 0 ? barPlace.keyboard : 'calc(var(--da-tabs-h) + env(safe-area-inset-bottom))',
                   zIndex: 5,
                   maxHeight: SAVE_BAR_MAX_PX,
                   padding: '8px 0',
-                  visibility: saveBarHidden ? 'hidden' : undefined,
+                  visibility: barPlace.hidden ? 'hidden' : undefined,
                 }
               : undefined
           }
