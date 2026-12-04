@@ -29,3 +29,14 @@ tsc run on branch head: 0 errors.
 16. Tests: CSS font assertion, z-index, focus trap/return/scroll lock/route close, real flag-matrix test via exported `menuV2On` (GlobalHeader.tsx:34).
 
 Coverage: 16 of 16 inventory items built or deliberately dropped.
+
+## Fix round 2 (brief BRIEF-menu-sheet-v2-fix2)
+17. MenuSheetV2.tsx:24 `.msv2-h` had no line-height (inherited body's; mockup shorthand resets to normal) -> added `line-height:normal`.
+18. MenuSheetV2.tsx:26 `.msv2-row` same -> added `line-height:normal`.
+19. Test: GlobalHeader mounted with MenuSheet and MenuSheetV2 mocked; 4 flag rows assert which sheet opens and which module preloadMenuSheet imports.
+20. Test: CSS assertion that both rules contain `line-height:normal`.
+
+Coverage: 20 of 20 inventory items built or deliberately dropped.
+
+
+tsc run on the round-2 commit: 0 errors in branch files. Not verified: browser walk on the preview (flag OFF; pixel match to mockup not walked).

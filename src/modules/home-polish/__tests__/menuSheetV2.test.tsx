@@ -94,6 +94,8 @@ describe('MenuSheetV2 CSS and stacking', () => {
     expect(c).toContain('font-size:12px;font-weight:700;font-family:inherit');
     expect(c).toContain('font-size:13px;font-weight:600;font-family:inherit');
     expect(c).toContain('cursor:pointer');
+    expect(c).toMatch(/\.msv2-h\{[^}]*line-height:normal/);
+    expect(c).toMatch(/\.msv2-row\{[^}]*line-height:normal/);
   });
   it('wrapper z-index 80, covering the header z-60', () => {
     mount();
@@ -156,6 +158,39 @@ describe('flag matrix (real GlobalHeader selector)', () => {
     it(`menuV2=${m} navV2=${n} searchV5=${s5} -> ${v2 ? 'V2' : 'old MenuSheet'}`, () => {
       Object.assign(fl, { menuV2: m, navV2: n, searchV5: s5 });
       expect(menuV2On()).toBe(v2);
+    });
+  }
+});
+
+describe('GlobalHeader mounts the right sheet per flag row', () => {
+  const rows: [boolean, boolean, boolean, boolean][] = [
+    [true, true, true, true],
+    [false, true, true, false],
+    [true, false, true, false],
+    [true, true, false, false],
+  ];
+  for (const [m, n, s5, v2] of rows) {
+    it(`menuV2=${m} navV2=${n} searchV5=${s5} -> ${v2 ? 'V2' : 'old MenuSheet'}, preload follows`, async () => {
+      vi.resetModules();
+      Object.assign(fl, { menuV2: m, navV2: n, searchV5: s5, homePolish: true });
+      const loaded = { v2: 0, old: 0 };
+      vi.doMock('../MenuSheetV2', () => { loaded.v2++; return { default: () => <div data-testid="sheet-v2" /> }; });
+      vi.doMock('../MenuSheet', () => { loaded.old++; return { default: () => <div data-testid="sheet-old" /> }; });
+      vi.doMock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
+      vi.doMock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => null }));
+      vi.doMock('@/components/search/SearchProvider', () => ({ useSearch: () => ({ open: () => {} }) }));
+      const { GlobalHeader } = await import('@/components/GlobalHeader');
+      render(<MemoryRouter><GlobalHeader /></MemoryRouter>);
+      const btn = screen.getByTestId('header-menu-button');
+      if (n) {
+        fireEvent.pointerEnter(btn);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(loaded.v2 > 0).toBe(v2);
+        expect(loaded.old > 0).toBe(!v2);
+      }
+      fireEvent.click(btn);
+      expect(await screen.findByTestId(v2 ? 'sheet-v2' : 'sheet-old')).toBeTruthy();
+      expect(screen.queryByTestId(v2 ? 'sheet-old' : 'sheet-v2')).toBeNull();
     });
   }
 });
