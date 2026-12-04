@@ -88,7 +88,7 @@ function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; statu
   );
 }
 
-/** The teacher / DJ dashboard: completeness + Edit details, then line-up appearances. */
+/** The teacher / DJ dashboard: completeness + Edit details, then line-up appearances (teacherShare: number card + Tell my students first). */
 export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { role: Role; paths: RoleAreaPaths; writers?: RoleWriters }) {
   const navigate = useNavigate();
   const details = useQuery({ queryKey: roleDetailsQueryKey(role), queryFn: () => fetchMyRoleDetails(role) });
@@ -104,7 +104,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
   const name = ROLE_NAME[role];
   const blocked = blockedCode(details.error, lineup.error);
   const share = flags.teacherShare && role === 'teacher';
-  const series = lineup.status === 'success' && lineup.data ? groupLineup(lineup.data) : [];
+  const series = share && lineup.status === 'success' && lineup.data ? groupLineup(lineup.data) : [];
   const sharing = share && lineup.status === 'success' && nextShareable(series) !== null;
   return (
     <AreaFrame title={name} pillRole={role} back={{ to: paths.back, label: paths.backLabel ?? 'Account' }} testId={`${role}-area`}>
@@ -134,7 +134,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
               <div className="space-y-[16px]">
                 <CompletenessMeter role={role} {...completeness(role, details.data.details)} complete={held?.complete === true} />
                 {share ? (
-                  !(lineup.status === 'success' && !sharing) && <button type="button" className={QUIET_LINK} data-testid="edit-details" onClick={() => navigate(paths.profile)}>Edit details</button>
+                  (lineup.status !== 'success' || sharing) && <button type="button" className={QUIET_LINK} data-testid="edit-details" onClick={() => navigate(paths.profile)}>Edit details</button>
                 ) : (
                   <PrimaryButton testId="edit-details" onClick={() => navigate(paths.profile)}>Edit details</PrimaryButton>
                 )}
