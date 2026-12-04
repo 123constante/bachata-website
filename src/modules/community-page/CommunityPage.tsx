@@ -12,6 +12,7 @@ import { flags } from '@/lib/featureFlags';
 import { HOME_ANNOUNCE_HREF } from '@/lib/homeAnnounceBanner';
 import { MEDIA_BOOKING_HREF } from '@/modules/person-page/wall/lists';
 import { emitProfileView } from '@/lib/profileViewEmit';
+import { usePeopleBadges } from '@/modules/person-page/badges';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
 import {
@@ -123,12 +124,23 @@ export default function CommunityPage() {
   // Same query key and read as /organisers, so the two pages share one cache entry.
   const orgs = useQuery({ queryKey: ['entities-organisers'], queryFn: fetchDirectoryOrganisers, enabled: open.organisers });
 
+  const dancerIds = useMemo(
+    () => (Array.isArray(profiles.data) ? (profiles.data as Array<{ role?: unknown; profile_id?: unknown }>)
+      .filter((r) => r?.role === 'dancer' && typeof r.profile_id === 'string').map((r) => r.profile_id as string) : []),
+    [profiles.data],
+  );
+  const { badges, isLoading: badgesLoading } = usePeopleBadges(dancerIds);
+  // Same rule as /dancers: only people with the Dancer role. An empty badges read shows all (never a false empty page).
+  const isDancer = useMemo(
+    () => (!badgesLoading && badges.size === 0 ? undefined : (id: string) => !!badges.get(id)?.roles.includes('dancer')),
+    [badges, badgesLoading],
+  );
   const people = useMemo(
     () => sortCommunity([
-      ...profileRows(profiles.data, { teacherPagesOpen }),
+      ...profileRows(profiles.data, { teacherPagesOpen, isDancer }),
       ...(open.organisers ? organiserRows(orgs.data) : []),
     ]),
-    [profiles.data, orgs.data, teacherPagesOpen, open.organisers],
+    [profiles.data, orgs.data, teacherPagesOpen, open.organisers, isDancer],
   );
   const loading = profiles.isLoading || (open.organisers && orgs.isLoading);
   const failed = !loading && profiles.isError;

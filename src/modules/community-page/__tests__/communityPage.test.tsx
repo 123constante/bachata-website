@@ -67,6 +67,9 @@ const PROD_SHAPES = [
   row('dancer', 'p1', 'Daniel Carbonero'),
   row('teacher', 't2', null, null),
   row('teacher', 't3', 'Denisa Cremenea', null, 'Birmingham'),
+  row('dj', 'np', 'Photoless DJ', null),
+  row('dj', 'dup', 'Twice DJ'),
+  row('dj', 'dup', 'Twice DJ'),
   row('vendor', 'v1', 'Shoe Shop'),
   row('videographer', 'g1', 'Video Person'),
   { ...row('dj', 'x1', 'Gone DJ'), is_active: false },
@@ -99,12 +102,29 @@ describe('communityModel keep-list', () => {
     ['same person as teacher', 'teacher:p1', true],
     ['same person as dancer', 'dancer:p1', true],
     ['nameless teacher', 'teacher:t2', false],
-    ['teacher without photo (initial)', 'teacher:t3', true],
+    ['teacher without photo', 'teacher:t3', false],
+    ['dj without photo', 'dj:np', false],
+    ['duplicate dj row kept once', 'dj:dup', true],
     ['vendor', 'vendor:v1', false],
     ['videographer', 'videographer:g1', false],
     ['inactive dj', 'dj:x1', false],
   ])('%s -> kept=%s', (_label, key, want) => {
     expect(kept.some((p) => p.key === key)).toBe(want);
+  });
+
+  it('dedupes by role and id; dancer filter drops teachers and DJs repeated as dancers', () => {
+    expect(kept.filter((p) => p.key === 'dj:dup')).toHaveLength(1);
+    const onlyD1 = profileRows(PROD_SHAPES, { teacherPagesOpen: true, isDancer: (id) => id === 'd1' });
+    expect(onlyD1.filter((p) => p.role === 'dancer').map((p) => p.id)).toEqual(['d1']);
+    expect(onlyD1.some((p) => p.key === 'teacher:p1')).toBe(true);
+  });
+  it('organisers: photoless and duplicate rows are dropped', () => {
+    const o = (id: string, av: string | null) => ({ ...ORGS[0], id, slug: id, avatar_url: av });
+    expect(organiserRows([o('a', PHOTO), o('a', PHOTO), o('b', null)] as never).map((p) => p.id)).toEqual(['a']);
+  });
+  it('a role with no people has no strip card', () => {
+    const cards = stripCards('/dancers', { teachers: true, organisers: true }, profileRows([row('dj', 'j', 'DJ')], { teacherPagesOpen: true }));
+    expect(cards.map((c) => c.id)).toEqual(['djs']);
   });
 
   it.each([
@@ -120,7 +140,7 @@ describe('communityModel keep-list', () => {
 
   it('orders Dancers, DJs, Teachers, Organisers; photos first; stable', () => {
     const all = sortCommunity([...organiserRows(ORGS as never), ...kept]);
-    expect(all.map((p) => p.key)).toEqual(['dancer:p1', 'dancer:d1', 'dj:p1', 'teacher:p1', 'teacher:t3', 'organiser:o1']);
+    expect(all.map((p) => p.key)).toEqual(['dancer:p1', 'dancer:d1', 'dj:p1', 'dj:dup', 'teacher:p1', 'organiser:o1']);
     expect(sortCommunity([...all].reverse()).map((p) => p.key)).toEqual(all.map((p) => p.key));
     expect(organiserRows(ORGS as never)[0].href).toBe('/organisers/a2b');
   });
@@ -138,7 +158,7 @@ describe('communityModel keep-list', () => {
   it('card counts and faces come from loaded rows, max 4 faces with a photo', () => {
     const many = Array.from({ length: 6 }, (_, i) => row('dj', `j${i}`, `DJ ${i}`, i === 0 ? null : PHOTO));
     const dj = stripCards('/dancers', { teachers: true, organisers: true }, profileRows(many, { teacherPagesOpen: true })).find((c) => c.id === 'djs')!;
-    expect(dj.count).toBe(6);
+    expect(dj.count).toBe(5);
     expect(dj.faces).toHaveLength(4);
     expect(dj.faces.every((f) => f.photo)).toBe(true);
   });
@@ -181,12 +201,13 @@ describe('Meet the Community page situations', () => {
     mount();
     await screen.findByTestId('community-grid');
     const cells = screen.getAllByTestId('community-cell');
-    expect(cells.map((c) => c.getAttribute('href'))).toEqual(['/dancers/p1', '/dancers/d1', '/dancers/L1', '/djs/p1', '/teachers/p1', '/teachers/t3', '/organisers/a2b']);
+    expect(cells.map((c) => c.getAttribute('href'))).toEqual(['/dancers/p1', '/dancers/d1', '/dancers/L1', '/djs/p1', '/djs/dup', '/teachers/p1', '/organisers/a2b']);
     expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
     err.mockRestore();
-    const denisa = cells.find((c) => c.textContent?.includes('Denisa'))!;
-    expect(denisa.querySelector('img')).toBeNull();
-    expect(denisa.querySelector('.cm-ph')?.textContent).toBe('D');
+    expect(screen.queryByText('Photoless DJ')).toBeNull();
+    expect(screen.queryByText('Denisa Cremenea')).toBeNull();
+    expect(screen.queryByText('Gone DJ')).toBeNull();
+    expect(cells.find((c) => c.textContent?.includes('Idaira'))!.querySelector('.cm-ph')?.textContent).toContain('I');
     expect(screen.getByText(long).className).toBe('cm-nm');
   });
 

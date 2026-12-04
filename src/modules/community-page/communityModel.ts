@@ -34,9 +34,13 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 const isRole = (v: unknown): v is CommunityRole => typeof v === 'string' && (COMMUNITY_ROLE_ORDER as readonly string[]).includes(v);
 
 /** Keep dancer / dj / teacher rows with a name; dancers also need a photo (today's /dancers rule). */
-export function profileRows(raw: unknown, opts: { teacherPagesOpen: boolean }): CommunityPerson[] {
+export function profileRows(
+  raw: unknown,
+  opts: { teacherPagesOpen: boolean; isDancer?: (id: string) => boolean },
+): CommunityPerson[] {
   if (!Array.isArray(raw)) return [];
   const out: CommunityPerson[] = [];
+  const seen = new Set<string>();
   for (const r of raw as RawProfile[]) {
     if (!r || typeof r !== 'object') continue;
     const id = str(r.profile_id);
@@ -45,7 +49,10 @@ export function profileRows(raw: unknown, opts: { teacherPagesOpen: boolean }): 
     if (!id || !name || !isRole(role) || role === 'organiser') continue;
     if (r.is_active === false) continue;
     const photo = str(r.photo_url);
-    if (role === 'dancer' && !photo) continue;
+    if (!photo) continue;
+    if (role === 'dancer' && opts.isDancer && !opts.isDancer(id)) continue;
+    if (seen.has(`${role}:${id}`)) continue;
+    seen.add(`${role}:${id}`);
     // A teacher is a dancer_profiles row too: while teacher pages are closed, the dancer page opens.
     const teacherHref = role === 'teacher' ? hrefForRole('teacher', id, opts) : null;
     const viewType: CommunityRole = role === 'teacher' && !teacherHref ? 'dancer' : role;
@@ -56,9 +63,11 @@ export function profileRows(raw: unknown, opts: { teacherPagesOpen: boolean }): 
 }
 
 export function organiserRows(rows: readonly OrgRow[] | undefined): CommunityPerson[] {
+  const seen = new Set<string>();
   return (rows ?? []).flatMap((o) => {
     const name = str(o.name);
-    if (!o.id || !name) return [];
+    if (!o.id || !name || !str(o.avatar_url) || seen.has(o.id)) return [];
+    seen.add(o.id);
     return [{
       key: `organiser:${o.id}`, id: o.id, role: 'organiser' as const, name,
       photo: str(o.avatar_url), city: str(o.cities?.name ?? null),
@@ -102,6 +111,7 @@ export function stripCards(
     const chip = chips.find((c) => c.id === d.id);
     if (!chip) return [];
     const mine = people.filter((p) => p.role === d.role);
+    if (mine.length === 0) return [];
     return [{
       id: d.id, title: chip.label, blurb: d.blurb, href: chip.href,
       count: mine.length, faces: mine.filter((p) => p.photo).slice(0, 4),
