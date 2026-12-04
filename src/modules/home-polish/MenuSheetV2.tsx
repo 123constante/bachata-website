@@ -3,7 +3,7 @@
 // a11y: role=dialog + aria-modal, focus moves in and is trapped, Escape closes, focus returns to the
 // menu button on close only if the page did not change. Portalled to <body>.
 
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,19 +11,20 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { buildSignInHref } from '@/lib/authRouting';
-import { ACCOUNT_HOME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { DANCER_HOME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { menuRows, type MenuRole, type MenuRow } from './menuModel';
 
 const CSS = `
 .msv2-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);border:0;padding:0;z-index:80;cursor:pointer}
-.msv2-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:#111;border-radius:20px 20px 0 0;z-index:81;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px;color:#f6f3ee}
-.msv2-handle{width:40px;height:4px;border-radius:4px;background:#444;margin:0 auto 4px;flex-shrink:0}
+.msv2-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:#1c1c1c;border-top:1px solid #4a4a4a;border-radius:20px 20px 0 0;z-index:81;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px;color:#f6f3ee}
+.msv2-drag{margin:-14px -12px -2px;padding:14px 12px 12px;touch-action:none;cursor:grab;flex-shrink:0}
+.msv2-handle{width:56px;height:6px;border-radius:6px;background:#8a8a8a;margin:0 auto}
 .msv2-wide{display:flex;gap:8px;flex-wrap:wrap}
 .msv2-h{margin:0;font-size:12px;font-weight:700;font-family:inherit;line-height:normal;color:#888;text-transform:uppercase;letter-spacing:.06em}
 .msv2-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.msv2-row{background:#1c1c1c;border:0;color:#f6f3ee;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600;font-family:inherit;line-height:normal;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;text-align:center;text-decoration:none;box-sizing:border-box}
+.msv2-row{background:#2c2c2c;border:0;color:#f6f3ee;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600;font-family:inherit;line-height:normal;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;text-align:center;text-decoration:none;box-sizing:border-box}
 .msv2-row:focus-visible{outline:2px solid #ffa600;outline-offset:2px}
 .msv2-emoji{font-size:20px;line-height:1.2}
 .msv2-wide .msv2-row{flex:1 1 120px;flex-direction:row;justify-content:center;min-height:48px}
@@ -33,7 +34,7 @@ const CSS = `
 @media (min-width:768px){
 .msv2-backdrop{background:rgba(0,0,0,.35)}
 .msv2-sheet{right:16px;top:70px;bottom:auto;left:auto;width:380px;border-radius:16px;border:1px solid #2a2a2a;animation:none}
-.msv2-handle{display:none}
+.msv2-drag{display:none}
 }
 `;
 
@@ -75,7 +76,8 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     signInHref: buildSignInHref(`${pathname}${search}`),
     venuesHref: buildCityPath(citySlug, 'venues'),
     communityHref: WHATSAPP_GROUP_URL,
-    accountHref: ACCOUNT_HOME_PATH,
+    // Own profile = the dancer side (organisers included); /account would land organisers on the dashboard.
+    accountHref: DANCER_HOME_PATH,
     organiserHomeHref: ORGANISER_AREA_HOME_PATH,
     sellTicketsHref: p3 ? `${ORGANISER_AREA_HOME_PATH}/events` : ORGANISER_AREA_HOME_PATH,
   });
@@ -112,6 +114,32 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener('keydown', h);
   }, [onClose]);
 
+  // Drag the handle down to close: the sheet follows the finger; past 90px (or a quick flick) it closes, else snaps back.
+  const drag = useRef<{ y: number; t: number } | null>(null);
+  const onDragStart = (e: PointerEvent<HTMLDivElement>) => {
+    drag.current = { y: e.clientY, t: e.timeStamp };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (panelRef.current) panelRef.current.style.transition = 'none';
+  };
+  const onDragMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || !panelRef.current) return;
+    panelRef.current.style.transform = `translateY(${Math.max(0, e.clientY - drag.current.y)}px)`;
+  };
+  const onDragEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    const el = panelRef.current;
+    if (!d || !el) return;
+    const dy = e.clientY - d.y;
+    const fast = dy > 30 && dy / Math.max(1, e.timeStamp - d.t) > 0.5;
+    if (dy > 90 || fast) {
+      onClose();
+      return;
+    }
+    el.style.transition = 'transform .18s ease-out';
+    el.style.transform = '';
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Escape is handled once, by the document listener above.
     if (e.key !== 'Tab' || !panelRef.current) return;
@@ -134,7 +162,17 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
       <style>{CSS}</style>
       <button type="button" className="msv2-backdrop" aria-label="Close menu" onClick={onClose} data-testid="menu-backdrop" />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Menu" className="msv2-sheet" data-testid="menu-sheet">
-        <div className="msv2-handle" aria-hidden="true" />
+        <div
+          className="msv2-drag"
+          aria-hidden="true"
+          data-testid="menu-drag"
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+        >
+          <div className="msv2-handle" />
+        </div>
         {accountRows.length > 0 && (
           <nav aria-label="Your account" className="msv2-wide">
             {accountRows.map((r, i) => (
