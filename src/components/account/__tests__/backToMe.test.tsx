@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const org = vi.hoisted(() => ({ count: 0 }));
+vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<typeof import('@/lib/featureFlags')>()), flags: { ...(await orig<typeof import('@/lib/featureFlags')>()).flags, dancerBackToMe: true } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   organiserHomeQueryKey: (id?: string) => ['organiser-home', id],

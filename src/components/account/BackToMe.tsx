@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
 import { useAuth } from '@/hooks/useAuth';
 import { APP_ME_PATH, BACK_TO_ME_LABEL } from '@/lib/accountRouting';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -14,7 +15,7 @@ import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/s
 /** True only when the Back to Me link renders for this person (a dancer: read done, no organiser profile). */
 export const useShowsBackToMe = (): boolean => {
   const { user } = useAuth();
-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id) });
+  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: flags.dancerBackToMe && Boolean(user?.id) });
   return Boolean(home.data) && home.data!.organisers.length === 0;
 };
 
@@ -30,5 +31,8 @@ const BackToMe = ({ fallback = null }: { fallback?: ReactNode }) => {
     </Link>
   );
 };
+
+/** Renders `children` (the page's old back control) unless the Back to Me link renders instead. Lazy-loaded by Settings so flag off never loads this chunk. */
+export const UnlessBackToMe = ({ children }: { children: ReactNode }) => (useShowsBackToMe() ? null : <>{children}</>);
 
 export default BackToMe;

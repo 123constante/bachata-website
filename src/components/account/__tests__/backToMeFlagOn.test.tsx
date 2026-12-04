@@ -95,7 +95,7 @@ describe('flag ON: Settings opened from the app (?from=app)', () => {
 import { readFileSync } from 'node:fs';
 describe('flag ON: page wiring (source guard)', () => {
   it('Settings hides "Back to Options" behind the flag', () => {
-    expect(readFileSync('src/pages/AccountSettings.tsx', 'utf8')).toMatch(/fromApp && !\(flags\.dancerBackToMe && showsBackToMe\)/);
+    expect(readFileSync('src/pages/AccountSettings.tsx', 'utf8')).toMatch(/flags\.dancerBackToMe \? <Suspense fallback=\{null\}><UnlessBackToMe>/);
   });
   it('My attendance heading is "My attendance" with the flag on', () => {
     expect(readFileSync('src/pages/MyAttendance.tsx', 'utf8')).toMatch(/flags\.dancerBackToMe \? 'My attendance'/);
