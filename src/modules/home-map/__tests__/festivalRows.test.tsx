@@ -35,7 +35,7 @@ const shapes: Array<[string, MapEvent, string]> = [
 async function pills(e: MapEvent) {
   installJsdomPolyfills();
   const { TimePills } = await import('../cards/cards');
-  return render(<TimePills event={e} />);
+  return render(<TimePills event={e} festival />);
 }
 
 describe('TimePills festival', () => {
@@ -65,43 +65,20 @@ describe('TimePills festival', () => {
   });
 });
 
-describe('EventRow look stamp + title', () => {
-  const row = async (e: MapEvent, stamp: boolean, mi: number | null) => {
+describe('EventRow (local) unchanged by homeFestivalRows', () => {
+  it('on: old Freshness stamp and truncated title, no one-line stamp', async () => {
+    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
     installJsdomPolyfills();
     const { EventRow } = await import('../cards/cards');
-    return render(
+    const { container } = render(
       <MemoryRouter>
-        <EventRow event={e} selected={false} onSelect={() => {}} showFreshness={stamp} today="2026-10-26" distanceMi={mi} />
+        <EventRow event={mk()} selected={false} onSelect={() => {}} showFreshness today="2026-10-26" distanceMi={null} />
       </MemoryRouter>,
     );
-  };
-  it('on: one-line stamp, 2-line clamp title', async () => {
-    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
-    const { container } = await row(mk(), true, null);
-    expect(container.querySelector('[data-testid="one-line-stamp"]')!.textContent).toMatch(/^Added \dd( \d+h)? ago$/);
-    expect(container.querySelector('[style*="line-clamp"]')).not.toBeNull();
-  });
-  it('on: stamp wins over distance; no stamp shows distance', async () => {
-    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
-    let r = await row(mk(), true, 2.3);
-    expect(r.container.querySelector('[data-testid="one-line-stamp"]')).not.toBeNull();
-    cleanup();
-    r = await row(mk(), false, 2.3);
-    expect(r.container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
-    expect(r.container.querySelector('[data-testid="look-distance"]')).not.toBeNull();
-  });
-  it('on: cancelled pill replaces the stamp', async () => {
-    flagsMock.value = { homePolish: true, homeFeedLook: true, homeFestivalRows: true };
-    const { container } = await row(mk({ is_cancelled: true }), true, null);
     expect(container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
-    expect(container.textContent).toContain('Cancelled');
-  });
-  it('off: old stack and truncate title', async () => {
-    flagsMock.value = { homePolish: true, homeFeedLook: true };
-    const { container } = await row(mk({ type: 'standard', format: 'one_off' }), true, null);
-    expect(container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
-    expect(container.querySelector('.truncate.text-\\[15px\\]')).not.toBeNull();
-    expect(container.textContent).toContain('ago');
+    expect(container.querySelector('[style*="line-clamp"]')).toBeNull();
+    expect(container.querySelector('.truncate.text-\[15px\]')).not.toBeNull();
+    expect(container.querySelector('[data-festival-times]')).toBeNull();
   });
 });
 
