@@ -1,5 +1,5 @@
 Branch: claude/community-djlook
-Size: 6 files, ~380 lines
+Size: 4 files, ~350 lines
 Brief-version: 1
 Model: sonnet
 
@@ -29,8 +29,8 @@ Write `INVENTORY.md` in the PR branch root (delete it before the last commit, pa
 - header: one orange button, no photoshoot text, subtitle text present, title words; button href unchanged.
 - keep every existing Community and Dancers test green.
 
-## Files (max)
-`src/modules/community-page/CommunityPage.tsx`, `community.css`, `communityModel.ts`, a new `DiscoBall.tsx` (if used), `__tests__/communityPage.test.tsx` (+ one model test file).
+## Files (max 4)
+`src/modules/community-page/CommunityPage.tsx` (disco ball inline, no new component file), `community.css`, `communityModel.ts`, `__tests__/communityPage.test.tsx` (all tests in this one file).
 
 ## Finish
 `npm run test:unit` (community + Dancers tests), `npm run lint`, `npm run pre-ship`. Push, open ONE PR "feat(community): DJ-page look for Meet the Community (flag communityPage already on)". PR body: tap table (Create your free profile; strip cards; person cells), "Verified on real data" with an honest "Not verified" (the 390x844 walk is done by the orchestrator on the Dell). Never merge.
