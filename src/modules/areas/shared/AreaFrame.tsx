@@ -1,7 +1,9 @@
 import { Suspense, useCallback, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ArrowUpRight, Calendar, ChevronLeft } from 'lucide-react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { flags } from '@/lib/featureFlags';
+import { isBackToMePath } from '@/lib/accountRouting';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { EmberWorld } from '@/modules/organiser/ui';
 import '@/modules/organiser/theme.css';
@@ -14,6 +16,7 @@ import { useAreaLeaveBlocker } from './useAreaLeaveBlocker';
 
 // Flag switchPillAreas: the Switch sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+const BackToMe = lazyWithRetry(() => import('@/components/account/BackToMe'));
 const ROLE_WORD = { teacher: 'Teacher', dj: 'DJ' } as const;
 const ROLE_COLOUR = { teacher: '#7a45c8', dj: '#b3306a' } as const;
 
@@ -34,7 +37,14 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
   // Back/Forward, header links, switcher rows: the router blocker asks with the same sheet (B4).
   const blocker = useAreaLeaveBlocker();
   const blocked = blocker.state === 'blocked';
+  const { pathname } = useLocation();
   const bar = Boolean(pillRole && flags.switchPillAreas && flags.switchSheetV2);
+  const backLink = back ? (
+    <GuardedLink to={back.to} data-testid="area-back" className="flex h-[44px] w-fit min-w-[44px] items-center gap-[2px] rounded-[12px] px-[8px] text-[15px] font-semibold text-[var(--gold-fg)]">
+              <ChevronLeft aria-hidden="true" className="h-[20px] w-[20px]" />
+              {back.label}
+            </GuardedLink>
+  ) : null;
   return (
     <EmberWorld data-testid={testId} className="org-theme min-h-[100dvh]">
       {bar && pillRole ? (
@@ -79,12 +89,9 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
       <header className="border-b border-[var(--line)] bg-[var(--bg)]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto max-w-[640px] px-[8px] pb-[12px]">
           <SiteHomeLink />
-          {back && (
-            <GuardedLink to={back.to} data-testid="area-back" className="flex h-[44px] w-fit min-w-[44px] items-center gap-[2px] rounded-[12px] px-[8px] text-[15px] font-semibold text-[var(--gold-fg)]">
-              <ChevronLeft aria-hidden="true" className="h-[20px] w-[20px]" />
-              {back.label}
-            </GuardedLink>
-          )}
+          {flags.dancerBackToMe && isBackToMePath(pathname) ? (
+            <Suspense fallback={backLink}><BackToMe fallback={backLink} /></Suspense>
+          ) : backLink}
           <h1 className={`px-[8px] ${PAGE_TITLE}`}>{title}</h1>
         </div>
       </header>

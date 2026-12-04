@@ -1,9 +1,11 @@
 ﻿import { PLAIN_BACKGROUND_COLOR, isPlainBackgroundPath } from './plainBackground';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
+import { isBackToMePath } from '@/lib/accountRouting';
 import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import PageHero, { type HeroWidget } from '@/components/PageHero';
 import PageBreadcrumb, { type BreadcrumbItemType } from '@/components/PageBreadcrumb';
@@ -24,6 +26,8 @@ interface HeroProps {
   highlightColor?: string;
   largeTitle?: boolean;
 }
+
+const BackToMe = lazy(() => import('@/components/account/BackToMe'));
 
 export interface GlobalLayoutProps {
   breadcrumbs?: BreadcrumbItemType[];
@@ -168,18 +172,22 @@ const GlobalLayout = ({
     ? 'absolute top-0 left-0 right-0 z-10 px-4 pt-3 md:pt-20 flex items-center justify-between pointer-events-none'
     : `sticky top-[60px] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
 
+  const showBackToMe = flags.dancerBackToMe && isBackToMePath(location.pathname);
+  const chevron = backHref ? (
+    <Link
+      to={backHref}
+      aria-label="Back"
+      className={`flex items-center justify-center w-7 h-7 -ml-1 rounded-md ${subheaderTone === 'onDark' ? 'text-[#f5c518] hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-primary hover:bg-primary/10'} transition-colors shrink-0`}
+    >
+      <ChevronLeft className="w-4 h-4" />
+    </Link>
+  ) : null;
   const subHeader = (
     <div className={subHeaderClasses}>
       <div className="flex items-center gap-1.5 min-w-0 pointer-events-auto">
-        {backHref && (
-          <Link
-            to={backHref}
-            aria-label="Back"
-            className={`flex items-center justify-center w-7 h-7 -ml-1 rounded-md ${subheaderTone === 'onDark' ? 'text-[#f5c518] hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-primary hover:bg-primary/10'} transition-colors shrink-0`}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Link>
-        )}
+        {showBackToMe ? (
+          <Suspense fallback={chevron}><BackToMe fallback={chevron} /></Suspense>
+        ) : chevron}
         <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} />
       </div>
       {headerActions && (
