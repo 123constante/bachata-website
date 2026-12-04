@@ -267,7 +267,7 @@ function StampColumn({ event, mi, asButton }: { event: MapEvent; mi: number | nu
   const body = showDist ? (
     <span className="hm-stamp-dist" data-testid="look-distance" aria-label={`${num} miles away`}>
       <span className="hm-stamp-num">{num}</span>
-      <span className="hm-stamp-away">mi away</span>
+      <span className="hm-stamp-away">miles</span>
     </span>
   ) : (
     <span className="hm-stamp-rows" data-testid="one-line-stamp">
@@ -281,7 +281,7 @@ function StampColumn({ event, mi, asButton }: { event: MapEvent; mi: number | nu
   return (
     <button
       type="button"
-      className={cn('hm-stamp-col', focusRing)}
+      className={cn('hm-stamp-col', showDist && 'hm-stamp-col--dist', focusRing)}
       aria-pressed={distMode}
       aria-label={distMode ? 'Showing distance. Tap to show when updated' : 'Showing when updated. Tap to show distance'}
       onClick={() => toggleStampDistance()}
