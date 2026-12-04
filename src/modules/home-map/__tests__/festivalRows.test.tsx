@@ -77,7 +77,7 @@ describe('EventRow (local) unchanged by homeFestivalRows', () => {
     );
     expect(container.querySelector('[data-testid="one-line-stamp"]')).toBeNull();
     expect(container.querySelector('[style*="line-clamp"]')).toBeNull();
-    expect(container.querySelector('.truncate.text-\[15px\]')).not.toBeNull();
+    expect(container.querySelector('.truncate.text-\\[15px\\]')).not.toBeNull();
     expect(container.querySelector('[data-festival-times]')).toBeNull();
   });
 });
