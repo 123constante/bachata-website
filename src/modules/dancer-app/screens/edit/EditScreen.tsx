@@ -55,6 +55,8 @@ import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
 import { achievementYearsFlag } from './achievementYearsFlag';
+import { editFinishFlag } from './editFinishFlag';
+import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';
 import './posterEdit.css';
 
 const LanguagePicker = lazyWithRetry(() => import('./LanguagePicker'));
@@ -319,6 +321,10 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   }, [dirty]);
 
   const reason = saveDisabledReason(delta, errors, mutation.isPending);
+  // Brief 6 F10 (switch on): while the form has changes, Save sticks to the bottom (above the tabs, or above
+  // the keyboard via useKeyboardInset) and steps aside while the keyboard is up and it would cover the focused field.
+  const saveBar = editFinishFlag.on && dirty;
+  const barPlace = useSaveBarPlace(saveBar);
   // A programmatic submit with an empty delta sends NO request (the button is also disabled).
   const submit = () => {
     if (reason !== null) return;
@@ -566,10 +572,37 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         )}
       </Card>
 
+      {editFinishFlag.on && (
+        <div
+          data-testid="edit-save-bar"
+          data-sticky={saveBar ? 'on' : undefined}
+          data-hidden={barPlace.hidden ? 'true' : undefined}
+          className={saveBar ? 'edit-save-bar bg-[var(--da-bg)]' : undefined}
+          // 68px tall (52px button + 8px each side), under SAVE_BAR_MAX_PX. Above the tabs; above the keyboard while it is up.
+          style={
+            saveBar
+              ? {
+                  position: 'sticky',
+                  bottom: barPlace.keyboard > 0 ? barPlace.keyboard : 'calc(var(--da-tabs-h) + env(safe-area-inset-bottom))',
+                  zIndex: 5,
+                  maxHeight: SAVE_BAR_MAX_PX,
+                  padding: '8px 0',
+                  visibility: barPlace.hidden ? 'hidden' : undefined,
+                }
+              : undefined
+          }
+        >
+          <PrimaryButton type="submit" disabled={reason !== null} aria-describedby="save-reason" testId="edit-save">
+            Save changes
+          </PrimaryButton>
+        </div>
+      )}
       <div ref={saveAreaRef} className="edit-poster-save grid gap-[6px]">
-        <PrimaryButton type="submit" disabled={reason !== null} aria-describedby="save-reason" testId="edit-save">
-          Save changes
-        </PrimaryButton>
+        {!editFinishFlag.on && (
+          <PrimaryButton type="submit" disabled={reason !== null} aria-describedby="save-reason" testId="edit-save">
+            Save changes
+          </PrimaryButton>
+        )}
         {saveLine && (
           <p role="alert" data-testid="edit-save-error" className="m-0 min-h-[44px] break-words text-[14px] text-[var(--danger)]">
             {saveLine}

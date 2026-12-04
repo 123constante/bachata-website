@@ -212,3 +212,9 @@
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [data-testid="phone-legacy"] p span,
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"] button > span:last-child,
 .dancer-app[data-look="poster"] .edit-poster [data-testid="edit-whatsapp"] [role="listbox"] li { color: var(--b-mute); }
+
+/* Brief 6 (switch on, data-edit-finish="on" on the shell). F10: the sticky Save bar's position lives inline in
+   EditScreen (it works in either look); on paper it takes the paper colour. */
+.dancer-app[data-look="poster"][data-edit-finish="on"] .edit-save-bar { background: var(--b-bg); }
+/* F13: the "Select nationality..." placeholder in --b-mute (was #ababab, 1.9:1 on the paper). */
+.dancer-app[data-look="poster"][data-edit-finish="on"] .edit-poster #nationality .text-muted-foreground { color: var(--b-mute); }

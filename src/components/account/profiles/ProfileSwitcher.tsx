@@ -13,6 +13,7 @@ import { SIGN_OUT_FAILED, useSignOutToHome } from './signOutToHome';
 import { flags } from '@/lib/featureFlags';
 import { ProfileSwitcherR4 } from './ProfileSwitcherR4';
 import { SwitchSheetV2 } from './SwitchSheetV2';
+import { editFinishFlag } from '@/modules/dancer-app/screens/edit/editFinishFlag';
 
 /** Re-exported for older importers; the one value lives in ./signOutToHome. */
 export { SIGN_OUT_FAILED };
@@ -95,7 +96,9 @@ function ClassicProfileSwitcher({ where }: { where: SwitcherWhere }) {
     <>
       <button
         type="button"
-        aria-label={several ? 'Switch profile' : 'Your account'}
+        // Brief 6 F13 (switch on): the dancer pill has no aria-label, so its name IS its visible word
+        // ("Account"; the initial disc is aria-hidden) and the checker's label-in-name rule passes.
+        aria-label={several ? 'Switch profile' : dancer && editFinishFlag.on ? undefined : 'Your account'}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid={several ? 'profile-switcher-button' : 'profile-account-button'}
