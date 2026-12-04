@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOptionalAssetPreloadError } from '../staleChunk';
+import { isOptionalAssetPreloadError, optionalAssetLoadsInFlight, withOptionalAssetLoad } from '../staleChunk';
 
 describe('isOptionalAssetPreloadError', () => {
   it('is true for a mediapipe URL error', () => {
@@ -16,5 +16,38 @@ describe('isOptionalAssetPreloadError', () => {
     expect(isOptionalAssetPreloadError({})).toBe(false);
     expect(isOptionalAssetPreloadError(null)).toBe(false);
     expect(isOptionalAssetPreloadError(undefined)).toBe(false);
+  });
+});
+
+describe('withOptionalAssetLoad (Safari: no URL in message)', () => {
+  const safari = { payload: new Error('Importing a module script failed.') };
+  it('is true for a URL-less message while a load is in flight', async () => {
+    let seen: boolean | null = null;
+    await withOptionalAssetLoad(async () => {
+      seen = isOptionalAssetPreloadError(safari);
+    });
+    expect(seen).toBe(true);
+  });
+  it('is false for the same message when nothing is in flight', () => {
+    expect(optionalAssetLoadsInFlight()).toBe(0);
+    expect(isOptionalAssetPreloadError(safari)).toBe(false);
+  });
+  it('returns to 0 after resolve and after reject', async () => {
+    await withOptionalAssetLoad(async () => 1);
+    expect(optionalAssetLoadsInFlight()).toBe(0);
+    await expect(withOptionalAssetLoad(async () => { throw new Error('x'); })).rejects.toThrow('x');
+    expect(optionalAssetLoadsInFlight()).toBe(0);
+  });
+  it('stays >0 until both overlapping loads end', async () => {
+    let r1!: () => void;
+    let r2!: () => void;
+    const a = withOptionalAssetLoad(() => new Promise<void>((r) => { r1 = r; }));
+    const b = withOptionalAssetLoad(() => new Promise<void>((r) => { r2 = r; }));
+    expect(optionalAssetLoadsInFlight()).toBe(2);
+    r1(); await a;
+    expect(optionalAssetLoadsInFlight()).toBe(1);
+    expect(isOptionalAssetPreloadError(safari)).toBe(true);
+    r2(); await b;
+    expect(optionalAssetLoadsInFlight()).toBe(0);
   });
 });

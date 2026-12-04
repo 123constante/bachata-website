@@ -2,6 +2,7 @@
 // MediaPipe Tasks Vision is loaded lazily from its CDN, only on the photo step,
 // so it never touches the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
+import { withOptionalAssetLoad } from '@/lib/staleChunk';
 const MP_VERSION = '0.10.14';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const MODEL_BASE = 'https://storage.googleapis.com/mediapipe-models';
@@ -92,7 +93,7 @@ let faceLoading: Promise<Awaited<ReturnType<Mp['FaceDetector']['createFromOption
 function loadFace() {
   if (!faceLoading) {
     faceLoading = (async () => {
-      const mp = (await import(/* @vite-ignore */ `${FACE_BASE}/vision_bundle.mjs`)) as Mp;
+      const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${FACE_BASE}/vision_bundle.mjs`))) as Mp;
       const fs = await mp.FilesetResolver.forVisionTasks(`${FACE_BASE}/wasm`);
       return mp.FaceDetector.createFromOptions(fs, {
         baseOptions: { modelAssetPath: FACE_MODEL },

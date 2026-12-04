@@ -57,7 +57,21 @@ export function attemptChunkReloadOnce(): boolean {
 // with a dynamic import that Vite wraps in __vitePreload. A failed fetch there
 // fires vite:preloadError, but the caller already catches it, so a reload
 // would only throw the user back and lose typed input.
+let optionalLoads = 0;
+export async function withOptionalAssetLoad<T>(fn: () => Promise<T>): Promise<T> {
+  optionalLoads++;
+  try {
+    return await fn();
+  } finally {
+    optionalLoads--;
+  }
+}
+export function optionalAssetLoadsInFlight(): number {
+  return optionalLoads;
+}
 export function isOptionalAssetPreloadError(ev: unknown): boolean {
+  // Safari's message carries no URL, so an in-flight marker is the real signal.
+  if (optionalLoads > 0) return true;
   const payload = (ev as { payload?: unknown } | null | undefined)?.payload;
   if (payload == null) return false;
   const msg = payload instanceof Error ? payload.message : String(payload);
