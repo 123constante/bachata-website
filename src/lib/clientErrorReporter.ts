@@ -51,6 +51,7 @@ const EXTENSION_RE = /(chrome|moz|safari|safari-web|ms-browser)-extension:\/\//i
 // a fetch that never reached a server (supabase-js prefixes "TypeError: ").
 const OFFLINE_RE = /^(TypeError: )?(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
 
+import { LONG_HEX_RE } from './scrubPathSecrets';
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const EMAIL_RE = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const JWT_RE = /eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g;
@@ -158,7 +159,7 @@ export function createReporter(deps: ReporterDeps): Reporter {
       if (shouldIgnore(error, extra?.filename)) return;
       const message = describeError(error);
       // Path only; a uuid or long number in it is an id, never sent.
-      const route = deps.pathname().split(/[?#]/, 1)[0].replace(UUID_RE, '<uuid>').replace(LONG_DIGITS_RE, '<n>').slice(0, MAX_ROUTE_CHARS);
+      const route = deps.pathname().split(/[?#]/, 1)[0].replace(UUID_RE, '<uuid>').replace(LONG_HEX_RE, '<token>').replace(LONG_DIGITS_RE, '<n>').slice(0, MAX_ROUTE_CHARS);
       const fingerprint = fingerprintOf(kind, message, route);
       if (seen.has(fingerprint)) return;
       seen.add(fingerprint);
