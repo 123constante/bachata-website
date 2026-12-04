@@ -1,5 +1,5 @@
 Branch: claude/mockup-dancers-r3b
-Size: 1 files, ~450 lines
+Size: 1 files, ~380 lines
 Brief-version: 2
 Model: fable
 
