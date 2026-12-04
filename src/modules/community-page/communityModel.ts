@@ -84,6 +84,12 @@ export function roleText(roles: readonly CommunityRole[]): string {
   return COMMUNITY_ROLE_ORDER.filter((r) => r !== 'dancer' && roles.includes(r)).map((r) => COMMUNITY_ROLE_LABEL[r]).join(' \u00B7 ');
 }
 
+/** Role line for a cell: non-dancer roles, or the word Dancer (softer grey) when the person is only a dancer. */
+export function roleLine(roles: readonly CommunityRole[]): { text: string; dancerOnly: boolean } {
+  const text = roleText(roles);
+  return text ? { text, dancerOnly: false } : { text: 'Dancer', dancerOnly: true };
+}
+
 const nameKey = (n: string) => n.trim().toLowerCase();
 
 /**
@@ -157,7 +163,7 @@ export function stripCards(
     if (mine.length === 0) return [];
     return [{
       id: d.id, title: chip.label, blurb: d.blurb, href: chip.href,
-      count: mine.length, faces: mine.filter((p) => p.photo).slice(0, 4),
+      count: mine.length, faces: mine.filter((p) => p.photo).slice(-4),
     }];
   });
 }
