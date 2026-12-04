@@ -116,6 +116,10 @@
   white-space: nowrap;
   text-overflow: clip;
 }
+/* Brief 6 F13 (switch on): inactive tab words in --b-mute, 5.9:1 on the stub (--b-dim was 2.5:1). */
+.dancer-app[data-look="poster"][data-edit-finish="on"] .gp-bb .da-tab {
+  color: var(--b-mute);
+}
 .dancer-app[data-look="poster"] .gp-bb .da-tab[aria-current="page"] {
   height: 46px;
   color: var(--b-red);
