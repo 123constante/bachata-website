@@ -41,6 +41,11 @@ const CSS = `
 }
 `;
 
+function snapBack(el: HTMLElement) {
+  el.style.transition = 'transform .18s ease-out';
+  el.style.transform = '';
+}
+
 function Row({ row, amber, onNavigate }: { row: MenuRow; amber?: boolean; onNavigate: () => void }) {
   const cls = `msv2-row${amber ? ' msv2-amber' : ''}`;
   const inner = (
@@ -145,16 +150,12 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
       onClose();
       return;
     }
-    el.style.transition = 'transform .18s ease-out';
-    el.style.transform = '';
+    snapBack(el);
   };
 
   const onDragCancel = () => {
     drag.current = null;
-    const el = panelRef.current;
-    if (!el) return;
-    el.style.transition = 'transform .18s ease-out';
-    el.style.transform = '';
+    if (panelRef.current) snapBack(panelRef.current);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
