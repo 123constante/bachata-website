@@ -2,29 +2,33 @@ import { toast } from 'sonner';
 import { eventHref } from '@/lib/seo/eventHref';
 import type { LineupSeries } from './LineupList';
 
-export interface ShareInput { eventName: string; date: string; url: string }
+interface ShareInput { eventName: string; date: string; url: string }
 
 /** The PUBLIC event link (never the dashboard URL). Absolute, so a pasted link works anywhere. */
-export function eventShareUrl(slug: string, seriesId: string): string {
+function eventShareUrl(slug: string, seriesId: string): string {
   const href = eventHref({ slug, event_id: seriesId });
   return /^https?:/.test(href) ? href : `${window.location.origin}${href}`;
 }
 
 /** "Fri 6 Dec" from a YYYY-MM-DD key; UTC so the day never shifts. */
-export function shareDateLabel(date: string): string {
+function shareDateLabel(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return date;
   return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d).replace(',', '');
 }
 
+function titleAndDate(eventName: string, date: string): string {
+  return [eventName, shareDateLabel(date)].join('\n');
+}
+
 export function shareMessage({ eventName, date, url }: ShareInput): string {
-  return [eventName, shareDateLabel(date), url].join('\n');
+  return [titleAndDate(eventName, date), url].join('\n');
 }
 
 /** Phone share sheet; no share sheet = WhatsApp link. Cancelling the sheet does nothing. */
-export async function shareEvent(input: ShareInput): Promise<void> {
+async function shareLineupEvent(input: ShareInput): Promise<void> {
   const message = shareMessage(input);
-  const text = [input.eventName, shareDateLabel(input.date)].join('\n');
+  const text = titleAndDate(input.eventName, input.date);
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: input.eventName, text, url: input.url });
@@ -49,7 +53,7 @@ export function nextShareable(series: LineupSeries[]): LineupSeries | null {
 
 export function shareSeries(g: LineupSeries): void {
   if (!g.slug) return;
-  void shareEvent({ eventName: g.eventName, date: g.next.date, url: eventShareUrl(g.slug, g.seriesId) });
+  void shareLineupEvent({ eventName: g.eventName, date: g.next.date, url: eventShareUrl(g.slug, g.seriesId) });
 }
 
 const BIG = 'h-[52px] w-full rounded-[14px] border-0 bg-[#f0703a] text-[#1a1208] text-[17px] font-extrabold';
