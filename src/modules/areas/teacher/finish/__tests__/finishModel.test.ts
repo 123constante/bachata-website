@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { saveWizardDancer, type RawSaveError } from '@/modules/organiser/wizard/dancerApi';
+import { toFinishPerson } from '../FinishYourPage';
+
+const rpcMock = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: rpcMock } }));
 import { flags } from '@/lib/featureFlags';
 import {
-  buildAboutDelta, buildPhotoCityDelta, needsFinish, pageLine, refusalFor, suggestedWhatsapp,
+  buildAboutDelta, buildPhotoCityDelta, needsFinish, pageLine, refusalFor, showContactBlocker, suggestedWhatsapp,
   type AboutForm, type FinishPerson,
 } from '../finishModel';
 
@@ -19,15 +24,44 @@ describe('teacher finish model', () => {
     expect(pageLine({ avatar_url: 'u', based_city_id: 'c' })).toBe('Your page is live');
     expect(pageLine({ avatar_url: 'u', based_city_id: null })).toBe('Your page is hidden: add a photo and city');
   });
-  it('contact autofill: dancer whatsapp, then phone, then person phone; blank = none', () => {
-    expect(suggestedWhatsapp({ whatsapp: ' +44 7700 900123 ', phone: '1' })).toBe('+44 7700 900123');
-    expect(suggestedWhatsapp({ whatsapp: null, phone: '', personContactPhone: '+34 600 000 000' })).toBe('+34 600 000 000');
-    expect(suggestedWhatsapp({})).toBeNull();
+  it('contact autofill offers only the profile\'s own stored number', () => {
+    expect(suggestedWhatsapp(' +44 7700 900123 ')).toBe('+44 7700 900123');
+    expect(suggestedWhatsapp('  ')).toBeNull();
+    expect(suggestedWhatsapp(null)).toBeNull();
   });
-  it('organiser contact_phone is never an input', () => {
-    // a stray organiser field on the source object is ignored by construction
-    const src = { organiser_contact_phone: '+1 999', contact_phone_org: '+1 998' } as unknown as Parameters<typeof suggestedWhatsapp>[0];
-    expect(suggestedWhatsapp(src)).toBeNull();
+  it('real my_dancer_edit shape: organiser or other phone keys never become the suggestion', () => {
+    const raw = { profile_id: 'p', other_roles: [], bio: null, whatsapp: null, phone: '+1 111', contact_phone: '+1 222', organiser_contact_phone: '+1 333' };
+    expect(suggestedWhatsapp(toFinishPerson(raw).whatsapp)).toBeNull();
+    expect(toFinishPerson({ ...raw, whatsapp: '+44 7700 900123' }).whatsapp).toBe('+44 7700 900123');
+  });
+  it('stored number, switch ticked, no confirm: nothing public is sent', () => {
+    const stored = { ...cur, whatsapp: '+44 7700 900123' };
+    expect(buildAboutDelta({ ...form, showContact: true }, stored)).toEqual({});
+    expect(showContactBlocker('+44 7700 900123', 'none', '')).toBe('Confirm your number first');
+    expect(showContactBlocker(null, 'none', '')).toBe('Add your WhatsApp number first');
+    expect(showContactBlocker('+44 7700 900123', 'confirmed', '+44 7700 900123')).toBeNull();
+    expect(buildAboutDelta({ ...form, whatsapp: '+44 7700 900123', whatsappChoice: 'confirmed', showContact: true }, stored))
+      .toEqual({ show_whatsapp_publicly: true });
+  });
+  it('prod shape: public flag true with no number sends nothing', () => {
+    expect(buildAboutDelta(form, { ...cur, show_whatsapp_publicly: true })).toEqual({});
+  });
+  it('real save path shows the right sentence and field for each server refusal', async () => {
+    const cases: Array<[string, string | null, string, string | null]> = [
+      ['bio_has_link', null, 'bio', 'Take links out'],
+      ['invalid_url', 'website_url', 'website', 'https://'],
+      ['invalid_url', 'avatar_url', 'photo', 'photo could not be used'],
+      ['whatsapp_not_allowed', null, 'whatsapp', 'Message us'],
+      ['rate_limited', null, '', 'Wait a few minutes'],
+    ];
+    for (const [code, details, field, text] of cases) {
+      rpcMock.mockResolvedValueOnce({ data: null, error: { message: code, details } });
+      const e = await saveWizardDancer({ bio: 'x' }).then(() => null, (x: RawSaveError) => x);
+      expect(e).not.toBeNull();
+      const r = refusalFor(e!.rawMessage, e!.rawDetails);
+      expect(r.field ?? '').toBe(field);
+      expect(r.text).toContain(text);
+    }
   });
   it('untouched form sends nothing', () => { expect(buildAboutDelta(form, cur)).toEqual({}); });
   it('whatsapp is never sent unless confirmed or typed', () => {

@@ -25,16 +25,19 @@ export const PAGE_HIDDEN_LINE = 'Your page is hidden: add a photo and city';
 export const pageLine = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): string => (pageIsLive(p) ? PAGE_LIVE_LINE : PAGE_HIDDEN_LINE);
 
 /**
- * The number to offer as "your WhatsApp?". dancer_profiles.whatsapp, then dancer phone, then person.contact_phone.
- * NEVER organiser_profiles.contact_phone (a business line): it is not an input here at all.
+ * The number to offer as "your WhatsApp?": the profile's own stored whatsapp, nothing else
+ * (my_dancer_edit_v1 returns no other number; organiser_profiles.contact_phone is a business line and never an input).
  * Only a suggestion: it is used only after the teacher taps "Yes, use it".
  */
-export function suggestedWhatsapp(src: { whatsapp?: string | null; phone?: string | null; personContactPhone?: string | null }): string | null {
-  for (const v of [src.whatsapp, src.phone, src.personContactPhone]) {
-    const t = typeof v === 'string' ? v.trim() : '';
-    if (t) return t;
-  }
-  return null;
+export const suggestedWhatsapp = (stored: string | null | undefined): string | null => {
+  const t = typeof stored === 'string' ? stored.trim() : '';
+  return t || null;
+};
+
+/** Why the show-publicly switch cannot be used yet, or null when it can. */
+export function showContactBlocker(found: string | null, choice: WhatsappChoice, typed: string): string | null {
+  if (choice === 'confirmed' || (choice === 'typed' && typed.trim() !== '')) return null;
+  return found !== null ? 'Confirm your number first' : 'Add your WhatsApp number first';
 }
 
 export type WhatsappChoice = 'none' | 'confirmed' | 'typed';
@@ -56,10 +59,9 @@ export function buildAboutDelta(f: AboutForm, cur: FinishPerson): Record<string,
   const ig = blank(f.instagram); if (ig !== null || cur.instagram) set('instagram', ig);
   const web = blank(f.website); if (web !== null || cur.website_url) set('website_url', web);
   const wa = f.whatsappChoice === 'none' ? null : blank(f.whatsapp);
+  // Public only after the owner confirmed or typed a number: never from a stored, unconfirmed one.
   if (f.whatsappChoice !== 'none' && wa !== null) {
     set('whatsapp', wa);
-    set('show_whatsapp_publicly', f.showContact);
-  } else if (f.showContact !== cur.show_whatsapp_publicly && cur.whatsapp) {
     set('show_whatsapp_publicly', f.showContact);
   }
   set('hide_surname_publicly', f.hideSurname);
@@ -89,7 +91,12 @@ const MSG: Record<string, { field: 'bio' | 'instagram' | 'website' | 'whatsapp' 
 export const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
 export const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
 
-export function refusalFor(message: string): { field: NonNullable<(typeof MSG)[string]['field']> | null; text: string } {
+export const PHOTO_CITY_NEEDED = 'Please pick your city and add a photo';
+const PHOTO_URL_REFUSED = { field: 'photo' as const, text: 'That photo could not be used. Pick it again. Everything you typed is kept.' };
+
+/** `details` is the server DETAIL: invalid_url names the key (website_url or avatar_url). */
+export function refusalFor(message: string, details?: string | null): { field: NonNullable<(typeof MSG)[string]['field']> | null; text: string } {
+  if (/(^|[^a-z_])invalid_url([^a-z_]|$)/.test(message) && /avatar/.test(details ?? '')) return PHOTO_URL_REFUSED;
   if (/failed to fetch|network|load failed|timeout|aborted/i.test(message)) return { field: null, text: NETWORK_MESSAGE };
   const code = Object.keys(MSG).find((c) => new RegExp(`(^|[^a-z_])${c}([^a-z_]|$)`).test(message));
   return code ? MSG[code] : { field: null, text: GENERIC_MESSAGE };
