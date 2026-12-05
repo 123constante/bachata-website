@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -135,5 +135,39 @@ describe('search overlay Recent list: focus and back', () => {
     fireEvent.click(screen.getByLabelText('Close search'));
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(onClose).toHaveBeenCalled();
+  });
+  const mountWith = (onClose: () => void) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SearchOverlay open onClose={onClose} /></MemoryRouter></QueryClientProvider>);
+  const pop = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+  it('phone popstate while Recent shows: stays open, Explore back; second popstate closes', () => {
+    const onClose = vi.fn();
+    seed(['Sam']); mountWith(onClose); focus();
+    expect(screen.getByTestId('recent-list')).toBeTruthy();
+    pop();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.blur(box());
+    expect(screen.queryByTestId('recent-list')).toBeNull();
+    expect(screen.getByTestId('explore').className).not.toContain('hidden');
+    pop();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('phone popstate with text typed: text cleared, stays open; second popstate closes', () => {
+    const onClose = vi.fn();
+    mountWith(onClose); focus();
+    fireEvent.change(box(), { target: { value: 'ab' } });
+    pop();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(box().value).toBe('');
+    fireEvent.blur(box());
+    expect(screen.getByTestId('explore').className).not.toContain('hidden');
+    pop();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('navV2-only overlay (explore flag off): popstate with text typed closes on the first Back', () => {
+    h.flags.navV2 = true; h.flags.searchExplore = false;
+    const onClose = vi.fn();
+    mountWith(onClose); focus();
+    fireEvent.change(box(), { target: { value: 'ab' } });
+    pop();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

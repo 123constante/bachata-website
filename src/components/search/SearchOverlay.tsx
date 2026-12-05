@@ -76,7 +76,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const setExploreView = useCallback((v: ExploreView) => { exploreViewRef.current = v; setExploreViewState(v); }, []);
   const focusedRef = useRef(false);
   const qRef = useRef('');
-  focusedRef.current = focused; qRef.current = q;
+  const exploreOnRef = useRef(false);
+  focusedRef.current = focused; qRef.current = q; exploreOnRef.current = exploreOn;
   const ownEntry = useRef(false);
   const dismissing = useRef(false);
   const [hintIdx, setHintIdx] = useState(0);
@@ -137,7 +138,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     const onPop = () => {
       // Explore results: phone Back returns to the filters page (picks kept) and
       // puts our one entry back, so the next Back closes the overlay.
-      if (ownEntry.current && !dismissing.current && (exploreViewRef.current === 'results' || focusedRef.current || qRef.current)) {
+      if (ownEntry.current && !dismissing.current && (exploreViewRef.current === 'results' || (exploreOnRef.current && (focusedRef.current || qRef.current)))) {
         window.history.pushState({ ...window.history.state, searchOverlay: true }, '');
         reset(); inputRef.current?.blur(); setExploreView('filters');
         return;
