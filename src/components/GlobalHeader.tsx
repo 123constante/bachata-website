@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib/authRouting';
 import { ACCOUNT_HOME_PATH, isAccountPath } from '@/lib/accountPaths';
 import { currentHost, hasSignedInHint, isEventSubdomain } from '@/lib/signedInHint';
+import { NavV3Bar, type NavV3Profile } from '@/components/NavV3Bar';
 
 // signinHint: www owns the session, so the subdomain Account icon goes there.
 const WWW_ACCOUNT_URL = `https://www.bachatacalendar.co.uk${ACCOUNT_HOME_PATH}`;
@@ -31,7 +32,7 @@ const EVENT_DETAIL_RE = /^\/event\/[^/]+/i;
 const MenuSheet = lazyWithRetry(() => import('@/modules/home-polish/MenuSheet'));
 const MenuSheetV2 = lazyWithRetry(() => import('@/modules/home-polish/MenuSheetV2'));
 // Menu v2 needs menuV2 + navV2 (not searchV5: v2 has no search box, the header keeps its own search); any other combination keeps the old sheet.
-export const menuV2On = () => flags.menuV2 && flags.navV2;
+export const menuV2On = () => flags.menuV2 && (flags.navV2 || flags.navV3);
 
 const WhatsAppGlyph = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -88,7 +89,9 @@ const preloadMenuSheet = () => {
 };
 
 export const GlobalHeader = () => {
-  const v2 = flags.navV2;
+  // navV3 sits on top of navV2: it only swaps the PHONE row for NavV3Bar.
+  const v3 = flags.navV3;
+  const v2 = flags.navV2 || v3;
   const navItems = v2 ? NAV_ITEMS_V2 : NAV_ITEMS;
   const [scrolled, setScrolled] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -131,6 +134,16 @@ export const GlobalHeader = () => {
   const signInHref = eventHere
     ? `/auth?mode=signin&returnTo=${encodeURIComponent(eventHere)}`
     : buildSignInHref(here);
+  // navV3 Profile: the same targets as the icons above (minus the search-open
+  // hiding, the phone bar has no inline search). Unresolved auth = /account,
+  // never a false "Sign in".
+  const navV3Profile: NavV3Profile = flags.organiserSelfServe && user
+    ? { kind: 'account', href: ACCOUNT_HOME_PATH, external: false }
+    : flags.signinHint && flags.organiserSelfServe && hintAccount
+      ? { kind: 'account', href: WWW_ACCOUNT_URL, external: true }
+      : flags.organiserSelfServe && authStatus === 'ready' && sanitizeReturnTo(here) !== null
+        ? { kind: 'signin', href: signInHref }
+        : { kind: 'pending', href: ACCOUNT_HOME_PATH };
 
   useEffect(() => {
     // rAF-coalesced (perf): the cost here is `window.scrollY`, a synchronous
@@ -186,7 +199,7 @@ export const GlobalHeader = () => {
   return (
     <header
       id="app-header"
-      className="fixed top-0 left-0 right-0 z-[60] border-b border-primary/10 h-[60px]"
+      className={v3 ? 'fixed top-0 left-0 right-0 z-[60] border-b border-primary/10 h-[var(--app-header-h,60px)]' : 'fixed top-0 left-0 right-0 z-[60] border-b border-primary/10 h-[60px]'}
       style={{
         backgroundColor: scrolled ? 'hsl(var(--background) / 0.98)' : 'hsl(var(--background) / 0.85)',
         backdropFilter: blur,
@@ -200,7 +213,17 @@ export const GlobalHeader = () => {
         Skip to content
       </a>
 
-      <nav className="flex items-center gap-2 h-[58px] px-4">
+      {v3 && (
+        <NavV3Bar
+          homePath={homePath}
+          profile={navV3Profile}
+          menuOpen={menuOpen}
+          onMenu={() => setMenuOpen(true)}
+          onMenuPreload={preloadMenuSheet}
+        />
+      )}
+
+      <nav className={v3 ? 'flex items-center gap-2 h-[58px] px-4 max-md:hidden' : 'flex items-center gap-2 h-[58px] px-4'}>
         {/* Logo / back button */}
         {!searching && (isEventDetail ? (
           <Link

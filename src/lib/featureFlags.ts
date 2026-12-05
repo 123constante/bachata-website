@@ -22,6 +22,8 @@ export const flags = {
   venueSearchBrowser:  import.meta.env.VITE_ENABLE_VENUE_SEARCH_BROWSER === 'true',
   // Top nav v2 (mockup v6): phone bar = logo, search, sign in/account, menu; computer bar = Tonight, Festivals, Venues, Community (Organisers moves to the menu) plus Sell tickets, search and a menu button. OFF = today's header. VITE_ENABLE_NAV_V2=true.
   navV2:               import.meta.env.VITE_ENABLE_NAV_V2 === 'true',
+  // Top nav v3: two-row phone header (logo row + Search/Tickets/Map/Dancers/Profile/Menu). Implies navV2. OFF = today's header. VITE_ENABLE_NAV_V3=true.
+  navV3:               import.meta.env.VITE_ENABLE_NAV_V3 === 'true',
   // Standalone /raffles landing page. NOT a listing-request gate — when false
   // the route redirects home (see AnimatedRoutes), it does not render
   // ComingSoonGate. Default true in dev, false in prod until the public
