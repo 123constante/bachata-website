@@ -80,6 +80,8 @@ export interface SearchResultsPayload {
   // v6 only: null when no level is selected, otherwise how many matching
   // events the level filter hid because they are not rated yet.
   unrated_event_count?: number | null;
+  /** search_public_v8 (explore) only: the true number of matching events. */
+  event_count?: number;
 }
 
 export interface SearchFilterOpts {
@@ -92,6 +94,10 @@ export interface SearchFilterOpts {
   dateTo?: string | null;     // v5 only
   citySlugOverride?: string | null;
   levels?: string[];          // dancer-rated level (v6 only, flags.searchV6)
+  /** Explore page (flags.searchExplore): search_public_v8, runs on an empty query too. */
+  explore?: boolean;
+  /** Explore only: p_section_limit (default 8; the results page asks for 60+). */
+  sectionLimit?: number;
 }
 
 type RpcResult = { data: Partial<SearchResultsPayload> | null; error: { message: string } | null };
@@ -118,8 +124,11 @@ export function useSearchResults(
   const v7 = flags.searchV7;
   // v7 carries every v6 key (level fields, p_level), so it implies the v6 path.
   const v6 = flags.searchV6 || v7;
+  const explore = opts.explore === true;
+  // Explore swaps in its own options; the object below is today's, untouched.
+  const exploreOpts = explore ? exploreQueryOptions(term, city, { formats, categories, styles, from, to, levels }, opts.sectionLimit ?? 8) : null;
 
-  return useQuery<SearchResultsPayload>({
+  return useQuery<SearchResultsPayload>(exploreOpts ?? {
     // searchV5 is a build-time constant but keep it in the key so a flag flip
     // between builds never serves a stale v4 envelope. The v6 tail is only
     // appended when that flag is on, so the flag-off key is unchanged.
@@ -180,4 +189,56 @@ export function useSearchResults(
       };
     },
   });
+}
+
+type ExploreArgs = {
+  formats: string[] | null; categories: string[] | null; styles: string[] | null;
+  from: string | null; to: string | null; levels: string[] | null;
+};
+
+/** Query key for the explore path: today's search key plus an 'explore' tail. */
+export const exploreQueryKey = (term: string, city: string | null, a: ExploreArgs, limit: number) =>
+  ['search-results', term, city, false, null, a.formats, a.categories, a.styles, a.from, a.to, 'explore', a.levels, limit] as const;
+
+// search_public_v8: v7's args; an empty query + filters returns upcoming events
+// soonest first, with a true event_count. Not in the generated types (cast below).
+function exploreQueryOptions(term: string, city: string | null, a: ExploreArgs, limit: number) {
+  return {
+    queryKey: exploreQueryKey(term, city, a, limit) as readonly unknown[],
+    enabled: true,
+    staleTime: 3 * 60_000,
+    queryFn: async (): Promise<SearchResultsPayload> => {
+      const { data, error } = await (supabase.rpc as never as RpcCaller)('search_public_v8', {
+        p_query: term,
+        p_city_slug: city,
+        p_section_limit: limit,
+        p_include_past: false,
+        p_event_type: null,
+        p_styles: a.styles,
+        p_date_from: a.from,
+        p_date_to: a.to,
+        p_format: a.formats,
+        p_category: a.categories,
+        p_level: a.levels,
+      });
+      if (error) throw new Error(error.message);
+      const d = data ?? {};
+      return {
+        query: d.query ?? term,
+        events: (d.events ?? []).map((e) => ({ ...e, derived_level: e.derived_level ?? null, level_vote_count: e.level_vote_count ?? 0 })),
+        organisers: d.organisers ?? [],
+        teachers: d.teachers ?? [],
+        djs: d.djs ?? [],
+        dancers: d.dancers ?? [],
+        people: d.people ?? [],
+        venues: d.venues ?? [],
+        vendors: d.vendors ?? [],
+        cities: d.cities ?? [],
+        total_count: d.total_count ?? 0,
+        did_you_mean: d.did_you_mean ?? null,
+        unrated_event_count: d.unrated_event_count ?? null,
+        event_count: d.event_count ?? 0,
+      };
+    },
+  };
 }
