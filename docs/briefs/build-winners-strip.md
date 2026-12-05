@@ -6,7 +6,10 @@ Size: 4 files, 250 lines
 
 If 4 files is not enough, STOP and write a handover; do not widen.
 
-Flag OFF = event page byte-for-byte as today.
+Flag OFF = event page byte-for-byte as today. Design: owner-approved mockup of record (strip = 5a): https://claude.ai/artifact/LjVr9tsfKG9VirJpUhw6jS . Reuse the existing event-page chip look; do not invent new styling.
+
+## Step 0: INVENTORY.md first (before any code)
+Write the inventory in the PR body (or `docs/briefs/winners-strip-INVENTORY.md` if it fits the file limit): every field, state and option the current event-page raffle tile shows (RaffleBlock.tsx sections, old `raffle-winners-wall` block, `raffle-winner-strip` chips, join states), the data each reads, file:line cited, with any GAP listed. End with a coverage count ("N of N items accounted for"). The new strip must not change any listed item.
 
 ## Goal
 On the event page raffle tile (`src/modules/event-page/bento/blocks/RaffleBlock.tsx`, the `showWall` block ~L461-530) show a "Recent winners" strip of the 6 latest winners to EVERYONE (joined or not), with a link "See all winners" to `/raffles`.
