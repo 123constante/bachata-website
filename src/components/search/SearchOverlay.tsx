@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, Loader2, CornerDownLeft } from 'lucide-react';
+import { Search, X, Loader2, CornerDownLeft, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { usePublicSearch } from '@/hooks/usePublicSearch';
@@ -21,6 +21,7 @@ import { optimizedImageUrl } from '@/lib/imageCdn';
 import { flags } from '@/lib/featureFlags';
 import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
 import { DiscoveryRows } from './DiscoveryRows';
+import { ExplorePanel, type ExploreView } from './explore/ExplorePanel';
 
 const ELLIPSIS = '...';
 
@@ -62,7 +63,14 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navV2 = flags.navV2;
-  const skipFocus = navV2 && isMobile;
+  // Explore (flags.searchExplore): phones only. It needs the overlay's history entry
+  // too, so the history code runs when either flag is on; both OFF = unchanged.
+  const exploreOn = flags.searchExplore && isMobile;
+  const ownHistory = navV2 || exploreOn;
+  const skipFocus = ownHistory && isMobile;
+  const [exploreView, setExploreView] = useState<ExploreView>('filters');
+  const exploreViewRef = useRef<ExploreView>('filters');
+  exploreViewRef.current = exploreView;
   const ownEntry = useRef(false);
   const dismissing = useRef(false);
   const [hintIdx, setHintIdx] = useState(0);
@@ -86,23 +94,25 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
 
   const reset = useCallback(() => { setQ(''); setActiveIndex(0); }, []);
-  const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); onClose(); }, [reset, onClose]);
+  const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); setExploreView('filters'); onClose(); }, [reset, onClose]);
   // X / Escape / backdrop: with our history entry on top, step back (popstate closes).
   const dismiss = useCallback(() => {
-    if (navV2 && ownEntry.current) {
+    if (ownHistory && ownEntry.current) {
       // One step back only: a second X / backdrop tap before popstate must not back out of the page.
       if (dismissing.current) return;
       dismissing.current = true;
       window.history.back();
     } else close();
-  }, [navV2, close]);
+  }, [ownHistory, close]);
   const go = useCallback((to: string) => {
     close();
-    navigate(to, navV2 ? { replace: true } : undefined);
-  }, [close, navigate, navV2]);
+    navigate(to, ownHistory ? { replace: true } : undefined);
+  }, [close, navigate, ownHistory]);
+
+  useEffect(() => { if (!open) setExploreView('filters'); }, [open]);
 
   useEffect(() => {
-    if (!navV2) return;
+    if (!ownHistory) return;
     if (!open) {
       // Closed by some other path while our entry is still on top: remove it, once.
       // Skip the back when X already stepped back (dismissing): popstate is on its way.
@@ -119,10 +129,19 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       ownEntry.current = true;
       dismissing.current = false;
     }
-    const onPop = () => { if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; reset(); onClose(); } };
+    const onPop = () => {
+      // Explore results: phone Back returns to the filters page (picks kept) and
+      // puts our one entry back, so the next Back closes the overlay.
+      if (ownEntry.current && !dismissing.current && exploreViewRef.current === 'results') {
+        window.history.pushState({ ...window.history.state, searchOverlay: true }, '');
+        setExploreView('filters');
+        return;
+      }
+      if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; reset(); onClose(); }
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [navV2, open, reset, onClose]);
+  }, [ownHistory, open, reset, onClose]);
 
   // Unmounted while open: remove the entry we pushed. Unmount-only (empty deps), so re-renders never back.
   useEffect(() => () => {
@@ -282,6 +301,58 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   ) : (
     <DiscoveryPanel citySlug={citySlug} onPickTerm={(t) => { setQ(t); inputRef.current?.focus(); }} onNavigate={close} />
   );
+
+  if (isMobile && exploreOn) {
+    // Back: results -> filters (picks kept) -> close.
+    const exploreBack = () => { if (exploreView === 'results' && !hasQuery) setExploreView('filters'); else dismiss(); };
+    return createPortal(
+      <div className={cn('fixed inset-0 z-[70] flex flex-col bg-[#1c2430]', fadeAnim)} role="dialog" aria-modal="true" aria-label="Search">
+        <div className="flex h-[56px] flex-none items-center gap-[4px] border-b border-[#ffa80026] bg-[#0b0b0b] pl-[2px] pr-[10px]">
+          <button type="button" onClick={exploreBack} aria-label={exploreView === 'results' && !hasQuery ? 'Back to filters' : 'Close search'} className="grid h-[44px] w-[44px] flex-none place-items-center text-[#f5f0fa]">
+            <ArrowLeft className="h-[22px] w-[22px]" />
+          </button>
+          <div className="flex h-[40px] min-w-0 flex-1 items-center gap-[8px] rounded-full border border-transparent bg-[#2a323e] pl-[14px] pr-[8px] focus-within:border-[#ffa80099]">
+            <Search className="h-[17px] w-[17px] shrink-0 text-[#b4bbc6]" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={onKeyDown}
+              role="combobox"
+              aria-expanded={rowCount > 0}
+              aria-controls="search-overlay-listbox"
+              aria-autocomplete="list"
+              aria-label="Search events, venues and people"
+              placeholder={`Search events, venues, people${ELLIPSIS}`}
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#f5f0fa] caret-[#ffa800] outline-none placeholder:text-[#b4bbc6]"
+            />
+            {isLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#ffa800]" aria-hidden="true" /> : null}
+            {q ? (
+              <button type="button" onClick={() => { reset(); inputRef.current?.focus(); }} aria-label="Clear search" className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full">
+                <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#ffffff2a]"><X className="h-[11px] w-[11px]" /></span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <ExplorePanel
+          citySlug={citySlug}
+          view={exploreView}
+          onShowResults={() => setExploreView('results')}
+          onNavigate={(to, ev) => {
+            if (ev) recordSearchResultClick({ query: ev.query, kind: 'event', id: ev.event.id, position: ev.position, source: 'explore' });
+            go(to);
+          }}
+          className={hasQuery ? 'hidden' : 'min-h-0 flex-1'}
+        />
+        {hasQuery ? <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">{body}</div> : null}
+      </div>,
+      document.body,
+    );
+  }
 
   if (isMobile) {
     return createPortal(

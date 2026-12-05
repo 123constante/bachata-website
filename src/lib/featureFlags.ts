@@ -82,6 +82,8 @@ export const flags = {
   // instead of separate teachers / djs / dancers arrays. OFF until /people/:id
   // ships (a result row links there); OFF = every search path is unchanged.
   searchV7:            import.meta.env.VITE_ENABLE_SEARCH_V7 === 'true',
+  // Phone search overlay opens the Explore filters + results page (search_public_v8). OFF = today's overlay. VITE_ENABLE_SEARCH_EXPLORE=true.
+  searchExplore:       import.meta.env.VITE_ENABLE_SEARCH_EXPLORE === 'true',
   // The face wall on /djs and /dancers (src/modules/person-page/wall): 4-column big faces, role
   // chips, filter chips, warm dark base. OFF = both pages exactly as before. Turn on with
   // VITE_ENABLE_PEOPLE_WALL=true (Vercel env) -- no code change.
