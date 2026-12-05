@@ -44,7 +44,7 @@ function fakeRpc(fn: string, args: Record<string, unknown>) {
   if (h.db.fail || (h.db.failResultsOnly && (args.p_section_limit as number) > 8)) return Promise.resolve({ data: null, error: { message: 'boom' } });
   const cats = args.p_category as string[] | null;
   const all = h.db.events.filter((e) => !e.is_ended && (!cats || cats.includes(e.category)));
-  return Promise.resolve({ data: { query: '', events: all.slice(0, args.p_section_limit as number), event_count: all.length }, error: null, fn });
+  return Promise.resolve({ data: { query: '', events: all.slice(0, Math.max(Math.min((args.p_section_limit as number) ?? 12, 50), 1)), event_count: all.length }, error: null, fn });
 }
 
 let qc: QueryClient;
@@ -108,6 +108,21 @@ describe('exploreFilters (pure)', () => {
     ['upcoming', 'upcoming', '2026-12-05T12:00:00Z', null, null],
   ] as const)('when range: %s', (_n, when, now, from, to) => {
     expect(whenRange({ ...EMPTY_EXPLORE, when }, new Date(now))).toEqual({ from, to });
+  });
+
+  it('Pick dates: a past From is clamped to today (London); a future From is kept', () => {
+    const now = new Date('2026-12-05T12:00:00Z');
+    const base = { ...EMPTY_EXPLORE, when: 'dates' as const };
+    expect(whenRange({ ...base, dateFrom: '2026-11-01', dateTo: '2026-12-20' }, now)).toEqual({ from: '2026-12-05', to: '2026-12-20' });
+    expect(whenRange({ ...base, dateFrom: null, dateTo: '2026-12-20' }, now)).toEqual({ from: '2026-12-05', to: '2026-12-20' });
+    expect(whenRange({ ...base, dateFrom: '2026-12-12', dateTo: null }, now)).toEqual({ from: '2026-12-12', to: null });
+    expect(whenRange(base, now)).toEqual({ from: null, to: null });
+  });
+
+  it('Pick dates with no dates adds no pill; with dates the range label uses an en dash', () => {
+    expect(pillsFor({ ...EMPTY_EXPLORE, when: 'dates' })).toEqual([]);
+    const [p] = pillsFor({ ...EMPTY_EXPLORE, when: 'dates', dateFrom: '2026-12-12', dateTo: '2026-12-14' });
+    expect(p.label).toContain('\u2013');
   });
 
   it('London rollover: 00:30 GMT on the 6th is already the 6th', () => {
@@ -242,7 +257,7 @@ describe('SearchOverlay + Explore', () => {
     await waitFor(() => expect(go().textContent).toBe('Show 3 events'));
     fireEvent.click(go());
     await waitFor(() => expect(screen.getByText('3 events')).toBeTruthy());
-    expect(v8Calls().some((c) => c[1].p_section_limit === 60)).toBe(true);
+    expect(v8Calls().some((c) => c[1].p_section_limit === 50)).toBe(true);
     const grid = screen.getByTestId('explore-grid');
     expect(grid.querySelectorAll('button').length).toBe(3);
     expect(grid.querySelectorAll('img').length).toBe(2); // e1 has no poster: gradient only
@@ -266,18 +281,21 @@ describe('SearchOverlay + Explore', () => {
     expect(screen.getByText('Reset filters')).toBeTruthy();
   });
 
-  it('over the first page: Show more raises the limit, then "Showing the first N" at the cap', async () => {
+  it('over 50: one request capped at 50, a "Showing the first 50 of N" line, no Show more', async () => {
     h.db.events = Array.from({ length: 230 }, (_, i) => ev(i + 1));
     mount();
     await waitFor(() => expect(go().textContent).toBe('Show 230 events'));
     fireEvent.click(go());
-    await waitFor(() => expect(screen.getByTestId('explore-grid').querySelectorAll('button').length).toBe(60));
-    for (const n of [120, 180, 200]) {
-      fireEvent.click(screen.getByText('Show more'));
-      await waitFor(() => expect(screen.getByTestId('explore-grid').querySelectorAll('button').length).toBe(n));
-    }
+    await waitFor(() => expect(screen.getByTestId('explore-grid').querySelectorAll('button').length).toBe(50));
+    expect(screen.getByText('Showing the first 50 of 230. Add a filter to narrow it down.')).toBeTruthy();
     expect(screen.queryByText('Show more')).toBeNull();
-    expect(screen.getByText('Showing the first 200')).toBeTruthy();
+    expect(v8Calls().every((c) => (c[1].p_section_limit as number) <= 50)).toBe(true);
+  });
+
+  it('level row probe checks all 50 events: only the 9th rated, row visible', async () => {
+    h.db.events = Array.from({ length: 12 }, (_, i) => ev(i + 1, i === 8 ? { derived_level: 'mixed' } : {}));
+    mount();
+    await waitFor(() => expect(screen.getByText('Mixed')).toBeTruthy());
   });
 
   it('city Change: all cities is a pill and sends p_city_slug null', async () => {

@@ -6,7 +6,7 @@ import { FAVORITE_STYLE_OPTIONS } from '@/components/profile/dancerConstants';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { cityFromSlug, eventResultSubtitle } from '@/lib/searchEventSubtitle';
 import {
-  BROWSE_TILES, EMPTY_EXPLORE, LEVEL_SEGMENTS, RESULTS_CAP, RESULTS_PAGE, TYPE_TILES, WHEN_CHIPS,
+  BROWSE_TILES, EMPTY_EXPLORE, LEVEL_SEGMENTS, RESULTS_LIMIT, TYPE_TILES, WHEN_CHIPS,
   eventHref, groupByDay, hasAnyLevel, pillsFor, removePill, resultsHeading, showButton, toSearchOpts,
   toggleStyle, toggleType, type ExploreState,
 } from './exploreFilters';
@@ -46,7 +46,6 @@ export interface ExplorePanelProps {
 export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, className }: ExplorePanelProps) {
   const [picks, setPicks] = useState<ExploreState>(EMPTY_EXPLORE);
   const [debounced, setDebounced] = useState<ExploreState>(EMPTY_EXPLORE);
-  const [limit, setLimit] = useState(RESULTS_PAGE);
 
   useEffect(() => {
     if (debounced === picks) return;
@@ -55,10 +54,10 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
   }, [picks, debounced]);
 
   // Probe: no filters, current city. Same key as the count with no picks, so one request.
-  const probe = useSearchResults('', citySlug, toSearchOpts(EMPTY_EXPLORE));
+  const probe = useSearchResults('', citySlug, toSearchOpts(EMPTY_EXPLORE, new Date(), RESULTS_LIMIT));
   const count = useSearchResults('', citySlug, toSearchOpts(debounced));
   // On the filters page this is the count query again (same key, no extra request).
-  const results = useSearchResults('', citySlug, view === 'results' ? toSearchOpts(picks, new Date(), limit) : toSearchOpts(debounced));
+  const results = useSearchResults('', citySlug, view === 'results' ? toSearchOpts(picks, new Date(), RESULTS_LIMIT) : toSearchOpts(debounced));
 
   const showLevel = hasAnyLevel(probe.data?.events);
   const pending = debounced !== picks;
@@ -66,8 +65,8 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
   const btn = showButton(status, count.data?.event_count ?? 0);
   const pills = useMemo(() => pillsFor(picks), [picks]);
 
-  const reset = () => { setPicks(EMPTY_EXPLORE); setLimit(RESULTS_PAGE); };
-  const change = (next: ExploreState) => { setPicks(next); setLimit(RESULTS_PAGE); };
+  const reset = () => setPicks(EMPTY_EXPLORE);
+  const change = (next: ExploreState) => setPicks(next);
 
   if (view === 'results') {
     const total = results.data?.event_count ?? 0;
@@ -116,7 +115,7 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
                       <button key={e.id} type="button" onClick={() => onNavigate(eventHref(e), { event: e, position: pos, query })}
                         className="block w-full overflow-hidden rounded-[12px] border border-[#ffa80040] bg-[#141a22] text-left active:opacity-75">
                         <div className="relative aspect-[4/3]" style={{ background: GRADIENTS[(e.name.length + pos) % GRADIENTS.length] }}>
-                          {e.poster_url ? <img src={optimizedImageUrl(e.poster_url, 400)} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" /> : null}
+                          {e.poster_url ? <img src={optimizedImageUrl(e.poster_url, 480)} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" /> : null}
                         </div>
                         <p className="m-0 px-[9px] pb-[9px] pt-[7px] text-[14px] font-bold leading-[1.25]">
                           {e.name}
@@ -129,14 +128,8 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
               ))}
             </div>
           )}
-          {!results.isError && events.length > 0 && total > events.length ? (
-            limit < RESULTS_CAP ? (
-              <div className="px-[12px] py-[8px] text-center">
-                <button type="button" onClick={() => setLimit((l) => Math.min(RESULTS_CAP, l + RESULTS_PAGE))} className="h-[40px] rounded-full border border-[#ffa80088] px-[18px] text-[14px] font-bold text-[#ffa800]">Show more</button>
-              </div>
-            ) : (
-              <p className="px-[12px] py-[8px] text-center text-[13px] text-[#b4bbc6]">Showing the first {events.length}</p>
-            )
+          {!results.isError && total > RESULTS_LIMIT ? (
+            <p className="px-[12px] py-[8px] text-center text-[13px] text-[#b4bbc6]">Showing the first {RESULTS_LIMIT} of {total}. Add a filter to narrow it down.</p>
           ) : null}
         </div>
       </div>

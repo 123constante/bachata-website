@@ -85,8 +85,14 @@ export function whenRange(s: ExploreState, now: Date = new Date()): { from: stri
       const firstNext = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
       return { from: today, to: addDaysToKey(firstNext, -1) };
     }
-    case 'dates':
-      return { from: s.dateFrom, to: s.dateTo };
+    case 'dates': {
+      // v8 stops filtering finished events once ANY date bound is sent, so a past
+      // (or missing) From is clamped to today's London date. Accepted gap: an event
+      // that ended earlier today can still show under "Tonight".
+      if (!s.dateFrom && !s.dateTo) return { from: null, to: null };
+      const from = !s.dateFrom || s.dateFrom < today ? today : s.dateFrom;
+      return { from, to: s.dateTo };
+    }
     default:
       return { from: null, to: null };
   }
@@ -117,7 +123,9 @@ export function pillsFor(s: ExploreState): ExplorePill[] {
   if (s.level !== 'any' && lv) out.push({ id: 'level', label: lv.label });
   TYPE_TILES.forEach((t) => { if (s[t.axis].includes(t.token)) out.push({ id: `type:${t.token}`, label: t.label }); });
   s.styles.forEach((st) => out.push({ id: `style:${st}`, label: st }));
-  if (s.when !== 'upcoming') {
+  // "Pick dates" with nothing entered runs the same query as Upcoming: no pill.
+  const emptyDates = s.when === 'dates' && !s.dateFrom && !s.dateTo;
+  if (s.when !== 'upcoming' && !emptyDates) {
     const label = s.when === 'dates' ? datesLabel(s) : WHEN_CHIPS.find((w) => w.value === s.when)?.label ?? '';
     out.push({ id: 'when', label });
   }
@@ -128,7 +136,7 @@ export function pillsFor(s: ExploreState): ExplorePill[] {
 function datesLabel(s: ExploreState): string {
   const f = formatWallClockDate(asWallClockOrNull(s.dateFrom));
   const t = formatWallClockDate(asWallClockOrNull(s.dateTo));
-  if (f && t) return `${f} – ${t}`;
+  if (f && t) return `${f} \u2013 ${t}`;
   if (f) return `From ${f}`;
   if (t) return `Until ${t}`;
   return 'Dates';
@@ -184,5 +192,5 @@ export function groupByDay(events: SearchResultEvent[], now: Date = new Date()):
 export const eventHref = (e: Pick<SearchResultEvent, 'id' | 'event_type'>) =>
   e.event_type === 'festival' ? `/festival/${e.id}` : hrefFor('event', e.id);
 
-export const RESULTS_PAGE = 60;
-export const RESULTS_CAP = 200;
+/** search_public_v8 caps p_section_limit at 50, so one fixed request; no paging. */
+export const RESULTS_LIMIT = 50;
