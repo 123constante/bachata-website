@@ -1,8 +1,9 @@
 // Winners wall under the open raffles on /raffles (flag raffleWinnersWallPage, mounted by RaffleRedesignA).
 // Fields shown: firstName, photo, night title + day. No surname, phone or id. Styles are inline (no 6th file).
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { flattenWinners, useWinnersWall, wallLetter, wallLine3, wallTint, type WallWinner } from '@/lib/raffleWinnersWall';
+import type { RaffleWinner } from '@/lib/raffleBoard';
+import { flattenWinners, useWinnersWall, WINNERS_WALL_PAGE_SIZE, wallLetter, wallLine3, wallTint, type WallWinner } from '@/lib/raffleWinnersWall';
 
 const SERIF = "Georgia,'Times New Roman',serif";
 const box: CSSProperties = { border: '1px solid #32271A', borderRadius: 10, padding: 10, textAlign: 'center', color: '#A99C88' };
@@ -47,7 +48,18 @@ const Card = ({ w }: { w: WallWinner }) => {
   return <div style={cardStyle} data-testid="winners-wall-card">{body}</div>;
 };
 
-export const RaffleWinnersWall = () => {
+/** One-list mode: the parent hands down its medal components (avoids a circular import). */
+export type WallMedals = {
+  Item: ComponentType<{ n: number; children: ReactNode }>;
+  Medal: ComponentType<{ w: RaffleWinner; photoOn: boolean }>;
+};
+export const WALL_REVEAL_WRAP = WINNERS_WALL_PAGE_SIZE;
+const toMedalWinner = (w: WallWinner): RaffleWinner => ({
+  firstName: w.firstName, nightTitle: w.nightTitle, wonAt: w.wonAt,
+  profileSlug: w.profileSlug ?? undefined, avatarUrl: w.avatarUrl ?? undefined,
+});
+
+export const RaffleWinnersWall = ({ medals }: { medals?: WallMedals }) => {
   const q = useWinnersWall();
   const winners = flattenWinners(q.data?.pages);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -66,7 +78,7 @@ export const RaffleWinnersWall = () => {
   return (
     <section aria-labelledby="rdw-h" data-testid="raffles-winners-wall" style={{ margin: '0 0 16px' }}>
       <style>{'@media (prefers-reduced-motion:no-preference){@keyframes rdw-pulse{50%{opacity:.55}}.rdw-sk{animation:rdw-pulse 1.4s ease-in-out infinite}}'}</style>
-      <h2 id="rdw-h" style={{ font: `italic 900 22px/1.1 ${SERIF}`, color: '#FFD58A', margin: '14px 0 8px' }}>Winners</h2>
+      <h2 id="rdw-h" className={medals ? 'rd-h2 rd-h2-c' : undefined} style={medals ? undefined : { font: `italic 900 22px/1.1 ${SERIF}`, color: '#FFD58A', margin: '14px 0 8px' }}>Winners</h2>
       {firstLoading ? (
         <div role="status" aria-busy="true" data-testid="winners-wall-loading">
           {[0, 1, 2, 3].map((i) => (
@@ -74,7 +86,17 @@ export const RaffleWinnersWall = () => {
           ))}
         </div>
       ) : null}
-      {winners.map((w) => <Card key={w.winId} w={w} />)}
+      {medals ? (
+        winners.length > 0 ? (
+          <ul className="rd-medals" data-testid="winners-wall-medals">
+            {winners.map((w, i) => (
+              <medals.Item key={w.winId} n={i % WALL_REVEAL_WRAP}>
+                <medals.Medal w={toMedalWinner(w)} photoOn />
+              </medals.Item>
+            ))}
+          </ul>
+        ) : null
+      ) : winners.map((w) => <Card key={w.winId} w={w} />)}
       {!firstLoading && !q.isError && winners.length === 0 ? (
         <p data-testid="winners-wall-empty" style={{ ...box, margin: 0 }}>No winners yet. Enter and you could be first.</p>
       ) : null}
