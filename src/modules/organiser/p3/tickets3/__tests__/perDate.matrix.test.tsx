@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -54,6 +54,9 @@ describe('perDateRows model', () => {
 
 const props = (o: Partial<EditorFormProps> = {}): EditorFormProps => ({ organiserId: 'o1', seriesId: 's1', seriesName: 'R', seriesLive: true, oneOff: false, type: type(), basePence: 800, steps: [], sold: 0, soldMax: 0, soldKnown: true, readOnly: false, onBack: vi.fn(), dates: dates(30), nights: [], ...o });
 const show = (o: Partial<EditorFormProps> = {}) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><TicketEditorForm {...props(o)} /></MemoryRouter></QueryClientProvider>);
+// The fixtures start on 4 Dec 2026, so pin the clock (Date only) to TODAY; else the first date turns past.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`)); });
+afterAll(() => { vi.useRealTimers(); });
 afterEach(cleanup);
 
 describe('per-date section in the editor', () => {
