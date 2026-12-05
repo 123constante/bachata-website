@@ -22,6 +22,7 @@ import { flags } from '@/lib/featureFlags';
 import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
 import { DiscoveryRows } from './DiscoveryRows';
 import { ExplorePanel, type ExploreView } from './explore/ExplorePanel';
+import { EnterResults } from './EnterResults';
 
 const ELLIPSIS = '...';
 
@@ -62,6 +63,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [q, setQ] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [focused, setFocused] = useState(false);
+  // Explore (phone): the term whose results are showing inside the overlay, or null (typing rows / filters).
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const navV2 = flags.navV2;
@@ -100,7 +103,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const flatRows = useMemo(() => grouped.flatMap((g) => g.rows), [grouped]);
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
 
-  const reset = useCallback(() => { setQ(''); setActiveIndex(0); }, []);
+  const reset = useCallback(() => { setQ(''); setActiveIndex(0); setSubmitted(null); }, []);
   const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); setExploreView('filters'); onClose(); }, [reset, onClose, setExploreView]);
   // X / Escape / backdrop: with our history entry on top, step back (popstate closes).
   const dismiss = useCallback(() => {
@@ -163,9 +166,17 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const submitSearch = useCallback(() => {
     const t = q.trim();
     if (!t) return;
+    if (exploreOn) {
+      // Phone + Explore: results show inside the overlay (no navigation). 1 char does nothing.
+      if (t.length < 2) return;
+      pushRecent(t);
+      inputRef.current?.blur();
+      setSubmitted(t);
+      return;
+    }
     pushRecent(t);
     go(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`);
-  }, [q, citySlug, go]);
+  }, [q, citySlug, go, exploreOn]);
 
   const goTo = useCallback(
     (r: SearchResult, position: number) => {
@@ -317,7 +328,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     // Back: results -> filters (picks kept) -> close.
     // Focused + empty box: the Recent list replaces the Explore page (kept mounted, hidden, so picks survive).
     const showRecent = focused && !q && !hasQuery;
-    const runRecent = (t: string) => { setQ(t); inputRef.current?.blur(); pushRecent(t); go(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`); };
+    const runRecent = (t: string) => { if (t.trim().length < 2) return; setQ(t); inputRef.current?.blur(); pushRecent(t.trim()); setSubmitted(t.trim()); };
+    const showEnter = submitted !== null && !focused && q.trim().length >= 2;
     const exploreBack = () => {
       if (focused || q) { reset(); inputRef.current?.blur(); setExploreView('filters'); return; }
       if (exploreView === 'results' && !hasQuery) setExploreView('filters'); else dismiss();
@@ -333,8 +345,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             <input
               ref={inputRef}
               value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onFocus={() => { setRecents(readRecents()); setFocused(true); }}
+              onChange={(e) => { setQ(e.target.value); setSubmitted(null); }}
+              onFocus={() => { setRecents(readRecents()); setFocused(true); setSubmitted(null); }}
               onBlur={() => setFocused(false)}
               onKeyDown={onKeyDown}
               role="combobox"
@@ -365,7 +377,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             if (ev) recordSearchResultClick({ query: ev.query, kind: 'event', id: ev.event.id, position: ev.position, source: 'explore' });
             go(to);
           }}
-          className={hasQuery || showRecent ? 'hidden' : 'min-h-0 flex-1'}
+          className={hasQuery || showRecent || showEnter ? 'hidden' : 'min-h-0 flex-1'}
         />
         {showRecent ? (
           <div data-testid="recent-list" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
@@ -395,7 +407,10 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             )}
           </div>
         ) : null}
-        {hasQuery ? (
+        {showEnter ? (
+          <EnterResults key={submitted} term={submitted ?? ''} citySlug={citySlug} onNavigate={(r, pos) => goTo(r, pos)} onClear={reset} />
+        ) : null}
+        {hasQuery && !showEnter ? (
           <div data-testid="search-typing-rows" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)] text-[#f5f0fa]" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
             <div id="search-overlay-listbox" role="listbox" aria-label="Search suggestions">
               <button

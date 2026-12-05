@@ -16,6 +16,7 @@ vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-g
 vi.mock('@/hooks/useSearchDiscoveryRows', () => ({ useSearchDiscoveryRows: () => ({ data: { people: [], events: [] }, isLoading: false }) }));
 vi.mock('@/hooks/usePublicSearch', () => ({
   usePublicSearch: (q: string) => ({ results: [], isLoading: false, hasQuery: q.trim().length > 0, term: q.trim() }),
+  usePublicSearchFull: () => ({ results: [], isLoading: false, isError: false, refetch: () => undefined }),
 }));
 vi.mock('../DiscoveryPanel', () => ({ DiscoveryPanel: () => <div>DiscoveryPanelStub</div> }));
 vi.mock('../explore/ExplorePanel', () => ({ ExplorePanel: ({ className }: { className?: string }) => <div data-testid="explore" className={className}>ExploreStub</div> }));
@@ -69,7 +70,8 @@ describe('search overlay Recent list', () => {
   it('tap row runs the search and blurs', () => {
     seed(['Sam']); mount(); focus();
     fireEvent.click(screen.getByText('Sam'));
-    expect(h.navigate).toHaveBeenCalledWith(expect.stringContaining('?q=Sam'), { replace: true });
+    expect(h.navigate).not.toHaveBeenCalled();
+    expect(screen.getByTestId('search-enter-results')).toBeTruthy();
     expect(document.activeElement).not.toBe(box());
   });
   it('blur with empty text returns Explore', () => {
