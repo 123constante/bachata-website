@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useSeo } from '@/lib/seo';
-import { TERMS_VERSION } from '@/lib/legalVersions';
 import { LegalShell, Section } from '@/pages/legal/LegalShell';
+
+// Date shown as "Last updated". Wording-only: deliberately NOT TERMS_VERSION, which drives terms re-acceptance.
+const TERMS_PAGE_DATE = '2026-12-05';
 
 export const TERMS_SEO = {
   title: 'Terms of use',
@@ -12,7 +14,7 @@ export const TERMS_SEO = {
 const Terms = () => {
   useSeo(TERMS_SEO);
   return (
-    <LegalShell routeId="terms" title="Terms of use" updated={TERMS_VERSION}>
+    <LegalShell routeId="terms" title="Terms of use" updated={TERMS_PAGE_DATE}>
       <Section title="What this site is">
         <p>
           Bachata Calendar is a community calendar for bachata parties, classes and festivals in the UK. We list events
@@ -24,7 +26,13 @@ const Terms = () => {
         <ul className="list-disc space-y-1 pl-5">
           <li>One person, one account. Do not share your sign-in.</li>
           <li>Keep your details accurate and up to date.</li>
-          <li>Your profile photo must be a photo of you.</li>
+          <li>
+            You must have a clear photo of your own face and your real first name on your profile, so that everyone in
+            the community knows who they are connecting with. This is a condition of having an account and of winning
+            any raffle. If you win, your first name and photo are shown publicly on this website and shared with the
+            organiser, including as a QR code. We may disqualify a raffle entry and draw another winner, or hide an
+            account, if this is not met.
+          </li>
         </ul>
       </Section>
 
