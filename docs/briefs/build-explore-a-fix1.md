@@ -7,6 +7,8 @@ Model: sonnet
 
 Do NOT open a new PR. Check out claude/build-explore-a (head 7405e97), commit the fixes on top, push. Independent review found these (full text: docs/review/2875-r1.md is NOT in the repo; the findings are below).
 
+Scope: logic fixes only; no layout change (only one new footer text line). No INVENTORY.md needed (no new screen); end your report with a coverage count: fixes 1-5 each done with a test, N of 5.
+
 ## Must fix (blocker)
 1. `search_public_v8` caps `p_section_limit` at 50 (`LIMIT GREATEST(LEAST(COALESCE(p_section_limit,12),50),1)`; admin migration 20261205145701_search_public_v8.sql line 164). The results page asks 60/120/180/200, so "Show more" re-fetches the same 50 rows, blanks the grid and jumps to the top. Fix: results call uses `p_section_limit: 50` (constant, one place, comment says "v8 caps at 50"). REMOVE the "Show more" button and its limit state. When `event_count > 50` show a line under the grid: "Showing the first 50 of N. Add a filter to narrow it down." (N = event_count; use &hellip;/entities for punctuation). Update `fakeRpc` in `src/components/search/__tests__/explorePanel.test.tsx` to cap at 50 exactly like the real function, and rewrite the 230-event test to assert: 50 cards, the "Showing the first 50 of 230" line, no Show more button.
 
