@@ -395,7 +395,73 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             )}
           </div>
         ) : null}
-        {hasQuery ? <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">{body}</div> : null}
+        {hasQuery ? (
+          <div data-testid="search-typing-rows" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)] text-[#f5f0fa]" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
+            <div id="search-overlay-listbox" role="listbox" aria-label="Search suggestions">
+              <button
+                role="option"
+                aria-selected={activeIndex === 0}
+                type="button"
+                onMouseEnter={() => setActiveIndex(0)}
+                onClick={submitSearch}
+                className={cn('flex min-h-[56px] w-full items-center gap-[12px] px-[12px] py-[6px] text-left active:opacity-75', activeIndex === 0 && 'bg-[#ffffff0f]')}
+              >
+                <span className="grid h-[44px] w-[44px] flex-none place-items-center rounded-full bg-[#2a323e] text-[#b4bbc6]"><Search className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1 truncate text-[15px] leading-[1.25] text-[#b4bbc6]">Search all for <span className="font-bold text-[#f5f0fa]">{q.trim()}</span></span>
+                <span className="flex flex-none items-center gap-[4px] text-[10px] font-bold uppercase tracking-wide text-[#b4bbc6]"><CornerDownLeft className="h-[12px] w-[12px]" aria-hidden="true" /> Enter</span>
+              </button>
+              {flatRows.length === 0 && !isLoading ? (
+                <div className="px-[20px] py-[28px] text-center text-[#b4bbc6]">
+                  <p className="mb-[4px] text-[16px] font-bold text-[#f5f0fa]">Nothing found for &ldquo;{q.trim()}&rdquo;</p>
+                  <p className="text-[13px]">Check the spelling, try fewer letters, or press Enter to search all.</p>
+                </div>
+              ) : (
+                grouped.map((g) => (
+                  <div key={g.label}>
+                    <div className="flex items-center gap-[8px] px-[12px] pb-[4px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
+                      {g.label} <small className="text-[13px] font-medium text-[#b4bbc6]">({g.rows.length})</small>
+                    </div>
+                    {g.rows.map((r) => {
+                      const idx = flatRows.indexOf(r) + 1;
+                      const Icon = KIND_ICON[r.kind];
+                      const circle = CIRCLE_KINDS.includes(r.kind);
+                      return (
+                        <button
+                          key={`${r.kind}-${r.id}`}
+                          role="option"
+                          aria-label={r.kind === 'person' ? personAriaLabel(r.title, r.roles) : undefined}
+                          aria-selected={activeIndex === idx}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => goTo(r, idx)}
+                          className={cn('flex min-h-[56px] w-full items-center gap-[12px] px-[12px] py-[6px] text-left active:opacity-75', activeIndex === idx && 'bg-[#ffffff0f]')}
+                        >
+                          <span className="relative mr-[5px] flex-none">
+                            <span className={cn('flex h-[44px] w-[44px] flex-none items-center justify-center overflow-hidden bg-[#2a323e] text-[#b4bbc6]', circle ? 'rounded-full' : 'rounded-[8px]')}>
+                              {r.imageUrl ? (
+                                <img src={optimizedImageUrl(r.imageUrl, 96)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                              ) : circle ? (
+                                <span className="text-[18px] font-extrabold text-white">{(r.title.trim().charAt(0) || '?').toUpperCase()}</span>
+                              ) : (
+                                <Icon className="h-[20px] w-[20px]" aria-hidden="true" />
+                              )}
+                            </span>
+                            <NationalityFlag code={r.nationalityCode} size={44} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[15px] font-bold leading-[1.25] text-[#f5f0fa] [&_mark]:bg-transparent [&_mark]:text-[#ffa800]">{highlight(r.title, term)}</span>
+                            {r.subtitle ? <span className="block truncate text-[12px] text-[#b4bbc6]">{r.subtitle}</span> : null}
+                          </span>
+                          {r.kind === 'person' ? null : <span className="flex-none text-[10px] font-bold uppercase tracking-wide text-[#b4bbc6]">{KIND_LABEL[r.kind]}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>,
       document.body,
     );
