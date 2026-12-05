@@ -19,6 +19,7 @@ import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { buildSeoForRoute, useSeo } from '@/lib/seo';
 import { RaffleNightCarousel } from './RaffleNightCarousel';
+import { RaffleWinnersWall } from './RaffleWinnersWall';
 import './RaffleRedesignA.css';
 
 const STEPS = ['Pick a night', 'Add your phone', 'Win a free entry'];
@@ -288,6 +289,7 @@ export const RaffleRedesignA = () => {
               </ul>
             </section>
           ) : null}
+          {flags.raffleWinnersWallPage ? <RaffleWinnersWall /> : null}
         </div>
 
         <footer className="rd-wrap rd-foot">
