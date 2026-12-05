@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { isOptionalAssetPreloadError, optionalAssetLoadsInFlight, withOptionalAssetLoad } from '../staleChunk';
+import { isOptionalAssetPreloadError, withOptionalAssetLoad } from '../staleChunk';
 
 describe('isOptionalAssetPreloadError', () => {
-  it('is true for a mediapipe URL error', () => {
+  it('is true for a mediapipe URL error while its load is in flight', async () => {
     const payload = new Error(
       'Failed to fetch dynamically imported module: https://x.test/mediapipe/0.10.14/vision_bundle.mjs',
     );
-    expect(isOptionalAssetPreloadError({ payload })).toBe(true);
+    let seen: boolean | null = null;
+    await withOptionalAssetLoad(async () => {
+      seen = isOptionalAssetPreloadError({ payload });
+    });
+    expect(seen).toBe(true);
   });
   it('is false for a normal chunk error', () => {
     const payload = new Error('Failed to fetch dynamically imported module: https://x.test/assets/Home-abc.js');
@@ -29,25 +33,23 @@ describe('withOptionalAssetLoad (Safari: no URL in message)', () => {
     expect(seen).toBe(true);
   });
   it('is false for the same message when nothing is in flight', () => {
-    expect(optionalAssetLoadsInFlight()).toBe(0);
     expect(isOptionalAssetPreloadError(safari)).toBe(false);
   });
   it('returns to 0 after resolve and after reject', async () => {
     await withOptionalAssetLoad(async () => 1);
-    expect(optionalAssetLoadsInFlight()).toBe(0);
+    expect(isOptionalAssetPreloadError(safari)).toBe(false);
     await expect(withOptionalAssetLoad(async () => { throw new Error('x'); })).rejects.toThrow('x');
-    expect(optionalAssetLoadsInFlight()).toBe(0);
+    expect(isOptionalAssetPreloadError(safari)).toBe(false);
   });
   it('stays >0 until both overlapping loads end', async () => {
     let r1!: () => void;
     let r2!: () => void;
     const a = withOptionalAssetLoad(() => new Promise<void>((r) => { r1 = r; }));
     const b = withOptionalAssetLoad(() => new Promise<void>((r) => { r2 = r; }));
-    expect(optionalAssetLoadsInFlight()).toBe(2);
+    expect(isOptionalAssetPreloadError(safari)).toBe(true);
     r1(); await a;
-    expect(optionalAssetLoadsInFlight()).toBe(1);
     expect(isOptionalAssetPreloadError(safari)).toBe(true);
     r2(); await b;
-    expect(optionalAssetLoadsInFlight()).toBe(0);
+    expect(isOptionalAssetPreloadError(safari)).toBe(false);
   });
 });
