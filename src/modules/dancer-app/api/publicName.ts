@@ -2,13 +2,13 @@ import { renderPublicName } from '@/lib/publicName';
 import type { MyDancerEdit } from './types';
 
 /**
- * The person's name as the PUBLIC page shows it (review S6): Me, Edit and the
- * avatar initial read this, never their own `display_name || first_name`.
- * Mirrors get_public_dancer_names_v1 (_public_surname_v1, _public_display_name_v1,
- * _public_person_name_v1, read-only from prod 2026-10-15) and resolves through
- * src/lib/publicName.ts renderPublicName, the public readers' authority:
- * first name + surname (the surname dropped while hidden), else the display
- * name (cut to its first word while the surname is hidden).
+ * The person's name as the PUBLIC page shows it: Me, Edit and the avatar
+ * initial read this. Mirrors get_public_dancer_names_v1 AFTER the
+ * display-name-wins change, and supersedes review S6 (2026-10-15): the typed
+ * display name (trimmed, non-blank) wins; while the surname is hidden it is cut
+ * to first_name (else its first word). A blank display name counts as not set:
+ * first name + surname (surname dropped while hidden). Resolves through
+ * src/lib/publicName.ts renderPublicName, the public readers' authority.
  */
 type NameFields = Pick<MyDancerEdit, 'display_name' | 'first_name' | 'surname' | 'hide_surname_publicly'>;
 
@@ -18,9 +18,12 @@ export const NO_NAME_YET = 'No name yet';
 
 export const ownPublicName = (p: NameFields): string => {
   const hide = p.hide_surname_publicly === true;
+  const typed = clean(p.display_name);
+  const first = clean(p.first_name);
   const surname = hide ? null : clean(p.surname);
-  const display = hide ? clean(p.first_name) ?? clean((p.display_name ?? '').trim().split(' ')[0]) : clean(p.display_name);
-  const personName = clean([clean(p.first_name) ?? '', surname ?? ''].join(' ')) ?? display;
+  const personName = typed
+    ? hide ? first ?? clean(typed.split(' ')[0]) : typed
+    : clean([first ?? '', surname ?? ''].join(' '));
   return renderPublicName({ public_name: personName }, NO_NAME_YET);
 };
 
