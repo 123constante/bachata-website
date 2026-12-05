@@ -105,8 +105,8 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-x-[8px] gap-y-[10px] px-[12px] pb-[8px]" data-testid="explore-grid">
-              {groups.map((g) => (
-                <div key={g.key} className="contents">
+              {groups.map((g, gi) => (
+                <div key={`${g.key}:${gi}`} className="contents">
                   <div className="col-span-2 px-[2px] pt-[8px] text-[12px] font-extrabold uppercase tracking-[.07em] text-[#ffa800]">
                     {g.label}{g.sub ? <span className="ml-[6px] font-semibold normal-case tracking-[.02em] text-[#b4bbc6]">{g.sub}</span> : null}
                   </div>
