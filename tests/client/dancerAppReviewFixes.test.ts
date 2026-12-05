@@ -77,8 +77,11 @@ describe('S6: one display-name rule, the public one', () => {
   const sqlPublic = (p: (typeof shapes)[number]) => {
     const t = (s: string | null) => (s && s.trim() ? s.trim() : null);
     const surname = p.hide_surname_publicly ? null : p.surname;
-    const display = p.hide_surname_publicly ? t(p.first_name) ?? t((p.display_name ?? '').trim().split(' ')[0]) : p.display_name;
-    const publicName = t([p.first_name ?? '', t(surname) ?? ''].join(' ')) ?? t(display);
+    // get_public_dancer_names_v1 after admin#2881: typed display name wins.
+    const typed = t(p.display_name);
+    const publicName = typed
+      ? p.hide_surname_publicly ? t(p.first_name) ?? t(typed.split(' ')[0]) : typed
+      : t([p.first_name ?? '', t(surname) ?? ''].join(' '));
     return renderPublicName({ public_name: publicName }, 'No name yet');
   };
   it.each(shapes.map((p, i) => [i, p] as const))('shape %i: Me/Edit name == public page name', (_i, p) => {
