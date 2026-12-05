@@ -71,6 +71,9 @@ export const flags = {
   // /raffles "Winners" wall under the open nights (raffle_winners_wall_v1, 20 per page). Only read when the
   // redesign variant is on. OFF = today's page, no wall, no RPC call. VITE_ENABLE_RAFFLE_WINNERS_WALL_PAGE=true.
   raffleWinnersWallPage: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_WALL_PAGE === 'true',
+  // /raffles: ONE winners list in the round-medal look (replaces the top "This week's winners" block and the
+  // small-card wall). Needs raffleWinnersWallPage too. OFF = today's page, byte for byte. VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST=true.
+  raffleWinnersOneList: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST === 'true',
   // Federated search v5 (Cmd+K / mobile full-screen overlay + search_public_v5).
   // When false the existing HeaderSearch omnibox (search_public_v4) renders
   // unchanged, so prod is untouched until this flips per-environment.
