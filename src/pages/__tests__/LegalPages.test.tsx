@@ -34,7 +34,8 @@ describe('legal pages', () => {
   it('Terms renders its heading and Last updated from the constant', () => {
     wrap(<Terms />);
     expect(screen.getByRole('heading', { level: 1, name: /terms/i })).toBeTruthy();
-    expect(screen.getByText(`Last updated ${formatLongDate(TERMS_VERSION)}`)).toBeTruthy();
+    // The page date is its own constant in Terms.tsx (not TERMS_VERSION, which drives re-acceptance).
+    expect(screen.getByText('Last updated 5 December 2026')).toBeTruthy();
   });
   it('versions match the accept_terms_v1 format', () => {
     for (const v of [TERMS_VERSION, PRIVACY_VERSION]) expect(v).toMatch(/^[0-9A-Za-z._-]{1,32}$/);

@@ -326,8 +326,8 @@ describe('L24: legal pages say the date in words', () => {
   ])('formatLongDate(%s) = %s', (v, out) => {
     expect(formatLongDate(v)).toBe(out);
   });
-  // /privacy was re-dated 24 October 2026 when it started describing the Going list; /terms is unchanged.
-  for (const [at, said] of [['/privacy', '24 October 2026'], ['/terms', '16 October 2026']]) {
+  // /privacy was re-dated 24 October 2026 when it started describing the Going list; /terms was re-dated 5 December 2026 (wording only).
+  for (const [at, said] of [['/privacy', '24 October 2026'], ['/terms', '5 December 2026']]) {
     it(`${at}: Last updated ${said}`, () => {
       mount(at);
       expect(screen.getByText(`Last updated ${said}`)).toBeTruthy();
