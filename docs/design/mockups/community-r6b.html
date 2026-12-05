@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mockup R6-B - Meet the Community, Teacher banner plus flick strip</title>
+<!--
+  community-r6b.html - MOCKUP ONLY. No app code reads this file.
+  Round 6, idea B: Teacher banner plus flick strip. Built on the round 5 simple grid
+  (ONE grid, 4 columns, everyone mixed, role text on each card, no dropdowns).
+  Additions, both between the hero and the grid:
+    1. ONE wide Teachers spotlight band (gold edge, 4 real teacher faces,
+       "See all teachers" button) - the way from the top of the page to the Teachers page.
+    2. A thin swipeable strip of role pills that filters the grid in place.
+  Look copied from /raffles (src/pages/Raffles.css): near-black, gold glow, gold buttons.
+  Self-contained: inline CSS and JS, system fonts, no external scripts. ASCII only.
+-->
+<style>
+  :root {
+    --gold: #f5d563;
+    --gold-lt: #f7e08a;
+    --gold-dk: #b38a4e;
+    --ink: #0a0a0b;
+    --ink-2: #141417;
+    --line: rgba(245, 213, 99, 0.16);
+    --ring: rgba(245, 213, 99, 0.35);
+    --cream: #e9dfc6;
+    --muted: #9a917c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #2b2c30;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+
+  /* ---------- phone frame: 390 x 844 ---------- */
+  .frame {
+    position: relative;
+    width: 390px;
+    max-width: 100%;
+    height: 844px;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    /* a scroll box paints its background on the box, so the glow stays put */
+    background:
+      radial-gradient(120% 60% at 50% 0%, #241a06 0%, #0a0a0b 58%),
+      #0a0a0b;
+    border-radius: 22px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  @media (max-width: 430px) {
+    body { background: #0a0a0b; display: block; }
+    .frame { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  }
+
+  /* ---------- site header ---------- */
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    padding: 0 6px 0 12px;
+    background: rgba(10, 10, 11, 0.92);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .logo-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 800; color: var(--ink);
+    background: linear-gradient(180deg, var(--gold-lt), var(--gold) 55%, var(--gold-dk));
+  }
+  .logo-text { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 0.01em; }
+  .hdr-btns { display: flex; }
+  .icon-btn {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    background: none; border: 0; padding: 0; border-radius: 10px;
+    color: var(--gold); cursor: pointer;
+  }
+  .icon-btn:active { background: rgba(245, 213, 99, 0.12); }
+
+  /* ---------- title block ---------- */
+  .wrap { padding: 12px 12px 40px; }
+  .kicker {
+    font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase;
+    color: var(--gold); text-align: center; margin: 0 0 4px;
+  }
+  h1 {
+    margin: 0 0 12px; text-align: center;
+    font-size: 26px; line-height: 1.15; font-weight: 800; color: var(--gold);
+  }
+
+  /* ---------- two buttons ---------- */
+  .ctas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; padding: 0 6px; border-radius: 10px;
+    font-size: 14px; font-weight: 800; text-align: center; line-height: 1.15;
+  }
+  .btn-gold {
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--gold-lt), var(--gold) 55%, var(--gold-dk));
+  }
+  .btn-line { color: var(--gold); border: 1px solid var(--gold); background: transparent; }
+  .btn:active { box-shadow: 0 0 0 2px rgba(245, 213, 99, 0.3), 0 0 18px rgba(245, 213, 99, 0.45); }
+
+  /* ---------- R6-B (1): Teachers spotlight band, about 120px tall ---------- */
+  .band {
+    position: relative; height: 120px; padding: 11px 12px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border: 1px solid var(--gold); border-radius: 14px;
+    background:
+      radial-gradient(90% 140% at 100% 0%, rgba(245, 213, 99, 0.2) 0%, rgba(245, 213, 99, 0) 62%),
+      var(--ink-2);
+    box-shadow: 0 0 22px rgba(245, 213, 99, 0.16);
+  }
+  .band-k {
+    margin: 0; font-size: 10px; line-height: 14px; font-weight: 700;
+    letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold);
+  }
+  .band h2 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 800; color: #fff6d8; }
+  .band-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .faces { display: flex; gap: 6px; flex: none; }
+  .face {
+    position: relative; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; overflow: hidden; flex: none;
+    background: radial-gradient(circle at 50% 30%, #2a1f08, #0d0a06);
+    box-shadow: 0 0 0 2px var(--gold);
+    font-size: 18px; font-weight: 800; color: var(--gold);
+  }
+  .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .band-btn {
+    flex: 1; min-width: 0; max-width: 156px; height: 44px; padding: 0 8px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 14px; font-weight: 800; white-space: nowrap; color: var(--ink);
+    background: linear-gradient(180deg, var(--gold-lt), var(--gold) 55%, var(--gold-dk));
+  }
+  .band-btn:active, .band-btn:focus-visible {
+    outline: none; box-shadow: 0 0 0 2px rgba(245, 213, 99, 0.3), 0 0 18px rgba(245, 213, 99, 0.45);
+  }
+  .band-btn svg { flex: none; }
+
+  /* ---------- R6-B (2): flick strip of role pills, swipes sideways ---------- */
+  .strip-box { position: relative; margin: 8px -12px; }
+  .strip {
+    display: flex; gap: 8px; padding: 0 12px;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x proximity; scroll-padding: 0 12px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 36px; padding: 0 16px; border-radius: 999px;
+    scroll-snap-align: start;
+    font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--gold);
+    background: var(--ink-2); border: 1px solid var(--ring); cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .chip[aria-pressed="true"] { color: var(--ink); background: var(--gold); border-color: var(--gold); }
+  .chip:focus-visible { outline: 2px solid #fff6d8; outline-offset: -3px; }
+  /* soft fade on the right edge says "there is more, swipe" */
+  .strip-box::after {
+    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(10, 10, 11, 0), #0a0a0b);
+    transition: opacity 0.15s ease;
+  }
+  .strip-box.end::after { opacity: 0; }
+  [hidden] { display: none !important; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .grid.flick .card { animation: pop 0.18s ease both; }
+  @media (prefers-reduced-motion: reduce) { .grid.flick .card { animation: none; } }
+
+  /* ---------- the one grid: 4 columns ---------- */
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .card {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 3px 8px; min-width: 0;
+    background: var(--ink-2); border: 1px solid var(--line); border-radius: 10px;
+    text-align: center;
+    transition: box-shadow 0.12s ease, border-color 0.12s ease;
+  }
+  .card:active, .card:focus-visible {
+    border-color: var(--gold); outline: none;
+    box-shadow: 0 0 0 1px rgba(245, 213, 99, 0.35), 0 0 18px rgba(245, 213, 99, 0.45);
+  }
+  .ph {
+    position: relative; width: 68px; height: 68px; border-radius: 50%;
+    display: grid; place-items: center; overflow: hidden; flex: none;
+    background: radial-gradient(circle at 50% 30%, #2a1f08, #0d0a06);
+    box-shadow: 0 0 0 2px var(--ring);
+    font-size: 26px; font-weight: 800; color: var(--gold);
+    margin-bottom: 7px;
+  }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .nm {
+    width: 100%; font-size: 11.5px; line-height: 1.2; font-weight: 600; color: var(--cream);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere;
+  }
+  .rl {
+    width: 100%; margin-top: 3px;
+    font-size: 9px; line-height: 1.3; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold);
+  }
+  .ct { width: 100%; margin-top: 2px; font-size: 10px; line-height: 1.3; color: var(--muted); }
+
+  /* ---------- "Browse by role" footer block: 3 pills, no counts ---------- */
+  .more {
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 56px;
+  }
+  .more:focus { outline: none; }
+  .more h2 {
+    margin: 0 0 10px; text-align: center;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .pills { display: grid; gap: 8px; }
+  .pill {
+    display: flex; align-items: center; gap: 8px;
+    height: 44px; padding: 0 12px 0 16px;
+    border: 1px solid var(--gold); border-radius: 999px;
+    background: rgba(245, 213, 99, 0.04);
+    font-size: 14px; font-weight: 700; color: var(--gold);
+    transition: box-shadow 0.12s ease, background 0.12s ease;
+  }
+  .pill:active, .pill:focus-visible {
+    outline: none; background: rgba(245, 213, 99, 0.12);
+    box-shadow: 0 0 0 2px rgba(245, 213, 99, 0.3), 0 0 18px rgba(245, 213, 99, 0.45);
+  }
+  .pill-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill svg { flex: none; }
+
+  /* ---------- mockup-only toast: says where a tap would go ---------- */
+  .toast {
+    position: sticky; bottom: 12px; z-index: 6;
+    width: max-content; max-width: calc(100% - 24px); margin: 0 auto;
+    padding: 8px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; color: var(--ink); background: var(--gold);
+    opacity: 0; transform: translateY(6px); pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .toast.on { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+
+  <header class="hdr">
+    <a class="logo" href="#" data-goes="home page" aria-label="Bachata Calendar home">
+      <span class="logo-mark" aria-hidden="true">B</span>
+      <span class="logo-text">Bachata Calendar</span>
+    </a>
+    <div class="hdr-btns">
+      <button class="icon-btn" type="button" data-goes="search" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+      </button>
+      <button class="icon-btn" type="button" data-goes="menu" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="kicker">Bachata Calendar</p>
+    <h1>Meet the Community</h1>
+
+    <div class="ctas">
+      <a class="btn btn-gold" href="#" data-goes="create a profile">Create a Profile</a>
+      <a class="btn btn-line" href="#" data-goes="book a photoshoot">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></svg>
+        <span>Book a Photoshoot</span>
+      </a>
+    </div>
+
+    <!-- R6-B (1): the way to the Teachers page, at the top. 32 is the real prod count. -->
+    <section class="band" aria-labelledby="bandTitle">
+      <div>
+        <p class="band-k">Teachers</p>
+        <h2 id="bandTitle">Learn from 32 teachers</h2>
+      </div>
+      <div class="band-row">
+        <div class="faces" id="faces" role="img"></div>
+        <a class="band-btn" href="#" data-goes="Teachers page">
+          <span>See all teachers</span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- R6-B (2): flick strip. Swipe sideways, tap a pill, the grid filters in place. -->
+    <div class="strip-box" id="stripBox">
+      <div class="strip" id="strip" role="group" aria-label="Show by role">
+        <button class="chip" type="button" data-role="" aria-pressed="true">Everyone</button>
+        <button class="chip" type="button" data-role="Dancer" aria-pressed="false">Dancers</button>
+        <button class="chip" type="button" data-role="DJ" aria-pressed="false">DJs</button>
+        <button class="chip" type="button" data-role="Teacher" aria-pressed="false">Teachers</button>
+        <button class="chip" type="button" data-role="Organiser" aria-pressed="false">Organisers</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <!-- Footer block: browse by role, 3 pills, no counts. -->
+    <section class="more" id="more" tabindex="-1" aria-labelledby="moreTitle">
+      <h2 id="moreTitle">Browse by role</h2>
+      <div class="pills">
+      <a class="pill" href="#" data-goes="Teachers page" aria-label="Browse all Teachers">
+        <span class="pill-t">Browse all Teachers</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+      <a class="pill" href="#" data-goes="DJs page" aria-label="Browse all DJs">
+        <span class="pill-t">Browse all DJs</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+      <a class="pill" href="#" data-goes="Organisers page" aria-label="Browse all Organisers">
+        <span class="pill-t">Browse all Organisers</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+/* Real people only: read-only prod snapshot 2026-12-04.
+   One row per (person, role) exactly as the snapshot lists them. Nothing invented:
+   a missing city stays null and is simply not drawn. */
+var M = 'https://media.bachatacalendar.co.uk/';
+var communityData = [
+  { role: 'Dancer', name: 'Idaira', city: 'Madrid', photo: M + 'images/persons/2026/05/1779417518791-cy4kk3plnce.png' },
+  { role: 'Dancer', name: 'Enoch', city: 'Madrid', photo: M + 'images/persons/2026/05/1779417566808-8h1ocp9v0j9.png' },
+  { role: 'Dancer', name: 'Malva Marina', city: 'Madrid', photo: M + 'images/persons/2026/05/1779417704698-6hku35udtor.png' },
+  { role: 'Dancer', name: 'Gatica', city: 'Madrid', photo: M + 'images/persons/2026/05/1779311907512-fgonlt54xu.webp' },
+  { role: 'Dancer', name: 'Thayna', city: 'Madrid', photo: M + 'images/persons/2026/05/1779312085297-0thxkqo3bqnk.png' },
+  { role: 'Dancer', name: 'Lucas', city: 'Madrid', photo: M + 'images/persons/2026/05/1779312163443-5r1zqokdrxd.png' },
+  { role: 'Dancer', name: 'Ricky', city: 'London', photo: M + 'images/persons/2026/04/1777539458735-6lnbv0s9um8.webp' },
+  { role: 'Dancer', name: 'Aurora', city: 'London', photo: M + 'images/people/avatars/2026/09/f063ffaa-124b-42b6-a053-3900050122f3.webp' },
+  { role: 'Dancer', name: 'Pierre', city: 'London', photo: M + 'images/people/avatars/2026/11/18e6fd59-f6fa-49e7-b4cd-200ca8e593eb.webp' },
+  { role: 'Dancer', name: 'Perreira', city: 'London', photo: M + 'images/people/avatars/2026/09/dbc6bcfd-ebdc-4ad0-ace6-aaa46ad7d934.webp' },
+  { role: 'Dancer', name: 'Carlos', city: 'London', photo: M + 'images/people/avatars/2026/07/a75da6c6-9fb1-40a5-af2d-43a3a3c1de08.webp' },
+  { role: 'Dancer', name: 'Daniel', city: 'London', photo: M + 'images/people/avatars/2026/05/d65f6b2a-0b5a-4174-9d8d-c88b5c2c0cf0.webp' },
+  { role: 'Dancer', name: 'Yenny', city: 'London', photo: M + 'images/persons/2026/05/1778752152451-10jzagc2rw2k.png' },
+  { role: 'Dancer', name: 'Ronald & Alba', city: 'Madrid', photo: M + 'images/people/avatars/2026/06/01af44d2-6ada-4d11-bf70-ee991032a05b.webp' },
+  { role: 'Dancer', name: 'Masa & Polina', city: 'Madrid', photo: M + 'images/people/avatars/2026/06/ae10596b-fa5c-4fe5-8a54-6d36ec20a159.webp' },
+
+  { role: 'DJ', name: 'Daniel Carbonero', city: 'London', photo: M + 'images/people/avatars/2026/09/2d199620-97e7-4346-a44c-c5bf0b38e938.webp' },
+  { role: 'DJ', name: 'Dj O', city: 'London', photo: M + 'images/people/avatars/2026/09/8dc774f2-a11f-49f2-a4ca-a74eddfb7ff9.webp' },
+  { role: 'DJ', name: 'Fadi Kassem', city: 'London', photo: M + 'images/people/avatars/2026/09/fe730d2c-f824-48c6-821c-a547cfdb254f.webp' },
+  { role: 'DJ', name: 'Joey Brooks', city: 'London', photo: M + 'images/persons/2026/04/1777290897758-g4jagmvodof.png' },
+  { role: 'DJ', name: 'Joseph Davids', city: 'London', photo: M + 'images/people/avatars/2026/09/71dfc7bf-55c2-4af8-a864-acba8e589021.webp' },
+  { role: 'DJ', name: 'Soto', city: 'London', photo: M + 'images/people/avatars/2026/09/c332e596-7a38-43cd-ad0a-e122af811268.webp' },
+  { role: 'DJ', name: 'Mr M', city: 'London', photo: M + 'images/people/avatars/2026/09/1a1c60f7-00a3-4bee-b4b4-acab50853bdb.webp' },
+  { role: 'DJ', name: 'Melita Somos', city: 'London', photo: M + 'images/people/avatars/2026/09/21c148a2-f12c-48b4-89dd-1af22339a9b9.webp' },
+
+  { role: 'Teacher', name: 'Chloe Poyiatz', city: 'London', photo: M + 'images/people/avatars/2026/09/7a55893c-3dfe-4d7e-99f4-1c3c272eba42.webp' },
+  { role: 'Teacher', name: 'Daniel Carbonero', city: 'London', photo: M + 'images/people/avatars/2026/09/2d199620-97e7-4346-a44c-c5bf0b38e938.webp' },
+  { role: 'Teacher', name: 'Denisa Cremenea', city: 'Birmingham', photo: M + 'avatars/u/639de4b6-6805-40a2-8fd9-8cee14d95da8/2026/11/a91c3513-21a3-4163-b91f-4fd81b591705.png' },
+  { role: 'Teacher', name: 'Fadi Kassem', city: 'London', photo: M + 'images/people/avatars/2026/09/fe730d2c-f824-48c6-821c-a547cfdb254f.webp' },
+  { role: 'Teacher', name: 'Gatica', city: 'Madrid', photo: M + 'images/persons/2026/05/1779311907512-fgonlt54xu.webp' },
+  { role: 'Teacher', name: 'Joseph Davids', city: 'London', photo: M + 'images/people/avatars/2026/09/71dfc7bf-55c2-4af8-a864-acba8e589021.webp' },
+  { role: 'Teacher', name: 'Juan Soto', city: 'London', photo: M + 'images/people/avatars/2026/09/c332e596-7a38-43cd-ad0a-e122af811268.webp' },
+  { role: 'Teacher', name: 'Julian Mr M', city: 'London', photo: M + 'images/people/avatars/2026/09/1a1c60f7-00a3-4bee-b4b4-acab50853bdb.webp' },
+
+  { role: 'Organiser', name: 'a2b Dance Academy', city: 'London', photo: M + 'images/organisers/logos/2026/10/9240dc35-4621-40db-be8d-fad4fd4070d1.webp' },
+  { role: 'Organiser', name: 'Alex Boneva Teachings', city: 'London', photo: M + 'images/organisers/logos/2026/09/3050f44f-d133-4ed6-9c9a-d9dc61584246.webp' },
+  { role: 'Organiser', name: 'Alexander Gogoladze', city: 'London', photo: M + 'images/organisers/logos/2026/10/dcde39ed-ee35-44b1-94c0-a8ad8ab46eb8.webp' },
+  { role: 'Organiser', name: 'All Stars Events', city: 'London', photo: M + 'images/organisers/logos/2026/07/7eb3fee2-3d95-4e29-b003-2cf83e7a40bd.webp' },
+  { role: 'Organiser', name: 'Anna Galenda', city: 'London', photo: M + 'images/organisers/logos/2026/06/3da47aa9-160e-47b1-bb99-c41262520506.webp' },
+  { role: 'Organiser', name: 'Aurora Teachings', city: 'London', photo: M + 'images/organisers/logos/2026/09/b57b0acc-8aa2-44d1-a112-5a361fa435fc.webp' },
+  { role: 'Organiser', name: 'Bachata Community', city: 'London', photo: M + 'images/organisers/logos/2026/06/9d64d5af-b372-412e-bb9d-78acc604e887.webp' },
+  { role: 'Organiser', name: 'Bachata Connect', city: 'London', photo: M + 'images/2026/05/1778769995639-ssb28btsq2.png' }
+];
+
+(function () {
+  var ROLE_ORDER = ['Dancer', 'DJ', 'Teacher', 'Organiser'];
+
+  /* One card per person. Two rows are the same person when they share a photo
+     (or, with no photo, a name). The roles join up: "DJ . Teacher". Where the two
+     rows spell the name differently (Soto / Juan Soto) the fuller one is shown. */
+  function mergePeople(rows) {
+    var byKey = {}, out = [];
+    rows.forEach(function (r) {
+      var key = r.photo || ('name:' + r.name);
+      var p = byKey[key];
+      if (!p) {
+        p = byKey[key] = { name: r.name, city: r.city || null, photo: r.photo || null, roles: [] };
+        out.push(p);
+      }
+      if (p.roles.indexOf(r.role) < 0) p.roles.push(r.role);
+      if (r.name.length > p.name.length) p.name = r.name;
+      if (!p.city && r.city) p.city = r.city;
+    });
+    out.forEach(function (p) {
+      p.roles.sort(function (a, b) { return ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b); });
+    });
+    /* Dancers first, then DJs, Teachers, Organisers; snapshot order inside a group. */
+    return out.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) {
+      return (ROLE_ORDER.indexOf(a.p.roles[0]) - ROLE_ORDER.indexOf(b.p.roles[0])) || (a.i - b.i);
+    }).map(function (x) { return x.p; });
+  }
+
+  var people = mergePeople(communityData);
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('grid'), strip = $('strip'), stripBox = $('stripBox');
+  var role = '';
+
+  /* photo fails -> take it away, the gold initial underneath shows */
+  function photo(url) {
+    var img = new Image();
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+    img.src = url;
+    return img;
+  }
+  function initial(name) { return (name.trim().charAt(0) || '?').toUpperCase(); }
+
+  /* Band faces: the first 4 real teachers in the snapshot, in snapshot order. */
+  var teachers = communityData.filter(function (r) { return r.role === 'Teacher'; }).slice(0, 4);
+  teachers.forEach(function (t) {
+    var f = document.createElement('span');
+    f.className = 'face';
+    f.textContent = initial(t.name);
+    if (t.photo) f.appendChild(photo(t.photo));
+    $('faces').appendChild(f);
+  });
+  $('faces').setAttribute('aria-label', teachers.map(function (t) { return t.name; }).join(', '));
+
+  function card(p) {
+    var a = document.createElement('a');
+    a.className = 'card';
+    a.href = '#';
+    a.setAttribute('data-goes', 'profile page');
+
+    var ph = document.createElement('span');
+    ph.className = 'ph';
+    ph.textContent = initial(p.name);
+    if (p.photo) ph.appendChild(photo(p.photo));
+    a.appendChild(ph);
+
+    var nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = p.name; a.appendChild(nm);
+
+    if (p.roles.length) {
+      var rl = document.createElement('span');
+      rl.className = 'rl'; rl.textContent = p.roles.join(' \u00b7 '); a.appendChild(rl);
+    }
+    if (p.city) {
+      var ct = document.createElement('span');
+      ct.className = 'ct'; ct.textContent = p.city; a.appendChild(ct);
+    }
+    a.setAttribute('aria-label', p.name + (p.roles.length ? ', ' + p.roles.join(' and ') : '') + (p.city ? ', ' + p.city : ''));
+    return a;
+  }
+
+  function render(flick) {
+    /* "Everyone" keeps all; a person with two roles shows under both pills */
+    var list = people.filter(function (p) { return !role || p.roles.indexOf(role) >= 0; });
+    grid.textContent = '';
+    list.forEach(function (p) { grid.appendChild(card(p)); });
+    grid.classList.toggle('flick', !!flick);
+  }
+
+  /* Flick strip: tap a pill -> it turns gold, slides into view, the grid filters in place. */
+  function fade() {
+    stripBox.classList.toggle('end', strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2);
+  }
+  strip.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if (!chip) return;
+    role = chip.getAttribute('data-role');
+    Array.prototype.forEach.call(strip.querySelectorAll('.chip'), function (c) {
+      c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+    });
+    /* centre the tapped pill; only the strip moves, never the page */
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var left = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+    if (strip.scrollTo) strip.scrollTo({ left: left, behavior: calm ? 'auto' : 'smooth' });
+    else strip.scrollLeft = left;
+    render(true);
+  });
+  strip.addEventListener('scroll', fade);
+  window.addEventListener('resize', fade);
+  fade();
+
+  /* Mockup only: every tap that would leave the page says where it goes. */
+  var toast = $('toast'), timer;
+  $('frame').addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-goes]') : null;
+    if (!el) return;
+    e.preventDefault();
+    toast.textContent = 'Goes to: ' + el.getAttribute('data-goes');
+    toast.classList.add('on');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('on'); }, 1400);
+  });
+
+  render(false);
+})();
+</script>
+</body>
+</html>
