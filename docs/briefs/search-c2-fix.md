@@ -6,6 +6,7 @@ Size: 2 files, ~40 lines
 
 ## Goal
 Dell walk of PR #2885 at 390x844 found two bugs. Fix both on the existing branch.
+Locked design: docs/design/search-c-mockup.html.md on origin/brief/search-c-mockups, state 2 Enter results; match its px values.
 
 ## What main lacks
 - empty-tab message when a tab has 0 results (Organisers 0 shows blank) -- grep: enter-results-tab-empty
