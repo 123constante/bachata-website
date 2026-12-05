@@ -44,10 +44,11 @@ describe('main action and copy follow strength.next_step (one mapping)', () => {
 });
 
 describe('name and role/city line', () => {
-  it('the public rule (review S6): first name + surname, else the display name', () => {
+  it('the public rule (display name wins, 2026-12-05): typed display name, else first name + surname', () => {
     const n = (o: Partial<Parameters<typeof profileName>[0]>) =>
       profileName({ display_name: null, first_name: null, surname: null, hide_surname_publicly: false, ...o });
-    expect(n({ display_name: 'Ana L', first_name: 'Ana' })).toBe('Ana');
+    expect(n({ display_name: 'Ana L', first_name: 'Ana' })).toBe('Ana L');
+    expect(n({ display_name: 'Ana L', first_name: 'Ana', hide_surname_publicly: true })).toBe('Ana');
     expect(n({ display_name: 'Ana L' })).toBe('Ana L');
     expect(n({ first_name: 'Ana', surname: 'Lopez' })).toBe('Ana Lopez');
     expect(n({ first_name: 'Ana', surname: 'Lopez', hide_surname_publicly: true })).toBe('Ana');
