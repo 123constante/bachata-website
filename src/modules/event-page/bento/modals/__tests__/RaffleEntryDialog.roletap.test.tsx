@@ -49,6 +49,7 @@ beforeEach(() => {
   h.rpcLoose.mockResolvedValue({ data: { ok: true, pool_id: 'p1' }, error: null });
   h.flag.raffleV2 = true;
   h.flag.raffleRoleTap = true;
+  h.flag.raffleWinnerHeadsup = false;
   window.sessionStorage.clear();
 });
 
@@ -61,7 +62,7 @@ describe('raffle role tap', () => {
 
   it('flag on: three buttons and the question', async () => {
     await toDone();
-    expect(screen.getByTestId('raffle-role-title').textContent).toBe('One tap: do you dance as a…');
+    expect(screen.getByTestId('raffle-role-title').textContent).toBe('Leader, Follower or Both?');
     for (const n of ['Leader', 'Follower', 'Both']) expect(screen.getByRole('button', { name: n })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
   });
@@ -73,7 +74,7 @@ describe('raffle role tap', () => {
     expect(roleCalls()[0][1]).toEqual({ p_phone_e164: '+447700900123', p_role: role, p_session_id: 'sess-1', p_honeypot: '' });
     expect(screen.getByRole('button', { name: label }).getAttribute('aria-pressed')).toBe('true');
     await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain(`Saved: ${label}`));
-    expect(screen.getByTestId('raffle-role-help').textContent).toBe('Tapped the wrong one? Tap the other: it changes straight away.');
+    expect(screen.queryByTestId('raffle-role-help')).toBeNull();
     expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
   });
 
@@ -116,14 +117,28 @@ describe('raffle role tap', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower');
     expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('raffle-role-help').textContent).not.toContain('Could not save');
+    expect(screen.queryByTestId('raffle-role-help')).toBeNull();
   });
 
-  it('skip hides the question, Done unchanged', async () => {
+  it('flag on: no skip button, no explainer text, no winner heads-up repeat', async () => {
+    h.flag.raffleWinnerHeadsup = true;
     await toDone();
-    fireEvent.click(screen.getByTestId('raffle-role-skip'));
+    expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
+    expect(screen.queryByTestId('raffle-role-help')).toBeNull();
+    expect(screen.queryByTestId('raffle-winner-headsup')).toBeNull();
+    const text = screen.getByTestId('raffle-done').textContent ?? '';
+    expect(text).not.toMatch(/Some nights are for/);
+    expect(text).not.toMatch(/Tapped the wrong one/);
+    expect(text).not.toMatch(/Skip/);
+    expect(screen.getByTestId('raffle-done-heading').textContent).toBe('You\u2019re in!');
+  });
+
+  it('flag off: output unchanged (no role block, winner heads-up still shown)', async () => {
+    h.flag.raffleRoleTap = false;
+    h.flag.raffleWinnerHeadsup = true;
+    await toDone();
     expect(screen.queryByTestId('raffle-role-tap')).toBeNull();
-    expect(roleCalls()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+    expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
+    expect(screen.getByTestId('raffle-winner-headsup')).toBeTruthy();
   });
 });

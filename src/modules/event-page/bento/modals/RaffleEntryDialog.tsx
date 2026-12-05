@@ -140,7 +140,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   const [roleError, setRoleError] = useState(false);
   const [roleSaved, setRoleSaved] = useState(false);
   const roleTapSeq = useRef(0);
-  const [roleSkipped, setRoleSkipped] = useState(false);
   const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(null);
 
   // Invalidates in-flight confirmation work when the dialog closes/reopens —
@@ -168,7 +167,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         setClosedNote(false);
         setRoleTapped(null);
         setRoleError(false);
-        setRoleSkipped(false);
       }, 200);
       return () => window.clearTimeout(t);
     }
@@ -470,7 +468,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             </div>
             <DialogTitle className="rd-sheet__done-h" data-testid="raffle-done-heading">You&rsquo;re in!</DialogTitle>
             <DialogDescription className="rd-sheet__done-p" data-testid="raffle-done-text">{sheetOn ? 'Your number is in the draw for every night. We’ll WhatsApp you if you win.' : 'Your number is in the draw for every night. Winners are announced weekly.'}</DialogDescription>
-            {flags.raffleRoleTap && !(roleSkipped && !roleTapped) && (
+            {flags.raffleRoleTap && (
               <div data-testid="raffle-role-tap" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #32271A', textAlign: 'left' }}>
                 <p style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#FBF4EA' }} data-testid="raffle-role-title">
                   {roleTapped && roleSaved ? (
@@ -478,7 +476,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                       Saved: {roleTapped}{' '}
                       <span style={{ fontSize: 11, color: '#7BD88F', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 700 }}>Done</span>
                     </>
-                  ) : 'One tap: do you dance as a…'}
+                  ) : 'Leader, Follower or Both?'}
                 </p>
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                   {ROLE_CHOICES.map((c) => {
@@ -501,26 +499,14 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                     );
                   })}
                 </div>
-                <p style={{ fontSize: 12, color: roleError ? '#F28B82' : '#A99C88', marginTop: 10, marginBottom: 0 }} data-testid="raffle-role-help" role={roleError ? 'alert' : undefined}>
-                  {roleError
-                    ? 'Could not save that. Tap again.'
-                    : roleTapped && roleSaved
-                      ? 'Tapped the wrong one? Tap the other: it changes straight away.'
-                      : 'Some nights are for Leaders or Followers. This shows you the nights that suit you. Dance both? Tap Both: you see every night.'}
-                </p>
-                {!roleTapped && (
-                  <button
-                    type="button"
-                    onClick={() => setRoleSkipped(true)}
-                    data-testid="raffle-role-skip"
-                    style={{ display: 'block', width: '100%', minHeight: 44, borderRadius: 999, border: '1px solid #32271A', background: 'transparent', color: '#A99C88', fontSize: 15, fontWeight: 700, marginTop: 10 }}
-                  >
-                    Skip, I&rsquo;ll answer later
-                  </button>
+                {roleError && (
+                  <p style={{ fontSize: 12, color: '#F28B82', marginTop: 10, marginBottom: 0 }} data-testid="raffle-role-help" role="alert">
+                    Could not save that. Tap again.
+                  </p>
                 )}
               </div>
             )}
-            {flags.raffleWinnerHeadsup && (
+            {flags.raffleWinnerHeadsup && !flags.raffleRoleTap && (
               <p className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
             )}
             <Button type="button" onClick={() => onOpenChange(false)} className="rd-sheet-go w-full">Done</Button>
