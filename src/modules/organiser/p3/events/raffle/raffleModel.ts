@@ -12,6 +12,8 @@ export interface RaffleNight {
   occurrenceId: string;
   date: string;
   startLocal: string | null;
+  /** 'HH:MM' (24h, event timezone) when entries close: the night's end. null when the server did not say. */
+  cutoffTime: string | null;
   chip: Chip;
   raffleOn: boolean;
   entries: number;
@@ -56,6 +58,7 @@ export function parseNight(v: unknown): RaffleNight | null {
     occurrenceId: id,
     date: date.slice(0, 10),
     startLocal: str(o.start_local),
+    cutoffTime: (() => { const t = str(o.cutoff_time); return t && /^\d{2}:\d{2}$/.test(t) ? t : null; })(),
     chip: chip as Chip,
     raffleOn: o.raffle_on === true,
     entries: Math.max(0, num(o.entries_count) ?? 0),
@@ -134,12 +137,11 @@ export function chipWord(n: RaffleNight): string {
 
 const pm = (h24: number, m: number): string => `${h24 % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h24 >= 12 ? 'pm' : 'am'}`;
 
-/** "7pm": entries close 2 hours before the start (the default; raffle_cutoff_rules has 0 rows). null when the start is unknown. */
-export function closesAt(startLocal: string | null): string | null {
-  const m = /T(\d{2}):(\d{2})/.exec(startLocal ?? '');
+/** "10pm": when entries close, read from the server's cutoff_time (the night's end). null when unknown. */
+export function closesAt(n: Pick<RaffleNight, 'cutoffTime'>): string | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(n.cutoffTime ?? '');
   if (!m) return null;
-  const mins = ((Number(m[1]) * 60 + Number(m[2]) - 120) % 1440 + 1440) % 1440;
-  return pm(Math.floor(mins / 60), mins % 60);
+  return pm(Number(m[1]), Number(m[2]));
 }
 
 /** "Friday 13 November, 7pm" in London time; null when the instant is unreadable. */
@@ -158,13 +160,13 @@ export const entriesWord = (n: number): string => (n === 1 ? '1 entered' : `${n}
 export interface Story { title: string; body: string }
 
 export function story(n: RaffleNight): Story {
-  const close = closesAt(n.startLocal);
+  const close = closesAt(n);
   switch (n.chip) {
     case 'draft': return { title: 'No raffle yet', body: 'Put the night live first. A raffle lives inside a live night.' };
     case 'cancelled': return { title: 'No raffle', body: 'This night is cancelled, so it has no raffle.' };
     case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this night. Open one and it shows on the night\u2019s event page straight away.' };
-    case 'open': return { title: 'Raffle open', body: `Nobody has entered yet. You can still close it${close ? ` until ${close}` : ''}.` };
-    case 'locked': return { title: `${entriesWord(n.entries)}, locked`, body: `Once anyone enters, you cannot close it here. Entries close${close ? ` at ${close}` : ' 2 hours before the start'}. To cancel, message us.` };
+    case 'open': return { title: 'Raffle open', body: `Nobody has entered yet. You can still close it${close ? ` until ${close}` : ' until the night ends'}.` };
+    case 'locked': return { title: `${entriesWord(n.entries)}, locked`, body: `Once anyone enters, you cannot close it here. Entries stay open until ${close ? close : 'the night ends'}. To cancel, message us.` };
     case 'past':
       return n.entries > 0
         ? { title: `Entries closed \u00b7 ${n.entries}`, body: 'We draw the winner from our side and tell them. You will see the winner here once they have picked this night.' }
@@ -200,13 +202,13 @@ export interface Confirm { title: string; body: string[]; go: string; keep: stri
 
 /** The hard-stop confirmation: never one tap, always a sheet that says what happens. */
 export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
-  const close = closesAt(n.startLocal);
+  const close = closesAt(n);
   if (action === 'open') {
     return {
       title: 'Open a raffle for this night?',
       body: [
         'It shows on this night\u2019s event page straight away.',
-        `Dancers can enter${close ? ` until ${close}, 2 hours before the start` : ' until 2 hours before the start'}.`,
+        `Dancers can enter${close ? ` until ${close}, when the night ends` : ' until the night ends'}.`,
         'Once anyone enters, you cannot close it here. To cancel after that, you message us.',
         'We draw one winner and tell them. You let them in free on the door.',
       ],
@@ -215,7 +217,7 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
   }
   return {
     title: 'Close the raffle?',
-    body: ['It comes off this night\u2019s event page now.', `Nobody has entered, so nobody is told. You can open it again${close ? ` until ${close}` : ' until entries close'}.`],
+    body: ['It comes off this night\u2019s event page now.', `Nobody has entered, so nobody is told. You can open it again${close ? ` until ${close}` : ' until the night ends'}.`],
     go: 'Close the raffle', keep: 'Keep it open', danger: true,
   };
 }

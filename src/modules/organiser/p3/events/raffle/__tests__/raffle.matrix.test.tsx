@@ -12,7 +12,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unkno
 import { NightSheet } from '../../EventsView';
 import { RaffleSheet } from '../RaffleSheet';
 import { SeriesSwitchCard } from '../RaffleParts';
-import { chipWord, closesAt, drawnLine, gate, nightOnDate, parseRead, parseSet, stepOf, type RaffleNight } from '../raffleModel';
+import { chipWord, closesAt, confirmOf, drawnLine, gate, nightOnDate, parseNight, parseRead, story, parseSet, stepOf, type RaffleNight } from '../raffleModel';
 import type { Night } from '../../eventsModel';
 
 const night: Night = { key: 'k', seriesId: 's1', name: 'Sensual Fridays', date: '2026-11-13', dayLabel: 'Friday 13 November', sub: 'Tonight, 9pm', status: 'live', cancel: { ok: true, why: null }, canEdit: true, canDelete: false, moreDates: 0, openId: 's1' } as unknown as Night;
@@ -217,12 +217,24 @@ describe('series switch card', () => {
 });
 
 describe('model', () => {
-  const n = (over: Partial<RaffleNight> = {}): RaffleNight => ({ occurrenceId: 'o', date: 'd', startLocal: null, chip: 'closed', raffleOn: false, entries: 0, locked: false, winner: null, canSet: true, refuseReason: null, ...over });
-  it('closing time is 2 hours before the start', () => {
-    expect(closesAt('2026-11-13T21:00:00')).toBe('7pm');
-    expect(closesAt('2026-11-13T20:30:00')).toBe('6:30pm');
-    expect(closesAt('2026-11-13T01:00:00')).toBe('11pm');
-    expect(closesAt(null)).toBeNull();
+  const n = (over: Partial<RaffleNight> = {}): RaffleNight => ({ occurrenceId: 'o', date: 'd', startLocal: null, cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0, locked: false, winner: null, canSet: true, refuseReason: null, ...over });
+  it('closing time reads the server cutoff_time', () => {
+    expect(closesAt(n({ cutoffTime: '22:00' }))).toBe('10pm');
+    expect(closesAt(n({ cutoffTime: '03:00' }))).toBe('3am');
+    expect(closesAt(n({ cutoffTime: '18:30' }))).toBe('6:30pm');
+    expect(closesAt(n({ cutoffTime: null }))).toBeNull();
+  });
+  it('no cutoff time falls back to "until the night ends"', () => {
+    expect(story(n({ chip: 'open' })).body).toBe('Nobody has entered yet. You can still close it until the night ends.');
+    expect(story(n({ chip: 'locked', entries: 2 })).body).toContain('Entries stay open until the night ends.');
+    expect(confirmOf('open', n()).body[1]).toBe('Dancers can enter until the night ends.');
+    expect(confirmOf('open', n({ cutoffTime: '22:00' })).body[1]).toBe('Dancers can enter until 10pm, when the night ends.');
+    expect(story(n({ chip: 'locked', entries: 2, cutoffTime: '22:00' })).body).toContain('Entries stay open until 10pm.');
+  });
+  it('an old-shape night (no cutoff_time) still parses', () => {
+    expect(parseNight(row())?.cutoffTime).toBeNull();
+    expect(parseNight(row({ cutoff_time: '22:00' }))?.cutoffTime).toBe('22:00');
+    expect(parseNight(row({ cutoff_time: 'late' }))?.cutoffTime).toBeNull();
   });
   it('drawnLine is London time and null on junk', () => {
     expect(drawnLine('2026-07-14T10:30:00Z')).toBe('Tuesday 14 July, 11:30am');
