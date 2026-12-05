@@ -18,6 +18,7 @@ vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-g
 vi.mock('@/hooks/useSearchDiscoveryRows', () => ({ useSearchDiscoveryRows: () => ({ data: { people: [], events: [] }, isLoading: false }) }));
 vi.mock('@/hooks/usePublicSearch', () => ({
   usePublicSearch: (q: string) => ({ results: h.results, isLoading: h.loading, hasQuery: q.trim().length > 0, term: q.trim() }),
+  usePublicSearchFull: () => ({ results: [], isLoading: false, isError: false, refetch: () => undefined }),
 }));
 vi.mock('../DiscoveryPanel', () => ({ DiscoveryPanel: () => <div>DiscoveryPanelStub</div> }));
 vi.mock('../explore/ExplorePanel', () => ({ ExplorePanel: ({ className }: { className?: string }) => <div data-testid="explore" className={className}>ExploreStub</div> }));
@@ -93,11 +94,12 @@ describe('search typing rows (explore, phone)', () => {
     fireEvent.keyDown(box(), { key: 'Enter' });
     expect(h.navigate).toHaveBeenCalledWith('/event/e1', { replace: true });
   });
-  it('Enter on Search-all goes to city search', () => {
+  it('Enter on Search-all shows results in the overlay (no navigation)', () => {
     h.results = [row('event', 'e1', 'Sam Party')];
     mount(); type('sam');
     fireEvent.keyDown(box(), { key: 'Enter' });
-    expect(h.navigate.mock.calls[0][0]).toContain('/search?q=sam');
+    expect(h.navigate).not.toHaveBeenCalled();
+    expect(screen.getByTestId('search-enter-results')).toBeTruthy();
   });
   it('flag off: old light body, no typing rows', () => {
     h.flags.searchExplore = false; h.results = [row('event', 'e1', 'Sam Party')];

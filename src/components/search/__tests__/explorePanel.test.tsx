@@ -22,6 +22,7 @@ vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-g
 vi.mock('@/hooks/useSearchDiscoveryRows', () => ({ useSearchDiscoveryRows: () => ({ data: { people: [], events: [] }, isLoading: false }) }));
 vi.mock('@/hooks/usePublicSearch', () => ({
   usePublicSearch: (q: string) => ({ results: [], isLoading: false, hasQuery: q.trim().length > 0, term: q.trim() }),
+  usePublicSearchFull: () => ({ results: [], isLoading: false, isError: false, refetch: () => undefined }),
 }));
 vi.mock('../DiscoveryPanel', () => ({ DiscoveryPanel: () => <div>DiscoveryPanelStub</div> }));
 vi.mock('@/lib/searchClickTelemetry', () => ({ recordSearchResultClick: h.click }));
@@ -346,6 +347,7 @@ describe('SearchOverlay + Explore', () => {
     expect(screen.getByText('Party').closest('button')?.getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'salsa' } });
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
-    expect(h.navigate).toHaveBeenCalledWith(expect.stringContaining('search?q=salsa'), { replace: true });
+    expect(h.navigate).not.toHaveBeenCalled();
+    expect(screen.getByTestId('search-enter-results')).toBeTruthy();
   });
 });

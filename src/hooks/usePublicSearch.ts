@@ -39,3 +39,23 @@ export function usePublicSearch(rawQuery: string, citySlug?: string | null) {
     hasQuery: enabled,
   };
 }
+
+// Enter-results view in the phone search overlay: same RPC, upcoming only, up to
+// 30 per section. No debounce (the term is a submitted string). Separate query key
+// from the typing hook so the two caches never mix.
+export function usePublicSearchFull(rawTerm: string, citySlug?: string | null) {
+  const term = rawTerm.trim();
+  const enabled = term.length >= 2;
+  const query = useQuery({
+    queryKey: ['public-search-full', term, citySlug ?? null, false],
+    queryFn: () => searchPublicV3(term, citySlug, 30, false),
+    enabled,
+    staleTime: 3 * 60_000,
+  });
+  return {
+    results: query.data ?? [],
+    isLoading: enabled && query.isLoading,
+    isError: enabled && query.isError,
+    refetch: query.refetch,
+  };
+}
