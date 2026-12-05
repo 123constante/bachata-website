@@ -37,3 +37,14 @@ export function clearRecents(): void {
     /* ignore */
   }
 }
+
+export function removeRecent(term: string): void {
+  if (typeof window === 'undefined') return;
+  const t = term.trim().toLowerCase();
+  try {
+    const next = readRecents().filter((x) => x.toLowerCase() !== t);
+    window.localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore quota / privacy-mode errors */
+  }
+}
