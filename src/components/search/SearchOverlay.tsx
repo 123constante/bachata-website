@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, Loader2, CornerDownLeft, ArrowLeft } from 'lucide-react';
+import { Search, X, Loader2, CornerDownLeft, ArrowLeft, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { usePublicSearch } from '@/hooks/usePublicSearch';
@@ -13,7 +13,7 @@ import { buildCityPath } from '@/lib/cityPath';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { KIND_ICON, KIND_LABEL, CIRCLE_KINDS, personAriaLabel, type SearchKind } from '@/lib/searchEntities';
 import { highlight } from './highlight';
-import { pushRecent } from '@/lib/searchRecents';
+import { pushRecent, readRecents, removeRecent, clearRecents } from '@/lib/searchRecents';
 import { recordSearchResultClick } from '@/lib/searchClickTelemetry';
 import { DiscoveryPanel } from './DiscoveryPanel';
 import type { SearchResult } from '@/lib/searchRpc';
@@ -61,6 +61,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const reduceMotion = usePrefersReducedMotion();
   const [q, setQ] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [recents, setRecents] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const navV2 = flags.navV2;
   // Explore (flags.searchExplore): phones only. It needs the overlay's history entry
@@ -309,6 +311,9 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   if (isMobile && exploreOn) {
     // Back: results -> filters (picks kept) -> close.
+    // Focused + empty box: the Recent list replaces the Explore page (kept mounted, hidden, so picks survive).
+    const showRecent = focused && !q && !hasQuery;
+    const runRecent = (t: string) => { setQ(t); inputRef.current?.blur(); pushRecent(t); go(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`); };
     const exploreBack = () => { if (exploreView === 'results' && !hasQuery) setExploreView('filters'); else dismiss(); };
     return createPortal(
       <div className={cn('fixed inset-0 z-[70] flex flex-col bg-[#1c2430]', fadeAnim)} role="dialog" aria-modal="true" aria-label="Search">
@@ -322,6 +327,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               ref={inputRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onFocus={() => { setRecents(readRecents()); setFocused(true); }}
+              onBlur={() => setFocused(false)}
               onKeyDown={onKeyDown}
               role="combobox"
               aria-expanded={rowCount > 0}
@@ -351,8 +358,36 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             if (ev) recordSearchResultClick({ query: ev.query, kind: 'event', id: ev.event.id, position: ev.position, source: 'explore' });
             go(to);
           }}
-          className={hasQuery ? 'hidden' : 'min-h-0 flex-1'}
+          className={hasQuery || showRecent ? 'hidden' : 'min-h-0 flex-1'}
         />
+        {showRecent ? (
+          <div data-testid="recent-list" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]" onPointerDown={(e) => e.preventDefault()}>
+            {recents.length > 0 ? (
+              <>
+                <div className="flex items-center justify-between px-[14px] pb-[2px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
+                  <span>Recent</span>
+                  <button type="button" onClick={() => { clearRecents(); setRecents([]); }} className="h-[44px] px-[4px] text-[13px] font-semibold text-[#ffa800]">Clear all</button>
+                </div>
+                {recents.map((t) => (
+                  <div key={t} className="flex h-[52px] w-full items-center gap-[12px] pl-[14px] pr-[4px] text-left active:opacity-75">
+                    <button type="button" onClick={() => runRecent(t)} className="flex h-full min-w-0 flex-1 items-center gap-[12px] text-left">
+                      <span className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full bg-[#2a323e] text-[#b4bbc6]"><Clock className="h-[17px] w-[17px]" aria-hidden="true" /></span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-[#f5f0fa]">{t}</span>
+                    </button>
+                    <button type="button" onClick={() => { removeRecent(t); setRecents(readRecents()); }} aria-label={`Remove ${t}`} className="grid h-[44px] w-[44px] flex-none place-items-center text-[#b4bbc6]">
+                      <X className="h-[16px] w-[16px]" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <div className="px-[20px] py-[28px] text-center text-[#b4bbc6]">
+                <p className="mb-[4px] text-[16px] font-bold text-[#f5f0fa]">Your searches show up here</p>
+                <p className="text-[13px]">Type a name, venue or night to start.</p>
+              </div>
+            )}
+          </div>
+        ) : null}
         {hasQuery ? <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">{body}</div> : null}
       </div>,
       document.body,

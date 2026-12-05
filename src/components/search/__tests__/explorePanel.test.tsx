@@ -340,6 +340,8 @@ describe('SearchOverlay + Explore', () => {
     expect(screen.getByText(/Search all for/)).toBeTruthy();
     expect(screen.getByTestId('explore-filters').className).toContain('hidden');
     fireEvent.click(screen.getByLabelText('Clear search'));
+    // Clearing keeps the box focused: the Recent list shows, Explore stays mounted (hidden) until blur.
+    fireEvent.blur(screen.getByRole('combobox'));
     expect(screen.getByTestId('explore-filters').className).not.toContain('hidden');
     expect(screen.getByText('Party').closest('button')?.getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'salsa' } });
