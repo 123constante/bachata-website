@@ -2918,7 +2918,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
           This call site is the other consumer, and without the wrapper the red
           banner would simply scroll away on a cancelled festival. */}
       {isCancelled && (
-        <div className="sticky top-[60px] z-30 w-full">
+        <div className="sticky top-[var(--app-header-h,60px)] z-30 w-full">
           <EventCancelledBanner reasonLabel={cancellationReasonLabel} />
         </div>
       )}

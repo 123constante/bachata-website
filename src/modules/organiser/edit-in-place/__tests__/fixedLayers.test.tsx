@@ -81,7 +81,7 @@ describe('fixed pieces: in document.body, at the bottom edge', () => {
   it('the BottomNav is no longer fixed to the bottom: a sticky row under the header', () => {
     const nav = src('../../../../components/BottomNav.tsx');
     const cls = /<nav[\s\S]*?className=\{cn\(([\s\S]*?)\)\}/.exec(nav)?.[1].replace(/\/\/.*$/gm, '') ?? '';
-    expect(cls).toContain('sticky top-[60px]');
+    expect(cls).toContain('sticky top-[var(--app-header-h,60px)]');
     expect(cls).not.toMatch(/\bfixed\b|\bbottom-0\b/);
     const chrome = src('../../../../components/AppChrome.tsx');
     expect(chrome.indexOf('<GlobalHeader />')).toBeLessThan(chrome.indexOf('<BottomNav'));

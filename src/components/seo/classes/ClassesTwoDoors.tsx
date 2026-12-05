@@ -169,7 +169,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
         {nClasses} this week{updated ? <> &middot; updated {updated}</> : null}
       </p>
 
-      <div ref={switchRef} className="sticky top-[60px] z-[5] bg-black px-[16px] py-[10px] border-b border-[#262626] mt-[10px] scroll-mt-[60px]">
+      <div ref={switchRef} className="sticky top-[var(--app-header-h,60px)] z-[5] bg-black px-[16px] py-[10px] border-b border-[#262626] mt-[10px] scroll-mt-[var(--app-header-h,60px)]">
         <div role="tablist" aria-label="Classes" className="grid grid-cols-2 bg-[#161616] border border-[#2b2b2b] rounded-[14px] p-[4px]">
           {tab('week', 'This week', `${nClasses} by day`)}
           {tab('new', 'First class', 'New to bachata')}

@@ -53,7 +53,7 @@ export const BottomNav = ({ className }: { className?: string }) => {
       className={cn(
         // Sticky row directly under the fixed 60px header (not fixed to the bottom: it
         // used to eat finger space). md:hidden -- the header carries these links on desktop.
-        "sticky top-[60px] z-[55] h-[46px] border-b border-primary/10 md:hidden",
+        "sticky top-[var(--app-header-h,60px)] z-[55] h-[46px] border-b border-primary/10 md:hidden",
         className,
       )}
       style={{

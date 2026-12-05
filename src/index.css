@@ -1358,8 +1358,8 @@
    already subtracts 60px. */
 @media (max-width: 767.98px) {
   .home-map-fill.hm-polish {
-    height: calc(100vh - 60px - env(safe-area-inset-bottom));
-    height: calc(100svh - 60px - env(safe-area-inset-bottom));
+    height: calc(100vh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
+    height: calc(100svh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
   }
 }
 
@@ -1377,8 +1377,8 @@
 }
 @media (min-width: 768px) {
   .route-shell {
-    min-height: calc(100vh - 60px - env(safe-area-inset-bottom));
-    min-height: calc(100svh - 60px - env(safe-area-inset-bottom));
+    min-height: calc(100vh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
+    min-height: calc(100svh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
   }
 }
 
@@ -1438,8 +1438,8 @@
    inside the viewport rather than growing the page. */
 @media (min-width: 768px) {
   .home-map-fill {
-    height: calc(100vh - 60px); /* no bottom nav on desktop home */
-    height: calc(100svh - 60px);
+    height: calc(100vh - var(--app-header-h, 60px)); /* no bottom nav on desktop home */
+    height: calc(100svh - var(--app-header-h, 60px));
     min-height: 0; /* the portrait floor would overflow the viewport here */
   }
 }
