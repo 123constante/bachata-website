@@ -1,6 +1,6 @@
 // Winners wall on /raffles (flag raffleWinnersWallPage). RPC raffle_winners_wall_v1 (admin repo) returns
 // { winners: [{ winId, firstName, avatarUrl, profileSlug, nightTitle, nightDate, wonAt }], next: { beforeAt, beforeId } | null }.
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { isRealDateKey, weekdayOfKey } from '@/lib/londonDate';
 
@@ -87,9 +87,11 @@ export function wallTint(firstName: string): (typeof WALL_TINTS)[number] {
 
 export const wallLetter = (firstName: string): string => (Array.from(firstName.trim())[0] ?? '?').toUpperCase();
 
-export async function fetchWinnersWallPage(cursor: WallCursor | null): Promise<WinnersWallPage> {
+export const WINNERS_STRIP_SIZE = 6;
+
+export async function fetchWinnersWallPage(cursor: WallCursor | null, limit: number = WINNERS_WALL_PAGE_SIZE): Promise<WinnersWallPage> {
   const { data, error } = await rpcLoose(WINNERS_WALL_RPC, {
-    p_limit: WINNERS_WALL_PAGE_SIZE,
+    p_limit: limit,
     p_before_at: cursor?.beforeAt ?? null,
     p_before_id: cursor?.beforeId ?? null,
   });
@@ -106,5 +108,15 @@ export function useWinnersWall(options: { enabled?: boolean } = {}) {
     enabled: options.enabled ?? true,
     staleTime: 60_000,
     refetchOnMount: false,
+  });
+}
+
+/** Event-page strip: page 1, 6 newest. Errors resolve to no winners (strip hides, no text). */
+export function useWinnersStrip() {
+  return useQuery({
+    queryKey: ['raffle-winners-strip'],
+    queryFn: async () => (await fetchWinnersWallPage(null, WINNERS_STRIP_SIZE)).winners.slice(0, WINNERS_STRIP_SIZE),
+    staleTime: 60_000,
+    retry: false,
   });
 }

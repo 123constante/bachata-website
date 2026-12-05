@@ -17,6 +17,7 @@
 // =============================================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
 import { motion } from 'framer-motion';
 import './RaffleBlock.css';
 import '@/components/raffles/RaffleRedesignA.css';
@@ -37,6 +38,35 @@ import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { boardForEvent, multiWinnerOn, nightsWithWinner, recentWinnersForWall } from '@/lib/raffleBoard';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
+import { useWinnersStrip } from '@/lib/raffleWinnersWall';
+
+// Flag raffleWinnersStrip: 6 latest winners for everyone. No winners / loading / error: shows `fallback`
+// (the old joined-only wall), so the tile never shows two strips and never shows an error.
+const WinnersStrip = ({ fallback }: { fallback: React.ReactNode }) => {
+  const { data } = useWinnersStrip();
+  if (!data || data.length === 0) return <>{fallback}</>;
+  return (
+    <div className="rsb-wall" data-testid="raffle-winners-strip">
+      <p className="rsb-wall-title">Recent winners</p>
+      <span className="rsb-winner-chips">
+        {data.map((w) => {
+          const inner = (
+            <>
+              <PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={32} />
+              <b>{w.firstName}</b>
+            </>
+          );
+          return w.profileSlug ? (
+            <Link key={w.winId} to={`/dancers/${w.profileSlug}`} className="rsb-winner-chip" data-testid="raffle-strip-chip">{inner}</Link>
+          ) : (
+            <span key={w.winId} className="rsb-winner-chip" data-testid="raffle-strip-chip">{inner}</span>
+          );
+        })}
+      </span>
+      <Link to="/raffles" className="rsb-see-who-won" data-testid="raffle-strip-see-all">See all winners</Link>
+    </div>
+  );
+};
 
 const GOLD = 'hsl(var(--bento-accent))';
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
@@ -461,6 +491,21 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
   const showWall = flags.raffleWinnersWall && joined;
   const wall = useMemo(() => (showWall && board ? recentWinnersForWall(board) : []), [showWall, board]);
 
+  const oldWall = showWall && wall.length > 0 && (
+    <div className="rsb-wall" data-testid="raffle-winners-wall">
+      <p className="rsb-wall-title">Recent winners</p>
+      <span className="rsb-winner-chips">
+        {wall.map((w, i) => (
+          <span key={i} className="rsb-winner-chip" data-testid="raffle-wall-winner">
+            <PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={32} />
+            <b>{w.firstName}</b>
+          </span>
+        ))}
+      </span>
+      <p className="rsb-board-note">This could be you next.</p>
+    </div>
+  );
+
   return (
     <>
       <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle} mode="multi-target">
@@ -520,20 +565,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
               The more draws you&rsquo;re in, the more chances you get.
             </p>
           )}
-          {showWall && wall.length > 0 && (
-            <div className="rsb-wall" data-testid="raffle-winners-wall">
-              <p className="rsb-wall-title">Recent winners</p>
-              <span className="rsb-winner-chips">
-                {wall.map((w, i) => (
-                  <span key={i} className="rsb-winner-chip" data-testid="raffle-wall-winner">
-                    <PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={32} />
-                    <b>{w.firstName}</b>
-                  </span>
-                ))}
-              </span>
-              <p className="rsb-board-note">This could be you next.</p>
-            </div>
-          )}
+          {flags.raffleWinnersStrip ? <WinnersStrip fallback={oldWall} /> : oldWall}
           {multiWinnerOn() && chips.length > 0 && (
             <div className="rsb-winner-strip" data-testid="raffle-winner-strip">
               <span className="rsb-winner-chips">
