@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
@@ -93,6 +93,17 @@ const OnboardingV3 = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
+  // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
+  const finishRecorded = useRef(false);
+  const finishSetup = () => {
+    if (!finishRecorded.current && !bioOnly) {
+      finishRecorded.current = true;
+      // Loaded on demand: a static import made it a chunk of its own in /app/*'s first load (bundle-budget).
+      void import('@/lib/trackAuthStep').then((m) => m.trackAuthStep({ step: 'onboarding_end', outcome: 'ok' }), () => undefined);
+    }
+    setLeaving(true);
+  };
   /** ?step=peek: the locked real Home. B3 owns the trigger; the screen itself only shows while photo, years and styles are all missing. */
   const [peekDone, setPeekDone] = useState(false);
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */
@@ -181,7 +192,7 @@ const OnboardingV3 = () => {
         if (DANCER_ONBOARDING_V3_ENABLED) setTimeout(() => boom(false), CONFETTI_DELAY_MS);
         else daConfetti();
       }
-      if (to === 'end') setLeaving(true);
+      if (to === 'end') finishSetup();
       else if (to) setStep(to);
     } catch (err) {
       setError(toDancerError(err).message);
@@ -235,7 +246,7 @@ const OnboardingV3 = () => {
     link,
     onBio: setBio,
     onLink: setLink,
-    onSkip: () => setLeaving(true),
+    onSkip: finishSetup,
     onContinue: () => {
       const r = bioLinkResult(profile, bio, link);
       if (r.error) return setError(r.error);
