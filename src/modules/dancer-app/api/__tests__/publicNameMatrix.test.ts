@@ -39,12 +39,13 @@ describe('ownPublicName matrix (display name wins)', () => {
   it('hidden surname with no first name cuts display to its first word', () => {
     expect(ownPublicName(mk('Ricky Ray', true, null, 'Raymond'))).toBe('Ricky');
   });
-  // Literal values read from the applied SQL (admin#2881), not from the helper above.
+  // Literal values = what the PUBLIC PAGE shows (SQL public_name, then the reader drops blanks), not the helper above.
   it.each([
     ['Ricky', false, 'Rick', 'Raymond', 'Ricky'],
     ['  Ricky  ', true, null, null, 'Ricky'],
     ['\t', false, 'Rick', 'Raymond', 'Rick Raymond'],
     ['Ricky Ray', true, 'Rick', 'Raymond', 'Rick'],
+    ['Ricky Ray', true, '\t', 'Raymond', NO_NAME_YET],
   ] as const)('pinned: %j hide=%s -> %s', (d, hide, f, s, want) => {
     expect(ownPublicName(mk(d, hide, f, s))).toBe(want);
   });
