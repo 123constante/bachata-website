@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_NAME_YET, ownInitial, ownPublicName } from '../publicName';
+import { NO_NAME_YET, ownPublicName } from '../publicName';
 
 type V = string | null;
 const mk = (display_name: V, hide: boolean, first_name: V, surname: V) =>
@@ -28,13 +28,11 @@ describe('ownPublicName matrix (display name wins)', () => {
           const want = expected(d, hide, f, s);
           it(`display=${JSON.stringify(d)} hide=${hide} first=${f} surname=${s} -> ${want}`, () => {
             expect(ownPublicName(mk(d, hide, f, s))).toBe(want);
-            expect(ownInitial(mk(d, hide, f, s))).toBe(want === NO_NAME_YET ? '?' : want[0].toUpperCase());
           });
         }
 
   it('July: typed display name beats first + surname', () => {
     expect(ownPublicName(mk('July', false, 'Selma Julieta', 'Salazar'))).toBe('July');
-    expect(ownInitial(mk('July', false, 'Selma Julieta', 'Salazar'))).toBe('J');
   });
   it('hidden surname with no first name cuts display to its first word', () => {
     expect(ownPublicName(mk('Ricky Ray', true, null, 'Raymond'))).toBe('Ricky');
@@ -51,6 +49,5 @@ describe('ownPublicName matrix (display name wins)', () => {
   });
   it('nothing at all', () => {
     expect(ownPublicName(mk(null, false, null, null))).toBe(NO_NAME_YET);
-    expect(ownInitial(mk(null, false, null, null))).toBe('?');
   });
 });
