@@ -74,6 +74,9 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const exploreViewRef = useRef<ExploreView>('filters');
   // The popstate handler reads the view through the ref, so both change together.
   const setExploreView = useCallback((v: ExploreView) => { exploreViewRef.current = v; setExploreViewState(v); }, []);
+  const focusedRef = useRef(false);
+  const qRef = useRef('');
+  focusedRef.current = focused; qRef.current = q;
   const ownEntry = useRef(false);
   const dismissing = useRef(false);
   const [hintIdx, setHintIdx] = useState(0);
@@ -134,9 +137,9 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     const onPop = () => {
       // Explore results: phone Back returns to the filters page (picks kept) and
       // puts our one entry back, so the next Back closes the overlay.
-      if (ownEntry.current && !dismissing.current && exploreViewRef.current === 'results') {
+      if (ownEntry.current && !dismissing.current && (exploreViewRef.current === 'results' || focusedRef.current || qRef.current)) {
         window.history.pushState({ ...window.history.state, searchOverlay: true }, '');
-        setExploreView('filters');
+        reset(); inputRef.current?.blur(); setExploreView('filters');
         return;
       }
       if (ownEntry.current) { ownEntry.current = false; dismissing.current = false; reset(); onClose(); }
@@ -314,11 +317,14 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     // Focused + empty box: the Recent list replaces the Explore page (kept mounted, hidden, so picks survive).
     const showRecent = focused && !q && !hasQuery;
     const runRecent = (t: string) => { setQ(t); inputRef.current?.blur(); pushRecent(t); go(`${buildCityPath(citySlug, 'search')}?q=${encodeURIComponent(t)}`); };
-    const exploreBack = () => { if (exploreView === 'results' && !hasQuery) setExploreView('filters'); else dismiss(); };
+    const exploreBack = () => {
+      if (focused || q) { reset(); inputRef.current?.blur(); setExploreView('filters'); return; }
+      if (exploreView === 'results' && !hasQuery) setExploreView('filters'); else dismiss();
+    };
     return createPortal(
       <div className={cn('fixed inset-0 z-[70] flex flex-col bg-[#1c2430]', fadeAnim)} role="dialog" aria-modal="true" aria-label="Search">
         <div className="flex h-[56px] flex-none items-center gap-[4px] border-b border-[#ffa80026] bg-[#0b0b0b] pl-[2px] pr-[10px]">
-          <button type="button" onClick={exploreBack} aria-label={exploreView === 'results' && !hasQuery ? 'Back to filters' : 'Close search'} className="grid h-[44px] w-[44px] flex-none place-items-center text-[#f5f0fa]">
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => e.preventDefault()} onClick={exploreBack} aria-label={exploreView === 'results' && !hasQuery ? 'Back to filters' : 'Close search'} className="grid h-[44px] w-[44px] flex-none place-items-center text-[#f5f0fa]">
             <ArrowLeft className="h-[22px] w-[22px]" />
           </button>
           <div className="flex h-[40px] min-w-0 flex-1 items-center gap-[8px] rounded-full border border-transparent bg-[#2a323e] pl-[14px] pr-[8px] focus-within:border-[#ffa80099]">
@@ -344,7 +350,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             />
             {isLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#ffa800]" aria-hidden="true" /> : null}
             {q ? (
-              <button type="button" onClick={() => { reset(); inputRef.current?.focus(); }} aria-label="Clear search" className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full">
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={reset} aria-label="Clear search" className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full">
                 <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#ffffff2a]"><X className="h-[11px] w-[11px]" /></span>
               </button>
             ) : null}
@@ -361,7 +367,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           className={hasQuery || showRecent ? 'hidden' : 'min-h-0 flex-1'}
         />
         {showRecent ? (
-          <div data-testid="recent-list" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]" onPointerDown={(e) => e.preventDefault()}>
+          <div data-testid="recent-list" className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
             {recents.length > 0 ? (
               <>
                 <div className="flex items-center justify-between px-[14px] pb-[2px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
@@ -369,8 +375,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                   <button type="button" onClick={() => { clearRecents(); setRecents([]); }} className="h-[44px] px-[4px] text-[13px] font-semibold text-[#ffa800]">Clear all</button>
                 </div>
                 {recents.map((t) => (
-                  <div key={t} className="flex h-[52px] w-full items-center gap-[12px] pl-[14px] pr-[4px] text-left active:opacity-75">
-                    <button type="button" onClick={() => runRecent(t)} className="flex h-full min-w-0 flex-1 items-center gap-[12px] text-left">
+                  <div key={t} className="flex h-[52px] w-full items-center gap-[12px] pl-[14px] pr-[4px] text-left">
+                    <button type="button" onClick={() => runRecent(t)} className="flex h-full min-w-0 flex-1 items-center gap-[12px] text-left active:opacity-75">
                       <span className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full bg-[#2a323e] text-[#b4bbc6]"><Clock className="h-[17px] w-[17px]" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate text-[15px] text-[#f5f0fa]">{t}</span>
                     </button>

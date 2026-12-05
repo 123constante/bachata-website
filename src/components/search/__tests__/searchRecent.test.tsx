@@ -97,3 +97,43 @@ describe('search overlay Recent list', () => {
     expect(screen.getByText('Your searches show up here')).toBeTruthy();
   });
 });
+
+describe('search overlay Recent list: focus and back', () => {
+  it('mouseDown and pointerDown on the list, a row X and the clear X are default-prevented; focus stays', () => {
+    seed(['Sam']); mount(); focus();
+    const list = screen.getByTestId('recent-list');
+    expect(fireEvent.mouseDown(list)).toBe(false);
+    expect(fireEvent.pointerDown(list)).toBe(false);
+    const rx = screen.getByLabelText('Remove Sam');
+    expect(fireEvent.mouseDown(rx)).toBe(false);
+    expect(fireEvent.pointerDown(rx)).toBe(false);
+    expect(document.activeElement).toBe(box());
+    fireEvent.change(box(), { target: { value: 'ab' } });
+    const cx = screen.getByLabelText('Clear search');
+    expect(fireEvent.mouseDown(cx)).toBe(false);
+    expect(fireEvent.pointerDown(cx)).toBe(false);
+    fireEvent.click(cx);
+    expect(document.activeElement).toBe(box());
+  });
+  it('Back while Recent shows: overlay stays open, text cleared, input blurred, Explore visible', () => {
+    const onClose = vi.fn();
+    seed(['Sam']);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SearchOverlay open onClose={onClose} /></MemoryRouter></QueryClientProvider>);
+    focus();
+    expect(fireEvent.mouseDown(screen.getByLabelText('Close search'))).toBe(false);
+    fireEvent.click(screen.getByLabelText('Close search'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(box().value).toBe('');
+    expect(document.activeElement).not.toBe(box());
+    fireEvent.blur(box());
+    expect(screen.queryByTestId('recent-list')).toBeNull();
+    expect(screen.getByTestId('explore').className).not.toContain('hidden');
+  });
+  it('Back with Explore showing and no text still closes the overlay', () => {
+    const onClose = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SearchOverlay open onClose={onClose} /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(screen.getByLabelText('Close search'));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
