@@ -10,6 +10,8 @@ const PEOPLE_KINDS = ['teacher', 'dj', 'dancer', 'person'];
 const GRADS = ['#7a3e9d', '#2a6f97', '#b5532a', '#2d7a5f', '#a03a5c'];
 const MARK = '[&_mark]:bg-transparent [&_mark]:font-bold [&_mark]:text-[#ffa800]';
 
+export const enterResultsImgW = 480;
+
 const letter = (s: string) => (Array.from(s.trim())[0] ?? '?').toUpperCase();
 
 function Header({ label, count }: { label: string; count: number }) {
@@ -21,6 +23,7 @@ function Header({ label, count }: { label: string; count: number }) {
 }
 
 function PersonRow({ r, i, round, term, onPick }: { r: SearchResult; i: number; round: boolean; term: string; onPick: (r: SearchResult) => void }) {
+  const [broken, setBroken] = useState(false);
   const sub = r.kind === 'person' ? roleLine(r.roles) : r.subtitle;
   return (
     <button type="button" onClick={() => onPick(r)} className="flex min-h-[56px] w-full items-center gap-[12px] px-[12px] py-[6px] text-left active:opacity-75">
@@ -28,7 +31,7 @@ function PersonRow({ r, i, round, term, onPick }: { r: SearchResult; i: number; 
         className={`grid h-[44px] w-[44px] flex-none place-items-center overflow-hidden text-[18px] font-extrabold text-white ${round ? 'rounded-full' : 'rounded-[12px]'}`}
         style={{ background: GRADS[(i + 2) % 5] }}
       >
-        {r.imageUrl ? <img src={optimizedImageUrl(r.imageUrl, 96)} alt="" loading="lazy" className="h-full w-full object-cover" /> : letter(r.title)}
+        {r.imageUrl && !broken ? <img src={optimizedImageUrl(r.imageUrl, 96)} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : letter(r.title)}
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[15px] font-bold text-[#f5f0fa] ${MARK}`}>{highlight(r.title, term)}</span>
@@ -39,10 +42,11 @@ function PersonRow({ r, i, round, term, onPick }: { r: SearchResult; i: number; 
 }
 
 function EventCard({ r, i, term, onPick }: { r: SearchResult; i: number; term: string; onPick: (r: SearchResult) => void }) {
+  const [broken, setBroken] = useState(false);
   return (
     <button type="button" onClick={() => onPick(r)} className="block w-full overflow-hidden rounded-[12px] border border-[#ffa80040] bg-[#2a323e] text-left active:opacity-75">
       <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden text-[28px] font-extrabold text-white" style={{ background: GRADS[(r.title.length + i) % 5] }}>
-        {r.imageUrl ? <img src={optimizedImageUrl(r.imageUrl, 400)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span data-testid="letter-tile">{letter(r.title)}</span>}
+        {r.imageUrl && !broken ? <img src={optimizedImageUrl(r.imageUrl, enterResultsImgW)} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : <span data-testid="letter-tile">{letter(r.title)}</span>}
       </div>
       <p className={`m-0 px-[9px] pb-[9px] pt-[7px] text-[14px] font-bold leading-[1.25] text-[#f5f0fa] ${MARK}`}>
         {highlight(r.title, term)}
@@ -118,6 +122,13 @@ export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
             </button>
           ))}
         </div>
+        {tab !== 'all' && chips.find((c) => c.id === tab)!.n === 0 ? (
+          <div data-testid="enter-results-tab-empty" className="px-[12px] py-[24px] text-[#b4bbc6]">
+            <p className="m-0 mb-[4px] text-[15px] font-bold text-[#f5f0fa]">No {tab === 'orgs' ? 'organisers' : tab} for &ldquo;{term}&rdquo;</p>
+            <p className="m-0 mb-[12px] text-[13px]">Try the All tab.</p>
+            <button type="button" onClick={() => setTab('all')} className="h-[44px] rounded-full border border-[#ffa80055] px-[18px] text-[14px] font-bold text-[#ffa800]">Show all</button>
+          </div>
+        ) : null}
         {(tab === 'all' || tab === 'orgs') && orgs.length > 0 ? (
           <section><Header label="Organisers" count={orgs.length} />{orgs.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round={false} term={term} onPick={pick} />)}</section>
         ) : null}
