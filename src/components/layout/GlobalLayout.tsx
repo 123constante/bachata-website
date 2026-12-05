@@ -269,7 +269,7 @@ const GlobalLayout = ({
           )}
           {!suppressFloatingIcons && (
             <div
-              className={`fixed inset-x-0 bottom-0 ${hero ? 'top-[181px]' : 'top-[101px]'} z-0 pointer-events-none overflow-hidden`}
+              className={`fixed inset-x-0 bottom-0 ${hero ? 'top-[calc(var(--app-header-h,60px)+121px)]' : 'top-[calc(var(--app-header-h,60px)+41px)]'} z-0 pointer-events-none overflow-hidden`}
             >
               <FloatingElements count={floatingCount} />
             </div>

@@ -290,11 +290,11 @@ export const HeaderSearch = ({ expanded, onExpandedChange }: HeaderSearchProps) 
       {createPortal(
         <div className="fixed inset-0 z-[58]">
           <div
-            className={cn('absolute inset-x-0 bottom-0 top-[60px] bg-black/60 backdrop-blur-[2px]', fadeAnim)}
+            className={cn('absolute inset-x-0 bottom-0 top-[var(--app-header-h,60px)] bg-black/60 backdrop-blur-[2px]', fadeAnim)}
             onMouseDown={closeAndRefocus}
             aria-hidden="true"
           />
-          <div className="absolute inset-x-0 top-[60px] px-3">
+          <div className="absolute inset-x-0 top-[var(--app-header-h,60px)] px-3">
             <div className={cn('mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl', panelAnim)}>
               {hasQuery ? (
                 <div

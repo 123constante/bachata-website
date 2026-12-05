@@ -132,7 +132,7 @@ export const ProfileEntryRouter = ({
       <div className='pointer-events-none absolute bottom-24 -right-20 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl' />
 
       {availableRoles.length > 1 && (
-        <div className='sticky top-[60px] z-40 px-4 py-2 pointer-events-none'>
+        <div className='sticky top-[var(--app-header-h,60px)] z-40 px-4 py-2 pointer-events-none'>
           <div className='pointer-events-auto max-w-lg mx-auto'>
             <ProfileSelector
               availableRoles={availableRoles}

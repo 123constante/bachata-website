@@ -81,7 +81,7 @@
 .rd-sheet-go{min-height:56px!important;border-radius:999px!important;background:#FFA600!important;color:#150B00!important;font:800 16px/1 system-ui,sans-serif!important}
 .rd-sheet-cancel{width:100%;color:#A99C88!important;background:transparent!important}
 /* part B1: "Pick a night" carousel */
-.rd-pick{margin-top:8px;scroll-margin-top:118px}
+.rd-pick{margin-top:8px;scroll-margin-top:calc(var(--app-header-h,60px) + 58px)}
 .rd-car{list-style:none;margin:0 -16px;padding:4px 16px 12px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .rd-car::-webkit-scrollbar{display:none}
 .rd-card{flex:none;width:min(40vw,170px);scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:10px}

@@ -761,7 +761,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           instead of stacking. Only cancelled and paused reach here now; 'ended'
           is stated once, by the record card below. */}
       {lifecycleBanners.length > 0 && (
-        <div className="sticky top-[60px] z-30 w-full">
+        <div className="sticky top-[var(--app-header-h,60px)] z-30 w-full">
           {lifecycleBanners.map((banner) =>
             banner === 'cancelled' ? (
               <EventCancelledBanner
@@ -776,7 +776,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
       )}
 
       {nightCancelled && (
-        <div className="sticky top-[60px] z-30 w-full">
+        <div className="sticky top-[var(--app-header-h,60px)] z-30 w-full">
           <CancelledNightBar
             reasonLabel={occurrence?.cancellationReasonLabel ?? pageModel.page.cancellationReasonLabel}
             next={nextNight}

@@ -416,7 +416,7 @@ const Organisers = () => {
       {/* DESKTOP (lg+) */}
       <div
         className="hidden lg:flex"
-        style={{ height: 'calc(100vh - 60px)', overflow: 'hidden', background: '#0a0a0f', color: '#f4f3f0' }}
+        style={{ height: 'calc(100vh - var(--app-header-h, 60px))', overflow: 'hidden', background: '#0a0a0f', color: '#f4f3f0' }}
       >
         {/* Sidebar */}
         <aside style={{
