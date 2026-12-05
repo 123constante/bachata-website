@@ -5,7 +5,7 @@ Model: sonnet
 
 # Explore slice B fix round 1: review of PR 2882 FAILED on 3 points. Fix only these. Same branch (push to claude/build-explore-b, PR 2882 stays).
 
-Read first: the brief `docs/briefs/build-explore-b.md` (on origin/brief/build-explore-b) and `src/components/search/SearchOverlay.tsx` around lines 310-380.
+Design: locked prototype docs/design/search-prototype-v6.html.md (mockup, no visual change in this round). Read first: the brief `docs/briefs/build-explore-b.md` (on origin/brief/build-explore-b) and `src/components/search/SearchOverlay.tsx` around lines 310-380.
 
 ## Fixes (nothing else)
 1. Clear X in the search box (SearchOverlay.tsx ~347): tapping it blurs the input so the keyboard drops then reopens. Add `onPointerDown={(e) => e.preventDefault()}` and `onMouseDown={(e) => e.preventDefault()}` to that button; keep focus (drop the refocus call if it is then redundant).
