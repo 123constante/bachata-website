@@ -20,9 +20,12 @@ export const ownPublicName = (p: NameFields): string => {
   const hide = p.hide_surname_publicly === true;
   const typed = clean(p.display_name);
   const first = clean(p.first_name);
+  // SQL btrim strips spaces only: a tab-only first_name is non-empty there, so the public
+  // page gets a blank name for it (renders "No name yet"). Mirror that for the hidden-surname cut.
+  const firstSql = (p.first_name ?? '').replace(/^ +| +$/g, '');
   const surname = hide ? null : clean(p.surname);
   const personName = typed
-    ? hide ? first ?? clean(typed.split(' ')[0]) : typed
+    ? hide ? clean(firstSql !== '' ? firstSql : typed.split(' ')[0]) : typed
     : clean([first ?? '', surname ?? ''].join(' '));
   return renderPublicName({ public_name: personName }, NO_NAME_YET);
 };
