@@ -72,7 +72,7 @@ describe('raffle role tap', () => {
     await waitFor(() => expect(roleCalls()).toHaveLength(1));
     expect(roleCalls()[0][1]).toEqual({ p_phone_e164: '+447700900123', p_role: role, p_session_id: 'sess-1', p_honeypot: '' });
     expect(screen.getByRole('button', { name: label }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('raffle-role-title').textContent).toContain(`Saved: ${label}`);
+    await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain(`Saved: ${label}`));
     expect(screen.getByTestId('raffle-role-help').textContent).toBe('Tapped the wrong one? Tap the other: it changes straight away.');
     expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
   });
@@ -93,6 +93,30 @@ describe('raffle role tap', () => {
     expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('ok:false reply (phone_invalid) is a failure: retry line, selection kept, no Saved', async () => {
+    await toDone();
+    h.rpcLoose.mockResolvedValueOnce({ data: { ok: false, reason: 'phone_invalid' }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
+    await waitFor(() => expect(screen.getByTestId('raffle-role-help').textContent).toBe('Could not save that. Tap again.'));
+    expect(screen.getByRole('button', { name: 'Leader' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('raffle-role-title').textContent).not.toContain('Saved');
+  });
+
+  it('a late reply from an older tap changes nothing', async () => {
+    await toDone();
+    let releaseSlow: (v: unknown) => void = () => {};
+    h.rpcLoose.mockImplementationOnce(() => new Promise((r) => { releaseSlow = r; }));
+    h.rpcLoose.mockResolvedValueOnce({ data: { ok: true }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower'));
+    releaseSlow({ data: null, error: new Error('late') });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower');
+    expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('raffle-role-help').textContent).not.toContain('Could not save');
   });
 
   it('skip hides the question, Done unchanged', async () => {

@@ -138,6 +138,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   const [closedNote, setClosedNote] = useState(false);
   const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
   const [roleError, setRoleError] = useState(false);
+  const [roleSaved, setRoleSaved] = useState(false);
+  const roleTapSeq = useRef(0);
   const [roleSkipped, setRoleSkipped] = useState(false);
   const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(null);
 
@@ -181,8 +183,10 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
 
   // One-tap dance role after entry. Never blocks closing; a failed save keeps the tap selected.
   const tapRole = async (choice: RoleChoice) => {
+    const seq = ++roleTapSeq.current;
     setRoleTapped(choice);
     setRoleError(false);
+    setRoleSaved(false);
     try {
       const res = await rpcLoose('raffle_set_entry_role_v1', {
         p_phone_e164: phoneE164,
@@ -190,9 +194,11 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         p_session_id: getRaffleSessionId(),
         p_honeypot: '',
       });
-      if (res?.error) setRoleError(true);
+      if (seq !== roleTapSeq.current) return; // a newer tap owns the result
+      const okReply = !res?.error && (res?.data as { ok?: boolean } | null | undefined)?.ok !== false;
+      if (okReply) setRoleSaved(true); else setRoleError(true);
     } catch {
-      setRoleError(true);
+      if (seq === roleTapSeq.current) setRoleError(true);
     }
   };
 
@@ -466,8 +472,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             <DialogDescription className="rd-sheet__done-p" data-testid="raffle-done-text">{sheetOn ? 'Your number is in the draw for every night. We’ll WhatsApp you if you win.' : 'Your number is in the draw for every night. Winners are announced weekly.'}</DialogDescription>
             {flags.raffleRoleTap && !(roleSkipped && !roleTapped) && (
               <div data-testid="raffle-role-tap" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #32271A', textAlign: 'left' }}>
-                <p style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#F5EBDD' }} data-testid="raffle-role-title">
-                  {roleTapped ? (
+                <p style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#FBF4EA' }} data-testid="raffle-role-title">
+                  {roleTapped && roleSaved ? (
                     <>
                       Saved: {roleTapped}{' '}
                       <span style={{ fontSize: 11, color: '#7BD88F', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 700 }}>Done</span>
@@ -487,7 +493,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                           flex: 1, minHeight: 48, borderRadius: 10, fontSize: 16, fontWeight: 700,
                           border: `1px solid ${on ? '#FFA600' : '#32271A'}`,
                           background: on ? '#2a1c05' : '#130E09',
-                          color: on ? '#FFD58A' : '#F5EBDD',
+                          color: on ? '#FFD58A' : '#FBF4EA',
                         }}
                       >
                         {c}
@@ -498,7 +504,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 <p style={{ fontSize: 12, color: roleError ? '#F28B82' : '#A99C88', marginTop: 10, marginBottom: 0 }} data-testid="raffle-role-help" role={roleError ? 'alert' : undefined}>
                   {roleError
                     ? 'Could not save that. Tap again.'
-                    : roleTapped
+                    : roleTapped && roleSaved
                       ? 'Tapped the wrong one? Tap the other: it changes straight away.'
                       : 'Some nights are for Leaders or Followers. This shows you the nights that suit you. Dance both? Tap Both: you see every night.'}
                 </p>
