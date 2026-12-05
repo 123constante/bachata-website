@@ -66,14 +66,7 @@ export async function withOptionalAssetLoad<T>(fn: () => Promise<T>): Promise<T>
     optionalLoads--;
   }
 }
-export function optionalAssetLoadsInFlight(): number {
-  return optionalLoads;
-}
-export function isOptionalAssetPreloadError(ev: unknown): boolean {
+export function isOptionalAssetPreloadError(_ev: unknown): boolean {
   // Safari's message carries no URL, so an in-flight marker is the real signal.
-  if (optionalLoads > 0) return true;
-  const payload = (ev as { payload?: unknown } | null | undefined)?.payload;
-  if (payload == null) return false;
-  const msg = payload instanceof Error ? payload.message : String(payload);
-  return msg.includes('/mediapipe/');
+  return optionalLoads > 0;
 }

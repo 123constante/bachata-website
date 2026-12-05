@@ -1,6 +1,7 @@
 // Browser-only cut-out for the raffle winner photo (flag: raffleCutout).
-// MediaPipe Tasks Vision is loaded lazily from its CDN, only on the photo step,
-// so it never touches the app bundle. Any failure resolves to null and the
+// The MediaPipe face path is self-hosted from /mediapipe/; only the segmenter
+// load() still uses the CDN. Both load lazily, only on the photo step,
+// so they never touch the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 const MP_VERSION = '0.10.14';
