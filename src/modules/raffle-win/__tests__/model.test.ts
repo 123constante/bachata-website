@@ -29,7 +29,7 @@ describe('lock outcome', () => {
     expect(parseLock({ ok: true, win: { id: 'w1', qr_token: 'tok', night } })).toMatchObject({ kind: 'qr', qrToken: 'tok' });
     expect(parseLock({ ok: true, win: { id: 'w1' } }).kind).toBe('error');
   });
-  it.each(['spot_taken', 'already_been_to_event', 'night_not_open'])('%s -> back to pick, night dropped', (reason) => {
+  it.each(['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit'])('%s -> back to pick, night dropped', (reason) => {
     expect(parseLock({ ok: false, reason })).toMatchObject({ kind: 'back-to-pick', dropNight: true });
   });
   it('every documented reason maps to a screen or a line', () => {

@@ -57,7 +57,7 @@ const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues
   };
 };
 
-const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'honesty_required'];
+const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'];
 const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(reason) ? (reason as PickRefusal) : null);
 
 export default function RaffleWin() {

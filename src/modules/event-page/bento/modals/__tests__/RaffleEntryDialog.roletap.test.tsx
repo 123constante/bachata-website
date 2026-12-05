@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+
+const h = vi.hoisted(() => ({
+  flag: { raffleV2: true, raffleRoleTap: true } as Record<string, boolean>,
+  rpcLoose: vi.fn(),
+}));
+
+vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/lib/raffleSession', () => ({ getRaffleSessionId: () => 'sess-1', markRafflePoolJoined: vi.fn() }));
+vi.mock('@/lib/raffleWaVerify', () => ({
+  sendWaConfirmation: vi.fn(async () => 'skipped'),
+  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
+  sendPoolWaConfirm: vi.fn(async () => 'skipped'),
+  pollPoolWaStatus: vi.fn(async () => 'timeout'),
+}));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/confetti', () => ({ triggerMicroConfetti: vi.fn() }));
+vi.mock('@/components/forms/PhoneInput', () => ({
+  PhoneInput: ({ onChange }: { onChange: (e: string, v: boolean) => void }) => (
+    <input data-testid="phone" onChange={() => onChange('+447700900123', true)} />
+  ),
+}));
+vi.mock('../RafflePhoneInput', () => ({
+  RafflePhoneInput: ({ onChange }: { onChange: (e: string, v: boolean) => void }) => (
+    <input data-testid="phone" onChange={() => onChange('+447700900123', true)} />
+  ),
+}));
+
+import { RaffleEntryDialog } from '../RaffleEntryDialog';
+
+async function toDone() {
+  const onOpenChange = vi.fn();
+  render(<RaffleEntryDialog open onOpenChange={onOpenChange} eventId="evt-1" consentVersion="v2" onSubmitted={() => {}} redesign />);
+  fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
+  fireEvent.click(screen.getByRole('button', { name: /Enter the raffle/i }));
+  await waitFor(() => expect(screen.getByTestId('raffle-done')).toBeTruthy());
+  return onOpenChange;
+}
+const roleCalls = () => h.rpcLoose.mock.calls.filter((c) => c[0] === 'raffle_set_entry_role_v1');
+
+beforeEach(() => {
+  cleanup();
+  h.rpcLoose.mockReset();
+  h.rpcLoose.mockResolvedValue({ data: { ok: true, pool_id: 'p1' }, error: null });
+  h.flag.raffleV2 = true;
+  h.flag.raffleRoleTap = true;
+  window.sessionStorage.clear();
+});
+
+describe('raffle role tap', () => {
+  it('flag off: no question', async () => {
+    h.flag.raffleRoleTap = false;
+    await toDone();
+    expect(screen.queryByTestId('raffle-role-tap')).toBeNull();
+  });
+
+  it('flag on: three buttons and the question', async () => {
+    await toDone();
+    expect(screen.getByTestId('raffle-role-title').textContent).toBe('One tap: do you dance as a…');
+    for (const n of ['Leader', 'Follower', 'Both']) expect(screen.getByRole('button', { name: n })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+  });
+
+  it.each([['Leader', 'Leader'], ['Follower', 'Follower'], ['Both', 'Lead and Follow']])('tap %s calls the RPC with %s', async (label, role) => {
+    await toDone();
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    await waitFor(() => expect(roleCalls()).toHaveLength(1));
+    expect(roleCalls()[0][1]).toEqual({ p_phone_e164: '+447700900123', p_role: role, p_session_id: 'sess-1', p_honeypot: '' });
+    expect(screen.getByRole('button', { name: label }).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain(`Saved: ${label}`));
+    expect(screen.getByTestId('raffle-role-help').textContent).toBe('Tapped the wrong one? Tap the other: it changes straight away.');
+    expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
+  });
+
+  it('a second tap calls the RPC again', async () => {
+    await toDone();
+    fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    await waitFor(() => expect(roleCalls()).toHaveLength(2));
+    expect(roleCalls()[1][1].p_role).toBe('Follower');
+  });
+
+  it('error keeps the selection, shows retry line, Done still works', async () => {
+    const onOpenChange = await toDone();
+    h.rpcLoose.mockRejectedValueOnce(new Error('net'));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    await waitFor(() => expect(screen.getByTestId('raffle-role-help').textContent).toBe('Could not save that. Tap again.'));
+    expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('ok:false reply (phone_invalid) is a failure: retry line, selection kept, no Saved', async () => {
+    await toDone();
+    h.rpcLoose.mockResolvedValueOnce({ data: { ok: false, reason: 'phone_invalid' }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
+    await waitFor(() => expect(screen.getByTestId('raffle-role-help').textContent).toBe('Could not save that. Tap again.'));
+    expect(screen.getByRole('button', { name: 'Leader' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('raffle-role-title').textContent).not.toContain('Saved');
+  });
+
+  it('a late reply from an older tap changes nothing', async () => {
+    await toDone();
+    let releaseSlow: (v: unknown) => void = () => {};
+    h.rpcLoose.mockImplementationOnce(() => new Promise((r) => { releaseSlow = r; }));
+    h.rpcLoose.mockResolvedValueOnce({ data: { ok: true }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower'));
+    releaseSlow({ data: null, error: new Error('late') });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower');
+    expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('raffle-role-help').textContent).not.toContain('Could not save');
+  });
+
+  it('skip hides the question, Done unchanged', async () => {
+    await toDone();
+    fireEvent.click(screen.getByTestId('raffle-role-skip'));
+    expect(screen.queryByTestId('raffle-role-tap')).toBeNull();
+    expect(roleCalls()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+  });
+});

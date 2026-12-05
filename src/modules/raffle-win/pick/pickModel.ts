@@ -62,7 +62,7 @@ export function selectedNight(events: PickEvent[], sel: PickSelection): { event:
 export function applyRefusal(nights: OpenNight[], reason: PickRefusal, refused: OpenNight): { nights: OpenNight[]; selection: PickSelection } {
   const key = eventKeyOf(refused);
   let kept = nights;
-  if (reason === 'spot_taken' || reason === 'night_not_open') kept = nights.filter((n) => n.occurrenceId !== refused.occurrenceId);
+  if (reason === 'spot_taken' || reason === 'night_not_open' || reason === 'role_not_fit') kept = nights.filter((n) => n.occurrenceId !== refused.occurrenceId);
   else if (reason === 'already_been_to_event') kept = nights.filter((n) => eventKeyOf(n) !== key);
   return { nights: kept, selection: null };
 }
