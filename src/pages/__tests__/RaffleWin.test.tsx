@@ -111,7 +111,7 @@ describe('RaffleWin orchestrator', () => {
     fireEvent.click(await screen.findByRole('button', { name: /confirm/i }));
     expect(h.rpc.mock.calls.some((c) => c[0] === 'raffle_win_lock_v2')).toBe(false);
   });
-  it.each(['spot_taken', 'already_been_to_event', 'night_not_open', 'honesty_required'])('refusal %s returns to pick, no email', async (reason) => {
+  it.each(['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'])('refusal %s returns to pick, no email', async (reason) => {
     setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: FULL, error: null }, raffle_win_lock_v2: { data: { ok: false, reason }, error: null } });
     go(); await pickAndLock(); await confirm();
     expect(await screen.findByRole('button', { name: /lock/i })).toBeTruthy();

@@ -64,6 +64,7 @@ export type LockOutcome =
 export const LOCK_LINES: Record<string, string> = {
   spot_taken: 'Someone else just took that night. Pick another.',
   night_not_open: 'That night is no longer open. Pick another.',
+  role_not_fit: 'That night is for the other dance role. Pick another.',
   honesty_required: 'Please tick the box to confirm.',
 };
 

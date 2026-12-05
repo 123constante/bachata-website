@@ -39,6 +39,10 @@ const RedesignPhoneInput = lazyWithRetry(() => import('@/components/forms/PhoneI
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { Sparkles } from 'lucide-react';
 
+type RoleChoice = 'Leader' | 'Follower' | 'Both';
+const ROLE_CHOICES: readonly RoleChoice[] = ['Leader', 'Follower', 'Both'];
+const ROLE_VALUES: Record<RoleChoice, string> = { Leader: 'Leader', Follower: 'Follower', Both: 'Lead and Follow' };
+
 interface RaffleEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -132,6 +136,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   // Tile-sheet flag: a closed raffle is said inside the sheet, not as a passing toast.
   const sheetOn = !!flags.raffleTileSheet;
   const [closedNote, setClosedNote] = useState(false);
+  const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
+  const [roleError, setRoleError] = useState(false);
+  const [roleSkipped, setRoleSkipped] = useState(false);
   const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(null);
 
   // Invalidates in-flight confirmation work when the dialog closes/reopens —
@@ -157,6 +164,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         setAckState(null);
         setPhoneError(null);
         setClosedNote(false);
+        setRoleTapped(null);
+        setRoleError(false);
+        setRoleSkipped(false);
       }, 200);
       return () => window.clearTimeout(t);
     }
@@ -168,6 +178,23 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   );
 
   const redesignDone = redesign && (phase === 'success_verified' || phase === 'success_neutral');
+
+  // One-tap dance role after entry. Never blocks closing; a failed save keeps the tap selected.
+  const tapRole = async (choice: RoleChoice) => {
+    setRoleTapped(choice);
+    setRoleError(false);
+    try {
+      const res = await rpcLoose('raffle_set_entry_role_v1', {
+        p_phone_e164: phoneE164,
+        p_role: ROLE_VALUES[choice],
+        p_session_id: getRaffleSessionId(),
+        p_honeypot: '',
+      });
+      if (res?.error) setRoleError(true);
+    } catch {
+      setRoleError(true);
+    }
+  };
 
   const celebrate = (kind: 'verified' | 'neutral') => {
     if (redesign) {
@@ -437,6 +464,56 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             </div>
             <DialogTitle className="rd-sheet__done-h" data-testid="raffle-done-heading">You&rsquo;re in!</DialogTitle>
             <DialogDescription className="rd-sheet__done-p" data-testid="raffle-done-text">{sheetOn ? 'Your number is in the draw for every night. We’ll WhatsApp you if you win.' : 'Your number is in the draw for every night. Winners are announced weekly.'}</DialogDescription>
+            {flags.raffleRoleTap && !(roleSkipped && !roleTapped) && (
+              <div data-testid="raffle-role-tap" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #32271A', textAlign: 'left' }}>
+                <p style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#F5EBDD' }} data-testid="raffle-role-title">
+                  {roleTapped ? (
+                    <>
+                      Saved: {roleTapped}{' '}
+                      <span style={{ fontSize: 11, color: '#7BD88F', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 700 }}>Done</span>
+                    </>
+                  ) : 'One tap: do you dance as a…'}
+                </p>
+                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  {ROLE_CHOICES.map((c) => {
+                    const on = roleTapped === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => void tapRole(c)}
+                        style={{
+                          flex: 1, minHeight: 48, borderRadius: 10, fontSize: 16, fontWeight: 700,
+                          border: `1px solid ${on ? '#FFA600' : '#32271A'}`,
+                          background: on ? '#2a1c05' : '#130E09',
+                          color: on ? '#FFD58A' : '#F5EBDD',
+                        }}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p style={{ fontSize: 12, color: roleError ? '#F28B82' : '#A99C88', marginTop: 10, marginBottom: 0 }} data-testid="raffle-role-help" role={roleError ? 'alert' : undefined}>
+                  {roleError
+                    ? 'Could not save that. Tap again.'
+                    : roleTapped
+                      ? 'Tapped the wrong one? Tap the other: it changes straight away.'
+                      : 'Some nights are for Leaders or Followers. This shows you the nights that suit you. Dance both? Tap Both: you see every night.'}
+                </p>
+                {!roleTapped && (
+                  <button
+                    type="button"
+                    onClick={() => setRoleSkipped(true)}
+                    data-testid="raffle-role-skip"
+                    style={{ display: 'block', width: '100%', minHeight: 44, borderRadius: 999, border: '1px solid #32271A', background: 'transparent', color: '#A99C88', fontSize: 15, fontWeight: 700, marginTop: 10 }}
+                  >
+                    Skip, I&rsquo;ll answer later
+                  </button>
+                )}
+              </div>
+            )}
             {flags.raffleWinnerHeadsup && (
               <p className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
             )}
