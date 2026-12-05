@@ -4,7 +4,8 @@
 // event.lifecycle_status='published'. Auto-refreshes entry count on tick.
 //
 // 2026-04-29 — surfaced cutoff_at + cutoff_offset_minutes (canonical raffle
-// cutoff is now event_start - offset, default 2 hours). Type also extended
+// cutoff is the event END; the 2h-before-start offset only applies when the
+// night has no end time). Type also extended
 // with my_status + config_source so existing callers (RaffleBlock) typecheck.
 // =============================================================================
 
