@@ -68,9 +68,10 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const exploreOn = flags.searchExplore && isMobile;
   const ownHistory = navV2 || exploreOn;
   const skipFocus = ownHistory && isMobile;
-  const [exploreView, setExploreView] = useState<ExploreView>('filters');
+  const [exploreView, setExploreViewState] = useState<ExploreView>('filters');
   const exploreViewRef = useRef<ExploreView>('filters');
-  exploreViewRef.current = exploreView;
+  // The popstate handler reads the view through the ref, so both change together.
+  const setExploreView = useCallback((v: ExploreView) => { exploreViewRef.current = v; setExploreViewState(v); }, []);
   const ownEntry = useRef(false);
   const dismissing = useRef(false);
   const [hintIdx, setHintIdx] = useState(0);
@@ -94,7 +95,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
 
   const reset = useCallback(() => { setQ(''); setActiveIndex(0); }, []);
-  const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); setExploreView('filters'); onClose(); }, [reset, onClose]);
+  const close = useCallback(() => { ownEntry.current = false; dismissing.current = false; reset(); setExploreView('filters'); onClose(); }, [reset, onClose, setExploreView]);
   // X / Escape / backdrop: with our history entry on top, step back (popstate closes).
   const dismiss = useCallback(() => {
     if (ownHistory && ownEntry.current) {
@@ -108,8 +109,6 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     close();
     navigate(to, ownHistory ? { replace: true } : undefined);
   }, [close, navigate, ownHistory]);
-
-  useEffect(() => { if (!open) setExploreView('filters'); }, [open]);
 
   useEffect(() => {
     if (!ownHistory) return;
@@ -128,6 +127,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       window.history.pushState({ ...window.history.state, searchOverlay: true }, '');
       ownEntry.current = true;
       dismissing.current = false;
+      exploreViewRef.current = 'filters';
     }
     const onPop = () => {
       // Explore results: phone Back returns to the filters page (picks kept) and
@@ -141,7 +141,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [ownHistory, open, reset, onClose]);
+  }, [ownHistory, open, reset, onClose, setExploreView]);
 
   // Unmounted while open: remove the entry we pushed. Unmount-only (empty deps), so re-renders never back.
   useEffect(() => () => {
@@ -201,7 +201,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     }
   };
 
-  if (!open) return null;
+  if (!open) {
+    // Closed from outside: the next open starts on the filters page.
+    // (The ref is re-synced when the overlay's history entry is pushed on open.)
+    if (exploreView !== 'filters') setExploreViewState('filters');
+    return null;
+  }
 
   const panelAnim = reduceMotion ? '' : 'animate-in fade-in-0 slide-in-from-top-2';
   const fadeAnim = reduceMotion ? '' : 'animate-in fade-in-0';

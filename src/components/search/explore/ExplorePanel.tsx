@@ -116,7 +116,7 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
                       <button key={e.id} type="button" onClick={() => onNavigate(eventHref(e), { event: e, position: pos, query })}
                         className="block w-full overflow-hidden rounded-[12px] border border-[#ffa80040] bg-[#141a22] text-left active:opacity-75">
                         <div className="relative aspect-[4/3]" style={{ background: GRADIENTS[(e.name.length + pos) % GRADIENTS.length] }}>
-                          {e.poster_url ? <img src={optimizedImageUrl(e.poster_url, 400)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : null}
+                          {e.poster_url ? <img src={optimizedImageUrl(e.poster_url, 400)} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" /> : null}
                         </div>
                         <p className="m-0 px-[9px] pb-[9px] pt-[7px] text-[14px] font-bold leading-[1.25]">
                           {e.name}
