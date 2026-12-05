@@ -170,7 +170,7 @@ const GlobalLayout = ({
   // natural height under the header.
   const subHeaderClasses = hero
     ? 'absolute top-0 left-0 right-0 z-10 px-4 pt-3 md:pt-20 flex items-center justify-between pointer-events-none'
-    : `sticky top-[60px] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
+    : `sticky top-[var(--app-header-h,60px)] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
 
   const showBackToMe = flags.dancerBackToMe && isBackToMePath(location.pathname);
   const chevron = backHref ? (
@@ -314,7 +314,7 @@ const GlobalLayout = ({
         // the breadcrumb row). Previously rendered before the hero, which
         // pinned it immediately since natural y=60 matched the sticky
         // threshold.
-        <div className={`sticky ${hero ? 'top-[60px]' : 'top-[101px]'} z-20`}>
+        <div className={`sticky ${hero ? 'top-[var(--app-header-h,60px)]' : 'top-[calc(var(--app-header-h,60px)+41px)]'} z-20`}>
           {stickySubheader}
         </div>
       )}
