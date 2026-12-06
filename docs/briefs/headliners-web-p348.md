@@ -5,6 +5,8 @@ Model: sonnet
 
 Branch `claude/headliners-web-p348` from `main`, one PR. Write no migrations. Never run `gh api`.
 Paths are under `src/modules/organiser/p3/`. No new look: reuse existing classes and styles.
+Design: owner-approved mockup F (https://claude.ai/artifact/R3udxiMCD5XfPrmMHLntWL); the picker screen as merged in
+PR #2916. Only the states below change.
 
 ## Inventory first (small, fix-only)
 Before changing code, write an INVENTORY.md section in your handover: each state below with `file:line` and any GAP,
