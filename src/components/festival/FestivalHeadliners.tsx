@@ -13,7 +13,7 @@ export const FESTIVAL_HEADLINERS_CSS = `
 .cinematic-festival .fh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;max-width:420px;margin-left:auto;margin-right:auto}
 .cinematic-festival .fh-grid.is-one{display:flex;justify-content:center}
 .cinematic-festival .fh-grid.is-one .fh-cell{width:25%}
-.cinematic-festival .fh-cell{text-align:center;min-width:0;background:none;border:0;padding:0;color:#f5f5f5;cursor:pointer;font:inherit}
+.cinematic-festival .fh-cell{align-self:start;text-align:center;min-width:0;background:none;border:0;padding:0;color:#f5f5f5;cursor:pointer;font:inherit}
 .cinematic-festival .fh-av,.fh-sheet .fh-av{position:relative;width:100%;aspect-ratio:1;border-radius:50%;border:1.5px solid #ff9a3c;box-shadow:0 0 10px rgba(255,154,60,.3);margin-bottom:5px}
 .cinematic-festival .fh-av-clip,.fh-sheet .fh-av-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center}
 .cinematic-festival .fh-av-clip.no-photo,.fh-sheet .fh-av-clip.no-photo{background:#1c130c;font-family:'Bebas Neue',sans-serif;font-weight:800;font-size:34px;color:#ff9a3c}

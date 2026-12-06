@@ -31,3 +31,22 @@ Coverage: 12 covered / 13 total, 1 GAP at first paint; 3 covered items carry a l
 Fix 1 done: style via dangerouslySetInnerHTML (sheet has no style tag), grid extra 16px removed, grid max-width 420 centred, close button right:12px top:8px. New SSR test failed on unfixed code, passes now (10/10).
 tsc run on branch head: 0 errors in branch files (tsconfig.app.json). check:mojibake clean.
 Not verified: 390x844 browser walk (avatar ~82px, close position), real-device.
+
+## Fix 2 (PR #2915): photos share one top line
+
+Done: added `align-self:start` to `.cinematic-festival .fh-cell` (FestivalHeadliners.tsx:16). Cells are buttons stretched to
+the row height, and a button centres its content, so a two-line name pushed the row-mates' photos about 8px down.
+
+### INVENTORY.md (fix 2, fix-only)
+
+| State | Handled at | Note |
+|---|---|---|
+| No acts | showHeadlinersBlock :35 | covered, block not rendered |
+| One act | :14-15 `is-one` flex, cell 25% wide | covered, single cell, align-self harmless |
+| Many acts | :13 grid, :78-93 | covered, GAP fixed: cells now top-aligned (:16) |
+| Two-line name | :16 `.fh-cell` | covered by the same fix, row-mates keep their top line |
+| No photo | :19, :53 | covered, same avatar box, same top line |
+| Sheet open | :94-131, `.fh-sheet` rules :23-31 | covered, unaffected (not a `.fh-cell`) |
+
+Coverage: 6 covered / 6 total, 1 GAP (many acts, two-line name) fixed in this commit.
+Not verified: 390x844 browser walk after the change; tsc and vitest see below.
