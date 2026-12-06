@@ -116,7 +116,7 @@ export default function P3Routes() {
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
           <Route path="events/:seriesId" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate fallback={<R4Night />} />, 'tab', toEvent) : inSuspense(<R4Night />)} />
           <Route path="events/:seriesId/all" element={lazyScreen(<EventPage />, 'tab', toEvent)} />
-          <Route path="events/:seriesId/edit" element={flags.organiserEditorV2 ? <ToEditor /> : lazyScreen(<R4EditNight />, 'tab', toEvent)} />
+          <Route path="events/:seriesId/edit" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate editor={<ToEditor />} fallback={<R4EditNight />} />, 'tab', toEvent) : lazyScreen(<R4EditNight />, 'tab', toEvent)} />
           {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets" element={lazyScreen(<TicketList />, 'tab', toEvent)} />}
           {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets/new" element={lazyScreen(<TicketEditor />, 'tab', toEvent)} />}
           {flags.ticketEditorV3 && <Route path="events/:seriesId/tickets/:ticketId" element={lazyScreen(<TicketEditor />, 'tab', toEvent)} />}

@@ -265,3 +265,65 @@ describe('R4NightV2 Headliners row', () => {
     }
   });
 });
+
+describe('P348 headliners nits', () => {
+  it('nit 1: a disabled add button is grey, not orange', async () => {
+    io.load.mockResolvedValue([r('a', 'teacher', true)]);
+    mount();
+    await screen.findByTestId('p3-headliners-list');
+    const performer = screen.getByTestId('p3-headliners-add-performer') as HTMLButtonElement;
+    expect(performer.disabled).toBe(true);
+    expect(performer.style.color).toBe('rgb(156, 163, 175)');
+    expect((screen.getByTestId('p3-headliners-add-teacher') as HTMLElement).style.color).toBe('rgb(194, 65, 12)');
+  });
+
+  it('nit 1: at 6 all three add buttons are grey', async () => {
+    io.load.mockResolvedValue(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => r(id, 'teacher', true)));
+    mount();
+    await screen.findByTestId('p3-headliners-list');
+    for (const role of ['teacher', 'dj', 'performer']) {
+      expect((screen.getByTestId(`p3-headliners-add-${role}`) as HTMLElement).style.color, role).toBe('rgb(156, 163, 175)');
+    }
+  });
+
+  it('nit 2: the read does not re-run on reconnect', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    io.load.mockResolvedValue([r('a', 'teacher', true)]);
+    render(<QueryClientProvider client={qc}><MemoryRouter><HeadlinersScreen /></MemoryRouter></QueryClientProvider>);
+    await screen.findByTestId('p3-headliners-list');
+    const q = qc.getQueryCache().find({ queryKey: ['organiser', 'festival-artists', 's1'] });
+    expect(q?.options.refetchOnReconnect).toBe(false);
+  });
+
+  it('nit 3: browser Back with the people picker open closes the picker, shows the leave sheet, keeps the picks', async () => {
+    io.load.mockResolvedValue([r('a', 'teacher', true)]);
+    mountRouted();
+    await screen.findByTestId('p3-headliners-list');
+    fireEvent.click(screen.getByTestId('p3-headliners-add-teacher'));
+    fireEvent.click(screen.getByText('pick'));
+    expect(names()).toEqual(['a', 'p9']);
+    fireEvent.click(screen.getByTestId('p3-headliners-add-dj'));
+    expect(screen.getByTestId('picker')).toBeTruthy();
+    const { requestLeave } = await import('@/modules/areas/shared/leaveGuard');
+    act(() => { requestLeave(() => {}); });
+    expect(screen.getByText('Leave without saving?')).toBeTruthy();
+    expect(screen.queryByTestId('picker')).toBeNull();
+    fireEvent.click(screen.getByTestId('p3-keep-editing'));
+    expect(names()).toEqual(['a', 'p9']);
+  });
+
+  it('nit 4: opened offline, the screen shows the load-error card with Try again, not Loading for ever', async () => {
+    const { onlineManager } = await import('@tanstack/react-query');
+    onlineManager.setOnline(false);
+    try {
+      io.load.mockResolvedValue([r('a', 'teacher', true)]);
+      mount();
+      await screen.findByTestId('p3-headliners-load-error');
+      expect(screen.queryByTestId('p3-headliners-loading')).toBeNull();
+      expect(screen.getByText('Try again')).toBeTruthy();
+      expect(screen.getByText(/Check your connection/)).toBeTruthy();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+});
