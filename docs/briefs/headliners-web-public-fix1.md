@@ -7,6 +7,14 @@ Work ON branch `claude/headliners-web-public` (PR #2915 is open; push to it, ope
 `git fetch origin brief/headliners-web-public && git show FETCH_HEAD:docs/briefs/headliners-web-public-fix1.md`.
 Review: `docs/review/2915-r1.md` on `claude/review-2915-r1`. Write no migrations. Never run `gh api`.
 
+Design: owner-approved mockup F, https://claude.ai/artifact/R3udxiMCD5XfPrmMHLntWL. Exact CSS values are in
+`docs/briefs/headliners-web-public.md` ("Design spec") on this brief branch.
+
+Inventory first (small, fix-only): before changing code, append to `docs/briefs/HANDOVER-headliners-web-public.md`
+a short INVENTORY.md section listing each field, state and option the block shows (headliner photo, name, style, flag,
+href; flag off, none picked, loading, 1 act, 6 acts, sheet open) with the `file:line` that handles it and any GAP.
+The admin app and organiser screens are out of scope. End with a coverage count (covered / total).
+
 ## Files
 - `src/components/festival/FestivalHeadliners.tsx`
 - its vitest file
