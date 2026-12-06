@@ -52,6 +52,7 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const navigate = useNavigate();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
+  const headliners = flags.festivalHeadliners && ws.series.format === 'festival';
   // A kept Details / Prices edit the gate refused: the checklist's "Back to your event" lands here under R4, so pass
   // it on to the screen that restores it, exactly as EventPage does (Details shows every field the draft carries).
   const { state: navState } = useLocation();
@@ -123,7 +124,7 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
         onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
         cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
         cancelSheet={plan && <R4CancelSheetV2 name={m.title} plan={plan} sold={door?.sold ?? null} send={sendOnce} onClose={() => setCancel(false)} onDone={done} />}
-        toast={toast.node} />
+        toast={toast.node} headliners={headliners} />
     );
   }
 
@@ -176,6 +177,7 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
       <div className="r4-card r4-list" data-testid="r4-night-rows">
         {flags.organiserTicketing && <Row to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} label="Tickets" testId="r4-night-tickets" />}
         <Row to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, place, price, repeats" testId="r4-night-edit" />
+        {headliners && <Row to={`${P3_PATHS.event(id)}/headliners`} label="Headliners" sub="Up to 6 names dancers see first" testId="r4-night-headliners" />}
         <Row to={P3_PATHS.eventDetails(id)} label="Description and pictures" testId="r4-night-details" />
         <Row to={P3_PATHS.eventDates(id)} label="All dates" testId="r4-night-dates" />
         <Row to={P3_PATHS.eventAll(id)} label="More settings" sub="Prices, repeats, status, organisers" testId="r4-night-more" />
