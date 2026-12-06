@@ -95,6 +95,7 @@ import { optimizedImageUrl, cssUrl } from '@/lib/imageCdn';
 import { serialiseJsonLd } from "@/lib/serialiseJsonLd";
 import { formatPassAmount } from "@/modules/event-page/formatPassAmount";
 import { NationalityFlag, TILE_FLAG_SIZE } from "@/components/people/NationalityFlag";
+import { FestivalHeadliners, showHeadlinersBlock } from "@/components/festival/FestivalHeadliners";
 
 type FestivalEvent = {
 
@@ -3106,7 +3107,13 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
 
       {/* LINEUP */}
 
-      {teachers.length > 0 && (
+      {festivalDetail && showHeadlinersBlock(flags.festivalHeadliners, festivalDetail.headliners) ? (
+        <FestivalHeadliners
+          headliners={festivalDetail.headliners}
+          eventId={festivalDetail.eventId}
+          styleFor={(h) => (h.id && teacherStyles[h.id]) ? teacherStyles[h.id] : musicStyles[0] ?? "Lineup"}
+        />
+      ) : teachers.length > 0 && (
 
         <section className="lineup">
         <div className="nl-head">
