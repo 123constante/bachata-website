@@ -10,7 +10,7 @@ import type { FestivalHeadliner } from "@/modules/event-page/types";
 // portals to <body>, outside that wrapper, so its CSS hangs off .fh-sheet instead.
 // Fonts are the page's own tokens (Bebas Neue / JetBrains Mono), no new font request.
 export const FESTIVAL_HEADLINERS_CSS = `
-.cinematic-festival .fh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;padding:0 16px}
+.cinematic-festival .fh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;max-width:420px;margin-left:auto;margin-right:auto}
 .cinematic-festival .fh-grid.is-one{display:flex;justify-content:center}
 .cinematic-festival .fh-grid.is-one .fh-cell{width:25%}
 .cinematic-festival .fh-cell{text-align:center;min-width:0;background:none;border:0;padding:0;color:#f5f5f5;cursor:pointer;font:inherit}
@@ -28,7 +28,7 @@ export const FESTIVAL_HEADLINERS_CSS = `
 .fh-sheet .fh-style{font-size:9px}
 .fh-sheet .fh-view{display:block;margin-top:12px;padding:12px;border-radius:999px;background:#ff9a3c;color:#000;text-align:center;text-decoration:none;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .fh-sheet > button:not(.fh-close){display:none}
-.fh-sheet .fh-close{position:absolute;right:0;top:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#a99a8a;font-size:22px;cursor:pointer}
+.fh-sheet .fh-close{position:absolute;right:12px;top:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#a99a8a;font-size:22px;cursor:pointer}
 `;
 
 /** The one switch: new block only when the flag is on AND at least one headliner is picked. */
@@ -69,7 +69,7 @@ export function FestivalHeadliners({ headliners, styleFor, eventId = null }: Pro
 
   return (
     <section className="lineup" data-testid="festival-headliners">
-      <style>{FESTIVAL_HEADLINERS_CSS}</style>
+      <style dangerouslySetInnerHTML={{ __html: FESTIVAL_HEADLINERS_CSS }} />
       <div className="nl-head">
         <h2 className="nl-title">Headliners</h2>
         <hr className="neon-rule" />

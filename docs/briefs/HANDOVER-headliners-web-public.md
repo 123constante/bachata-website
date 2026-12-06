@@ -7,3 +7,27 @@ Fonts: page tokens (Bebas Neue / JetBrains Mono) instead of Barlow/Space Mono, p
 Left: slice 3; flag stays off until VITE_ENABLE_FESTIVAL_HEADLINERS=true.
 tsc run (tsconfig.app.json): 0 errors in branch files.
 Not verified: 390x844 browser walk with prod-shaped data; real-device tap/focus return.
+
+## INVENTORY.md (review fix 1, fix-only)
+
+| Item | Handled at | Note |
+|---|---|---|
+| Headliner photo | FestivalHeadliners.tsx:50-54 (`cssUrl`, 160px) | covered |
+| No photo (initial) | FestivalHeadliners.tsx:53 | covered |
+| Name | FestivalHeadliners.tsx:89 (fallback "Artist") | covered |
+| Style line | FestivalHeadliners.tsx:90, sheet :108 | covered |
+| Flag | FestivalHeadliners.tsx:55 (NationalityFlag) | covered |
+| href / View profile | FestivalHeadliners.tsx:111-126 (hidden when no href, emits view) | covered |
+| Flag off | showHeadlinersBlock :35 | covered |
+| None picked | showHeadlinersBlock :35 | covered |
+| Loading | FestivalDetail.tsx switch, nothing renders as before | covered |
+| 1 act | :78 `is-one` | covered |
+| 6 acts | :78-93 grid | covered, GAP: grid max width (fix 3), side padding stacked (fix 2) |
+| Sheet open | :94-131 | covered, GAP: close button position (fix 4) |
+| First paint of the block | :72 style as React text child | GAP: SSR escapes `>` and `'` (fix 1) |
+
+Coverage: 12 covered / 13 total, 1 GAP at first paint; 3 covered items carry a layout gap.
+
+Fix 1 done: style via dangerouslySetInnerHTML (sheet has no style tag), grid extra 16px removed, grid max-width 420 centred, close button right:12px top:8px. New SSR test failed on unfixed code, passes now (10/10).
+tsc run on branch head: 0 errors in branch files (tsconfig.app.json). check:mojibake clean.
+Not verified: 390x844 browser walk (avatar ~82px, close position), real-device.

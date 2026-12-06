@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { renderToString } from "react-dom/server";
 
 const emit = vi.fn();
 vi.mock("@/lib/profileViewEmit", () => ({ emitProfileView: (a: unknown) => emit(a) }));
@@ -69,5 +70,17 @@ describe("FestivalHeadliners", () => {
     fireEvent.click(screen.getByTestId("headliner-cell"));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("FestivalHeadliners server render", () => {
+  it("style element is not HTML-escaped", () => {
+    const html = renderToString(
+      <MemoryRouter><FestivalHeadliners headliners={[mk(1)]} styleFor={() => "Sensual"} eventId="e1" /></MemoryRouter>,
+    );
+    const css = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
+    expect(css.length).toBeGreaterThan(0);
+    expect(css).not.toContain("&gt;");
+    expect(css).not.toContain("&#x27;");
   });
 });
