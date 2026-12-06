@@ -54,6 +54,8 @@ export const flags = {
   raffleWinnerRules:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_RULES === 'true',
   // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
   raffleWinCopyV2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true',
+  // Winner honesty sheet asks "first time?" with two buttons; "been before" saves a mark (brief been-here-w3b). OFF = today's tick sheet, unchanged.
+  raffleBeenHereWinner: import.meta.env.VITE_ENABLE_RAFFLE_BEEN_HERE_WINNER === 'true',
   // Hides the site-wide "Finish your profile" banner (owner decision 2026-12-02). OFF = today's banner, unchanged.
   profileBannerOff:    import.meta.env.VITE_ENABLE_PROFILE_BANNER_OFF === 'true',
   // /classes "Two doors" (SEO arc, owner pick C 2026-11-27): This week / First class switch, day drawers,

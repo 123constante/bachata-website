@@ -8,13 +8,14 @@ import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
 import {
-  parseClaim, parseLock, screenForClaim, type OpenNight, type WinScreen,
+  BEEN_THANKS, parseBeenBefore, parseClaim, parseLock, screenForClaim, type BeenOrganiser, type OpenNight, type WinScreen,
 } from '@/modules/raffle-win/model';
 import { missingProfileFields, type ProfileField } from '@/modules/raffle-win/profileFields';
 import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pickModel';
 import { FALLBACK_TITLE, type PickRefusal, type ShownRefusal } from '@/modules/raffle-win/pick/pickCopy';
 import { PickScreen } from '@/modules/raffle-win/pick/PickScreen';
 import { ProfileSteps, type ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
+import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
@@ -84,6 +85,13 @@ export default function RaffleWin() {
   const [initial, setInitial] = useState<Partial<ProfileValues>>({});
   const [dancers, setDancers] = useState<number | null>(null);
   const profileDone = useRef(false);
+  // Switch raffleBeenHereWinner: the two-button question and its "which organiser?" list.
+  const [answering, setAnswering] = useState<'yes' | 'no' | null>(null);
+  const inFlight = useRef(false);
+  const [beenFailed, setBeenFailed] = useState(false);
+  const [which, setWhich] = useState<BeenOrganiser[] | null>(null);
+  const [whichTicked, setWhichTicked] = useState<string[]>([]);
+  const resetBeen = () => { setBeenFailed(false); setWhich(null); setWhichTicked([]); };
 
   // Tell the board the winner opened the link: once per mount, fire and forget.
   // The RPC ships in admin PR #2427 (not in generated types yet), hence rpcLoose.
@@ -160,7 +168,7 @@ export default function RaffleWin() {
   };
 
   const onLockTap = async (n: OpenNight) => {
-    setNight(n); setTicked(false); setNudge(false); setBannerText(null);
+    setNight(n); setTicked(false); setNudge(false); setBannerText(null); resetBeen();
     if (profileDone.current) { setStep('honest'); return; }
     setStep('loading');
     const row = await readProfile();
@@ -175,10 +183,11 @@ export default function RaffleWin() {
     })();
   };
 
-  const confirm = async () => {
+  /** `answered`: the "Yes, first time" tap is the honesty answer (no tick box). */
+  const confirm = async (answered = false) => {
     if (busy || !night) return;
     const needsTick = night.needsTick !== false;
-    if (needsTick && !ticked) { setNudge(true); return; }
+    if (needsTick && !ticked && !answered) { setNudge(true); return; }
     setBusy(true);
     let out;
     try {
@@ -211,6 +220,36 @@ export default function RaffleWin() {
     setAfterLock(true); setStep('error');
   };
 
+  const firstTime = async () => {
+    if (inFlight.current || !night) return;
+    inFlight.current = true; setAnswering('yes'); setBeenFailed(false);
+    try { await confirm(true); } finally { inFlight.current = false; setAnswering(null); }
+  };
+
+  /** "No, I've been before": never locks. `ids` null = let the RPC mark the night's only organiser. */
+  const beenBefore = async (ids: string[] | null) => {
+    if (inFlight.current || !night) return;
+    inFlight.current = true; setAnswering('no'); setBeenFailed(false);
+    let out;
+    try {
+      const res = await rpcLoose('raffle_win_been_before_v1', { p_win_id: winId, p_occurrence_id: night.occurrenceId, p_organiser_ids: ids });
+      out = res.error ? ({ kind: 'error' } as const) : parseBeenBefore(res.data);
+    } catch { out = { kind: 'error' } as const; }
+    inFlight.current = false; setAnswering(null);
+    if (out.kind === 'error') { setBeenFailed(true); return; }
+    if (out.kind === 'which') { setWhich(out.organisers); setWhichTicked([]); return; }
+    if (out.kind === 'screen') { resetBeen(); setStep(out.screen); return; }
+    const marked = out.kind === 'marked';
+    const a = applyRefusal(nights, marked ? 'already_been_to_event' : 'night_not_open', night);
+    setNights(a.nights); setSelection(a.selection);
+    setBanner(marked ? null : 'night_not_open'); setBannerText(marked ? BEEN_THANKS : null);
+    resetBeen(); setNight(null);
+    try { window.scrollTo(0, 0); } catch { /* jsdom */ } // the thanks / banner line sits at the top of the list
+    setStep(a.nights.length === 0 ? 'none' : 'pick');
+  };
+
+  const backToDates = () => { resetBeen(); setStep('pick'); };
+
   let body;
   if (step === 'loading') {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
@@ -224,9 +263,16 @@ export default function RaffleWin() {
         night={night ? { date: nightParts(night.startLocal).long, title: night.title } : null}
         onDone={() => void reloadAfterProfile()} onBackToPick={() => setStep('pick')} />
     );
+  } else if (step === 'honest' && night && flags.raffleBeenHereWinner && which) {
+    body = <BeenBeforeTickList organisers={which} ticked={whichTicked} busy={answering !== null} saveFailed={beenFailed}
+      onToggle={(id) => setWhichTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]))}
+      onDone={() => void beenBefore(whichTicked)} onBack={backToDates} />;
   } else if (step === 'honest' && night) {
-    body = <HonestySheet night={night} ticked={ticked} busy={busy} nudge={nudge}
-      onTick={() => { setTicked((t) => !t); setNudge(false); }} onConfirm={() => void confirm()} onBack={() => setStep('pick')} />;
+    const been = flags.raffleBeenHereWinner
+      ? { onFirstTime: () => void firstTime(), onBeenBefore: () => void beenBefore(null), answering, saveFailed: beenFailed }
+      : {};
+    body = <HonestySheet night={night} ticked={ticked} busy={busy} nudge={nudge} {...been}
+      onTick={() => { setTicked((t) => !t); setNudge(false); }} onConfirm={() => void confirm()} onBack={flags.raffleBeenHereWinner ? backToDates : () => setStep('pick')} />;
   } else if (step === 'share' && night) {
     const link = posterText({ firstName, night, poolCount: dancers, origin: window.location.origin }).link;
     body = <ShareStep night={night} dancersInDraw={dancers} link={link} firstName={firstName} onDone={() => navigate('/app/home', { replace: true })} />;

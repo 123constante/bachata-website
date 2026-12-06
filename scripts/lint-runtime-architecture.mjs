@@ -62,6 +62,11 @@ const RULES = [
     // boundary parser and the spec that feeds it a server answer (and a workspace row) read it.
     allowFiles: new Set([
       'src/modules/organiser/shared/selfServeApi.ts',
+      // raffle_win_been_before_v1 (been-here w3b) answers organisers[].organiser_id; parseBeenBefore is its
+      // one boundary (maps to camelCase), and its specs feed it the server answer.
+      'src/modules/raffle-win/model.ts',
+      'src/modules/raffle-win/__tests__/beenBeforeModel.test.ts',
+      'src/pages/__tests__/RaffleWin.beenTo.test.tsx',
       'src/modules/organiser/shared/goLiveCheck.ts',
       // Editor v2 save engine: the series.set_organisers step payload key is organiser_ids (admin RPC contract).
       'src/modules/organiser/p3/v2/editorModel.ts',

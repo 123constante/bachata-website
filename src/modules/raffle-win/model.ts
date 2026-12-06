@@ -89,6 +89,36 @@ export function parseLock(data: unknown): LockOutcome {
   return { kind: 'error' };
 }
 
+/** Been-before answer (RPC raffle_win_been_before_v1, admin PR 3a) -> what the page does next. */
+export type BeenOrganiser = { organiserId: string; name: string };
+export type BeenOutcome =
+  | { kind: 'marked' }
+  | { kind: 'which'; organisers: BeenOrganiser[] }
+  | { kind: 'drop' }
+  | { kind: 'screen'; screen: WinScreen }
+  | { kind: 'error' };
+
+export const BEEN_THANKS = 'Thanks, pick another night.';
+
+export function parseBeenBefore(data: unknown): BeenOutcome {
+  if (!isObj(data)) return { kind: 'error' };
+  if (data.ok === true) return { kind: 'marked' };
+  const reason = str(data.reason);
+  if (reason === 'not_found' || reason === 'not_claimable') return { kind: 'screen', screen: 'cancel' };
+  if (reason === 'night_not_open' || reason === 'bad_organisers') return { kind: 'drop' };
+  if (reason === 'organisers_required') {
+    const organisers = (Array.isArray(data.organisers) ? data.organisers : [])
+      .map((o): BeenOrganiser | null => {
+        if (!isObj(o)) return null;
+        const organiserId = str(o.organiser_id);
+        return organiserId ? { organiserId, name: str(o.name) ?? 'Organiser' } : null;
+      })
+      .filter((o): o is BeenOrganiser => o !== null);
+    return organisers.length > 0 ? { kind: 'which', organisers } : { kind: 'error' };
+  }
+  return { kind: 'error' }; // no_organisers, no_phone, unknown: stay on the sheet, retry line
+}
+
 /** Lock confirmed in this visit -> next screen. Share step only with the flag on. */
 export const screenAfterLock = (sharePoster: boolean): WinScreen => (sharePoster ? 'share' : 'qr');
 
