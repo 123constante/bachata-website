@@ -6,6 +6,7 @@ import { dayWord } from '../model';
 import { fetchDoorNight } from '../dash/pastNights';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { useP3Home } from '../data/useP3Data';
+import { useP3RefLink } from '../data/useP3RefLink';
 import { organiserOfSeries, useStripe } from '../tickets/data';
 import { P3_TICKET_PATHS } from '../tickets/paths';
 import { P3_PATHS } from '../shell/paths';
@@ -26,6 +27,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
   const { rows, today, page } = c;
   const orgId = page?.id ?? null;
   const home = useP3Home();
+  const refLink = useP3RefLink(orgId);
   const stripe = useStripe(orgId ?? undefined);
   const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
   const canPayouts = canSetUpPayouts(page?.role ?? null);
@@ -58,7 +60,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
     if (!whenOf.has(n.r.id)) whenOf.set(n.r.id, `${dayWord(n.date, today, first ? n.r.nextStart : null)}, ${first ? n.r.nextTime : ''}`.replace(/, $/, ''));
     return {
       seriesId: n.r.id, occurrenceId: n.occ, name: n.r.name, date: n.date, time: first && n.r.nextStart ? n.r.nextTime : null, draft: n.r.lifecycle === 'draft',
-      link: typeof window === 'undefined' ? null : nightLinkOf(window.location.origin, n.r.publicEventRef) || null, sold: soldOf(n),
+      link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: soldOf(n),
     };
   });
   const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });

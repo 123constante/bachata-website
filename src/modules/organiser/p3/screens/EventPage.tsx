@@ -6,6 +6,7 @@ import { useEventWorkspace, useSendOnce } from '../../shared/runCommands';
 import { isAccessRefusal } from '../../shared/selfServeErrors';
 import type { EventWorkspace } from '../../events/eventModel';
 import { useP3Home } from '../data/useP3Data';
+import { useP3RefLink } from '../data/useP3RefLink';
 import { STATUS_COPY, SHARE_SUB, eventPageOf, publicPageOf, shareOf, type EventPageView } from '../data/eventPage';
 import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord } from '../model';
 import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
@@ -176,6 +177,7 @@ function DancerView({ ws }: { ws: EventWorkspace }) {
 export const SHARE_COPIED = 'Link copied.';
 export const SHARE_COPY_FAILED = 'Couldn\u2019t copy. Tap and hold the link below to copy it.';
 function ShareRow({ ws }: { ws: EventWorkspace }) {
+  const refLink = useP3RefLink(ws.organiserIds?.[0]);
   const sh = shareOf(ws, typeof window === 'undefined' ? '' : window.location.origin);
   const [note, setNote] = useState<'copied' | 'failed' | null>(null);
   const title = <span className="p3-row-t">Share this event</span>;
@@ -186,7 +188,8 @@ function ShareRow({ ws }: { ws: EventWorkspace }) {
       </div>
     );
   }
-  const { url, title: name } = sh;
+  const { title: name } = sh;
+  const url = refLink(sh.url);
   const go = async () => {
     setNote(null);
     if (typeof navigator.share === 'function') {

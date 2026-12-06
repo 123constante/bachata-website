@@ -384,6 +384,8 @@ export const flags = {
   referrerCapture:     import.meta.env.VITE_ENABLE_REFERRER_CAPTURE === 'true',
   // Organiser ?ref= code held for the session (sent as p_ref_code). OFF by default. VITE_ENABLE_REF_CAPTURE=true to enable.
   refCapture:          import.meta.env.VITE_ENABLE_REF_CAPTURE === 'true',
+  // Organiser night share links carry ?ref=<share code> for owners/managers. OFF by default. VITE_ENABLE_REF_LINKS=true to enable.
+  refLinks:            import.meta.env.VITE_ENABLE_REF_LINKS === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

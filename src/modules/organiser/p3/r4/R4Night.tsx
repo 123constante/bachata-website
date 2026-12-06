@@ -11,6 +11,7 @@ import { cancelPlan, eventPageOf } from '../data/eventPage';
 import { repeatShapeOf } from '../data/dates';
 import { repeatWords } from '../model/repeat';
 import { fetchDoorNight } from '../dash/pastNights';
+import { useP3RefLink } from '../data/useP3RefLink';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { RaffleRow } from '../events/raffle/RaffleParts';
 import { P3NightGoing } from '../screens/P3Going';
@@ -47,6 +48,7 @@ function Row({ to, label, sub, testId }: { to: string; label: string; sub?: stri
 
 function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const c = useEventChoice();
+  const refLink = useP3RefLink(c.page?.id);
   const navigate = useNavigate();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
@@ -97,7 +99,8 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const toast = useToast(id, ws.series.version);
   const once = useSendOnce(id);
   const sendOnce: SendOnce = (command, key) => once(command, ws.series.version, key);
-  const link = typeof window === 'undefined' || !row ? null : nightLinkOf(window.location.origin, row.publicEventRef);
+  const plainLink = typeof window === 'undefined' || !row ? null : nightLinkOf(window.location.origin, row.publicEventRef);
+  const link = plainLink ? refLink(plainLink) : null;
   const share = async () => {
     if (!link) return;
     setSaid(null);
