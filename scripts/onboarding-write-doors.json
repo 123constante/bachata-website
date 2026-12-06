@@ -10,7 +10,8 @@
     "ticket_type_upsert_v1",
     "ticket_type_set_status_v1",
     "ticket_promo_create_v1",
-    "ticket_promo_update_v1"
+    "ticket_promo_update_v1",
+    "series_festival_artists_set_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -25,6 +26,9 @@
     }
   ],
   "wrappers": {
+    "src/modules/organiser/events/festivalHeadliners.ts": [
+      "series_festival_artists_set_v1"
+    ],
     "src/modules/organiser/shared/selfServeApi.ts": [
       "series_command_p5",
       "occurrence_command_p5",

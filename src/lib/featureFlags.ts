@@ -186,6 +186,10 @@ export const flags = {
   // OFF = the inline search box and Add button, exactly as before. Turn on with
   // VITE_ENABLE_ORGANISER_PEOPLE_PICKER=true (Vercel env) -- no code change.
   organiserPeoplePicker: import.meta.env.VITE_ENABLE_ORGANISER_PEOPLE_PICKER === 'true',
+  // Festival headliners (docs/briefs/headliners-web-data.md on brief/headliners-web-data): the organiser picks up to
+  // 6 headliners and the festival page shows them. Slice 1 adds the data only. OFF = no screen change. Turn on with
+  // VITE_ENABLE_FESTIVAL_HEADLINERS=true (Vercel env) -- no code change.
+  festivalHeadliners: import.meta.env.VITE_ENABLE_FESTIVAL_HEADLINERS === 'true',
   // Organiser Event Editor v2, slice S1 (docs/briefs/editor-v2-s1.md on brief/editor-v2-s1c): weekly and one-off
   // events get the v2 event page, night screen and save bar in place of Edit night. OFF = today's screens, no new route.
   // Turn on with VITE_ENABLE_ORGANISER_EDITOR_V2=true (Vercel env) -- no code change
