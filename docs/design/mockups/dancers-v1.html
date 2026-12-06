@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mockup V1 (glass card): Meet Dancers round 2</title>
+<!--
+  MOCKUP ONLY. Not app code. Round 2, variant V1 = GLASS CARD.
+  Same look as the live Meet Dancers page (src/pages/Dancers.tsx), plus:
+    - the two buttons side by side from round-1 mockup A
+    - the Any role / Any city dropdowns from round-1 mockup E
+    - round photos in glass cards, 4 columns on a 390px phone
+  Data marker: mockup-dancers-data (15 real dancers, read-only prod snapshot 2026-12-03).
+
+  TAP TABLE (button | destination | prototype/OLD)
+  Logo                           | home                          | prototype
+  Search icon                    | search                        | prototype
+  Menu icon                      | menu                          | prototype
+  Create a Profile               | create profile                | prototype
+  Book a Photoshoot              | book a photoshoot             | prototype
+  Any role dropdown              | filters the grid in place     | prototype
+  Any city dropdown              | filters the grid in place     | prototype
+  Clear filters                  | resets both dropdowns         | prototype
+  Dancer card (x15)              | person page                   | prototype
+  Empty state: Clear filters     | resets both dropdowns         | prototype
+  Empty state: Create a Profile  | create profile                | prototype
+-->
+<style>
+  :root {
+    --navy: #0b1436;
+    --ink: #05070f;
+    --orange: #ffa600;
+    --gold: #f5d563;
+    --text: #ffffff;
+    --muted: #b9c1d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: #d5d8de;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* ---------- phone frame: 390 x 844 centred on a neutral page ---------- */
+  .wrap { position: relative; width: 100%; max-width: 390px; margin: 0 auto; }
+  .frame {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--navy) 0, #080d22 320px, var(--ink) 700px);
+    overflow-x: hidden;
+  }
+  @media (min-width: 431px) {
+    body { padding: 24px 0; }
+    .frame {
+      height: 844px; min-height: 0;
+      overflow-y: auto;
+      border-radius: 28px;
+      box-shadow: 0 0 0 8px #14161c, 0 24px 60px rgba(0, 0, 0, 0.35);
+      scrollbar-width: none;
+    }
+    .frame::-webkit-scrollbar { display: none; }
+  }
+
+  /* ---------- site header (as live) ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 30;
+    height: 52px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px 0 14px;
+    background: rgba(5, 7, 15, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .top .logo { display: flex; align-items: center; height: 44px; }
+  .top .logo img { height: 22px; width: auto; display: block; }
+  .top .icons { display: flex; }
+  .iconbtn {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    background: none; border: 0; border-radius: 12px;
+  }
+  .iconbtn svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- page body with faint gold doodles all the way down ---------- */
+  .page { position: relative; padding-bottom: 28px; }
+  .page::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.2;
+    background-repeat: repeat;
+    background-size: 195px 230px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='195' height='230' viewBox='0 0 195 230' fill='none' stroke='%23f5d563' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M160 14l2.6 6.2h6.4l-5.1 4.3 1.7 6.5-5.6-3.8-5.6 3.8 1.7-6.5-5.1-4.3h6.4z'/%3E%3Cpath d='M28 62V47l10-3v15'/%3E%3Cellipse cx='25' cy='62' rx='3.2' ry='2.4'/%3E%3Cellipse cx='35' cy='59' rx='3.2' ry='2.4'/%3E%3Cpath d='M112 96l1.6 3.8h3.9l-3.1 2.6 1 4-3.4-2.3-3.4 2.3 1-4-3.1-2.6h3.9z'/%3E%3Cpath d='M172 150v-15c3 1 6 3 5 7'/%3E%3Cellipse cx='169' cy='150' rx='3.2' ry='2.4'/%3E%3Cpath d='M48 176l2.2 5.2h5.4l-4.3 3.6 1.4 5.5-4.7-3.2-4.7 3.2 1.4-5.5-4.3-3.6h5.4z'/%3E%3Cpath d='M118 214v-15l10-3v15'/%3E%3Cellipse cx='115' cy='214' rx='3.2' ry='2.4'/%3E%3Cellipse cx='125' cy='211' rx='3.2' ry='2.4'/%3E%3Ccircle cx='84' cy='30' r='1.5' fill='%23f5d563' stroke='none'/%3E%3Ccircle cx='150' cy='70' r='1.3' fill='%23f5d563' stroke='none'/%3E%3Ccircle cx='70' cy='128' r='1.5' fill='%23f5d563' stroke='none'/%3E%3Ccircle cx='12' cy='210' r='1.3' fill='%23f5d563' stroke='none'/%3E%3C/svg%3E");
+  }
+  .page > * { position: relative; }
+
+  /* ---------- hero (as live: emoji on top, centred big title) ---------- */
+  .hero { padding: 10px 14px 0; text-align: center; }
+  .emoji {
+    display: block;
+    font-size: 40px; line-height: 44px;
+    filter: drop-shadow(0 4px 10px rgba(255, 166, 0, 0.35));
+  }
+  h1 {
+    margin: 2px 0 0;
+    font-size: 40px; line-height: 44px; font-weight: 900; letter-spacing: -1px;
+    color: #fff;
+  }
+  h1 span { color: var(--orange); }
+
+  /* ---------- two buttons side by side (from mockup A) ---------- */
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 0; }
+  .act {
+    height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  .act svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .act.primary { background: var(--gold); color: #1a1000; box-shadow: 0 6px 18px rgba(245, 213, 99, 0.25); }
+  .act.ghost { background: rgba(245, 213, 99, 0.06); color: var(--gold); border: 1.5px solid rgba(245, 213, 99, 0.6); }
+  .act:active { transform: scale(0.97); }
+
+  /* ---------- Any role / Any city dropdowns (from mockup E) ---------- */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 0; }
+  .field { position: relative; display: block; }
+  .field select {
+    width: 100%; height: 44px;
+    padding: 0 30px 0 12px;
+    -webkit-appearance: none; appearance: none;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(18, 28, 66, 0.85);
+    color: #fff;
+    font-size: 16px; font-weight: 700;
+    text-overflow: ellipsis;
+  }
+  .field select.on { border-color: var(--gold); color: var(--gold); }
+  .field select option { color: #111; background: #fff; }
+  .field svg {
+    position: absolute; right: 10px; top: 50%; margin-top: -8px;
+    width: 16px; height: 16px; pointer-events: none;
+    fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .status {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; min-height: 32px;
+    font-size: 12px; color: var(--muted);
+  }
+  .status b { color: #fff; }
+  .clear {
+    background: none; border: 0; height: 44px; margin: -6px 0; padding: 0 2px;
+    font-size: 12px; font-weight: 700; color: var(--gold); text-decoration: underline;
+  }
+  .clear[hidden] { display: none; }
+
+  /* ---------- 4-column grid of GLASS CARDS (variant V1) ---------- */
+  .grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .card {
+    min-width: 0;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px 8px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(160deg, rgba(120, 146, 255, 0.16) 0%, rgba(40, 56, 120, 0.12) 55%, rgba(255, 255, 255, 0.04) 100%);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.35), 0 0 14px rgba(90, 120, 255, 0.1);
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card:active, .card.pressed {
+    border-color: var(--gold);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px var(--gold), 0 0 18px rgba(245, 213, 99, 0.5);
+    transform: scale(0.97);
+  }
+  .ph {
+    position: relative; flex: none;
+    width: 68px; height: 68px; border-radius: 50%;
+    overflow: hidden;
+    display: grid; place-items: center;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  }
+  .ph .ini { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .nm {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 12px; font-weight: 800; line-height: 15px; color: #fff; text-align: center;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    width: 100%;
+    margin-top: 2px;
+    font-size: 11px; line-height: 14px; color: var(--muted); text-align: center;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .meta .flag { font-size: 12px; }
+
+  /* ---------- empty state ---------- */
+  .empty {
+    margin: 4px 12px 0; padding: 18px 14px; text-align: center;
+    border-radius: 14px;
+    border: 1px dashed rgba(245, 213, 99, 0.5);
+    background: rgba(18, 28, 66, 0.6);
+  }
+  .empty[hidden] { display: none; }
+  .empty h2 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+  .empty p { margin: 0 0 12px; font-size: 13px; line-height: 18px; color: var(--muted); }
+  .empty .acts { padding: 0; }
+
+  /* ---------- prototype toast: says where a tap would go ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+    z-index: 50; max-width: 320px;
+    padding: 8px 14px; border-radius: 999px;
+    background: #fff; color: #111; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="frame" id="frame">
+
+    <header class="top">
+      <a class="logo" href="#" data-goes="home" aria-label="Bachata Calendar home">
+        <img alt="Bachata Calendar" width="188" height="22" src="data:image/webp;base64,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">
+      </a>
+      <div class="icons">
+        <a class="iconbtn" href="#" data-goes="search" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </a>
+        <a class="iconbtn" href="#" data-goes="menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <span class="emoji" aria-hidden="true">&#128131;</span>
+        <h1>Meet <span>Dancers</span></h1>
+      </section>
+
+      <div class="acts">
+        <a class="act primary" href="#" data-goes="create profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/></svg>
+          Create a Profile
+        </a>
+        <a class="act ghost" href="#" data-goes="book a photoshoot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Book a Photoshoot
+        </a>
+      </div>
+
+      <div class="filters">
+        <label class="field">
+          <span class="sr">Role</span>
+          <select id="roleSel" data-goes="filters the grid in place"></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <label class="field">
+          <span class="sr">City</span>
+          <select id="citySel" data-goes="filters the grid in place"></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+      </div>
+
+      <div class="status">
+        <span id="count" aria-live="polite"></span>
+        <button class="clear" type="button" id="clearBtn" hidden data-goes="resets both dropdowns">Clear filters</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="empty" id="empty" hidden>
+        <h2 id="emptyTitle"></h2>
+        <p>Clear the filters to see everyone, or be the first one listed here.</p>
+        <div class="acts">
+          <a class="act ghost" href="#" id="emptyReset" data-goes="resets both dropdowns">Clear filters</a>
+          <a class="act primary" href="#" data-goes="create profile">Create a Profile</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* mockup-dancers-data: 15 real dancers, read-only prod snapshot 2026-12-03.
+   Missing nationality, role, city or styles stays missing: nothing is invented. */
+var DANCERS = [
+  {"name":"Idaira","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417518791-cy4kk3plnce.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Enoch","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417566808-8h1ocp9v0j9.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Malva Marina","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417704698-6hku35udtor.png","nationality":"AR","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Gatica","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779311907512-fgonlt54xu.webp","nationality":null,"role":"Follower","city":"Madrid","styles":["Bachata","Bachata Influence"],"since":null},
+  {"name":"Thayna","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312085297-0thxkqo3bqnk.png","nationality":null,"role":"Follower","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Lucas","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312163443-5r1zqokdrxd.png","nationality":null,"role":"Leader","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Ricky","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/04/1777539458735-6lnbv0s9um8.webp","nationality":"EC","role":"Lead and Follow","city":"London","styles":["Bachata Moderna","Bachata Tradicional","Salsa On1","Kizomba","Bachata Sensual"],"since":2019},
+  {"name":"Aurora","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/f063ffaa-124b-42b6-a053-3900050122f3.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Pierre","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/11/18e6fd59-f6fa-49e7-b4cd-200ca8e593eb.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Perreira","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/dbc6bcfd-ebdc-4ad0-ace6-aaa46ad7d934.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Carlos","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/07/a75da6c6-9fb1-40a5-af2d-43a3a3c1de08.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Daniel","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/05/d65f6b2a-0b5a-4174-9d8d-c88b5c2c0cf0.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Yenny","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1778752152451-10jzagc2rw2k.png","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Ronald & Alba","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/01af44d2-6ada-4d11-bf70-ee991032a05b.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Masa & Polina","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/ae10596b-fa5c-4fe5-8a54-6d36ec20a159.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null}
+];
+
+var COLOURS = ["#c2410c", "#7c3aed", "#0f766e", "#be185d", "#1d4ed8", "#a16207", "#15803d", "#b91c1c"];
+function $(id) { return document.getElementById(id); }
+
+/* Flag emoji from the two-letter nationality code (regional indicator letters). */
+function flagOf(code) {
+  if (!code || !/^[A-Za-z]{2}$/.test(code)) return "";
+  var up = code.toUpperCase();
+  return String.fromCodePoint(0x1F1E6 + up.charCodeAt(0) - 65, 0x1F1E6 + up.charCodeAt(1) - 65);
+}
+function colourOf(name) {
+  var h = 0;
+  for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return COLOURS[h % COLOURS.length];
+}
+function distinct(key) {
+  var seen = [];
+  DANCERS.forEach(function (d) { if (d[key] && seen.indexOf(d[key]) === -1) seen.push(d[key]); });
+  return seen.sort();
+}
+function fillSelect(sel, anyLabel, values) {
+  var any = document.createElement("option");
+  any.value = ""; any.textContent = anyLabel;
+  sel.appendChild(any);
+  values.forEach(function (v) {
+    var o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    sel.appendChild(o);
+  });
+}
+
+function cardFor(d) {
+  var a = document.createElement("a");
+  a.className = "card";
+  a.href = "#";
+  a.setAttribute("data-goes", "person page");
+
+  var ph = document.createElement("span");
+  ph.className = "ph";
+  ph.style.background = colourOf(d.name);
+  var ini = document.createElement("span");
+  ini.className = "ini";
+  ini.setAttribute("aria-hidden", "true");
+  ini.textContent = d.name.trim().charAt(0).toUpperCase();
+  ph.appendChild(ini);
+  if (d.photo) {
+    var img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    /* A photo that fails to load is removed: the coloured initial underneath shows. */
+    img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+    img.src = d.photo;
+    ph.appendChild(img);
+  }
+  a.appendChild(ph);
+
+  var nm = document.createElement("span");
+  nm.className = "nm";
+  nm.textContent = d.name;
+  a.appendChild(nm);
+
+  var flag = flagOf(d.nationality);
+  if (flag || d.role) {
+    var meta = document.createElement("span");
+    meta.className = "meta";
+    if (flag) {
+      var f = document.createElement("span");
+      f.className = "flag";
+      f.setAttribute("role", "img");
+      f.setAttribute("aria-label", d.nationality);
+      f.textContent = flag;
+      meta.appendChild(f);
+    }
+    if (d.role) meta.appendChild(document.createTextNode((flag ? " " : "") + d.role));
+    a.appendChild(meta);
+  }
+  return a;
+}
+
+function render() {
+  var role = $("roleSel").value;
+  var city = $("citySel").value;
+  var filtered = !!(role || city);
+  /* Any = no filter, so a person with no role or no city still shows under Any. */
+  var shown = DANCERS.filter(function (d) {
+    return (!role || d.role === role) && (!city || d.city === city);
+  });
+
+  var grid = $("grid");
+  grid.textContent = "";
+  shown.forEach(function (d) { grid.appendChild(cardFor(d)); });
+
+  $("roleSel").classList.toggle("on", !!role);
+  $("citySel").classList.toggle("on", !!city);
+  $("count").innerHTML = filtered
+    ? "Showing <b>" + shown.length + "</b> of " + DANCERS.length
+    : "<b>" + DANCERS.length + "</b> dancers";
+  $("clearBtn").hidden = !filtered;
+
+  $("empty").hidden = shown.length !== 0;
+  if (shown.length === 0) {
+    var what = role ? role.toLowerCase() : "dancer";
+    $("emptyTitle").textContent = "No " + what + " listed" + (city ? " in " + city : "") + " yet";
+  }
+}
+
+function reset() {
+  $("roleSel").value = "";
+  $("citySel").value = "";
+  render();
+}
+
+var toastTimer = 0;
+function toast(text) {
+  var t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1400);
+}
+
+fillSelect($("roleSel"), "Any role", distinct("role"));
+fillSelect($("citySel"), "Any city", distinct("city"));
+$("roleSel").addEventListener("change", render);
+$("citySel").addEventListener("change", render);
+$("clearBtn").addEventListener("click", reset);
+
+/* Prototype taps: nothing navigates; a small note says where the tap would go. */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest ? e.target.closest("a[data-goes]") : null;
+  if (!a) return;
+  e.preventDefault();
+  if (a.id === "emptyReset") { reset(); return; }
+  toast("Goes to: " + a.getAttribute("data-goes"));
+});
+
+render();
+</script>
+</body>
+</html>
