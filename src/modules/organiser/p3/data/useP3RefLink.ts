@@ -9,5 +9,5 @@ export function useP3RefLink(pageId: string | null | undefined): (url: string) =
   if (!flags.refLinks) return PLAIN;
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const q = useP3ShareCode(pageId ?? undefined);
-  return (url) => withRefCode(url, q.data?.share_code, q.data?.disabled);
+  return (url) => withRefCode(url, q.data?.code, q.data?.disabled);
 }
