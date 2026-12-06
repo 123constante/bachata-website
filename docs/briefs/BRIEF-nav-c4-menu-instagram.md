@@ -14,6 +14,9 @@ The branch swapped Community for Instagram in src/components/BottomNav.tsx, but 
 4. Tests (extend src/modules/home-polish/__tests__/menuSheetV2.test.tsx and homePolish.matrix.test.ts): flag on = Instagram row (href, target, rel), NO Community/WhatsApp row, My tickets present; flag off = Community row with WHATSAPP_GROUP_URL, no Instagram row; My tickets for signed out and signed in. New tests must fail against unchanged code first.
 5. Rebase onto latest origin/main first (branch is behind main; final diff must show only these files). HTML entities in JSX. Files over 2 KB: scripts/safe-edit.py.
 
+## Design
+Owner-picked mockup option B: https://claude.ai/artifact/7DBo8VSu18t6d8oLdofJUZ (Menu row, copy sibling rows, no new colours or sizes).
+
 ## Not in scope
 NavV3Bar.tsx, AppChrome.tsx, any other flag or screen.
 
