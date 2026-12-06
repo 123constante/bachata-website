@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup C: Meet Dancers (most-optimal)</title>
+<!-- mockup-dancers-data: 15 real dancers, read-only prod snapshot 2026-12-03 (see DANCERS below). Mockup only, no app code. -->
+<style>
+  :root {
+    --bg: #000;
+    --surface: #121212;
+    --surface-2: #1f1f1f;
+    --line: #2e2e2e;
+    --text: #fff;
+    --muted: #b3b3b3;
+    --amber: #ffa600;
+    --amber-ink: #000;
+    --page: #d9d6d0;
+    --page-ink: #1c1b19;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--page-ink);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 24px 16px 48px;
+  }
+
+  /* ---------- phone frame: 390 x 844 ---------- */
+  .phone {
+    position: relative;
+    flex: none;
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 0 0 8px #111, 0 24px 60px rgba(0, 0, 0, .35);
+  }
+  .screen {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* ---------- site header ---------- */
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    padding: 0 4px 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+  .logo-mark {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--amber);
+    color: var(--amber-ink);
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .logo em { font-style: normal; color: var(--amber); }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .header-icons { display: flex; }
+
+  /* ---------- title + actions (not sticky, 100px total) ---------- */
+  .intro { padding: 10px 12px 6px; }
+  .intro h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .btn svg { width: 17px; height: 17px; flex: none; }
+  .btn-primary { background: var(--amber); color: var(--amber-ink); }
+  .btn-ghost { border: 1px solid #5c5c5c; color: var(--text); background: var(--surface); }
+
+  /* ---------- the ONE filter row (sticky) ---------- */
+  .filterbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(0, 0, 0, .94);
+    border-bottom: 1px solid var(--line);
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    padding: 6px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 13px;
+    border: 1px solid #4d4d4d;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .chip .n { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .chip[data-zero="1"] { border-style: dashed; color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
+  .chip[aria-pressed="true"] .n { color: #3a2600; }
+  .chips-fade {
+    position: absolute;
+    top: 0; right: 0; bottom: 1px;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(0, 0, 0, 0), #000);
+  }
+
+  /* ---------- result count ---------- */
+  .count {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 8px 12px 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .count strong { color: var(--text); font-size: 14px; }
+
+  /* ---------- cards ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 12px 20px;
+  }
+  .card {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--surface-2);
+    isolation: isolate;
+  }
+  .card:active { transform: scale(.985); }
+  .fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding-bottom: 28%;
+    font-size: 64px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, .92);
+  }
+  .card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+  /* Scrim: text sits on at least 72% black, so white and #e6e6e6 pass AA on any photo. */
+  .scrim {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 40px 10px 9px;
+    background: linear-gradient(to top, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .86) 58%, rgba(0, 0, 0, .72) 76%, rgba(0, 0, 0, 0) 100%);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flag { flex: none; font-size: 15px; }
+  .meta {
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 17px;
+    color: #e6e6e6;
+  }
+  .meta b { color: var(--amber); font-weight: 700; }
+  .styles { display: flex; gap: 4px; margin-top: 5px; overflow: hidden; }
+  .style {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: 11.5px;
+    line-height: 16px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .style.more { flex: none; }
+  .go {
+    position: absolute;
+    top: 8px; right: 8px;
+    display: grid;
+    place-items: center;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .6);
+    color: #fff;
+  }
+  .go svg { width: 14px; height: 14px; }
+
+  /* 16th tile: the conversion tile */
+  .card.join {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    text-align: center;
+    border: 1.5px dashed var(--amber);
+    background: #1a1200;
+  }
+  .join .plus {
+    display: grid;
+    place-items: center;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--amber);
+    color: var(--amber-ink);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .join .t { font-size: 16px; font-weight: 800; color: #fff; }
+  .join .s { font-size: 13px; color: #e6e6e6; }
+  .join .cta { font-size: 14px; font-weight: 800; color: var(--amber); }
+
+  /* ---------- empty state ---------- */
+  .empty {
+    margin: 4px 12px 20px;
+    padding: 22px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    text-align: center;
+  }
+  .empty h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+  .empty p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .empty .btn { width: 100%; margin-top: 8px; }
+  [hidden] { display: none !important; }
+
+  .foot { padding: 4px 12px 28px; text-align: center; font-size: 13px; color: var(--muted); }
+  .foot a { color: var(--amber); font-weight: 700; display: inline-block; padding: 12px 6px; }
+
+  /* prototype toast: shows where a tap would go */
+  .toast {
+    position: absolute;
+    left: 12px; right: 12px; bottom: 14px;
+    z-index: 9;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .15s, transform .15s;
+    pointer-events: none;
+  }
+  .toast.on { opacity: 1; transform: none; }
+
+  /* ---------- notes (outside the phone) ---------- */
+  .notes { flex: 1 1 340px; max-width: 520px; min-width: 0; }
+  .notes h2 { margin: 0 0 4px; font-size: 20px; }
+  .notes h3 { margin: 22px 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: #5a564e; }
+  .notes p { margin: 0 0 10px; }
+  .notes ol { margin: 0; padding-left: 20px; }
+  .notes li { margin-bottom: 10px; }
+  .notes .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1c1b19; color: #fff; font-size: 12px; font-weight: 700; }
+  .tablewrap { overflow-x: auto; border: 1px solid #b9b5ad; border-radius: 10px; background: #f3f1ed; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid #cfcbc3; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #5a564e; }
+
+  /* On a real phone the frame IS the screen: no bezel, the document scrolls. */
+  @media (max-width: 480px) {
+    .stage { display: block; padding: 0; }
+    .phone { width: 100%; height: auto; min-height: 100vh; overflow: visible; border-radius: 0; box-shadow: none; }
+    .screen { height: auto; overflow: visible; }
+    .toast { position: fixed; }
+    .notes { max-width: none; padding: 24px 16px 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { transition: none; }
+    .card:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="phone" id="phone">
+    <div class="screen" id="screen">
+
+      <header class="site-header">
+        <a class="logo" href="#" data-goes="home page" aria-label="Bachata Calendar home">
+          <span class="logo-mark" aria-hidden="true">B</span>
+          <span>Bachata <em>Calendar</em></span>
+        </a>
+        <div class="header-icons">
+          <a class="icon-btn" href="#" data-goes="site search" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </a>
+          <a class="icon-btn" href="#" data-goes="site menu" aria-label="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="intro">
+        <h1>Meet Dancers</h1>
+        <div class="actions">
+          <a class="btn btn-primary" href="#" data-goes="create a profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Create a Profile
+          </a>
+          <a class="btn btn-ghost" href="#" data-goes="book a photoshoot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Book a Photoshoot
+          </a>
+        </div>
+      </section>
+
+      <nav class="filterbar" aria-label="Filter people">
+        <div class="chips" id="chips"></div>
+        <div class="chips-fade" aria-hidden="true"></div>
+      </nav>
+
+      <div class="count" aria-live="polite"><span id="count"></span><span id="cities"></span></div>
+
+      <main>
+        <div class="grid" id="grid"></div>
+
+        <div class="empty" id="empty" hidden>
+          <h2 id="empty-title"></h2>
+          <p id="empty-text"></p>
+          <a class="btn btn-primary" href="#" data-goes="create a profile">Create a Profile</a>
+          <button class="btn btn-ghost" type="button" id="empty-reset">Show all 15 dancers</button>
+        </div>
+      </main>
+
+      <div class="foot">
+        <div>That&rsquo;s everyone for now.</div>
+        <a href="#" data-goes="book a photoshoot">Need a better photo? Book a Photoshoot</a>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <aside class="notes">
+    <h2>Mockup C &mdash; most-optimal</h2>
+    <p>Goal: a visitor finds a dancer they like and taps through, or taps Create a Profile, within seconds. <span class="tag">mockup only</span></p>
+
+    <h3>The 3 biggest decisions</h3>
+    <ol>
+      <li><strong>Faces first, hero gone.</strong> The hero is replaced by a 26px title and one row holding both actions. On a 390&times;844 phone the first two rows of dancers (4 faces) are fully on screen before any scroll, with the third row peeking so it is obvious there is more.</li>
+      <li><strong>One sticky filter row that cannot dead-end silently.</strong> The two contradicting rows become one row that stays at the top while you scroll. Every chip carries its live count, so a visitor sees &ldquo;DJs 0&rdquo; before tapping; zero chips are dashed, and tapping one gives an empty state with two ways out. The dance role (Leaders / Followers) sits in the same row because it is the only thing in the data a visitor can actually pick a partner by.</li>
+      <li><strong>One amber button, repeated where the decision happens.</strong> Create a Profile is the only filled amber control: at the top, as the 16th tile at the end of the wall (&ldquo;This could be you&rdquo;), and in every empty state. Book a Photoshoot stays visible but outlined so the two never compete. Fuller profiles (role, styles, flag) are sorted first because they are the ones that earn a tap.</li>
+    </ol>
+
+    <h3>Honest data notes</h3>
+    <p>Only the 15 real dancers from the 2026-12-03 snapshot are shown. 11 of the 15 have no role, 11 have no styles and 11 have no nationality; those fields are simply left off the card, nothing is invented. Nobody in the snapshot is a DJ, teacher or organiser, so those chips show 0 and lead to the empty state. A dancer whose role is &ldquo;Lead and Follow&rdquo; counts under both Leaders and Followers. The header logo is a text stand-in for the real logo image.</p>
+
+    <h3>Tap table</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Button</th><th>Destination</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Bachata Calendar logo</td><td>Home page</td><td>prototype</td></tr>
+          <tr><td>Search icon</td><td>Site search</td><td>prototype</td></tr>
+          <tr><td>Menu icon</td><td>Site menu</td><td>prototype</td></tr>
+          <tr><td>Create a Profile (top, 16th tile, empty state)</td><td>Create a profile</td><td>prototype</td></tr>
+          <tr><td>Book a Photoshoot (top, foot link)</td><td>Book a photoshoot</td><td>prototype</td></tr>
+          <tr><td>Chips: All, Dancers, Leaders, Followers, DJs, Teachers, Organisers</td><td>Filter the wall in place</td><td>prototype (working)</td></tr>
+          <tr><td>Any dancer card (15)</td><td>Person page</td><td>prototype</td></tr>
+          <tr><td>Show all 15 dancers (empty state)</td><td>Reset filter to All</td><td>prototype (working)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:10px">Tapping a link shows a small note saying where it would go.</p>
+  </aside>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Real dancers: read-only prod snapshot 2026-12-03. Missing values stay null/empty and are omitted on the card.
+  var DANCERS = [
+    {"name":"Idaira","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417518791-cy4kk3plnce.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+    {"name":"Enoch","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417566808-8h1ocp9v0j9.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+    {"name":"Malva Marina","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417704698-6hku35udtor.png","nationality":"AR","role":null,"city":"Madrid","styles":[],"since":null},
+    {"name":"Gatica","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779311907512-fgonlt54xu.webp","nationality":null,"role":"Follower","city":"Madrid","styles":["Bachata","Bachata Influence"],"since":null},
+    {"name":"Thayna","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312085297-0thxkqo3bqnk.png","nationality":null,"role":"Follower","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+    {"name":"Lucas","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312163443-5r1zqokdrxd.png","nationality":null,"role":"Leader","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+    {"name":"Ricky","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/04/1777539458735-6lnbv0s9um8.webp","nationality":"EC","role":"Lead and Follow","city":"London","styles":["Bachata Moderna","Bachata Tradicional","Salsa On1","Kizomba","Bachata Sensual"],"since":2019},
+    {"name":"Aurora","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/f063ffaa-124b-42b6-a053-3900050122f3.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Pierre","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/11/18e6fd59-f6fa-49e7-b4cd-200ca8e593eb.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Perreira","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/dbc6bcfd-ebdc-4ad0-ace6-aaa46ad7d934.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Carlos","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/07/a75da6c6-9fb1-40a5-af2d-43a3a3c1de08.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Daniel","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/05/d65f6b2a-0b5a-4174-9d8d-c88b5c2c0cf0.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Yenny","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1778752152451-10jzagc2rw2k.png","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+    {"name":"Ronald & Alba","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/01af44d2-6ada-4d11-bf70-ee991032a05b.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null},
+    {"name":"Masa & Polina","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/ae10596b-fa5c-4fe5-8a54-6d36ec20a159.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null}
+  ];
+
+  var DOT = ' \u00b7 ';
+
+  function leads(d) { return d.role === 'Leader' || d.role === 'Lead and Follow'; }
+  function follows(d) { return d.role === 'Follower' || d.role === 'Lead and Follow'; }
+
+  // The single filter row. Everyone in the snapshot is a dancer; nobody carries a DJ, teacher or organiser type.
+  var FILTERS = [
+    { id: 'all', label: 'All', noun: 'dancers', test: function () { return true; } },
+    { id: 'dancers', label: 'Dancers', noun: 'dancers', test: function () { return true; } },
+    { id: 'leaders', label: 'Leaders', noun: 'leaders', test: leads },
+    { id: 'followers', label: 'Followers', noun: 'followers', test: follows },
+    { id: 'djs', label: 'DJs', noun: 'DJs', test: function () { return false; } },
+    { id: 'teachers', label: 'Teachers', noun: 'teachers', test: function () { return false; } },
+    { id: 'organisers', label: 'Organisers', noun: 'organisers', test: function () { return false; } }
+  ];
+
+  // Fuller profiles first (role, styles, flag); ties keep snapshot order.
+  function score(d) { return (d.role ? 2 : 0) + (d.styles.length ? 2 : 0) + (d.nationality ? 1 : 0); }
+  var ORDERED = DANCERS.map(function (d, i) { return { d: d, i: i }; })
+    .sort(function (a, b) { return score(b.d) - score(a.d) || a.i - b.i; })
+    .map(function (x) { return x.d; });
+
+  function flag(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return '';
+    return String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
+  }
+
+  function hue(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return h;
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+  function card(d) {
+    var a = el('a', 'card');
+    a.href = '#';
+    a.setAttribute('data-goes', 'person page');
+
+    var label = [d.name, d.role, d.city].filter(Boolean).join(', ');
+    a.setAttribute('aria-label', 'View ' + label);
+
+    var fb = el('div', 'fallback', d.name.charAt(0).toUpperCase());
+    fb.style.background = 'linear-gradient(160deg, hsl(' + hue(d.name) + ' 55% 34%), hsl(' + ((hue(d.name) + 40) % 360) + ' 60% 20%))';
+    fb.setAttribute('aria-hidden', 'true');
+    a.appendChild(fb);
+
+    var img = new Image();
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onerror = function () { img.remove(); };
+    img.src = d.photo;
+    a.appendChild(img);
+
+    var go = el('span', 'go');
+    go.innerHTML = ARROW;
+    go.setAttribute('aria-hidden', 'true');
+    a.appendChild(go);
+
+    var scrim = el('div', 'scrim');
+    var name = el('div', 'name');
+    name.appendChild(el('span', '', d.name));
+    var f = flag(d.nationality);
+    if (f) {
+      var fl = el('span', 'flag', f);
+      fl.setAttribute('aria-hidden', 'true');
+      name.appendChild(fl);
+    }
+    scrim.appendChild(name);
+
+    if (d.role || d.city) {
+      var meta = el('div', 'meta');
+      if (d.role) meta.appendChild(el('b', '', d.role));
+      if (d.role && d.city) meta.appendChild(document.createTextNode(DOT));
+      if (d.city) meta.appendChild(document.createTextNode(d.city));
+      scrim.appendChild(meta);
+    }
+
+    if (d.styles.length) {
+      var st = el('div', 'styles');
+      st.appendChild(el('span', 'style', d.styles[0]));
+      if (d.styles.length > 1) st.appendChild(el('span', 'style more', '+' + (d.styles.length - 1)));
+      st.title = d.styles.join(', ');
+      scrim.appendChild(st);
+    }
+    a.appendChild(scrim);
+    return a;
+  }
+
+  function joinTile() {
+    var a = el('a', 'card join');
+    a.href = '#';
+    a.setAttribute('data-goes', 'create a profile');
+    var plus = el('span', 'plus', '+');
+    plus.setAttribute('aria-hidden', 'true');
+    a.appendChild(plus);
+    a.appendChild(el('span', 't', 'This could be you'));
+    a.appendChild(el('span', 's', 'Free, takes a minute'));
+    a.appendChild(el('span', 'cta', 'Create a Profile'));
+    return a;
+  }
+
+  var grid = document.getElementById('grid');
+  var chips = document.getElementById('chips');
+  var empty = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+  var citiesEl = document.getElementById('cities');
+  var current = 'all';
+
+  function render() {
+    var f = FILTERS.filter(function (x) { return x.id === current; })[0];
+    var list = ORDERED.filter(f.test);
+
+    grid.textContent = '';
+    list.forEach(function (d) { grid.appendChild(card(d)); });
+    if (list.length) grid.appendChild(joinTile());
+
+    grid.hidden = !list.length;
+    empty.hidden = !!list.length;
+
+    if (list.length) {
+      var noun = list.length === 1 ? f.noun.replace(/s$/, '') : f.noun;
+      countEl.innerHTML = '';
+      countEl.appendChild(el('strong', '', String(list.length)));
+      countEl.appendChild(document.createTextNode(' ' + noun));
+      var byCity = {};
+      list.forEach(function (d) { if (d.city) byCity[d.city] = (byCity[d.city] || 0) + 1; });
+      citiesEl.textContent = Object.keys(byCity).sort(function (a, b) { return byCity[b] - byCity[a]; })
+        .map(function (c) { return c + ' ' + byCity[c]; }).join(DOT);
+    } else {
+      countEl.innerHTML = '';
+      countEl.appendChild(el('strong', '', '0'));
+      countEl.appendChild(document.createTextNode(' ' + f.noun));
+      citiesEl.textContent = '';
+      document.getElementById('empty-title').textContent = 'No ' + f.noun + ' here yet';
+      document.getElementById('empty-text').textContent = 'Be the first: create your profile, or go back to all 15 dancers.';
+    }
+
+    Array.prototype.forEach.call(chips.children, function (c) {
+      c.setAttribute('aria-pressed', c.getAttribute('data-id') === current ? 'true' : 'false');
+    });
+  }
+
+  FILTERS.forEach(function (f) {
+    var n = ORDERED.filter(f.test).length;
+    var b = el('button', 'chip');
+    b.type = 'button';
+    b.setAttribute('data-id', f.id);
+    if (!n) b.setAttribute('data-zero', '1');
+    b.appendChild(document.createTextNode(f.label));
+    b.appendChild(el('span', 'n', String(n)));
+    b.setAttribute('aria-label', f.label + ', ' + n);
+    b.addEventListener('click', function () {
+      current = f.id;
+      render();
+      b.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+    chips.appendChild(b);
+  });
+
+  document.getElementById('empty-reset').addEventListener('click', function () {
+    current = 'all';
+    render();
+    chips.scrollLeft = 0;
+  });
+
+  // Prototype taps: nothing navigates; a note says where the tap would go.
+  var toast = document.getElementById('toast');
+  var timer;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-goes]') : null;
+    if (!a) return;
+    e.preventDefault();
+    var who = a.classList.contains('card') && !a.classList.contains('join') ? a.querySelector('.name span').textContent + DOT : '';
+    toast.textContent = 'Prototype: goes to ' + who + a.getAttribute('data-goes');
+    toast.classList.add('on');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('on'); }, 1600);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
