@@ -102,7 +102,7 @@ export function FestivalHeadliners({ headliners, styleFor, eventId = null }: Pro
           >
             <div>
               <div className="fh-top">
-                <div style={{ width: 72, flex: "none" }}><Avatar h={open} flagSize={72} /></div>
+                <Avatar h={open} flagSize={72} />
                 <div style={{ minWidth: 0 }}>
                   <SheetTitle className="fh-sname">{open.displayName ?? "Artist"}</SheetTitle>
                   <SheetDescription className="fh-style">{styleFor(open)}</SheetDescription>
@@ -133,4 +133,3 @@ export function FestivalHeadliners({ headliners, styleFor, eventId = null }: Pro
   );
 }
 
-export default FestivalHeadliners;

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../events/eventModel';
 import {
-  MAX_HEADLINERS, addHeadliner, headlinerCount, loadFestivalArtists, removeHeadliner, reorderHeadliners, saveFestivalArtists,
+  MAX_HEADLINERS, addHeadliner, loadFestivalArtists, removeHeadliner, reorderHeadliners, saveFestivalArtists,
   toFestivalArtistsPayload, type FestivalArtistRole, type FestivalArtistRow,
 } from '../../events/festivalHeadliners';
 import type { PeopleRole } from '../../shared/programmeModel';

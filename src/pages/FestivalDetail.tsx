@@ -2899,6 +2899,9 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
         offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketUrl, passes, ticketingLiveFor.offers),
       });
 
+  const styleOf = (id: string | null | undefined) =>
+    id && teacherStyles[id] ? teacherStyles[id] : musicStyles[0] ?? "Lineup";
+
   return (
 
     <div className="cinematic-festival min-h-screen pb-24 pt-0">
@@ -3111,7 +3114,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
         <FestivalHeadliners
           headliners={festivalDetail.headliners}
           eventId={festivalDetail.eventId}
-          styleFor={(h) => (h.id && teacherStyles[h.id]) ? teacherStyles[h.id] : musicStyles[0] ?? "Lineup"}
+          styleFor={(h) => styleOf(h.id)}
         />
       ) : teachers.length > 0 && (
 
@@ -3123,9 +3126,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
         </div>
         <div className="nl-grid">
           {teachers.map((teacher) => {
-            const styleLabel = teacher.id && teacherStyles[teacher.id]
-              ? teacherStyles[teacher.id]
-              : musicStyles[0] ?? "Lineup";
+            const styleLabel = styleOf(teacher.id);
             const initial = (teacher.displayName || "?").charAt(0).toUpperCase();
             const inner = (
               <>
