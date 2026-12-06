@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLeaveGuard } from '@/modules/areas/shared/leaveGuard';
 import type { EventWorkspace } from '../../events/eventModel';
 import {
   MAX_HEADLINERS, addHeadliner, headlinerCount, loadFestivalArtists, removeHeadliner, reorderHeadliners, saveFestivalArtists,
@@ -12,7 +11,10 @@ import type { PickerRow } from '../../dates/peoplePicker';
 import { P3_PATHS } from '../shell/paths';
 import { Avatar, PeoplePickerScreen } from '../v2/PeoplePickerScreen';
 import { WorkspaceGate } from './EventPage';
-import { GuardedBack } from './EditTray';
+import { GuardedBack, useLeave, type Ask } from './EditTray';
+import { Sheet } from './Sheet';
+import { L } from '../model/labels';
+import { useGatedCopy } from '../onboarding/gate';
 
 /** Festival headliners picker (flag festivalHeadliners; docs/briefs/headliners-web-organiser.md). Light only, one job, one big button. */
 
@@ -49,10 +51,14 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
   const ended = ws.series.lifecycle_status === 'ended';
   const qc = useQueryClient();
-  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: Infinity, refetchOnWindowFocus: false });
-  // base = the last loaded or saved rows (the query cache); draft = unsaved picks over it (null = untouched)
+  // Every opening reads the list again (PR #2916 r1 #2): the save is a full replace, so it must never go out from a
+  // cached list that admin or a co-organiser may have changed since. Rows count only when read after this mount.
+  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: false });
+  const [openedAt] = useState(() => Date.now());
+  const fresh = load.isSuccess && load.dataUpdatedAt >= openedAt;
+  // base = the rows read (or saved) since this screen opened; draft = unsaved picks over it (null = untouched)
   const [draft, setDraft] = useState<FestivalArtistRow[] | null>(null);
-  const base = load.data ?? null;
+  const base = fresh ? load.data : null;
   const rows = draft ?? base;
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
   const [picking, setPicking] = useState<(typeof HEADLINER_ROLES)[number] | null>(null);
@@ -60,15 +66,22 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const sending = useRef(false);
+  const gated = useGatedCopy();
+  const [ask, setAsk] = useState<Ask>(null);
 
   const dirty = !!rows && !!base && !sameRows(rows, base);
-  useLeaveGuard(dirty);
+  // the same leave guard as Details and Prices: router blocker (browser Back, tab bar), the Back link's ask, tab close
+  const blocker = useLeave(dirty, setAsk);
+  const closeAsk = () => {
+    if (blocker.state === 'blocked') blocker.reset?.();
+    setAsk(null);
+  };
 
   const heads = useMemo(() => (rows ?? []).filter((r) => r.is_headliner), [rows]);
   const full = heads.length >= MAX_HEADLINERS;
   const onIds = useMemo(() => new Set(heads.map((r) => r.person_id)), [heads]);
 
-  if (load.isPending) {
+  if (!load.isError && !fresh) {
     return <p className="r4-note" style={BODY} data-testid="p3-headliners-loading">Loading the headliners&hellip;</p>;
   }
   if (load.isError || !rows || !base) {
@@ -95,7 +108,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
     setPicking(null);
   };
   const save = async () => {
-    if (!dirty || sending.current || ended) return;
+    if (!dirty || !fresh || sending.current || ended) return;
     sending.current = true;
     setBusy(true);
     setError(null);
@@ -105,7 +118,8 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
       setDraft(null);
       setSaved(true);
     } catch (e) {
-      setError(headlinerSaveError(e));
+      // an onboarding refusal opens the finish-your-details gate (no error line), as every other P3 save does
+      setError(gated(e, headlinerSaveError));
     } finally {
       sending.current = false;
       setBusy(false);
@@ -182,6 +196,16 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         </div>
       )}
 
+      {ask?.kind === 'leave' && (
+        <Sheet title={L.leaveTitle} onClose={closeAsk}>
+          <p className="p3-mut" style={{ fontSize: 16 }}>Your headliner changes are not saved yet. If you leave, they are lost.</p>
+          <div className="p3-stack-s p3-gap-t">
+            <button type="button" className="p3-btn" onClick={closeAsk} data-testid="p3-keep-editing">{L.keepEditing}</button>
+            <button type="button" className="p3-btn p3-btn-line" onClick={() => { const go = ask.go; setDraft(null); setAsk(null); go(); }} data-testid="p3-leave-go">{L.leaveGo}</button>
+          </div>
+        </Sheet>
+      )}
+
       {picking?.picker && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
     </div>
   );
@@ -202,7 +226,7 @@ export function HeadlinersScreen() {
       {(ws) => (
         <div className="r4-stack" style={{ gap: 16 }}>
           <GuardedBack to={P3_PATHS.event(ws.series.id)}>Back</GuardedBack>
-          {ws.series.format === 'festival' ? <Headliners ws={ws} /> : <NotFestival ws={ws} />}
+          {ws.series.format === 'festival' ? <Headliners key={ws.series.id} ws={ws} /> : <NotFestival ws={ws} />}
         </div>
       )}
     </WorkspaceGate>

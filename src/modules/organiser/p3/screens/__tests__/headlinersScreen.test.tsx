@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { FestivalArtistRow } from '../../../events/festivalHeadliners';
 
@@ -12,7 +12,6 @@ vi.mock('../../../events/festivalHeadliners', async (orig) => ({
   saveFestivalArtists: (...a: unknown[]) => io.save(...a),
 }));
 vi.mock('../EventPage', () => ({ WorkspaceGate: ({ children }: { children: (ws: unknown) => unknown }) => children(io.ws) }));
-vi.mock('../EditTray', () => ({ GuardedBack: () => <a href="#back">Back</a> }));
 const picker = vi.hoisted(() => ({ next: 'p9', name: 'New Person' }));
 vi.mock('../../v2/PeoplePickerScreen', () => ({
   Avatar: ({ name }: { name: string }) => <span>{name[0]}</span>,
@@ -27,6 +26,7 @@ import { HeadlinersScreen, headlinerSaveError } from '../HeadlinersScreen';
 import { R4NightV2 } from '../../r4/R4NightV2';
 import { r4NightOf } from '../../r4/r4NightModel';
 import { P3_PATHS } from '../../shell/paths';
+import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 
 vi.mock('../P3Going', () => ({ P3NightGoing: () => null }));
 vi.mock('../../r4/R4GuestList', () => ({ R4GuestList: () => null, useGuestListLine: () => null }));
@@ -47,7 +47,87 @@ const names = () => screen.queryAllByTestId('p3-headliner-row').map((e) => e.get
 const saveBtn = () => screen.getByTestId('p3-headliners-save') as HTMLButtonElement;
 
 beforeEach(() => { io.ws = wsOf(); io.load.mockReset(); io.save.mockReset(); picker.next = 'p9'; });
-afterEach(cleanup);
+afterEach(() => { cleanup(); closeGate(); });
+
+// The real GuardedBack and leave guard (not mocked), on real routes: the event page is the Back target.
+const HL_PATH = `${P3_PATHS.event('s1')}/headliners`;
+const mountRouted = (qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => render(
+  <QueryClientProvider client={qc}>
+    <MemoryRouter initialEntries={[HL_PATH]}>
+      <Routes>
+        <Route path={HL_PATH} element={<HeadlinersScreen />} />
+        <Route path={P3_PATHS.event('s1')} element={<p data-testid="event-page">event</p>} />
+      </Routes>
+    </MemoryRouter>
+  </QueryClientProvider>,
+);
+
+describe('HeadlinersScreen review fix 1 (PR #2916 r1)', () => {
+  it('fix 1: Back with an unsaved pick asks first; Keep editing keeps the pick; Leave goes', async () => {
+    io.load.mockResolvedValue([r('a', 'teacher', true), r('b', 'dj', true)]);
+    mountRouted();
+    await screen.findByTestId('p3-headliners-list');
+    fireEvent.click(screen.getAllByTestId('p3-headliner-remove')[0]);
+    fireEvent.click(screen.getByTestId('p3-edit-back'));
+    expect(screen.queryByTestId('event-page')).toBeNull();
+    expect(screen.getByText('Leave without saving?')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('p3-keep-editing'));
+    expect(names()).toEqual(['b']);
+    fireEvent.click(screen.getByTestId('p3-edit-back'));
+    fireEvent.click(screen.getByTestId('p3-leave-go'));
+    await screen.findByTestId('event-page');
+    expect(io.save).not.toHaveBeenCalled();
+  });
+
+  it('fix 1: Back with nothing changed leaves without asking', async () => {
+    io.load.mockResolvedValue([r('a', 'teacher', true)]);
+    mountRouted();
+    await screen.findByTestId('p3-headliners-list');
+    fireEvent.click(screen.getByTestId('p3-edit-back'));
+    await screen.findByTestId('event-page');
+  });
+
+  it('fix 2: reopening reads the list again and edits wait for that read; the save carries rows added elsewhere', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    io.load.mockResolvedValueOnce([r('a', 'teacher', true)]);
+    const first = mountRouted(qc);
+    await screen.findByTestId('p3-headliners-list');
+    first.unmount();
+    let land: (v: FestivalArtistRow[]) => void = () => {};
+    io.load.mockReturnValueOnce(new Promise<FestivalArtistRow[]>((res) => { land = res; }));
+    io.save.mockResolvedValue(undefined);
+    mountRouted(qc);
+    expect(io.load).toHaveBeenCalledTimes(2);
+    // the cached list is not editable while the fresh read is out
+    expect(screen.getByTestId('p3-headliners-loading')).toBeTruthy();
+    expect(screen.queryByTestId('p3-headliner-remove')).toBeNull();
+    await act(async () => { land([r('a', 'teacher', true), r('x', 'dj', false), r('y', 'dj', true)]); });
+    await screen.findByTestId('p3-headliners-list');
+    expect(names()).toEqual(['a', 'y']);
+    fireEvent.click(screen.getAllByTestId('p3-headliner-remove')[0]);
+    fireEvent.click(saveBtn());
+    await screen.findByTestId('p3-headliners-saved');
+    // the full replace is built on the fresh read: x and y (added elsewhere since the first visit) are kept
+    expect((io.save.mock.calls[0][1] as FestivalArtistRow[]).map((x) => [x.person_id, x.is_headliner])).toEqual([['y', true], ['x', false]]);
+  });
+
+  it('fix 3: an onboarding refusal opens the finish-your-details gate, no "check your connection" line, picks kept', async () => {
+    io.load.mockResolvedValue([r('a', 'teacher', true), r('b', 'dj', true)]);
+    io.save.mockRejectedValueOnce({ message: 'permission_denied: onboarding_incomplete', details: JSON.stringify({ missing: ['bio'], organiser_id: 'o1' }) });
+    const unsub = subscribeGate(() => {}); // the P3 frame's GateHost listens in the app
+    mountRouted();
+    await screen.findByTestId('p3-headliners-list');
+    fireEvent.click(screen.getAllByTestId('p3-headliner-down')[0]);
+    fireEvent.click(saveBtn());
+    await waitFor(() => expect(getGate()).not.toBeNull());
+    unsub();
+    expect(getGate()?.organiserId).toBe('o1');
+    expect(getGate()?.at).toBe(HL_PATH);
+    expect(screen.queryByText(/check your connection/i)).toBeNull();
+    expect(names()).toEqual(['b', 'a']);
+    expect(saveBtn().disabled).toBe(false);
+  });
+});
 
 describe('HeadlinersScreen', () => {
   it('loads and renders headliners in stored order, non-headliners hidden; untouched Save is disabled and sends nothing', async () => {
