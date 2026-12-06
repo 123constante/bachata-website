@@ -78,16 +78,16 @@ Owner click: no real Stripe account (Connect, buy, orders, payouts stay read-fro
 - Dancer: if the server says `organiser_not_onboarded`, buy is disabled with "The organiser cannot take payments yet. Contact the organiser for tickets." (`ticketCheckoutModel.ts:368`): dead end for the dancer.
 - Orders ("Who bought") and money live per night inside Tickets (`R4Tickets.tsx:185-191`). No standalone payouts view; money sheet ends "Payout date and amount: coming soon." (`R4Tickets.tsx:130-138`): organisers cannot see when they get paid. Managers get no explanation why the money row is missing.
 
-## Walk part 4: Go live, claim route (2026-12-06, this PC's Chrome at 390 wide, test page ZZ Walker Test, no Stripe, no Ask-to-join tapped)
+## Walk part 4: Go live, claim route (2026-12-06, this PC's Chrome at 390 wide, owner override of the Dell rule, test page ZZ Walker Test, no Stripe, no Ask-to-join tapped)
 Claim route (read only): search "Bachata", tap a result. Sheet says "X already has a team / You can ask to join" or "Is X yours? We have no email for this page. Ask to join and we will check." Both end only in "Ask to join". No claim-with-proof path. "Not this one" dismisses.
 
 Go live, One date, Free with a list, fully filled (name, date, venue, flyer, times):
-- DEAD END (worst): "Go live" opens "A few details first" (Languages, Your Instagram, Do you DJ?). Continue walks the dancer-profile questions (re-asks answered ones such as Do you teach, About). After the last answer: "All done" -> "Go to Home" -> Home says "Add your first night". The night is NOT saved and NOT live (checked in prod: no series). The organiser must rebuild all 4 steps from step 1. The draft lives only in the page; leaving loses it. The same loss follows "Not now" then leaving, and the earlier draft-save block.
+- DEAD END (worst): "Go live" opens "A few details first" (Languages, Your Instagram, Do you DJ?). Continue walks the dancer-profile questions (re-asks answered ones such as Do you teach, About). After the last answer: "All done" -> "Go to Home" -> Home says "Add your first night". The night is NOT saved and NOT live (checked with prod-sql.mjs --read on event_series_p5 by name: no row). The organiser must rebuild all 4 steps from step 1. The draft lives only in the page; leaving loses it. The same loss follows "Not now" then leaving, and the earlier draft-save block.
 - Languages was called optional in onboarding yet blocks Go live.
 - "Your Instagram" jumps to the full dancer editor (/app/me/edit?focus=instagram): different look, long form, error on a first empty save, no way back to the night.
 - Places box is disabled ("set by the team for now") for Free with a list: the organiser cannot size the list.
 - Times typed with the keyboard into the Sessions sheet did not stick ("Party, no times yet" stayed); Go live then says "needs a start and end on every session". Setting the time fields as whole values worked. Same family as the date-typing bug above.
 - Free with a list: summary shows only "Free".
-- Back button on review leaves an unsaved-changes browser prompt when navigating by URL.
+- Typing a new URL on the review step shows a browser "Leave site?" prompt (draft is unsaved); the in-app Back link does not warn.
 
 Proposed fix order (tickets per week): (1) Go live saves the night first, then asks profile questions as a nudge after it is live; (2) drop dancer-card questions from the Go live gate; (3) autosave the night as a draft at each step; (4) keyboard time/date entry.
