@@ -55,3 +55,13 @@ Path: /organisers "Start your page" -> email + code -> name + city (city remembe
 - Walk was in this PC's Chrome at a wide viewport, not 390x844 on Dell/Acer (owner override).
 - Test page ZZ Walker Test and allowlist row dcd56229-... remain in prod until this PR is done; then deleted after a snapshot.
 - Phone mockup of the proposal: ~/.claude/plans/organiser-walk/proposal-mockup.html (repo write blocked by build gate).
+
+## Walk part 2 (2026-12-06, this PC's Chrome at 390x844, owner override; test page ZZ Walker Test)
+Owner click: no real Stripe account (Connect, buy, orders, payouts stay read-from-code only, NOT walked).
+- Weekly kind: name -> first date -> place (real venue list, search box) -> flyer -> times -> tickets -> "Ready to go live?". Works, but:
+  - Times sit under "Doors / Party, no times yet / Change", opening a sheet called "Sessions" (title, type, starts, ends). Name does not say "times". Picking a type (Party) shrinks the sheet, so the layout jumps under the finger.
+  - Date box: tapping the middle of the box and typing 8 digits gave year 12027 (no warning). The "Friday 8 January 2027" line under it is what saves you.
+  - Repeats sheet is clear ("Every Friday, keeps going"). Pick-a-day error shown in red before any tap.
+- BUG (dead end): with every field filled, "Go live" is greyed ("Go live needs how dancers pay") although the Price line already reads "Free, at the door or tickets". A default that looks chosen does not count.
+- BUG (dead end, contradicts "Save draft works now"): Save as draft opens "A few details first: Languages, Your Instagram, Do you DJ? (3 things left)" with Continue / Not now. Not now returns to the review with typed input kept, but nothing is saved. Dancer-card questions block an organiser from saving a draft night. Shot: img/weekly-draft-blocked.jpg.
+- Not walked: Festival kind, claim route, sign-up at 390x844, go live (would publish a public event), Stripe Connect, dancer buy, orders, payouts.
