@@ -5,6 +5,8 @@ import { initWebVitals } from "@/lib/webVitals";
 import { attemptChunkReloadOnce, isOptionalAssetPreloadError } from "@/lib/staleChunk";
 import { scheduleDecorativeFonts } from "@/lib/decorativeFonts";
 import { setClientSkewCookie } from "./lib/clientSkewCookie";
+import { captureEntryReferrer } from "@/lib/entryReferrer";
+import { flags } from "@/lib/featureFlags";
 
 // Carries over EVERY browser-only side effect from src/main.tsx (the SPA entry,
 // dead on this branch). Dropping any of these is a silent regression:
@@ -18,6 +20,9 @@ if (typeof window !== "undefined") {
     deploymentId: import.meta.env.VITE_VERCEL_DEPLOYMENT_ID,
     flagOn: import.meta.env.VITE_ENABLE_CLIENT_SKEW_COOKIE === "true",
   });
+
+  // src/main.tsx also calls this, but it is dead in production; this is the live entry.
+  if (flags.referrerCapture) captureEntryReferrer();
 
   window.addEventListener("vite:preloadError", (ev) => {
     if (isOptionalAssetPreloadError(ev)) {
