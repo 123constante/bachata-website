@@ -34,7 +34,7 @@ type Props = {
   saveFailed?: boolean;
 };
 
-export const BEEN_RETRY = 'Couldn’t save, try again';
+export const BEEN_RETRY = 'Couldn\u2019t save, try again';
 /** PageTransition leaves `filter` on .route-shell, which pins a `fixed` sheet to the shell, below the fold. */
 export const toBody = (node: JSX.Element): JSX.Element =>
   (typeof document === 'undefined' ? node : createPortal(node, document.body));

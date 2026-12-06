@@ -8,7 +8,7 @@ describe('parseBeenBefore (raffle_win_been_before_v1)', () => {
     [{ ok: false, reason: 'not_claimable' }, { kind: 'screen', screen: 'cancel' }],
     [{ ok: false, reason: 'night_not_open' }, { kind: 'drop' }],
     [{ ok: false, reason: 'bad_organisers' }, { kind: 'drop' }],
-    [{ ok: false, reason: 'no_organisers' }, { kind: 'error' }],
+    [{ ok: false, reason: 'no_organisers' }, { kind: 'drop' }],
     [{ ok: false, reason: 'no_phone' }, { kind: 'error' }],
     [{ ok: false, reason: 'organisers_required', organisers: [] }, { kind: 'error' }],
     [{ ok: false }, { kind: 'error' }],

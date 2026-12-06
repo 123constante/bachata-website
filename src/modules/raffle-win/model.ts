@@ -105,7 +105,7 @@ export function parseBeenBefore(data: unknown): BeenOutcome {
   if (data.ok === true) return { kind: 'marked' };
   const reason = str(data.reason);
   if (reason === 'not_found' || reason === 'not_claimable') return { kind: 'screen', screen: 'cancel' };
-  if (reason === 'night_not_open' || reason === 'bad_organisers') return { kind: 'drop' };
+  if (reason === 'night_not_open' || reason === 'bad_organisers' || reason === 'no_organisers') return { kind: 'drop' };
   if (reason === 'organisers_required') {
     const organisers = (Array.isArray(data.organisers) ? data.organisers : [])
       .map((o): BeenOrganiser | null => {
@@ -116,7 +116,7 @@ export function parseBeenBefore(data: unknown): BeenOutcome {
       .filter((o): o is BeenOrganiser => o !== null);
     return organisers.length > 0 ? { kind: 'which', organisers } : { kind: 'error' };
   }
-  return { kind: 'error' }; // no_organisers, no_phone, unknown: stay on the sheet, retry line
+  return { kind: 'error' }; // no_phone, unknown: stay on the sheet, retry line
 }
 
 /** Lock confirmed in this visit -> next screen. Share step only with the flag on. */
