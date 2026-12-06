@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup E &middot; Meet Dancers (most professional)</title>
+<!--
+  MOCKUP ONLY (brief: docs/briefs/mockup-dancers-e.md). Not app code, nothing under src/ reads this file.
+  Direction: most professional. A calm talent directory: one filter row, one refine row, people first.
+  mockup-dancers-data: the 15 real dancers are the PEOPLE array at the bottom (read-only prod snapshot 2026-12-03).
+  Every tap carries data-goes="..." naming where the real page would send it. All taps are prototype.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #dfe3e9;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #101828;
+    --ink-2: #344054;
+    --muted: #475467;
+    --line: #e2e6ec;
+    --line-strong: #c9d0da;
+    --navy: #13294b;
+    --navy-press: #0c1c35;
+    --teal: #0b5f66;
+    --teal-soft: #e6f1f2;
+    --tag: #eef1f5;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* The 390 x 844 phone frame, centred on a neutral page. On a real phone it simply fills the screen. */
+  .frame {
+    width: 390px;
+    max-width: 100%;
+    height: 844px;
+    margin: 24px auto;
+    background: var(--bg);
+    border-radius: 28px;
+    box-shadow: 0 0 0 1px var(--line-strong), 0 24px 60px rgba(16, 24, 40, .18);
+    overflow-x: hidden;
+    overflow-y: auto;
+    position: relative;
+  }
+  @media (max-width: 430px) {
+    body { background: var(--bg); }
+    .frame { width: 100%; height: auto; min-height: 100vh; margin: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  }
+
+  /* Site header (KEEP-LIST): logo, search, menu */
+  .site-header {
+    position: sticky; top: 0; z-index: 10;
+    height: 52px; padding: 0 8px 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255, 255, 255, .97);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -.01em; color: var(--navy); min-height: 44px; }
+  .logo svg { width: 26px; height: 26px; flex: none; }
+  .header-actions { display: flex; }
+  .icon-btn {
+    width: 44px; height: 44px; border: 0; background: transparent; border-radius: 10px;
+    display: grid; place-items: center; color: var(--ink-2); cursor: pointer;
+  }
+  .icon-btn:active { background: var(--tag); }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  .search-bar { display: none; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+  .search-bar.open { display: block; }
+  .search-bar input {
+    width: 100%; height: 44px; padding: 0 12px; font-size: 16px;
+    border: 1px solid var(--line-strong); border-radius: 10px; background: #fff;
+  }
+
+  /* Title block */
+  .intro { padding: 14px 16px 0; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+  h1 { margin: 2px 0 2px; font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+  .lede { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* The two actions (KEEP-LIST) */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 0; }
+  .btn {
+    height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; border: 1px solid transparent;
+  }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:active { background: var(--navy-press); }
+  .btn-secondary { background: #fff; color: var(--navy); border-color: var(--line-strong); }
+  .btn-secondary:active { background: var(--tag); }
+
+  /* ONE filter row: who they are on the site */
+  .chips {
+    display: flex; gap: 6px; padding: 12px 16px 0; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 36px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2);
+    font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .chip .n { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .chip[aria-pressed="true"] .n { color: #d5dcea; }
+
+  /* Refine row: narrows the same list, never contradicts the chips */
+  .refine { display: flex; gap: 8px; padding: 10px 16px 0; align-items: center; }
+  .field { flex: 1 1 0; min-width: 0; position: relative; }
+  .field select {
+    width: 100%; height: 40px; padding: 0 28px 0 10px; font-size: 16px;
+    border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink-2);
+    appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
+  }
+  .field::after {
+    content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
+    border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); pointer-events: none;
+  }
+  .view-toggle { flex: none; display: flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: #fff; }
+  .view-toggle button { width: 40px; height: 38px; border: 0; background: transparent; display: grid; place-items: center; color: var(--muted); cursor: pointer; }
+  .view-toggle button[aria-pressed="true"] { background: var(--teal-soft); color: var(--teal); }
+  .view-toggle svg { width: 18px; height: 18px; }
+
+  .count { padding: 10px 16px 6px; font-size: 12px; font-weight: 500; color: var(--muted); display: flex; justify-content: space-between; align-items: center; min-height: 34px; }
+  .count button { border: 0; background: none; color: var(--teal); font-weight: 600; font-size: 12px; padding: 8px 0 8px 12px; cursor: pointer; }
+
+  /* People */
+  .people { padding: 0 16px 16px; display: grid; gap: 8px; }
+  .person {
+    display: flex; align-items: center; gap: 12px; padding: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    min-width: 0;
+  }
+  .person:active { border-color: var(--line-strong); background: #fbfcfd; }
+  .photo {
+    flex: none; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; position: relative;
+    display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 26px;
+  }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+  .info { flex: 1 1 auto; min-width: 0; }
+  .name { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flag { flex: none; font-size: 15px; line-height: 1; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag { font-size: 11px; font-weight: 500; color: var(--ink-2); background: var(--tag); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .chev { flex: none; width: 18px; height: 18px; color: #667085; }
+
+  /* Grid view: photo on top, text below (no text on photos, so contrast is never at risk) */
+  .people.grid { grid-template-columns: 1fr 1fr; }
+  .people.grid .person { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; }
+  .people.grid .photo { width: 100%; height: auto; aspect-ratio: 1 / 1; font-size: 44px; }
+  .people.grid .chev { display: none; }
+
+  /* Empty state */
+  .empty { margin: 4px 16px 16px; padding: 24px 16px; text-align: center; background: #fff; border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+  .empty[hidden] { display: none; }
+  .empty svg { width: 32px; height: 32px; color: var(--muted); }
+  .empty h2 { margin: 8px 0 4px; font-size: 16px; font-weight: 600; }
+  .empty p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  .empty .row { display: grid; gap: 8px; }
+
+  .foot { padding: 4px 16px 28px; text-align: center; font-size: 12px; color: var(--muted); }
+  .foot a { color: var(--teal); font-weight: 600; display: inline-block; padding: 12px 4px; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+
+  <header class="site-header">
+    <a class="logo" href="#" data-goes="home page" aria-label="Bachata Calendar home">
+      <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="2" y="4" width="22" height="20" rx="5" fill="#13294b"/>
+        <rect x="2" y="4" width="22" height="7" rx="5" fill="#0b5f66"/>
+        <rect x="2" y="8" width="22" height="3" fill="#0b5f66"/>
+        <rect x="7" y="1.5" width="2.4" height="5" rx="1.2" fill="#13294b"/>
+        <rect x="16.6" y="1.5" width="2.4" height="5" rx="1.2" fill="#13294b"/>
+        <circle cx="9" cy="16" r="1.6" fill="#fff"/><circle cx="13" cy="16" r="1.6" fill="#fff"/><circle cx="17" cy="16" r="1.6" fill="#fff"/>
+        <circle cx="9" cy="20" r="1.6" fill="#fff" opacity=".55"/><circle cx="13" cy="20" r="1.6" fill="#fff" opacity=".55"/>
+      </svg>
+      <span>Bachata Calendar</span>
+    </a>
+    <div class="header-actions">
+      <button class="icon-btn" id="searchBtn" type="button" aria-label="Search" aria-expanded="false" aria-controls="searchBar" data-goes="site search (here: opens a name search over this list)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <a class="icon-btn" href="#" aria-label="Menu" data-goes="site menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="search-bar" id="searchBar">
+    <label class="sr" for="q">Search dancers by name</label>
+    <input id="q" type="search" placeholder="Search by name" autocomplete="off" data-goes="filters this list by name">
+  </div>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">Directory</div>
+      <h1>Meet Dancers</h1>
+      <p class="lede">Dancers you can meet in London and Madrid.</p>
+    </section>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="#" data-goes="create a profile (sign up)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Create a Profile
+      </a>
+      <a class="btn btn-secondary" href="#" data-goes="book a photoshoot (videographers page)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Book a Photoshoot
+      </a>
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="Show"></div>
+
+    <div class="refine">
+      <div class="field">
+        <label class="sr" for="roleSel">Dance role</label>
+        <select id="roleSel" data-goes="narrows this list by dance role">
+          <option value="">Any role</option>
+          <option value="lead">Leader</option>
+          <option value="follow">Follower</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="sr" for="citySel">City</label>
+        <select id="citySel" data-goes="narrows this list by city">
+          <option value="">Any city</option>
+        </select>
+      </div>
+      <div class="view-toggle" role="group" aria-label="Layout">
+        <button type="button" id="viewList" aria-pressed="true" aria-label="List view" data-goes="shows this list as rows">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+        </button>
+        <button type="button" id="viewGrid" aria-pressed="false" aria-label="Grid view" data-goes="shows this list as a photo grid">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="count">
+      <span id="count" aria-live="polite"></span>
+      <button type="button" id="clearBtn" hidden data-goes="clears every filter on this list">Clear filters</button>
+    </div>
+
+    <div class="people" id="people"></div>
+
+    <div class="empty" id="empty" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <h2 id="emptyTitle">Nobody matches yet</h2>
+      <p id="emptyText">Try a different filter, or be the first one listed here.</p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="emptyReset" data-goes="clears every filter on this list">Show everyone</button>
+        <a class="btn btn-primary" href="#" data-goes="create a profile (sign up)">Create a Profile</a>
+      </div>
+    </div>
+
+    <div class="foot">
+      <a href="#" data-goes="create a profile (sign up)">Are you a dancer? Add your profile</a>
+    </div>
+  </main>
+</div>
+
+<script>
+/* mockup-dancers-data: the 15 real dancers, read-only prod snapshot 2026-12-03. Missing values stay missing. */
+var PEOPLE = [
+  {"name":"Idaira","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417518791-cy4kk3plnce.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Enoch","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417566808-8h1ocp9v0j9.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Malva Marina","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417704698-6hku35udtor.png","nationality":"AR","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Gatica","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779311907512-fgonlt54xu.webp","nationality":null,"role":"Follower","city":"Madrid","styles":["Bachata","Bachata Influence"],"since":null},
+  {"name":"Thayna","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312085297-0thxkqo3bqnk.png","nationality":null,"role":"Follower","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Lucas","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312163443-5r1zqokdrxd.png","nationality":null,"role":"Leader","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Ricky","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/04/1777539458735-6lnbv0s9um8.webp","nationality":"EC","role":"Lead and Follow","city":"London","styles":["Bachata Moderna","Bachata Tradicional","Salsa On1","Kizomba","Bachata Sensual"],"since":2019},
+  {"name":"Aurora","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/f063ffaa-124b-42b6-a053-3900050122f3.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Pierre","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/11/18e6fd59-f6fa-49e7-b4cd-200ca8e593eb.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Perreira","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/dbc6bcfd-ebdc-4ad0-ace6-aaa46ad7d934.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Carlos","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/07/a75da6c6-9fb1-40a5-af2d-43a3a3c1de08.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Daniel","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/05/d65f6b2a-0b5a-4174-9d8d-c88b5c2c0cf0.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Yenny","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1778752152451-10jzagc2rw2k.png","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Ronald & Alba","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/01af44d2-6ada-4d11-bf70-ee991032a05b.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Masa & Polina","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/ae10596b-fa5c-4fe5-8a54-6d36ec20a159.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null}
+];
+
+/* Everyone in the snapshot is listed on the Dancers page, so their site category is "dancer".
+   No DJ, teacher or organiser is in the snapshot: those chips show the empty state rather than invented people. */
+var CATEGORIES = [
+  { key: "all", label: "All", plural: "people" },
+  { key: "dancer", label: "Dancers", plural: "dancers" },
+  { key: "dj", label: "DJs", plural: "DJs" },
+  { key: "teacher", label: "Teachers", plural: "teachers" },
+  { key: "organiser", label: "Organisers", plural: "organisers" }
+];
+/* Calm fallback colours behind each photo; white initial on each passes AA. */
+var TINTS = ["#13294b", "#0b5f66", "#5b3a6b", "#7a3b2e", "#2f5d3a", "#3f4a8a", "#6b4a1f"];
+var MAX_TAGS = 3;
+
+var state = { cat: "all", role: "", city: "", q: "", view: "list" };
+var $ = function (id) { return document.getElementById(id); };
+
+function flagOf(code) {
+  if (!code || !/^[A-Za-z]{2}$/.test(code)) return "";
+  var up = code.toUpperCase();
+  return String.fromCodePoint(0x1F1E6 + up.charCodeAt(0) - 65, 0x1F1E6 + up.charCodeAt(1) - 65);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function leads(p) { return !!p.role && /lead/i.test(p.role); }
+function follows(p) { return !!p.role && /follow/i.test(p.role); }
+
+function inCategory(p, cat) { return cat === "all" || cat === "dancer"; }
+function matches(p) {
+  if (!inCategory(p, state.cat)) return false;
+  if (state.role === "lead" && !leads(p)) return false;
+  if (state.role === "follow" && !follows(p)) return false;
+  if (state.city && p.city !== state.city) return false;
+  if (state.q && p.name.toLowerCase().indexOf(state.q) === -1) return false;
+  return true;
+}
+
+function cardHtml(p, i) {
+  var flag = flagOf(p.nationality);
+  var meta = [p.role, p.city].filter(Boolean).join(" \u00b7 ");
+  var tags = p.styles.slice(0, MAX_TAGS).map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; });
+  if (p.styles.length > MAX_TAGS) tags.push('<span class="tag">+' + (p.styles.length - MAX_TAGS) + " more</span>");
+  if (p.since) tags.push('<span class="tag">Dancing since ' + esc(p.since) + "</span>");
+  return (
+    '<a class="person" href="#" data-goes="person page">' +
+      '<span class="photo" style="background:' + TINTS[i % TINTS.length] + '">' +
+        '<span aria-hidden="true">' + esc(p.name.charAt(0).toUpperCase()) + "</span>" +
+        '<img src="' + esc(p.photo) + '" alt="" loading="' + (i < 6 ? "eager" : "lazy") + '" decoding="async" onerror="this.remove()">' +
+      "</span>" +
+      '<span class="info">' +
+        '<span class="name"><span>' + esc(p.name) + "</span>" +
+          (flag ? '<span class="flag" role="img" aria-label="' + esc(p.nationality) + '">' + flag + "</span>" : "") +
+        "</span>" +
+        (meta ? '<span class="meta" style="display:block">' + esc(meta) + "</span>" : "") +
+        (tags.length ? '<span class="tags">' + tags.join("") + "</span>" : "") +
+      "</span>" +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' +
+    "</a>"
+  );
+}
+
+function render() {
+  var shown = [];
+  PEOPLE.forEach(function (p, i) { if (matches(p)) shown.push(cardHtml(p, i)); });
+  var list = $("people");
+  list.innerHTML = shown.join("");
+  list.className = "people" + (state.view === "grid" ? " grid" : "");
+  list.hidden = shown.length === 0;
+
+  var cat = CATEGORIES.filter(function (c) { return c.key === state.cat; })[0];
+  var filtered = state.cat !== "all" || state.role || state.city || state.q;
+  $("count").textContent = shown.length
+    ? "Showing " + shown.length + " of " + PEOPLE.length
+    : "Showing 0 of " + PEOPLE.length;
+  $("clearBtn").hidden = !filtered;
+
+  $("empty").hidden = shown.length !== 0;
+  if (!shown.length) {
+    var narrowed = state.role || state.city || state.q;
+    $("emptyTitle").textContent = narrowed ? "Nobody matches these filters" : "No " + cat.plural + " listed here yet";
+    $("emptyText").textContent = narrowed
+      ? "Try a wider filter, or show everyone again."
+      : "Show everyone again, or be the first one listed here.";
+  }
+
+  Array.prototype.forEach.call($("chips").children, function (b) {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-cat") === state.cat));
+  });
+  $("viewList").setAttribute("aria-pressed", String(state.view === "list"));
+  $("viewGrid").setAttribute("aria-pressed", String(state.view === "grid"));
+}
+
+function reset() {
+  state.cat = "all"; state.role = ""; state.city = ""; state.q = "";
+  $("roleSel").value = ""; $("citySel").value = ""; $("q").value = "";
+  render();
+}
+
+/* Build chips with honest counts */
+$("chips").innerHTML = CATEGORIES.map(function (c) {
+  var n = PEOPLE.filter(function (p) { return inCategory(p, c.key); }).length;
+  return '<button class="chip" type="button" data-cat="' + c.key + '" aria-pressed="false" data-goes="filters this list: ' + c.label + '">' +
+    c.label + ' <span class="n">' + n + "</span></button>";
+}).join("");
+$("chips").addEventListener("click", function (e) {
+  var b = e.target.closest(".chip");
+  if (!b) return;
+  state.cat = b.getAttribute("data-cat");
+  render();
+});
+
+/* Cities come from the data, never typed by hand */
+var cities = [];
+PEOPLE.forEach(function (p) { if (p.city && cities.indexOf(p.city) === -1) cities.push(p.city); });
+cities.sort().forEach(function (c) {
+  var o = document.createElement("option");
+  o.value = c; o.textContent = c;
+  $("citySel").appendChild(o);
+});
+
+$("roleSel").addEventListener("change", function () { state.role = this.value; render(); });
+$("citySel").addEventListener("change", function () { state.city = this.value; render(); });
+$("q").addEventListener("input", function () { state.q = this.value.trim().toLowerCase(); render(); });
+$("viewList").addEventListener("click", function () { state.view = "list"; render(); });
+$("viewGrid").addEventListener("click", function () { state.view = "grid"; render(); });
+$("clearBtn").addEventListener("click", reset);
+$("emptyReset").addEventListener("click", reset);
+$("searchBtn").addEventListener("click", function () {
+  var open = $("searchBar").classList.toggle("open");
+  this.setAttribute("aria-expanded", String(open));
+  if (open) { $("q").focus(); } else if (state.q) { state.q = ""; $("q").value = ""; render(); }
+});
+
+/* Prototype: links go nowhere. data-goes says where the real page would send each tap. */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest('a[href="#"]');
+  if (a) e.preventDefault();
+});
+
+render();
+</script>
+</body>
+</html>
