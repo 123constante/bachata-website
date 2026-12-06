@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mockup B: Meet Dancers (bold-different)</title>
+<!--
+  MOCKUP ONLY. Not app code. Direction: bold-different (poster / colour blocking).
+  No dark navy, no gold. One self-contained file: inline CSS + JS, one Google Font link.
+  Data: the 15 real dancers from the read-only prod snapshot of 2026-12-03 (see #mockup-dancers-data).
+  Missing nationality / role / city / styles are omitted, never invented.
+
+  TAP TABLE (button | destination | prototype/OLD)
+  Logo                       | home page                          | prototype
+  Search icon                | site search                        | prototype
+  Menu icon                  | site menu                          | prototype
+  Create a Profile           | create profile flow                | prototype
+  Book a Photoshoot          | photoshoot booking                 | prototype
+  Chip: All                  | filters cards in place (works)     | prototype
+  Chip: Dancers              | filters cards in place (works)     | prototype
+  Chip: DJs                  | filters cards in place (works)     | prototype
+  Chip: Teachers             | filters cards in place (works)     | prototype
+  Chip: Organisers           | filters cards in place (works)     | prototype
+  Refine: Any / Leads / Follows (only under Dancers) | filters in place (works) | prototype
+  Dancer card (x15)          | person page                        | prototype
+  Empty state: Create a Profile | create profile flow             | prototype
+  Empty state: Show everyone | resets filter to All (works)       | prototype
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FBF6EE;
+    --ink: #141414;
+    --coral: #FF5A3C;
+    --cobalt: #2330E0;
+    --lime: #D4FF3A;
+    --pink: #FFA6CC;
+    --mint: #7CE8C4;
+    --muted: #4A4A4A;
+    --display: "Anton", Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #D9D9D6;
+    font-family: var(--body);
+    font-size: 14px;
+    color: var(--ink);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* 390 x 844 phone frame, centred on a neutral page */
+  .frame {
+    position: relative;
+    width: 390px;
+    max-width: 100%;
+    height: 844px;
+    max-height: 100dvh;
+    margin: 24px 0;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (max-width: 430px) {
+    .frame { width: 100%; height: 100dvh; margin: 0; border: 0; }
+  }
+
+  /* Site header (KEEP-LIST: logo, search, menu) */
+  .hdr {
+    position: sticky; top: 0; z-index: 20;
+    height: 52px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6px 0 12px;
+    background: var(--paper);
+    border-bottom: 2px solid var(--ink);
+  }
+  .logo { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .logo svg { width: 28px; height: 28px; flex: none; }
+  .logo b { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .hdr-icons { display: flex; }
+  .icon-btn {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    background: none; border: 0; padding: 0;
+  }
+  .icon-btn svg { width: 22px; height: 22px; stroke: var(--ink); stroke-width: 2.4; fill: none; stroke-linecap: round; }
+
+  /* Poster title */
+  .poster {
+    position: relative;
+    padding: 10px 12px 8px;
+    background: var(--coral);
+    border-bottom: 2px solid var(--ink);
+    overflow: hidden;
+  }
+  .poster h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 58px;
+    line-height: 0.92;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .poster h1 span { display: block; }
+  .poster h1 .out { color: var(--paper); text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+  .sticker {
+    position: absolute; right: 12px; top: 12px;
+    width: 84px; height: 84px; border-radius: 50%;
+    background: var(--lime); border: 2px solid var(--ink);
+    display: grid; place-items: center; text-align: center;
+    transform: rotate(10deg);
+    font-weight: 800; font-size: 11px; line-height: 1.1; text-transform: uppercase;
+  }
+  .sticker b { display: block; font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 0.95; }
+
+  /* Two actions (KEEP-LIST) */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--ink); }
+  .act {
+    min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 8px; text-align: center;
+    font-weight: 800; font-size: 14px; letter-spacing: 0.01em;
+  }
+  .act svg { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .act.primary { background: var(--cobalt); color: #fff; border-right: 2px solid var(--ink); }
+  .act.second { background: var(--lime); color: var(--ink); }
+
+  /* One filter row (role chips) */
+  .chips {
+    display: flex; gap: 6px; padding: 8px 12px;
+    overflow-x: auto; scrollbar-width: none;
+    background: var(--paper);
+    border-bottom: 2px solid var(--ink);
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; min-height: 40px; padding: 0 12px;
+    border: 2px solid var(--ink); border-radius: 999px;
+    background: var(--paper); color: var(--ink);
+    font-weight: 800; font-size: 13px; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .chip[aria-pressed="true"] i { color: var(--lime); }
+
+  /* Refine strip: only appears under Dancers, same filter, one level deeper */
+  .refine {
+    display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; background: var(--pink); border-bottom: 2px solid var(--ink);
+    font-size: 12px; font-weight: 700;
+  }
+  .refine.on { display: flex; }
+  .refine span { margin-right: 2px; }
+  .seg {
+    min-height: 36px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 6px;
+    background: var(--paper); font-weight: 800; font-size: 12px;
+  }
+  .seg[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  .count { padding: 8px 12px 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Directory grid: compact, 3 across */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 12px 20px; }
+  .card {
+    display: flex; flex-direction: column; min-width: 0;
+    border: 2px solid var(--ink); background: var(--paper);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .card:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .ph { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-bottom: 2px solid var(--ink); }
+  .ph .init {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: var(--display); font-size: 64px; line-height: 1; color: var(--ink);
+  }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .c0 .ph { background: var(--lime); }
+  .c1 .ph { background: var(--pink); }
+  .c2 .ph { background: var(--mint); }
+  .c3 .ph { background: var(--coral); }
+  .c4 .ph { background: #BFC6FF; }
+  .num {
+    position: absolute; left: 0; top: 0; z-index: 2;
+    padding: 2px 5px; background: var(--ink); color: var(--paper);
+    font-family: var(--display); font-size: 12px; letter-spacing: 0.04em;
+  }
+  .role {
+    position: absolute; right: 0; bottom: 0; z-index: 2; max-width: 100%;
+    padding: 2px 5px; background: var(--lime); color: var(--ink);
+    border-left: 2px solid var(--ink); border-top: 2px solid var(--ink);
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+  }
+  .meta { padding: 5px 6px 6px; min-width: 0; }
+  .name {
+    font-family: var(--display); font-weight: 400; font-size: 16px; line-height: 1.05;
+    text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere;
+  }
+  .name .flag { font-family: var(--body); font-size: 13px; margin-left: 3px; }
+  .where { margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .styles { margin-top: 2px; font-size: 10.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+
+  /* Empty state */
+  .empty { display: none; margin: 12px; padding: 16px 12px; border: 2px solid var(--ink); background: var(--mint); box-shadow: 3px 3px 0 var(--ink); }
+  .empty.on { display: block; }
+  .empty h2 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; }
+  .empty p { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
+  .empty .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center;
+    border: 2px solid var(--ink); font-weight: 800; font-size: 13px; background: var(--paper);
+  }
+  .btn.dark { background: var(--ink); color: var(--paper); }
+
+  .foot { padding: 0 12px 24px; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  /* Prototype toast: says where a tap would go */
+  .toast {
+    position: sticky; bottom: 12px; z-index: 30; margin: 0 12px; padding: 10px 12px;
+    background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 700;
+    border: 2px solid var(--lime);
+    opacity: 0; pointer-events: none; transform: translateY(8px);
+    transition: opacity .15s, transform .15s;
+  }
+  .toast.on { opacity: 1; transform: none; }
+  :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+
+  <header class="hdr">
+    <a class="logo" href="#" data-goes="home page" aria-label="Bachata Calendar home">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="5" width="28" height="25" rx="4" fill="#FBF6EE" stroke="#141414" stroke-width="2.4"/>
+        <rect x="2" y="5" width="28" height="7" rx="3" fill="#141414"/>
+        <rect x="8" y="1.5" width="3" height="7" rx="1.5" fill="#141414"/>
+        <rect x="21" y="1.5" width="3" height="7" rx="1.5" fill="#141414"/>
+        <rect x="6" y="15" width="4.5" height="4.5" fill="#141414"/>
+        <rect x="13.5" y="15" width="4.5" height="4.5" fill="#141414"/>
+        <rect x="21" y="15" width="4.5" height="4.5" fill="#FF5A3C"/>
+        <rect x="6" y="22" width="4.5" height="4.5" fill="#141414"/>
+        <rect x="13.5" y="22" width="4.5" height="4.5" fill="#FF5A3C"/>
+        <rect x="21" y="22" width="4.5" height="4.5" fill="#FF5A3C"/>
+      </svg>
+      <b>Bachata Calendar</b>
+    </a>
+    <div class="hdr-icons">
+      <button class="icon-btn" type="button" data-goes="site search" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      </button>
+      <button class="icon-btn" type="button" data-goes="site menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="poster">
+    <h1 aria-label="Meet Dancers"><span>Meet</span><span class="out">Dancers</span></h1>
+    <div class="sticker" aria-hidden="true"><div><b id="stickerN">15</b>real<br>people</div></div>
+  </section>
+
+  <nav class="actions" aria-label="Actions">
+    <a class="act primary" href="#" data-goes="create profile flow">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Create a Profile
+    </a>
+    <a class="act second" href="#" data-goes="photoshoot booking">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Book a Photoshoot
+    </a>
+  </nav>
+
+  <div class="chips" id="chips" role="group" aria-label="Filter by role"></div>
+
+  <div class="refine" id="refine" role="group" aria-label="Refine dancers">
+    <span>Dances as</span>
+    <button class="seg" type="button" data-sub="any" aria-pressed="true">Any</button>
+    <button class="seg" type="button" data-sub="lead" aria-pressed="false">Leads</button>
+    <button class="seg" type="button" data-sub="follow" aria-pressed="false">Follows</button>
+  </div>
+
+  <div class="count" id="count" aria-live="polite"></div>
+
+  <main class="grid" id="grid"></main>
+
+  <section class="empty" id="empty" aria-live="polite">
+    <h2 id="emptyTitle"></h2>
+    <p id="emptyText"></p>
+    <div class="row">
+      <a class="btn dark" href="#" data-goes="create profile flow">Create a Profile</a>
+      <button class="btn" type="button" id="resetBtn">Show everyone</button>
+    </div>
+  </section>
+
+  <p class="foot">Mockup B &middot; real profiles, snapshot 3 Dec 2026 &middot; taps are prototype only.</p>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script id="mockup-dancers-data">
+/* mockup-dancers-data: read-only prod snapshot 2026-12-03. 15 real people. Do not add or invent values. */
+var DANCERS = [
+  {"name":"Idaira","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417518791-cy4kk3plnce.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Enoch","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417566808-8h1ocp9v0j9.png","nationality":"ES","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Malva Marina","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779417704698-6hku35udtor.png","nationality":"AR","role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Gatica","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779311907512-fgonlt54xu.webp","nationality":null,"role":"Follower","city":"Madrid","styles":["Bachata","Bachata Influence"],"since":null},
+  {"name":"Thayna","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312085297-0thxkqo3bqnk.png","nationality":null,"role":"Follower","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Lucas","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1779312163443-5r1zqokdrxd.png","nationality":null,"role":"Leader","city":"Madrid","styles":["Zouk","Brazilian Zouk"],"since":null},
+  {"name":"Ricky","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/04/1777539458735-6lnbv0s9um8.webp","nationality":"EC","role":"Lead and Follow","city":"London","styles":["Bachata Moderna","Bachata Tradicional","Salsa On1","Kizomba","Bachata Sensual"],"since":2019},
+  {"name":"Aurora","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/f063ffaa-124b-42b6-a053-3900050122f3.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Pierre","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/11/18e6fd59-f6fa-49e7-b4cd-200ca8e593eb.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Perreira","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/09/dbc6bcfd-ebdc-4ad0-ace6-aaa46ad7d934.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Carlos","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/07/a75da6c6-9fb1-40a5-af2d-43a3a3c1de08.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Daniel","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/05/d65f6b2a-0b5a-4174-9d8d-c88b5c2c0cf0.webp","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Yenny","photo":"https://media.bachatacalendar.co.uk/images/persons/2026/05/1778752152451-10jzagc2rw2k.png","nationality":null,"role":null,"city":"London","styles":[],"since":null},
+  {"name":"Ronald & Alba","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/01af44d2-6ada-4d11-bf70-ee991032a05b.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null},
+  {"name":"Masa & Polina","photo":"https://media.bachatacalendar.co.uk/images/people/avatars/2026/06/ae10596b-fa5c-4fe5-8a54-6d36ec20a159.webp","nationality":null,"role":null,"city":"Madrid","styles":[],"since":null}
+];
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* Every person in the snapshot is a dancer profile (it is the Dancers directory);
+     the snapshot holds no DJ, teacher or organiser profiles, so those chips show the empty state.
+     "role" in the data is the dance role (Leader / Follower / Lead and Follow) and drives the refine strip. */
+  var TYPES = [
+    { key: 'all', label: 'All', plural: 'people' },
+    { key: 'dancer', label: 'Dancers', plural: 'dancers' },
+    { key: 'dj', label: 'DJs', plural: 'DJs' },
+    { key: 'teacher', label: 'Teachers', plural: 'teachers' },
+    { key: 'organiser', label: 'Organisers', plural: 'organisers' }
+  ];
+  var state = { type: 'all', sub: 'any' };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('grid'), chips = $('chips'), refine = $('refine'), empty = $('empty'), toast = $('toast');
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* Flag emoji from an ISO 3166-1 alpha-2 code (regional indicator pair). */
+  function flag(code) {
+    if (!code || !/^[A-Za-z]{2}$/.test(code)) return '';
+    var up = code.toUpperCase();
+    return String.fromCodePoint(0x1F1E6 + up.charCodeAt(0) - 65, 0x1F1E6 + up.charCodeAt(1) - 65);
+  }
+  function leads(d) { return d.role === 'Leader' || d.role === 'Lead and Follow'; }
+  function follows(d) { return d.role === 'Follower' || d.role === 'Lead and Follow'; }
+
+  function matches(d) {
+    if (state.type === 'all') return true;
+    if (state.type !== 'dancer') return false;
+    if (state.sub === 'lead') return leads(d);
+    if (state.sub === 'follow') return follows(d);
+    return true;
+  }
+  function countFor(key) {
+    return (key === 'all' || key === 'dancer') ? DANCERS.length : 0;
+  }
+
+  function buildChips() {
+    TYPES.forEach(function (t) {
+      var b = el('button', 'chip');
+      b.type = 'button';
+      b.dataset.type = t.key;
+      b.setAttribute('aria-pressed', String(t.key === state.type));
+      b.appendChild(document.createTextNode(t.label + ' '));
+      b.appendChild(el('i', '', String(countFor(t.key))));
+      b.addEventListener('click', function () {
+        state.type = t.key; state.sub = 'any'; render();
+      });
+      chips.appendChild(b);
+    });
+  }
+
+  function buildCards() {
+    DANCERS.forEach(function (d, i) {
+      var a = el('a', 'card c' + (i % 5));
+      a.href = '#';
+      a.dataset.goes = 'person page';
+      a.setAttribute('aria-label', d.name);
+
+      var ph = el('div', 'ph');
+      ph.appendChild(el('span', 'init', d.name.charAt(0).toUpperCase()));
+      var img = new Image();
+      img.alt = '';
+      img.loading = i < 6 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', function () { img.remove(); });
+      img.src = d.photo;
+      ph.appendChild(img);
+      ph.appendChild(el('span', 'num', (i < 9 ? '0' : '') + (i + 1)));
+      if (d.role) ph.appendChild(el('span', 'role', d.role === 'Lead and Follow' ? 'Lead + Follow' : d.role));
+      a.appendChild(ph);
+
+      var meta = el('div', 'meta');
+      var name = el('div', 'name', d.name);
+      var f = flag(d.nationality);
+      if (f) {
+        var fs = el('span', 'flag', f);
+        fs.setAttribute('role', 'img');
+        fs.setAttribute('aria-label', d.nationality);
+        name.appendChild(fs);
+      }
+      meta.appendChild(name);
+      if (d.city) meta.appendChild(el('div', 'where', d.city));
+      if (d.styles && d.styles.length) {
+        var extra = d.styles.length - 1;
+        meta.appendChild(el('div', 'styles', d.styles[0] + (extra > 0 ? ' +' + extra : '')));
+      }
+      a.appendChild(meta);
+      a._d = d;
+      grid.appendChild(a);
+    });
+  }
+
+  function render() {
+    var shown = 0;
+    Array.prototype.forEach.call(grid.children, function (card) {
+      var ok = matches(card._d);
+      card.hidden = !ok;
+      card.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    Array.prototype.forEach.call(chips.children, function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.type === state.type));
+    });
+    refine.classList.toggle('on', state.type === 'dancer');
+    Array.prototype.forEach.call(refine.querySelectorAll('.seg'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.sub === state.sub));
+    });
+
+    var t = TYPES.filter(function (x) { return x.key === state.type; })[0];
+    var isEmpty = shown === 0;
+    grid.style.display = isEmpty ? 'none' : '';
+    empty.classList.toggle('on', isEmpty);
+    $('count').textContent = isEmpty ? '' : 'Showing ' + shown + ' of ' + DANCERS.length;
+    if (isEmpty) {
+      $('emptyTitle').textContent = 'No ' + t.plural + ' here yet';
+      $('emptyText').textContent = 'Nobody matches this filter right now. Be the first: create a profile, or go back to everyone.';
+    }
+  }
+
+  var toastTimer;
+  function say(msg) {
+    toast.textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 1600);
+  }
+
+  buildChips();
+  buildCards();
+  $('stickerN').textContent = String(DANCERS.length);
+  render();
+
+  refine.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg');
+    if (!b) return;
+    state.sub = b.dataset.sub; render();
+  });
+  $('resetBtn').addEventListener('click', function () { state.type = 'all'; state.sub = 'any'; render(); });
+
+  /* Prototype taps: stay on the page and say where the tap would go. */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-goes]');
+    if (!t) return;
+    e.preventDefault();
+    var who = t._d ? t._d.name + ': ' : '';
+    say('Prototype: goes to ' + who + t.dataset.goes);
+  });
+})();
+</script>
+</body>
+</html>
