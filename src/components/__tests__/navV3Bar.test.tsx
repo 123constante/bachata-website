@@ -29,6 +29,7 @@ const openSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/components/search/SearchProvider', () => ({ useSearch: () => ({ openSearch }) }));
 vi.mock('@/modules/home-polish/MenuSheet', () => ({ default: ({ onClose }: { onClose: () => void }) => <button data-testid="menu-sheet" onClick={onClose} /> }));
 
+import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { GlobalHeader } from '../GlobalHeader';
 import { NAV_V3_CSS } from '../NavV3Bar';
 
@@ -54,15 +55,34 @@ describe('navV3 phone header', () => {
     expect(container.querySelector('#app-header > nav')?.className).toBe('flex items-center gap-2 h-[58px] px-4');
   });
 
-  it('flag ON: six buttons in mockup order, bar phone-only, old row computer-only', () => {
+  it('flag ON: four labelled buttons in C4 order, bar phone-only, old row computer-only', () => {
     const { container } = mount();
     expect(screen.getByTestId('nav-v3-bar').className).toContain('md:hidden');
     expect(container.querySelector('#app-header > nav')?.className).toContain('max-md:hidden');
     const labels = Array.from(screen.getByTestId('nav-v3-bar').querySelectorAll('.nv3-btn b')).map((b) => b.textContent);
-    expect(labels).toEqual(['Search', 'Tickets', 'Map', 'Dancers', 'Profile', 'Menu']);
-    expect(bar().getByTestId('nav-v3-tickets').getAttribute('href')).toBe('/account/my-tickets');
+    expect(labels).toEqual(['Raffles', 'Dancers', 'Community', 'Profile']);
+    expect(bar().queryByTestId('nav-v3-tickets')).toBeNull();
+    expect(bar().queryByTestId('nav-v3-map')).toBeNull();
+    expect(bar().getByTestId('nav-v3-raffles').getAttribute('href')).toBe('/raffles');
     expect(bar().getByTestId('nav-v3-dancers').getAttribute('href')).toBe('/dancers');
+    const wa = bar().getByTestId('nav-v3-community');
+    expect(wa.getAttribute('href')).toBe(WHATSAPP_GROUP_URL);
+    expect(wa.getAttribute('target')).toBe('_blank');
+    expect(wa.getAttribute('rel')).toContain('noopener');
+    expect(wa.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(container.querySelector('#app-header')?.className).toContain('h-[var(--app-header-h,60px)]');
+  });
+
+  it('top row: Search left, logo centre, Menu right, 44px boxes', () => {
+    mount();
+    const row = screen.getByTestId('nav-v3-bar').children[1] as HTMLElement;
+    expect(row.className).toContain('h-[44px]');
+    const kids = Array.from(row.children);
+    expect(kids[0].getAttribute('data-testid')).toBe('header-search-phone');
+    expect(kids[1].getAttribute('aria-label')).toBe('Bachata Calendar home');
+    expect(kids[2].getAttribute('data-testid')).toBe('header-menu-button');
+    expect(kids[0].getAttribute('type')).toBe('button');
+    expect(kids[2].getAttribute('aria-haspopup')).toBe('dialog');
   });
 
   it.each([
@@ -77,19 +97,8 @@ describe('navV3 phone header', () => {
     mount();
     const link = bar().getByTestId(testId);
     expect(link.getAttribute('href')?.startsWith(hrefStart)).toBe(true);
-    expect(link.textContent).toBe('Profile');
+    expect(link.textContent).toBe('\u{1F60E}Profile');
     if (testId !== 'header-sign-in-link') expect(bar().queryByTestId('header-sign-in-link')).toBeNull();
-  });
-
-  it.each([
-    ['london-gb', '/city/london-gb/map'],
-    ['a-very-long-city-slug-name-that-goes-on-gb', '/city/a-very-long-city-slug-name-that-goes-on-gb/map'],
-    [null, '/city/london-gb/map'],
-    ['', '/city/london-gb/map'],
-  ])('Map href for slug %j', (slug, href) => {
-    city.slug = slug;
-    mount();
-    expect(bar().getByTestId('nav-v3-map').getAttribute('href')).toBe(href);
   });
 
   it('Search opens the overlay; Menu opens the sheet and it closes again', async () => {
@@ -104,11 +113,13 @@ describe('navV3 phone header', () => {
   });
 
   it('CSS: mockup values, staggered bob, reduced motion off, 114px phone header', () => {
-    expect(NAV_V3_CSS).toContain('width:54px;height:58px');
+    expect(NAV_V3_CSS).toContain('flex:1 1 0;width:auto;min-width:0;height:58px');
+    expect(NAV_V3_CSS).toContain('.nv3-top{width:44px;height:44px;display:grid;place-items:center;color:#f3ead2');
+    expect(NAV_V3_CSS).toContain('fill:#25D366');
     expect(NAV_V3_CSS).toContain('font-size:11px;font-weight:700;letter-spacing:.01em');
     expect(NAV_V3_CSS).toContain('35%{transform:translateY(-5px)}60%{transform:translateY(0)}');
     expect(NAV_V3_CSS).toContain('animation:nv3-bob 1.1s ease-in-out infinite');
-    expect(NAV_V3_CSS).toMatch(/\.nv3-d1 i\{animation-delay:\.18s\}.*\.nv3-d2 i\{animation-delay:\.36s\}/);
+    expect(NAV_V3_CSS).toMatch(/\.nv3-d1 i\{animation-delay:\.18s\}.*\.nv3-d2 i\{animation-delay:\.36s\}.*\.nv3-d3 i\{animation-delay:\.54s\}/s);
     expect(NAV_V3_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{\.nv3-btn i\{animation:none\}\}/);
     expect(NAV_V3_CSS).toMatch(/@media \(max-width:767\.98px\)\{:root\{--app-header-h:114px\}\}/);
   });
