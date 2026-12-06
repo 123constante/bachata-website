@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import type { OpenNight } from '../model';
 import { EventCard } from './EventCard';
 import {
-  DOCK_IDLE, LOCK_LABEL, PICK_INTRO, PICK_TITLE, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
+  DOCK_IDLE, LOCK_LABEL, PICK_INTRO, PICK_TITLE, PICK_WINDOW, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
 } from './pickCopy';
 import { autoSelection, filterEvents, groupNights, selectedNight, type PickEvent, type PickSelection } from './pickModel';
 
@@ -44,6 +44,7 @@ export function PickScreen({ nights, selection, banner, bannerText, photoNote, o
   return (
     <div className="flex min-h-full flex-col gap-3 px-5 pb-6 pt-2 text-[#f7ecd9]">
       <h1 className="text-[24px] font-extrabold leading-tight">{PICK_TITLE}</h1>
+      <p className="text-[13.5px] opacity-70">{PICK_WINDOW}</p>
       {flags.raffleWinCopyV2 ? null : <p className="text-[13.5px] opacity-70">{PICK_INTRO}</p>}
       {photoNote && !flags.raffleWinCopyV2 ? (
         <div data-testid="pick-photo-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
