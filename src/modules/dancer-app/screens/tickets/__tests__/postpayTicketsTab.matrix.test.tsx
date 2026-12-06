@@ -27,7 +27,9 @@ import { ProfileSheetProvider } from '../../../shell/profileSheet';
 
 const ORDER = '123e4567-e89b-42d3-a456-426614174000';
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ ticketId: `t${i}`, typeName: 'Full pass', qrToken: 'tok', checkedIn: false, shortCode: null }));
-const reading = (status: string) => ({ status, ticketCount: null, eventTitle: 'Summer Social', eventDate: '2026-12-05', eventId: 'ev-1', retryLater: false });
+// Today in London, so the fixture night never ages past the 08:00 rollover (a hardcoded date broke CI on 2026-12-06).
+const LONDON_TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+const reading = (status: string) => ({ status, ticketCount: null, eventTitle: 'Summer Social', eventDate: LONDON_TODAY, eventId: 'ev-1', retryLater: false });
 const Where = () => { const l = useLocation(); return <div data-testid="where">{`${l.pathname}${l.search}`}</div>; };
 
 const mountTab = (search: string) =>
