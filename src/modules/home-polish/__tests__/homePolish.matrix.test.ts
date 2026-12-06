@@ -32,6 +32,16 @@ describe('menu rows per role', () => {
     }
     expect(browse.find((r) => r.id === 'community')?.external).toBe(true);
   });
+  it('instagramHref swaps the Community row for Instagram; omitted keeps Community', () => {
+    const on = menuRows({ ...base, role: 'signedOut', instagramHref: 'https://www.instagram.com/x/' }).browse;
+    expect(on).toHaveLength(9);
+    expect(on.some((r) => r.id === 'community')).toBe(false);
+    const ig = on.find((r) => r.id === 'instagram');
+    expect(ig).toMatchObject({ label: 'Instagram', href: 'https://www.instagram.com/x/', external: true });
+    const off = menuRows({ ...base, role: 'signedOut' }).browse;
+    expect(off.some((r) => r.id === 'instagram')).toBe(false);
+    expect(off.find((r) => r.id === 'community')?.href).toBe(base.communityHref);
+  });
   it('end-of-feed block mirrors the menu rows', () => {
     const rows = feedEndRows('/city/london-gb/venues');
     expect(rows.map((r) => r.id)).toEqual(['organisers', 'venues', 'forOrganisers']);

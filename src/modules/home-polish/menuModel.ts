@@ -25,6 +25,8 @@ export interface MenuInput {
   sellTicketsHref: string;
   /** navV3 only: a My tickets row (signed out and in alike). Omitted = no row. */
   myTicketsHref?: string;
+  /** navV3 only: when set, the last browse row is Instagram (id instagram) instead of Community. */
+  instagramHref?: string;
 }
 
 export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] } {
@@ -52,7 +54,9 @@ export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] 
     // Site structure S2d-2: London is the only active city, so the city switch is one row
     // straight to its page (/cities now 301s there). More cities = turn this into a picker.
     { id: 'cities', label: 'City: London', emoji: '\u{1F4CD}', href: '/city/london-gb', bob: '1.9s' },
-    { id: 'community', label: 'Community', emoji: '\u{1F4AC}', href: i.communityHref, external: true, bob: '2.0s' },
+    i.instagramHref
+      ? { id: 'instagram', label: 'Instagram', emoji: '\u{1F4F7}', href: i.instagramHref, external: true, bob: '2.0s' }
+      : { id: 'community', label: 'Community', emoji: '\u{1F4AC}', href: i.communityHref, external: true, bob: '2.0s' },
   ];
   return { account, browse };
 }

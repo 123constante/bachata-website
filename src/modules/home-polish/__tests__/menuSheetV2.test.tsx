@@ -270,3 +270,28 @@ describe('MenuSheetV2 My tickets (navV3 only)', () => {
     });
   }
 });
+
+describe('MenuSheetV2 Instagram replaces Community (navV3 only)', () => {
+  for (const user of [null, { id: 'u1' }]) {
+    const who = user ? 'signed in' : 'signed out';
+    it(`navV3 on, ${who}: Instagram row, no Community or WhatsApp, My tickets present`, async () => {
+      fl.navV3 = true; st.user = user;
+      mount();
+      await screen.findByRole('navigation', { name: 'Your account' });
+      const ig = screen.getByTestId('menu-row-instagram');
+      expect(ig.getAttribute('href')).toBe('https://www.instagram.com/bachata.calendar/');
+      expect(ig.getAttribute('target')).toBe('_blank');
+      expect(ig.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(screen.queryByTestId('menu-row-community')).toBeNull();
+      expect(screen.queryByTestId('menu-wa-logo')).toBeNull();
+      expect(screen.getByText('My tickets')).toBeTruthy();
+    });
+    it(`navV3 off, ${who}: Community WhatsApp row, no Instagram row`, async () => {
+      st.user = user;
+      mount();
+      await screen.findByRole('navigation', { name: 'Your account' });
+      expect(screen.getByTestId('menu-row-community').getAttribute('href')).toMatch(/whatsapp/);
+      expect(screen.queryByTestId('menu-row-instagram')).toBeNull();
+    });
+  }
+});
