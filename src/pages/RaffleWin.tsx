@@ -244,6 +244,7 @@ export default function RaffleWin() {
     setNights(a.nights); setSelection(a.selection);
     setBanner(marked ? null : 'night_not_open'); setBannerText(marked ? BEEN_THANKS : null);
     resetBeen(); setNight(null);
+    try { window.scrollTo(0, 0); } catch { /* jsdom */ } // the thanks / banner line sits at the top of the list
     setStep(a.nights.length === 0 ? 'none' : 'pick');
   };
 

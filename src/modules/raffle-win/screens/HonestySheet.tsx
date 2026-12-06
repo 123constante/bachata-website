@@ -1,4 +1,5 @@
 // Winner journey W4a: "One last thing" honesty sheet. Controlled: the parent owns tick, busy and the lock call.
+import { createPortal } from 'react-dom';
 import type { OpenNight } from '../model';
 import { flags } from '@/lib/featureFlags';
 
@@ -34,6 +35,9 @@ type Props = {
 };
 
 export const BEEN_RETRY = 'Couldn’t save, try again';
+/** PageTransition leaves `filter` on .route-shell, which pins a `fixed` sheet to the shell, below the fold. */
+export const toBody = (node: JSX.Element): JSX.Element =>
+  (typeof document === 'undefined' ? node : createPortal(node, document.body));
 const ANSWER = 'flex min-h-[72px] w-full items-center justify-center gap-2.5 rounded-[16px] border-2 border-[#f7ecd9]/50 bg-[#321c3f] px-3 py-2 text-center text-[19px] font-bold text-[#f7ecd9]';
 const SPIN = <span aria-hidden="true" className="h-[18px] w-[18px] flex-none animate-spin rounded-full border-[2.5px] border-white/35 border-t-white" />;
 
@@ -57,7 +61,7 @@ export function NightCard({ night }: { night: Props['night'] }) {
 function Question({ night, answering, saveFailed, onFirstTime, onBeenBefore, onBack }: Props & { onFirstTime: () => void; onBeenBefore: () => void }) {
   const busy = !!answering;
   const tap = (fn: () => void) => () => { if (!busy) fn(); };
-  return (
+  return toBody(
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/65" onClick={busy ? undefined : onBack} aria-hidden="true" />
       <section role="dialog" aria-modal="true" aria-label="First time?" data-testid="been-question" className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 rounded-t-[28px] border-t border-white/15 bg-[#23122d] px-5 pb-6 pt-4 text-[#f7ecd9]">
@@ -77,7 +81,7 @@ function Question({ night, answering, saveFailed, onFirstTime, onBeenBefore, onB
         {saveFailed && !busy ? <p role="alert" data-testid="been-retry" className="text-center text-[13.5px] font-bold text-[#ff5470]">{BEEN_RETRY}</p> : null}
         <button type="button" disabled={busy} onClick={onBack} className="p-3 text-center text-[15px] font-semibold underline opacity-80 disabled:opacity-40">Back to dates</button>
       </section>
-    </div>
+    </div>,
   );
 }
 

@@ -1,7 +1,7 @@
 // Been-here-before (brief w3b, switch raffleBeenHereWinner): two-organiser night, "which have you been to?".
 // Controlled: the parent owns ticks, busy and the RPC. Nothing is saved until Done.
 import type { BeenOrganiser } from '../model';
-import { BEEN_RETRY } from './HonestySheet';
+import { BEEN_RETRY, toBody } from './HonestySheet';
 
 type Props = {
   organisers: BeenOrganiser[];
@@ -15,7 +15,7 @@ type Props = {
 
 export default function BeenBeforeTickList({ organisers, ticked, busy, saveFailed, onToggle, onDone, onBack }: Props) {
   const blocked = ticked.length === 0 || busy;
-  return (
+  return toBody(
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/65" onClick={busy ? undefined : onBack} aria-hidden="true" />
       <section role="dialog" aria-modal="true" aria-label="Which have you been to?" data-testid="been-which" className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 rounded-t-[28px] border-t border-white/15 bg-[#23122d] px-5 pb-6 pt-4 text-[#f7ecd9]">
@@ -38,6 +38,6 @@ export default function BeenBeforeTickList({ organisers, ticked, busy, saveFaile
         </button>
         <button type="button" disabled={busy} onClick={onBack} className="p-3 text-center text-[15px] font-semibold underline opacity-80 disabled:opacity-40">Back to dates</button>
       </section>
-    </div>
+    </div>,
   );
 }
