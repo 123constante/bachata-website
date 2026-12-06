@@ -17281,6 +17281,7 @@ export type Database = {
           p_event_id: string
           p_occurrence_id?: string
           p_ref_code?: string
+          p_referrer_host?: string
           p_source?: string
           p_user_agent?: string
           p_viewer_session_id: string

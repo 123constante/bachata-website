@@ -3,6 +3,8 @@ import "./index.css";
 import "@fontsource-variable/inter";
 import { attemptChunkReloadOnce } from "@/lib/staleChunk";
 import { captureRefCode } from "@/lib/refCode";
+import { captureEntryReferrer } from "@/lib/entryReferrer";
+import { flags } from "@/lib/featureFlags";
 import { AppRoot } from "./entry-client";
 
 // Browser-only entry: all DOM-touching bootstrapping lives here (createRoot,
@@ -13,6 +15,7 @@ import { AppRoot } from "./entry-client";
 if (typeof window !== 'undefined') {
   // Organiser analytics: hold a valid ?ref= code for the session (no-op without one).
   captureRefCode(window.location.search);
+  if (flags.referrerCapture) captureEntryReferrer();
 
   // Stale-chunk guard: force a reload when Vite can't load a hashed asset after
   // a new deploy. Once per session -- a second failure falls through to the
