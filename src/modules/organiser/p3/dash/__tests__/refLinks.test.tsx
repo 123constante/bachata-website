@@ -47,6 +47,12 @@ describe('useP3RefLink', () => {
     expect(result.current(NIGHT)).toBe(NIGHT);
     await waitFor(() => expect(result.current(NIGHT)).toBe(`${NIGHT}?ref=abc123`));
   });
+  it('flag on + raw RPC shape through parseShareCode: tagged', async () => {
+    flagState.refLinks = true;
+    fetchShareCode.mockResolvedValue(parseShareCode({ share_code: 'abc123', disabled: false }));
+    const { result } = renderHook(() => useP3RefLink('p1'), { wrapper: wrap });
+    await waitFor(() => expect(result.current(NIGHT)).toBe(`${NIGHT}?ref=abc123`));
+  });
   it('flag on + 42501 error: plain link', async () => {
     flagState.refLinks = true;
     fetchShareCode.mockRejectedValue({ code: '42501' });
