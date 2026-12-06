@@ -65,3 +65,15 @@ Owner click: no real Stripe account (Connect, buy, orders, payouts stay read-fro
 - BUG (dead end): with every field filled, "Go live" is greyed ("Go live needs how dancers pay") although the Price line already reads "Free, at the door or tickets". A default that looks chosen does not count.
 - BUG (dead end, contradicts "Save draft works now"): Save as draft opens "A few details first: Languages, Your Instagram, Do you DJ? (3 things left)" with Continue / Not now. Not now returns to the review with typed input kept, but nothing is saved. Dancer-card questions block an organiser from saving a draft night. Shot: img/weekly-draft-blocked.jpg.
 - Not walked: Festival kind, claim route, sign-up at 390x844, go live (would publish a public event), Stripe Connect, dancer buy, orders, payouts.
+
+### Festival kind (walked 2026-12-06)
+- Same form as One date: one Date box only (no end date for a multi-day festival) and a "Party, no times yet" label on a workshop/festival.
+
+### Stripe, buy, orders, payouts (read from code by helper agent, NOT walked; server-side checkout refusal not verified in this repo)
+- Return from Stripe goes to `you/get-paid?stripe=return|refresh` (`p3/tickets/paths.ts:7-11`). States: none, started, waiting, connected (`ticketModel.ts:140`).
+- DEAD END: no "restricted" state. `requirements`, `disabled_reason`, `payouts_enabled` are never used, so a restricted or disabled account shows "Stripe is checking" forever.
+- Copy clash: hub says "about 5 minutes" (`model.ts:180`), elsewhere "About 10 minutes" (`ticketModel.ts:147`). "No commission from us" sits beside booking fees (`r4MoneyModel.ts:6`).
+- Polling after return runs 30s then "Still checking" + "Check again"; a `refresh` arrival does not poll.
+- Paid ticket cannot go on sale until Stripe is connected (`ticketModel.ts:333-338`). Matches the owner rule.
+- Dancer: if the server says `organiser_not_onboarded`, buy is disabled with "The organiser cannot take payments yet. Contact the organiser for tickets." (`ticketCheckoutModel.ts:368`): dead end for the dancer.
+- Orders ("Who bought") and money live per night inside Tickets (`R4Tickets.tsx:185-191`). No standalone payouts view; money sheet ends "Payout date and amount: coming soon." (`R4Tickets.tsx:130-138`): organisers cannot see when they get paid. Managers get no explanation why the money row is missing.
