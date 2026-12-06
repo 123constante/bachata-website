@@ -7,6 +7,8 @@ import type {
   FestivalArtist,
   FestivalCompetition,
   FestivalDetail,
+  FestivalHeadliner,
+  FestivalHeadlinerRole,
   FestivalHotel,
   FestivalPass,
   FestivalPromoCode,
@@ -80,6 +82,28 @@ const parseArtists = (raw: unknown, hrefBase: string | null = null): FestivalArt
       return hrefBase ? { ...artist, href: `${hrefBase}${artist.id}` } : artist;
     })
     .filter((a): a is FestivalArtist => a !== null);
+
+// Headliner href per role. A performer row resolves as a dancer profile in the RPC
+// (resolve_epp_person_v1 role 'dancer'), so it links to the dancer page.
+const HEADLINER_HREF_BASE: Record<FestivalHeadlinerRole, string> = {
+  teacher: '/teachers/',
+  dj: '/djs/',
+  performer: '/dancers/',
+};
+
+const isHeadlinerRole = (v: unknown): v is FestivalHeadlinerRole =>
+  v === 'teacher' || v === 'dj' || v === 'performer';
+
+/** Top-level payload.headliners: saved order kept, unknown role or no id dropped. */
+export const parseHeadliners = (raw: unknown): FestivalHeadliner[] =>
+  asArray(raw)
+    .map((item): FestivalHeadliner | null => {
+      const artist = parseArtist(item);
+      const role = asObject(item)?.role;
+      if (!artist || !isHeadlinerRole(role)) return null;
+      return { ...artist, href: `${HEADLINER_HREF_BASE[role]}${artist.id}`, role };
+    })
+    .filter((a): a is FestivalHeadliner => a !== null);
 
 // 2026-04-27: 'open_level' added as a 5th value alongside the 4 named levels.
 const ALLOWED_LEVELS = new Set<string>(['beginner','improver','intermediate','advanced','open_level']);
@@ -351,6 +375,7 @@ export const parseFestivalDetail = (value: unknown): FestivalDetail | null => {
       vendors: parseArtists(lineupRaw.vendors, '/vendors/'),
     },
 
+    headliners: parseHeadliners(payload.headliners),
     guestDancers: parseArtists(payload.guest_dancers),
     schedule: parseSchedule(payload.schedule),
     competitions: parseCompetitions(payload.competitions),

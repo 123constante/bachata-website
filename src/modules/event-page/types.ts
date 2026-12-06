@@ -385,6 +385,11 @@ export type FestivalArtist = {
   nationalityCode?: string | null;
 };
 
+export type FestivalHeadlinerRole = 'teacher' | 'dj' | 'performer';
+
+/** One element of get_public_festival_detail_v2's top-level `headliners`, in saved order (max 6). */
+export type FestivalHeadliner = FestivalArtist & { role: FestivalHeadlinerRole };
+
 export type FestivalSessionLevel = 'beginner' | 'improver' | 'intermediate' | 'advanced' | 'open_level';
 export const ALL_FESTIVAL_LEVELS: readonly FestivalSessionLevel[] = [
   'beginner', 'improver', 'intermediate', 'advanced', 'open_level',
@@ -544,6 +549,8 @@ export type FestivalDetail = {
     vendors: FestivalArtist[];
   };
 
+  /** Top-level `headliners`, saved order kept, not deduped against lineup. Missing key = []. */
+  headliners: FestivalHeadliner[];
   guestDancers: FestivalArtist[];
   schedule: FestivalScheduleItem[];
   competitions: FestivalCompetition[];
