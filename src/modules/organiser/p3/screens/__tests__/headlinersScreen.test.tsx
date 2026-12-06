@@ -78,7 +78,16 @@ describe('HeadlinersScreen', () => {
     expect((await screen.findByTestId('p3-headliners-empty')).textContent).toMatch(/No headliners yet.*teachers from the programme/);
   });
 
-  it.each([['teacher', 'teaching'], ['dj', 'djing'], ['performer', 'performing']])('add %s opens the picker with role %s and stores %s', async (role, pickerRole) => {
+  it('performer: button disabled with its reason (prod people search refuses p_role performing); loaded performer rows still show', async () => {
+    io.load.mockResolvedValue([r('a', 'performer', true)]);
+    mount();
+    const btn = (await screen.findByTestId('p3-headliners-add-performer')) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(screen.getByTestId('p3-headliners-performer-why').textContent).toMatch(/teachers and DJs only/);
+    expect(screen.getByTestId('p3-headliner-row').textContent).toMatch(/Performer/);
+  });
+
+  it.each([['teacher', 'teaching'], ['dj', 'djing']])('add %s opens the picker with role %s and stores %s', async (role, pickerRole) => {
     io.load.mockResolvedValue([r('a', 'teacher', true)]);
     io.save.mockResolvedValue(undefined);
     mount();

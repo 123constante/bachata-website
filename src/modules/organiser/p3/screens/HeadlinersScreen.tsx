@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLeaveGuard } from '@/modules/areas/shared/leaveGuard';
@@ -16,12 +16,15 @@ import { GuardedBack } from './EditTray';
 
 /** Festival headliners picker (flag festivalHeadliners; docs/briefs/headliners-web-organiser.md). Light only, one job, one big button. */
 
-export const HEADLINER_ROLES: ReadonlyArray<{ role: FestivalArtistRole; picker: PeopleRole; word: string }> = [
-  { role: 'teacher', picker: 'teaching', word: 'teacher' },
-  { role: 'dj', picker: 'djing', word: 'DJ' },
-  { role: 'performer', picker: 'performing', word: 'performer' },
+export const HEADLINER_ROLES: ReadonlyArray<{ role: FestivalArtistRole; picker: PeopleRole | null; word: string; label: string }> = [
+  { role: 'teacher', picker: 'teaching', word: 'teacher', label: 'Teacher' },
+  { role: 'dj', picker: 'djing', word: 'DJ', label: 'DJ' },
+  // organiser_search_people_v1 (prod, 2026-12-06) refuses p_role 'performing' (teaching, djing or null only),
+  // so the performer button stays disabled with its reason until the admin repo widens the search.
+  { role: 'performer', picker: null, word: 'performer', label: 'Performer' },
 ];
-const roleWordOf = (r: FestivalArtistRole) => HEADLINER_ROLES.find((x) => x.role === r)?.word ?? r;
+export const PERFORMER_SEARCH_WHY = 'Adding performers is not open yet: the people search finds teachers and DJs only.';
+const roleLabelOf = (r: FestivalArtistRole) => HEADLINER_ROLES.find((x) => x.role === r)?.label ?? r;
 
 export const festivalArtistsQueryKey = (seriesId: string) => ['organiser', 'festival-artists', seriesId] as const;
 
@@ -46,20 +49,17 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
   const ended = ws.series.lifecycle_status === 'ended';
   const qc = useQueryClient();
-  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: 0 });
-  const [base, setBase] = useState<FestivalArtistRow[] | null>(null);
-  const [rows, setRows] = useState<FestivalArtistRow[] | null>(null);
+  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: Infinity, refetchOnWindowFocus: false });
+  // base = the last loaded or saved rows (the query cache); draft = unsaved picks over it (null = untouched)
+  const [draft, setDraft] = useState<FestivalArtistRow[] | null>(null);
+  const base = load.data ?? null;
+  const rows = draft ?? base;
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
   const [picking, setPicking] = useState<(typeof HEADLINER_ROLES)[number] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const sending = useRef(false);
-
-  // the first successful load seeds the draft; a later refetch never overwrites unsaved picks
-  useEffect(() => {
-    if (load.data && base === null) { setBase(load.data); setRows(load.data); }
-  }, [load.data, base]);
 
   const dirty = !!rows && !!base && !sameRows(rows, base);
   useLeaveGuard(dirty);
@@ -68,7 +68,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const full = heads.length >= MAX_HEADLINERS;
   const onIds = useMemo(() => new Set(heads.map((r) => r.person_id)), [heads]);
 
-  if (load.isPending || (load.data && rows === null)) {
+  if (load.isPending) {
     return <p className="r4-note" style={BODY} data-testid="p3-headliners-loading">Loading the headliners&hellip;</p>;
   }
   if (load.isError || !rows || !base) {
@@ -80,7 +80,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
     );
   }
 
-  const edit = (next: FestivalArtistRow[]) => { setRows(next); setError(null); setSaved(false); };
+  const edit = (next: FestivalArtistRow[]) => { setDraft(next); setError(null); setSaved(false); };
   const move = (i: number, by: -1 | 1) => {
     const order = heads.map((r) => r.person_id);
     const j = i + by;
@@ -89,7 +89,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
     edit(reorderHeadliners(rows, order));
   };
   const pick = (r: PickerRow) => {
-    if (!picking) return;
+    if (!picking?.picker) return;
     setPhotos((p) => ({ ...p, [r.id]: r.avatarUrl }));
     edit(addHeadliner(rows, { person_id: r.id, role: picking.role, name: r.name }));
     setPicking(null);
@@ -101,9 +101,9 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
     setError(null);
     try {
       await saveFestivalArtists(id, rows);
-      setBase(rows);
-      setSaved(true);
       qc.setQueryData(festivalArtistsQueryKey(id), rows);
+      setDraft(null);
+      setSaved(true);
     } catch (e) {
       setError(headlinerSaveError(e));
     } finally {
@@ -136,7 +136,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
                 <Avatar id={r.person_id} name={name} url={photos[r.person_id] ?? null} size={40} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <b style={{ fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere' }}>{name}</b>
-                  <span style={{ fontSize: 14, color: '#464646' }}>{roleWordOf(r.role)}</span>
+                  <span style={{ fontSize: 14, color: '#464646' }}>{roleLabelOf(r.role)}</span>
                 </span>
                 {!ended && (
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 'none' }}>
@@ -155,11 +155,12 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         <div className="r4-section" data-testid="p3-headliners-add">
           <div style={{ display: 'flex', gap: 8 }}>
             {HEADLINER_ROLES.map((x) => (
-              <button key={x.role} type="button" className="r4-btn r4-btn-line" style={ADD} disabled={full || busy} onClick={() => setPicking(x)} data-testid={`p3-headliners-add-${x.role}`}>
+              <button key={x.role} type="button" className="r4-btn r4-btn-line" style={ADD} disabled={full || busy || !x.picker} onClick={() => setPicking(x)} data-testid={`p3-headliners-add-${x.role}`}>
                 + {x.word}
               </button>
             ))}
           </div>
+          {!full && <p style={SMALL} data-testid="p3-headliners-performer-why">{PERFORMER_SEARCH_WHY}</p>}
           {full && <p style={SMALL} data-testid="p3-headliners-full">You have {MAX_HEADLINERS} headliners, the most a festival can have. Remove one to add someone else.</p>}
         </div>
       )}
@@ -181,7 +182,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         </div>
       )}
 
-      {picking && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
+      {picking?.picker && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
     </div>
   );
 }
