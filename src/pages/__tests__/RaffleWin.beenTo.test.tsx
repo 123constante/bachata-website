@@ -255,6 +255,29 @@ describe('RaffleWin: been-here-before question (switch raffleBeenHereWinner)', (
       expect(await screen.findByTestId('pick-banner')).toBeTruthy();
       expect(screen.queryByRole('button', { name: /Friday Bachata/ })).toBeNull();
     });
+    it('no_organisers -> night dropped, back to pick, same path as night_not_open', async () => {
+      await open({ [MARK]: { data: { ok: false, reason: 'no_organisers' }, error: null } });
+      fireEvent.click(no());
+      expect(await screen.findByTestId('pick-banner')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Friday Bachata/ })).toBeNull();
+      expect(screen.getByRole('button', { name: /Saturday Sensual/ })).toBeTruthy();
+      expect(screen.queryByTestId('been-retry')).toBeNull();
+    });
+    it('no_phone -> keeps the night and the retry line', async () => {
+      await open({ [MARK]: { data: { ok: false, reason: 'no_phone' }, error: null } });
+      fireEvent.click(no());
+      expect(await screen.findByTestId('been-retry')).toBeTruthy();
+      expect(screen.getByTestId('been-question')).toBeTruthy();
+    });
+    it('sign-in return (raffle_win_from_auth) -> pick, then her night opens the question', async () => {
+      sessionStorage.setItem('raffle_win_from_auth', '1');
+      setup({ raffle_win_claim_link_v1: claim([N1, N2]), my_dancer_edit_v1: { data: FULL, error: null } });
+      go();
+      fireEvent.click(await screen.findByRole('button', { name: /Friday Bachata/ }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Lock this night' }));
+      expect(await screen.findByTestId('been-question')).toBeTruthy();
+      expect(sessionStorage.getItem('raffle_win_from_auth')).toBeNull();
+    });
     it('needs_tick false -> no question, straight to confirm', async () => {
       setup({ raffle_win_claim_link_v1: claim([{ ...N1, needs_tick: false }]), my_dancer_edit_v1: { data: FULL, error: null } });
       go(); await pickAndLock();
