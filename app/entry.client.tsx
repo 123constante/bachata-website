@@ -7,6 +7,7 @@ import { scheduleDecorativeFonts } from "@/lib/decorativeFonts";
 import { setClientSkewCookie } from "./lib/clientSkewCookie";
 import { captureEntryReferrer } from "@/lib/entryReferrer";
 import { flags } from "@/lib/featureFlags";
+import { captureRefCode } from "@/lib/refCode";
 
 // Carries over EVERY browser-only side effect from src/main.tsx (the SPA entry,
 // dead on this branch). Dropping any of these is a silent regression:
@@ -23,6 +24,9 @@ if (typeof window !== "undefined") {
 
   // src/main.tsx also calls this, but it is dead in production; this is the live entry.
   if (flags.referrerCapture) captureEntryReferrer();
+
+  // src/main.tsx also calls this, but it is dead in production; this is the live entry.
+  if (flags.refCapture) captureRefCode(window.location.search);
 
   window.addEventListener("vite:preloadError", (ev) => {
     if (isOptionalAssetPreloadError(ev)) {

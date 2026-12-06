@@ -1,5 +1,6 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import ComingSoonGate from "@/components/ComingSoonGate";
+import { refQueryForRedirect } from "@/lib/refCode";
 import { flags } from "@/lib/featureFlags";
 import { createServerQueryClient } from "@/App";
 import { buildSeoForRoute, DEFAULT_OG_IMAGE } from "@/lib/seo";
@@ -71,7 +72,7 @@ export const loader = withSsrLoaderTimeout("organiser-loader", async function lo
     request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
   const subdomainOn = organiserSubdomainLinksEnabled() && isSubdomainLabel(ref.slug);
   if (subdomainOn && parseEventHost(requestHost).kind === "none" && isWwwOrApexHost(requestHost)) {
-    throw redirect(`${organiserSubdomainOrigin(ref.slug as string)}/`, 301);
+    throw redirect(`${organiserSubdomainOrigin(ref.slug as string)}/${refQueryForRedirect(new URL(request.url).searchParams)}`, 301);
   }
   redirectToCanonicalSlug(ref, params.id, request, "/organisers");
 
