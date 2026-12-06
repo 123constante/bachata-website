@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getViewerSession } from '@/lib/viewerSession';
 import { flags } from '@/lib/featureFlags';
 import { refCodeForTracking } from '@/lib/refCode';
+import { referrerHostForTracking } from '@/lib/entryReferrer';
 
 export function useRecordEventView(
   eventId: string | null | undefined,
@@ -28,6 +29,7 @@ export function useRecordEventView(
     // execute timers long enough to reach this point.
     const timer = setTimeout(() => {
       const refCode = refCodeForTracking();
+      const referrerHost = flags.referrerCapture ? referrerHostForTracking() : null;
       void supabase
         .rpc('record_event_view_v1', {
           p_event_id: eventId,
@@ -36,6 +38,7 @@ export function useRecordEventView(
           p_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
           ...(occurrenceId ? { p_occurrence_id: occurrenceId } : {}),
           ...(refCode ? { p_ref_code: refCode } : {}),
+          ...(referrerHost ? { p_referrer_host: referrerHost } : {}),
         })
         .then(() => undefined, () => undefined);
     }, 3000);

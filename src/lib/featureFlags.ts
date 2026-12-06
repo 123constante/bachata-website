@@ -379,6 +379,9 @@ export const flags = {
   // header shows the Account icon (to www) instead of a false "Sign in". OFF = today's header, no cookie written.
   // Turn on with VITE_ENABLE_SIGNIN_HINT=true (Vercel env) -- no code change.
   signinHint:          import.meta.env.VITE_ENABLE_SIGNIN_HINT === 'true',
+  // Referrer host (referrer-host PR2): send the arrival host (never the URL) with event views as p_referrer_host.
+  // OFF by default (unlike most flags). Turn on with VITE_ENABLE_REFERRER_CAPTURE=true (Vercel env).
+  referrerCapture:     import.meta.env.VITE_ENABLE_REFERRER_CAPTURE === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

@@ -7095,6 +7095,7 @@ export type Database = {
       record_event_view_v1: {
         Args: {
           p_event_id: string
+          p_referrer_host?: string
           p_session_id: string
           p_source: string
           p_user_agent: string
