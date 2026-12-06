@@ -9,7 +9,7 @@
 const REF_CODE_RE = /^[a-z0-9]{6,12}$/;
 const STORAGE_KEY = 'bc_ref_code';
 
-function normalise(raw: string | null | undefined): string | null {
+export function normalise(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const code = raw.toLowerCase();
   return REF_CODE_RE.test(code) ? code : null;

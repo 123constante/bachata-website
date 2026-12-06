@@ -22,6 +22,7 @@ import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { OneOffBody } from './OneOffBody';
 import { useSeriesTypes, useSummary } from '../tickets/data';
 import { publicEventRefOf } from '../data/home';
+import { useP3RefLink } from '../data/useP3RefLink';
 import type { Night as RaffleNightRow } from '../events/eventsModel';
 import './v2.css';
 import './look.css';
@@ -48,6 +49,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
   const orgId = ws.organiserIds?.[0];
+  const refLink = useP3RefLink(orgId);
   const typesQ = useSeriesTypes(orgId, ws.series.id, true);
   const summaryQ = useSummary(orgId, true);
   const weekly = ws.series.format !== 'one_off';
@@ -173,7 +175,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />
         )}
         {!every && picked && (
-          <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} shareLink={shareLink} toast={say}
+          <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} shareLink={shareLink} sheetLink={shareLink ? refLink(shareLink) : null} toast={say}
             raffleNight={{ seriesId: ws.series.id, date: picked.occurrence_date, dayLabel: fullDate(picked.occurrence_date) } as unknown as RaffleNightRow} />
         )}
         {weekly && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}

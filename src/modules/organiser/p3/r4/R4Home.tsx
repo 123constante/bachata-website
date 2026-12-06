@@ -9,6 +9,7 @@ import { todoSeriesIdsOf } from '../model/strip';
 import type { P3Row } from '../data/home';
 import { dayWord } from '../model';
 import { useP3Home } from '../data/useP3Data';
+import { useP3RefLink } from '../data/useP3RefLink';
 import { organiserOfSeries } from '../tickets/data';
 import { homeClockOf } from '../dash/homeClock';
 import { fetchDoorNight, usePastNights } from '../dash/pastNights';
@@ -283,6 +284,7 @@ export function R4Home() {
   const c = useEventChoice();
   const home = useP3Home();
   const navigate = useNavigate();
+  const refLink = useP3RefLink(c.page?.id);
   const [now] = useState(() => Date.now());
   const [said, setSaid] = useState<string | null>(null);
   const { rows, today } = c;
@@ -293,7 +295,7 @@ export function R4Home() {
   const next: R4NextNight | null = nextRow ? {
     seriesId: nextRow.id, name: nextRow.name, place: nextRow.place, draft: nextRow.lifecycle === 'draft',
     when: `${dayWord(nextRow.next!.date, today, nextRow.nextStart)}, ${nextRow.nextTime}`,
-    link: typeof window === 'undefined' ? null : nightLinkOf(window.location.origin, nextRow.publicEventRef),
+    link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, nextRow.publicEventRef); return l ? refLink(l) : l; })(),
   } : null;
   const series = useMemo(() => rows.map((x) => ({ id: x.id, name: x.name })), [rows]);
   const past = usePastNights(series, today, 1, !!today, true);

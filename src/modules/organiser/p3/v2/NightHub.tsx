@@ -108,13 +108,15 @@ export interface NightHubProps {
   ticketsSold?: number;
   moneyPence?: number;
   shareLink: string | null;
+  /** Link the Share sheet copies/sends (may carry ?ref=); guest invites keep the plain shareLink. */
+  sheetLink?: string | null;
   toast: (text: string) => void;
   /** Rows of later slices (refund, Guest list, Note) render after the Raffle row. */
   children?: ReactNode;
 }
 
 /** Slice 5: going card, two tiles, the "This night" group (Raffle row), Share this night. */
-export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneOff, ticketsSold = 0, moneyPence = 0, shareLink, toast, children }: NightHubProps) {
+export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneOff, ticketsSold = 0, moneyPence = 0, shareLink, sheetLink, toast, children }: NightHubProps) {
   const [shareOpen, setShareOpen] = useState(false);
   return (
     <div className="hub" data-testid="night-hub">
@@ -137,7 +139,7 @@ export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneO
         <button type="button" className="btn pri" data-testid="hub-share" disabled={!shareLink} onClick={() => setShareOpen(true)}>{V2.shareNight}</button>
         <div className="why">{V2.shareLine}</div>
       </div>
-      <ShareSheet open={shareOpen && !!shareLink} link={shareLink ?? ''} onClose={() => setShareOpen(false)} toast={toast} />
+      <ShareSheet open={shareOpen && !!shareLink} link={(sheetLink ?? shareLink) ?? ''} onClose={() => setShareOpen(false)} toast={toast} />
     </div>
   );
 }
