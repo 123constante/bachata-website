@@ -1,7 +1,15 @@
 # BRIEF: organiser share buttons add ?ref=<code> (Website, S2 of 3)
 
-Size: 5 files, 250 lines
+Size: 5 files, 250 lines (tests included)
 Lane: careful (shared links, organiser dashboard). Branch: claude/ref-links-website. Owner "Pro: staged" go-ahead 2026-12-06. Spec: owner plan FEATURE-organiser-ref-link, S2 only. S1 (capture + redirect keeps ref) is merged (#2892, flag VITE_ENABLE_REF_CAPTURE, ON in prod). S3 (numbers line) is NOT in this PR. No visible screen change: same buttons, same captions, only the copied/shared URL differs.
+
+## Scope change after critique (owner picked "Pro: event links only", 2026-12-06) — overrides anything below
+- NIGHT links only. Do NOT wire `you/YouScreen.tsx` (page link `/organisers/<id>`): the tag is only read by event-view and ticket-tap writers, and sessionStorage is per site, so a page link rarely carries it.
+- `r4/R4HomeV2.tsx` is LIVE (R4Home renders it behind `flags.organiserHomeV2`): wire it.
+- `v2/EditorV2.tsx` night link already has `?occurrenceId=<id>` for weekly nights: `withRefCode` must append with `&` then (test it).
+- Call `useP3ShareCode(pageId)` on screen mount (enabled only when `flags.refLinks`) so the code is cached before the tap (staleTime 5 min). Never block the share on it.
+- Check `screens/EventPage.tsx` `ShareRow` (`navigator.share` on the public event URL, `shareOf` in `data/eventPage.ts`): wire it only if a live organiser route reaches it and the viewer can be a manager; otherwise leave and say so.
+- Size now: ~80 lines in ~4 files.
 
 ## Goal
 When an owner or manager of an organiser page shares a night or the page, the link carries `?ref=<their share code>`, so views and ticket taps from that link are tagged. Anyone else, or any failure, gets today's plain link. New switch, OFF by default: `refLinks`, env `VITE_ENABLE_REF_LINKS`, same pattern as `refCapture` in `src/lib/featureFlags.ts` (add to `.env.example` if flags are listed there).
