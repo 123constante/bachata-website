@@ -46,6 +46,7 @@ const SMALL: CSSProperties = { fontSize: 14, color: '#464646', margin: 0 };
 const MOVE: CSSProperties = { minWidth: 44, minHeight: 44, border: '1px solid #E9E9E9', borderRadius: 8, background: '#FFFFFF', color: '#030303', fontSize: 16, cursor: 'pointer' };
 const REMOVE: CSSProperties = { minHeight: 44, padding: '0 8px', border: 0, background: 'none', color: '#B42318', fontSize: 14, textDecoration: 'underline', cursor: 'pointer' };
 const ADD: CSSProperties = { minHeight: 44, height: 'auto', fontSize: 16, flex: '1 1 0', padding: '0 8px', color: '#C2410C' };
+const ADD_OFF: CSSProperties = { ...ADD, color: '#9CA3AF' };
 
 function Headliners({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
@@ -53,7 +54,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const qc = useQueryClient();
   // Every opening reads the list again (PR #2916 r1 #2): the save is a full replace, so it must never go out from a
   // cached list that admin or a co-organiser may have changed since. Rows count only when read after this mount.
-  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: false });
+  const load = useQuery({ queryKey: festivalArtistsQueryKey(id), queryFn: () => loadFestivalArtists(id), staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: false, refetchOnReconnect: false });
   const [openedAt] = useState(() => Date.now());
   const fresh = load.isSuccess && load.dataUpdatedAt >= openedAt;
   // base = the rows read (or saved) since this screen opened; draft = unsaved picks over it (null = untouched)
@@ -81,10 +82,12 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const full = heads.length >= MAX_HEADLINERS;
   const onIds = useMemo(() => new Set(heads.map((r) => r.person_id)), [heads]);
 
-  if (!load.isError && !fresh) {
+  // Opened offline the read is paused, not failed: say so with the same card and Try again, never Loading for ever.
+  const paused = !fresh && load.fetchStatus === 'paused';
+  if (!load.isError && !paused && !fresh) {
     return <p className="r4-note" style={BODY} data-testid="p3-headliners-loading">Loading the headliners&hellip;</p>;
   }
-  if (load.isError || !rows || !base) {
+  if (load.isError || paused || !rows || !base) {
     return (
       <div className="r4-card" style={{ padding: 16 }} data-testid="p3-headliners-load-error">
         <p style={{ ...BODY, margin: 0 }}>We couldn&rsquo;t load the headliners. Check your connection, then try again.</p>
@@ -169,7 +172,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         <div className="r4-section" data-testid="p3-headliners-add">
           <div style={{ display: 'flex', gap: 8 }}>
             {HEADLINER_ROLES.map((x) => (
-              <button key={x.role} type="button" className="r4-btn r4-btn-line" style={ADD} disabled={full || busy || !x.picker} onClick={() => setPicking(x)} data-testid={`p3-headliners-add-${x.role}`}>
+              <button key={x.role} type="button" className="r4-btn r4-btn-line" style={full || busy || !x.picker ? ADD_OFF : ADD} disabled={full || busy || !x.picker} onClick={() => setPicking(x)} data-testid={`p3-headliners-add-${x.role}`}>
                 + {x.word}
               </button>
             ))}
@@ -206,7 +209,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         </Sheet>
       )}
 
-      {picking?.picker && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
+      {picking?.picker && !ask && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
     </div>
   );
 }

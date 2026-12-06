@@ -17,7 +17,7 @@ vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { chil
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('../../r4/R4Night', () => ({ R4Night: () => <p data-testid="stub-r4-night" /> }));
 vi.mock('../../r4/R4EditNight', () => ({ R4EditNight: () => <p data-testid="stub-r4-edit" /> }));
-vi.mock('../EditorGate', () => ({ R4EditorGate: ({ fallback }: { fallback: ReactNode }) => <div data-testid="stub-v2-gate">{fallback}</div> }));
+vi.mock('../EditorGate', () => ({ R4EditorGate: ({ fallback, editor }: { fallback: ReactNode; editor?: ReactNode }) => <div data-testid="stub-v2-gate">{editor ?? fallback}</div> }));
 import P3Routes from '../../shell/P3Routes';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 
