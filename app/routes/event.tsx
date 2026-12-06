@@ -11,6 +11,7 @@ import { festivalEventQueryKey, fetchFestivalEventRow, sniffIsFestival } from "@
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import { HEAD_DESCRIPTION_MAX, truncate } from "../truncate";
+import { subdomainRedirectQuery } from "@/lib/refCode";
 import { SITE_ORIGIN } from "@/lib/seo";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { hiddenEventResponse } from "../lib/hiddenEventResponse";
@@ -188,7 +189,7 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
     isWwwOrApexHost(requestHost) &&
     isSubdomainLabel(resolved?.slug)
   ) {
-    const qs = rawOcc && UUID_RE.test(rawOcc) ? `?occurrenceId=${rawOcc}` : "";
+    const qs = subdomainRedirectQuery(rawOcc && UUID_RE.test(rawOcc) ? rawOcc : null, url.searchParams);
     throw redirect(`${eventSubdomainOrigin(resolved!.slug as string)}/${qs}`, 301);
   }
 

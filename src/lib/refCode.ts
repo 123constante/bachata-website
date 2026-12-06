@@ -23,6 +23,28 @@ function read(): string | null {
   }
 }
 
+/** The query string (`?ref=<code>`, or '') that keeps a valid code on a redirect target; no other keys. */
+export function refQueryForRedirect(search: string | URLSearchParams): string {
+  let code: string | null = null;
+  try {
+    const sp = typeof search === 'string' ? new URLSearchParams(search) : search;
+    code = normalise(sp.get('ref'));
+  } catch {
+    code = null;
+  }
+  return code ? `?ref=${code}` : '';
+}
+
+/** Redirect query for the subdomain hop: valid occurrenceId and ref only. */
+export function subdomainRedirectQuery(occurrenceId: string | null, search: string | URLSearchParams): string {
+  const out = new URLSearchParams();
+  if (occurrenceId) out.set('occurrenceId', occurrenceId);
+  const ref = refQueryForRedirect(search);
+  if (ref) out.set('ref', ref.slice(5));
+  const s = out.toString();
+  return s ? `?${s}` : '';
+}
+
 /** Reads `ref` from a query string; a valid code replaces the held one. */
 export function captureRefCode(search: string): string | null {
   let code: string | null = null;

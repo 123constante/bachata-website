@@ -382,6 +382,8 @@ export const flags = {
   // Referrer host (referrer-host PR2): send the arrival host (never the URL) with event views as p_referrer_host.
   // OFF by default (unlike most flags). Turn on with VITE_ENABLE_REFERRER_CAPTURE=true (Vercel env).
   referrerCapture:     import.meta.env.VITE_ENABLE_REFERRER_CAPTURE === 'true',
+  // Organiser ?ref= code held for the session (sent as p_ref_code). OFF by default. VITE_ENABLE_REF_CAPTURE=true to enable.
+  refCapture:          import.meta.env.VITE_ENABLE_REF_CAPTURE === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
