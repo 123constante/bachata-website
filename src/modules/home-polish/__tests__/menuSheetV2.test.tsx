@@ -12,13 +12,13 @@ vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   fetchOrganiserHome: async () => ({ organisers: Array.from({ length: st.organisers }, (_, i) => ({ id: i })) }),
 }));
 
-const fl = vi.hoisted(() => ({ menuV2: false, navV2: false, searchV5: false }));
+const fl = vi.hoisted(() => ({ menuV2: false, navV2: false, navV3: false, searchV5: false }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<Record<string, unknown>>()), flags: fl }));
 
 import MenuSheetV2 from '../MenuSheetV2';
 import { menuV2On } from '@/components/GlobalHeader';
 
-afterEach(() => { cleanup(); st.user = null; st.organisers = 0; st.status = 'ready'; });
+afterEach(() => { cleanup(); fl.navV3 = false; st.user = null; st.organisers = 0; st.status = 'ready'; });
 
 const EXPLORE = ['Dancers', 'Teachers', 'DJs', 'Organisers', 'Venues', 'For organisers', 'Festivals', 'City: London', 'Community'];
 const txt = (a: Element) => a.querySelector('span:last-child')?.textContent;
@@ -249,6 +249,24 @@ describe('GlobalHeader mounts the right sheet per flag row', () => {
       fireEvent.click(btn);
       expect(await screen.findByTestId(v2 ? 'sheet-v2' : 'sheet-old')).toBeTruthy();
       expect(screen.queryByTestId(v2 ? 'sheet-old' : 'sheet-v2')).toBeNull();
+    });
+  }
+});
+
+describe('MenuSheetV2 My tickets (navV3 only)', () => {
+  for (const user of [null, { id: 'u1' }]) {
+    it(`navV3 on, ${user ? 'signed in' : 'signed out'}: My tickets links to /account/my-tickets`, async () => {
+      fl.navV3 = true; st.user = user;
+      mount();
+      const acct = await screen.findByRole('navigation', { name: 'Your account' });
+      const a = Array.from(acct.querySelectorAll('a')).find((x) => txt(x) === 'My tickets');
+      expect(a?.getAttribute('href')).toBe('/account/my-tickets');
+    });
+    it(`navV3 off, ${user ? 'signed in' : 'signed out'}: no My tickets row`, async () => {
+      st.user = user;
+      mount();
+      await screen.findByRole('navigation', { name: 'Your account' });
+      expect(screen.queryByText('My tickets')).toBeNull();
     });
   }
 });

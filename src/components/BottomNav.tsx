@@ -3,7 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { cn } from '@/lib/utils';
-import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
+import { Instagram } from 'lucide-react';
+import { flags } from '@/lib/featureFlags';
+import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 
 // NO framer-motion here (perf, Pillar A): BottomNav mounts on every page, so a
 // `motion.*` import would drag the whole library into the first-load bundle.
@@ -95,7 +97,23 @@ export const BottomNav = ({ className }: { className?: string }) => {
           </Link>
         ))}
 
-        {/* WhatsApp community -- external link */}
+        {/* navV3: the bar above already carries Community, so this row shows Instagram instead */}
+        {flags.navV3 ? (
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative flex flex-row items-center gap-1 px-2 text-xs font-medium transition-all no-underline group rounded-md min-h-[44px] justify-center"
+            data-testid="bottom-nav-instagram"
+          >
+            <span className="inline-block cursor-pointer transition-transform duration-150 group-hover:scale-125">
+              <span className="chrome-bob relative flex items-center justify-center" style={{ '--bob-dur': '2s' } as CSSProperties}>
+                <Instagram className="w-[18px] h-[18px] text-[#E1306C]" aria-hidden="true" />
+              </span>
+            </span>
+            <span className="text-white font-bold group-hover:text-white">Instagram</span>
+          </a>
+        ) : (
         <a
           href={WHATSAPP_GROUP_URL}
           target="_blank"
@@ -118,6 +136,7 @@ export const BottomNav = ({ className }: { className?: string }) => {
           </span>
           <span className="text-white font-bold group-hover:text-white">Community</span>
         </a>
+        )}
       </div>
       {/* Decorative orange line -- bottom edge of the header block */}
       <div className="h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent" />

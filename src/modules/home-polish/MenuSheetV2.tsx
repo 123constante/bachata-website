@@ -8,10 +8,11 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { buildSignInHref } from '@/lib/authRouting';
-import { DANCER_HOME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { DANCER_HOME_PATH, MY_TICKETS_ACCOUNT_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -94,6 +95,7 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     accountHref: DANCER_HOME_PATH,
     organiserHomeHref: ORGANISER_AREA_HOME_PATH,
     sellTicketsHref: p3 ? `${ORGANISER_AREA_HOME_PATH}/events` : ORGANISER_AREA_HOME_PATH,
+    myTicketsHref: flags.navV3 ? MY_TICKETS_ACCOUNT_PATH : undefined,
   });
   // Auth still resolving: no Sign in row yet.
   const accountRows = authStatus === 'ready' || signedIn ? account : [];

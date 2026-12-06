@@ -23,6 +23,8 @@ export interface MenuInput {
   accountHref: string;
   organiserHomeHref: string;
   sellTicketsHref: string;
+  /** navV3 only: a My tickets row (signed out and in alike). Omitted = no row. */
+  myTicketsHref?: string;
 }
 
 export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] } {
@@ -31,6 +33,9 @@ export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] 
     account.push({ id: 'signin', label: 'Sign in', emoji: '\u{1F511}', href: i.signInHref, bob: '1.5s' });
   } else {
     account.push({ id: 'profile', label: 'My profile', emoji: '\u{1F464}', href: i.accountHref, bob: '1.5s' });
+  }
+  if (i.myTicketsHref) {
+    account.push({ id: 'mytickets', label: 'My tickets', emoji: '\u{1F39F}\u{FE0F}', href: i.myTicketsHref, bob: '1.6s' });
   }
   if (i.role === 'organiser') {
     account.push({ id: 'orgdash', label: 'Organiser dashboard', emoji: '\u{1F4CB}', href: i.organiserHomeHref, bob: '1.7s' });
