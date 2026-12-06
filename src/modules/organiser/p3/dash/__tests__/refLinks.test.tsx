@@ -12,6 +12,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/featureFlags', () => ({ flags: new Proxy({}, { get: (_t, k) => (k === 'refLinks' ? flagState.refLinks : false) }) }));
 vi.mock('../../data/analyticsV2', async (orig) => ({ ...(await orig<object>()), fetchShareCode: (...a: unknown[]) => fetchShareCode(...a) }));
 
+import { parseShareCode } from '../../data/analyticsV2';
 import { useP3RefLink } from '../../data/useP3RefLink';
 
 const wrap = ({ children }: { children: ReactNode }) => (
@@ -33,7 +34,7 @@ describe('useP3RefLink', () => {
   beforeEach(() => { fetchShareCode.mockReset(); });
   it('flag off: plain link, RPC never called', async () => {
     flagState.refLinks = false;
-    fetchShareCode.mockResolvedValue({ share_code: 'abc123', disabled: false });
+    fetchShareCode.mockResolvedValue({ code: 'abc123', disabled: false });
     const { result } = renderHook(() => useP3RefLink('p1'), { wrapper: wrap });
     await new Promise((r) => setTimeout(r, 20));
     expect(result.current(NIGHT)).toBe(NIGHT);
@@ -41,7 +42,7 @@ describe('useP3RefLink', () => {
   });
   it('flag on + code: tagged; loading first is plain', async () => {
     flagState.refLinks = true;
-    fetchShareCode.mockResolvedValue({ share_code: 'abc123', disabled: false });
+    fetchShareCode.mockResolvedValue({ code: 'abc123', disabled: false });
     const { result } = renderHook(() => useP3RefLink('p1'), { wrapper: wrap });
     expect(result.current(NIGHT)).toBe(NIGHT);
     await waitFor(() => expect(result.current(NIGHT)).toBe(`${NIGHT}?ref=abc123`));
