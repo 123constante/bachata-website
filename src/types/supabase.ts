@@ -5009,16 +5009,6 @@ export type Database = {
       }
       admin_create_person_entity_v1: { Args: { p_name: string }; Returns: Json }
       admin_create_person_v1: { Args: { p_payload: Json }; Returns: Json }
-      admin_create_vendor: {
-        Args: { p_target_user_id: string; p_vendor_payload: Json }
-        Returns: {
-          completeness: Json
-          created: boolean
-          dancer_id: string
-          vendor_id: string
-          vendor_row: Json
-        }[]
-      }
       admin_dashboard_events_list_v1: {
         Args: {
           p_city_id?: string
