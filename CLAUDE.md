@@ -180,6 +180,17 @@ targets (see `docs/organiser-rebuild/ARC.md` if present).
 
 ---
 
+## Building rules (the brief wins over both)
+
+- **Reuse first.** Before writing new code, use what the codebase already has
+  (helper, component, pattern), then the standard library or platform, then an
+  installed dependency. Reuse never overrides a pasted mockup&rsquo;s CSS values.
+- **Fix the cause once.** On a bug fix, find every caller of the function you
+  touch, then fix the cause in the shared code. If that needs a file outside
+  the brief, breaks its file or line cap, or mixes dancer-app and shared code:
+  still fix the reported bug inside the brief, and name the shared cause in the
+  PR.
+
 ## Key patterns
 
 Use HTML entities (`&mdash;`, `&hellip;`, `&rsquo;`) in JSX, never raw Unicode punctuation (cp1252 mojibake on prod). Full text: [`docs/claude-md-reference.md`](docs/claude-md-reference.md).
