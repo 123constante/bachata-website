@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type QueryObserverOptions } from '@tanstack/react-query';
 import type { FestivalArtistRow } from '../../../events/festivalHeadliners';
 
 const io = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), ws: null as unknown }));
@@ -292,7 +292,8 @@ describe('P348 headliners nits', () => {
     render(<QueryClientProvider client={qc}><MemoryRouter><HeadlinersScreen /></MemoryRouter></QueryClientProvider>);
     await screen.findByTestId('p3-headliners-list');
     const q = qc.getQueryCache().find({ queryKey: ['organiser', 'festival-artists', 's1'] });
-    expect(q?.options.refetchOnReconnect).toBe(false);
+    // The option is set at runtime (HeadlinersScreen.tsx); the static QueryOptions type omits it.
+    expect((q?.options as QueryObserverOptions | undefined)?.refetchOnReconnect).toBe(false);
   });
 
   it('nit 3: browser Back with the people picker open closes the picker, shows the leave sheet, keeps the picks', async () => {
