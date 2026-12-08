@@ -1,0 +1,25 @@
+/* Rate events list (S4a). Approved mockup values; tokens from theme/gigPoster.css. */
+.dancer-app[data-look="poster"] .rl{margin:12px 16px 0;color:var(--b-ink);font-family:"Bricolage Grotesque",sans-serif}
+.dancer-app[data-look="poster"] .rl-intro{border:2px solid var(--b-ink);border-radius:4px;padding:12px;background:var(--b-stub)}
+.dancer-app[data-look="poster"] .rl-intro h4{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0}
+.dancer-app[data-look="poster"] .rl-intro p{font-size:14px;line-height:1.35;margin:6px 0 0}
+.dancer-app[data-look="poster"] .rl-intro .rl-btn{margin-top:10px}
+.dancer-app[data-look="poster"] .rl-list{list-style:none;margin:0;padding:0}
+.dancer-app[data-look="poster"] .rl-row{margin-top:8px;border:2px solid var(--b-ink);border-radius:4px;background:var(--b-stub)}
+.dancer-app[data-look="poster"] .rl-name{display:block;padding:10px 12px 0;font-size:14px;font-weight:700;line-height:1.25}
+.dancer-app[data-look="poster"] .rl-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 12px 10px}
+.dancer-app[data-look="poster"] .rl-levels button{min-height:44px;border:2px solid;border-radius:6px;font-size:12px;font-weight:800;padding:0 4px;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .rl-levels button:disabled{opacity:.6}
+.dancer-app[data-look="poster"] .rl-levels [data-level="mostly_beginners"]{background:#cdebd8;border-color:#1f7a4d}
+.dancer-app[data-look="poster"] .rl-levels [data-level="mostly_beginners"][aria-checked="true"]{background:#1f7a4d;color:#fff}
+.dancer-app[data-look="poster"] .rl-levels [data-level="mixed"]{background:#fde5ad;border-color:#a86a00}
+.dancer-app[data-look="poster"] .rl-levels [data-level="mixed"][aria-checked="true"]{background:#f0a51e;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .rl-levels [data-level="strong"]{background:#fbcdc4;border-color:#c22f1c}
+.dancer-app[data-look="poster"] .rl-levels [data-level="strong"][aria-checked="true"]{background:#c22f1c;color:#fff}
+.dancer-app[data-look="poster"] .rl-msg{margin:0 12px 10px;font-size:14px}
+.dancer-app[data-look="poster"] .rl-bad{color:#c22f1c;font-weight:700}
+.dancer-app[data-look="poster"] .rl-note{margin:10px 0 0;font-size:14px}
+.dancer-app[data-look="poster"] .rl-link{font-weight:800;text-decoration:underline;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .rl-btn{display:block;width:100%;min-height:46px;border-radius:23px;border:2px solid var(--b-red);font-size:15px;font-weight:800;margin-top:10px}
+.dancer-app[data-look="poster"] .rl-primary{background:var(--b-red);color:#fff}
+.dancer-app[data-look="poster"] .rl-second{background:transparent;color:var(--b-ink);border-color:var(--b-ink)}

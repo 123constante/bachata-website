@@ -22,6 +22,9 @@ import './posterNights.css';
 import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
 import { PARTY_WEEK_ENABLED } from './partyWeekApi';
+import { DANCER_RATE_ENABLED } from './heldRatings';
+import { RateList } from './rateListLazy';
+
 
 /**
  * Going P2: the nights the person said I'm going to (get_my_going_v1), in the
@@ -139,6 +142,8 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
   const [qrFor, setQrFor] = useState<NightRowData | null>(null);
   // Nights with a ticket in hand: the picker marks them. byNight is filled only while NIGHTS_TICKET_QR is on.
   const ticketDates = nights.upcoming.flatMap((x) => (x.date !== null && (byNight.get(x.occurrenceId)?.length ?? 0) > 0 ? [x.date] : []));
+  const pastRef = useRef<HTMLElement | null>(null);
+  const rateOn = DANCER_RATE_ENABLED() && !isLoading && !isError && nights.upcoming.length === 0;
   const focusedKey = focus ? nights.past.find((n) => n.seriesId === focus) : undefined;
 
   return (
@@ -153,6 +158,11 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
           <PartyChatCard />
         </Suspense>
       )}
+      {rateOn && (
+        <Suspense fallback={null}>
+          <RateList hasPast={nights.past.length > 0} onSeePast={() => pastRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })} />
+        </Suspense>
+      )}
       {isLoading && <p className="text-[var(--mut)]" role="status">Loading your nights&hellip;</p>}
       {isError && (
         <Card variant="padded" role="alert" className="grid gap-[8px]">
@@ -160,13 +170,13 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
           <GhostButton size="sm" className="nights-poster-retry" onClick={retry}>Try again</GhostButton>
         </Card>
       )}
-      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && GIG_POSTER_ENABLED && (
+      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && !rateOn && GIG_POSTER_ENABLED && (
         <div data-testid="nights-empty" className="nights-poster-empty">
           <div className="nights-poster-big">No nights <span>yet.</span></div>
           <p>Buy a ticket or tap &ldquo;Going&rdquo; on any night on the calendar and it shows up here &mdash; upcoming at the top, past ones below.</p>
         </div>
       )}
-      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && !GIG_POSTER_ENABLED && (
+      {!isLoading && !isError && nights.upcoming.length === 0 && nights.past.length === 0 && !rateOn && !GIG_POSTER_ENABLED && (
         <EmptyState
           testId="nights-empty"
           icon={<MoonArt />}
@@ -197,7 +207,7 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
               )}
             </Card>
           </section>
-          <section aria-label="Past nights" data-testid="nights-past" className="nights-poster-sec nights-poster-past">
+          <section ref={pastRef} aria-label="Past nights" data-testid="nights-past" className="nights-poster-sec nights-poster-past">
             <SectionTitle>{words.pastTitle}{GIG_POSTER_ENABLED && <> <em>{nights.past.length}</em></>}</SectionTitle>
             <Card variant="padded" className="nights-poster-card py-[6px]">
               {nights.past.length === 0 ? (

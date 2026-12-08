@@ -8,10 +8,12 @@ import { PARTY_CHAT_ENABLED } from './partyChatFlag';
 import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
 import { PARTY_WEEK_ENABLED } from './partyWeekApi';
+import { DANCER_RATE_ENABLED } from './heldRatings';
+import { RateList } from './rateListLazy';
 
 /**
  * The Nights screen while the going switch is off: nothing about going renders, no
- * going RPC runs, and none of the going module is loaded (NightsRoute.tsx). Only the
+ * going RPC runs, and none of the going module is loaded (NightsScreen.tsx). Only the
  * way to find a night (the home link top left, D130), plus the flagged party card.
  */
 export const NightsOff = () => (
@@ -26,11 +28,17 @@ export const NightsOff = () => (
         <PartyChatCard />
       </Suspense>
     )}
-    <EmptyState
-      testId="nights-empty"
-      icon={<MoonArt />}
-      title={NIGHTS_OFF_LINE}
-      body={<span className="block">{FIND_A_NIGHT}</span>}
-    />
+    {DANCER_RATE_ENABLED() ? (
+      <Suspense fallback={null}>
+        <RateList hasPast={false} onSeePast={() => {}} />
+      </Suspense>
+    ) : (
+      <EmptyState
+        testId="nights-empty"
+        icon={<MoonArt />}
+        title={NIGHTS_OFF_LINE}
+        body={<span className="block">{FIND_A_NIGHT}</span>}
+      />
+    )}
   </div>
 );
