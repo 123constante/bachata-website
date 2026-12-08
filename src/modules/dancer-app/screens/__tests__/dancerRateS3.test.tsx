@@ -8,18 +8,25 @@ vi.hoisted(() => {
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: () => ({}) } }));
+const getSession = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: () => ({}), auth: { getSession } } }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { CITY_LONDON, FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
-import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
+import { setTestUser, testAuth } from '@/modules/dancer-app/shell/testAuth';
 import { HELD_RATINGS_KEY, heldRatingsFor, holdRating } from '../nights/heldRatings';
 
 const FINISHED = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', dance_started_year: 2018, favorite_styles: ['sensual'], buyer_roles: ['dancer'], looking_for_partner: null } as Partial<MyDancerEdit>;
 const DAY = 24 * 60 * 60 * 1000;
 const rated = () => rpc.mock.calls.filter((c) => c[0] === 'rate_series_level_p5_v1').map((c) => c[1].p_series_id as string).sort();
+
+// Other shell RPCs share the mock, so the one-off behaviour is applied to rating calls only, in order.
+const firstRate = (...impls: Array<() => Promise<unknown>>) => {
+  const queue = [...impls];
+  rpc.mockImplementation((name: string) => (name === 'rate_series_level_p5_v1' && queue.length ? queue.shift()!() : Promise.resolve({ data: null, error: null })));
+};
 
 const open = (path: string, over: Partial<MyDancerEdit> = {}, enabled = true) => {
   vi.stubEnv('VITE_ENABLE_DANCER_RATE_AND_GROUP', enabled ? 'true' : 'false');
@@ -30,6 +37,9 @@ beforeEach(() => {
   localStorage.clear();
   rpc.mockReset();
   rpc.mockResolvedValue({ data: null, error: null });
+  // The client's live session follows whoever the test has signed in.
+  getSession.mockReset();
+  getSession.mockImplementation(async () => ({ data: { session: testAuth.user ? { user: { id: testAuth.user.id } } : null }, error: null }));
 });
 afterEach(() => {
   cleanup();
@@ -43,14 +53,14 @@ describe('held ratings', () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     open('/app/home', {}, false);
     await new Promise((r) => setTimeout(r, 100));
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rated()).toEqual([]);
     expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(1);
   });
 
   it('sends all three once the profile is complete, and removes them', async () => {
     ['s1', 's2', 's3'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
     open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(rated()).toHaveLength(3));
     expect(rated()).toEqual(['s1', 's2', 's3']);
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
   });
@@ -65,7 +75,7 @@ describe('held ratings', () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     open('/app/home', { first_name: null, avatar_url: null });
     await new Promise((r) => setTimeout(r, 150));
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rated()).toEqual([]);
     expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(1);
   });
 
@@ -74,17 +84,17 @@ describe('held ratings', () => {
     rpc.mockResolvedValue({ data: null, error: { code: 'P0002', message: 'no such series' } });
     open('/app/home');
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
-    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rated()).toHaveLength(1);
   });
 
   it('a network error and profile_incomplete keep the entry, with no retry loop', async () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     holdRating(FAKE_USER_ID, 's2', 'mixed');
-    rpc.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'profile_incomplete' } });
+    firstRate(() => Promise.reject(new Error('offline')), () => Promise.resolve({ data: null, error: { code: '42501', message: 'profile_incomplete' } }));
     open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(rated()).toHaveLength(2));
     await new Promise((r) => setTimeout(r, 150));
-    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rated()).toHaveLength(2);
     expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(2);
   });
 
@@ -92,7 +102,7 @@ describe('held ratings', () => {
     holdRating('someone-else', 's9', 'mixed');
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rated()).toHaveLength(1));
     expect(rated()).toEqual(['s1']);
     expect(heldRatingsFor('someone-else')).toHaveLength(1);
   });
@@ -101,9 +111,9 @@ describe('held ratings', () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     holdRating(FAKE_USER_ID, 's2', 'mixed');
     let release: (v: unknown) => void = () => {};
-    rpc.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    firstRate(() => new Promise((r) => { release = r; }));
     const view = open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rated()).toHaveLength(1));
     setTestUser({ id: 'someone-else' });
     await act(async () => { view.queryClient.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ ...FINISHED, first_name: 'Bea' })); await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
@@ -115,9 +125,9 @@ describe('held ratings', () => {
   it('a newer tap on the same event made while its send is pending survives', async () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     let release: (v: unknown) => void = () => {};
-    rpc.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    firstRate(() => new Promise((r) => { release = r; }));
     open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rated()).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 5));
     holdRating(FAKE_USER_ID, 's1', 'strong');
     await act(async () => { release({ data: null, error: null }); });
@@ -128,13 +138,49 @@ describe('held ratings', () => {
   it('the same person re-renders while a send is pending: no double send, and the run carries on', async () => {
     ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
     let release: (v: unknown) => void = () => {};
-    rpc.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    firstRate(() => new Promise((r) => { release = r; }));
     const view = open('/app/home');
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rated()).toHaveLength(1));
     await act(async () => { view.queryClient.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ ...FINISHED, first_name: 'Bea' })); await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
     expect(rated()).toEqual(['s1', 's2']);
+  });
+
+  it('shell unmounted and another person signed in: a pending send released sends nothing more', async () => {
+    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
+    let release: (v: unknown) => void = () => {};
+    firstRate(() => new Promise((r) => { release = r; }));
+    open('/app/home');
+    await waitFor(() => expect(rated()).toHaveLength(1));
+    cleanup();
+    setTestUser({ id: 'someone-else' });
+    await act(async () => { release({ data: null, error: null }); });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rated()).toEqual(['s1']);
+  });
+
+  it('shell unmounted, storage cleared, same person signed in again: a pending send released sends nothing more', async () => {
+    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
+    let release: (v: unknown) => void = () => {};
+    firstRate(() => new Promise((r) => { release = r; }));
+    open('/app/home');
+    await waitFor(() => expect(rated()).toHaveLength(1));
+    cleanup();
+    localStorage.clear();
+    await act(async () => { release({ data: null, error: null }); });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rated()).toEqual(['s1']);
+  });
+
+  it('a failing session read stops the run and removes nothing', async () => {
+    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
+    getSession.mockRejectedValue(new Error('offline'));
+    open('/app/home');
+    await waitFor(() => expect(getSession).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rated()).toEqual([]);
+    expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(2);
   });
 
   it('StrictMode: exactly one call per entry', async () => {

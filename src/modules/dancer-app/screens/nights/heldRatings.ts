@@ -67,6 +67,10 @@ export const heldRatingsFor = (userId: string): HeldRating[] => readAll().filter
 const removeExact = (sent: HeldRating) =>
   writeAll(readAll().filter((e) => !(e.userId === sent.userId && e.seriesId === sent.seriesId && e.at === sent.at)));
 
+/** True while this exact entry (same person, series and `at`) is still in storage. */
+const stillStored = (e: HeldRating): boolean =>
+  readAll().some((x) => x.userId === e.userId && x.seriesId === e.seriesId && x.at === e.at);
+
 /** Server said no for good (bad series or level, or a refusal that is not "finish your profile"). */
 const refusedForGood = (error: { code?: string; message?: string }): boolean =>
   error.code === '22023' ||
@@ -110,6 +114,17 @@ export const useSendHeldRatings = (): void => {
           if (entry.userId !== userId) continue;
           // Signed out or another account: send nothing more from this snapshot. Unsent entries stay stored.
           if (run.stopped || latestUserId.current !== userId) break;
+          // Before EVERY send: the live client session is this run's person, and this exact entry is still stored.
+          let liveId: string | undefined;
+          try {
+            const { data: live, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) break;
+            liveId = live.session?.user?.id;
+          } catch {
+            break;
+          }
+          if (liveId !== userId || run.stopped) break;
+          if (!stillStored(entry)) continue;
           try {
             const { error } = await supabase.rpc('rate_series_level_p5_v1', { p_series_id: entry.seriesId, p_level: entry.level });
             if (!error) {
