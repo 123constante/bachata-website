@@ -30,6 +30,7 @@ import { ProfileSheetProvider, useProfileSheet } from './profileSheet';
 import { activeTabFor, isPartyChatPath, shellTabs, type DancerTab } from './routes';
 import { SiteHomeLink } from './SiteHomeLink';
 import { ShellToast } from './shellToast';
+import { useSendHeldRatings } from '../screens/nights/heldRatings';
 import { LeaveGuardProvider, type LeaveGuard } from './leaveGuard';
 
 const TAB_ICON: Record<DancerTab['id'], typeof House> = {
@@ -103,6 +104,8 @@ export const DancerAppShell = () => {
   // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
   const chatFocus = isPartyChatPath(pathname);
   const guardRef = useRef<LeaveGuard | null>(null);
+  // Held ratings go out once the profile is finished (switch off = does nothing).
+  useSendHeldRatings();
   // Gig Poster look (S1): flag OFF loads nothing; ON adds the one font link.
   useEffect(() => {
     if (GIG_POSTER_ENABLED) loadGigPosterFonts();

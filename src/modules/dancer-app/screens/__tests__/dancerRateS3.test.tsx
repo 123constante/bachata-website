@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, waitFor } from '@testing-library/react';
+
+vi.hoisted(() => {
+  vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
+});
+vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
+vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: () => ({}) } }));
+
+import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { CITY_LONDON, FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
+import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
+import { HELD_RATINGS_KEY, heldRatingsFor, holdRating } from '../nights/heldRatings';
+
+const FINISHED = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', dance_started_year: 2018, favorite_styles: ['sensual'], buyer_roles: ['dancer'], looking_for_partner: null } as Partial<MyDancerEdit>;
+const DAY = 24 * 60 * 60 * 1000;
+const rated = () => rpc.mock.calls.map((c) => c[1].p_series_id as string).sort();
+
+const open = (path: string, over: Partial<MyDancerEdit> = {}, enabled = true) => {
+  vi.stubEnv('VITE_ENABLE_DANCER_RATE_AND_GROUP', enabled ? 'true' : 'false');
+  return renderInShell({ path, backend: { shape: 'emptyStub', profile: makeProfile({ ...FINISHED, ...over }) } });
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  rpc.mockReset();
+  rpc.mockResolvedValue({ data: null, error: null });
+});
+afterEach(() => {
+  cleanup();
+  resetShell();
+  vi.unstubAllEnvs();
+  vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
+});
+
+describe('held ratings', () => {
+  it('switch off: nothing is sent', async () => {
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    open('/app/home', {}, false);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rpc).not.toHaveBeenCalled();
+    expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(1);
+  });
+
+  it('sends all three once the profile is complete, and removes them', async () => {
+    ['s1', 's2', 's3'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
+    open('/app/home');
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(rated()).toEqual(['s1', 's2', 's3']);
+    await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
+  });
+
+  it('a newer tap on the same series replaces the older one', () => {
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    holdRating(FAKE_USER_ID, 's1', 'strong');
+    expect(heldRatingsFor(FAKE_USER_ID).map((e) => e.level)).toEqual(['strong']);
+  });
+
+  it('an incomplete profile sends none', async () => {
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    open('/app/home', { first_name: null, avatar_url: null });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(rpc).not.toHaveBeenCalled();
+    expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(1);
+  });
+
+  it('a refusal for good removes the entry', async () => {
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    rpc.mockResolvedValue({ data: null, error: { code: 'P0002', message: 'no such series' } });
+    open('/app/home');
+    await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('a network error and profile_incomplete keep the entry, with no retry loop', async () => {
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    holdRating(FAKE_USER_ID, 's2', 'mixed');
+    rpc.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'profile_incomplete' } });
+    open('/app/home');
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 150));
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(2);
+  });
+
+  it("another person's entry is not sent", async () => {
+    holdRating('someone-else', 's9', 'mixed');
+    holdRating(FAKE_USER_ID, 's1', 'mixed');
+    open('/app/home');
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    expect(rated()).toEqual(['s1']);
+    expect(heldRatingsFor('someone-else')).toHaveLength(1);
+  });
+
+  it('an 8 day old entry is dropped', () => {
+    localStorage.setItem(HELD_RATINGS_KEY, JSON.stringify([{ userId: FAKE_USER_ID, seriesId: 's1', level: 'mixed', at: Date.now() - 8 * DAY }, { bad: true }]));
+    expect(heldRatingsFor(FAKE_USER_ID)).toEqual([]);
+  });
+});
+
+describe('welcome redirect for a finished profile', () => {
+  it('goes Home when the partner question is unanswered (switch on)', async () => {
+    const r = open('/app/welcome');
+    await waitFor(() => expect(r.location()).toBe('/app/home'));
+  });
+
+  it('switch off: the partner question is still asked', async () => {
+    const r = open('/app/welcome', {}, false);
+    await r.findByTestId('onboarding-partner');
+  });
+
+  it('no redirect with the photo missing', async () => {
+    const r = open('/app/welcome', { avatar_url: null, looking_for_partner: false });
+    await r.findByTestId('onboarding-photo');
+    expect(r.location()).toBe('/app/welcome');
+  });
+
+  it('?step=bio still shows the bio screen', async () => {
+    const r = open('/app/welcome?step=bio');
+    await r.findByTestId('onboarding-bio');
+  });
+});

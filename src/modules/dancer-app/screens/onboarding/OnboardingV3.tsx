@@ -19,6 +19,7 @@ import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
 import { PrimaryButton, WRAP } from './ui';
 import { LockedHome } from '../home/lockedMode';
+import { DANCER_RATE_ENABLED } from '../nights/heldRatings';
 import { DANCER_ONBOARDING_V3_ENABLED } from './onboardingV3Flag';
 import { NeonFrame } from './neon/NeonFrame';
 import { RolesNeon, StylesNeon, YearsNeon } from './neon/NeonSteps';
@@ -37,6 +38,9 @@ const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
 
 /** The sign-up questions asked before the code: the existing cards, unchanged. */
 const PRE_STAGES: readonly RequiredStage[] = ['name', 'city', 'role'];
+
+/** Switch on: the profile is finished when none of these is missing. */
+const FINISHED_ITEMS = ['first_name', 'city', 'role', 'photo', 'started_year', 'styles'] as const;
 
 /** Set when the photo tile hands off, so coming back lands on the photo step (with the photo shown), not Home. */
 const PHOTO_FLAG = 'da-onboarding-v3-photo';
@@ -113,7 +117,9 @@ const OnboardingV3 = () => {
 
   // Decide the starting screen ONCE, from the first server shape with the sign-up questions answered.
   if (profile && !pre && step === null && !leaving) {
-    const resumed = bioOnly ? 'bio' : resumeStep(profile);
+    // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
+    const finished = DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
+    const resumed = bioOnly ? 'bio' : finished ? 'done' : resumeStep(profile);
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
     const start: StepV3 | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {
