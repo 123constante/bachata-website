@@ -724,6 +724,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           })),
         ],
         offers: jsonLdOffers,
+        // Organiser link-only Offer when there are no price rows; hidden while our own Buy is live.
+        ticketLink: offersLive ? null : pageModel.actions.ticketUrl,
       })
       : null;
 

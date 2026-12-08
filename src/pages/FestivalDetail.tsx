@@ -2897,6 +2897,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
         // Live: our page's live ticket types at their own prices (what our checkout sells),
         // also when the festival has no passes. Not live: her passes with her link.
         offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketUrl, passes, ticketingLiveFor.offers),
+        ticketLink: ticketingLive ? null : ticketUrl,
       });
 
   const styleOf = (id: string | null | undefined) =>

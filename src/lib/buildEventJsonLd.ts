@@ -47,6 +47,23 @@ export type EventJsonLdInput = {
     price?: string | number | null;
     currency?: string | null;
   }> | null;
+  /** The organiser's own ticket link, for an event with no priced/url offer
+   *  rows. Becomes a link-only Offer (see the comment above the offers code
+   *  for the exact rule). Callers pass null while our own Buy is live. */
+  ticketLink?: string | null;
+};
+
+/** A link Google can accept as offers.url: http(s) and not a bare front page
+ *  (Google needs the page that sells THIS event's ticket). */
+const isTicketPageUrl = (raw: string | null | undefined): raw is string => {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    return (u.pathname !== '/' && u.pathname !== '') || u.search !== '';
+  } catch {
+    return false;
+  }
 };
 
 const capitalise = (s: string): string =>
@@ -236,6 +253,14 @@ export const buildEventJsonLd = (e: EventJsonLdInput): Record<string, unknown> |
       if (o.currency) offer.priceCurrency = o.currency;
       return offer;
     });
+  } else if (!e.isCancelled && isTicketPageUrl(e.ticketLink)) {
+    // Link-only Offer. 28 of 41 live upcoming events (2026-12-08) have an
+    // organiser ticket link and no price row, so Google got no ticket link at
+    // all. Emitted only when: policy.offers (checked above, so never ended or
+    // paused), no real offer rows (rows win, unchanged), not cancelled, and the
+    // link is an http(s) page that is not a bare front page. url only: no name,
+    // price, currency or availability -- nothing here is evidenced beyond the link.
+    node.offers = [{ '@type': 'Offer', url: e.ticketLink.trim() }];
   }
 
   return node;

@@ -402,4 +402,50 @@ describe('buildEventJsonLd — stress test', () => {
       expect(out.organizer).toBeTruthy();
     });
   });
+
+  describe('ticketLink (link-only Offer)', () => {
+    const BASE = {
+      name: 'Night',
+      url: 'https://bachatacalendar.co.uk/event/x',
+      startDate: '2026-12-20T19:00:00+00:00',
+    };
+
+    it.each([
+      ['https://www.eventbrite.co.uk/e/x-123', 'https://www.eventbrite.co.uk/e/x-123'],
+      [' https://www.tickettailor.com/events/dancegps1', 'https://www.tickettailor.com/events/dancegps1'],
+      ['https://example.com/?event=5', 'https://example.com/?event=5'],
+    ])('emits a link-only Offer for %s', (link, url) => {
+      const out = buildEventJsonLd({ ...BASE, ticketLink: link })!;
+      expect(out.offers).toEqual([{ '@type': 'Offer', url }]);
+    });
+
+    it.each([
+      ['bare domain', 'https://bosdance.co.uk'],
+      ['front page slash', 'https://fkdance.com/'],
+      ['null', null],
+      ['empty', ''],
+      ['javascript scheme', 'javascript:alert(1)'],
+      ['not a url', 'not-a-url'],
+    ])('emits no offers for %s', (_label, link) => {
+      const out = buildEventJsonLd({ ...BASE, ticketLink: link })!;
+      expect(out.offers).toBeUndefined();
+    });
+
+    it('emits no offers when cancelled', () => {
+      const out = buildEventJsonLd({ ...BASE, isCancelled: true, ticketLink: 'https://www.eventbrite.co.uk/e/x-123' })!;
+      expect(out.offers).toBeUndefined();
+    });
+
+    it('emits no offers for an ended series', () => {
+      const out = buildEventJsonLd({ ...BASE, lifecycleStatus: 'ended', ticketLink: 'https://www.eventbrite.co.uk/e/x-123' })!;
+      expect(out.offers).toBeUndefined();
+    });
+
+    it('leaves priced rows unchanged when a ticketLink is also given', () => {
+      const offers = [{ url: 'https://t.example.com/p', name: 'Standard', price: '10', currency: 'GBP' }];
+      const withLink = buildEventJsonLd({ ...BASE, offers, ticketLink: 'https://www.eventbrite.co.uk/e/x-123' });
+      expect(withLink).toEqual(buildEventJsonLd({ ...BASE, offers }));
+      expect((withLink!.offers as unknown[]).length).toBe(1);
+    });
+  });
 });
