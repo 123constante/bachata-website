@@ -7,6 +7,7 @@ import { dateParts } from './nightsDates';
 import { UNREAD_KEY, fetchActiveCities, fetchPartyUnread } from './partyChatApi';
 import { DANCER_GROUP_BOX_ENABLED, PARTY_WEEK_ENABLED, defaultDay, fetchPartyWeek, joinPartyDate, leavePartyDate, weekMoved } from './partyWeekApi';
 import type { PartyDay, PartyWeek } from './partyWeekApi';
+import { DANCER_RATE_ENABLED } from './heldRatings';
 import './partyWeekPicker.css';
 
 type Props = { where: 'home' | 'nights'; ticketDates?: string[]; startDate?: string | null };
@@ -226,6 +227,8 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const homeName = profile.data?.city_name ?? null;
   const list = cities.data ?? [];
   const only = cities.isSuccess && list.length === 1 ? list[0] : null;
+  // A city name is only worth showing once the list is known to have more than one.
+  const showCity = !DANCER_RATE_ENABLED() || (cities.isSuccess && list.length > 1);
   const homeOk = !!home && !!homeName && !only && (!cities.isSuccess || list.some((c) => c.id === home));
   const groupName = only?.name ?? (homeOk ? homeName : null);
   const p = dateParts(day.date);
@@ -246,7 +249,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           const n = d.state === 'open' ? unreadFor(d.chatId) : 0;
           const tix = ticketDates.includes(d.date);
           let label = longDate(d.date);
-          if (d.state === 'in') label += oneCity ? ", you're in" : d.cityName ? `, you're in ${d.cityName}` : ", you're in";
+          if (d.state === 'in') label += oneCity || !showCity ? ", you're in" : d.cityName ? `, you're in ${d.cityName}` : ", you're in";
           if (d.state === 'open') label += `, chat open${n > 0 ? `, ${n >= 99 ? '99+' : n} new message${n === 1 ? '' : 's'}` : ''}`;
           if (d.state === 'left' || d.state === 'closed') label += ', chat closed';
           if (tix) label += ', you have a ticket';
@@ -266,8 +269,8 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           <>
             <span className="tag">&#x23F3; Temporary chat &middot; closes {closesWord(day, w.today)} at 12 noon</span>
             {day.state === 'in' && <span className={`in2${pop === day.date ? ' pop' : ''}`}>You&rsquo;re in</span>}
-            {!oneCity && day.cityName && day.state === 'in' && <p>{day.cityName} group.</p>}
-            {!oneCity && day.cityName && day.state === 'open' && <p>{day.cityName} group is open</p>}
+            {!oneCity && showCity && day.cityName && day.state === 'in' && <p>{day.cityName} group.</p>}
+            {!oneCity && showCity && day.cityName && day.state === 'open' && <p>{day.cityName} group is open</p>}
             {chatOpen ? (
               <div className="big"><em>Chat is open!</em></div>
             ) : joined === null ? (
@@ -368,7 +371,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         {!gb && day.state === 'in' && (
           <>
             <span className="in2">You&rsquo;re in</span>
-            <p>{day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 7 dancers have joined. We&rsquo;ll email you when it does.</p>
+            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 7 dancers have joined. We&rsquo;ll email you when it does.</p>
             <button type="button" className="btn ghost" disabled={!!busy} onClick={() => void leave()} data-testid="party-leave">
               {busy === 'leave' ? <>Leaving&hellip;</> : <>Leave this night</>}
             </button>
@@ -376,7 +379,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         )}
         {!gb && day.state === 'open' && (
           <>
-            <h4>{day.cityName ? <>{day.cityName} group is open</> : <>Your group is open</>}</h4>
+            <h4>{showCity && day.cityName ? <>{day.cityName} group is open</> : <>Your group is open</>}</h4>
             <p>Plan your pre-party or after-party with the group.</p>
             <button type="button" className="btn" onClick={() => nav(`/app/party-chat/${day.chatId}`)} data-testid="party-open-chat">Open the chat</button>
           </>

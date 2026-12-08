@@ -3,7 +3,9 @@ import { TEXT_ACTION } from '../blocks';
 import { Link } from 'react-router-dom';
 import { LEVEL_OPTIONS, useSeriesLevelRating, type SeriesLevel } from '@/hooks/useSeriesLevelRating';
 import { levelLabel } from '@/lib/levelRatingModel';
-import { takePendingLevelRating } from '@/lib/pendingLevelRating';
+import { clearPendingLevelRating, takePendingLevelRating } from '@/lib/pendingLevelRating';
+import { useAuth } from '@/hooks/useAuth';
+import { DANCER_RATE_ENABLED, holdRating } from './heldRatings';
 import { DANCER_WELCOME } from '../../shell/routes';
 
 /** The event page's own words for a vote the server refused for an incomplete profile. */
@@ -17,6 +19,7 @@ const SAVE_FAILED = "Couldn't save your answer. Please try again.";
  * and replayed here once `profileComplete` is true.
  */
 export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; profileComplete: boolean }) => {
+  const { user } = useAuth();
   const { summary, canRate, rate, isRating, profileIncomplete } = useSeriesLevelRating(seriesId);
   const [changing, setChanging] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -25,7 +28,13 @@ export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; pro
   const submit = async (level: SeriesLevel) => {
     setFailed(false);
     try {
-      if ((await rate(level)) === 'saved') setChanging(false);
+      const out = await rate(level);
+      if (out === 'saved') setChanging(false);
+      else if (out === 'held' && DANCER_RATE_ENABLED() && user?.id && !user.is_anonymous) {
+        // One store owns the answer: the 7 day held store, not the one-slot hour store.
+        holdRating(user.id, seriesId, level);
+        clearPendingLevelRating();
+      }
     } catch {
       setFailed(true);
     }

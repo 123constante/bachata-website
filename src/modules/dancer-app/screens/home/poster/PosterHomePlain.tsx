@@ -16,6 +16,8 @@ import { pageModel } from '../../page/pageModel';
 import { PAGE_PATH, attendedLabel, homeCView, morePlansLabel } from '../homeFocus';
 import type { HeroNight } from '../homeParts';
 import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
+import { DANCER_RATE_ENABLED } from '../../nights/heldRatings';
+import RateInvite from '../RateInvite';
 import AfterPartyBox from './AfterPartyBox';
 import PosterStubs, { stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
@@ -204,6 +206,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     <div className="pp" data-testid="poster-home-plain">
       <div className="alerts">{alerts}</div>
       {top}
+      {!loading && !rate && DANCER_RATE_ENABLED() && <RateInvite />}
       {!loading && partyOn && <Suspense fallback={null}><PartyWeekPicker where="home" ticketDates={ticketDates} startDate={startDate} /></Suspense>}
       {!loading && rate && (planned || !lastShown) && <div className="ratebox" data-testid="poster-plain-rate">{rate}</div>}
       {nudge}
