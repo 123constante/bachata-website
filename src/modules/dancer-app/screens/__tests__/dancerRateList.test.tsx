@@ -51,6 +51,14 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: client }));
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { CITY_LONDON, FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import { setFakeBackend } from '@/modules/dancer-app/api/rpc';
+import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
+import { ViewOnlyContext } from '@/modules/dancer-app/gate/viewOnly';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { render } from '@testing-library/react';
+import { RateList } from '../nights/RateList';
 import { HELD_RATINGS_KEY, heldRatingsFor, holdRating } from '../nights/heldRatings';
 import { PENDING_LEVEL_RATING_KEY } from '@/lib/pendingLevelRating';
 import { MAX_WEEKS } from '../nights/RateList';
@@ -60,6 +68,26 @@ const ev = (id: string, name: string, over: Record<string, unknown> = {}) => ({ 
 const open = (profile: Parameters<typeof makeProfile>[0] = {}, enabled = true) => {
   vi.stubEnv('VITE_ENABLE_DANCER_RATE_AND_GROUP', enabled ? 'true' : 'false');
   return renderInShell({ path: '/app/nights', backend: { shape: 'emptyStub', profile: makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', ...profile }) } });
+};
+/** RateList on its own (no auth guard around it), for the signed-out and view-only cases. */
+const direct = (o: { signedOut?: boolean; viewOnly?: boolean; profileFails?: boolean }) => {
+  vi.stubEnv('VITE_ENABLE_DANCER_RATE_AND_GROUP', 'true');
+  setFakeBackend(createFakeBackend({ profile: makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg' }) }));
+  setTestUser(o.signedOut ? null : { id: FAKE_USER_ID });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
+  if (o.profileFails) {
+    qc.setQueryDefaults(myDancerEditKey(FAKE_USER_ID), { retryOnMount: false });
+    void qc.prefetchQuery({ queryKey: myDancerEditKey(FAKE_USER_ID), queryFn: () => Promise.reject(new Error('read failed')), retry: false });
+  }
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <ViewOnlyContext.Provider value={o.viewOnly === true}>
+          <RateList hasPast={false} onSeePast={() => {}} />
+        </ViewOnlyContext.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
 };
 const called = (fn: string) => h.calls.filter((c) => c[0] === fn);
 const btn = (id: string, level: string) => screen.findByTestId(`rate-${id}-${level}`);
@@ -121,6 +149,26 @@ describe('where it shows', () => {
   });
 });
 
+describe('going switch off (production today)', () => {
+  it('rate switch on: the list shows, not the empty state, and no going read', async () => {
+    h.on = false;
+    open();
+    expect(await screen.findAllByTestId('rate-row')).toHaveLength(2);
+    expect(screen.queryByTestId('nights-empty')).toBeNull();
+    expect(called('get_my_going_v1')).toHaveLength(0);
+  });
+
+  it('rate switch off: the empty state, no list, no going read', async () => {
+    h.on = false;
+    open({}, false);
+    await screen.findByTestId('nights-empty');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('rate-list')).toBeNull();
+    expect(called('get_my_going_v1')).toHaveLength(0);
+    expect(called('get_calendar_events_v2')).toHaveLength(0);
+  });
+});
+
 describe('the list', () => {
   it('drops cancelled, shows a weekly series once, A to Z, leaves out non-public series', async () => {
     h.weeks = [[ev('z', 'Zouk Night'), ev('w', 'Weekly', { occurrence_id: '1' }), ev('w', 'Weekly', { occurrence_id: '2' }), ev('c', 'Cancelled', { is_cancelled: true }), ev('p', 'Private'), ev('a', 'alpha class', { type: 'class' })]];
@@ -147,6 +195,13 @@ describe('the list', () => {
     h.levelsFail = false;
     fireEvent.click(screen.getByText('Try again'));
     expect(await screen.findAllByTestId('rate-row')).toHaveLength(2);
+  });
+
+  it('the profile read fails: the load error with Try again, not "Add your city"', async () => {
+    direct({ profileFails: true });
+    await screen.findByTestId('rate-profile-retry');
+    expect(screen.queryByTestId('rate-no-city')).toBeNull();
+    expect(screen.queryByText(/Add your city/)).toBeNull();
   });
 
   it('an empty week says so and offers more', async () => {
@@ -200,14 +255,14 @@ describe('saving', () => {
     expect((await btn('a', 'mixed')).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('refused for an incomplete profile: held, filled, old one-hour slot clear', async () => {
+  it('refused for an incomplete profile: held, filled, the old one-hour slot left alone', async () => {
     localStorage.setItem(PENDING_LEVEL_RATING_KEY, '{}');
     h.rate = async () => ({ data: null, error: { message: 'profile_incomplete' } });
     open();
     fireEvent.click(await btn('a', 'strong'));
     await screen.findByTestId('rate-held');
     expect(heldRatingsFor(FAKE_USER_ID).map((e) => [e.seriesId, e.level])).toEqual([['a', 'strong']]);
-    expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).toBeNull();
+    expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).toBe('{}');
     expect((await btn('a', 'strong')).getAttribute('aria-checked')).toBe('true');
   });
 
@@ -283,18 +338,65 @@ describe('saving', () => {
     expect((await btn('b', 'strong')).getAttribute('aria-checked')).toBe('false');
   });
 
-  it('account switch while a save is in flight: the late reply writes nothing', async () => {
+  const switchUser = (view: ReturnType<typeof open>) => {
+    setTestUser({ id: 'someone-else' });
+    // The tree stays mounted: nudge the profile cache RateList subscribes to, so it re-renders and reads the new user.
+    act(() => { view.queryClient.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id })); });
+  };
+
+  it('account switch (tree stays mounted) while a save is in flight: the late reply paints and holds nothing', async () => {
     let release: (v: unknown) => void = () => {};
     h.rate = () => new Promise((r) => { release = r; });
     const view = open();
     fireEvent.click(await btn('a', 'strong'));
     await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
-    setTestUser({ id: 'someone-else' });
-    view.rerender(<span />);
+    switchUser(view);
     await act(async () => { release({ data: null, error: null }); });
     await new Promise((r) => setTimeout(r, 50));
     expect(heldRatingsFor('someone-else')).toEqual([]);
     expect(screen.queryByText('Rated. Tap another to change it.')).toBeNull();
+  });
+
+  it('account switch, offline reply: no failure line for the new person', async () => {
+    let release: (v: unknown) => void = () => {};
+    h.rate = () => new Promise((r) => { release = r; });
+    const view = open();
+    fireEvent.click(await btn('a', 'strong'));
+    await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
+    switchUser(view);
+    await act(async () => { release({ data: null, error: { message: 'offline' } }); });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(/save your answer/)).toBeNull();
+  });
+
+  it('N1: a save that succeeds after the person switched still drops their held answer', async () => {
+    let release: (v: unknown) => void = () => {};
+    h.rate = () => new Promise((r) => { release = r; });
+    holdRating(FAKE_USER_ID, 'a', 'mixed');
+    const view = open();
+    fireEvent.click(await btn('a', 'strong'));
+    await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
+    switchUser(view);
+    await act(async () => { release({ data: null, error: null }); });
+    await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toEqual([]));
+    expect(screen.queryByText('Rated. Tap another to change it.')).toBeNull();
+  });
+
+  it('signed out: nothing shows, nothing is read or written', async () => {
+    direct({ signedOut: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('rate-list')).toBeNull();
+    expect(called('get_calendar_events_v2')).toHaveLength(0);
+    expect(called('rate_series_level_p5_v1')).toHaveLength(0);
+  });
+
+  it('view only: a tap writes nothing and holds nothing', async () => {
+    direct({ viewOnly: true });
+    fireEvent.click(await btn('a', 'strong'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(called('rate_series_level_p5_v1')).toHaveLength(0);
+    expect(heldRatingsFor(FAKE_USER_ID)).toEqual([]);
+    expect((await btn('a', 'strong')).getAttribute('aria-checked')).toBe('false');
   });
 
   it('leaving the tab and coming back shows the server level', async () => {

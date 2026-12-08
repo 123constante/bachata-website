@@ -8,6 +8,8 @@ import { PARTY_CHAT_ENABLED } from './partyChatFlag';
 import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
 import { PARTY_WEEK_ENABLED } from './partyWeekApi';
+import { DANCER_RATE_ENABLED } from './heldRatings';
+import { RateList } from './rateListLazy';
 
 /**
  * The Nights screen while the going switch is off: nothing about going renders, no
@@ -26,11 +28,17 @@ export const NightsOff = () => (
         <PartyChatCard />
       </Suspense>
     )}
-    <EmptyState
-      testId="nights-empty"
-      icon={<MoonArt />}
-      title={NIGHTS_OFF_LINE}
-      body={<span className="block">{FIND_A_NIGHT}</span>}
-    />
+    {DANCER_RATE_ENABLED() ? (
+      <Suspense fallback={null}>
+        <RateList hasPast={false} onSeePast={() => {}} />
+      </Suspense>
+    ) : (
+      <EmptyState
+        testId="nights-empty"
+        icon={<MoonArt />}
+        title={NIGHTS_OFF_LINE}
+        body={<span className="block">{FIND_A_NIGHT}</span>}
+      />
+    )}
   </div>
 );

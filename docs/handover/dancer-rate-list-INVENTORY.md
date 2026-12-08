@@ -6,7 +6,7 @@ Switch: `DANCER_RATE_ENABLED()` (`heldRatings.ts:11`), default OFF.
 ## Nights tab today (`NightsScreen.tsx`)
 | # | Item | Where |
 |---|------|-------|
-| 1 | Going switch off renders `NightsOff` (title, party card, one line) | NightsScreen.tsx:243, NightsOff.tsx |
+| 1 | Going switch off renders `NightsOff` (title, party card, then the rate list when the rate switch is on, else one line); it makes no going read | NightsScreen.tsx:243, NightsOff.tsx |
 | 2 | Party week picker or party chat card, flagged | NightsScreen.tsx:147 |
 | 3 | State loading: "Loading your nights&hellip;" | NightsScreen.tsx:156 |
 | 4 | State error: "We couldn't load your nights." + Try again | NightsScreen.tsx:157 |

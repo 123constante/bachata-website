@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { useAuth } from '@/hooks/useAuth';
 import { LEVEL_OPTIONS, isProfileIncompleteError, type SeriesLevel } from '@/hooks/useSeriesLevelRating';
-import { clearPendingLevelRating } from '@/lib/pendingLevelRating';
 import { addDaysToKey, londonDayRangeUtc, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { useViewOnly } from '../../gate/viewOnly';
@@ -169,7 +168,6 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
     };
     const hold = () => {
       holdRating(userId, seriesId, level);
-      clearPendingLevelRating();
       if (epoch.current === mineEpoch) setMine((p) => ({ ...p, [seriesId]: level }));
       setRow({ saving: false, msg: 'held' });
     };
@@ -178,10 +176,11 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
     setRow({ saving: true, msg: null });
     try {
       const { error } = await supabase.rpc('rate_series_level_p5_v1', { p_series_id: seriesId, p_level: level });
-      // Signed out or another account meanwhile: write and paint nothing.
+      // A saved answer beats any held one for this person, even if the reply is late.
+      if (!error) dropHeld(userId, seriesId);
+      // Signed out or another account meanwhile: paint nothing.
       if (epoch.current !== mineEpoch || liveUser.current !== userId) return;
       if (!error) {
-        dropHeld(userId, seriesId);
         setMine((p) => ({ ...p, [seriesId]: level }));
         setRow({ saving: false, msg: 'saved' });
         void qc.invalidateQueries({ queryKey: ['series-level-summary', seriesId] });
@@ -212,6 +211,13 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
 
   let body;
   if (!profile.isFetched) body = <p className="rl-note" role="status">Loading&hellip;</p>;
+  else if (profile.isError && !profile.data)
+    body = (
+      <div>
+        <p className="rl-note rl-bad" role="alert">Couldn&rsquo;t load the events. Please try again.</p>
+        <button type="button" className="rl-btn rl-second" data-testid="rate-profile-retry" onClick={() => void profile.refetch()}>Try again</button>
+      </div>
+    );
   else if (!cityId)
     body = (
       <p className="rl-note" data-testid="rate-no-city">

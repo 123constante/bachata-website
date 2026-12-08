@@ -23,6 +23,7 @@ import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
 import { PARTY_WEEK_ENABLED } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
+import { RateList } from './rateListLazy';
 
 
 /**
@@ -64,8 +65,6 @@ const NIGHTS_GOING_LOADING: NightsGoing = {
   words: { empty: '', emptyHow: '', upcomingTitle: '', pastTitle: '', pastEmpty: '' },
 };
 
-/** The rate list (switch VITE_ENABLE_DANCER_RATE_AND_GROUP): lazy, so the first load carries none of it. */
-const RateList = lazyWithRetry(() => import('./RateList'));
 const NightsGoingFeed = lazyWithRetry(() => import('./nightsGoing'));
 /** Ticket QR (flag VITE_ENABLE_NIGHTS_TICKET_QR): the ticket read and the QR sheet, one lazy chunk. */
 const NightTicketQr = lazyWithRetry(() => import('./NightTicketQr'));
