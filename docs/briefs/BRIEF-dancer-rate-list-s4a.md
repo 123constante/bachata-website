@@ -83,6 +83,24 @@ Switch off unchanged; the three "where it shows" cases; cancelled dropped and we
 series left out; one tap saves and fills; refused-incomplete is held; other failure fills nothing; own event message;
 show more stops after 4 weeks; no city.
 
+## What can go wrong when saving (design for each, one test each)
+1. Two fast taps on one row: one write at a time per row; the last allowed tap is what shows.
+2. Taps on two rows at once: each row keeps its own state; one result never repaints another row.
+3. Offline or timeout: the failure line shows, nothing newly filled, an earlier saved level stays filled.
+4. Sign-out or account switch while a save is in flight: the late reply writes nothing to storage and paints
+   nothing for the new person.
+5. Session expired (no user): no write, no held entry.
+6. Leaving the tab mid-save and coming back: the row shows the server level or the held answer, never a guess.
+7. Re-rating a held row: the new level replaces the held one, no duplicate.
+8. A successful save for a series that also has a held answer: the held answer cannot later overwrite it.
+9. `series_my_levels_p5_v1` fails: error state with "Try again", not an unfilled list that looks never rated.
+10. "Show more events" tapped twice or failing: one fetch; a failure keeps the rows already shown.
+If an existing helper cannot support one of these without touching a file outside the list, say so and stop.
+
+## Source punctuation rule
+`tests/client/dancerAppReviewFixes.test.ts` bans raw curly quotes, dashes, ellipsis and middle dot in EVERY file
+under `src/modules/dancer-app` (tests and CSS included). Write them as escapes (`’`, `…`) and run that test.
+
 ## Checks
-`npm run typecheck` (no new errors against main), touched and nights tests, `npm run check:mojibake`,
-isolation check. PR body: Verified / Not verified and Phone QA blocks.
+`npm run typecheck` (no new errors against main), touched and nights tests, the punctuation test above,
+`npm run check:mojibake`, isolation check. PR body: Verified / Not verified and Phone QA blocks.
