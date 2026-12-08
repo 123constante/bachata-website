@@ -1,0 +1,26 @@
+# Bachata Calendar
+
+> Classes, socials and festivals for London's bachata dance community.
+
+## Find a night
+- [Tonight](https://www.bachatacalendar.co.uk/tonight)
+- [Parties](https://www.bachatacalendar.co.uk/parties)
+- [Classes](https://www.bachatacalendar.co.uk/classes)
+- [Festivals](https://www.bachatacalendar.co.uk/festivals)
+- [Venues](https://www.bachatacalendar.co.uk/venues)
+- [Learn bachata in London](https://www.bachatacalendar.co.uk/learn-bachata-london)
+
+## By day
+- [Monday](https://www.bachatacalendar.co.uk/bachata-london-monday)
+- [Tuesday](https://www.bachatacalendar.co.uk/bachata-london-tuesday)
+- [Wednesday](https://www.bachatacalendar.co.uk/bachata-london-wednesday)
+- [Thursday](https://www.bachatacalendar.co.uk/bachata-london-thursday)
+- [Friday](https://www.bachatacalendar.co.uk/bachata-london-friday)
+- [Saturday](https://www.bachatacalendar.co.uk/bachata-london-saturday)
+- [Sunday](https://www.bachatacalendar.co.uk/bachata-london-sunday)
+
+## For organisers
+- [Sell tickets](https://www.bachatacalendar.co.uk/for-organisers): list your event, sell tickets online, run raffles.
+
+## Everything
+- [Sitemap](https://www.bachatacalendar.co.uk/sitemap.xml)
