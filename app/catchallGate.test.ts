@@ -262,6 +262,7 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/favicon-16x16.png",
     "/favicon-32x32.png",
     "/favicon.ico",
+    "/llms.txt",
     "/map-placeholder/london-gb-desktop.webp",
     "/map-placeholder/london-gb-mobile.webp",
     "/mediapipe/0.10.14/vision_bundle.mjs",
