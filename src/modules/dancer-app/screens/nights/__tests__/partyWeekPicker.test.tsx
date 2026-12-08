@@ -371,3 +371,161 @@ describe('load / fail / hidden', () => {
     expect(h.calls).toHaveLength(0);
   });
 });
+
+describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
+  const gbOn = () => vi.stubEnv('VITE_ENABLE_DANCER_RATE_AND_GROUP', 'true');
+  const withJoined = (i: number, joined: number | undefined, extra: Record<string, unknown> = {}, d: D = {}) => {
+    const w = wk({ [i]: d });
+    (w.days[i] as Record<string, unknown>).joined = joined;
+    Object.assign(w.days[i], extra);
+    return w;
+  };
+  const blocks = (c: HTMLElement) => Array.from(c.querySelectorAll('[data-testid="party-blocks"] i')).map((e) => e.className);
+
+  it('parses joined and chat_exists; bad values become null / false', () => {
+    const w = parsePartyWeek({ ...wk(), days: wk().days.map((d, i) => ({ ...d, joined: [3, -1, 2.5, '4', null, undefined, 0][i], chat_exists: i === 0 })) });
+    expect(w?.days.map((d) => d.joined)).toEqual([3, null, null, null, null, null, 0]);
+    expect(w?.days.map((d) => d.chatExists)).toEqual([true, false, false, false, false, false, false]);
+  });
+
+  it('switch off: today’s box, no blocks, no tag', async () => {
+    h.week = [withJoined(0, 4)];
+    const { container } = mount();
+    await ready();
+    expect(screen.getByText('Pick a night this week')).toBeTruthy();
+    expect(container.querySelector('.seg, .tag')).toBeNull();
+  });
+
+  it.each([
+    [0, /Be the first in/, '0 of 7 joined', 0],
+    [4, /Only 3 more and it opens/, '4 of 7 joined', 4],
+    [7, /Chat is open!/, '7 of 7 joined', 7],
+    [9, /Chat is open!/, '9 joined', 7],
+  ])('%s joined', async (n, big, line, filled) => {
+    gbOn();
+    h.week = [withJoined(0, n)];
+    const { container } = mount();
+    await ready();
+    expect(container.querySelector('.big')?.textContent).toMatch(big);
+    expect(screen.getByTestId('party-count').textContent).toBe(line);
+    const b = blocks(container as HTMLElement);
+    expect(b.filter((c) => c.includes('f'))).toHaveLength(filled);
+    expect(b.filter((c) => c.includes('me'))).toHaveLength(0);
+    expect(b.filter((c) => c === 'next')).toHaveLength(n >= 7 ? 0 : 1);
+    expect(screen.getByText('Pre-party or after-party?').tagName).toBe('H4');
+    expect(screen.getByText('Pick a day this week')).toBeTruthy();
+    expect(container.querySelector('.tag')?.textContent).toMatch(/closes tomorrow at 12 noon/);
+  });
+
+  it('null count: sentence only, no big line, blocks or count', async () => {
+    gbOn();
+    h.week = [withJoined(0, undefined)];
+    const { container } = mount();
+    await ready();
+    expect(screen.getByText('The chat opens when 7 dancers join.')).toBeTruthy();
+    expect(container.querySelector('.big, .seg, .sub')).toBeNull();
+  });
+
+  it('none + chatExists says the chat is open', async () => {
+    gbOn();
+    h.week = [withJoined(0, 3, { chat_exists: true })];
+    const { container } = mount();
+    await ready();
+    expect(container.querySelector('.big')?.textContent).toBe('Chat is open!');
+  });
+
+  it('amber block only when I am in; leave hidden once chatExists', async () => {
+    gbOn();
+    h.week = [withJoined(0, 3, {}, inLon)];
+    const a = mount();
+    await ready();
+    expect(blocks(a.container as HTMLElement)[2]).toContain('me');
+    expect(screen.getByText('You’re in')).toBeTruthy();
+    expect(screen.getByTestId('party-leave').textContent).toBe('Leave the group');
+    expect(screen.getByText(/We’ll email you when the chat opens/)).toBeTruthy();
+    cleanup();
+    h.week = [withJoined(0, 3, { chat_exists: true }, inLon)];
+    mount();
+    await ready();
+    expect(screen.queryByTestId('party-leave')).toBeNull();
+  });
+
+  it('later day: tag names the next weekday from closes_at (London)', async () => {
+    gbOn();
+    h.week = [withJoined(2, 1, { closes_at: '2026-12-04T12:00:00Z' })];
+    const { container } = mount();
+    await ready();
+    fireEvent.click(day(2));
+    expect(container.querySelector('.tag')?.textContent).toMatch(/closes Friday at 12 noon/);
+    expect(screen.getByText(/for Thursday\./)).toBeTruthy();
+  });
+
+  it('closed day: no tag, no blocks', async () => {
+    gbOn();
+    h.week = [withJoined(0, 5, {}, { state: 'closed' })];
+    const { container } = mount();
+    await ready();
+    expect(screen.getByText('This night’s chat has closed for you.')).toBeTruthy();
+    expect(container.querySelector('.tag, .seg')).toBeNull();
+  });
+
+  it('one city: no city name or Other city; join still sends the city id', async () => {
+    gbOn();
+    h.cities = [[LON]];
+    h.week = [withJoined(0, 2)];
+    const { container } = mount();
+    await ready();
+    const btn = await screen.findByTestId('party-join-only');
+    expect(btn.textContent).toBe('Join the group');
+    expect(container.textContent).not.toMatch(/London|Other city/);
+    fireEvent.click(btn);
+    await waitFor(() => expect(h.calls.find((c) => c.fn === 'register_party_interest_v1')?.args).toEqual({ p_city_id: 'c-lon', p_party_date: DATES[0] }));
+  });
+
+  it('one city, state in: no city name anywhere', async () => {
+    gbOn();
+    h.cities = [[LON]];
+    h.week = [withJoined(0, 2, {}, inLon)];
+    const { container } = mount();
+    await ready();
+    await waitFor(() => expect(count('cities')).toBe(1));
+    expect(container.textContent).not.toMatch(/London/);
+    expect(day(0).getAttribute('aria-label')).toBe("Tuesday 1 December, you're in");
+  });
+
+  it('two cities keep the city buttons', async () => {
+    gbOn();
+    h.week = [withJoined(0, 2)];
+    const { container } = mount();
+    await ready();
+    expect(await screen.findByTestId('party-join-home')).toBeTruthy();
+    expect(container.textContent).toMatch(/Join London group/);
+    expect(screen.getByTestId('party-other-city')).toBeTruthy();
+    expect(container.querySelector('.seg')).not.toBeNull();
+  });
+
+  it('confetti on a join (36 pieces, gone after 1.4s)', async () => {
+    gbOn();
+    h.cities = [[LON]];
+    h.week = [withJoined(0, 2), withJoined(0, 3, {}, inLon)];
+    mount();
+    await ready();
+    fireEvent.click(await screen.findByTestId('party-join-only'));
+    await waitFor(() => expect(screen.getByTestId('party-confetti').children).toHaveLength(36));
+    await waitFor(() => expect(screen.queryByTestId('party-confetti')).toBeNull(), { timeout: 2500 });
+  });
+
+  it('confetti when an open day is first shown; none with reduced motion', async () => {
+    gbOn();
+    h.week = [withJoined(0, 7, {}, openLon)];
+    mount();
+    await ready();
+    expect(screen.getByTestId('party-confetti')).toBeTruthy();
+    cleanup();
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    mount();
+    await ready();
+    expect(screen.queryByTestId('party-confetti')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});

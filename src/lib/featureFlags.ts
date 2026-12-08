@@ -367,6 +367,9 @@ export const flags = {
   // After-party 7-day picker on Home and Nights: pick a date in the next 7 days to join that night's city chat. Also needs the party chat flag.
   // OFF = Home and Nights exactly as today. Turn on with VITE_ENABLE_PARTY_WEEK=true (Vercel env) -- no code change.
   partyWeek:           import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true',
+  // Dancer group box: joined count, seven-block progress, closes-at tag, confetti. OFF = the box exactly as today.
+  // Turn on with VITE_ENABLE_DANCER_RATE_AND_GROUP=true (Vercel env) -- no code change.
+  dancerRateAndGroup:  import.meta.env.VITE_ENABLE_DANCER_RATE_AND_GROUP === 'true',
   // Switch sheet and organiser Switch page: a person who holds the Teacher role gets a live Teacher link to /account/t.
   // OFF = both screens exactly as today. Turn on with VITE_ENABLE_TEACHER_SWITCH_LINK=true (Vercel env) -- no code change.
   teacherSwitchLink:   import.meta.env.VITE_ENABLE_TEACHER_SWITCH_LINK === 'true',
