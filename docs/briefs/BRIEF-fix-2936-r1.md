@@ -38,3 +38,7 @@ which has no rate list. With the rate switch on, a real dancer would still see o
 
 Run the tests you touch and the dancer-app tests before pushing. Never skip git hooks. Do not merge or approve.
 Stop after the push and report.
+
+## Design
+
+Owner-picked design (mockup v9, owner said "Build this: Pro"): https://claude.ai/artifact/HbNTNk1JSqN2q1BUQNj45g . Nights shows the intro card and the list; look values are in `docs/briefs/BRIEF-dancer-rate-list-s4a.md`.
