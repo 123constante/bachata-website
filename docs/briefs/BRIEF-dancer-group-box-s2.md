@@ -15,9 +15,9 @@ GAPs listed. End it with a coverage count (items kept / changed / hidden under t
 toward the 5 code files.
 
 ## What main lacks
-- The group box on main shows no count of joined dancers and no seven-block progress.
-- No "Temporary chat closes at 12 noon" tag and no confetti on joining.
-- City names and "Join <city> group" still show when only one city is active.
+- The group box on main shows no count of joined dancers and no seven-block progress. -- src/modules/dancer-app/screens/nights/partyWeekApi.ts
+- No "Temporary chat closes at 12 noon" tag and no confetti on joining. -- src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
+- City names and "Join <city> group" still show when only one city is active. -- src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
 
 ## Files
 All under src/.
