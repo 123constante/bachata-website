@@ -17,3 +17,5 @@ Change nothing else. Do not edit `.peekbar` CSS (lockedMode.tsx also uses it).
 - `npx vitest run src/modules/dancer-app/screens/onboarding` passes.
 
 Never merge, approve or apply. Push, open the PR, stop and report.
+
+Size: 1 files, 1 lines
