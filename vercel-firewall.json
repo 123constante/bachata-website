@@ -41,7 +41,7 @@
       }
     },
     {
-      "id": "rule_bypass_ai_search_bots_PENDING",
+      "id": "rule_bypass_ai_search_bots_95fozn",
       "name": "Bypass AI search bots",
       "active": true,
       "description": "OAI-SearchBot (ChatGPT search) and PerplexityBot may crawl, so our pages can be cited. The ai_bots managed rule would deny them; custom rules run before it. Training bots stay denied.",
