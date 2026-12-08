@@ -389,7 +389,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     expect(w?.days.map((d) => d.chatExists)).toEqual([true, false, false, false, false, false, false]);
   });
 
-  it('switch off: today’s box, no blocks, no tag', async () => {
+  it('switch off: today\u2019s box, no blocks, no tag', async () => {
     h.week = [withJoined(0, 4)];
     const { container } = mount();
     await ready();
@@ -441,9 +441,9 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     const a = mount();
     await ready();
     expect(blocks(a.container as HTMLElement)[2]).toContain('me');
-    expect(screen.getByText('You’re in')).toBeTruthy();
+    expect(screen.getByText('You\u2019re in')).toBeTruthy();
     expect(screen.getByTestId('party-leave').textContent).toBe('Leave the group');
-    expect(screen.getByText(/We’ll email you when the chat opens/)).toBeTruthy();
+    expect(screen.getByText(/We\u2019ll email you when the chat opens/)).toBeTruthy();
     cleanup();
     h.week = [withJoined(0, 3, { chat_exists: true }, inLon)];
     mount();
@@ -466,7 +466,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     h.week = [withJoined(0, 5, {}, { state: 'closed' })];
     const { container } = mount();
     await ready();
-    expect(screen.getByText('This night’s chat has closed for you.')).toBeTruthy();
+    expect(screen.getByText('This night\u2019s chat has closed for you.')).toBeTruthy();
     expect(container.querySelector('.tag, .seg')).toBeNull();
   });
 
