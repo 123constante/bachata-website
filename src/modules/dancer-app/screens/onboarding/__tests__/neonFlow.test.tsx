@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { YoureIn, YOURE_IN_ROWS } from '../neon/YoureIn';
+import { YoureIn } from '../neon/YoureIn';
 import { boom } from '../neon/neonConfetti';
 
 const media = (reduce: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener() {}, removeEventListener() {} }));
@@ -22,7 +22,7 @@ describe('YoureIn', () => {
     render(<YoureIn firstName="Ana" onDone={vi.fn()} />);
     expect(screen.getByRole('heading').textContent).toBe('You\u2019re in, Ana! \u{1F389}');
     expect(screen.getByTestId('youre-in-sub').textContent).toBe('Welcome to the London bachata scene.');
-    expect(screen.getAllByTestId('youre-in-row').map((r) => r.textContent)).toEqual(YOURE_IN_ROWS.map((r) => `${r.emoji}${r.title}${r.sub}`));
+    expect(screen.queryAllByTestId('youre-in-row')).toHaveLength(0);
     expect(screen.getByTestId('youre-in-bar').textContent).toContain('Make your profile shine');
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
