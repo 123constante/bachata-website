@@ -13,7 +13,7 @@ import { RateList } from './rateListLazy';
 
 /**
  * The Nights screen while the going switch is off: nothing about going renders, no
- * going RPC runs, and none of the going module is loaded (NightsRoute.tsx). Only the
+ * going RPC runs, and none of the going module is loaded (NightsScreen.tsx). Only the
  * way to find a night (the home link top left, D130), plus the flagged party card.
  */
 export const NightsOff = () => (

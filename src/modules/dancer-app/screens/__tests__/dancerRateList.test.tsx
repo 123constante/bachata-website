@@ -351,6 +351,7 @@ describe('saving', () => {
     fireEvent.click(await btn('a', 'strong'));
     await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
     switchUser(view);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
     await new Promise((r) => setTimeout(r, 50));
     expect(heldRatingsFor('someone-else')).toEqual([]);
@@ -364,6 +365,7 @@ describe('saving', () => {
     fireEvent.click(await btn('a', 'strong'));
     await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
     switchUser(view);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: { message: 'offline' } }); });
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByText(/save your answer/)).toBeNull();
@@ -377,6 +379,7 @@ describe('saving', () => {
     fireEvent.click(await btn('a', 'strong'));
     await waitFor(() => expect(called('rate_series_level_p5_v1')).toHaveLength(1));
     switchUser(view);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toEqual([]));
     expect(screen.queryByText('Rated. Tap another to change it.')).toBeNull();
