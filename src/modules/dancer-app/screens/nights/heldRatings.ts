@@ -81,7 +81,9 @@ export const useSendHeldRatings = (): void => {
   const { user } = useAuth();
   const viewOnly = useViewOnly();
   const qc = useQueryClient();
-  const running = useRef(false);
+  // The run in flight, with who it is for. A run for another person is stopped, never waited for.
+  const running = useRef<{ userId: string; stopped: boolean } | null>(null);
+  const latestUserId = useRef<string | null>(null);
   const userId = !user || user.is_anonymous ? null : user.id;
   const on = DANCER_RATE_ENABLED() && userId !== null && !viewOnly;
   const hasHeld = on && heldRatingsFor(userId).length > 0;
@@ -90,17 +92,24 @@ export const useSendHeldRatings = (): void => {
     queryFn: fetchMyDancerEdit,
     enabled: hasHeld,
   });
+  latestUserId.current = userId;
   const complete = profile.data?.complete === true;
 
   useEffect(() => {
-    if (!on || !userId || !complete || running.current) return;
+    if (!on || !userId || !complete) return;
+    // Same person already sending (StrictMode, re-render): leave that run alone.
+    if (running.current && running.current.userId === userId && !running.current.stopped) return;
     const entries = heldRatingsFor(userId);
     if (entries.length === 0) return;
-    running.current = true;
+    if (running.current) running.current.stopped = true;
+    const run = { userId, stopped: false };
+    running.current = run;
     void (async () => {
       try {
         for (const entry of entries) {
           if (entry.userId !== userId) continue;
+          // Signed out or another account: send nothing more from this snapshot. Unsent entries stay stored.
+          if (run.stopped || latestUserId.current !== userId) break;
           try {
             const { error } = await supabase.rpc('rate_series_level_p5_v1', { p_series_id: entry.seriesId, p_level: entry.level });
             if (!error) {
@@ -112,7 +121,7 @@ export const useSendHeldRatings = (): void => {
           }
         }
       } finally {
-        running.current = false;
+        if (running.current === run) running.current = null;
       }
     })();
   }, [on, userId, complete, qc]);
