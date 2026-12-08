@@ -15,7 +15,7 @@ export const YoureIn = ({ firstName, onDone }: { firstName: string; onDone: () =
           You&rsquo;re in, {firstName}! &#127881;
         </h1>
         <p data-testid="youre-in-sub" style={{ margin: '8px 0 14px' }}>Welcome to the London bachata scene.</p>
-        <div className="peekbar" data-testid="youre-in-bar" style={{ marginTop: 'auto', padding: '16px 0 0' }}>
+        <div className="peekbar" data-testid="youre-in-bar" style={{ marginTop: 'auto', padding: '16px 22px 28px' }}>
           <b style={{ display: 'block', font: '28px Anton,sans-serif', textTransform: 'uppercase' }}>Make your profile shine</b>
           <span>Add a bio and links so dancers know you.</span>
         </div>
