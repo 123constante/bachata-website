@@ -33,6 +33,7 @@ export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
   'profile_entry_flow', // components/auth/ProfileEntryFlow default storageKey
   'videographer_pre_auth', // pages/CreateVideographerProfile pre-auth draft
   'pending_level_rating', // lib/pendingLevelRating: a vote waiting for sign-in
+  'dancer_app_held_ratings', // dancer-app/screens/nights/heldRatings: ratings held until the profile is finished
 ];
 
 export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
