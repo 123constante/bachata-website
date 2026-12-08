@@ -218,6 +218,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
     if (date === day.date) return;
     setSel(date);
     setPicking(false);
+    setPop(null);
     setErr(null);
   };
 
@@ -265,6 +266,8 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           <>
             <span className="tag">&#x23F3; Temporary chat &middot; closes {closesWord(day, w.today)} at 12 noon</span>
             {day.state === 'in' && <span className={`in2${pop === day.date ? ' pop' : ''}`}>You&rsquo;re in</span>}
+            {!oneCity && day.cityName && day.state === 'in' && <p>{day.cityName} group.</p>}
+            {!oneCity && day.cityName && day.state === 'open' && <p>{day.cityName} group is open</p>}
             {chatOpen ? (
               <div className="big"><em>Chat is open!</em></div>
             ) : joined === null ? (
@@ -278,27 +281,30 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
               <>
                 <div className="seg" aria-hidden="true" data-testid="party-blocks">
                   {Array.from({ length: NEED }, (_, i) => {
-                    const cls = i < filled ? (mine && i === filled - 1 ? `f me${pop === day.date ? ' pop' : ''}` : 'f') : i === filled ? 'next' : '';
+                    const cls = i < filled ? (mine && i === filled - 1 ? `f me${pop === day.date ? ' pop' : ''}` : 'f') : i === filled && !chatOpen ? 'next' : '';
                     return <i key={i} className={cls} />;
                   })}
                 </div>
-                <div className="sub" data-testid="party-count">{joined > NEED ? `${joined} joined` : `${joined} of ${NEED} joined`}</div>
+                <div className="sub" data-testid="party-count">{joined > NEED || (chatOpen && joined < NEED) ? `${joined} joined` : `${joined} of ${NEED} joined`}</div>
               </>
             )}
             <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll email you when the chat opens.</> : null}</p>
             {day.state === 'none' && (
               <>
+                {cities.isPending && (
+                  <button type="button" className="btn" disabled data-testid="party-join-loading">Join the group</button>
+                )}
                 {oneCity && only && (
                   <button type="button" className="btn" disabled={!!busy} onClick={() => void join(only.id)} data-testid="party-join-only">
                     {busy === 'join' ? <>Joining&hellip;</> : <>Join the group</>}
                   </button>
                 )}
-                {!oneCity && homeOk && home && (
+                {!cities.isPending && !oneCity && homeOk && home && (
                   <button type="button" className="btn" disabled={!!busy} onClick={() => void join(home)} data-testid="party-join-home">
                     {busy === 'join' ? <>Joining&hellip;</> : <>Join {homeName} group</>}
                   </button>
                 )}
-                {!oneCity && !picking && (
+                {!cities.isPending && !oneCity && !picking && (
                   <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setPicking(true)} data-testid="party-other-city">Other city</button>
                 )}
                 {!oneCity && picking && cities.isError && (
