@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -7,7 +7,7 @@ import {
   toFestivalArtistsPayload, type FestivalArtistRole, type FestivalArtistRow,
 } from '../../events/festivalHeadliners';
 import type { PeopleRole } from '../../shared/programmeModel';
-import type { PickerRow } from '../../dates/peoplePicker';
+import { loadAvatarUrls, type PickerRow } from '../../dates/peoplePicker';
 import { P3_PATHS } from '../shell/paths';
 import { Avatar, PeoplePickerScreen } from '../v2/PeoplePickerScreen';
 import { WorkspaceGate } from './EventPage';
@@ -62,6 +62,16 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
   const base = fresh ? load.data : null;
   const rows = draft ?? base;
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
+  // Saved headliners come back without a photo: read them once the list loads. A failed read keeps the initials.
+  const savedKey = base ? base.map((r) => r.person_id).join(',') : '';
+  useEffect(() => {
+    if (!savedKey) return;
+    let live = true;
+    loadAvatarUrls(savedKey.split(','))
+      .then((got) => { if (live) setPhotos((p) => ({ ...got, ...p })); })
+      .catch(() => { /* keep the initials */ });
+    return () => { live = false; };
+  }, [savedKey]);
   const [picking, setPicking] = useState<(typeof HEADLINER_ROLES)[number] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

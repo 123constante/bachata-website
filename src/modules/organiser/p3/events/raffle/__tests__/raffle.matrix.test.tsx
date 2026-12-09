@@ -207,7 +207,7 @@ describe('series switch card', () => {
     expect(screen.getByTestId('raffle-series-switch').textContent).toMatch(/Raffle: On/);
   });
   it('locked by admin: greyed, chip, line, not tappable', async () => {
-    const sw = await card({ series_raffle_enabled: false, series_admin_locked: true });
+    const sw = await card({ series_raffle_enabled: false, series_raffle_locked: true });
     expect(sw.disabled).toBe(true);
     expect(screen.getByTestId('raffle-series-chip').textContent).toBe('Switched off by admin');
     expect(screen.getByTestId('raffle-series-locked').textContent).toBe('Locked. Message us to change this.');

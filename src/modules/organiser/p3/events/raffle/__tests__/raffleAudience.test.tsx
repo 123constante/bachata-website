@@ -21,7 +21,7 @@ beforeEach(() => { h.aud = true; h.rpc.mockReset(); });
 describe('flag off keep-list', () => {
   it('shows switch, hint and locked chip; no Who can win', async () => {
     h.aud = false;
-    serve(read({ series_admin_locked: true }));
+    serve(read({ series_raffle_locked: true }));
     wrap();
     await screen.findByTestId('raffle-series-switch');
     expect(screen.getByTestId('raffle-series-hint').textContent).toMatch(/Default for every night\./);

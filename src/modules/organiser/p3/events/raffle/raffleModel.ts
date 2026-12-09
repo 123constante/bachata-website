@@ -82,7 +82,7 @@ export function parseRead(data: unknown): ReadResult {
       canEdit: o.can_edit === true,
       viewOnlyReason: str(o.view_only_reason),
       seriesEnabled: o.series_raffle_enabled === true,
-      adminLocked: o.series_admin_locked === true || o.admin_locked === true,
+      adminLocked: o.series_raffle_locked === true,
       audience: o.series_raffle_audience === 'anyone' ? 'anyone' : 'new_only',
       audienceAdminSet: o.series_raffle_audience_admin_set === true,
       nights: o.nights.flatMap((n) => { const p = parseNight(n); return p ? [p] : []; }),
