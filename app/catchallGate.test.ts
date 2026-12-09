@@ -271,6 +271,7 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/mediapipe/0.10.14/wasm/vision_wasm_nosimd_internal.js",
     "/mediapipe/0.10.14/wasm/vision_wasm_nosimd_internal.wasm",
     "/mediapipe/models/blaze_face_short_range.tflite",
+    "/mediapipe/models/selfie_segmenter.tflite",
     "/og-image.jpg",
     "/og-raffle-win.jpg",
     "/placeholder.svg",
