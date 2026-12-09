@@ -19,7 +19,7 @@ import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
 import { dayOf, perDateRows, type ListDate } from './ticketListModel';
 import type { NightSold } from '../../tickets/ticketsApi';
 import { londonTodayKey } from '@/lib/londonDate';
-import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type TicketForm } from '../v2/TicketSheetV2';
+import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type Out, type TicketForm } from '../v2/TicketSheetV2';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import './ticketList.css';
@@ -313,10 +313,10 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (fe.name || fe.price) { scrollBad.current = true; return; }
     const sendOpen = owner && opensAt !== storedOpen && !sameInstantOrNull(openIso, p.type?.salesOpenAt ?? null) ? openIso : undefined;
     const sendClose = owner && closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null) ? closeIso : undefined;
-    const out = savedId.current
+    const out: Out = savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
-        .catch(() => ({ ok: false as const, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true, createdId: undefined as string | undefined }));
+        .catch((): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true }));
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
