@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
-import { ORGANISER_HOME_KEY, fetchSeriesWorkspace, runSeriesCommand, type HomeOrganiser } from '../../shared/selfServeApi';
-import { envelope, newIdempotencyKey } from '../../shared/seriesCommands';
+import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, type HomeOrganiser } from '../../shared/selfServeApi';
+import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
 import { uploadEventPicture } from '../../events/media';
@@ -13,7 +13,8 @@ import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
-import { DRAFT_STORE_KEY, RESULT_COPY, coverCommand, savePlan, type CreateDraft, type StepKey } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, coverCommand, createPayload, savePlan, type CreateDraft, type StepKey } from './model';
+import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
 /**
  * Runs the save plan (model.savePlan), one series_command_p5 per step, each against the version
@@ -46,11 +47,19 @@ function rememberCreated(draft: CreateDraft) {
   try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...draft, created: true })); } catch { /* storage off */ }
 }
 
+/** S2.2 (organiserDraftV2): the create sent as soon as there is a name. A refusal keeps every typed character. */
+export type EarlyState =
+  | { s: 'idle' }
+  | { s: 'sending' }
+  | { s: 'refused'; offline: boolean; quota: QuotaMessage };
+
 /** The URL param that names a draft whose create landed (review 2 R2-2): only this screen, opened again, goes to it. */
 export const LANDED_PARAM = 'sid';
 
-export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
+export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false }: {
   draft: CreateDraft; cover: File | null; organiser: HomeOrganiser | null; today: string;
+  /** S2.2: the switch organiserDraftV2. OFF = nothing is sent before Save. */
+  earlyOn?: boolean;
   /** The create landed: the screen keeps `created` in its draft (review 2 R2-1). */
   onCreated?: () => void;
 }) {
@@ -68,6 +77,13 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
   const lastGoLive = useRef(false);
   const stale = useRef(false);
   const [state, setStateNow] = useState<SaveState>({ s: 'idle' });
+  // S2.2: the early create (switch ON). `earlyLanded`: the create was sent before Save, so Save first sends the fields
+  // typed since as an upsert (`fieldsSent` is the last one that landed). A refusal stops the auto create until Try again.
+  const [early, setEarlyNow] = useState<EarlyState>({ s: 'idle' });
+  const earlyPending = useRef<Promise<void> | null>(null);
+  const earlyBlocked = useRef(false);
+  const earlyLanded = useRef(false);
+  const fieldsSent = useRef<string | null>(null);
   // F-15: an onboarding refusal opens the shared gate sheet (what was typed stays), never this screen's own card
   const gated = useGatedCopy();
   /** The last partial state, so a refused Discard puts the screen back as it was. */
@@ -81,6 +97,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
     return () => { mounted.current = false; };
   }, []);
   const setState = (next: SaveState) => { if (mounted.current) setStateNow(next); };
+  const setEarly = (next: EarlyState) => { if (mounted.current) setEarlyNow(next); };
   const setCoverUploaded = (next: boolean) => { if (mounted.current) setCoverUploadedNow(next); };
   const go = (to: string, options?: NavigateOptions) => { if (mounted.current) void navigate(to, options); };
   const seriesId = draft.seriesId;
@@ -118,6 +135,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
 
   /** `to`: where a clean save lands instead of the event page (the Stripe-first price sheet sends the person to the Get paid hub). */
   const run = async (goLive: boolean, to?: string): Promise<void> => {
+    if (earlyPending.current) await earlyPending.current;
     if (!organiser || inFlight.current) return;
     const hasCover = !!cover || !!coverUrl.current;
     const base = { organiserId: organiser.id, today, hasCover, goLive };
@@ -151,6 +169,19 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
       }
       plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null });
       left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
+      // S2.2: the create went early with the name; what was typed since goes now, as an upsert at the draft's version
+      if (earlyLanded.current) {
+        const cmd = upsertCommand(createPayload(draft, { cityId: cityId.current ?? null }));
+        const sig = JSON.stringify(cmd);
+        if (fieldsSent.current !== sig) {
+          at = 'create';
+          setState({ s: 'busy', at });
+          const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`fields|${sig}`)));
+          fieldsSent.current = sig;
+          if (typeof res?.new_version === 'number') version.current = res.new_version;
+          else await reread();
+        }
+      }
       for (const step of plan) {
         if (done.current.has(step.key)) continue;
         at = step.key;
@@ -220,6 +251,61 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
     }
   };
 
+  /**
+   * S2.2: the create alone, as soon as shouldCreateNow holds (switch ON). Same command and key as Save's create step,
+   * so a retry or a later Save replays it. A lost reply reads the row back; a refusal keeps the form as typed.
+   */
+  const earlyCreate = (): Promise<void> => {
+    if (earlyPending.current) return earlyPending.current;
+    if (!organiser || inFlight.current || created()) return Promise.resolve();
+    const payload = createPayload(draft, { cityId: organiser.city_id ?? null });
+    const cmd = createSeriesCommand(payload, organiser.id);
+    const key = keyFor(`create|${JSON.stringify(cmd)}`);
+    const go1 = async () => {
+      setEarly({ s: 'sending' });
+      try {
+        const res = await runSeriesCommand(envelope(seriesId, null, cmd, key));
+        if (typeof res?.new_version === 'number') version.current = res.new_version;
+        else await reread();
+        earlyLanded.current = true;
+        // what the create carried is on the server: Save sends the fields again only once they change
+        fieldsSent.current = JSON.stringify(upsertCommand(payload));
+        landed();
+        setEarly({ s: 'idle' });
+      } catch (e) {
+        if (!isOnboardingRefusal(e)) {
+          try {
+            await reread();
+            earlyLanded.current = true;
+            landed();
+            setEarly({ s: 'idle' });
+            return;
+          } catch { /* no row: nothing was saved */ }
+        }
+        earlyBlocked.current = true;
+        // F-15: an onboarding refusal opens the shared gate sheet (the typing kept), never this card
+        if (gated(e, () => '') === null) { setEarly({ s: 'idle' }); return; }
+        setEarly({ s: 'refused', offline: isOffline(e), quota: quotaMessage(e) });
+      } finally {
+        earlyPending.current = null;
+      }
+    };
+    earlyPending.current = go1();
+    return earlyPending.current;
+  };
+
+  /** Try again on a refused early create: the same key while the name is unchanged. */
+  const retryEarly = () => { earlyBlocked.current = false; return earlyCreate(); };
+
+  const wantEarly = shouldCreateNow(draft, organiser, earlyOn);
+  useEffect(() => {
+    if (!wantEarly || earlyBlocked.current || created()) return;
+    const id = setTimeout(() => { void earlyCreate(); }, EARLY_CREATE_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+    // the name is the trigger: each keystroke restarts the wait
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantEarly, draft.name]);
+
   /** Try again after a partial save: the same request, Go live included when it was asked (F3). */
   const retry = () => run(lastGoLive.current);
 
@@ -255,5 +341,5 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated }: {
     setCoverUploaded(false);
   };
 
-  return { state, run, retry, discard, forgetCover, coverUploaded };
+  return { state, run, retry, discard, forgetCover, coverUploaded, early, retryEarly };
 }
