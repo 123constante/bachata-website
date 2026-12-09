@@ -13,7 +13,7 @@ import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
-import { DRAFT_STORE_KEY, RESULT_COPY, coverCommand, createPayload, savePlan, type CreateDraft, type StepKey } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, draftBlock, savePlan, type CreateDraft, type StepKey } from './model';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
 /**
@@ -84,6 +84,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const earlyBlocked = useRef(false);
   const earlyLanded = useRef(false);
   const fieldsSent = useRef<string | null>(null);
+  /** The keys the early create carried: one emptied since is sent as null, so the server forgets it too. */
+  const earlyKeys = useRef<string[]>([]);
   // F-15: an onboarding refusal opens the shared gate sheet (what was typed stays), never this screen's own card
   const gated = useGatedCopy();
   /** The last partial state, so a refused Discard puts the screen back as it was. */
@@ -133,6 +135,20 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     go(`${location.pathname}?${q.toString()}`, { replace: true });
   };
 
+  /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */
+  const syncFields = async () => {
+    if (!earlyLanded.current) return;
+    const payload = createPayload(draft, { cityId: cityId.current ?? null });
+    for (const k of earlyKeys.current) if (!(k in payload)) payload[k] = null;
+    const cmd = upsertCommand(payload);
+    const sig = JSON.stringify(cmd);
+    if (fieldsSent.current === sig) return;
+    const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`fields|${sig}`)));
+    fieldsSent.current = sig;
+    if (typeof res?.new_version === 'number') version.current = res.new_version;
+    else await reread();
+  };
+
   /** `to`: where a clean save lands instead of the event page (the Stripe-first price sheet sends the person to the Get paid hub). */
   const run = async (goLive: boolean, to?: string): Promise<void> => {
     if (earlyPending.current) await earlyPending.current;
@@ -143,6 +159,11 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (!probe.length) {
       // Untouched, blocked, or Go live off: nothing is sent. A draft that exists is finished on its page (R2-5).
       if (created()) {
+        // S2.2: an early draft is not left with what was typed unsent: a blocked draft stays here (its reason shows)
+        if (earlyLanded.current) {
+          if (draftBlock(draft, today)) return;
+          try { await syncFields(); } catch { stale.current = true; }
+        }
         forgetStoredDraft();
         go(P3_PATHS.event(seriesId), { replace: true, state: { p3Toast: RESULT_COPY.finishThere } });
       }
@@ -169,18 +190,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       }
       plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null });
       left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
-      // S2.2: the create went early with the name; what was typed since goes now, as an upsert at the draft's version
+      // S2.2: the create went early with the name; what was typed since goes now
       if (earlyLanded.current) {
-        const cmd = upsertCommand(createPayload(draft, { cityId: cityId.current ?? null }));
-        const sig = JSON.stringify(cmd);
-        if (fieldsSent.current !== sig) {
-          at = 'create';
-          setState({ s: 'busy', at });
-          const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`fields|${sig}`)));
-          fieldsSent.current = sig;
-          if (typeof res?.new_version === 'number') version.current = res.new_version;
-          else await reread();
-        }
+        at = 'create';
+        await syncFields();
       }
       for (const step of plan) {
         if (done.current.has(step.key)) continue;
@@ -243,6 +256,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       else {
         stale.current = true;
         refresh();
+        // S2.2: the fields upsert failed, so "the event" (its details) is named too
+        if (at === 'create' && earlyLanded.current && !left.includes('create')) left = ['create', ...left];
         lastPartial.current = { message, left: left.length ? left : [at] };
         setState({ s: 'partial', ...lastPartial.current });
       }
@@ -252,24 +267,33 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   };
 
   /**
-   * S2.2: the create alone, as soon as shouldCreateNow holds (switch ON). Same command and key as Save's create step,
-   * so a retry or a later Save replays it. A lost reply reads the row back; a refusal keeps the form as typed.
+   * S2.2: the create alone, as soon as shouldCreateNow holds (switch ON). Built like Save's create step (same city
+   * rule, same key scheme), so the same command replays under one key. A lost reply reads the row back; a refusal
+   * keeps the form as typed.
    */
   const earlyCreate = (): Promise<void> => {
     if (earlyPending.current) return earlyPending.current;
-    if (!organiser || inFlight.current || created()) return Promise.resolve();
-    const payload = createPayload(draft, { cityId: organiser.city_id ?? null });
-    const cmd = createSeriesCommand(payload, organiser.id);
-    const key = keyFor(`create|${JSON.stringify(cmd)}`);
+    if (!organiser || inFlight.current || created() || !buildableKind(draft.kind)?.format) return Promise.resolve();
     const go1 = async () => {
       setEarly({ s: 'sending' });
+      if (cityId.current === undefined) {
+        try {
+          cityId.current = await resolveCreateCityId({ venueCityName: draft.venue?.cityName ?? null, organiserCityId: organiser.city_id ?? null });
+        } catch {
+          cityId.current = organiser.city_id ?? null;
+        }
+      }
+      const payload = createPayload(draft, { cityId: cityId.current ?? null });
+      const cmd = createSeriesCommand(payload, organiser.id);
+      const key = keyFor(`create|${JSON.stringify(cmd)}`);
+      const sentFields = () => { earlyKeys.current = Object.keys(payload); fieldsSent.current = JSON.stringify(upsertCommand(payload)); };
       try {
         const res = await runSeriesCommand(envelope(seriesId, null, cmd, key));
         if (typeof res?.new_version === 'number') version.current = res.new_version;
         else await reread();
         earlyLanded.current = true;
         // what the create carried is on the server: Save sends the fields again only once they change
-        fieldsSent.current = JSON.stringify(upsertCommand(payload));
+        sentFields();
         landed();
         setEarly({ s: 'idle' });
       } catch (e) {
@@ -277,12 +301,14 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           try {
             await reread();
             earlyLanded.current = true;
+            sentFields();
             landed();
             setEarly({ s: 'idle' });
             return;
           } catch { /* no row: nothing was saved */ }
         }
-        earlyBlocked.current = true;
+        // offline: the next change to the name tries again by itself; a server refusal waits for Try again
+        earlyBlocked.current = !isOffline(e);
         // F-15: an onboarding refusal opens the shared gate sheet (the typing kept), never this card
         if (gated(e, () => '') === null) { setEarly({ s: 'idle' }); return; }
         setEarly({ s: 'refused', offline: isOffline(e), quota: quotaMessage(e) });

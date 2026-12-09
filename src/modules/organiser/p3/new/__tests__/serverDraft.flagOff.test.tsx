@@ -185,6 +185,30 @@ describe('switch ON', () => {
     expect(landed).toBe(1);
   });
 
+  it('offline, then the name changes: it tries again by itself (no Try again needed)', async () => {
+    reply = (n) => (n === 1 ? 'offline' : null);
+    at(FORM);
+    await type('Salsa Sunday');
+    await screen.findByTestId('p3-new-early-offline', {}, { timeout: 2000 });
+    await type('Salsa Sunday!');
+    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    expect(landed).toBe(1);
+  });
+
+  it('review: a field typed after the early create goes on Save, as one upsert at the draft version', async () => {
+    at(FORM);
+    await type('Salsa Sunday');
+    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    const before = sent.length;
+    fireEvent.change(await screen.findByTestId('p3-new-name'), { target: { value: 'Salsa Sunday Social' } });
+    fireEvent.click(screen.getByTestId('p3-new-save-draft'));
+    await waitFor(() => expect(where()).toMatch(/^\/account\/p3\/events\//));
+    const fields = sent.slice(before).find((e) => e.command.kind === 'series.upsert');
+    expect(fields?.command.payload).toMatchObject({ name: 'Salsa Sunday Social' });
+    expect(fields?.expected_version).toBe(1);
+    expect(creates()).toHaveLength(1);
+  });
+
   it('reply lost: the row is read back, it counts as created, no second create', async () => {
     reply = (n) => (n === 1 ? 'lost' : null);
     at(FORM);
