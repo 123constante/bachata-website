@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { CalendarEventItem, Category } from '@/components/calendar/calendarUtils';
-import { DAYS, MONTHS, isEventVisibleOnDay, matchesCategory, mondayIndex } from '@/components/calendar/calendarUtils';
+import { DAYS, MONTHS, formatTimeRange, isEventVisibleOnDay, matchesCategory, mondayIndex } from '@/components/calendar/calendarUtils';
 import { eventCardColour } from '@/lib/eventCardColour';
 import { TIME_TBC_LABEL } from '@/lib/time/wallClock';
 
@@ -330,7 +330,7 @@ export const DayDetailModal = ({
                         <span className="inline-flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                           <span className="font-bold text-primary">Event</span>
-                          <span>{event.startTime} &ndash; {event.endTime}</span>
+                          <span>{formatTimeRange(event.startTime, event.endTime)}</span>
                         </span>
                       )}
                     </div>

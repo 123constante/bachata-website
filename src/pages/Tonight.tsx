@@ -21,6 +21,7 @@ import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { CancelledRedStrip } from '@/modules/event-page/bento/blocks/CancelledRedStrip';
 import { londonDayRangeUtc } from '@/lib/londonDate';
+import { formatTimeRange } from '@/components/calendar/calendarUtils';
 import {
   type WallClock,
   wallClockToInstant,
@@ -57,6 +58,22 @@ type TonightEvent = {
   originalPartyStart: string | null;
   originalPartyEnd: string | null;
   slug?: string | null;
+};
+
+export type ProgramItem = { type: string; start_time?: string | null; end_time?: string | null };
+
+/** Class/party program items. A session needs only a START; end is optional and is
+ *  computed from the items that have one (null when none does). */
+export const programSessionItems = (program: ProgramItem[]) => {
+  const classItems = program.filter(p => p.type === 'class' && p.start_time);
+  const partyItems = program.filter(p => p.type === 'party' && p.start_time);
+  const pick = (items: ProgramItem[], key: 'start_time' | 'end_time', less: boolean) => {
+    const vals = items.map(p => p[key]).filter((v): v is string => !!v);
+    return vals.length ? vals.reduce((m, v) => ((less ? v < m : v > m) ? v : m)) : null;
+  };
+  const minStr = (items: ProgramItem[], key: 'start_time' | 'end_time') => pick(items, key, true);
+  const maxStr = (items: ProgramItem[], key: 'start_time' | 'end_time') => pick(items, key, false);
+  return { classItems, partyItems, minStr, maxStr };
 };
 
 const formatHHmm = (value?: string | null) => {
@@ -170,18 +187,11 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
 
         // Fallback: derive class/party times from meta_data.program when key_times is absent.
         // Program items have type "class"|"party" and ISO start_time/end_time strings.
-        type ProgramItem = { type: string; start_time?: string; end_time?: string };
         const meta = event.meta_data as { program?: unknown } | null;
         const program: ProgramItem[] = Array.isArray(meta?.program)
           ? (meta!.program as ProgramItem[])
           : [];
-        const classItems = program.filter(p => p.type === 'class' && p.start_time && p.end_time);
-        const partyItems = program.filter(p => p.type === 'party' && p.start_time && p.end_time);
-
-        const minStr = (items: ProgramItem[], key: 'start_time' | 'end_time') =>
-          items.length ? items.reduce((m, p) => (p[key]! < m ? p[key]! : m), items[0][key]!) : null;
-        const maxStr = (items: ProgramItem[], key: 'start_time' | 'end_time') =>
-          items.length ? items.reduce((m, p) => (p[key]! > m ? p[key]! : m), items[0][key]!) : null;
+        const { classItems, partyItems, minStr, maxStr } = programSessionItems(program);
 
         return {
           id: String(event.event_id),
@@ -435,7 +445,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                         const CLASS_TYPES = new Set(['class', 'masterclass']);
                         const rows = [];
 
-                        if (event.hasClass && event.classStart && event.classEnd) {
+                        if (event.hasClass && event.classStart) {
                           const classChanged = !!(event.originalClassStart && event.originalClassEnd);
                           rows.push(
                             <div key="class" className="mt-2 flex items-center gap-1.5 text-xs text-festival-blue">
@@ -446,12 +456,12 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                                 </span>
                               )}
                               <span className={`font-mono opacity-90 ${event.isCancelled ? 'line-through' : ''}`}>
-                                {event.classStart} – {event.classEnd}
+                                {formatTimeRange(event.classStart, event.classEnd)}
                               </span>
                             </div>
                           );
                         }
-                        if (event.hasParty && event.partyStart && event.partyEnd) {
+                        if (event.hasParty && event.partyStart) {
                           const partyChanged = !!(event.originalPartyStart && event.originalPartyEnd);
                           rows.push(
                             <div key="party" className="mt-2 flex items-center gap-1.5 text-xs text-festival-pink">
@@ -462,7 +472,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                                 </span>
                               )}
                               <span className={`font-mono opacity-90 ${event.isCancelled ? 'line-through' : ''}`}>
-                                {event.partyStart} – {event.partyEnd}
+                                {formatTimeRange(event.partyStart, event.partyEnd)}
                               </span>
                             </div>
                           );

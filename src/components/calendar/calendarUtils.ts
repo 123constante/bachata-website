@@ -61,6 +61,10 @@ const MONTHS = [
 
 export { DAYS, MONTHS };
 
+/** "start – end", or just "start" when there is no end (null / undefined / ''). Never prints a made-up end. */
+export const formatTimeRange = (start: string | null | undefined, end: string | null | undefined): string =>
+  start && end ? `${start} \u2013 ${end}` : (start || '');
+
 const fmtTime = (t: string | null | undefined): string | undefined => {
   if (!t) return undefined;
   // If the value looks like a full datetime (contains 'T' or starts with a date),
@@ -219,7 +223,8 @@ export const transformCalendarEvents = (
       hasClass,
       title: event.name,
       startTime: partyStart ?? classStart ?? globalStart ?? 'TBA',
-      endTime: partyEnd ?? classEnd ?? globalEnd ?? 'TBA',
+      // No end is legal (a session may have a start only): '' = show start only.
+      endTime: partyEnd ?? classEnd ?? globalEnd ?? '',
       partyStart,
       partyEnd,
       classStart,
