@@ -5,6 +5,9 @@ import { flags } from '@/lib/featureFlags';
 import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { r4StripeCardOf } from '../../r4/r4StripeCardModel';
 
+const mut = flags as { organiserGuardsB: boolean };
+const flagWas = mut.organiserGuardsB;
+
 const role = vi.hoisted(() => ({
   myPages: [] as { id: string; name: string; avatar_url: null; lifecycle_status: string; role: string; series: { id: string; name: string }[] }[],
 }));
@@ -22,8 +25,8 @@ import { OrgSheet } from '../OrgSheet';
 const mount = () => render(<OrgSheet stored={['p1', 'p2']} names={{}} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
 
 describe('organiserGuardsB: own organiser page (P383)', () => {
-  beforeEach(() => { flags.organiserGuardsB = true; role.myPages = [OWN_P1]; });
-  afterEach(() => { flags.organiserGuardsB = false; cleanup(); vi.restoreAllMocks(); });
+  beforeEach(() => { mut.organiserGuardsB = true; role.myPages = [OWN_P1]; });
+  afterEach(() => { mut.organiserGuardsB = flagWas; cleanup(); vi.restoreAllMocks(); });
   it('own page has no remove, shows the box, ask shares the exact text; other page removable', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
@@ -62,7 +65,7 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Can you take over Friday Social?'));
   });
   it('flag off: today exactly (own page removable, no tile)', () => {
-    flags.organiserGuardsB = false;
+    mut.organiserGuardsB = false;
     mount();
     expect(screen.getByLabelText('rm-p1')).toBeTruthy();
     expect(screen.queryByTestId('org-own-tile')).toBeNull();
@@ -77,8 +80,8 @@ describe('error map', () => {
 
 describe('r4StripeCardOf P371', () => {
   const base = { flagOn: true, role: 'owner', loaded: true } as const;
-  beforeEach(() => { flags.organiserGuardsB = true; });
-  afterEach(() => { flags.organiserGuardsB = false; });
+  beforeEach(() => { mut.organiserGuardsB = true; });
+  afterEach(() => { mut.organiserGuardsB = flagWas; });
   it('connected + payouts false = more', () => {
     expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: false } })).toEqual({ kind: 'more', title: 'Stripe needs a few more details', body: 'You can still sell tickets. Finish this so you get paid.', pct: null, button: 'Finish setting up' });
   });
@@ -88,9 +91,9 @@ describe('r4StripeCardOf P371', () => {
     expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: null } })).toBeNull();
   });
   it('flag off = null; non-owner = null', () => {
-    flags.organiserGuardsB = false;
+    mut.organiserGuardsB = false;
     expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: false } })).toBeNull();
-    flags.organiserGuardsB = true;
+    mut.organiserGuardsB = true;
     expect(r4StripeCardOf({ ...base, role: 'viewer', row: { charges_enabled: true, payouts_enabled: false } })).toBeNull();
   });
 });
