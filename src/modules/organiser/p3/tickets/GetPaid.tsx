@@ -24,9 +24,9 @@ import { teamOf } from '../../shared/selfServeApi';
 import { P3_PATHS } from '../shell/paths';
 import { P3PushedShell } from '../you/surface';
 import { P3Link, RetryButton as OldRetry, StateCard as OldState } from '../screens/parts';
-import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2 } from './GetPaidV2';
+import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2, hubStepsOf } from './GetPaidV2';
 import { hasLiveEvent, payingOrganiser, useP3Home, useStartOnboarding, useStripe, useSummary } from './data';
-import { HUB_COPY, TONE_CLASS, getPaidRowTag, hubSteps, stripeNudgeV2On } from './model';
+import { HUB_COPY, TONE_CLASS, getPaidRowTag, stripeNudgeV2On } from './model';
 import { P3_TICKET_PATHS } from './paths';
 import { GO_BACK_LABEL, backToEventLabel, readReturnTo, returnToSeriesId, withReturnTo } from '../../flows/doneState';
 import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, nextTicketTarget, returnKindOf, useConnectReturn } from './connectReturn';
@@ -237,13 +237,14 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
           {state === 'connected' && !more && <p className="p3-ok" role="status" data-testid="tix-hub-connected">{HUB_COPY.connected}</p>}
           <strong>{HUB_COPY.label}</strong>
           <ul className="p3-list p3-flush">
-            {hubSteps(state).map((s) => (
+            {hubStepsOf(state, more).map((s) => (
               <li key={s.key} className="p3-row p3-setup" data-done={s.done} data-testid={`tix-hub-step-${s.key}`}>
                 <span className="p3-tick" aria-hidden="true" data-done={s.done} />
                 <span className="p3-grow">{s.label}<span className="p3-sr">{s.done ? ': done' : ': not yet'}</span></span>
               </li>
             ))}
           </ul>
+          {more && switchedOff && <p className="p3-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
           {(state !== 'connected' || (more && !switchedOff)) && (
             <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-hub-go">
               {busy ? 'Opening Stripe\u2026' : more ? MORE_LABEL : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}

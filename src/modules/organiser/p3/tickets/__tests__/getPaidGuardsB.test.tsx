@@ -31,12 +31,25 @@ describe.each([false, true])('GetPaid payouts off (P371), V2 look %s', (look) =>
     connected(p);
     show(<GetPaidScreen />, GP);
     expect(screen.queryByTestId('tix-getpaid-go')).toBeNull();
+    expect(screen.queryByTestId('tix-hub-go')).toBeNull();
+    expect(screen.getByTestId('tix-hub-step-done').getAttribute('data-done')).toBe('true');
   });
   it('flag off + payouts false: unchanged', () => {
+    vi.stubEnv('VITE_ENABLE_STRIPE_NUDGE_V2', 'true');
     flags.organiserLookTickets = look;
     connected(false);
     show(<GetPaidScreen />, GP);
     expect(screen.queryByTestId('tix-getpaid-go')).toBeNull();
+    expect(screen.queryByTestId('tix-hub-go')).toBeNull();
+    expect(screen.getByTestId('tix-hub-step-done').getAttribute('data-done')).toBe('true');
+  });
+  it('flag on + payouts false: the last step is not ticked', () => {
+    vi.stubEnv('VITE_ENABLE_STRIPE_NUDGE_V2', 'true');
+    flags.organiserGuardsB = true; flags.organiserLookTickets = look;
+    connected(false);
+    show(<GetPaidScreen />, GP);
+    expect(screen.getByTestId('tix-hub-step-done').getAttribute('data-done')).toBe('false');
+    expect(screen.queryByTestId('tix-hub-connected')).toBeNull();
   });
   it('flag B on + nudgeV2 off + payouts false: no Finish button', () => {
     flags.organiserGuardsB = true; flags.organiserLookTickets = look;
@@ -54,5 +67,6 @@ describe.each([false, true])('GetPaid payouts off (P371), V2 look %s', (look) =>
     show(<GetPaidScreen />, GP);
     expect(screen.queryByTestId('tix-hub-go')).toBeNull();
     expect(screen.queryByTestId('tix-getpaid-go')).toBeNull();
+    expect(screen.getByTestId('tix-getpaid-off')).toBeTruthy();
   });
 });

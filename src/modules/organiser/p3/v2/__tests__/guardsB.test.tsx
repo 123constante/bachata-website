@@ -6,11 +6,10 @@ import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors'
 import { r4StripeCardOf } from '../../r4/r4StripeCardModel';
 
 const role = vi.hoisted(() => ({
-  myPages: [
-    { id: 'p1', name: 'Mine', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [{ id: 's1', name: 'Friday Social' }] },
-    { id: 'p2', name: 'Other', avatar_url: null, lifecycle_status: 'live', role: 'manager', series: [] },
-  ],
+  myPages: [] as { id: string; name: string; avatar_url: null; lifecycle_status: string; role: string; series: { id: string; name: string }[] }[],
 }));
+const OWN_P1 = { id: 'p1', name: 'Mine', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [{ id: 's1', name: 'Friday Social' }] };
+const RUN_P2 = { id: 'p2', name: 'Other', avatar_url: null, lifecycle_status: 'live', role: 'manager', series: [] };
 vi.mock('../../../events/programmeSeriesApi', () => ({ useSeriesRole: () => ({ role: 'owner', loading: false, myPages: role.myPages }) }));
 vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('../PeopleGroup', () => ({
@@ -23,7 +22,7 @@ import { OrgSheet } from '../OrgSheet';
 const mount = () => render(<OrgSheet stored={['p1', 'p2']} names={{}} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
 
 describe('organiserGuardsB: own organiser page (P383)', () => {
-  beforeEach(() => { flags.organiserGuardsB = true; });
+  beforeEach(() => { flags.organiserGuardsB = true; role.myPages = [OWN_P1]; });
   afterEach(() => { flags.organiserGuardsB = false; cleanup(); vi.restoreAllMocks(); });
   it('own page has no remove, shows the box, ask shares the exact text; other page removable', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
@@ -39,6 +38,28 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
     fireEvent.click(screen.getByTestId('org-own-ask'));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ text: 'Can you take over Friday Social?' }));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  it('manager-only: the page you run is protected (database counts owned OR managed)', () => {
+    role.myPages = [RUN_P2];
+    mount();
+    expect(screen.queryByLabelText('rm-p2')).toBeNull();
+    expect(screen.getByLabelText('rm-p1')).toBeTruthy();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+  });
+  it('owner of p1 + manager of p2: one of yours stays, the other can go', () => {
+    role.myPages = [OWN_P1, RUN_P2];
+    mount();
+    expect(screen.getByLabelText('rm-p1')).toBeTruthy();
+    expect(screen.queryByLabelText('rm-p2')).toBeNull();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+  });
+  it('no share and no clipboard: the text shows so it can be copied by hand', async () => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    mount();
+    fireEvent.click(screen.getByTestId('org-own-tile'));
+    fireEvent.click(screen.getByTestId('org-own-ask'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Can you take over Friday Social?'));
   });
   it('flag off: today exactly (own page removable, no tile)', () => {
     flags.organiserGuardsB = false;

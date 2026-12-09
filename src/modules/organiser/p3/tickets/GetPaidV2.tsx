@@ -94,6 +94,10 @@ export function MoneyV2({ sold, gross, note }: { sold: string; gross: string; no
   );
 }
 
+/** organiserGuardsB (P371): payouts still off = the last step ("you're done") is not ticked. */
+export const hubStepsOf = (state: StripeState, more?: boolean) =>
+  hubSteps(state).map((s) => (more && s.key === 'done' ? { ...s, label: hubSteps('none')[2].label, done: false } : s));
+
 export interface GetPaidCtx {
   org: HomeOrganiser; state: StripeState; tag: string; title: string; body: string;
   owner: boolean; manager: boolean; canGo: boolean; more?: boolean; switchedOff: boolean; busy: boolean; note: string | null; hub: boolean;
@@ -122,7 +126,8 @@ export function GetPaidBodyV2(c: GetPaidCtx) {
         <section style={CARD} data-testid="tix-hub" data-state={c.state}>
           {connected && <p role="status" data-testid="tix-hub-connected" style={{ ...TAG, ...TAG_OK, margin: 0 }}>{HUB_COPY.connected}</p>}
           <h2 style={{ ...HEAD, fontSize: 22, marginTop: connected ? 12 : 0 }}>{HUB_COPY.label}</h2>
-          <StepsV2 steps={hubSteps(c.state)} testId={(k) => `tix-hub-step-${k}`} />
+          <StepsV2 steps={hubStepsOf(c.state, c.more)} testId={(k) => `tix-hub-step-${k}`} />
+          {c.more && c.switchedOff && <p style={{ ...WARN, marginTop: 12 }} role="status" data-testid="tix-getpaid-off">{c.backWords.off}</p>}
           {!connected && !(c.more && c.switchedOff) && big(c.busy ? 'Opening Stripe\u2026' : c.more ? c.backWords.open : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
           {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
           <p style={NOTE} data-testid="tix-hub-note">{HUB_COPY.note}</p>

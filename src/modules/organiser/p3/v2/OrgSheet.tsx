@@ -21,13 +21,15 @@ const OWN_PAGE = {
   shareText: (eventName: string) => `Can you take over ${eventName}?`,
 } as const;
 
-/** Same share-or-copy path as TeamSheet's defaultShare. */
-async function shareAsk(text: string): Promise<'shared' | 'copied'> {
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+/** Same share-or-copy path as TeamSheet's defaultShare; 'manual' = neither works, so the text is shown to copy by hand. */
+async function shareAsk(text: string): Promise<'shared' | 'copied' | 'manual'> {
+  if (typeof navigator === 'undefined') return 'manual';
+  if (typeof navigator.share === 'function') {
     await navigator.share({ text });
     return 'shared';
   }
-  await navigator.clipboard.writeText(text);
+  if (typeof navigator.clipboard?.writeText !== 'function') return 'manual';
+  try { await navigator.clipboard.writeText(text); } catch { return 'manual'; }
   return 'copied';
 }
 
@@ -48,14 +50,18 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const offer = addablePages(myPages, ids);
   const known = (id: string) => names[id] ?? myPages.find((p) => p.id === id)?.name ?? E.orgFallback;
   const lastOff = !off && removeOff(ids);
-  // flag organiserGuardsB: only the LAST owned page still in ids is protected
+  // flag organiserGuardsB: only the LAST of your pages (owned OR managed, as the database counts) still in ids is protected
   const [ownOpen, setOwnOpen] = useState(false);
-  const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id && p.role === 'owner')) : undefined;
+  const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id)) : undefined;
   const people = ids.map((id) => ({ id, name: known(id), canRemove: !off && !removeOff(ids) && id !== ownLast, ...(id === ownLast ? { caption: OWN_PAGE.caption, onTap: () => setOwnOpen((o) => !o), expanded: ownOpen } : {}) }));
   const [asked, setAsked] = useState('');
   const eventName = myPages.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? 'this event';
   const ask = async () => {
-    try { setAsked((await shareAsk(OWN_PAGE.shareText(eventName))) === 'copied' ? 'Copied.' : ''); } catch { /* share cancelled: show nothing */ }
+    const text = OWN_PAGE.shareText(eventName);
+    try {
+      const how = await shareAsk(text);
+      setAsked(how === 'copied' ? 'Copied.' : how === 'manual' ? `Copy this and send it to the team: ${text}` : '');
+    } catch { /* share cancelled: show nothing */ }
   };
   const add = () => { if (choice) { setIds((c) => addOrganiser(c, choice)); setChoice(''); } };
   const done = () => {
