@@ -73,6 +73,76 @@ const CASES: Case[] = [
     code: 0, err: null,
   },
   {
+    name: 'unpushed commit whose files are already identical on origin/main (squash-merged copy): allow',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w'); commit(w, 'b');
+      git(w, 'checkout', '-q', 'main'); commit(w, 'b'); git(w, 'push', '-q', 'origin', 'main'); git(w, 'checkout', '-q', 'claude/w');
+    },
+    code: 0, err: null,
+  },
+  {
+    name: 'unpushed commit touching a file that differs on origin/main: still BLOCK',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w'); commit(w, 'b');
+      git(w, 'checkout', '-q', 'main'); fs.writeFileSync(path.join(w, 'b.txt'), 'other'); git(w, 'add', '.'); git(w, 'commit', '-q', '-m', 'other'); git(w, 'push', '-q', 'origin', 'main'); git(w, 'checkout', '-q', 'claude/w');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
+    name: 'unpushed NEW non-ASCII file absent from main: BLOCK (quoted path must not match nothing)',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w');
+      fs.writeFileSync(path.join(w, 'caf\u00e9.txt'), 'x'); git(w, 'add', '.'); git(w, 'commit', '-q', '-m', 'accent');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
+    name: 'unpushed non-ASCII file identical on main (squash-merged copy): allow',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w');
+      for (const b of ['claude/w', 'main']) {
+        git(w, 'checkout', '-q', b); fs.writeFileSync(path.join(w, 'caf\u00e9.txt'), 'x'); git(w, 'add', '.'); git(w, 'commit', '-q', '-m', 'accent');
+        if (b === 'main') git(w, 'push', '-q', 'origin', 'main');
+      }
+      git(w, 'checkout', '-q', 'claude/w');
+    },
+    code: 0, err: null,
+  },
+  {
+    name: 'unpushed git mv of a file whose old name is still on main: BLOCK (deletion never pushed)',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w');
+      git(w, 'checkout', '-q', 'main'); fs.writeFileSync(path.join(w, 'c.txt'), 'a'); git(w, 'add', '.'); git(w, 'commit', '-q', '-m', 'c'); git(w, 'push', '-q', 'origin', 'main');
+      git(w, 'checkout', '-q', 'claude/w'); git(w, 'mv', 'a.txt', 'c.txt'); git(w, 'commit', '-q', '-m', 'rename');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
+    name: 'unpushed deletion of a file still on main: BLOCK',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w');
+      git(w, 'rm', '-q', 'base.txt'); git(w, 'commit', '-q', '-m', 'delete');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
+    name: 'unpushed empty marker commit: BLOCK',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w');
+      git(w, 'commit', '-q', '--allow-empty', '-m', 'done [worker-done dt_x]');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
+    name: 'squash-merged copy plus an empty marker commit: BLOCK',
+    setup: (w) => {
+      git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w'); commit(w, 'b');
+      git(w, 'commit', '-q', '--allow-empty', '-m', 'done [worker-done dt_x]');
+      git(w, 'checkout', '-q', 'main'); commit(w, 'b'); git(w, 'push', '-q', 'origin', 'main'); git(w, 'checkout', '-q', 'claude/w');
+    },
+    code: 2, err: BLOCK_LINE,
+  },
+  {
     name: 'claude/* with an unpushed commit, first stop: BLOCK with the one line',
     setup: (w) => { git(w, 'checkout', '-q', '-b', 'claude/w'); commit(w, 'a'); git(w, 'push', '-q', 'origin', 'claude/w'); commit(w, 'b'); },
     code: 2, err: BLOCK_LINE,
