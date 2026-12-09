@@ -216,16 +216,22 @@ export function TicketEditorForm(p: EditorFormProps) {
   const holdNew = payCard && isNew && !p.seriesLive;
   const blockLive = payCard && isNew && p.seriesLive;
   // team member, new ticket, live event, payments off: they cannot connect, so Save would only refuse. Ask the owner instead.
-  const askOwner = flags.organiserTeamGuardsA && !!blockLive && !owner;
+  // switched off / Stripe checking: the owner has nothing to connect, so those cards keep their own copy. Save stays hidden for a non-owner either way.
+  const hideSave = flags.organiserTeamGuardsA && !!blockLive && !owner;
+  const askOwner = hideSave && !onboard.switchedOff && stripe.state !== 'waiting';
   const [shareNote, setShareNote] = useState('');
   const sendToOwner = async () => {
     setShareNote('');
-    const text = `Can you connect payments, so we can sell tickets for ${p.seriesName}?`;
+    const text = `Can you connect payments, so we can sell tickets for ${p.seriesName || 'our event'}?`;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { await navigator.share({ text }); return; }
+    } catch (e) {
+      if ((e as { name?: string } | null)?.name === 'AbortError') return; // cancelling the share sheet shows nothing
+    }
+    try {
       await navigator.clipboard.writeText(text);
       setShareNote(PAY_COPIED);
-    } catch { /* cancelling the share sheet shows nothing */ }
+    } catch { setShareNote(text); } // no share, no clipboard: show the words so they can be copied by hand
   };
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
   const keep = (n: Partial<{ free: boolean; price: string; birds: Bird[]; sold: boolean }> = {}) => {
@@ -456,7 +462,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       ) : null}
       {p.readOnly ? null : (
         <>
-          {askOwner ? null : <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>}
+          {hideSave ? null : <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>}
           {holdNew ? <p className="tix3-saved-note" data-testid="t-hold-note">{PAY_SAVED_HOLD}</p> : null}
           {isNew ? null : (
             <>

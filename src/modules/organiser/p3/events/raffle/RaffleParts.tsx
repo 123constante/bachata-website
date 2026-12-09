@@ -75,7 +75,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const on = pending ?? read.seriesEnabled;
   const locked = read.adminLocked;
   // organiser_raffle_series_set_v1 only lets an owner or admin through: a manager/contributor would just get an error.
-  const ownerOnly = flags.organiserTeamGuardsA && (read.role === 'manager' || read.role === 'contributor');
+  const ownerOnly = flags.organiserTeamGuardsA && read.role !== null && read.role !== 'owner' && read.role !== 'admin';
   const disabled = locked || !read.canEdit || ownerOnly || pending !== null;
   const flip = async () => {
     if (disabled) return;
@@ -93,7 +93,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   };
   const audience = audPending ?? read.audience;
 
-  const audOff = !read.canEdit || read.audienceAdminSet;
+  const audOff = !read.canEdit || read.audienceAdminSet || ownerOnly;
   const pick = async (next: RaffleAudience) => {
     if (audOff || audPending !== null || next === audience) return;
     setAudPending(next);
