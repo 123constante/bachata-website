@@ -12,7 +12,7 @@ vi.mock('@/lib/levelRetiredFlag', () => ({
   },
 }));
 
-const build = () => buildPublicDancerPage(mapDancerPublicProfile(SHAPES['complete + all extras'] as never), NO_EXTRAS, []);
+const build = () => buildPublicDancerPage(mapDancerPublicProfile(SHAPES['complete + all extras'] as never), NO_EXTRAS);
 
 describe('public dancer page V2: level retired', () => {
   afterEach(() => {
