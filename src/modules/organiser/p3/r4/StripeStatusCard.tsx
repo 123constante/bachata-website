@@ -10,7 +10,8 @@ export function StripeStatusCard({ organiserId, role, hasNight = true, look = fa
   const navigate = useNavigate();
   const { query } = useStripe(flags.stripeNudgeV2 ? organiserId : undefined);
   const m = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role, loaded: query.isSuccess, hasNight, row: query.data });
-  if (!m) return null;
+  // organiserGuardsB (P371): "You can still sell tickets" is untrue, and Get paid has no Stripe button, while selling is switched off.
+  if (!m || (m.kind === 'more' && !flags.organiserTicketing)) return null;
   if (look) return <StripeStatusCardV2 m={m} onGo={() => navigate(P3_TICKET_PATHS.getPaid(organiserId))} />;
   return (
     <div className="r4-card" data-testid="stripe-status-card" data-kind={m.kind}

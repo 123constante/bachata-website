@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { flags } from '@/lib/featureFlags';
+import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
+import { r4StripeCardOf } from '../../r4/r4StripeCardModel';
+
+const mut = flags as { organiserGuardsB: boolean };
+const flagWas = mut.organiserGuardsB;
+
+const role = vi.hoisted(() => ({
+  myPages: [] as { id: string; name: string; avatar_url: null; lifecycle_status: string; role: string; series: { id: string; name: string }[] }[],
+}));
+const OWN_P1 = { id: 'p1', name: 'Mine', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [{ id: 's1', name: 'Friday Social' }] };
+const RUN_P2 = { id: 'p2', name: 'Other', avatar_url: null, lifecycle_status: 'live', role: 'manager', series: [] };
+vi.mock('../../../events/programmeSeriesApi', () => ({ useSeriesRole: () => ({ role: 'owner', loading: false, myPages: role.myPages }) }));
+vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('../PeopleGroup', () => ({
+  PeopleGroup: ({ people, onRemove }: { people: { id: string; name: string; canRemove: boolean; caption?: string; onTap?: () => void }[]; onRemove: (id: string) => void }) => (
+    <div>{people.map((p) => <span key={p.id}>{p.onTap ? <button data-testid="org-own-tile" onClick={p.onTap}>{p.name}{p.caption}</button> : p.name}{p.canRemove && <button aria-label={`rm-${p.id}`} onClick={() => onRemove(p.id)} />}</span>)}</div>
+  ),
+}));
+import { OrgSheet } from '../OrgSheet';
+
+const mount = () => render(<OrgSheet stored={['p1', 'p2']} names={{}} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
+
+describe('organiserGuardsB: own organiser page (P383)', () => {
+  beforeEach(() => { mut.organiserGuardsB = true; role.myPages = [OWN_P1]; });
+  afterEach(() => { mut.organiserGuardsB = flagWas; cleanup(); vi.restoreAllMocks(); });
+  it('own page has no remove, shows the box, ask shares the exact text; other page removable', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    mount();
+    expect(screen.queryByLabelText('rm-p1')).toBeNull();
+    expect(screen.getByLabelText('rm-p2')).toBeTruthy();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+    expect(screen.queryByText(/Mine \u00B7/)).toBeNull();
+    expect(screen.getByTestId('org-own-tile').textContent).toContain('Your organiser page');
+    fireEvent.click(screen.getByTestId('org-own-tile'));
+    expect(screen.getByText('Your organiser page stays on')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('org-own-ask'));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ text: 'Can you take over Friday Social?' }));
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  it('manager-only: the page you run is protected (database counts owned OR managed)', () => {
+    role.myPages = [RUN_P2];
+    mount();
+    expect(screen.queryByLabelText('rm-p2')).toBeNull();
+    expect(screen.getByLabelText('rm-p1')).toBeTruthy();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+  });
+  it('owner of p1 + manager of p2: one of yours stays, the other can go', () => {
+    role.myPages = [OWN_P1, RUN_P2];
+    mount();
+    expect(screen.getByLabelText('rm-p1')).toBeTruthy();
+    expect(screen.queryByLabelText('rm-p2')).toBeNull();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+  });
+  it('no share and no clipboard: the text shows so it can be copied by hand', async () => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    mount();
+    fireEvent.click(screen.getByTestId('org-own-tile'));
+    fireEvent.click(screen.getByTestId('org-own-ask'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Can you take over Friday Social?'));
+  });
+  it('flag off: today exactly (own page removable, no tile)', () => {
+    mut.organiserGuardsB = false;
+    mount();
+    expect(screen.getByLabelText('rm-p1')).toBeTruthy();
+    expect(screen.queryByTestId('org-own-tile')).toBeNull();
+  });
+});
+
+describe('error map', () => {
+  it('maps the database refusal', () => {
+    expect(commandErrorMessage({ message: 'permission_denied: series.set_organisers must keep an organiser you own' })).toBe('You need to keep one organiser page you own or run. Ask the team to take over.');
+  });
+});
+
+describe('r4StripeCardOf P371', () => {
+  const base = { flagOn: true, role: 'owner', loaded: true } as const;
+  beforeEach(() => { mut.organiserGuardsB = true; });
+  afterEach(() => { mut.organiserGuardsB = flagWas; });
+  it('connected + payouts false = more', () => {
+    expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: false } })).toEqual({ kind: 'more', title: 'Stripe needs a few more details', body: 'You can still sell tickets. Finish this so you get paid.', pct: null, button: 'Finish setting up' });
+  });
+  it('payouts true / undefined / null = null', () => {
+    expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: true } })).toBeNull();
+    expect(r4StripeCardOf({ ...base, row: { charges_enabled: true } })).toBeNull();
+    expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: null } })).toBeNull();
+  });
+  it('flag off = null; non-owner = null', () => {
+    mut.organiserGuardsB = false;
+    expect(r4StripeCardOf({ ...base, row: { charges_enabled: true, payouts_enabled: false } })).toBeNull();
+    mut.organiserGuardsB = true;
+    expect(r4StripeCardOf({ ...base, role: 'viewer', row: { charges_enabled: true, payouts_enabled: false } })).toBeNull();
+  });
+});

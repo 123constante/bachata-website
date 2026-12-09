@@ -24,9 +24,9 @@ import { teamOf } from '../../shared/selfServeApi';
 import { P3_PATHS } from '../shell/paths';
 import { P3PushedShell } from '../you/surface';
 import { P3Link, RetryButton as OldRetry, StateCard as OldState } from '../screens/parts';
-import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2 } from './GetPaidV2';
+import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2, hubStepsOf } from './GetPaidV2';
 import { hasLiveEvent, payingOrganiser, useP3Home, useStartOnboarding, useStripe, useSummary } from './data';
-import { HUB_COPY, TONE_CLASS, getPaidRowTag, hubSteps, stripeNudgeV2On } from './model';
+import { HUB_COPY, TONE_CLASS, getPaidRowTag, stripeNudgeV2On } from './model';
 import { P3_TICKET_PATHS } from './paths';
 import { GO_BACK_LABEL, backToEventLabel, readReturnTo, returnToSeriesId, withReturnTo } from '../../flows/doneState';
 import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, nextTicketTarget, returnKindOf, useConnectReturn } from './connectReturn';
@@ -159,6 +159,8 @@ export function GetPaidScreen() {
   );
 }
 
+const MORE_LABEL = 'Finish setting up with Stripe';
+
 function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'return' | 'refresh' | null; returnTo: string | null }) {
   const { query, state } = useStripe(org.id);
   // Review 1520-r1 F3: only the owner's summary keeps pence once parsed.
@@ -184,7 +186,10 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
   const steps = types ? setupSteps(state, types) : null;
   // Slice 2 (PQ1): payouts are the owner's. Anyone else is told to ask the owner, with no button and no amounts.
   const owner = isOwner(org.role);
-  const canGo = owner && state !== 'connected' && !switchedOff;
+  // organiserGuardsB (P371): a connected account whose payouts are off keeps a way into Stripe.
+  // Depends on stripeNudgeV2 (the V2 hub owns the Finish button); with V2 off the old card stays exactly as today.
+  const more = flags.organiserGuardsB && stripeNudgeV2On() && owner && state === 'connected' && (query.data as { payouts_enabled?: unknown } | null | undefined)?.payouts_enabled === false;
+  const canGo = owner && (state !== 'connected' || more) && !switchedOff;
   const hub = stripeNudgeV2On() && (state === 'connected' || (owner && !switchedOff && (state === 'none' || state === 'started')));
   const below = (
     <>
@@ -207,10 +212,10 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
     return (
       <GetPaidBodyV2
         org={org} state={state} tag={tag.tag} title={copy.title} body={copy.body}
-        owner={owner} manager={manager} canGo={canGo} switchedOff={switchedOff} busy={busy} note={note} hub={hub}
+        owner={owner} manager={manager} canGo={canGo} more={more} switchedOff={switchedOff} busy={busy} note={note} hub={hub}
         backNote={back && state !== 'connected' && phase !== 'timeout' ? (state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]) : null}
         still={!!back && state !== 'connected' && phase === 'timeout'}
-        backWords={{ off: NOT_SWITCHED_ON, ownerAsk: PAYOUTS_ASK_OWNER, leave: 'You leave Bachata Calendar for Stripe and come back here when you finish.', open: STRIPE_COPY[state].action ?? '', open2: OPEN_STRIPE_LABEL }}
+        backWords={{ off: NOT_SWITCHED_ON, ownerAsk: PAYOUTS_ASK_OWNER, leave: 'You leave Bachata Calendar for Stripe and come back here when you finish.', open: more ? MORE_LABEL : STRIPE_COPY[state].action ?? '', open2: OPEN_STRIPE_LABEL }}
         go={() => void go()} again={() => again()} check={() => void query.refetch()}
         backLink={<BackToLink returnTo={returnTo} primary={state === 'connected'} />}
         extra={below}
@@ -229,19 +234,20 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
       {back && state !== 'connected' && phase !== 'timeout' && <p className="p3-warn" data-testid="tix-getpaid-back">{state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]}</p>}
       {hub && (
         <section className="p3-card p3-stack-s" data-testid="tix-hub" data-state={state}>
-          {state === 'connected' && <p className="p3-ok" role="status" data-testid="tix-hub-connected">{HUB_COPY.connected}</p>}
+          {state === 'connected' && !more && <p className="p3-ok" role="status" data-testid="tix-hub-connected">{HUB_COPY.connected}</p>}
           <strong>{HUB_COPY.label}</strong>
           <ul className="p3-list p3-flush">
-            {hubSteps(state).map((s) => (
+            {hubStepsOf(state, more).map((s) => (
               <li key={s.key} className="p3-row p3-setup" data-done={s.done} data-testid={`tix-hub-step-${s.key}`}>
                 <span className="p3-tick" aria-hidden="true" data-done={s.done} />
                 <span className="p3-grow">{s.label}<span className="p3-sr">{s.done ? ': done' : ': not yet'}</span></span>
               </li>
             ))}
           </ul>
-          {state !== 'connected' && (
+          {more && switchedOff && <p className="p3-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
+          {(state !== 'connected' || (more && !switchedOff)) && (
             <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-hub-go">
-              {busy ? 'Opening Stripe\u2026' : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}
+              {busy ? 'Opening Stripe\u2026' : more ? MORE_LABEL : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}
             </button>
           )}
           {note && <p role="alert" className="p3-error" data-testid="tix-getpaid-note">{note}</p>}
@@ -255,7 +261,7 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
         <p className="p3-note">{copy.body}</p>
         {switchedOff && <p className="p3-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
         {state !== 'connected' && !owner && <p className="p3-note" id="tix-getpaid-why" data-testid="tix-getpaid-why">{PAYOUTS_ASK_OWNER}</p>}
-        {owner && state !== 'connected' && !switchedOff && (
+        {owner && (state !== 'connected' || more) && !switchedOff && (
           <button
             type="button"
             className="p3-btn"
@@ -265,7 +271,7 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
             onClick={() => (state === 'waiting' ? void query.refetch() : void go())}
             data-testid="tix-getpaid-go"
           >
-            {busy && state !== 'waiting' ? 'Opening Stripe\u2026' : STRIPE_COPY[state].action}
+            {busy && state !== 'waiting' ? 'Opening Stripe\u2026' : more ? MORE_LABEL : STRIPE_COPY[state].action}
           </button>
         )}
         {owner && state === 'waiting' && !switchedOff && (
