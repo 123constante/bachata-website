@@ -123,7 +123,7 @@ export function GetPaidBodyV2(c: GetPaidCtx) {
           {connected && <p role="status" data-testid="tix-hub-connected" style={{ ...TAG, ...TAG_OK, margin: 0 }}>{HUB_COPY.connected}</p>}
           <h2 style={{ ...HEAD, fontSize: 22, marginTop: connected ? 12 : 0 }}>{HUB_COPY.label}</h2>
           <StepsV2 steps={hubSteps(c.state)} testId={(k) => `tix-hub-step-${k}`} />
-          {!connected && big(c.busy ? 'Opening Stripe\u2026' : c.more ? c.backWords.open : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
+          {!connected && !(c.more && c.switchedOff) && big(c.busy ? 'Opening Stripe\u2026' : c.more ? c.backWords.open : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
           {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
           <p style={NOTE} data-testid="tix-hub-note">{HUB_COPY.note}</p>
           {live && c.manager && <AddTicketV2 org={c.org} idPrefix="tix-getpaid-add" />}

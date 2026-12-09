@@ -187,7 +187,8 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
   // Slice 2 (PQ1): payouts are the owner's. Anyone else is told to ask the owner, with no button and no amounts.
   const owner = isOwner(org.role);
   // organiserGuardsB (P371): a connected account whose payouts are off keeps a way into Stripe.
-  const more = flags.organiserGuardsB && owner && state === 'connected' && (query.data as { payouts_enabled?: unknown } | null | undefined)?.payouts_enabled === false;
+  // Depends on stripeNudgeV2 (the V2 hub owns the Finish button); with V2 off the old card stays exactly as today.
+  const more = flags.organiserGuardsB && stripeNudgeV2On() && owner && state === 'connected' && (query.data as { payouts_enabled?: unknown } | null | undefined)?.payouts_enabled === false;
   const canGo = owner && (state !== 'connected' || more) && !switchedOff;
   const hub = stripeNudgeV2On() && (state === 'connected' || (owner && !switchedOff && (state === 'none' || state === 'started')));
   const below = (
@@ -243,7 +244,7 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
               </li>
             ))}
           </ul>
-          {(state !== 'connected' || more) && (
+          {(state !== 'connected' || (more && !switchedOff)) && (
             <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-hub-go">
               {busy ? 'Opening Stripe\u2026' : more ? MORE_LABEL : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}
             </button>

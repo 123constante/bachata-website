@@ -50,7 +50,7 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
 
 describe('error map', () => {
   it('maps the database refusal', () => {
-    expect(commandErrorMessage({ message: 'permission_denied: series.set_organisers must keep an organiser you own' })).toBe('You need to keep one organiser page you own. Ask the team to take over.');
+    expect(commandErrorMessage({ message: 'permission_denied: series.set_organisers must keep an organiser you own' })).toBe('You need to keep one organiser page you own or run. Ask the team to take over.');
   });
 });
 

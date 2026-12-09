@@ -50,7 +50,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const lastOff = !off && removeOff(ids);
   // flag organiserGuardsB: only the LAST owned page still in ids is protected
   const [ownOpen, setOwnOpen] = useState(false);
-  const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id && (p as unknown as { role?: string }).role === 'owner')) : undefined;
+  const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id && p.role === 'owner')) : undefined;
   const people = ids.map((id) => ({ id, name: known(id), canRemove: !off && !removeOff(ids) && id !== ownLast, ...(id === ownLast ? { caption: OWN_PAGE.caption, onTap: () => setOwnOpen((o) => !o), expanded: ownOpen } : {}) }));
   const [asked, setAsked] = useState('');
   const eventName = myPages.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? 'this event';
