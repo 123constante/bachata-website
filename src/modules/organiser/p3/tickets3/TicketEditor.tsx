@@ -313,10 +313,11 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (fe.name || fe.price) { scrollBad.current = true; return; }
     const sendOpen = owner && opensAt !== storedOpen && !sameInstantOrNull(openIso, p.type?.salesOpenAt ?? null) ? openIso : undefined;
     const sendClose = owner && closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null) ? closeIso : undefined;
-    const out: Out = savedId.current
+    // `as Out`, not `: Out`: a declared type narrows to the assigned arms and hides the failure fields from `!out.ok`.
+    const out = (savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
-        .catch((): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true }));
+        .catch((): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true }))) as Out;
     if (!out.ok) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
