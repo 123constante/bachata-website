@@ -1,12 +1,13 @@
 // Browser-only cut-out for the raffle winner photo (flag: raffleCutout).
-// The MediaPipe face path is self-hosted from /mediapipe/; only the segmenter
-// load() still uses the CDN. Both load lazily, only on the photo step,
+// MediaPipe bundle, wasm and segmenter model are self-hosted from /mediapipe/;
+// load() still fetches its face model from the CDN. Both load lazily, only on the photo step,
 // so they never touch the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 const MP_VERSION = '0.10.14';
-const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+const MP_BASE = `/mediapipe/${MP_VERSION}`;
 const MODEL_BASE = 'https://storage.googleapis.com/mediapipe-models';
+const SEG_MODEL = '/mediapipe/models/selfie_segmenter.tflite';
 const SIZE = 800;
 
 type Box = { originX: number; originY: number; width: number; height: number };
@@ -21,10 +22,10 @@ let loading: Promise<{ seg: Awaited<ReturnType<Mp['ImageSegmenter']['createFromO
 function load() {
   if (!loading) {
     loading = (async () => {
-      const mp = (await import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`)) as Mp;
+      const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as Mp;
       const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
       const seg = await mp.ImageSegmenter.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: `${MODEL_BASE}/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite` },
+        baseOptions: { modelAssetPath: SEG_MODEL },
         outputConfidenceMasks: true,
         outputCategoryMask: false,
       });

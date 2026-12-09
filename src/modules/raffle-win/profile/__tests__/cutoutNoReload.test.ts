@@ -1,0 +1,32 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+
+const reload = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/staleChunk', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/staleChunk')>('@/lib/staleChunk');
+  return { ...actual, attemptChunkReloadOnce: reload };
+});
+
+import { isOptionalAssetPreloadError } from '@/lib/staleChunk';
+import { cutOutPerson } from '../cutout';
+
+describe('cutoutNoReload', () => {
+  it('a failed cut-out library load resolves null and is treated as optional', async () => {
+    // Mirrors main.tsx: reload unless the error is an optional-asset one.
+    const onPreloadError = (ev: Event) => {
+      if (!isOptionalAssetPreloadError(ev)) reload();
+    };
+    window.addEventListener('vite:preloadError', onPreloadError);
+    const file = new File([new Uint8Array([1, 2, 3])], 'a.jpg', { type: 'image/jpeg' });
+    const p = cutOutPerson(file);
+    // load() is in flight: a preload error now must be classed optional.
+    const ev = new Event('vite:preloadError');
+    expect(isOptionalAssetPreloadError(ev)).toBe(true);
+    window.dispatchEvent(ev);
+    await expect(p).resolves.toBeNull();
+    window.removeEventListener('vite:preloadError', onPreloadError);
+    expect(reload).not.toHaveBeenCalled();
+    // loading reset: a second call also resolves null (retries, does not hang).
+    await expect(cutOutPerson(file)).resolves.toBeNull();
+  });
+});
