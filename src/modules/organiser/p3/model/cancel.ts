@@ -2,7 +2,7 @@ import { parseUtcIso } from '@/lib/londonDate';
 import type { IsoDate, P3Kind } from './types';
 
 /** One stored date, as the rule reads it. */
-export interface CancelDate {
+interface CancelDate {
   date: IsoDate;
   cancelled: boolean;
   /** event_occurrence_p5.materialised_start_utc: the instant the server compares with now. */

@@ -14,8 +14,8 @@ const ONE = { name: 'Halloween Party', format: 'one_off', recurrence_rule: null 
 const START = '2026-10-25T21:00:00+00:00';
 
 /** 18:00 and 22:00 London on TODAY. */
-export const BEFORE_START = new Date('2026-10-25T18:00:00Z');
-export const AFTER_START = new Date('2026-10-25T22:00:00Z');
+const BEFORE_START = new Date('2026-10-25T18:00:00Z');
+const AFTER_START = new Date('2026-10-25T22:00:00Z');
 
 export const ONE_OFF = {
   liveAhead: wsRaw(ONE, PARTY, [occ('2026-10-31', 'scheduled', { materialised_start_utc: '2026-10-31T21:00:00+00:00' })]),

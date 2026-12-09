@@ -91,7 +91,7 @@ export const seriesTree = (ws: EventWorkspace): PTree => parseTree(ws.program);
 export const itemOf = (tree: PTree, key: string): PItem | null => allItems(tree).find((i) => i.key === key) ?? null;
 
 /** The stored id behind a P3 session id ('i:<uuid>'), or null for a new one. */
-export const itemIdOf = (key: string): string | null => (key.startsWith('i:') ? key.slice(2) : null);
+const itemIdOf = (key: string): string | null => (key.startsWith('i:') ? key.slice(2) : null);
 
 export interface Built { command: OwnerCommand | null; problem: string | null }
 
@@ -225,7 +225,7 @@ export function useDateProgramme(occurrenceId: string | null) {
 
 export const draftsOf = (p: Programme): DraftSession[] => toDraft(p.sessions, p.sessionPeople);
 
-export const venueRoomsKey = (venueId: string | null) => ['p3-venue-rooms', venueId] as const;
+const venueRoomsKey = (venueId: string | null) => ['p3-venue-rooms', venueId] as const;
 
 /** The venue's rooms (venue_rooms is publicly readable). Chips show only when it has 2 or more. */
 export function useVenueRooms(venueId: string | null) {
@@ -288,10 +288,10 @@ export function useEverySend(ws: EventWorkspace) {
 }
 
 /** Every-date refusals in plain words (COMMAND_COPY; never raw server text). */
-export const everyErrorCopy = (e: unknown) => commandErrorMessage(e);
+const everyErrorCopy = (e: unknown) => commandErrorMessage(e);
 
 /** A per-date refusal already in plain words (PROGRAMME_COPY). */
-export class DateSaveError extends Error {}
+class DateSaveError extends Error {}
 
 /** The words for any write error from either scope. */
 export const saveErrorCopy = (e: unknown) => (e instanceof DateSaveError ? e.message : everyErrorCopy(e));

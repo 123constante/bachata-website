@@ -9,7 +9,7 @@ import { parseWorkspace, type WorkspaceDate } from '../../shared/seriesModel';
  * and meta.next_before say whether and where the next older page starts (live body, prod
  * stsdtacfauprzrdebmzg, read 2026-10-31).
  */
-export const OLDER_PAGE = 200;
+const OLDER_PAGE = 200;
 /** A guard against a server that never says "no more" (10,000 dates; prod's largest has 132). */
 const MAX_PAGES = 50;
 

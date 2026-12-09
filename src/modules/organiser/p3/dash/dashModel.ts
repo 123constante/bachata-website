@@ -6,7 +6,7 @@
 import { whoCameLinkOf } from '../sheets/sheetsModel';
 
 export type Seat = 'owner' | 'manager' | 'contributor';
-export type DashLoad = 'ready' | 'loading' | 'error';
+type DashLoad = 'ready' | 'loading' | 'error';
 
 export interface DashNight {
   key: string;
@@ -76,12 +76,12 @@ export interface DashInput {
   hasPastNights?: boolean;
 }
 
-export const RAIL_CAP = 3;
-export const CITY_MIN = 5;
+const RAIL_CAP = 3;
+const CITY_MIN = 5;
 
-export type HeroKind = 'first-night' | 'headline' | 'share' | 'no-live-night' | 'night';
+type HeroKind = 'first-night' | 'headline' | 'share' | 'no-live-night' | 'night';
 
-export interface Hero {
+interface Hero {
   kind: HeroKind;
   title: string;
   /** e.g. "12 going, 248 opens"; only for 'headline'. */
@@ -97,7 +97,7 @@ export interface Hero {
   tip?: string | null;
 }
 
-export interface RailRow { night: DashNight; cancelled: boolean; isHero: boolean; stats: string | null; tag: string | null }
+interface RailRow { night: DashNight; cancelled: boolean; isHero: boolean; stats: string | null; tag: string | null }
 
 export interface Control { label: string; disabled: boolean; reason: string | null }
 
@@ -127,14 +127,14 @@ export interface DayAfter { night: PastNight; title: string; big: number | null;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 const OWNER_ONLY = 'Only the owner or a manager can do this.';
 
-export function headlineOf(n: DashNight): string | null {
+function headlineOf(n: DashNight): string | null {
   const parts: string[] = [];
   if (!n.draft && n.going && n.going > 0) parts.push(`${n.going.toLocaleString('en-GB')} going`);
   return parts.length ? parts.join(', ') : null;
 }
 
 /** Link taps by type, positive only; a draft night has no taps (GAP-4: no per-night read). */
-export function tapsOf(n: DashNight): string | null {
+function tapsOf(n: DashNight): string | null {
   if (n.draft) return null;
   const t = n.taps;
   const parts: string[] = [];
@@ -263,7 +263,7 @@ export function dayAfterOf(n: PastNight): DayAfter {
 }
 
 /** `to`: slice 3's Who came sheet for this night (null = no night id, no link). */
-export interface CompareRow { key: string; name: string; when: string; value: number; word: string; to: string | null }
+interface CompareRow { key: string; name: string; when: string; value: number; word: string; to: string | null }
 export interface CompareModel { rows: CompareRow[]; empty: string | null }
 
 /** Compare nights (owner decision 3): past, not-cancelled nights ranked by Who came, else Going. Unknown or zero = not ranked. */

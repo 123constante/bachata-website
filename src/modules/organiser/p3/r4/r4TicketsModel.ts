@@ -9,7 +9,7 @@ import type { R4Tone } from './r4Model';
  * real read; a stat with no read is not drawn. The board's "9 sold in the last 2 days", the sell-out guess
  * and the Reminders row have no read or no backend here, so they are never in this model.
  */
-export type R4TicketsState = 'loading' | 'error' | 'empty' | 'ready';
+type R4TicketsState = 'loading' | 'error' | 'empty' | 'ready';
 
 export interface R4TicketsModel {
   state: R4TicketsState;
@@ -43,7 +43,7 @@ export interface R4TicketsInput {
   error: boolean;
 }
 
-export const NO_NAME = 'No name yet';
+const NO_NAME = 'No name yet';
 
 export function r4TicketsOf(i: R4TicketsInput): R4TicketsModel {
   const er = i.row ? r4EventRowOf(i.row) : null;

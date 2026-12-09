@@ -15,8 +15,8 @@ export const ROW_CAP_NOTE = 'Showing the first 500 tickets. The number at the to
 export type SheetFrom = 'home' | 'compare' | 'event';
 const FROMS: readonly SheetFrom[] = ['home', 'compare', 'event'];
 
-export interface SheetPerson { key: string; name: string; type: string | null }
-export interface SheetList { title: string; testId: string; people: SheetPerson[]; empty: string | null }
+interface SheetPerson { key: string; name: string; type: string | null }
+interface SheetList { title: string; testId: string; people: SheetPerson[]; empty: string | null }
 export interface SheetModel {
   state: 'ok' | 'not_allowed' | 'no_night';
   /** The headline count; null = no read (never drawn as 0). */

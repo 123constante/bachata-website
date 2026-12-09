@@ -22,7 +22,7 @@ export function useP3Home() {
  * and the old window stays on screen until the new one lands. Today and 7 days are
  * sliced from it (stats.ts sliceStats).
  */
-export function useP3Views() {
+function useP3Views() {
   const { user } = useAuth();
   const to = londonTodayKey();
   const from = rangeFrom(to, RANGE_DAYS.m);
@@ -36,7 +36,7 @@ export function useP3Views() {
 }
 
 /** organiser_analytics_v2 for every series in the page scope, summed, for the chosen range. */
-export function useP3Analytics(range: StatsRange, seriesIds: readonly string[]) {
+function useP3Analytics(range: StatsRange, seriesIds: readonly string[]) {
   const { user } = useAuth();
   const to = londonTodayKey();
   const from = rangeFrom(to, RANGE_DAYS[range]);

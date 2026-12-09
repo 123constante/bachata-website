@@ -47,12 +47,12 @@ export interface P3Session extends SessionFields {
 }
 
 /** A per-date change to one series session; `notRunning` = cancelled on this date only. */
-export interface SessionChange extends Partial<SessionFields> {
+interface SessionChange extends Partial<SessionFields> {
   notRunning?: boolean;
 }
 
 /** `skip` = a break (removed date); it is not a class and not a cancel. */
-export type DateStatus = 'scheduled' | 'cancelled' | 'skip';
+type DateStatus = 'scheduled' | 'cancelled' | 'skip';
 
 export interface P3Date {
   date: IsoDate;

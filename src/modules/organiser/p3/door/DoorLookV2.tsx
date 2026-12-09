@@ -64,7 +64,7 @@ export function UndoBarV2({ text, phase, running, canTap, label, onUndo, onClose
   );
 }
 
-export function CodeBoxV2({ inputRef, busy, onCode, shortCodes }: { inputRef: RefObject<HTMLInputElement>; busy: boolean; onCode: (c: TypedCode) => void; shortCodes: boolean }) {
+function CodeBoxV2({ inputRef, busy, onCode, shortCodes }: { inputRef: RefObject<HTMLInputElement>; busy: boolean; onCode: (c: TypedCode) => void; shortCodes: boolean }) {
   const id = useId();
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);

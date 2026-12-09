@@ -133,14 +133,14 @@ function nextKey(r: P3Row): string {
   return `${r.next.date}${r.nextStart ?? '99:99'}`;
 }
 
-export function byNext(a: P3Row, b: P3Row): number {
+function byNext(a: P3Row, b: P3Row): number {
   const ka = nextKey(a);
   const kb = nextKey(b);
   return ka < kb ? -1 : ka > kb ? 1 : a.name.localeCompare(b.name);
 }
 
 /** The pages by name, then id: the deterministic order every page-scope default uses. */
-export function byPageName<T extends { id: string; name: string }>(a: T, b: T): number {
+function byPageName<T extends { id: string; name: string }>(a: T, b: T): number {
   return a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1);
 }
 

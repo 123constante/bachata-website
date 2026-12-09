@@ -5,7 +5,7 @@ import { V2 } from './copy';
 import { DATE_TAG_WORD, dateTagOf } from './editorModel';
 import { V2Sheet } from './V2Sheet';
 
-export const DATES_SHEET_ROWS = 12;
+const DATES_SHEET_ROWS = 12;
 
 /** Sheet "All dates": the first 12 coming nights (the read holds at most the newest 100). */
 export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, minDate }: {

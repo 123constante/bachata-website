@@ -14,7 +14,7 @@ import { gateGoFrom } from './returnTo';
  * The screens whose unsaved draft is kept. Repeat (fix-gate-lost-edit), Details and Prices (p3-gate-retry-1:
  * F-13 b, the screens are open and the gate answers at Save). Dates is not (see the PR body): Back still works.
  */
-export type KeptScreen = 'repeat' | 'details' | 'prices';
+type KeptScreen = 'repeat' | 'details' | 'prices';
 export type Kept =
   | { screen: 'repeat'; draft: RepeatDraft }
   // `base`: what the screen opened with when the edit was refused, so only the person's OWN changes are laid back
@@ -39,7 +39,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 const ints = (x: unknown): number[] | null => (Array.isArray(x) && x.every(isInt) ? [...x] : null);
 
 /** A stored Repeat draft back to a RepeatDraft, or null when any field is not one the editor can show. */
-export function repeatDraftFrom(raw: unknown): RepeatDraft | null {
+function repeatDraftFrom(raw: unknown): RepeatDraft | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const weekdays = ints(r.weekdays);
@@ -64,7 +64,7 @@ const isStr = (x: unknown): x is string => typeof x === 'string';
 const strs = (x: unknown): string[] | null => (Array.isArray(x) && x.every(isStr) ? [...x] : null);
 
 /** A stored Details draft back to a DetailsDraft, or null when any field is not one the screen can show. */
-export function detailsDraftFrom(raw: unknown): DetailsDraft | null {
+function detailsDraftFrom(raw: unknown): DetailsDraft | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const music = strs(r.music);
@@ -79,7 +79,7 @@ export function detailsDraftFrom(raw: unknown): DetailsDraft | null {
 }
 
 /** A stored Prices draft back to a PricesDraft, or null when a method, row or currency is not one the screen knows. */
-export function pricesDraftFrom(raw: unknown): PricesDraft | null {
+function pricesDraftFrom(raw: unknown): PricesDraft | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const methods = strs(r.methods);

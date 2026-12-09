@@ -4,7 +4,7 @@
  */
 
 export type ReadOnlyReason = 'view_only' | 'cancelled' | 'past';
-export type GateReason = 'not_signed_in' | 'night_not_found' | 'not_on_team';
+type GateReason = 'not_signed_in' | 'night_not_found' | 'not_on_team';
 
 export interface GuestEntry {
   id: string;
@@ -16,7 +16,7 @@ export interface GuestEntry {
   plusOnes: number;
 }
 
-export interface GuestNight {
+interface GuestNight {
   occurrenceId: string;
   enabled: boolean;
   capacityMax: number | null;
@@ -173,7 +173,7 @@ export function scanWords(r: { ok: boolean; reason?: string; firstName?: string;
 
 /** Names first, then Door, on the night; the Door view opens by itself only for a night that is on today. */
 export type GuestTab = 'names' | 'door' | 'settings';
-export const GUEST_VIEWS: readonly GuestTab[] = ['names', 'door', 'settings'];
+const GUEST_VIEWS: readonly GuestTab[] = ['names', 'door', 'settings'];
 export const TAB_WORD: Record<GuestTab, string> = { names: 'Names', door: 'Door', settings: 'Settings' };
 /** A contributor sees Names (to read) and Door (to check in); Settings and name editing are for managers and owners. */
 export const isContributorView = (v: GuestListView): boolean => v.readOnly === 'view_only';

@@ -122,8 +122,8 @@ export const getPaidRowTag = (stripe: StripeState | null): { label: string; tone
 // ---- The add / edit draft, held by the parent (defect fix: survives a re-render) ----
 
 export type Step = 1 | 2 | 3;
-export type OpenMode = 'now' | 'pick';
-export type CloseMode = 'event' | 'never' | 'pick';
+type OpenMode = 'now' | 'pick';
+type CloseMode = 'event' | 'never' | 'pick';
 
 export interface TypeDraft {
   /** 'new', or the ticket type's id: a draft for another sheet is never reused. */
@@ -134,7 +134,7 @@ export interface TypeDraft {
   closeMode: CloseMode;
 }
 
-export const draftKey = (type: Pick<TicketType, 'id'> | null): string => (type ? type.id : 'new');
+const draftKey = (type: Pick<TicketType, 'id'> | null): string => (type ? type.id : 'new');
 
 export const newDraft = (type: TicketType | null, eventStart: string | null, series?: SeriesDates | null): TypeDraft => {
   const f = formOf(type, series);

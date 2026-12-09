@@ -19,7 +19,7 @@ export type DateAction =
   | 'details' | 'resetNormal' | 'skip' | 'unskip' | 'remove';
 
 /** `skip` = a break (a tombstone in removed_dates, not a stored date). */
-export type DateState = 'scheduled' | 'cancelled' | 'skip';
+type DateState = 'scheduled' | 'cancelled' | 'skip';
 
 export interface DateFacts {
   date: IsoDate;

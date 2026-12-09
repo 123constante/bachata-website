@@ -14,7 +14,7 @@ export const P3_TICKET_PATHS = {
 } as const;
 
 /** The single Get paid screen (own frame, no tab bar). Part B writes this same literal; do not import across. */
-export const GET_PAID_START = '/account/p3/get-paid';
+const GET_PAID_START = '/account/p3/get-paid';
 export const getPaidStartPath = (organiserId: string): string => `${GET_PAID_START}?o=${encodeURIComponent(organiserId)}`;
 /** The link an organiser who already has a login gets on WhatsApp: sign in, then land on the start screen. */
 export const getPaidSignInLink = (origin: string, organiserId: string): string =>

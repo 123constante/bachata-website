@@ -91,7 +91,7 @@ export function useManagedTypes(seriesId: string, enabled: boolean) {
   return useQuery({ queryKey: managedKey(seriesId), queryFn: () => fetchManagedTypes(seriesId), enabled });
 }
 
-export const courseKey = (typeId: string) => [...ticketKeys.all, 'course', typeId] as const;
+const courseKey = (typeId: string) => [...ticketKeys.all, 'course', typeId] as const;
 /** T5: the kind and course dates of one saved type (flag ticketCoursePresets). */
 export function useCourseDates(typeId: string | undefined, enabled: boolean) {
   return useQuery({ queryKey: courseKey(typeId ?? ''), queryFn: () => fetchCourseDates(typeId as string), enabled: enabled && !!typeId });

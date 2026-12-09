@@ -2,7 +2,7 @@ import { L } from './labels';
 import type { P3Person, RoleKey } from './types';
 
 /** A pair or a group ("Marco & Elena", "Daniel y Tom", "Pao Pao Army") takes the plural noun. */
-export function isGroup(name: string): boolean {
+function isGroup(name: string): boolean {
   return /&| y | and |Army|Crew|Company/.test(name);
 }
 

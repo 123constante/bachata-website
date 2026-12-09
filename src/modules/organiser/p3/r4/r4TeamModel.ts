@@ -11,7 +11,7 @@ import { ROLE_LABEL, TEAM_FULL_REASON, shortName, type IncomingAccessRequest, ty
 import type { SharedTeamRow } from '@/modules/organiser/team/teamShared';
 import { ROLE_LINE, buildTeamDash, type Control, type TeamLoad } from '../dash/team/teamDashModel';
 
-export interface R4TeamRow {
+interface R4TeamRow {
   key: string;
   name: string;
   /** "You" on the caller's own row ("Interim manager" when that is the seat). */
@@ -46,7 +46,7 @@ export interface R4TeamInput {
   seatFailed?: boolean;
 }
 
-export const R4_ROLE_ORDER: readonly TeamRole[] = ['owner', 'manager', 'contributor'];
+const R4_ROLE_ORDER: readonly TeamRole[] = ['owner', 'manager', 'contributor'];
 
 /** Board R4Team: one section per role that has someone in it, "Waiting to join (N)" under them. */
 export function buildR4Team(i: R4TeamInput): R4TeamModel {

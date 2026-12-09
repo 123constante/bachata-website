@@ -63,7 +63,7 @@ export const CATEGORIES = CATEGORY_OPTIONS.map((value) => ({
   label: value.charAt(0) + value.slice(1).toLowerCase(),
   help: ({ 'Dance School': 'Classes and courses', 'Event Brand': 'Parties and socials', 'Community Group': 'By dancers, for dancers', Promoter: 'Nights and tours', 'Festival Brand': 'Weekenders and festivals' } as Record<string, string>)[value],
 }));
-export const catLabel = (v: string | null | undefined): string => CATEGORIES.find((c) => c.value === v)?.label ?? (v ?? '');
+const catLabel = (v: string | null | undefined): string => CATEGORIES.find((c) => c.value === v)?.label ?? (v ?? '');
 
 /** What the server holds about the page, as the page screens need it. Missing reads are empty, never invented. */
 export type PageHeld = {
@@ -85,7 +85,7 @@ export const EMPTY_PAGE: PageHeld = { name: '', city: '', phone: '', contactConf
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export function socialsFrom(raw: unknown): Record<string, string | null> {
+function socialsFrom(raw: unknown): Record<string, string | null> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, string | null> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) out[k] = typeof v === 'string' ? v : null;
@@ -129,7 +129,7 @@ export function phoneE164(raw: string): string | null {
 export const waLink = (e164: string): string => `https://wa.me/${e164.replace(/\D/g, '')}`;
 
 /** What the one link field holds and where it is stored (prototype: "Stored in the matching column by shape (@handle = Instagram)"). */
-export type LinkKind = 'instagram' | 'facebook' | 'website';
+type LinkKind = 'instagram' | 'facebook' | 'website';
 export type LinkCheck = { kind: LinkKind; save: string | null; error: string | null };
 
 export function checkLink(raw: string): LinkCheck {
@@ -165,7 +165,7 @@ export type PageDraft = {
 };
 
 /** WhatsApp's held answer: yes when the stored link is the phone's own link; otherwise unanswered (a pick is needed). */
-export function heldWhatsApp(h: PageHeld): WhatsApp {
+function heldWhatsApp(h: PageHeld): WhatsApp {
   const e = e164Of(h.phone);
   const wa = (h.socials.whatsapp ?? '').trim();
   if (!wa) return null;
@@ -219,7 +219,7 @@ export const PAGE_COPY: Record<PageStep, PageCopy> = {
   logo: { title: 'Your logo', helper: 'Square works best.', reason: 'Add a logo to continue.' },
 };
 
-export const PHONE_BAD = 'Type a UK number starting 07, or + and the country code.';
+const PHONE_BAD = 'Type a UK number starting 07, or + and the country code.';
 export const NAME_MAX = 80;
 
 /** Why Continue is off on this step, or null when it is on. Never a disabled control without a reason. */
@@ -412,8 +412,8 @@ export function goLiveState(s: ReviewStatus, goLiveDeployed: boolean): GoLiveSta
 }
 
 export const GO_LIVE_NOT_YET = 'Going live opens soon. Everything you added is saved.';
-export const IN_REVIEW_SUB = 'Your page is with your city\u2019s team. It goes on the calendar once they have checked it, and we will let you know.';
-export const CLOSED_SUB = 'This page is archived, so it can\u2019t go live from here. Ask the Bachata Calendar team to bring it back.';
+const IN_REVIEW_SUB = 'Your page is with your city\u2019s team. It goes on the calendar once they have checked it, and we will let you know.';
+const CLOSED_SUB = 'This page is archived, so it can\u2019t go live from here. Ask the Bachata Calendar team to bring it back.';
 
 export function reviewCopy(s: ReviewStatus, deployed: boolean): { title: string; sub: string; primary: string; reason: string | null } {
   const n = s.missing.length;

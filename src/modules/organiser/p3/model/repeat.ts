@@ -18,7 +18,7 @@ import type { IsoDate } from './types';
 
 export type RepeatFreq = 'weekly' | 'monthly';
 export type RepeatEnd = 'none' | 'after_count' | 'until_date';
-export type MonthBy = 'day' | 'nth';
+type MonthBy = 'day' | 'nth';
 
 export interface RepeatDraft {
   freq: RepeatFreq;
@@ -52,7 +52,7 @@ export const REPEAT_FAIL = {
   until_before_start: 'Pick a last date on or after the first date.',
   start_too_old: 'This event started more than a year ago, so a last date can\u2019t be set here. Choose Stops after a number of times, or ask the Bachata Calendar team.',
 } as const;
-export type RepeatFailCode = keyof typeof REPEAT_FAIL;
+type RepeatFailCode = keyof typeof REPEAT_FAIL;
 
 /**
  * The two end.date refusals apply_aggregate_write_p5 raises for series.set_recurrence (read on
@@ -131,7 +131,7 @@ const int = (v: unknown): number | null => (typeof v === 'number' && Number.isIn
 const NTHS = [1, 2, 3, 4, -1];
 const nthOrder = (a: number, b: number) => NTHS.indexOf(a) - NTHS.indexOf(b);
 
-export const ruleModeOf = (rule: unknown): string | null => (isObj(rule) && typeof rule.mode === 'string' ? rule.mode : null);
+const ruleModeOf = (rule: unknown): string | null => (isObj(rule) && typeof rule.mode === 'string' ? rule.mode : null);
 
 /** A blank weekly draft (no rule stored yet): no day picked, so Save waits for one. */
 export const blankDraft = (weekday: number): RepeatDraft => ({
@@ -311,7 +311,7 @@ const dayNo = (k: IsoDate) => {
   return Math.round(Date.UTC(y, m - 1, d) / 864e5);
 };
 
-export function patternOfDates(dates: ReadonlyArray<IsoDate>): DatesPattern | null {
+function patternOfDates(dates: ReadonlyArray<IsoDate>): DatesPattern | null {
   const ds = [...new Set(dates)].sort();
   if (ds.length < 3) return null;
   const ns = ds.map(dayNo);

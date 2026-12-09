@@ -50,7 +50,7 @@ function GoingCard({ seriesId, seriesName, occurrenceId }: { seriesId: string; s
   );
 }
 
-export const entriesPill = (n: number): string => V2.raffleOn(n);
+const entriesPill = (n: number): string => V2.raffleOn(n);
 
 /** Raffle row (N-36): one line, pill On / Off, opens today's RaffleSheet. Nothing while loading; no pill on error. */
 function RaffleRow({ night }: { night: Night }) {
@@ -72,7 +72,7 @@ function RaffleRow({ night }: { night: Night }) {
 }
 
 /** SH-SHARE: the link box selects all on tap; Copy link uses the clipboard and says what happened. */
-export function ShareSheet({ open, link, onClose, toast }: { open: boolean; link: string; onClose: () => void; toast: (text: string) => void }) {
+function ShareSheet({ open, link, onClose, toast }: { open: boolean; link: string; onClose: () => void; toast: (text: string) => void }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);

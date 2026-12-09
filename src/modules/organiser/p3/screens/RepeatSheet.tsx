@@ -11,7 +11,7 @@ import {
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 
 /** The WhatsApp message the locked Repeat sheet's "Ask the team" opens; the event and the reason shown follow it. */
-export const REPEAT_ASK_MESSAGE = 'Hi! I need help with how my event repeats on Bachata Calendar. Event: ';
+const REPEAT_ASK_MESSAGE = 'Hi! I need help with how my event repeats on Bachata Calendar. Event: ';
 
 /** The reasons whose words send the person to the team: each gets the Ask link (course, custom and one-off point at controls on the page). */
 const ASK_WHY: ReadonlySet<string> = new Set([REPEAT_WHY.ended, REPEAT_WHY.archived, REPEAT_WHY.review, REPEAT_WHY.adminOnly, REPEAT_WHY.festival]);

@@ -77,7 +77,7 @@ export function parseHistory(v: unknown): HistoryPage {
 type HistoryRpc = (fn: 'organiser_series_history_v1', args: { p_series_id: string; p_limit: number; p_before?: string }) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
 const historyRpc = (...args: Parameters<HistoryRpc>) => (supabase.rpc as unknown as HistoryRpc)(...args);
 
-export const HISTORY_PAGE = 50;
+const HISTORY_PAGE = 50;
 
 export async function fetchHistory(seriesId: string, before: string | null): Promise<HistoryPage> {
   const { data, error } = await historyRpc('organiser_series_history_v1', {

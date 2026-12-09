@@ -7,7 +7,7 @@ import { NO_PAGE, MESSAGE_US } from '@/modules/organiser/shared/teamRules';
 import { NEEDS_ADMIN_WORK, removalLoses, type Control, type GroupView, type PersonSheetModel, type PersonView, type TeamDashModel } from './teamDashModel';
 
 /** Everything the view can ask for; the container wires these to the real RPCs. */
-export interface TeamDashActions {
+interface TeamDashActions {
   onRetry: () => void;
   /** Re-run the seat read (Add is off because it failed). */
   onRetrySeat?: () => void;

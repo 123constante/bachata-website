@@ -81,7 +81,7 @@ export function MoneySoFar({ types }: { types: readonly TypeSales[] }) {
 
 /** You > Get paid (route you/get-paid): Stripe state, the Connect button, setup and money so far. */
 /** True when a path (before `?`) is the Get paid route itself: a returnTo there would draw a link back to this screen. */
-export function isGetPaidPath(path: string): boolean {
+function isGetPaidPath(path: string): boolean {
   const base = P3_TICKET_PATHS.getPaid().split('?')[0];
   const p = path.split('?')[0].split('#')[0].replace(/\/+$/, '');
   return p === base;
@@ -352,7 +352,7 @@ function OpenStripeLink({ onClick, disabled, busy, testId }: { onClick: () => vo
  * button for every role x Stripe state x arrival; the markup only draws it.
  * ---------------------------------------------------------------------------------------- */
 
-export const POLL_EVERY_MS = CONNECT_RETURN_EVERY_MS;
+const POLL_EVERY_MS = CONNECT_RETURN_EVERY_MS;
 export const POLL_FOR_MS = CONNECT_RETURN_FOR_MS;
 const STRIPE_ASKS = [
   'Your name and date of birth',

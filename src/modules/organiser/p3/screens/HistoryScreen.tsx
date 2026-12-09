@@ -9,7 +9,7 @@ import { NotYoursCard, WorkspaceGate } from './EventPage';
 import { RetryButton, StateCard } from './parts';
 
 /** organiser_series_history_v1, newest first, one page at a time (a button, never infinite scroll). */
-export function useP3History(seriesId: string) {
+function useP3History(seriesId: string) {
   const { user } = useAuth();
   return useInfiniteQuery({
     queryKey: historyKey(user?.id, seriesId),

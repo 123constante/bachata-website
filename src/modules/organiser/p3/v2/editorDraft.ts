@@ -20,7 +20,7 @@ export function clearDraftOf(seriesId: string): void {
   if (drafts.delete(seriesId)) emit();
 }
 
-export function useEditorDraft(seriesId: string) {
+function useEditorDraft(seriesId: string) {
   const draft = useSyncExternalStore(subscribe, () => draftOf(seriesId), () => EMPTY_DRAFT);
   const update = useCallback((fn: (d: EditorDraft) => EditorDraft) => setDraftOf(seriesId, fn), [seriesId]);
   const clear = useCallback(() => clearDraftOf(seriesId), [seriesId]);

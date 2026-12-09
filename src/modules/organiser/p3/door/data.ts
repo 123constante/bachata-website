@@ -88,7 +88,7 @@ export interface DoorRow { ticketId: string; firstName: string | null; quantity:
 export interface DoorList { result: 'ok' | 'not_allowed' | 'wrong_night'; rows: DoorRow[]; truncated: boolean; inCount: number | null; totalCount: number | null; loadedAt: number }
 
 /** The list answer was not one this screen knows (null, a new shape, a partial answer). */
-export class DoorListShapeError extends Error {
+class DoorListShapeError extends Error {
   constructor() { super('door_list_shape'); this.name = 'DoorListShapeError'; }
 }
 

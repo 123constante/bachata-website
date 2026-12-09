@@ -8,7 +8,7 @@ import { flags } from '@/lib/featureFlags';
 import { ticketListRows, type ListDate, type TicketListRow } from './ticketListModel';
 import './ticketList.css';
 
-export type TicketListState =
+type TicketListState =
   | { kind: 'loading' }
   | { kind: 'error'; onRetry: () => void }
   | { kind: 'ready'; rows: TicketListRow[] };

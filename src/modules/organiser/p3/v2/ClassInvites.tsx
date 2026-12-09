@@ -31,13 +31,13 @@ export const noTeachersKey = (organiserId: string) => ['classes-without-teachers
 export interface WeekClass extends NoTeacherClass { teachers: string[]; invite_pending: boolean }
 export const classTeachersWeekKey = (pageId: string) => ['class-teachers-week', pageId] as const;
 
-export const classInvitesKey = (occurrenceId: string) => ['class-invites', occurrenceId] as const;
+const classInvitesKey = (occurrenceId: string) => ['class-invites', occurrenceId] as const;
 export const waitingInvitesKey = (organiserId: string) => ['class-invites-waiting', organiserId] as const;
-export const MAX_NAME = 80;
-export const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
+const MAX_NAME = 80;
+const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
 export const FAIL_COPY = "Couldn't make the link. Try again.";
 
-export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
+async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
   const d = must(await rpc('organiser_class_invite_list_v1', { p_occurrence_id: occurrenceId }));
   return Array.isArray(d) ? (d as ClassInvite[]) : [];
 }
@@ -59,7 +59,7 @@ export async function classTeachersWeek(organiserId: string): Promise<WeekClass[
     return !r.error && Array.isArray(r.data) ? (r.data as WeekClass[]) : [];
   } catch { return []; }
 }
-export async function createClassInvite(a: { occurrenceId: string; itemId: string | null; addedId: string | null; name: string; forward: boolean }): Promise<InviteLink> {
+async function createClassInvite(a: { occurrenceId: string; itemId: string | null; addedId: string | null; name: string; forward: boolean }): Promise<InviteLink> {
   return must(await rpc('organiser_class_invite_create_v1', {
     p_occurrence_id: a.occurrenceId, p_program_item_id: a.itemId, p_added_session_id: a.addedId, p_name: a.name, p_forward: a.forward,
   })) as InviteLink;
@@ -67,7 +67,7 @@ export async function createClassInvite(a: { occurrenceId: string; itemId: strin
 export async function resendClassInvite(inviteId: string): Promise<InviteLink> {
   return must(await rpc('organiser_class_invite_resend_v1', { p_invite_id: inviteId })) as InviteLink;
 }
-export async function revokeClassInvite(inviteId: string): Promise<void> {
+async function revokeClassInvite(inviteId: string): Promise<void> {
   must(await rpc('organiser_class_invite_revoke_v1', { p_invite_id: inviteId }));
 }
 
@@ -77,7 +77,7 @@ export function invitesForClass(list: ClassInvite[], c: { itemId: string | null;
     && ((c.itemId !== null && i.program_item_id === c.itemId) || (c.addedId !== null && i.added_session_id === c.addedId)));
 }
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 export const joinLink = (token: string) => `${window.location.origin}/join/class/${token}`;
 
 export function inviteMessage(i: { name: string; classTitle: string; eventName: string; dateLabel: string; link: string }): string {
@@ -99,7 +99,7 @@ export const claimLink = (token: string) => `${window.location.origin}/claim/tea
 export function claimMessage(i: { name: string; classTitle: string; eventName: string; dateLabel: string; link: string }): string {
   return `Hi ${firstName(i.name)}, you're teaching ${i.classTitle} at ${i.eventName} on ${i.dateLabel}. Tap to claim your teacher profile on Bachata Calendar: ${i.link}`;
 }
-export const errorLine = (e: unknown) => (/20|cap|too many/i.test(e instanceof Error ? e.message : '') ? CAP_COPY : FAIL_COPY);
+const errorLine = (e: unknown) => (/20|cap|too many/i.test(e instanceof Error ? e.message : '') ? CAP_COPY : FAIL_COPY);
 
 export interface ClassInvitesProps {
   occurrenceId: string; itemId: string | null; addedId: string | null;

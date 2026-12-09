@@ -12,9 +12,9 @@ import type { Order, StripeRow, TicketType, TypeSales } from '../../../tickets/t
  * from the same columns so the screens meet them before prod does. Names are stand-ins.
  */
 
-export const TODAY = '2026-10-27';
-export const SERIES = 'ser-1';
-export const ORG = 'org-1';
+const TODAY = '2026-10-27';
+const SERIES = 'ser-1';
+const ORG = 'org-1';
 
 export const series = (over: Partial<HomeOrganiser['series'][number]> = {}): HomeOrganiser['series'][number] => ({
   id: SERIES,

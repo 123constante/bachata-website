@@ -73,7 +73,7 @@ const toHome = () => ({ to: P3_PATHS.home, label: 'Home' });
  * first two to P3's New event (the page kept), any step of a draft to that draft's event page
  * (review r1 F6: `new/:seriesId/*`, not only the four R1 steps, so none falls to Home).
  */
-export const NEW_STEPS = ['new/what', 'new/name', 'new/:seriesId/*'] as const;
+const NEW_STEPS = ['new/what', 'new/name', 'new/:seriesId/*'] as const;
 
 function OldNewStep() {
   const { seriesId } = useParams();

@@ -17,7 +17,7 @@ export type NightRefundSummary =
   | { kind: 'wrong_night' }
   | { kind: 'ok'; nightCancelled: boolean; ordersToRefund: number; penceToRefund: number; freeOrdersToEnd: number; orders: RefundOrderRow[] };
 
-export class RefundSummaryShapeError extends Error {
+class RefundSummaryShapeError extends Error {
   constructor() { super('refund_summary_shape'); this.name = 'RefundSummaryShapeError'; }
 }
 
@@ -76,7 +76,7 @@ export async function refundNight(seriesId: string, occurrenceId: string, expect
   return nightDoneOf(out.value);
 }
 
-export function nightDoneOf(v: unknown): NightRefundOutcome {
+function nightDoneOf(v: unknown): NightRefundOutcome {
   const b = (v ?? {}) as { ok?: unknown; reason?: unknown; results?: unknown; free_failed?: unknown; refunded_count?: unknown };
   if (b.ok !== true) return b.reason === 'changed' ? { kind: 'changed' } : { kind: 'failed', reason: typeof b.reason === 'string' ? b.reason : null };
   const results = Array.isArray(b.results) ? (b.results as { order_id?: unknown; ok?: unknown }[]) : [];

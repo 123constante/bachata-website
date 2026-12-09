@@ -10,9 +10,9 @@ import { gbp } from './r4MoneyModel';
  */
 
 /** How far back a cancelled night keeps its refund block (a night cancelled late, or not refunded before it passed). */
-export const REFUND_LOOKBACK_DAYS = 28;
+const REFUND_LOOKBACK_DAYS = 28;
 /** At most this many cancelled nights get a block (each is one summary read). */
-export const REFUND_MAX_NIGHTS = 3;
+const REFUND_MAX_NIGHTS = 3;
 
 const minusDays = (day: string, n: number) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -69,7 +69,7 @@ export const REFUND_COPY = {
   doneOne: (name: string) => `${name} refunded.`,
 } as const;
 
-export interface RefundRowView { order: RefundOrderRow; name: string; tickets: string; amount: string; canRefund: boolean; note: string | null }
+interface RefundRowView { order: RefundOrderRow; name: string; tickets: string; amount: string; canRefund: boolean; note: string | null }
 export interface RefundBlock { line: string; allOn: boolean; rows: RefundRowView[] }
 
 /** null = draw nothing (not owner/admin, wrong night, night not cancelled, no paid order on it). */

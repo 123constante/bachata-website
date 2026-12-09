@@ -21,7 +21,7 @@ import { P3_PATHS } from '../shell/paths';
 
 export type CreateKind = 'one_date' | 'weekly' | 'monthly' | 'course' | 'workshop' | 'festival' | 'class_party' | 'online' | 'other_dates';
 /** How a kind asks "when": one date, a repeat rule from a first date, or dates picked one by one. */
-export type WhenShape = 'date' | 'repeat' | 'dates';
+type WhenShape = 'date' | 'repeat' | 'dates';
 
 export interface KindInfo {
   kind: CreateKind;
@@ -110,7 +110,7 @@ export function blankCreate(kind: CreateKind, seriesId: string = newSeriesId()):
 }
 
 /** What the draft means, everything but its id (what "untouched" is measured on). */
-export function createSig(d: CreateDraft): string {
+function createSig(d: CreateDraft): string {
   return JSON.stringify({
     k: d.kind, n: d.name.trim(), v: d.venue?.id ?? null, f: d.firstDate, r: draftSig(d.repeat), x: d.extraDates,
     s: d.sessions, p: d.pay, pr: d.prices.map(toPass), t: d.ticketUrl.trim(), de: d.description.trim(), ra: !!d.raffle,
@@ -182,7 +182,7 @@ export function monthDayWarning(r: RepeatDraft): string | null {
 
 // ---- the venue search ------------------------------------------------------------------
 
-export const VENUE_ROWS_MAX = 50;
+const VENUE_ROWS_MAX = 50;
 export function venueMatches(venues: readonly VenueOption[], term: string, max = VENUE_ROWS_MAX): VenueOption[] {
   const needle = term.trim().toLowerCase();
   return venues.filter((v) => !needle || v.name.toLowerCase().includes(needle) || (v.neighbourhood ?? '').toLowerCase().includes(needle)).slice(0, max);
@@ -225,7 +225,7 @@ export const COPY = {
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-export function nameProblem(name: string): string | null {
+function nameProblem(name: string): string | null {
   if (!name.trim()) return COPY.nameEmpty;
   if (name.trim().length > NAME_MAX) return COPY.nameLong;
   return null;
@@ -324,7 +324,7 @@ export function priceLine(d: CreateDraft): string {
   return prices.length ? `${how} \u00b7 ${prices.join(', ')}` : how;
 }
 
-export const weekdayName = (date: string) => WEEKDAY_NAMES[weekdayOf(date)];
+const weekdayName = (date: string) => WEEKDAY_NAMES[weekdayOf(date)];
 
 /** "Free" stands alone: picking it clears the others, and any other way to pay clears it. */
 export function togglePay(picked: readonly PaymentMethod[], m: PaymentMethod): PaymentMethod[] {
@@ -399,7 +399,7 @@ export function savePlan(d: CreateDraft, input: PlanInput): PlanStep[] {
 export const coverCommand = (d: CreateDraft, url: string): OwnerCommand => upsertCommand({ name: d.name.trim(), default_cover_image_url: url });
 
 /** What a step is called when it did not save ("Not saved yet: ..."). */
-export function stepLabel(key: StepKey, today: string): string {
+function stepLabel(key: StepKey, today: string): string {
   if (key === 'cover') return 'the photo';
   if (key === 'create') return 'the event';
   if (key === 'repeat') return 'how it repeats';

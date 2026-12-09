@@ -48,33 +48,33 @@ export const PRICE_NEEDED = 'Enter a price like 8 or 8.50, or switch on Free.';
 export const RESTORED_WARN = 'We kept what you typed. Check your list before saving again.';
 export const OFFLINE_KEPT = 'No signal. Your text is kept. Tap Save again.';
 // editor-only wording (the sheet's strings say Done / Cheaper first tickets, which this page does not have)
-export const EDITOR_SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then tap Save ticket again.';
-export const EDITOR_EARLY_OFF_FIRST = 'Free tickets cannot have a cheaper early price. Turn Free off, or turn Cheaper early tickets off, then save.';
+const EDITOR_SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then tap Save ticket again.';
+const EDITOR_EARLY_OFF_FIRST = 'Free tickets cannot have a cheaper early price. Turn Free off, or turn Cheaper early tickets off, then save.';
 
 /** Payments card wording (editor-only; the v2 sheet copy is untouched). */
-export const PAY_TITLE_CONNECT = 'Connect payments to sell this';
-export const PAY_LINE_CONNECT = 'Takes about 5 minutes. Your ticket is saved meanwhile.';
-export const PAY_BUTTON = 'Connect payments';
-export const PAY_TITLE_FINISH = 'Finish connecting payments';
+const PAY_TITLE_CONNECT = 'Connect payments to sell this';
+const PAY_LINE_CONNECT = 'Takes about 5 minutes. Your ticket is saved meanwhile.';
+const PAY_BUTTON = 'Connect payments';
+const PAY_TITLE_FINISH = 'Finish connecting payments';
 export const PAY_BLOCK_LIVE = 'Connect payments first, then save this ticket.';
-export const PAY_TITLE_WAITING = 'Stripe is checking your details';
+const PAY_TITLE_WAITING = 'Stripe is checking your details';
 export const PAY_TITLE_ASK_OWNER = 'Ask the owner to connect payments';
 export const PAY_LINE_ASK_OWNER_LIVE = 'Then you can sell this ticket. It takes them about 5 minutes.';
-export const PAY_BUTTON_SEND = 'Send them a message';
-export const PAY_COPIED = 'Message copied';
-export const PAY_LINE_OFF = 'Payments are not available right now.';
-export const PAY_SAVED_HOLD = 'Saved as Not on sale';
-export const PAY_NOTICE_HOLD = 'Saved. Not on sale until payments are connected.';
+const PAY_BUTTON_SEND = 'Send them a message';
+const PAY_COPIED = 'Message copied';
+const PAY_LINE_OFF = 'Payments are not available right now.';
+const PAY_SAVED_HOLD = 'Saved as Not on sale';
+const PAY_NOTICE_HOLD = 'Saved. Not on sale until payments are connected.';
 
 /** Sale dates wording (editor-only). */
-export const SD_TITLE = 'Add sale dates';
-export const SD_OFF_LINE = 'Off \u00b7 opens now, closes at the event';
-export const SD_OWNER_ONLY = 'The owner sets sale dates.';
-export const SD_CLOSE_BEFORE_OPEN = 'Sales close must be after sales open.';
-export const SD_CLOSE_PAST = 'Sales close is in the past.';
-export const SD_BAD_DATE = 'Pick a date and time.';
+const SD_TITLE = 'Add sale dates';
+const SD_OFF_LINE = 'Off \u00b7 opens now, closes at the event';
+const SD_OWNER_ONLY = 'The owner sets sale dates.';
+const SD_CLOSE_BEFORE_OPEN = 'Sales close must be after sales open.';
+const SD_CLOSE_PAST = 'Sales close is in the past.';
+const SD_BAD_DATE = 'Pick a date and time.';
 /** The collapsed row's second line, from the dates as typed (ISO or null). */
-export const saleDatesLine = (open: string | null, close: string | null, now = Date.now()): string => {
+const saleDatesLine = (open: string | null, close: string | null, now = Date.now()): string => {
   if (close && Date.parse(close) < now) return `Sales closed ${dayOf(close)}`;
   if (open && close) return `${dayOf(open)} to ${dayOf(close)}`;
   if (open) return `Opens ${dayOf(open)}`;
@@ -114,7 +114,7 @@ export interface EditorFormProps {
 }
 
 /** Page chrome shared by every state of the editor. */
-export function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
+function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="tix3" data-testid="tix3-editor">
       {banner}

@@ -3,10 +3,10 @@
 // docs/briefs/profile-dash-organiser-raffle-rpc-reference.md), the 4-step track, the status story, the gate that says
 // why the button is off, and the confirmation copy. The Website only toggles the per-night switch: the draw is admin's.
 
-export const CHIPS = ['draft', 'cancelled', 'past', 'drawn', 'locked', 'open', 'closed'] as const;
-export type Chip = (typeof CHIPS)[number];
+const CHIPS = ['draft', 'cancelled', 'past', 'drawn', 'locked', 'open', 'closed'] as const;
+type Chip = (typeof CHIPS)[number];
 
-export interface RaffleWinner { firstName: string | null; drawnAt: string | null; entriesAtDraw: number | null }
+interface RaffleWinner { firstName: string | null; drawnAt: string | null; entriesAtDraw: number | null }
 
 export interface RaffleNight {
   occurrenceId: string;
@@ -178,7 +178,7 @@ export function story(n: RaffleNight): Story {
   }
 }
 
-export type Action = 'open' | 'close' | 'message' | 'none';
+type Action = 'open' | 'close' | 'message' | 'none';
 
 /** The ONE button a night can have right now. `why` is printed under it whenever it is off. */
 export interface Gate { action: Action; label: string; enabled: boolean; why: string | null }

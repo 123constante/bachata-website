@@ -31,7 +31,7 @@ export interface CheckIn {
   total_count: number | null;
 }
 
-export type Band = 'ok' | 'warn' | 'bad' | 'grey';
+type Band = 'ok' | 'warn' | 'bad' | 'grey';
 /** scan = Scan next; type = Type code (focus the code box); list = open tonight's list; none = nothing to do here. */
 export type NextAction = 'scan' | 'type' | 'list' | 'none';
 
@@ -53,7 +53,7 @@ const N = '\u2014';
 const DOT = '\u00b7';
 const RSQ = '\u2019';
 
-export const ticketsWord = (n: number) => `${n} ticket${n === 1 ? '' : 's'}`;
+const ticketsWord = (n: number) => `${n} ticket${n === 1 ? '' : 's'}`;
 
 /** "21:42" in London; "21:42 on 27 October" when it was not today in London. */
 export function londonClock(iso: string | null, now: Date = new Date()): string | null {
@@ -217,7 +217,7 @@ export function createScanGate(windowMs = 2500, now: () => number = Date.now) {
 /** The short door code's alphabet (no 0, 1, I, L, O), exactly as tickets.short_code is made. */
 export const SHORT_CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
 /** As ticket_check_in_by_code_v3 reads its input: case, spaces and dashes ignored. */
-export const normaliseShortCode = (raw: string) => raw.replace(/[\s-]/g, '').toUpperCase();
+const normaliseShortCode = (raw: string) => raw.replace(/[\s-]/g, '').toUpperCase();
 /** A long QR token (64 hex) or a URL carrying one: never a short code. */
 const looksLikeQr = (raw: string) => /^https?:\/\//i.test(raw.trim()) || /^[0-9a-f]{32,}$/i.test(raw.replace(/\s+/g, ''));
 

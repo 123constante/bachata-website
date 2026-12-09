@@ -138,7 +138,7 @@ export function classTimeLabel(t: string | null | undefined): string | null {
   return `${h % 12 || 12}:${m[2]}${h < 12 ? 'am' : 'pm'}`;
 }
 
-export type R4WaitGo = 'place' | 'event' | 'dates' | 'photo' | 'answer' | 'resend' | 'teachers';
+type R4WaitGo = 'place' | 'event' | 'dates' | 'photo' | 'answer' | 'resend' | 'teachers';
 export interface R4WaitItem { key: string; title: string; detail: string; action: string; go: R4WaitGo; id: string }
 export interface R4WaitModel { heading: string; items: R4WaitItem[]; more: number }
 

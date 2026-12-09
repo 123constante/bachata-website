@@ -9,11 +9,11 @@ import { P3_PATHS } from '../shell/paths';
 
 
 /** The kind chip (C3 deviation #71: one per row, never a group heading). */
-export function KindChip({ row }: { row: P3Row }) {
+function KindChip({ row }: { row: P3Row }) {
   return <span className="p3-chip" data-testid="p3-kind">{row.kindWord}</span>;
 }
 
-export function StatusTag({ row }: { row: P3Row }) {
+function StatusTag({ row }: { row: P3Row }) {
   return (
     <span className={`p3-tag p3-tag-${row.status.key}`} data-testid="p3-status">
       {row.status.key === 'live' && <span className="p3-dot" aria-hidden="true" />}
@@ -23,7 +23,7 @@ export function StatusTag({ row }: { row: P3Row }) {
 }
 
 /** The cover, or the "No photo yet" box when there is none or it fails to load. */
-export function Thumb({ row }: { row: P3Row }) {
+function Thumb({ row }: { row: P3Row }) {
   // keyed by the URL, so a new cover (another event, a refetch) gets its own try
   const [broken, setBroken] = useState<string | null>(null);
   return row.cover && row.cover !== broken ? (
@@ -34,7 +34,7 @@ export function Thumb({ row }: { row: P3Row }) {
 }
 
 /** One event: photo, name, when and where, kind chip and status. Opens the event page (W2a). */
-export function EventRow({ row }: { row: P3Row }) {
+function EventRow({ row }: { row: P3Row }) {
   return (
     <li className="p3-row" data-testid="p3-row" data-id={row.id}>
       <Link className="p3-row-link" to={P3_PATHS.event(row.id)}>
@@ -53,7 +53,7 @@ export function EventRow({ row }: { row: P3Row }) {
   );
 }
 
-export function EventList({ rows, label }: { rows: readonly P3Row[]; label: string }) {
+function EventList({ rows, label }: { rows: readonly P3Row[]; label: string }) {
   return (
     <ul className="p3-card p3-list" aria-label={label}>
       {rows.map((r) => <EventRow key={r.id} row={r} />)}
@@ -77,7 +77,7 @@ export function P3Link({ to, children, testId }: { to: string; children: ReactNo
 }
 
 /** New event: P3's own flow (p3/new), kind first. */
-export function AddEventLink({ children = 'Add an event' }: { children?: ReactNode }) {
+function AddEventLink({ children = 'Add an event' }: { children?: ReactNode }) {
   return <P3Link to={P3_PATHS.create} testId="p3-add-event">{children}</P3Link>;
 }
 
@@ -90,7 +90,7 @@ export function RetryButton({ onClick }: { onClick: () => void }) {
  * yet", its error + Try again and "may be out of date"), fed by the same hook as R1 Stats.
  * The going switch is OFF on main, so this renders nothing until it is turned on.
  */
-export function GoingTile() {
+function GoingTile() {
   const going = useMyOrganiserGoingTotal();
   if (going.view.state === 'off') return null;
   return (

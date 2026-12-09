@@ -9,7 +9,7 @@ import { RaffleRow } from './raffle/RaffleParts';
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 const TAG_CLASS: Record<Night['status'], string> = { live: 'live', draft: 'draft', hidden: 'hidden', cancelled: 'cancel', past: 'finished' };
 
-export function StatusTag({ status }: { status: Night['status'] }) {
+function StatusTag({ status }: { status: Night['status'] }) {
   return <span className={`p3-tag p3-tag-${TAG_CLASS[status]}`} data-testid="ev-status">{STATUS_WORD[status]}</span>;
 }
 

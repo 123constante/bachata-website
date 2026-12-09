@@ -38,7 +38,7 @@ const LABEL_MAX = 60;
 const SAID_MAX = 200;
 
 /** Untrusted flyer text: URLs out, whitespace collapsed, capped. */
-export function cleanText(s: string | null | undefined, max: number): string {
+function cleanText(s: string | null | undefined, max: number): string {
   const raw = (s ?? '').replace(/\s+/g, ' ');
   let out = raw.replace(URL_RE, ' ').replace(DOMAIN_RE, ' ').replace(/\s+/g, ' ');
   // where a link was cut out, tidy the punctuation it leaves behind ("Hall, " -> "Hall")
@@ -98,7 +98,7 @@ function nthWeekdayOfMonth(y: number, m: number, weekday: number, nth: number): 
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 /** The first nth-weekday date on or after `today`: this month's, else next month's. */
-export function nextNthWeekday(today: string, weekday: number, nth: number): string {
+function nextNthWeekday(today: string, weekday: number, nth: number): string {
   const [y, m] = today.split('-').map(Number);
   const here = nthWeekdayOfMonth(y, m, weekday, nth);
   return here >= today ? here : m === 12 ? nthWeekdayOfMonth(y + 1, 1, weekday, nth) : nthWeekdayOfMonth(y, m + 1, weekday, nth);

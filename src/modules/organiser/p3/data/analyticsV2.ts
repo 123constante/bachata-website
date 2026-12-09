@@ -7,7 +7,7 @@ import type { IsoDate } from '../model';
  * { share_code, disabled } for an owner or manager. Neither is in the generated types, so
  * both go through one narrow caller and the answer is parsed, never cast through.
  */
-export interface AnalyticsTotals {
+interface AnalyticsTotals {
   visitors: number;
   views: number;
   fromYourLink: number;
@@ -17,7 +17,7 @@ export interface AnalyticsTotals {
   ticketsSold: number;
 }
 
-export interface AnalyticsDay {
+interface AnalyticsDay {
   day: IsoDate;
   visitors: number;
   views: number;
@@ -34,7 +34,7 @@ export interface AnalyticsV2 {
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-export const EMPTY_TOTALS: AnalyticsTotals = {
+const EMPTY_TOTALS: AnalyticsTotals = {
   visitors: 0, views: 0, fromYourLink: 0, linkTaps: {}, linkTapsFromYourLink: 0, guestListSignups: 0, ticketsSold: 0,
 };
 
@@ -93,11 +93,11 @@ type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknow
 const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args);
 
 /** A refusal or bad request from the server has a code; a dropped connection has none. */
-export const isRefusal = (e: unknown): boolean => !!(e && typeof e === 'object' && typeof (e as { code?: unknown }).code === 'string' && (e as { code: string }).code !== '');
+const isRefusal = (e: unknown): boolean => !!(e && typeof e === 'object' && typeof (e as { code?: unknown }).code === 'string' && (e as { code: string }).code !== '');
 const isNetwork = (e: unknown): boolean => !isRefusal(e);
 
 /** One retry, and only for a network failure. */
-export async function withOneRetry<T>(run: () => Promise<T>): Promise<T> {
+async function withOneRetry<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (e) {

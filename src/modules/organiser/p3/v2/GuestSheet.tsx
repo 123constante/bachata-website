@@ -41,7 +41,7 @@ export function GuestRow(p: GuestProps) {
 }
 
 /** SH-GUEST: switch, names with their extra count, the link and Copy link. Stays open on every toggle. */
-export function GuestSheet({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
+function GuestSheet({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
   const q = useGuestRead(occurrenceId);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);

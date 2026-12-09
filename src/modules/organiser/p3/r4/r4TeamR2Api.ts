@@ -7,12 +7,12 @@ type UntypedRpc = {
 };
 const rpc = () => supabase as unknown as UntypedRpc;
 
-export type R4TeamR2Role = 'owner' | 'manager' | 'contributor' | 'door';
+type R4TeamR2Role = 'owner' | 'manager' | 'contributor' | 'door';
 export interface R4TeamR2Person {
   userId: string; profileId: string | null; name: string; avatarUrl: string | null; role: R4TeamR2Role;
   canSignIn: boolean; onPublic: boolean; isYou: boolean; doorUntil: string | null; doorExpired: boolean;
 }
-export interface R4TeamR2Invite { role: string; expiresAt: string | null; createdAt: string | null }
+interface R4TeamR2Invite { role: string; expiresAt: string | null; createdAt: string | null }
 export interface R4TeamR2People { people: R4TeamR2Person[]; invites: R4TeamR2Invite[] }
 export interface R4TeamR2Change { at: string; actor: string; person: string; action: string; fromRole: string | null; toRole: string | null; id: string | null; canUndo: boolean }
 
@@ -24,7 +24,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 
 const ROLES: readonly string[] = ['owner', 'manager', 'contributor', 'door'];
 
-export function parsePeople(raw: unknown): R4TeamR2People {
+function parsePeople(raw: unknown): R4TeamR2People {
   const o = obj(raw);
   const people = (Array.isArray(o.people) ? o.people : []).flatMap((p): R4TeamR2Person[] => {
     const r = obj(p);

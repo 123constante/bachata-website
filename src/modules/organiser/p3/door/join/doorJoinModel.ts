@@ -17,7 +17,7 @@
 import { DOOR_TOKEN_RE } from '@/lib/doorLink';
 export { DOOR_BASE, DOOR_PATHS, DOOR_TOKEN_RE, doorInviteUrl } from '@/lib/doorLink';
 
-export type AcceptResult = 'ok' | 'unknown_invite' | 'invite_ended' | 'invite_used' | 'seat_revoked' | 'profile_incomplete';
+type AcceptResult = 'ok' | 'unknown_invite' | 'invite_ended' | 'invite_used' | 'seat_revoked' | 'profile_incomplete';
 export interface AcceptAnswer { result: AcceptResult; seriesId: string | null; expiresAt: string | null }
 
 const ACCEPT_RESULTS: readonly AcceptResult[] = ['ok', 'unknown_invite', 'invite_ended', 'invite_used', 'seat_revoked', 'profile_incomplete'];

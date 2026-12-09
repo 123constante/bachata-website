@@ -21,7 +21,7 @@ export const PICKER_COPY = {
 };
 
 /** The role word the group's rows use: teacher, DJ, MC, performer, dancer. */
-export const ROLE_WORD: Record<string, string> = { teaching: 'teacher', djing: 'DJ', mc: 'MC', performing: 'performer' };
+const ROLE_WORD: Record<string, string> = { teaching: 'teacher', djing: 'DJ', mc: 'MC', performing: 'performer' };
 export const roleWord = (role: PeopleRole) => ROLE_WORD[role] ?? 'dancer';
 
 const COLOURS = ['#C2410C', '#0F766E', '#4338CA', '#A21CAF', '#B45309', '#1D4ED8', '#BE123C', '#15803D'];

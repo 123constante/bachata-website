@@ -14,7 +14,7 @@ export type PersonStep = 'name' | 'photo' | 'role' | 'nat' | 'langs' | 'teach' |
 export const PERSON_ORDER: readonly PersonStep[] = ['name', 'photo', 'role', 'nat', 'langs', 'teach', 'levels', 'styles', 'years', 'about'];
 
 /** Teach = No skips these (prototype section 2: "No skips 16 to 18"). */
-export const TEACH_ONLY: readonly PersonStep[] = ['levels', 'styles', 'years'];
+const TEACH_ONLY: readonly PersonStep[] = ['levels', 'styles', 'years'];
 
 export type TeachAnswer = 'yes' | 'no' | null;
 
@@ -25,7 +25,7 @@ export type TeachAnswer = 'yes' | 'no' | null;
  * to Review.
  */
 export const DJ_ORDER: readonly PersonStep[] = ['dj', 'djgenres'];
-export const DJ_ONLY: readonly PersonStep[] = ['djgenres'];
+const DJ_ONLY: readonly PersonStep[] = ['djgenres'];
 export const isDjStep = (s: PersonStep): boolean => DJ_ORDER.includes(s);
 export const djPath = (dj: TeachAnswer, entry: PersonStep): PersonStep[] =>
   entry === 'djgenres' ? ['djgenres'] : DJ_ORDER.filter((s) => !(dj === 'no' && DJ_ONLY.includes(s)));
@@ -97,10 +97,10 @@ export const LANG_ALL: readonly string[] = [...LANG_FEW, 'Romanian', 'German', '
 export const STY_FEW: readonly string[] = ['Bachata sensual', 'Dominican bachata', 'Traditional', 'Moderna', 'Fusion', 'Salsa'];
 export const STY_ALL: readonly string[] = [...STY_FEW, 'Urban', 'Kizomba', 'Zouk', 'Footwork', 'Musicality', 'Body movement', 'Ladies styling', 'Men styling'];
 
-export const YEARS_MAX = 60;
-export const ABOUT_MAX = 500;
+const YEARS_MAX = 60;
+const ABOUT_MAX = 500;
 /** On-screen chips: six, popular first; typing filters to six matches. */
-export const CHIPS_ON_SCREEN = 6;
+const CHIPS_ON_SCREEN = 6;
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -117,7 +117,7 @@ export function sixFor<T>(all: readonly T[], few: readonly T[], query: string, l
 export const toggleIn = (list: readonly string[], v: string): string[] =>
   list.some((x) => norm(x) === norm(v)) ? list.filter((x) => norm(x) !== norm(v)) : [...list, v];
 
-export const sameList = (a: readonly string[], b: readonly string[]): boolean => {
+const sameList = (a: readonly string[], b: readonly string[]): boolean => {
   if (a.length !== b.length) return false;
   const bs = new Set(b.map(norm));
   return a.every((x) => bs.has(norm(x)));
@@ -153,7 +153,7 @@ export type PersonDraft = {
 export const EMPTY_DRAFT: PersonDraft = { first_name: '', avatar_url: '', dance_role: '', nationality: '', languages: [], teach: null, levels: [], styles: [], years: '', about: '', dj: null, genres: '' };
 
 /** The genres box -> the list save_my_role_v1 stores (trimmed, no blanks, no repeats). */
-export const genresFrom = (raw: string): string[] => listFromText(raw);
+const genresFrom = (raw: string): string[] => listFromText(raw);
 const GENRES_EMPTY = 'Type at least one to continue.';
 const GENRES_MANY = `Up to ${LIST_MAX_ITEMS}, separated by commas.`;
 const GENRES_LONG = `Keep each one to ${LIST_ITEM_MAX} characters or fewer.`;
@@ -236,7 +236,7 @@ export const saveFailCopy = (e: unknown): string => (isAreaClosed(e) ? AREA_CLOS
  * trigger). The site has no way to create the row (auto-create is a queued admin item), so Retry can
  * never succeed: the screen says so and offers the team's contact link instead.
  */
-export const isNoDancer = (e: unknown) => e instanceof Error && /(^|[^a-z_])no_profile([^a-z_]|$)/.test(e.message);
+const isNoDancer = (e: unknown) => e instanceof Error && /(^|[^a-z_])no_profile([^a-z_]|$)/.test(e.message);
 /** What a failed person read shows: the no-dancer screen (no Retry), or the read error (with Retry). */
 export const personReadFail = (errors: readonly unknown[]): 'no_dancer' | 'failed' => (errors.some(isNoDancer) ? 'no_dancer' : 'failed');
 

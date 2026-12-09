@@ -1,7 +1,7 @@
 /** Slice 1a fixtures: organiser_home_v1 shapes for the strip and switcher matrices (prod-shaped: live, draft, paused, ended; 0, 1, many events). */
 import type { HomeOrganiser, OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 
-export const TODAY = '2026-11-09';
+const TODAY = '2026-11-09';
 
 type S = { lifecycle?: string; cover?: boolean; upcoming?: number; cancelled?: number; format?: string };
 let n = 0;

@@ -27,7 +27,7 @@ export function subscribeGate(l: () => void): () => void {
  * Opens the gate for the screen at `at`. With no GateHost listening (the person has left the P3 frame), it does
  * nothing: a late refusal must never surface later over another screen.
  */
-export function openGate(facts: RefusalFacts, at: string | null = null): void {
+function openGate(facts: RefusalFacts, at: string | null = null): void {
   if (listeners.size === 0) return;
   seq += 1;
   current = { ...facts, at, seq };

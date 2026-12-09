@@ -58,7 +58,7 @@ export function buildScopedEnvelope(r: ScopedRequest, key: string): Record<strin
   };
 }
 
-export interface KeptDate { occurrence_id: string; occurrence_date: string; fields: string[] }
+interface KeptDate { occurrence_id: string; occurrence_date: string; fields: string[] }
 export interface ScopedReply { appliedDates: string[]; keptDates: KeptDate[]; newVersion: number | null }
 
 export async function sendScoped(r: ScopedRequest, key: string): Promise<ScopedReply> {

@@ -59,7 +59,7 @@ export function saveButton(opts: { changed: number; problem: string | null; lock
 
 // ---- one save attempt (retry reuses its keys) ------------------------------------------
 
-export interface SaveStep {
+interface SaveStep {
   command: OwnerCommand;
   key: string;
   /** The version this step goes against; fixed from its first send so a retry is the same write. */

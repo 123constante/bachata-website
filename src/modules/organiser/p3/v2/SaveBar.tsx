@@ -56,7 +56,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
 }
 
 /** Finding 12: a toast above the save bar, at most 2 lines, shown at least 4 s. */
-export function useV2Toast() {
+function useV2Toast() {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
     if (!text) return undefined;
@@ -68,7 +68,7 @@ export function useV2Toast() {
 }
 
 /** The save bar: change summary + Undo + Save; Saving... and disabled while running; names a partial failure. */
-export function SaveBar({ changes, busy, failed, why, onUndo, onSave }: {
+function SaveBar({ changes, busy, failed, why, onUndo, onSave }: {
   changes: readonly string[]; busy: boolean; failed: readonly string[]; why: string | null; onUndo: () => void; onSave: () => void;
 }) {
   if (!changes.length && !failed.length) return null;
@@ -88,7 +88,7 @@ export function SaveBar({ changes, busy, failed, why, onUndo, onSave }: {
 }
 
 /** "You have unsaved changes": Save / Throw away changes / Keep editing. */
-export function UnsavedSheet({ busy, onSave, onThrow, onKeep }: { busy: boolean; onSave: () => void; onThrow: () => void; onKeep: () => void }) {
+function UnsavedSheet({ busy, onSave, onThrow, onKeep }: { busy: boolean; onSave: () => void; onThrow: () => void; onKeep: () => void }) {
   return (
     <Sheet title={V2.unsavedTitle} onClose={onKeep} locked={busy}>
       <div className="r4-section r4-pick" data-testid="v2-unsaved">

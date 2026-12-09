@@ -14,7 +14,7 @@ import { parseOrderRow } from '../../../tickets/ticketsApi';
 export const countsOnlyOrder = (o: Order): Order =>
   parseOrderRow({ id: o.id, ticket_type_id: o.typeId, quantity: o.quantity, status: o.status, paid_at: o.paidAt });
 /** The summary a non-owner's parse keeps (F3): every `*Pence` field 0, counts untouched. */
-export const countsOnlySales = (t: TypeSales): TypeSales =>
+const countsOnlySales = (t: TypeSales): TypeSales =>
   Object.fromEntries(Object.entries(t).map(([k, v]) => [k, /Pence$/.test(k) ? 0 : v])) as unknown as TypeSales;
 
 /** Query results as the screens read them. */

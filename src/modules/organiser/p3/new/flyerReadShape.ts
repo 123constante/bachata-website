@@ -4,10 +4,10 @@
  * lets the Website build and test against it. parseFlyerRead never throws: off-shape = null.
  */
 
-export type FlyerKind = 'one_off' | 'weekly' | 'monthly' | 'course' | 'festival' | 'multi_event' | 'not_enough';
-export type FlyerSessionType = 'class' | 'party' | 'social' | 'workshop' | 'doors' | 'other';
+type FlyerKind = 'one_off' | 'weekly' | 'monthly' | 'course' | 'festival' | 'multi_event' | 'not_enough';
+type FlyerSessionType = 'class' | 'party' | 'social' | 'workshop' | 'doors' | 'other';
 
-export interface FlyerDate {
+interface FlyerDate {
   date_start: string | null;
   date_end: string | null;
   year_printed: boolean;

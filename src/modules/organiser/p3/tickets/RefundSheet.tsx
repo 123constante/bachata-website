@@ -48,7 +48,7 @@ export const refundBodyV2 = (o: Pick<Order, 'quantity' | 'bookingFeePence' | 'to
 };
 
 /** Why a refund did not start, in words. Network failures arrive as reason null (invokeEdge). */
-export const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed'; reason: string | null }): string => {
+const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed'; reason: string | null }): string => {
   if (out.kind === 'not_configured') return NOT_SWITCHED_ON;
   if (out.reason === 'stripe_error') return STRIPE_SAID_NO;
   if (out.reason === null || out.reason === 'network') return NO_ANSWER;
@@ -56,7 +56,7 @@ export const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed';
 };
 
 /** "Asked by the buyer 2 days ago. Refunding closes the request." (the Requests block's day words). */
-export const requestLineV2 = (askedAt: string, today: string): string =>
+const requestLineV2 = (askedAt: string, today: string): string =>
   `${askedLabel(askedAt, today).replace(/^asked/, 'Asked by the buyer')}. Refunding closes the request.`;
 
 /**
