@@ -187,6 +187,11 @@ describe('N1 / N2: an empty delta never reaches the server', () => {
     // Keys, not toEqual: toEqual treats { first_name: undefined } as {} and could never fail here.
     expect(Object.keys(diffDelta(p, { first_name: undefined }))).toEqual([]);
   });
+  it('dated achievements compare by content: the same rows are no change, a changed year is', () => {
+    const p = makeProfile({ achievements_dated: [{ text: 'Champion', year: 2019 }] });
+    expect(Object.keys(diffDelta(p, { achievements_dated: [{ text: 'Champion', year: 2019 }] }))).toEqual([]);
+    expect(Object.keys(diffDelta(p, { achievements_dated: [{ text: 'Champion', year: 2020 }] }))).toEqual(['achievements_dated']);
+  });
 });
 
 describe('S3: "Saved" is in no dancer-app copy', () => {
