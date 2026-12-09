@@ -18,31 +18,51 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
-// Three git calls at most (ls-remote, fetch, rev-list); 3 x 20s stays inside the 90s hook
-// timeout in .claude/settings.json, so a slow network still reaches the WARNING path.
+// Up to seven git calls: three network-bound at 20s (ls-remote, fetch, fetch of main) and four
+// local at 5s (rev-list, log, ls-tree, diff) = 80s worst case, inside the 90s hook timeout in
+// .claude/settings.json (line 229), so a slow network still reaches the WARNING path.
 const TIMEOUT_MS = 20_000;
+const LOCAL_TIMEOUT_MS = 5_000;
 
 function readPayload() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
 
-function git(cwd, args) {
+function git(cwd, args, timeout = TIMEOUT_MS) {
   const r = spawnSync('git', ['-C', cwd, ...args], {
     encoding: 'utf8',
-    timeout: TIMEOUT_MS,
+    timeout,
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
   });
   return { code: r.status ?? -1, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
 }
 
-/** True when every file changed by the commits in `range` is byte-identical on origin/main (fetch fails -> false, keep blocking). */
+/**
+ * True only when EVERY commit in `range` changed at least one file and every file it changed is
+ * byte-identical on origin/main. Fails closed: fetch failure, an empty or merge commit (no files),
+ * a path that does not exist on main (deleted, renamed away, or quoted unreadably) -> false (block).
+ * --no-renames lists the OLD name too, quotePath=false keeps non-ASCII names literal, and
+ * --literal-pathspecs stops a name being read as a glob.
+ */
 function contentAlreadyOnMain(cwd, range) {
-  if (git(cwd, ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main']).code !== 0) return false;
-  const list = git(cwd, ['log', '--format=', '--name-only', ...range]);
+  const MAIN = 'refs/remotes/origin/main';
+  if (git(cwd, ['fetch', '--quiet', 'origin', `+refs/heads/main:${MAIN}`]).code !== 0) return false;
+  const list = git(cwd, ['-c', 'core.quotePath=false', 'log', '--no-renames', '--format=%x01', '--name-only', ...range], LOCAL_TIMEOUT_MS);
   if (list.code !== 0) return false;
-  const files = [...new Set(list.out.split(/\r?\n/).filter(Boolean))];
-  if (files.length === 0) return true; // only empty commits: nothing to push
-  return git(cwd, ['diff', '--quiet', 'refs/remotes/origin/main', 'HEAD', '--', ...files]).code === 0;
+  const chunks = list.out.split('\x01').slice(1);
+  if (chunks.length === 0) return false;
+  const files = new Set();
+  for (const chunk of chunks) {
+    const names = chunk.split(/\r?\n/).filter(Boolean);
+    if (names.length === 0) return false; // empty commit (e.g. the [worker-done] marker): must be pushed
+    for (const n of names) files.add(n);
+  }
+  const all = [...files];
+  const onMain = git(cwd, ['-c', 'core.quotePath=false', '--literal-pathspecs', 'ls-tree', '-r', '-z', '--name-only', MAIN, '--', ...all], LOCAL_TIMEOUT_MS);
+  if (onMain.code !== 0) return false;
+  const present = new Set(onMain.out.split('\0').filter(Boolean));
+  if (!all.every((f) => present.has(f))) return false; // matches nothing on main: not "identical"
+  return git(cwd, ['--literal-pathspecs', 'diff', '--quiet', '--no-renames', MAIN, 'HEAD', '--', ...all], LOCAL_TIMEOUT_MS).code === 0;
 }
 
 /** @returns {{ code: number, message: string }} the exit code and the stderr line ('' = none). */
@@ -72,7 +92,7 @@ function decide(payload) {
     return warn('ls-remote failed');
   }
 
-  const count = git(cwd, ['rev-list', '--count', ...range]);
+  const count = git(cwd, ['rev-list', '--count', ...range], LOCAL_TIMEOUT_MS);
   if (count.code !== 0) return warn('rev-list failed');
   const unpushed = Number(count.out) || 0;
   if (unpushed === 0) return { code: 0, message: '' };
