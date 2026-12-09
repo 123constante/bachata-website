@@ -23,7 +23,7 @@ const dancer = (o: Partial<DancerPublicViewModel> = {}): DancerPublicViewModel =
   partnerRole: 'Leader', lookingForPartner: true, achievements: [], favoriteSongs: [],
   partnerSearchRole: 'Follower', partnerSearchLevel: ['Advanced'], partnerYearsMin: 2,
   partnerYearsMax: 5, partnerPracticeGoals: ['Socials'], partnerDetailsText: 'Note',
-  isVerified: false, goals: [],
+  isVerified: false, goals: [], achievementsDated: [], achievementLines: [],
   connectLinks: { instagram: null, facebook: null, website: null, email: null }, ...o,
 });
 const mount = (d: DancerPublicViewModel) =>

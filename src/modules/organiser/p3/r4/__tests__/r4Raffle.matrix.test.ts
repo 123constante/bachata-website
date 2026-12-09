@@ -3,7 +3,7 @@ import type { RaffleNight } from '../../events/raffle/raffleModel';
 import { RAFFLE_COPY, lockedTitle, r4RaffleOf } from '../r4RaffleModel';
 
 const night = (o: Partial<RaffleNight>): RaffleNight => ({
-  occurrenceId: 'o1', date: '2026-11-20', startLocal: '2026-11-20T21:00:00', chip: 'closed', raffleOn: false, entries: 0,
+  occurrenceId: 'o1', date: '2026-11-20', startLocal: '2026-11-20T21:00:00', cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0,
   locked: false, winner: null, canSet: true, refuseReason: null, ...o,
 });
 const owner = { canEdit: true, viewOnlyReason: null };

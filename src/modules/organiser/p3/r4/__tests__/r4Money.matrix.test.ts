@@ -97,7 +97,7 @@ describe('Home: the money tile sits with the night in focus', () => {
 });
 
 const night = (date: string, o: Partial<RaffleNight> = {}): RaffleNight => ({
-  occurrenceId: `o-${date}`, date, startLocal: null, chip: 'closed', raffleOn: false, entries: 0,
+  occurrenceId: `o-${date}`, date, startLocal: null, cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0,
   locked: false, winner: null, canSet: true, refuseReason: null, ...o,
 });
 const NIGHTS = [night('2026-10-30'), night('2026-11-06'), night('2026-11-13'), night('2026-11-20')];

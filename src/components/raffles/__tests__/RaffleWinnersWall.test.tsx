@@ -25,7 +25,7 @@ const mount = () => {
 const cards = () => screen.queryAllByTestId('winners-wall-card');
 
 beforeEach(() => { cleanup(); h.rpc.mockReset(); vi.stubGlobal('IntersectionObserver', undefined); });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('RaffleWinnersWall states', () => {
   it('empty: says what to do', async () => {
