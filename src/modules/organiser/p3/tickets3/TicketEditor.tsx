@@ -318,7 +318,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
         .catch((): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true }))) as Out;
-    if (!out.ok) {
+    if (out.ok === false) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
       if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
