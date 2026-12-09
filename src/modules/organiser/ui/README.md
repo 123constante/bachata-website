@@ -67,3 +67,10 @@ px only (`h-[44px]`, `gap-[8px]`), never the rem scale (`h-11`, `gap-2`): the si
 
 0.3s ease-in-out (`MOTION_MS`, `MOTION_TRANSITION`). Every animation stops under
 `prefers-reduced-motion` (theme.css + `usePrefersReducedMotion`).
+
+## State kit (light-only, `StateKit.tsx`)
+
+- `LoadingShapes layout=list|event|form|hero|tiles`: while the first fetch runs.
+- `useSlowAfter(loading)` + `SlowSignal onRetry`: under the shapes after 6 s of loading.
+- `NoSignalBanner`: save failed offline; keep the typed text, the screen's own button becomes Try again.
+- `StateBlock kind="error"`: fetch failed. `StateBlock kind="not-yours"`: event is not on this organiser's pages.
