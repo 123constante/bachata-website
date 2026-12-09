@@ -59,6 +59,9 @@ export const PAY_TITLE_FINISH = 'Finish connecting payments';
 export const PAY_BLOCK_LIVE = 'Connect payments first, then save this ticket.';
 export const PAY_TITLE_WAITING = 'Stripe is checking your details';
 export const PAY_TITLE_ASK_OWNER = 'Ask the owner to connect payments';
+export const PAY_LINE_ASK_OWNER_LIVE = 'Then you can sell this ticket. It takes them about 5 minutes.';
+export const PAY_BUTTON_SEND = 'Send them a message';
+export const PAY_COPIED = 'Message copied';
 export const PAY_LINE_OFF = 'Payments are not available right now.';
 export const PAY_SAVED_HOLD = 'Saved as Not on sale';
 export const PAY_NOTICE_HOLD = 'Saved. Not on sale until payments are connected.';
@@ -212,6 +215,24 @@ export function TicketEditorForm(p: EditorFormProps) {
   // NOT live: a new ticket is saved as Not on sale and goes on sale with the event. LIVE: nothing ever publishes it later, so Save is blocked.
   const holdNew = payCard && isNew && !p.seriesLive;
   const blockLive = payCard && isNew && p.seriesLive;
+  // team member, new ticket, live event, payments off: they cannot connect, so Save would only refuse. Ask the owner instead.
+  // switched off / Stripe checking: the owner has nothing to connect, so those cards keep their own copy. Save stays hidden for a non-owner either way.
+  const hideSave = flags.organiserTeamGuardsA && !!blockLive && !owner;
+  const askOwner = hideSave && !onboard.switchedOff && stripe.state !== 'waiting';
+  const [shareNote, setShareNote] = useState('');
+  const sendToOwner = async () => {
+    setShareNote('');
+    const text = `Can you connect payments, so we can sell tickets for ${p.seriesName || 'our event'}?`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { await navigator.share({ text }); return; }
+    } catch (e) {
+      if ((e as { name?: string } | null)?.name === 'AbortError') return; // cancelling the share sheet shows nothing
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareNote(PAY_COPIED);
+    } catch { setShareNote(text); } // no share, no clipboard: show the words so they can be copied by hand
+  };
   const setEarly = (x: Partial<EarlyForm>) => { setErr(''); setEarlyForm({ ...early, ...x }); };
   const keep = (n: Partial<{ free: boolean; price: string; birds: Bird[]; sold: boolean }> = {}) => {
     // dates are stored only once touched (an untouched form stores nothing)
@@ -343,7 +364,14 @@ export function TicketEditorForm(p: EditorFormProps) {
       {p.readOnly ? <p className="tix3-hint" data-testid="tix3-readonly">{p.lockText ?? 'This event is over, so its tickets cannot be changed.'}</p> : null}
       {payCard ? (
         <div className="tix3-pay" data-testid="t-pay">
-          {onboard.switchedOff ? (
+          {askOwner ? (
+            <>
+              <b className="tix3-pay-title">{PAY_TITLE_ASK_OWNER}</b>
+              <span className="tix3-pay-line" data-testid="t-pay-line">{PAY_LINE_ASK_OWNER_LIVE}</span>
+              <button type="button" className="tix3-pay-btn" data-testid="t-pay-send" onClick={() => { void sendToOwner(); }}>{PAY_BUTTON_SEND}</button>
+              {shareNote ? <p className="tix3-saved-note" role="status" data-testid="t-pay-copied">{shareNote}</p> : null}
+            </>
+          ) : onboard.switchedOff ? (
             <>
               <b className="tix3-pay-title">{canSetUpPayouts(p.role) ? PAY_TITLE_CONNECT : PAY_TITLE_ASK_OWNER}</b>
               <span className="tix3-pay-line" data-testid="t-pay-line">{PAY_LINE_OFF}</span>
@@ -434,7 +462,7 @@ export function TicketEditorForm(p: EditorFormProps) {
       ) : null}
       {p.readOnly ? null : (
         <>
-          <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>
+          {hideSave ? null : <button type="button" className="tix3-btn" data-testid="t-save" disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>Save ticket</button>}
           {holdNew ? <p className="tix3-saved-note" data-testid="t-hold-note">{PAY_SAVED_HOLD}</p> : null}
           {isNew ? null : (
             <>

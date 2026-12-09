@@ -173,6 +173,8 @@ export const flags = {
   // Organiser look, group 4 (Night page, door, guest list, edit night). Parts B and C reuse this switch.
   // OFF = the Night page exactly as today.
   organiserLookNight: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_NIGHT === 'true',
+  // Team-role guards A: raffle series switch blocked for manager/contributor; live ticket editor asks the owner to connect payments. OFF = today.
+  organiserTeamGuardsA: import.meta.env.VITE_ENABLE_ORGANISER_TEAM_GUARDS_A === 'true',
   // Organiser look, group 5 (Tickets tab; parts B, C, D reuse this switch). Money screens: look only.
   // OFF = the Tickets tab exactly as today.
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',

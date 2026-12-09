@@ -28,6 +28,8 @@ export type RaffleAudience = 'new_only' | 'anyone';
 export interface RaffleRead {
   seriesId: string;
   canEdit: boolean;
+  /** The caller's role as the RPC reports it (owner, admin, manager, contributor), or null when absent. */
+  role: string | null;
   /** 'ask an owner' for a contributor, else null. */
   viewOnlyReason: string | null;
   /** Series-level switch (series_raffle_enabled). */
@@ -80,6 +82,7 @@ export function parseRead(data: unknown): ReadResult {
     read: {
       seriesId: str(o.series_id) ?? '',
       canEdit: o.can_edit === true,
+      role: str(o.role),
       viewOnlyReason: str(o.view_only_reason),
       seriesEnabled: o.series_raffle_enabled === true,
       adminLocked: o.series_raffle_locked === true,
