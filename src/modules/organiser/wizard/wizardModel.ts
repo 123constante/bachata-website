@@ -81,7 +81,7 @@ export const isBlankAnswer = (v: unknown): boolean => sameAnswer(v, null);
 export const FINISH_LATER_MS = 24 * 60 * 60 * 1000;
 export const NOT_NOW_MS = 30 * 24 * 60 * 60 * 1000;
 /** "Not now" hides the button 30 days, then once more: after the second the button stays. */
-export const NOT_NOW_MAX = 2;
+const NOT_NOW_MAX = 2;
 
 export interface NudgeState { finishLaterAt: number | null; notNowAt: number | null; notNowCount: number }
 export const EMPTY_NUDGE: NudgeState = { finishLaterAt: null, notNowAt: null, notNowCount: 0 };

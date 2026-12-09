@@ -30,7 +30,7 @@ export function formFromEntity(entity: ProfileEntity): OrganiserProfileEditForm 
 }
 
 /** "@ritmo", "ritmo" or "https://instagram.com/ritmo/" -> "ritmo"; '' when there is none. */
-export function instagramHandle(value: string): string {
+function instagramHandle(value: string): string {
   const v = value.trim();
   if (!v) return '';
   const fromUrl = v.match(/instagram\.com\/([^/?#]+)/i);

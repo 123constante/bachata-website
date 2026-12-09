@@ -19,7 +19,7 @@ import { useChangeHome, useSeriesWorkspace } from './useChange';
 import { Failed, Loading, Missing, Refusal, Step, StepList } from './parts';
 
 type Stage = { kind: 'pick' } | { kind: 'confirm'; command: BulkCommand } | { kind: 'result'; line: string; refused: string[]; labels: Record<string, string> };
-export const PICK_NONE = 'Tick at least one date';
+const PICK_NONE = 'Tick at least one date';
 
 /**
  * C58: tick several coming dates, then cancel them (one reason) or move them

@@ -26,7 +26,7 @@ export type DoorTask =
  * BEFORE any typing. `then` is the task that was tapped; nothing of it is sent from here.
  * `finishLabel` comes from the shared ratingGate ("Finish your profile").
  */
-export type GateTask = {
+type GateTask = {
   kind: 'gate';
   gate: 'finish' | 'no_row';
   missing: readonly ProfileField[];

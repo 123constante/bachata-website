@@ -38,7 +38,7 @@ export const NEW_OCC = 'o9999999-0000-4000-8000-000000000009';
 
 export interface Occ { id: string; date: string; status: string; version: number }
 
-export const occsA = (): Occ[] => [
+const occsA = (): Occ[] => [
   { id: PAST, date: day(-4), status: 'scheduled', version: 2 },
   { id: BEFORE, date: day(3), status: 'scheduled', version: 5 }, // Friday 23 October
   { id: AFTER, date: day(10), status: 'scheduled', version: 6 }, // Friday 30 October
@@ -135,7 +135,7 @@ export const commandsOf = (rpc: Mock) =>
 /** Only Date is faked, so a real timeout lets a pending send reach the spy. */
 export const flush = () => new Promise((r) => setTimeout(r, 50));
 
-export function Where() {
+function Where() {
   return <p data-testid="where">{useLocation().pathname}{useLocation().search}</p>;
 }
 export function DoneProbe() {

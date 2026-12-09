@@ -151,7 +151,7 @@ export function parseRemoval(raw: unknown, fallbackUserId: string): MemberRemova
 }
 
 /** The London calendar year of an instant. */
-export const londonYear = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric' }).format(d);
+const londonYear = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric' }).format(d);
 
 /**
  * "Saturday 3 October" for a real instant (created_at, joined_at), on the London

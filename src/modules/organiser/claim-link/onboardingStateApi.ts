@@ -16,7 +16,7 @@ export const parseOnboardingV2State = (raw: unknown): OnboardingV2State => {
   return { profileGateApplies: v !== false };
 };
 
-export async function fetchOnboardingV2State(): Promise<OnboardingV2State> {
+async function fetchOnboardingV2State(): Promise<OnboardingV2State> {
   try {
     const { data, error } = await (supabase as unknown as UntypedRpc).rpc('organiser_onboarding_v2_state_v1');
     if (error) return { profileGateApplies: true };

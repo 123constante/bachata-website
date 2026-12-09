@@ -180,7 +180,7 @@ const LONDON_LABEL = new Intl.DateTimeFormat('en-GB', {
 });
 
 /** "Sunday, 28 March 2027, 02:30 BST", always in Europe/London whatever the phone's zone. */
-export const londonLabel = (iso: string): string => LONDON_LABEL.format(new Date(iso)).replace(/ at /, ', ');
+const londonLabel = (iso: string): string => LONDON_LABEL.format(new Date(iso)).replace(/ at /, ', ');
 
 /** The copy under each step (brief, exact). */
 export const appliesLine = (iso: string, course = false): string =>

@@ -16,9 +16,9 @@ import type { EventWorkspace } from './eventModel';
 
 const ROW = 'flex min-h-[52px] w-full items-center gap-[12px] px-[16px] py-[8px] text-left text-[15px]';
 /** The step line when the server refused Go live with its list: the list itself says what to do. */
-export const NOT_READY_LINE = 'Not ready to go live yet.';
+const NOT_READY_LINE = 'Not ready to go live yet.';
 /** D82: why Go live is off while items are left (never 0: the other kinds say their own reason). */
-export const goLiveBlockedReason = (left: number): string => (left > 0 ? `Finish the ${thingsLeftText(left).replace(' left', '')} above first` : NOT_READY_LINE);
+const goLiveBlockedReason = (left: number): string => (left > 0 ? `Finish the ${thingsLeftText(left).replace(' left', '')} above first` : NOT_READY_LINE);
 const UNLOCKED: EventLock = { locked: false, reason: null };
 
 /**

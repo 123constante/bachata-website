@@ -20,7 +20,7 @@ export const organiserPublicContactQueryKey = (organiserId: string | undefined) 
   ['organiser-public-contact', organiserId] as const;
 export const organiserContactSettingsQueryKey = (organiserId: string | undefined, userId: string | undefined) =>
   ['organiser-contact-settings', organiserId, userId ?? null] as const;
-export const currentUserOrganiserIdsQueryKey = (userId: string | undefined) =>
+const currentUserOrganiserIdsQueryKey = (userId: string | undefined) =>
   ['current-user-organiser-ids', userId ?? null] as const;
 
 /** Unknown or non-live organiser -> {false,false,null}. An RPC error -> null (unknown), never a guess. */
@@ -40,7 +40,7 @@ export const NO_PUBLIC_CONTACT: PublicContact = { contact_email: null, contact_p
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
 
 /** Each null unless the organiser is live AND that item's own flag is on (admin #771). An error degrades to "no contact shown". */
-export async function fetchPublicContact(organiserId: string): Promise<PublicContact> {
+async function fetchPublicContact(organiserId: string): Promise<PublicContact> {
   const { data, error } = await callRpc('get_organiser_public_contact_v1', { p_organiser_id: organiserId });
   if (error || !data || typeof data !== 'object') return NO_PUBLIC_CONTACT;
   const row = data as Record<string, unknown>;

@@ -6,7 +6,7 @@ import type { ClaimHint } from '@/modules/organiser/shared/claimHint';
 /** Every hint organiser_claim_hints_v1 returns (the test proves the mapping covers each). */
 export const CLAIM_HINTS: readonly ClaimHint[] = ['yours', 'managed', 'email_matches', 'email_differs', 'no_email'];
 
-export type ClaimPrimary = 'home' | 'claim' | 'request';
+type ClaimPrimary = 'home' | 'claim' | 'request';
 
 export interface ClaimScreen {
   /** The mockup id; 'unknown' when the hint call failed. */

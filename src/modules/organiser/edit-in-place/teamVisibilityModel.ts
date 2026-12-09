@@ -26,7 +26,7 @@ export const VISIBILITY_COPY = {
   fallbackName: 'A team member',
 } as const;
 
-export type VisibilityAction = 'hide' | 'show';
+type VisibilityAction = 'hide' | 'show';
 
 export interface VisibilityRow {
   /** Stable React key: the person id, else the seat's account id. */

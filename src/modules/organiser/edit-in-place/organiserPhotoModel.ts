@@ -30,19 +30,19 @@ import {
 } from '@/modules/organiser/shared/flyerModel';
 
 export const PHOTO_BUCKET = 'organiser-photos';
-export const PHOTO_MIME_TYPES = FLYER_MIME_TYPES;
+const PHOTO_MIME_TYPES = FLYER_MIME_TYPES;
 export const PHOTO_ACCEPT = FLYER_ACCEPT;
 
 /** The long edge after resizing. */
 export const PHOTO_MAX_EDGE = 1200;
 /** The re-encode never shrinks the long edge below this to hit the target. */
-export const PHOTO_MIN_EDGE = 600;
+const PHOTO_MIN_EDGE = 600;
 /** What the re-encode aims for (smaller images matter: the Vercel request cap is tight). */
 export const PHOTO_TARGET_BYTES = 400 * 1024;
 /** The bucket's own limit: never send more than this. */
 export const PHOTO_BUCKET_LIMIT_BYTES = 2 * 1024 * 1024;
 
-export const PHOTO_REENCODE_LIMITS: ReencodeLimits = {
+const PHOTO_REENCODE_LIMITS: ReencodeLimits = {
   maxEdge: PHOTO_MAX_EDGE,
   minEdge: PHOTO_MIN_EDGE,
   targetBytes: PHOTO_TARGET_BYTES,

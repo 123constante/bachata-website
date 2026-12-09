@@ -14,7 +14,7 @@ export const NOT_ORGANISER_REASON = 'Only the people who run this event can chan
 export const LAST_ORGANISER_REASON = 'An event needs at least one organiser.';
 export const ORGANISERS_EMPTY = 'No organiser is linked yet. Ask the Bachata Calendar team to link your page.';
 /** The empty list for an owner who can link (Link a page is on screen and on); anyone else asks the team. */
-export const ORGANISERS_EMPTY_OWNER = 'No organiser is linked yet. Use Link a page below to add yours.';
+const ORGANISERS_EMPTY_OWNER = 'No organiser is linked yet. Use Link a page below to add yours.';
 export const organisersEmpty = (off: string | null): string => (off ? ORGANISERS_EMPTY : ORGANISERS_EMPTY_OWNER);
 
 /** AW1 B-2: series.set_organisers refuses an ADDED page the caller does not own or manage. */

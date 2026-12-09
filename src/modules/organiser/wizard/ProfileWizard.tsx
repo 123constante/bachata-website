@@ -33,8 +33,8 @@ import { askOrder } from '@/modules/organiser/shared/goLiveKeys';
 import { backToEventLabel, returnToSeriesId } from '@/modules/organiser/flows/doneState';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 
-export const FINISH_LATER_LABEL = 'Finish later';
-export const KEEP_GOING_LABEL = 'Keep going';
+const FINISH_LATER_LABEL = 'Finish later';
+const KEEP_GOING_LABEL = 'Keep going';
 // The end screens' way back to the event (its name, its id from a returnTo): one copy, shared with Done (W2 walk fix 10).
 export { backToEventLabel, returnToSeriesId };
 

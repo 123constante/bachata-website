@@ -55,7 +55,7 @@ export interface EventWorkspace extends SeriesWorkspace {
 }
 
 /** admin_event_workspace_p5 meta.counts: upcoming / past exclude cancelled dates (series-local today). */
-export interface WorkspaceDateCounts {
+interface WorkspaceDateCounts {
   upcoming: number;
   past: number;
   cancelled: number;
@@ -63,7 +63,7 @@ export interface WorkspaceDateCounts {
 
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
 
-export function dateCountsOf(meta: unknown): WorkspaceDateCounts | null {
+function dateCountsOf(meta: unknown): WorkspaceDateCounts | null {
   const c = (meta as { counts?: Record<string, unknown> } | null)?.counts;
   const upcoming = count(c?.upcoming);
   const past = count(c?.past);
@@ -131,7 +131,7 @@ export interface EventDraft {
  * was taken off (a break or a removed date tombstones it in removed_dates, and the
  * stored start stays put), then the first date still listed after it.
  */
-export function listedStart(ws: EventWorkspace, today: string): string {
+function listedStart(ws: EventWorkspace, today: string): string {
   const s = ws.series;
   const stored = s.default_start_date;
   const upcoming = upcomingDates(ws.dates, today);
@@ -163,14 +163,14 @@ export function draftFromWorkspace(ws: EventWorkspace, today: string): EventDraf
 }
 
 export type DraftField = keyof EventDraft;
-export const FIELD_LABEL: Record<DraftField, string> = {
+const FIELD_LABEL: Record<DraftField, string> = {
   name: 'the name', description: 'the description', venueId: 'the place', ticketUrl: 'the ticket link',
   coverUrl: `the ${FLYER_WORD}`, gallery: 'the gallery', videos: 'the videos', styles: 'the music styles',
   startDate: 'the start date', shape: 'how it repeats', until: 'how long it is listed',
 };
 
 const norm = (v: unknown) => JSON.stringify(typeof v === 'string' ? v.trim() : v ?? null);
-export const sameField = (a: EventDraft, b: EventDraft, f: DraftField) => norm(a[f]) === norm(b[f]);
+const sameField = (a: EventDraft, b: EventDraft, f: DraftField) => norm(a[f]) === norm(b[f]);
 
 export function changedFields(base: EventDraft, draft: EventDraft): DraftField[] {
   return (Object.keys(FIELD_LABEL) as DraftField[]).filter((f) => !sameField(base, draft, f));
@@ -371,7 +371,7 @@ export const closedLines = (ws: EventWorkspace, today: string): { lock: string |
  * date in it is still to come, the real count is past what it can say: "100+"
  * (R3-20). Before the workspace answers, Home's scheduled-only count stands in.
  */
-export function moreLabel(ws: EventWorkspace | undefined, shown: number, homeCount: number, today: string): string | null {
+function moreLabel(ws: EventWorkspace | undefined, shown: number, homeCount: number, today: string): string | null {
   if (!ws) return homeCount - shown > 0 ? `${homeCount - shown} more` : null;
   if (readIsFull(ws, today)) return '100+';
   const n = wsComing(ws, today).length - shown;
@@ -424,14 +424,14 @@ export function dayChangeCommand(rule: unknown, weekday: number): OwnerCommand {
  * keep list the server deletes every unbooked date after today
  * (_cmd_series_stop_repeating_p5), which is not what "stop repeating" says.
  */
-export const stopKeepingCommand = (ws: EventWorkspace, today: string): OwnerCommand =>
+const stopKeepingCommand = (ws: EventWorkspace, today: string): OwnerCommand =>
   stopRepeatingCommand(wsComing(ws, today).map((d) => d.id));
 
 /** The C37 rows; venue goes through the existing editor sheet, cover to its own screen, How to pay to its chips (paymentModel). */
 export type DetailField = 'name' | 'venue' | 'level' | 'music' | 'tickets' | 'instagram' | 'about' | 'payment';
 export type TextDetail = Exclude<DetailField, 'venue' | 'payment'>;
 
-export const DETAIL_KEY: Record<TextDetail, string> = {
+const DETAIL_KEY: Record<TextDetail, string> = {
   name: 'name',
   level: 'default_level',
   music: 'default_music_styles',

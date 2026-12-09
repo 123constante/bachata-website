@@ -32,7 +32,7 @@ export const home = (series: Record<string, unknown>[] = [
   organisers: [{ id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series }],
 });
 
-export const programme = {
+const programme = {
   occurrence_id: 'o1', series_id: 's1', occurrence_date: '2026-10-09', version: 2, editable: true, not_editable_reason: null,
   sessions: [
     { series_item_id: 'i2', type: 'party', title: 'Party', start_time: '21:00', end_time: '23:30', level_keys: [] },

@@ -11,7 +11,7 @@ import { addDaysToKey } from '@/lib/londonDate';
 /** Thursday 8 Oct 2026, London. */
 export const TODAY = '2026-10-08';
 
-export type DateStatus = 'scheduled' | 'cancelled';
+type DateStatus = 'scheduled' | 'cancelled';
 export interface ShapeDate { id: string; date: string; status: DateStatus }
 
 export interface SeriesShape {
@@ -256,7 +256,7 @@ export function workspaceOf(s: SeriesShape) {
 }
 
 /** One series row of organiser_home_v1. */
-export function homeSeriesOf(s: SeriesShape) {
+function homeSeriesOf(s: SeriesShape) {
   const up = upcomingOf(s);
   return {
     id: s.id, name: s.name, slug: s.key, format: s.format, category: 'party', lifecycle_status: s.lifecycle, version: 5,

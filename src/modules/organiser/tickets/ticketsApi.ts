@@ -60,7 +60,7 @@ export async function fetchStripeAccount(organiserId: string): Promise<StripeRow
 /** Sold per night for one ticket type (ticket_sales_summary_v2 `nights`). Counts only, so money stripping never touches it. */
 export interface NightSold { occurrenceId: string; ticketsSold: number }
 /** A type's sales plus its per-night counts; `nights` is always set by parseSummary (a v1 answer gives []). */
-export type SalesWithNights = TypeSales & { nights?: NightSold[] };
+type SalesWithNights = TypeSales & { nights?: NightSold[] };
 
 /** ok=false carries the server's refusal word (not_authorised) and no rows. */
 export interface SummaryResult {
@@ -304,7 +304,7 @@ export async function removePriceStep(stepId: string): Promise<WriteResult> {
 
 // ---- Per-night ticket price (editor v2 slice 17e; admin #2114) -----------------------------
 
-export interface NightPriceTicket {
+interface NightPriceTicket {
   ticketTypeId: string;
   name: string;
   /** the base or live step price */
@@ -402,7 +402,7 @@ export async function startOnboarding(organiserId: string, returnUrl: string, re
  * The ticket-refund body for a partial refund (admin PR #1283): integer pence, plus the per-press
  * idempotency key the function requires with an amount. A whole refund sends `{ order_id }` only.
  */
-export type PartialRefundRequest = { order_id: string; amount_pence: number; request_id: string };
+type PartialRefundRequest = { order_id: string; amount_pence: number; request_id: string };
 
 /** What a partial refund answered. `remainingPence` is null when the reply did not say (never guessed here). */
 export interface PartialRefundDone {

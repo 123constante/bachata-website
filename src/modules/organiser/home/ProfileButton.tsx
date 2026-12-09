@@ -12,9 +12,9 @@ import { ProgressRing } from '../wizard/LevelTrack';
 import { markNotNow, readNudge } from '../wizard/nudgeStore';
 import { canSayNotNow, levelName, levelOf, shouldAutoOpen, showHomeButton } from '../wizard/wizardModel';
 
-export const PROFILE_BUTTON_LABEL = 'Complete your profile';
+const PROFILE_BUTTON_LABEL = 'Complete your profile';
 /** D83: while required answers are missing the card is a to-do, named as one. */
-export const PROFILE_TODO_LABEL = 'Finish your profile';
+const PROFILE_TODO_LABEL = 'Finish your profile';
 export const profileTodoSub = (left: number): string => `${requiredLeftText(left)}. Needed before your events can go live.`;
 
 export function ProfileButton({ organiserId, userId, now = Date.now }: { organiserId: string | null; userId: string; now?: () => number }) {

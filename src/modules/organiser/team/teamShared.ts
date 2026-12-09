@@ -56,7 +56,7 @@ export const OFF_REASON: Record<string, string> = {
   stub: 'This person has not set up a profile yet, so they do not show.',
   not_listed: 'Not listed on your public page.',
 };
-export const NO_RIGHTS_REASON = 'Only an owner or manager can change who shows.';
+const NO_RIGHTS_REASON = 'Only an owner or manager can change who shows.';
 
 export interface RowSwitch {
   /** On = visitors see this person. */

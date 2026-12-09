@@ -16,7 +16,7 @@ import type { ProfileProgress } from '@/modules/organiser/shared/profileProgress
 export type AddRole = 'organiser' | 'teacher' | 'dj' | 'dancer';
 
 /** The card's order (look B): organiser first, dancer last. */
-export const ADD_ORDER: readonly AddRole[] = ['organiser', 'teacher', 'dj', 'dancer'];
+const ADD_ORDER: readonly AddRole[] = ['organiser', 'teacher', 'dj', 'dancer'];
 
 export const ADD_LABEL: Record<AddRole, string> = { organiser: 'Organiser', teacher: 'Teacher', dj: 'DJ', dancer: 'Dancer' };
 

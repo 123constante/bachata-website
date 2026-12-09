@@ -11,7 +11,7 @@ import type { ClaimHint } from './claimHint';
  * and the page offered a claim on a managed organiser).
  */
 
-export type OrganiserRole = 'owner' | 'manager' | 'contributor';
+type OrganiserRole = 'owner' | 'manager' | 'contributor';
 
 /** The seat the caller holds (organiser_ownership_v1.seat_kind). 'interim' = helping run an ownerless page. */
 export type SeatKind = 'owner' | 'manager' | 'interim' | 'contributor';

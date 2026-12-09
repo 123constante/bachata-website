@@ -41,7 +41,7 @@ import { RoleQuestion } from './RoleQuestionScreen';
 import { ITS_LIVE_TITLE, ROLE_QUESTION_TITLE, ROLE_SAVE_FAILED, itsLiveLine, offerRoles, rolesToAsk, saveRoleAnswers, type RoleAnswers, type RoleQuestionWriters } from './roleQuestion';
 
 /** The real role writers: the Your areas Yes/No (B-DB1) and save_my_role_v1, changed keys only. */
-export const REAL_ROLE_QUESTION_WRITERS: RoleQuestionWriters = {
+const REAL_ROLE_QUESTION_WRITERS: RoleQuestionWriters = {
   answerDoYou: (role, yes) => answerDoYou(role, yes),
   fetchDetails: async (role) => (await fetchMyRoleDetails(role)).details,
   saveMyRole,

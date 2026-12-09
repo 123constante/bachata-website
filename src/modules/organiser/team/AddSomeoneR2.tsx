@@ -19,7 +19,7 @@ import { addErrorMessage } from './teamErrors';
 import { useTeamContext } from './useTeamContext';
 import { PageNameCaption } from './p3TeamBits';
 
-export const ADD_R2_COPY = {
+const ADD_R2_COPY = {
   manager: 'Can edit your events and team.',
   door: 'Scans tickets on one night. Access ends at noon the next day.',
   tooMany: 'You have 10 links waiting. Use one you already sent, or wait for them to expire.',
@@ -27,7 +27,7 @@ export const ADD_R2_COPY = {
 } as const;
 
 /** The invite-link failure as one plain line; null = the server refused this person (non-owner). */
-export function linkErrorLine(err: unknown): string | null {
+function linkErrorLine(err: unknown): string | null {
   const msg = String((err as { message?: unknown } | null)?.message ?? err ?? '').toLowerCase();
   if (msg.includes('too_many_open_links')) return ADD_R2_COPY.tooMany;
   if (/not_owner|not_authori|forbidden|permission|owner_only/.test(msg)) return null;

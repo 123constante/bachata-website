@@ -15,8 +15,8 @@ import { Failed, Loading, StepList, StepRow } from './parts';
 import { EventConflict } from '../event/parts';
 
 const KEY_WORD = { venue_id: 'Venue', description: 'Note', cover_image_url: 'Picture', ticket_url: 'Ticket link' } as const;
-export const COPY_SAME = 'This date already has the same changes';
-export const copyDoneMessage = (from: string) => `Copied from ${dayLabel(from)}`;
+const COPY_SAME = 'This date already has the same changes';
+const copyDoneMessage = (from: string) => `Copied from ${dayLabel(from)}`;
 
 /**
  * C60: copy another date's own changes (venue, note, picture, ticket link:

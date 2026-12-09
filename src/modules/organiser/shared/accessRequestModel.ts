@@ -2,7 +2,7 @@ import { addDaysToKey, londonDateKey } from '@/lib/londonDate';
 import type { MyAccessRequest } from './selfServeApi';
 
 /** How long a declined answer stays on /account before it is no longer news. */
-export const DECLINED_VISIBLE_DAYS = 30;
+const DECLINED_VISIBLE_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

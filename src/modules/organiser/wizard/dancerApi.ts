@@ -19,7 +19,7 @@ export const DANCE_ROLE_VALUES = ['Leader', 'Follower', 'Lead and Follow'] as co
 
 export const wizardDancerQueryKey = (userId: string) => ['wizard-dancer', userId] as const;
 
-export function parseWizardDancer(raw: unknown): WizardDancer {
+function parseWizardDancer(raw: unknown): WizardDancer {
   const o = raw as Record<string, unknown> | null;
   if (!o || typeof o !== 'object' || typeof o.profile_id !== 'string') throw new Error('Your profile did not load. Try again.');
   const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

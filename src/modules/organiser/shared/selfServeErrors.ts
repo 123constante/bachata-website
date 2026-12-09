@@ -17,19 +17,19 @@ import { LAST_OWNER_NOTE, TEAM_CAP } from './teamModel';
 
 /** `finish_profile`: the screen sends the person to the gated Finish screen (finishProfileHref of where they are). */
 /** `contact_support`: the screen shows the support rows (supportLinks()) and no retry, because a retry cannot work. */
-export type SelfServeNextStep = 'request_access' | 'reauth' | 'sign_in' | 'finish_profile' | 'contact_support' | null;
+type SelfServeNextStep = 'request_access' | 'reauth' | 'sign_in' | 'finish_profile' | 'contact_support' | null;
 
 /** A page holds at most TEAM_CAP people (admin A1b): add-member / set-member raise `team_full`, invite redeem returns it as a reason. */
-export const TEAM_FULL_COPY = `This team already has ${TEAM_CAP} people. Remove someone first, or ask the Bachata Calendar team.`;
+const TEAM_FULL_COPY = `This team already has ${TEAM_CAP} people. Remove someone first, or ask the Bachata Calendar team.`;
 /** `profile_required` (organiser_team_set_public_v1), and the Team switch's note before it is ever tapped: ONE sentence. */
 export const PROFILE_REQUIRED_NOTE = 'Finish your dancer profile first, then you can show on the public team.';
 /** Creating a NEW organiser page is invite-only (owner decision 2026-10-20); the admin trigger raises `organiser_invite_required`. */
 export const INVITE_REQUIRED_COPY = 'Creating a new organiser page needs an invite from the Bachata Calendar team. Message us and we\u2019ll set you up.';
 
 /** `declined_recently`: a request to this page was declined less than 30 days ago (admin I1 #1284). */
-export const DECLINED_RECENTLY_COPY = 'The page said no to your last request. You can ask again after 30 days, or message us.';
+const DECLINED_RECENTLY_COPY = 'The page said no to your last request. You can ask again after 30 days, or message us.';
 /** `interim_cannot_add`: an interim manager cannot add people while the page has no owner (admin I1 #1284). */
-export const INTERIM_CANNOT_ADD_COPY = 'While this page has no owner, only the Bachata Calendar team can add people. Share the page link and ask them to tap Ask to join.';
+const INTERIM_CANNOT_ADD_COPY = 'While this page has no owner, only the Bachata Calendar team can add people. Share the page link and ask them to tap Ask to join.';
 
 export interface SelfServeErrorCopy {
   message: string;
@@ -349,7 +349,7 @@ export const isVersionConflict = (error: unknown) =>
  * on the other RPCs that raise it.
  */
 /** How someone becomes an owner. There is no "Make owner" control in R1: the owner hands the page over (B-N1). */
-export const HAND_OVER_HOW = 'add them as a Manager, then open their name and tap Hand the page over';
+const HAND_OVER_HOW = 'add them as a Manager, then open their name and tap Hand the page over';
 const HAND_OVER_HOW_SENTENCE = `${HAND_OVER_HOW.charAt(0).toUpperCase()}${HAND_OVER_HOW.slice(1)}.`;
 /** The add-member RPC's owner_only refusal, on EVERY screen that adds people (Team and the /page picker, A-S4). Managers add (decision 1). */
 export const OWNER_ONLY_ADD = 'Only an owner or a manager of this page can add people. Ask one of them to add this person. Nothing was changed.';

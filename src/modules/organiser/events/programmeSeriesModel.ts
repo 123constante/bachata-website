@@ -31,7 +31,7 @@ const hhmm = (v: unknown) => (typeof v === 'string' ? v.slice(0, 5) : '');
 export const levelWord = (key: string) => LEVEL_LABEL[key as LevelKey] ?? key;
 export const roleWord = (role: string | null) => PEOPLE_ROLE_LABEL[role ?? ''] ?? 'Guest';
 
-export const SECTION_LABEL: Record<string, string> = {
+const SECTION_LABEL: Record<string, string> = {
   classes: 'Classes', party: 'Party', masterclass: 'Masterclasses', showcase: 'Showcase', competition: 'Competition', social: 'Party',
 };
 /** The Add buttons: section kind, session type and words. A performance lives in the admin's `showcase` section (prod: 1 showcase + 1 competition section hold performances; showcase is the one the editor names). */
@@ -43,11 +43,11 @@ export const ADD_ACTIONS = [
 export const EMPTY_PROGRAMME = 'No sessions yet. Add a class, a party or a performance so dancers see what is on.';
 
 export const FESTIVAL_REASON = 'Festival days are edited with the platform team for now.';
-export const NEEDS_UPDATE = PARITY_GATE_REASON;
+const NEEDS_UPDATE = PARITY_GATE_REASON;
 
 // ---- the tree --------------------------------------------------------------------------
 
-export interface PPerson {
+interface PPerson {
   profileId: string;
   name: string;
   profileType: string;
@@ -71,7 +71,7 @@ export interface PSection {
   /** Stored with no sessions: sent back as stored (only a section THIS screen emptied is dropped). */
   storedEmpty: boolean;
 }
-export interface PDay { key: string; raw: Raw; sections: PSection[] }
+interface PDay { key: string; raw: Raw; sections: PSection[] }
 export interface PTree { days: PDay[] }
 
 let counter = 0;
@@ -125,7 +125,7 @@ export const allItems = (t: PTree): PItem[] => t.days.flatMap((d) => d.sections.
 
 // ---- what the screen can do ------------------------------------------------------------
 
-export type ProgrammeMode =
+type ProgrammeMode =
   | { kind: 'editable' }
   | { kind: 'off'; reason: string };
 
@@ -160,7 +160,7 @@ export function castOf(tree: PTree): CastEntry[] {
   return [...out.values()];
 }
 
-export const CAST_MAX = 6;
+const CAST_MAX = 6;
 
 /** "Ana (Teacher), Ben (DJ)" for the Details cast row: the first CAST_MAX names, then "and N more". */
 export function castLine(cast: CastEntry[]): string {
@@ -382,7 +382,7 @@ export function buildDays(tree: PTree): unknown[] {
   }));
 }
 
-export const treeKey = (t: PTree) => JSON.stringify(buildDays(t));
+const treeKey = (t: PTree) => JSON.stringify(buildDays(t));
 export const treeDirty = (draft: PTree, original: PTree) => treeKey(draft) !== treeKey(original);
 
 /** ONE series.set_program with the complete tree; null when nothing changed (an untouched Save sends nothing). */

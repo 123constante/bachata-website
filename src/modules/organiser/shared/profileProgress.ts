@@ -9,7 +9,7 @@ type UntypedRpc = {
 };
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 
-export type ProgressArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
+type ProgressArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
 export interface ProgressStep { area: ProgressArea; field: string; required: boolean; done: boolean }
 export interface ProfileProgress {
   percent: number;

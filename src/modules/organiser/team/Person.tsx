@@ -18,7 +18,7 @@ import { useTeamContext } from './useTeamContext';
 
 /** The role explanation: the ONE string in selfServeErrors, shared with the /page picker (A-S5). */
 export const ROLE_EXPLAINER = ROLE_HELP;
-export const OWNER_ONLY_ROLE = TEAM_REASONS.roles;
+const OWNER_ONLY_ROLE = TEAM_REASONS.roles;
 /** Slice 1b fix: while P3 is live the explainer is built from TEAM_ROLES (Owner, Manager, Door): no contributor word. */
 export const personExplainer = (kind: 'r1' | 'p3'): string => (kind === 'p3' ? P3_ROLE_HELP : ROLE_EXPLAINER);
 

@@ -58,7 +58,7 @@ const MUTED = 'rgba(246,241,234,0.7)';
 const ERROR = '#FF8A70';
 const ROW_H = 48;
 /** About three rows, plus a sliver of the fourth so a longer list reads as scrollable. */
-export const LIST_MAX_H = ROW_H * 3 + 12;
+const LIST_MAX_H = ROW_H * 3 + 12;
 
 async function defaultShare(share: { title: string; text: string; url: string }): Promise<'shared' | 'copied'> {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {

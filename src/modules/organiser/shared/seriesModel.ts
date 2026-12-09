@@ -210,7 +210,7 @@ export function minutesBetween(start: string, end: string): number | null {
 }
 
 /** A single date longer than this needs an explicit "yes" (S6). A 22:00 to 02:00 party is 4 h and never asks. */
-export const LONG_SPAN_MINUTES = 12 * 60;
+const LONG_SPAN_MINUTES = 12 * 60;
 
 export interface TimeSpanWarning {
   minutes: number;
@@ -325,7 +325,7 @@ export function removedUpcoming(series: WorkspaceSeries, today: string): string[
 
 // ---- lifecycle ---------------------------------------------------------------
 
-export type LifecycleTarget = 'paused' | 'live' | 'archived';
+type LifecycleTarget = 'paused' | 'live' | 'archived';
 
 export interface LifecycleAction {
   to: LifecycleTarget;

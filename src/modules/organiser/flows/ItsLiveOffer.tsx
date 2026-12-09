@@ -6,16 +6,16 @@ import { Link } from 'react-router-dom';
 import { DEFAULT_AREA_PATHS } from '@/modules/areas/shared/paths';
 import type { OfferRole } from './doneState';
 
-export const OFFER_TITLE: Record<OfferRole, string> = {
+const OFFER_TITLE: Record<OfferRole, string> = {
   teacher: 'Make your teacher page stand out',
   dj: 'Make your DJ page stand out',
 };
-export const OFFER_LINE: Record<OfferRole, string> = {
+const OFFER_LINE: Record<OfferRole, string> = {
   teacher: 'Add your experience, classes and a photo, so dancers know who they are learning from.',
   dj: 'Add a photo and a few words about your sets, so dancers know whose set they are coming to.',
 };
-export const OFFER_OPEN_LABEL: Record<OfferRole, string> = { teacher: 'Open my teacher page', dj: 'Open my DJ page' };
-export const MAYBE_LATER_LABEL = 'Maybe later';
+const OFFER_OPEN_LABEL: Record<OfferRole, string> = { teacher: 'Open my teacher page', dj: 'Open my DJ page' };
+const MAYBE_LATER_LABEL = 'Maybe later';
 
 export function ItsLiveOffer({ roles }: { roles: readonly OfferRole[] }) {
   const [hidden, setHidden] = useState<OfferRole[]>([]);

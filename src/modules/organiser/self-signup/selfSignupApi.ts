@@ -8,7 +8,7 @@ type UntypedRpc = {
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 
 /** Fail closed: only an explicit flag_on === true opens the page. */
-export const parseFlagOn = (raw: unknown): boolean =>
+const parseFlagOn = (raw: unknown): boolean =>
   !!raw && typeof raw === 'object' && (raw as Record<string, unknown>).flag_on === true;
 
 export async function fetchFlagOn(): Promise<boolean> {

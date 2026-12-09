@@ -18,7 +18,7 @@ export type JobKind = 'change'|'add'|'cancel'|'no_dates_left'|'join_request'|'st
 export interface Job { kind: JobKind; n: number; title: string; sub?: string; to: string; tone: 'gold'|'plain'|'problem' }
 
 /** A draft is a Home problem once it is OLDER than this many days (D6). */
-export const STALE_DRAFT_DAYS = 7;
+const STALE_DRAFT_DAYS = 7;
 
 type SeriesProblem = 'no_dates_left' | 'stale_draft' | 'no_cover';
 
@@ -125,7 +125,7 @@ type Draft = Omit<Job, 'n'>;
 /** A draft's go-live answer (series_go_live_check_v1), by series id; a series not here has not loaded (or failed). */
 export type GoLiveChecks = Readonly<Record<string, GoLiveCheck | undefined>>;
 
-export const READY_TO_GO_LIVE = 'Ready to go live';
+const READY_TO_GO_LIVE = 'Ready to go live';
 
 /**
  * W2 walk fix 4: every draft gets ONE row that reads the event's Go live list (the

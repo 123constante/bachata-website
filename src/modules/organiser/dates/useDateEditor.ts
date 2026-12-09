@@ -32,7 +32,7 @@ import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
 import { venueOverridePatch } from './venueOverride';
 
 /** The save could not be confirmed (no server answer). */
-export const NETWORK_COPY = OFFLINE_SAVE_MESSAGE;
+const NETWORK_COPY = OFFLINE_SAVE_MESSAGE;
 
 export interface SaveOutcome {
   ok: boolean;

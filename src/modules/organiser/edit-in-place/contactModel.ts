@@ -18,7 +18,7 @@
 import type { FieldKey } from './fieldRules';
 import type { ContactSettings } from '@/modules/organiser/shared/ownershipApi';
 
-export const CONTACT_FIELDS = ['contact_phone', 'show_phone_publicly', 'show_email_publicly'] as const satisfies readonly FieldKey[];
+const CONTACT_FIELDS = ['contact_phone', 'show_phone_publicly', 'show_email_publicly'] as const satisfies readonly FieldKey[];
 export type ContactField = (typeof CONTACT_FIELDS)[number];
 export const isContactField = (k: string): k is ContactField => (CONTACT_FIELDS as readonly string[]).includes(k);
 
@@ -63,7 +63,7 @@ export const CONTACT_COPY = {
   noChange: 'No change: your contact details are already like this on your page.',
 };
 
-export type ContactTag = 'Public' | 'Hidden';
+type ContactTag = 'Public' | 'Hidden';
 
 export interface ContactItem {
   kind: 'phone' | 'email';

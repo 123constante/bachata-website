@@ -16,7 +16,7 @@ export const ROLE_MINIMUM_REASON = 'Fill in the boxes under each Yes to continue
 export const ROLE_SAVE_FAILED = 'Your answer was not saved. Try again. Your answers are kept.';
 
 /** Teacher first, then DJ: the server's order for the new go-live entries (A1). */
-export const ASKABLE: readonly Role[] = ['teacher', 'dj'];
+const ASKABLE: readonly Role[] = ['teacher', 'dj'];
 
 export const DO_YOU: Record<Role, string> = { teacher: 'Do you teach?', dj: 'Do you DJ?' };
 

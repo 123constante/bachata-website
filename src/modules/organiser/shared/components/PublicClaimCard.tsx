@@ -46,7 +46,7 @@ const CREAM = '#F6F1EA';
 const MUTE = 'rgba(246,241,234,0.62)';
 
 export const OWNERLESS_REQUEST_HEADING = 'Help run this page while the owner is away';
-export const OWNERLESS_REQUEST_NEXT = 'The Bachata Calendar team checks your request. If it is approved you become a manager of this page, not its owner.';
+const OWNERLESS_REQUEST_NEXT = 'The Bachata Calendar team checks your request. If it is approved you become a manager of this page, not its owner.';
 export const REQUEST_NOTE_MIN = 3;
 
 export function ManagedBadge({ size }: { size: 'sm' | 'md' }) {

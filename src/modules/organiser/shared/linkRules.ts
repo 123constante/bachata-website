@@ -31,7 +31,7 @@ const FACEBOOK_NAME = /^@?[A-Za-z0-9._-]{1,50}$/;
 const CHAT_URL = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#]|$)/i;
 
 /** The server's public-link rule (_owner_public_url_ok_p5); blank passes. */
-export const publicUrlOk = (value: string) => {
+const publicUrlOk = (value: string) => {
   const v = value.trim();
   return v === '' || (v.length <= MAX_URL && PUBLIC_URL.test(v));
 };

@@ -3,7 +3,7 @@ import { OWNER_ONLY_ADD, selfServeErrorCode, teamErrorMessage } from '@/modules/
 /** owner_only on an add: the ONE string in selfServeErrors (shared with the /page picker, A-S4). */
 export { OWNER_ONLY_ADD };
 /** The request card adds by the requester's user id; a refusal there is not "ask them to sign up" (REVIEW-S6 S2). */
-export const REQUEST_ADD_FAILED = 'We could not add them from here. Ask the Bachata Calendar team.';
+const REQUEST_ADD_FAILED = 'We could not add them from here. Ask the Bachata Calendar team.';
 
 /** A refusal of organiser_team_add_member_by_profile_v1, worded for the screen that sent it. */
 export function addErrorMessage(err: unknown, from: 'request' | 'wall'): string {

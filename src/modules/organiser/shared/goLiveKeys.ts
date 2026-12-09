@@ -152,7 +152,7 @@ export function goLiveReasons(c: GoLiveCheck): string[] {
 
 /** A refusal (or a not-ready check) that names nothing: neutral, never blames one item, says what to do. */
 /** The first words of every go-live reason (the same line LifecycleActions shows on its own). */
-export const GO_LIVE_NOT_READY_LEAD = 'Not ready to go live yet.';
+const GO_LIVE_NOT_READY_LEAD = 'Not ready to go live yet.';
 
 export const GO_LIVE_NOT_READY = `${GO_LIVE_NOT_READY_LEAD} Check the event\u2019s details and your profile, then try again.`;
 
