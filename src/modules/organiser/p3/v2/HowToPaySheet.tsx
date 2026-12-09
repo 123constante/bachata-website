@@ -7,10 +7,10 @@ import {
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import { V2Sheet } from './V2Sheet';
 
-export const HOWPAY_TITLE = 'How dancers pay';
-export const HOWPAY_EVERY_NIGHT = 'Every night of this event.';
-export const HOWPAY_NONE = 'Pick at least one.';
-export const HOWPAY_FAILED = 'Not saved. Try again.';
+const HOWPAY_TITLE = 'How dancers pay';
+const HOWPAY_EVERY_NIGHT = 'Every night of this event.';
+const HOWPAY_NONE = 'Pick at least one.';
+const HOWPAY_FAILED = 'Not saved. Try again.';
 
 /** How dancers pay, series-wide (event_series_p5.payment_methods). An untouched Save sends nothing. */
 export function HowToPaySheet({ ws, send, onClose }: {

@@ -13,7 +13,7 @@ import type { PastNight } from './dashModel';
  * - ticket_door_list_v3(series, occurrence) answers in_count (checked in = Who came) and total_count
  *   (tickets for that night) for a past occurrence too. A seat it refuses gives null, never 0.
  */
-export const COMPARE_CAP = 8;
+const COMPARE_CAP = 8;
 
 export interface NightCount { cameIn: number | null; ticketsSold: number | null }
 

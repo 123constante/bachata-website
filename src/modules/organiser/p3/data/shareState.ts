@@ -4,7 +4,7 @@ import { nextUpOf, rowsOf, type P3Row } from './home';
 import type { ShareCode } from './analyticsV2';
 
 /** The one fact "this page has a live dated event" (an ended series does not count). Used by Stats and the share card. */
-export function liveEventOf(home: OrganiserHome, org: HomeOrganiser): P3Row | null {
+function liveEventOf(home: OrganiserHome, org: HomeOrganiser): P3Row | null {
   const today = home.today || londonTodayKey();
   return nextUpOf(rowsOf({ ...home, today, organisers: [org] }));
 }

@@ -32,12 +32,12 @@ export interface DetailsDraft {
 
 export type DetailsField = keyof DetailsDraft;
 
-export const MAX_NAME = 120;
+const MAX_NAME = 120;
 export { MAX_DESCRIPTION };
 
 
 /** The group chat link (event_series_p5.group_chat_url, read by parseEventWorkspace). */
-export const groupChatOf = (ws: EventWorkspace): string => ws.groupChatUrl ?? '';
+const groupChatOf = (ws: EventWorkspace): string => ws.groupChatUrl ?? '';
 
 export function detailsDraftOf(ws: EventWorkspace): DetailsDraft {
   const s = ws.series;

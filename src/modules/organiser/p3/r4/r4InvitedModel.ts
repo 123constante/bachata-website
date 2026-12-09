@@ -12,7 +12,7 @@
 import { ROLE_LABEL, type TeamRole } from '@/modules/organiser/shared/teamModel';
 import { accessEndsWord } from '../door/join/doorJoinModel';
 
-export type InviteKind = 'team' | 'door_seat';
+type InviteKind = 'team' | 'door_seat';
 
 export interface SentInvite {
   id: string;
@@ -24,7 +24,7 @@ export interface SentInvite {
   expiresAt: string | null;
 }
 
-export interface R4InvitedRow { key: string; label: string; role: string; when: string | null; kind: InviteKind }
+interface R4InvitedRow { key: string; label: string; role: string; when: string | null; kind: InviteKind }
 
 export interface R4InvitedModel {
   /** hidden: nothing to show (no rows, not an editor, not allowed, still loading). */

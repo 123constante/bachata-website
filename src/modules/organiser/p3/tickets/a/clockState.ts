@@ -17,7 +17,7 @@ export function ticketsClock(startIso: string | null | undefined, now: number): 
 }
 
 /** Plain words for the big number's caption. */
-export const CLOCK_CAPTION: Record<TicketsClock, string> = {
+const CLOCK_CAPTION: Record<TicketsClock, string> = {
   before: 'tickets sold',
   door: 'people came',
   after: 'people came',

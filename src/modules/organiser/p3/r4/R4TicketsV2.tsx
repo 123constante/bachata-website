@@ -20,12 +20,12 @@ const PAGE: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 28,
 const TAG_OK: CSSProperties = { background: '#e2f4ea', color: '#17663f' };
 const TAG_WARN: CSSProperties = { background: '#fde8dc', color: '#8a3510' };
 
-export function TixPage({ children, testId, id, face }: { children: ReactNode; testId?: string; id?: string; face: string }) {
+function TixPage({ children, testId, id, face }: { children: ReactNode; testId?: string; id?: string; face: string }) {
   return <div style={PAGE} data-v2="1" data-face={face} data-testid={testId} data-id={id}>{children}</div>;
 }
 
 /** A white card with a heading, one short line and (optionally) the one big button. */
-export function TixHero({ title, children, testId, role, h1 }: { title: string; children?: ReactNode; testId?: string; role?: 'alert'; h1?: boolean }) {
+function TixHero({ title, children, testId, role, h1 }: { title: string; children?: ReactNode; testId?: string; role?: 'alert'; h1?: boolean }) {
   return (
     <section style={TIX_CARD} data-testid={testId} role={role}>
       {h1 ? <h1 style={H1}>{title}</h1> : <h2 style={H1}>{title}</h2>}
@@ -33,11 +33,11 @@ export function TixHero({ title, children, testId, role, h1 }: { title: string; 
     </section>
   );
 }
-export const TixNote = ({ children, testId }: { children: ReactNode; testId?: string }) => <p style={NOTE} data-testid={testId}>{children}</p>;
-export const TixBig = ({ children, testId, ...rest }: { children: ReactNode; testId?: string; disabled?: boolean; onClick?: () => void }) => (
+const TixNote = ({ children, testId }: { children: ReactNode; testId?: string }) => <p style={NOTE} data-testid={testId}>{children}</p>;
+const TixBig = ({ children, testId, ...rest }: { children: ReactNode; testId?: string; disabled?: boolean; onClick?: () => void }) => (
   <button type="button" style={{ ...TIX_BTN, opacity: rest.disabled ? 0.5 : 1 }} data-testid={testId} {...rest}>{children}</button>
 );
-export const TixQuiet = ({ children, ...rest }: { children: ReactNode; 'data-testid'?: string; disabled?: boolean; onClick?: () => void }) => (
+const TixQuiet = ({ children, ...rest }: { children: ReactNode; 'data-testid'?: string; disabled?: boolean; onClick?: () => void }) => (
   <button type="button" style={{ ...QUIET, opacity: rest.disabled ? 0.5 : 1 }} {...rest}>{children}</button>
 );
 

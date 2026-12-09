@@ -27,9 +27,9 @@ export function resetWords(iso: string | null): string | null {
   return `${get('weekday')} ${get('hour')}:${get('minute')}`;
 }
 
-export const FLYER_FUNCTION = 'event-flyer-read';
-export const FLYER_REFUSALS = ['daily_limit', 'attempts_limit', 'switched_off', 'not_organiser', 'unauthorised', 'bad_image', 'read_failed'] as const;
-export type FlyerRefusal = (typeof FLYER_REFUSALS)[number];
+const FLYER_FUNCTION = 'event-flyer-read';
+const FLYER_REFUSALS = ['daily_limit', 'attempts_limit', 'switched_off', 'not_organiser', 'unauthorised', 'bad_image', 'read_failed'] as const;
+type FlyerRefusal = (typeof FLYER_REFUSALS)[number];
 
 export type FlyerReadResult =
   | { kind: 'read'; read: FlyerRead }
@@ -47,7 +47,7 @@ export interface FlyerReadDeps {
   online: () => boolean;
 }
 
-export interface FlyerPost { image: string; media_type: string; today: string }
+interface FlyerPost { image: string; media_type: string; today: string }
 
 const isRefusal = (v: unknown): v is FlyerRefusal => typeof v === 'string' && (FLYER_REFUSALS as readonly string[]).includes(v);
 
@@ -90,7 +90,7 @@ export const browserFlyerDeps: FlyerReadDeps = {
   online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
 };
 
-export async function readFlyer(file: File, today: string, signal: AbortSignal, deps: FlyerReadDeps = browserFlyerDeps): Promise<FlyerReadResult> {
+async function readFlyer(file: File, today: string, signal: AbortSignal, deps: FlyerReadDeps = browserFlyerDeps): Promise<FlyerReadResult> {
   const problem = checkFlyerFile(file);
   if (problem) return { kind: 'problem', message: FLYER_PROBLEM_COPY[problem] };
   if (!deps.online()) return { kind: 'offline' };
@@ -197,7 +197,7 @@ export function flyerHandoff(result: FlyerDraftResult, file: File): { draft: Cre
 }
 
 /** The filled fields the organiser changed before saving: field names only, never flyer text. */
-export const changedFields = (h: FlyerHandoff, d: CreateDraft): DraftFieldKey[] => h.filled.filter((k) => fieldSig(d, k) !== fieldSig(h.initial, k));
+const changedFields = (h: FlyerHandoff, d: CreateDraft): DraftFieldKey[] => h.filled.filter((k) => fieldSig(d, k) !== fieldSig(h.initial, k));
 
 /** Measure, do not ask: what the reader filled and what the organiser changed, as field names only. */
 export function recordFlyerSave(h: FlyerHandoff, d: CreateDraft): void {

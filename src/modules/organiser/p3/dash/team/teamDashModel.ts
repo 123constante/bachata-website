@@ -10,16 +10,16 @@ import { rowSwitch, OFF_REASON, SHARED_READ_FAILED, type SharedTeamRow } from '@
 import type { TeamSeat } from '@/modules/organiser/edit-in-place/teamHide';
 
 export type TeamLoad = 'loading' | 'error' | 'nopage' | 'ready';
-export const ROLES: readonly TeamRole[] = ['owner', 'manager', 'contributor'];
-export const GROUP_TITLE: Record<TeamRole, string> = { owner: 'Owners', manager: 'Managers', contributor: 'Contributors' };
+const ROLES: readonly TeamRole[] = ['owner', 'manager', 'contributor'];
+const GROUP_TITLE: Record<TeamRole, string> = { owner: 'Owners', manager: 'Managers', contributor: 'Contributors' };
 /** One plain line per role. Owner and Manager come from the ONE roles list (teamRoles); the contributor line is draft until the ACL decision. */
 export const ROLE_LINE: Record<TeamRole, string> = {
   owner: TEAM_ROLES[0].can,
   manager: TEAM_ROLES[1].can,
   contributor: 'Can look at events, tickets and the team, but cannot change anything.',
 };
-export const FOLD_AFTER = 5;
-export const FOLD_SHOWN = 4;
+const FOLD_AFTER = 5;
+const FOLD_SHOWN = 4;
 
 /** Each thing the design draws that has no RPC today, said once (also listed in the PR body). */
 export const NEEDS_ADMIN_WORK = {
@@ -92,7 +92,7 @@ export interface TeamDashInput {
 const pageWord = (editor: boolean) => (editor ? 'your public page' : 'the public page');
 
 /** Public-page line for one person (owner rule 2026-11-07), from the REAL shared row, never from the role alone. */
-export function publicLine(shared: SharedTeamRow | null, editor: boolean): string | null {
+function publicLine(shared: SharedTeamRow | null, editor: boolean): string | null {
   if (!shared) return null;
   const page = pageWord(editor);
   if (shared.isStub) return `Not claimed yet \u00b7 hidden from ${page} until they claim it`;
@@ -159,7 +159,7 @@ export function buildTeamDash(i: TeamDashInput): TeamDashModel {
 
 // ---- the person sheet --------------------------------------------------------
 
-export interface SheetRole { role: TeamRole; selected: boolean; disabled: boolean; reason: string | null; messageUs?: boolean }
+interface SheetRole { role: TeamRole; selected: boolean; disabled: boolean; reason: string | null; messageUs?: boolean }
 export interface PersonSheetModel {
   roles: SheetRole[];
   publicText: string;

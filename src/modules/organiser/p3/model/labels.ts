@@ -363,7 +363,7 @@ export function sessionKindLabel(k: SessionKind): string {
   return [...L.sessKind, ...L.sessKindOther].find((x) => x[0] === k)?.[1] ?? k;
 }
 
-export function roleLabel(r: RoleKey): string {
+function roleLabel(r: RoleKey): string {
   return L.roles.find((x) => x[0] === r)?.[1] ?? r;
 }
 

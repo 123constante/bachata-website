@@ -12,7 +12,7 @@ import { gbp, hasSales, moneyQuietOf, type R4MoneyRead } from './r4MoneyModel';
  */
 export const R4_COMPARE_CAP = 8;
 
-export interface R4CompareRow { key: string; occurrenceId: string; date: string; day: string; came: number; line: string; quiet?: string | null }
+interface R4CompareRow { key: string; occurrenceId: string; date: string; day: string; came: number; line: string; quiet?: string | null }
 
 export interface R4CompareModel {
   /** "Every Friday, night 3 of 13" pieces that have a read; null when none. */
@@ -28,7 +28,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const dayMs = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
 /** The nights that count (not cancelled), oldest first. */
-export function liveNightsOf(nights: readonly RaffleNight[]): RaffleNight[] {
+function liveNightsOf(nights: readonly RaffleNight[]): RaffleNight[] {
   return nights.filter((n) => n.chip !== 'cancelled').slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

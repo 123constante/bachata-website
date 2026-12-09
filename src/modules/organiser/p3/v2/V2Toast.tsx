@@ -5,7 +5,7 @@ import { V2 } from './copy';
 /** One toast: `seq` changes with every new toast, so a new one replaces the old and restarts the timer. */
 export interface V2ToastState { seq: number; text: string; onUndo?: () => void }
 
-export const TOAST_UNDO_MS = 8000;
+const TOAST_UNDO_MS = 8000;
 export const TOAST_PLAIN_MS = 2200;
 
 /**

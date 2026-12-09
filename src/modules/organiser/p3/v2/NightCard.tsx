@@ -30,7 +30,7 @@ import { DRAFT_PILL, DraftNote, isDraftEvent } from './GoLiveBar';
 import { offStatusWord } from './EndCard';
 
 /** The override keys each fact owns. A fact shows "Only this night" only when one of these is saved on the date. */
-export const FACT_KEYS = {
+const FACT_KEYS = {
   where: ['venue_id', 'city_id'],
   price: ['passes', 'ticket_url'],
   about: ['description'],
@@ -48,7 +48,7 @@ const BEFORE_OF: Record<string, (x: DateDetail) => unknown> = {
 };
 
 /** The step that puts a fact back to the usual value, and what it read before (for Undo). null before = no Undo. */
-export function backToUsualStep(d: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys'>, fact: FactId, detail: DateDetail | undefined, part: string): { step: WriteStep; before: Record<string, unknown> | null } | null {
+function backToUsualStep(d: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys'>, fact: FactId, detail: DateDetail | undefined, part: string): { step: WriteStep; before: Record<string, unknown> | null } | null {
   const keys = ownedKeys(d, fact);
   if (!keys.length) return null;
   const payload = Object.fromEntries(keys.map((k) => [k, null]));

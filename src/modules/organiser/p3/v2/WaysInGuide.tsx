@@ -32,7 +32,7 @@ export function guideInitialFrom(stored: PaymentMethod[], hasTickets: boolean, c
 }
 
 /** The questions that will be asked, in order, for these answers. */
-export function guideSteps(a: Pick<GuideAnswers, 'online'>, stripe: boolean): GuideStep[] {
+function guideSteps(a: Pick<GuideAnswers, 'online'>, stripe: boolean): GuideStep[] {
   if (!a.online) return ['q1'];
   return stripe ? ['q1', 'q2', 'q3'] : ['q1', 'connect'];
 }

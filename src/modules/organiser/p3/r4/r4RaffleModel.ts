@@ -5,7 +5,7 @@ import { TRACK, gate, stepOf, story, type Gate, type RaffleNight, type RaffleRea
  * "Pick the winner" (off until doors close). Every fact comes from raffleModel (organiser_raffle_nights_v1,
  * behind ORGANISER_RAFFLE_LIVE); nothing is drawn without a read. The Website never draws: the draw is ours.
  */
-export type StepState = 'done' | 'now' | 'next';
+type StepState = 'done' | 'now' | 'next';
 
 export type R4RaffleModel =
   | { kind: 'soon' }

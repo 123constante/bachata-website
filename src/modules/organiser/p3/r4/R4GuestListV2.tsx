@@ -13,7 +13,7 @@ const PILL_IN: CSSProperties = { padding: '2px 10px', borderRadius: 99, backgrou
 const PILL_OUT: CSSProperties = { ...PILL_IN, background: '#fde8dc', color: '#8a3510' };
 const chipStyle = (on: boolean): CSSProperties => ({ minHeight: 44, padding: '0 16px', borderRadius: 99, border: on ? '1px solid #1d0a03' : '1px solid #e4dbd2', background: on ? '#fde8dc' : '#fff', color: '#1d0a03', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer' });
 
-export type GuestFaceV2 = 'loading' | 'error' | 'no_night' | 'empty' | 'rows';
+type GuestFaceV2 = 'loading' | 'error' | 'no_night' | 'empty' | 'rows';
 
 interface Props {
   seriesId: string;

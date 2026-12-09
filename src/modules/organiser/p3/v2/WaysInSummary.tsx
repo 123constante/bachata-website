@@ -62,7 +62,7 @@ const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekda
 const DAY_DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' });
 
 /** The last early day as an instant (noon UTC is that same London day all year): the SAME day the sheet shows (EarlyBirds instantToUntil). */
-export const lastEarlyMoment = (effectiveFrom: string): string => `${instantToUntil(effectiveFrom)}T12:00:00Z`;
+const lastEarlyMoment = (effectiveFrom: string): string => `${instantToUntil(effectiveFrom)}T12:00:00Z`;
 
 /** "Friday" within 6 days, "Friday 5 December" further out. */
 export function untilWords(iso: string, now: number): string {

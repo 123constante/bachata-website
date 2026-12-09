@@ -60,7 +60,7 @@ export function scopedChangesOf(plan: readonly OwnerCommand[], nameChanged = fal
   return { fields, changes, unscopedChanged: unscoped };
 }
 
-export const scopedFieldsChanged = (plan: readonly OwnerCommand[], nameChanged = false): ScopeField[] => scopedChangesOf(plan, nameChanged).fields;
+const scopedFieldsChanged = (plan: readonly OwnerCommand[], nameChanged = false): ScopeField[] => scopedChangesOf(plan, nameChanged).fields;
 
 /** The keys the preview is asked for: the venue as venue_id (the reply reports both its keys). */
 export const previewKeysOf = (fields: readonly ScopeField[]): string[] => [...new Set(fields.map((f) => (f === 'venue' ? 'venue_id' : f)))];

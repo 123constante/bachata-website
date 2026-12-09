@@ -43,7 +43,7 @@ export function wantedOf(free: boolean, price: string, birds: readonly Bird[]): 
 }
 
 /** Prototype rule: an early price at or above the main price. */
-export const birdsLookWrong = (price: string, birds: readonly Bird[]): boolean => {
+const birdsLookWrong = (price: string, birds: readonly Bird[]): boolean => {
   const main = Number(price);
   return birds.some((b) => Number(b.price) >= main);
 };

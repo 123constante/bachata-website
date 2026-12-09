@@ -8,7 +8,7 @@ import { L, type IsoDate } from '../model';
  * series the signed-in person may read on their organisers' teams; counts only,
  * London days, window capped at 366 days. event_views itself is admin-only to select.
  */
-export interface SeriesViews {
+interface SeriesViews {
   seriesId: string;
   name: string;
   total: number;
@@ -88,7 +88,7 @@ export function dailyTotals(s: ViewsStats): Array<{ day: IsoDate; count: number 
  * for every range button). views_total is the sum of views_by_day in the RPC, so the
  * sliced totals are the same numbers a narrower call would return.
  */
-export function sliceStats(s: ViewsStats, days: number): ViewsStats {
+function sliceStats(s: ViewsStats, days: number): ViewsStats {
   if (!s.to) return s;
   const from = rangeFrom(s.to, days);
   if (from <= s.from) return s;
@@ -107,7 +107,7 @@ export function viewsTotal(s: ViewsStats): number {
 }
 
 /** Per-event rows, most viewed first; name ties keep the server's order. */
-export function byEventOf(s: ViewsStats) {
+function byEventOf(s: ViewsStats) {
   const max = Math.max(1, ...s.series.map((x) => x.total));
   return [...s.series]
     .sort((a, b) => b.total - a.total)

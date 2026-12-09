@@ -31,7 +31,7 @@ export function rowLine(r: DraftSession): string {
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
 
 /** The shared list: one row per class or party, sorted by start, removed ones hidden. */
-export function SessionRows({ rows, onOpen }: { rows: DraftSession[]; onOpen: (r: DraftSession) => void }) {
+function SessionRows({ rows, onOpen }: { rows: DraftSession[]; onOpen: (r: DraftSession) => void }) {
   return (
     <div className="card" data-testid="when-rows">
       {visible(rows).map((r) => (

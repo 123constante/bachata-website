@@ -251,7 +251,7 @@ interface SheetProps {
   onLate: (text: string, landed: boolean) => void;
 }
 
-export function PromoSheet({ code, organiserId, seriesId, now, flying, lockedByServer = false, onLocked, onClose, onDone, onLate }: SheetProps) {
+function PromoSheet({ code, organiserId, seriesId, now, flying, lockedByServer = false, onLocked, onClose, onDone, onLate }: SheetProps) {
   const id = useId();
   const gated = useGatedCopy();
   const [form, setForm] = useState<PromoForm>(() => formOf(code));

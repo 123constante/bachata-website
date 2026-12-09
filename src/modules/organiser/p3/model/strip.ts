@@ -10,7 +10,7 @@ import { L } from './labels';
 export type SeatRole = HomeOrganiser['role'];
 /** Pages a person can hold that are not organiser pages: listed in Switch, never badged. */
 export type OtherPageRole = 'teacher' | 'dj' | 'dancer';
-export const OTHER_PAGE_ROLES: readonly OtherPageRole[] = ['teacher', 'dj', 'dancer'];
+const OTHER_PAGE_ROLES: readonly OtherPageRole[] = ['teacher', 'dj', 'dancer'];
 
 /** Owner or Manager; any other seat word the server sends is not shown (no contributor word). */
 export function roleWordOf(role: string | null | undefined): string | null {

@@ -27,7 +27,7 @@ export const SOLD_STEP_WINDOW_MS = 120_000;
 export const sameInstantOrNull = (a: string | null, b: string | null): boolean => a === b || (!!a && !!b && new Date(a).getTime() === new Date(b).getTime());
 const sameAt = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
 /** A step that has started, or starts within SOLD_STEP_WINDOW_MS: it is the price that counts now (one rule for the list, the form and the save). */
-export const isCurrentStep = (s: Pick<PriceStep, 'effectiveFrom' | 'isLive'>, now = Date.now()): boolean =>
+const isCurrentStep = (s: Pick<PriceStep, 'effectiveFrom' | 'isLive'>, now = Date.now()): boolean =>
   s.isLive || Date.parse(s.effectiveFrom) <= now + SOLD_STEP_WINDOW_MS;
 /** The price that counts now: the base, or the latest current step (started, or about to start: isCurrentStep). */
 export const priceNow = (base: number, steps: readonly Pick<PriceStep, 'effectiveFrom' | 'pricePence' | 'isLive'>[], now = Date.now()): number => {
@@ -158,7 +158,7 @@ export const savedLine = (out: { draft?: true }): string => (out.draft && flags.
 
 export const EARLY_OFF_FIRST = 'A free ticket cannot have an early bird price. Turn Free off, turn Cheaper first tickets off, then save.';
 /** Done found the price fields built for the other sales state (sales came in, or went back to 0, while typing): nothing written. */
-export const SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then press Done again.';
+const SHAPE_CHANGED = 'The sales count changed while you were editing. Check the price, then press Done again.';
 
 export interface TicketSheetProps {
   organiserId: string;

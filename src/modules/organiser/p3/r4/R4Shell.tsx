@@ -19,10 +19,10 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 // Dashboard switch (flag dashboardSwitchR4): the top-right Switch profile sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
 
-export const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
-export const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
+const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
+const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
 
-export const R4_PATHS: Record<R4Tab, string> = { home: P3_PATHS.home, events: P3_PATHS.events, tickets: `${P3_BASE}/tickets`, team: P3_PATHS.youTeam };
+const R4_PATHS: Record<R4Tab, string> = { home: P3_PATHS.home, events: P3_PATHS.events, tickets: `${P3_BASE}/tickets`, team: P3_PATHS.youTeam };
 const R4_PATHS_YOU: Record<R4TabYou, string> = { home: P3_PATHS.home, events: P3_PATHS.events, tickets: `${P3_BASE}/tickets`, you: P3_PATHS.you };
 
 /** Which tab a path belongs to: Team owns the team pushes, Events owns one event's screens. */

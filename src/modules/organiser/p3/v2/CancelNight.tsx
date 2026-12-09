@@ -17,7 +17,7 @@ export function SoldWarning({ soldCount }: { soldCount: number }) {
   return <p className="warn" data-testid="cancel-sold">{V2.soldWarn(soldCount)}</p>;
 }
 
-export function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }: {
+function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }: {
   open: boolean; dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
@@ -48,7 +48,7 @@ export function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCa
   );
 }
 
-export function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
+function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
   open: boolean; dateLong: string; busy?: boolean; onKeep: () => void; onBack: () => Promise<CancelResult>;
 }) {
   const [error, setError] = useState<string | null>(null);

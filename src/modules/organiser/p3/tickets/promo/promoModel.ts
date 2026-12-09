@@ -72,7 +72,7 @@ const LONDON_LONG = new Intl.DateTimeFormat('en-GB', {
 });
 
 /** "Friday 13 November, 23:59" in London time (full weekday names). */
-export const londonLong = (iso: string): string => {
+const londonLong = (iso: string): string => {
   const parts = Object.fromEntries(LONDON_LONG.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
   return `${parts.weekday} ${parts.day} ${parts.month}, ${parts.hour}:${parts.minute}`;
 };
@@ -94,7 +94,7 @@ export const LOCKED_WHY =
   'Someone has ordered with this code, so its discount cannot change. You can still change the limit and the end date, or turn it off and make a new code.';
 
 /** The fixed-amount range, said one way everywhere. */
-export const AMOUNT_RANGE = '\u00A30.01 to \u00A31,000';
+const AMOUNT_RANGE = '\u00A30.01 to \u00A31,000';
 
 export const LOCKED_SHORT = 'Discount locked: someone has ordered with this code.';
 
@@ -102,7 +102,7 @@ export const LOCKED_SHORT = 'Discount locked: someone has ordered with this code
 export const SIGNED_OUT = SESSION_ENDED;
 
 /** A thrown rpc error that means "no signed-in person": Postgres 42501 or the not-signed-in wording. */
-export function isSignedOutError(e: unknown): boolean {
+function isSignedOutError(e: unknown): boolean {
   if (!e || typeof e !== 'object') return false;
   const { code, message } = e as { code?: unknown; message?: unknown };
   const m = typeof message === 'string' ? message.trim() : '';
@@ -154,7 +154,7 @@ export interface PromoForm {
 
 export type PromoErrors = Partial<Record<keyof PromoForm, string>>;
 
-export const CODE_RE = /^[A-Z0-9_-]{3,32}$/;
+const CODE_RE = /^[A-Z0-9_-]{3,32}$/;
 export const normaliseCode = (s: string): string => s.trim().toUpperCase();
 
 export const formOf = (c: PromoCode | null): PromoForm =>
@@ -171,7 +171,7 @@ export const formOf = (c: PromoCode | null): PromoForm =>
 const wholeOf = (s: string): number | null => (/^\s*\d+\s*$/.test(s) ? Number(s) : null);
 
 /** The value the server stores: percent as a whole number, fixed as pence. */
-export const valueOf = (f: Pick<PromoForm, 'kind' | 'amount'>): number | null => (f.kind === 'percent' ? wholeOf(f.amount) : penceOf(f.amount));
+const valueOf = (f: Pick<PromoForm, 'kind' | 'amount'>): number | null => (f.kind === 'percent' ? wholeOf(f.amount) : penceOf(f.amount));
 
 /**
  * The same rules as the server, said before the tap (the server still decides). On an edit, a

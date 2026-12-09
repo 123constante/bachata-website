@@ -5,7 +5,7 @@ import type { V2ToastState } from './V2Toast';
 
 export const SAVED_TEXT = 'Saved';
 export const UNDONE_TEXT = 'Undone';
-export const NOT_SAVED_TEXT = 'Not saved. Try again.';
+const NOT_SAVED_TEXT = 'Not saved. Try again.';
 export const UNDO_FAILED_TEXT = "Couldn't undo. Reload and try again.";
 
 /** The inverse steps, in the order Undo runs them (reverse), or null when any step has none. */

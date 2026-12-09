@@ -18,13 +18,13 @@ import { flags } from '@/lib/featureFlags';
 
 const P = V2.priceSheet;
 
-export type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'loading';
+type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'loading';
 
 /**
  * `pence` is what the field shows (night price, else usual). `canChange` is true only when the per-night read said so;
  * a ticket that is not changeable is read-only (loading, failed read, manager, night gone). `nightPence` null = no override.
  */
-export interface PriceTicket { id: string; name: string; pence: number; nightPence?: number | null; canChange?: boolean }
+interface PriceTicket { id: string; name: string; pence: number; nightPence?: number | null; canChange?: boolean }
 
 export interface TicketChange { id: string; pence: number }
 type Outcome = { ok: boolean; error: string | null };
@@ -43,7 +43,7 @@ function showToast(text: string, onUndo?: () => void) {
 export function clearNightPriceToast() { toastSeq += 1; toastRoot?.render(<V2Toast toast={null} onDone={toastDone} />); }
 
 /** Server refusal word to the one plain line. */
-export const nightPriceLine = (reason: string | null): string =>
+const nightPriceLine = (reason: string | null): string =>
   reason === 'night_past' || reason === 'night_cancelled' ? P.gone : reason === 'not_owner_or_admin' ? P.locked : P.notSaved;
 
 export interface PriceSheetProps {

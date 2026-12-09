@@ -18,7 +18,7 @@ export function usePageScope() {
 }
 
 /** A person with no page at all, on Events or Stats: nothing to scope, so say how to get a page. */
-export function NoPageCard({ testId, what }: { testId: string; what: string }) {
+function NoPageCard({ testId, what }: { testId: string; what: string }) {
   return (
     <StateCard title="You don&rsquo;t have a page yet" testId={testId}>
       <p>{what} show here once you run a page. Find your page or create one to get started.</p>
@@ -28,7 +28,7 @@ export function NoPageCard({ testId, what }: { testId: string; what: string }) {
 }
 
 /** The page name at the top; with 2+ pages a Switch page control that keeps the person on this screen. */
-export function PageHeader({ selected, organisers, onChoose }: {
+function PageHeader({ selected, organisers, onChoose }: {
   selected: HomeOrganiser | null;
   organisers: readonly HomeOrganiser[];
   onChoose: (id: string) => void;

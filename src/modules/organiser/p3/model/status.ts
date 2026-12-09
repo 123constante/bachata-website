@@ -5,7 +5,7 @@ import { L } from './labels';
 import type { IsoDate, P3Kind } from './types';
 
 /** The status tag on an event (C3 `status`). `warn` = live but nothing coming up; `review` = in review / changes needed. */
-export type P3StatusKey = 'live' | 'hidden' | 'finished' | 'draft' | 'review' | 'warn';
+type P3StatusKey = 'live' | 'hidden' | 'finished' | 'draft' | 'review' | 'warn';
 
 export interface P3Status {
   key: P3StatusKey;
@@ -39,7 +39,7 @@ export function statusOf(lifecycle: string, format: string | null, kind: P3Kind,
 }
 
 /** The one control Home's "Nothing coming up" card shows: Events, or New event. */
-export type NextUpAction = 'events' | 'new';
+type NextUpAction = 'events' | 'new';
 
 export interface NextUpAdvice {
   copy: string;

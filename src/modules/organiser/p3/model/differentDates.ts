@@ -9,7 +9,7 @@ import { L } from './labels';
 export type DifferentField = 'name' | 'about' | 'cover' | 'where' | 'ticket' | 'photos' | 'price' | 'music';
 
 /** Which stored override keys make a date "different" for a field. Unknown keys count for nothing. */
-export const OVERRIDE_KEYS_BY_FIELD: Record<DifferentField, readonly string[]> = {
+const OVERRIDE_KEYS_BY_FIELD: Record<DifferentField, readonly string[]> = {
   name: ['title'],
   about: ['description'],
   cover: ['cover_image_url'],

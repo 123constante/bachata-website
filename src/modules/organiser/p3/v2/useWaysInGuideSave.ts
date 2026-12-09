@@ -7,7 +7,7 @@ import type { GuideResult } from './WaysInGuide';
 import { V2 } from './copy';
 
 /** The three codes the guide owns; every other stored code (cash, bank_transfer) is kept as it is. */
-export const GUIDE_CODES: readonly PaymentMethod[] = ['door', 'ticket_link', 'free'];
+const GUIDE_CODES: readonly PaymentMethod[] = ['door', 'ticket_link', 'free'];
 
 type Change = (o: { part: string; label: string; payload?: Record<string, unknown>; before?: Record<string, unknown> }) => Promise<boolean>;
 
@@ -24,7 +24,7 @@ export interface GuideSaveDeps {
 export type GuideSaveOut = { ok: true } | { ok: false; error: string };
 
 /** True when the guide's answers differ from the stored door / link / free codes. */
-export const methodsChanged = (ws: EventWorkspace, methods: readonly PaymentMethod[]): boolean => {
+const methodsChanged = (ws: EventWorkspace, methods: readonly PaymentMethod[]): boolean => {
   const now = parsePayment(ws.series.payment_methods).filter((m) => GUIDE_CODES.includes(m));
   return now.length !== methods.length || methods.some((m) => !now.includes(m));
 };

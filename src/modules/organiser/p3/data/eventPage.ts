@@ -31,13 +31,13 @@ const LEVEL: Record<string, string> = {
 
 export const levelLabel = (key: string): string => LEVEL[key] ?? key;
 
-export interface PageDay {
+interface PageDay {
   /** A festival day's name ("Day 2" when it has none); null for a one-day programme. */
   label: string | null;
   sessions: DaySession[];
 }
 
-export interface ComingRow {
+interface ComingRow {
   id: string;
   date: IsoDate;
   label: string;
@@ -70,14 +70,14 @@ export interface EventPageView {
   cover: string | null;
 }
 
-export const COMING_SHOWN = 6;
+const COMING_SHOWN = 6;
 
 function sessionKind(type: string | null): SessionKind {
   return (KINDS as readonly string[]).includes(type ?? '') ? (type as SessionKind) : 'party';
 }
 
 /** The programme as P3 sessions, kept in their stored days. */
-export function programmeOf(program: unknown): { sessions: P3Session[]; days: Array<{ label: string | null; ids: string[] }> } {
+function programmeOf(program: unknown): { sessions: P3Session[]; days: Array<{ label: string | null; ids: string[] }> } {
   const tree = parseTree(program);
   const sessions: P3Session[] = [];
   const days = tree.days.map((d, i) => {
@@ -230,7 +230,7 @@ export const STATUS_COPY = {
 } as const;
 
 /** A night that ran or is on today: series.end_run then has a last night to name. */
-export function hasRun(ws: EventWorkspace, today: IsoDate): boolean {
+function hasRun(ws: EventWorkspace, today: IsoDate): boolean {
   return ws.dates.some((d) => d.lifecycle_status !== 'cancelled' && d.occurrence_date <= today);
 }
 

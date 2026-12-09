@@ -462,7 +462,7 @@ interface PageScreensProps {
 type PageSheet = { kind: 'claim'; page: ClaimableOrganiser } | { kind: 'settings' } | null;
 
 /** Screens 1-9: one question each, one primary button, Back on every one. */
-export function PageScreens(props: PageScreensProps) {
+function PageScreens(props: PageScreensProps) {
   const { step, dir, theme, setTheme, email, orgId, held, draft: d, setDraft, setHeld, arrival, percent, reads, writes, upload, userId, onStep, review, onReview, onPerson, onExit, onOrg, onAsked, onFinishProfile, onFullClaim, invalidate } = props;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ text: string; next?: 'finish_profile' | 'reauth' | 'find' } | null>(null);

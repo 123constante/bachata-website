@@ -13,7 +13,7 @@ const TAG_WARN: CSSProperties = { background: '#fde8dc', color: '#8a3510' };
 const TAG_QUIET: CSSProperties = { background: '#fff', color: MUTED, border: `1px solid ${LINE}` };
 const TAG_BY_STATE: Record<StripeState, CSSProperties> = { none: TAG_QUIET, started: TAG_WARN, waiting: TAG_WARN, connected: TAG_OK };
 
-export const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: 'Outfit, system-ui, sans-serif', minHeight: '100vh', boxSizing: 'border-box' };
+const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: 'Outfit, system-ui, sans-serif', minHeight: '100vh', boxSizing: 'border-box' };
 const STACK: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 28, padding: '20px 16px 40px' };
 const CARD: CSSProperties = { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, color: INK, boxSizing: 'border-box' };
 const HEAD: CSSProperties = { color: INK, fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };

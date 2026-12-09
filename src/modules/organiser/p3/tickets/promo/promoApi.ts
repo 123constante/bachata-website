@@ -23,7 +23,7 @@ const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : num(v));
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
-export const parsePromoRow = (r: Record<string, unknown>): PromoCode => ({
+const parsePromoRow = (r: Record<string, unknown>): PromoCode => ({
   id: String(r.id),
   code: String(r.code ?? ''),
   kind: (r.kind === 'fixed' ? 'fixed' : 'percent') as PromoKind,
@@ -45,7 +45,7 @@ export const parseList = (data: unknown): ListResult => {
   return { ok: true, reason: null, rows: rows.map((r) => parsePromoRow(obj(r))) };
 };
 
-export const parseWrite = (data: unknown): WriteResult => {
+const parseWrite = (data: unknown): WriteResult => {
   const d = obj(data);
   return d.ok === true ? { ok: true, reason: null } : { ok: false, reason: strOrNull(d.reason) };
 };

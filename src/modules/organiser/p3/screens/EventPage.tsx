@@ -30,7 +30,7 @@ import { eventWhoIsInLinkOf } from '../sheets/sheetsModel';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 
 /** The WhatsApp message the festival sessions' "Ask the team to change the programme" opens; the event follows it. */
-export const FESTIVAL_ASK_MESSAGE = 'Hi! Please change my festival programme on Bachata Calendar. Event: ';
+const FESTIVAL_ASK_MESSAGE = 'Hi! Please change my festival programme on Bachata Calendar. Event: ';
 
 /** The second half of the status row (C3 "Live \u00b7 Hide or end it"). */
 const STATUS_HINT: Record<string, string> = {
@@ -174,8 +174,8 @@ function DancerView({ ws }: { ws: EventWorkspace }) {
 }
 
 /** p3-share-event-link: send dancers the event link. Share sheet, else copy; a closed sheet says nothing. */
-export const SHARE_COPIED = 'Link copied.';
-export const SHARE_COPY_FAILED = 'Couldn\u2019t copy. Tap and hold the link below to copy it.';
+const SHARE_COPIED = 'Link copied.';
+const SHARE_COPY_FAILED = 'Couldn\u2019t copy. Tap and hold the link below to copy it.';
 function ShareRow({ ws }: { ws: EventWorkspace }) {
   const refLink = useP3RefLink(ws.organiserIds?.[0]);
   const sh = shareOf(ws, typeof window === 'undefined' ? '' : window.location.origin);

@@ -8,7 +8,7 @@ export const thingsLeft = (n: number): string => (n === 1 ? '1 thing left' : `${
  * onboarding welcome line. Derived from the rows left, never a flat "five minutes" next to 10 rows; a list longer
  * than 3 also says it can be left half-done. null = the count is not known: no time is claimed.
  */
-export const STOP_AND_COME_BACK = 'You can stop and come back.';
+const STOP_AND_COME_BACK = 'You can stop and come back.';
 export function timePromise(left: number | null): string {
   if (left === null) return STOP_AND_COME_BACK;
   if (left <= 0) return '';

@@ -6,7 +6,7 @@ import { SHOWN_ORDER, orderTag, shortRef, type Order, type TicketType } from '..
  * orders list shows (paid, refunded, disputed); pending / expired ones are only "not paid".
  */
 
-export interface TypeReportRow {
+interface TypeReportRow {
   typeId: string;
   name: string;
   capacity: number;
@@ -34,7 +34,7 @@ export interface SalesReport {
   notPaidOrders: number;
 }
 
-export const isCounted = (o: Pick<Order, 'status'>): boolean => SHOWN_ORDER.includes(o.status);
+const isCounted = (o: Pick<Order, 'status'>): boolean => SHOWN_ORDER.includes(o.status);
 
 export function buildReport(types: readonly TicketType[], orders: readonly Order[]): SalesReport {
   const rows: TypeReportRow[] = types.map((t) => ({

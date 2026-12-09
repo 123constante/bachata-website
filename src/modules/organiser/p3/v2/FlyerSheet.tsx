@@ -11,7 +11,7 @@ import { V2 } from './copy';
 const F = V2.flyerPhotos;
 
 /** A gallery item is a video when it is a YouTube / Vimeo link or a direct video file (a stored picture is not). */
-export function isVideoUrl(url: string): boolean {
+function isVideoUrl(url: string): boolean {
   const v = parseVenueVideoUrl(url);
   if (!v) return false;
   return v.kind !== 'direct' || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);

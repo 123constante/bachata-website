@@ -18,17 +18,17 @@ import { useGatedCopy } from '../onboarding/gate';
 
 /** Festival headliners picker (flag festivalHeadliners; docs/briefs/headliners-web-organiser.md). Light only, one job, one big button. */
 
-export const HEADLINER_ROLES: ReadonlyArray<{ role: FestivalArtistRole; picker: PeopleRole | null; word: string; label: string }> = [
+const HEADLINER_ROLES: ReadonlyArray<{ role: FestivalArtistRole; picker: PeopleRole | null; word: string; label: string }> = [
   { role: 'teacher', picker: 'teaching', word: 'teacher', label: 'Teacher' },
   { role: 'dj', picker: 'djing', word: 'DJ', label: 'DJ' },
   // organiser_search_people_v1 (prod, 2026-12-06) refuses p_role 'performing' (teaching, djing or null only),
   // so the performer button stays disabled with its reason until the admin repo widens the search.
   { role: 'performer', picker: null, word: 'performer', label: 'Performer' },
 ];
-export const PERFORMER_SEARCH_WHY = 'Adding performers is not open yet: the people search finds teachers and DJs only.';
+const PERFORMER_SEARCH_WHY = 'Adding performers is not open yet: the people search finds teachers and DJs only.';
 const roleLabelOf = (r: FestivalArtistRole) => HEADLINER_ROLES.find((x) => x.role === r)?.label ?? r;
 
-export const festivalArtistsQueryKey = (seriesId: string) => ['organiser', 'festival-artists', seriesId] as const;
+const festivalArtistsQueryKey = (seriesId: string) => ['organiser', 'festival-artists', seriesId] as const;
 
 /** The two refusals the set RPC words; anything else is a plain retry line. */
 export function headlinerSaveError(e: unknown): string {

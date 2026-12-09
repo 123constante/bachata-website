@@ -17,7 +17,7 @@ import {
   type R4TeamR2Change, type R4TeamR2Person,
 } from './r4TeamR2Api';
 
-export const R4_TEAM_R2_COPY = {
+const R4_TEAM_R2_COPY = {
   loadError: 'Could not load your team. Pull to refresh.',
   retry: 'Retry',
   lockOut: "You can't switch off your own sign-in.",
@@ -65,14 +65,14 @@ export function doorUntilWords(iso: string | null): string {
   return `Door until ${get('weekday')} ${get('hour')}:${get('minute')}`;
 }
 
-export function expiresWords(iso: string | null): string {
+function expiresWords(iso: string | null): string {
   const d = iso ? new Date(iso) : null;
   if (!d || Number.isNaN(d.getTime())) return '';
   return `expires ${new Intl.DateTimeFormat('en-GB', { timeZone: LONDON, day: 'numeric', month: 'long' }).format(d)}`;
 }
 
 const londonDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: LONDON }).format(d);
-export function agoWords(iso: string, now: Date): string {
+function agoWords(iso: string, now: Date): string {
   const d = new Date(iso);
   const mins = Math.max(0, Math.floor((now.getTime() - d.getTime()) / 60000));
   if (mins < 1) return 'just now';

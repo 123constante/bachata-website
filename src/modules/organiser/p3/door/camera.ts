@@ -7,7 +7,7 @@ import type { CameraPermission, CameraState } from './model';
  * The camera stops when the tab is hidden or the screen goes, and starts again on return.
  */
 
-export type Detect = (video: HTMLVideoElement) => Promise<string | null>;
+type Detect = (video: HTMLVideoElement) => Promise<string | null>;
 
 interface BarcodeDetectorLike { detect(src: CanvasImageSource): Promise<Array<{ rawValue: string }>> }
 interface BarcodeDetectorCtor {
@@ -15,7 +15,7 @@ interface BarcodeDetectorCtor {
   getSupportedFormats?: () => Promise<string[]>;
 }
 
-export async function makeDetector(): Promise<Detect> {
+async function makeDetector(): Promise<Detect> {
   const BD = (globalThis as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
   if (BD) {
     try {
@@ -43,7 +43,7 @@ export async function makeDetector(): Promise<Detect> {
   };
 }
 
-export function cameraErrorState(e: unknown): CameraState {
+function cameraErrorState(e: unknown): CameraState {
   const name = (e as { name?: string } | null)?.name;
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'none';
@@ -100,7 +100,7 @@ export const browserDeps: ScannerDeps = {
  * and hand each code to onCode. Returns the stop function (tracks stopped, timer cleared).
  * A plain function, so the hook below only starts and stops it.
  */
-export function runScanner(getVideo: () => HTMLVideoElement | null, deps: ScannerDeps, onCode: (raw: string) => void, onState: (s: CameraState) => void, tapped = true): () => void {
+function runScanner(getVideo: () => HTMLVideoElement | null, deps: ScannerDeps, onCode: (raw: string) => void, onState: (s: CameraState) => void, tapped = true): () => void {
   let stopped = false;
   let stream: MediaStream | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;

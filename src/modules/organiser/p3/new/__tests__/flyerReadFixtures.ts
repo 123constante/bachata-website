@@ -10,7 +10,7 @@ const d = (date_start: string | null, date_end: string | null = null, weekday_pr
   ({ date_start, date_end, year_printed, weekday_printed, recurrence_text });
 export const mk = (o: Partial<FlyerRead>): FlyerRead => ({ ...base, ...o });
 
-export const V = (id: string, name: string): VenueOption => ({ id, name, neighbourhood: null, city_name: 'London', address: null, postcode: null });
+const V = (id: string, name: string): VenueOption => ({ id, name, neighbourhood: null, city_name: 'London', address: null, postcode: null });
 export const VENUES: VenueOption[] = [V('v-ritz', 'The Ritz Club'), V('v-fire', 'Fire Station'), V('v-fire2', 'Fire Station Annex'), V('v-boat', 'Thames Boat')];
 
 export const TODAY = '2026-11-08'; // a Sunday

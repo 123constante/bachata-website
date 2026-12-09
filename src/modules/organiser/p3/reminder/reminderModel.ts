@@ -46,7 +46,7 @@ export function londonWeekday(iso: string | null): string | null {
   return new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'Europe/London' }).format(d);
 }
 
-export const buyersWord = (n: number): string => (n === 1 ? '1 buyer' : `${n} buyers`);
+const buyersWord = (n: number): string => (n === 1 ? '1 buyer' : `${n} buyers`);
 
 export type ReminderView = {
   /** Second line under the label. */

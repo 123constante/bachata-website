@@ -9,23 +9,23 @@ import { V2 } from './copy';
  */
 
 /** The formats v2 draws. Every other format keeps today's screens. */
-export const V2_FORMATS = ['recurring', 'one_off'] as const;
+const V2_FORMATS = ['recurring', 'one_off'] as const;
 export const isV2Format = (format: string | null | undefined): boolean =>
   !!format && (V2_FORMATS as readonly string[]).includes(format);
 
 /** Event-wide fields v2 holds in its draft (Name, About, Venue). */
 export interface EventFields { name: string; about: string; venueId: string | null }
-export const EVENT_LABELS: Record<keyof EventFields, string> = { name: V2.name, about: V2.about, venueId: V2.venue };
+const EVENT_LABELS: Record<keyof EventFields, string> = { name: V2.name, about: V2.about, venueId: V2.venue };
 
 /** One night's own changes. A key present with null = Back to usual. */
 export type NightPatch = Pick<OverridePatch, 'title' | 'description' | 'venue_id' | 'city_id' | 'cover_image_url'>;
-export const NIGHT_LABELS: Record<keyof NightPatch, string> = {
+const NIGHT_LABELS: Record<keyof NightPatch, string> = {
   title: V2.nightName, description: V2.nightAbout, venue_id: V2.venue, city_id: V2.venue, cover_image_url: V2.nightPicture,
 };
 export const NIGHT_ABOUT_MAX = 2000;
 
 /** One night's sessions as edited (the full programme the writer takes back), read at `version`. */
-export interface NightSessions { version: number; payload: Record<string, unknown>[]; rows: readonly unknown[] }
+interface NightSessions { version: number; payload: Record<string, unknown>[]; rows: readonly unknown[] }
 
 export interface EditorDraft {
   event: Partial<EventFields>;
@@ -80,7 +80,7 @@ export function summaryOf(list: readonly string[]): string {
   return `${list[0]} and ${list.length - 1} more`;
 }
 
-export type StepTarget = 'series' | 'occurrence' | 'programme';
+type StepTarget = 'series' | 'occurrence' | 'programme';
 export interface WriteStep {
   /** What the save bar names when this step fails. */
   part: string;
