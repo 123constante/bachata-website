@@ -29,7 +29,12 @@ vi.mock('../lastTeachers', async (orig) => ({
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => profileLeft.value }));
 
 import CreateFlow from '../CreateFlow';
-import { flags } from '@/lib/featureFlags';
+import { flags as liveFlags } from '@/lib/featureFlags';
+
+// flags is `as const` (readonly to the type checker), but these tests flip single flags at run
+// time. Same object, mutable view: no cast, no runtime change.
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+const flags: Mutable<typeof liveFlags> = liveFlags;
 import { P3_BASE, P3_PATHS, p3StartReview } from '../../shell/paths';
 import { COPY, RESULT_COPY, DRAFT_STORE_KEY as DRAFT_KEY } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';

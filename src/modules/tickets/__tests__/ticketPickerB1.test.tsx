@@ -12,7 +12,12 @@ const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheck
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { SHEET_BACK_DRIFT_PX, SHEET_DRAG_CLOSE_PX, TicketPickerB1 } from '../TicketPickerB1';
-import { flags } from '@/lib/featureFlags';
+import { flags as liveFlags } from '@/lib/featureFlags';
+
+// flags is `as const` (readonly to the type checker), but these tests flip single flags at run
+// time. Same object, mutable view: no cast, no runtime change.
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+const flags: Mutable<typeof liveFlags> = liveFlags;
 import { basketTotals, buildPickerBody, cleanBasket, dateOnly, heldFrom, isEmail, perLine, sendCodeError, verifyCodeError } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
 import { pickerPromoKey } from '../pickerPromo';

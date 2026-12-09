@@ -180,7 +180,7 @@ describe('R4Raffle flag OFF old DOM, ON V2', () => {
 });
 
 const ready = (over: object = {}) => ({ loading: false, error: false, retry: vi.fn(), rows: [{ id: 's1', name: 'Friday Social' }, { id: 's2', name: 'Sat' }], event: { id: 's1', name: 'Friday Social', next: { date: '2026-12-11' } }, eventId: 's1', choose: vi.fn(), ...over });
-const setInvite = (c: object, ws: object = { data: { dates: [{ id: 'o1', occurrence_date: '2026-12-11', lifecycle_status: 'live' }] }, isError: false }) => { choice.v = c; wsq.v = { refetch: vi.fn(), ...ws } as never; };
+const setInvite = (c: Record<string, unknown>, ws: object = { data: { dates: [{ id: 'o1', occurrence_date: '2026-12-11', lifecycle_status: 'live' }] }, isError: false }) => { choice.v = c; wsq.v = { refetch: vi.fn(), ...ws } as never; };
 
 describe('R4DoorInvite flag OFF old DOM, ON V2', () => {
   it('OFF: no data-v2', () => { setInvite(ready()); wrap(<R4DoorInvite />); expect(document.querySelector('[data-v2]')).toBeNull(); });

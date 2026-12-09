@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { ComponentType } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 const { navigate, mockFlags } = vi.hoisted(() => ({ navigate: vi.fn(), mockFlags: { dashboardLookTeacherDj: false } }));
@@ -30,7 +31,8 @@ describe('flag off: old dashboards untouched', () => {
   });
 });
 
-const cases = [
+type Link = [label: string, to: string];
+const cases: [string, ComponentType, string, string, Link[]][] = [
   ['teacher', TeacherDashboard, 'Your classes', 'Add Class', [
     ['Manage Classes', classesPath], ['Manage Calendar', classesPath], ['Update Availability', classesPath],
     ['Update Profile', '/profile'], ['Add FAQ', '/profile'],
@@ -39,7 +41,7 @@ const cases = [
     ['Manage Events', partiesPath], ['Manage Mixes', '/djs'], ['Update Visibility', '/djs'],
     ['Update Profile', '/profile'], ['Add FAQ', '/profile'],
   ]],
-] as const;
+];
 
 describe.each(cases)('flag on: %s', (_n, C, title, primary, links) => {
   beforeEach(() => { mockFlags.dashboardLookTeacherDj = true; });
