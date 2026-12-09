@@ -1,12 +1,13 @@
 // Browser-only cut-out for the raffle winner photo (flag: raffleCutout).
-// The MediaPipe face path is self-hosted from /mediapipe/; only the segmenter
-// load() still uses the CDN. Both load lazily, only on the photo step,
+// MediaPipe bundle, wasm and both models (segmenter, face detector) are self-hosted from
+// /mediapipe/: prod CSP blocks off-origin hosts. Both load lazily, only on the photo step,
 // so they never touch the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 const MP_VERSION = '0.10.14';
-const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
-const MODEL_BASE = 'https://storage.googleapis.com/mediapipe-models';
+const MP_BASE = `/mediapipe/${MP_VERSION}`;
+
+const SEG_MODEL = '/mediapipe/models/selfie_segmenter.tflite';
 const SIZE = 800;
 
 type Box = { originX: number; originY: number; width: number; height: number };
@@ -21,15 +22,15 @@ let loading: Promise<{ seg: Awaited<ReturnType<Mp['ImageSegmenter']['createFromO
 function load() {
   if (!loading) {
     loading = (async () => {
-      const mp = (await import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`)) as Mp;
+      const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as Mp;
       const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
       const seg = await mp.ImageSegmenter.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: `${MODEL_BASE}/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite` },
+        baseOptions: { modelAssetPath: SEG_MODEL },
         outputConfidenceMasks: true,
         outputCategoryMask: false,
       });
       const face = await mp.FaceDetector.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: `${MODEL_BASE}/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite` },
+        baseOptions: { modelAssetPath: FACE_MODEL },
       });
       return { seg, face };
     })();
@@ -47,8 +48,20 @@ export function cropFor(w: number, h: number, face: Box): { sx: number; sy: numb
 }
 
 export async function cutOutPerson(file: File): Promise<Blob | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { seg, face } = await load();
+    const pending = load();
+    pending.catch(() => {}); // a late result of an abandoned load must not go unhandled
+    const timeout = new Promise<null>((res) => {
+      timer = setTimeout(() => {
+        loading = null; // a hung loader must not block the next pick
+        res(null);
+      }, 8000);
+    });
+    const loaded = await Promise.race([pending, timeout]);
+    clearTimeout(timer);
+    if (!loaded) return null;
+    const { seg, face } = loaded;
     const bmp = await createImageBitmap(file);
     const box = face.detect(bmp).detections[0]?.boundingBox;
     const result = seg.segment(bmp);
@@ -81,6 +94,7 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
     octx.drawImage(src, sx, sy, side, side, 0, 0, SIZE, SIZE);
     return await new Promise<Blob | null>((res) => out.toBlob((b) => res(b), 'image/png'));
   } catch {
+    clearTimeout(timer);
     return null;
   }
 }
