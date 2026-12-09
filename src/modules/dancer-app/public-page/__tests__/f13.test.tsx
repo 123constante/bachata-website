@@ -35,7 +35,7 @@ const OVERFULL = rec({
 const LANG5: PublicPageExtras = { bio: 'hidden bio', languages: ['en', 'es', 'it', 'de', 'fr'], whatsapp: null };
 
 const build = (r: ReturnType<typeof rec>, extras: PublicPageExtras = NO_EXTRAS) =>
-  buildPublicDancerPage(mapDancerPublicProfile(r as never), extras);
+  buildPublicDancerPage(mapDancerPublicProfile(r as never), extras, []);
 
 const show = (m: ReturnType<typeof build>) =>
   render(<MemoryRouter><PublicDancerPageV2 model={m} profileId="id-x" pathname="/dancers/x" /></MemoryRouter>);

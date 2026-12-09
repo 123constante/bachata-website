@@ -20,7 +20,7 @@ const row = {
   dancing_role_details: { dance_started_year: 2015, favorite_styles: ['Sensual'], achievements: ['Won a thing'] },
 };
 const model = () =>
-  buildPublicDancerPage(mapDancerPublicProfile(row as never), { bio: null, languages: ['en', 'es'], whatsapp: null });
+  buildPublicDancerPage(mapDancerPublicProfile(row as never), { bio: null, languages: ['en', 'es'], whatsapp: null }, []);
 const show = (embedded?: boolean) =>
   render(
     <MemoryRouter>
@@ -81,7 +81,7 @@ describe('PublicDancerPageV2 embedded', () => {
   it('embedded with NO_EXTRAS and a thin record still renders without the header block', () => {
     render(
       <MemoryRouter>
-        <PublicDancerPageV2 model={buildPublicDancerPage(mapDancerPublicProfile({ ...row, dancing_role_details: null, instagram: null } as never), NO_EXTRAS)} profileId="id-x" pathname="/dancers/x" embedded />
+        <PublicDancerPageV2 model={buildPublicDancerPage(mapDancerPublicProfile({ ...row, dancing_role_details: null, instagram: null } as never), NO_EXTRAS, [])} profileId="id-x" pathname="/dancers/x" embedded />
       </MemoryRouter>,
     );
     expect(q('dancer-name')).toBeNull();
