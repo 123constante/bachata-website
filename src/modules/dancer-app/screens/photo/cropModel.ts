@@ -13,16 +13,16 @@ export const MAX_ZOOM = 4;
 
 export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type View = { cx: number; cy: number; zoom: number };
-export type Matrix = [number, number, number, number, number, number];
+type Matrix = [number, number, number, number, number, number];
 
 /** Orientation 5-8 swap width and height. */
-export const swapsAxes = (o: Orientation): boolean => o >= 5;
+const swapsAxes = (o: Orientation): boolean => o >= 5;
 
 export const orientedSize = (w: number, h: number, o: Orientation): { w: number; h: number } =>
   swapsAxes(o) ? { w: h, h: w } : { w, h };
 
 /** The side (in oriented source px) of the square the view shows. */
-export const cropSide = (w: number, h: number, zoom: number): number => Math.min(w, h) / zoom;
+const cropSide = (w: number, h: number, zoom: number): number => Math.min(w, h) / zoom;
 
 /** Keep the zoom in range and the square inside the image. */
 export const clampView = (w: number, h: number, view: View): View => {
@@ -63,7 +63,7 @@ export const zoomView = (w: number, h: number, view: View, zoom: number, boxPx: 
  * Canvas transform [a b c d e f] taking RAW image pixels to ORIENTED pixels for an
  * EXIF orientation (w, h = the raw image size).
  */
-export const orientationMatrix = (o: Orientation, w: number, h: number): Matrix => {
+const orientationMatrix = (o: Orientation, w: number, h: number): Matrix => {
   switch (o) {
     case 2: return [-1, 0, 0, 1, w, 0];
     case 3: return [-1, 0, 0, -1, w, h];

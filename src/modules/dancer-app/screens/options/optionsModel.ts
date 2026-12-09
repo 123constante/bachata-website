@@ -12,7 +12,7 @@ import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from '../
  * and the table-driven test reads the same model (one mapping per fact).
  */
 
-export type OptionsRowId =
+type OptionsRowId =
   | 'areas'
   | 'switch-organiser'
   | 'share'
@@ -36,7 +36,7 @@ export type OptionsRow = {
   disabledReason?: string;
 };
 
-export const PAGE_PATH = '/app/page';
+const PAGE_PATH = '/app/page';
 /** "Your areas" (add a role): D129 moved it here so a one-profile dancer can still reach it. */
 export const AREAS_PATH = '/account/areas';
 export const ORGANISER_AREA_PATH = '/account/o';
@@ -45,9 +45,9 @@ export const ACCOUNT_SETTINGS_PATH = APP_ACCOUNT_SETTINGS_PATH; // from=app: set
 export const SITE_HOME_PATH = buildCityPath(null);
 
 /** The profile types of the person, as the Switch profile group lists them. */
-export type ProfileTypes = { organising: boolean; teaching: boolean; djing: boolean };
+type ProfileTypes = { organising: boolean; teaching: boolean; djing: boolean };
 
-export const profileTypesOf = (otherRoles: readonly string[]): ProfileTypes => ({
+const profileTypesOf = (otherRoles: readonly string[]): ProfileTypes => ({
   organising: otherRoles.includes('organising'),
   teaching: otherRoles.includes('teaching'),
   djing: otherRoles.includes('djing'),
@@ -76,8 +76,8 @@ export const HIDDEN_SHARE_REASON = `${HIDDEN_STATE_LINE} To share it, tap ${SHOW
 export const BECOME_ORGANISER_LABEL = 'Run events? Become an organiser';
 /** The beta gate, told up front on the way in (owner walk 2026-10-24, finding 8). */
 export const BECOME_ORGANISER_BETA_NOTE = 'During the beta, new organiser pages are approved by hand.';
-export const TERMS_PATH = '/terms';
-export const PRIVACY_PATH = '/privacy';
+const TERMS_PATH = '/terms';
+const PRIVACY_PATH = '/privacy';
 
 /**
  * Row order (audit L9): what a dancer does here first (share, feedback, install, help),
@@ -151,11 +151,11 @@ export const INSTALL_STEPS: Record<'ios' | 'android', { title: string; steps: st
 /** The sheet shows the person's platform first; desktop sees iPhone then Android. */
 export const installOrder = (p: Platform): Array<'ios' | 'android'> => (p === 'android' ? ['android', 'ios'] : ['ios', 'android']);
 
-export type CopyOutcome = 'copied' | 'manual';
+type CopyOutcome = 'copied' | 'manual';
 export type ShareOutcome = CopyOutcome | 'shared' | 'cancelled';
 
 /** Clipboard API, or 'manual' (the screen then shows a selectable field). */
-export const copyText = async (text: string, nav: Pick<Navigator, 'clipboard'> | undefined = typeof navigator === 'undefined' ? undefined : navigator): Promise<CopyOutcome> => {
+const copyText = async (text: string, nav: Pick<Navigator, 'clipboard'> | undefined = typeof navigator === 'undefined' ? undefined : navigator): Promise<CopyOutcome> => {
   try {
     if (nav?.clipboard?.writeText) {
       await nav.clipboard.writeText(text);

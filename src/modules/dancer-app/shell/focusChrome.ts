@@ -10,7 +10,7 @@ import type { MyDancerEdit } from '../api/types';
 import { firstRequiredStage } from '../screens/onboarding/model';
 
 /** Where "Not now" goes when nothing better is known: the site home (still signed in, nothing deleted). */
-export const NOT_NOW_HOME = '/';
+const NOT_NOW_HOME = '/';
 
 /**
  * The required steps are done -- onboarding's own reading (screens/onboarding/model

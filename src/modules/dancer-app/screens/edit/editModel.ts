@@ -42,7 +42,7 @@ export const styleChipOptions = (presets: readonly string[], ...lists: ReadonlyA
 export const chipFor = (options: readonly string[], value: string): string =>
   options.find((o) => o.trim().toLowerCase() === value.trim().toLowerCase()) ?? value;
 
-export const EDIT_PATH = '/app/me/edit';
+const EDIT_PATH = '/app/me/edit';
 export const ME_PATH = '/app/me';
 const RETURN_NOTE = 'Save your changes and you come straight back to where you were.';
 

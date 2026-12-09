@@ -74,7 +74,7 @@ export const TEXT_PAIRS: ReadonlyArray<{ fg: DancerToken; bg: DancerToken; min: 
 const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 /** WCAG 2.x relative luminance of a #RRGGBB colour. */
-export const luminance = (hex: string): number => {
+const luminance = (hex: string): number => {
   const h = hex.replace('#', '');
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);

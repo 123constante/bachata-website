@@ -5,9 +5,9 @@ import { usePutMyDancerEdit } from '../api/useMyDancerEdit';
 import { BUYER_ROLES, type BuyerRole, type MyDancerEdit } from '../api/types';
 
 /** The chip words, in the server's order. */
-export const BUYER_ROLE_LABEL: Record<BuyerRole, string> = { dancer: 'Dancer', organiser: 'Organiser', teacher: 'Teacher', dj: 'DJ' };
+const BUYER_ROLE_LABEL: Record<BuyerRole, string> = { dancer: 'Dancer', organiser: 'Organiser', teacher: 'Teacher', dj: 'DJ' };
 
-export const ROLE_STEP_COPY = {
+const ROLE_STEP_COPY = {
   sub: 'Pick all that fit, or skip. Only organisers you buy tickets from can see this.',
   save: 'Save',
   saving: 'Saving\u2026',

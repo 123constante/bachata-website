@@ -20,7 +20,7 @@ const nameOf = (el: Element): string =>
   (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** Controls on screen (bottom tabs included: copy may point at a tab). */
-export const controls = (root: ParentNode): Element[] => [...root.querySelectorAll(CONTROL)].filter(visible);
+const controls = (root: ParentNode): Element[] => [...root.querySelectorAll(CONTROL)].filter(visible);
 
 const hasControl = (root: ParentNode, name: RegExp | string): boolean =>
   controls(root).some((c) => {
@@ -29,7 +29,7 @@ const hasControl = (root: ParentNode, name: RegExp | string): boolean =>
   });
 
 /** Text that is NOT itself a control's label: what the screen says around its controls. */
-export const proseOf = (root: ParentNode): string[] => {
+const proseOf = (root: ParentNode): string[] => {
   const out: string[] = [];
   const walk = (n: Node) => {
     if (n.nodeType === 3) {

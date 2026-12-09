@@ -142,11 +142,11 @@ const FIELD: Record<DancerErrorCode, DancerErrorField> = {
 const KNOWN = new Set<string>(DANCER_ERROR_CODES);
 const KEYS = new Set<string>(SAVE_KEYS);
 
-export const isDancerErrorCode = (value: unknown): value is DancerErrorCode =>
+const isDancerErrorCode = (value: unknown): value is DancerErrorCode =>
   typeof value === 'string' && KNOWN.has(value);
 
 /** A DETAIL -> the save key it names, or null (anything else is ignored). */
-export const fieldFromDetail = (detail: unknown): SaveKey | null => {
+const fieldFromDetail = (detail: unknown): SaveKey | null => {
   const d = typeof detail === 'string' ? detail.trim() : null;
   return d && KEYS.has(d) ? (d as SaveKey) : null;
 };
@@ -170,7 +170,7 @@ const PERMISSION_DENIED_RE = /permission denied for function/i;
  * message names the index ('duplicate key value violates unique constraint "<index>"'); api/rpc.ts
  * keeps only the message, so the index name is the match. A 23505 on any other index stays unknown.
  */
-export const INSTAGRAM_TAKEN_INDEX = 'dancer_profiles_instagram_normalized_uidx';
+const INSTAGRAM_TAKEN_INDEX = 'dancer_profiles_instagram_normalized_uidx';
 
 /**
  * An RPC error message -> a code. The server raises `MESSAGE = '<name>'`, so the

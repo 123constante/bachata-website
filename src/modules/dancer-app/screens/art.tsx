@@ -23,7 +23,7 @@ export const MoonArt = () => (
 );
 
 /** Headphones and a star: teachers and DJs. */
-export const HeadphonesArt = () => (
+const HeadphonesArt = () => (
   <svg {...base}>
     <path d="M16 42V36a20 20 0 0 1 40 0v6" style={TEAL} />
     <rect x="12" y="40" width="9" height="16" rx="4" style={PLUM} />

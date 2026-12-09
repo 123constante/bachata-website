@@ -1,12 +1,12 @@
 /** Dancer onboarding v8 motion constants, copied from the mockup. Reduced-motion handling is the consumer's job. */
 export const YOURE_IN_MS = 2000;
-export const TOAST_MS = 2200;
-export const TOAST_FADE_MS = 250;
+const TOAST_MS = 2200;
+const TOAST_FADE_MS = 250;
 /** translateX keyframes: -7, 7, -5, 5, 0 */
-export const SHAKE_MS = 450;
-export const SHAKE_X = [-7, 7, -5, 5, 0] as const;
-export const RING_MS = 1100;
-export const RING_EASE = 'cubic-bezier(.2,.8,.2,1)';
+const SHAKE_MS = 450;
+const SHAKE_X = [-7, 7, -5, 5, 0] as const;
+const RING_MS = 1100;
+const RING_EASE = 'cubic-bezier(.2,.8,.2,1)';
 export const RING_CIRC = 213.6;
 export const COUNT_STEP = 3;
 export const COUNT_TICK_MS = 18;

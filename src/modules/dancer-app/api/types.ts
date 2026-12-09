@@ -215,7 +215,7 @@ export type MyProfileViews = {
 export const FEEDBACK_KINDS = ['general', 'bug', 'idea', 'praise'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export const FEEDBACK_MAX_LENGTH = 2000;
-export const FEEDBACK_DAILY_LIMIT = 5;
+const FEEDBACK_DAILY_LIMIT = 5;
 export type FeedbackReceipt = { id: string; kind: FeedbackKind; created_at: string };
 
 /** The feature keys register_feature_interest_v1 accepts; the app uses only partner_search. */

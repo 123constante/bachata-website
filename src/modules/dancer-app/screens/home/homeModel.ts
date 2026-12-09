@@ -8,16 +8,16 @@ import { NEXT_STEP, REQUIRED_STEPS, nextStepFor, type NextStepTarget } from '../
 import type { MyDancerEdit, StrengthStep } from '../../api/types';
 
 /** The four steps in the order the checklist draws them, with the noun the list shows. */
-export const CHECKLIST: ReadonlyArray<{ step: StrengthStep; noun: string }> = [
+const CHECKLIST: ReadonlyArray<{ step: StrengthStep; noun: string }> = [
   { step: 'first_name', noun: 'Your first name' },
   { step: 'city', noun: 'Your city' },
   { step: 'role', noun: 'How you dance' },
   { step: 'photo', noun: 'A photo' },
 ];
 
-export type ChecklistRow = { step: StrengthStep; noun: string; done: boolean; next: boolean };
+type ChecklistRow = { step: StrengthStep; noun: string; done: boolean; next: boolean };
 
-export type HomeKind = 'new' | 'unfinished' | 'complete';
+type HomeKind = 'new' | 'unfinished' | 'complete';
 
 export type HomeView = {
   kind: HomeKind;
@@ -36,7 +36,7 @@ export type HomeView = {
 
 const filled = (v: string | null | undefined) => (v ?? '').trim() !== '';
 
-export const requiredMissing = (p: Pick<MyDancerEdit, 'strength'>): StrengthStep[] =>
+const requiredMissing = (p: Pick<MyDancerEdit, 'strength'>): StrengthStep[] =>
   p.strength.missing.filter((m) => REQUIRED_STEPS.has(m));
 
 export const homeView = (p: MyDancerEdit): HomeView => {

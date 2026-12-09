@@ -7,7 +7,7 @@ export const PARTY_WEEK_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_PAR
 /** Flag VITE_ENABLE_DANCER_RATE_AND_GROUP (default OFF): the group box with count, seven blocks and confetti. Read at call time. */
 export const DANCER_GROUP_BOX_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_DANCER_RATE_AND_GROUP === 'true';
 
-export type PartyDayState = 'none' | 'in' | 'open' | 'left' | 'closed';
+type PartyDayState = 'none' | 'in' | 'open' | 'left' | 'closed';
 export type PartyDay = { date: string; state: PartyDayState; cityId: string | null; cityName: string | null; chatId: string | null; closesAt: string | null; joined: number | null; chatExists: boolean };
 /** hidden = banned or ok:false (not signed in / no dancer profile): the picker renders nothing. */
 export type PartyWeek = { hidden: boolean; today: string; days: PartyDay[] };

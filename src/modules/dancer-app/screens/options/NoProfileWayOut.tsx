@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { APP_ACCOUNT_SETTINGS_PATH, ACCOUNT_SETTINGS_LABEL, ORGANISER_HOME_PATH } from '@/lib/accountRouting';
 import SignOutControl from './SignOutControl';
 
-export const ORGANISER_AREA_LABEL = 'Go to my organiser area';
+const ORGANISER_AREA_LABEL = 'Go to my organiser area';
 
 /**
  * selfServeApi's organiserHomeQueryKey, spelled here so the organiser API is not a static import of the

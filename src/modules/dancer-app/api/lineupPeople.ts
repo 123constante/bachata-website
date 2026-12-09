@@ -5,10 +5,10 @@ import { rpcLoose } from '@/integrations/supabase/rpcLoose';
  * NO arguments. The shape is PINNED (briefs/people-arc/RPC-MY-NIGHTS-LINEUP-PEOPLE.md); anything else is a load error.
  * Cancelled nights are already left out by the RPC (D132).
  */
-export const LINEUP_PEOPLE_RPC = 'my_nights_lineup_people_v1';
+const LINEUP_PEOPLE_RPC = 'my_nights_lineup_people_v1';
 
-export type LineupRole = 'teacher' | 'dj';
-export type LineupPerson = {
+type LineupRole = 'teacher' | 'dj';
+type LineupPerson = {
   profile_id: string;
   roles: LineupRole[];
   display_name: string;
@@ -58,7 +58,7 @@ export const parseLineupPeople = (data: unknown): LineupPeople => {
   return { total: data.total - (data.people.length - people.length), people };
 };
 
-export const fetchLineupPeople = async (): Promise<LineupPeople> => {
+const fetchLineupPeople = async (): Promise<LineupPeople> => {
   const { data, error } = await rpcLoose(LINEUP_PEOPLE_RPC);
   if (error) throw new Error(error.message);
   return parseLineupPeople(data);

@@ -22,7 +22,7 @@ export type PageModel = {
   fixHint: 'edit' | 'account-settings' | null;
 };
 
-export type LookLine = { text: string; done: boolean };
+type LookLine = { text: string; done: boolean };
 
 export const NOT_READY_REASON = 'Your page is not public yet. Finish your name, city, dance role and photo first.';
 export const PAUSED_REASON = `${HIDDEN_STATE_LINE} Show it again in ${ACCOUNT_SETTINGS_LABEL} (${SHOW_AGAIN_LABEL}).`;

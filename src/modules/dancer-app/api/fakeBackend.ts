@@ -45,7 +45,7 @@ export type FakeBackendOptions = {
   ensureLimit?: number;
 };
 
-export type FakeCall = {
+type FakeCall = {
   fn:
     | 'fetchGate'
     | 'fetchMyDancerEdit'

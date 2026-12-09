@@ -26,7 +26,7 @@ export const linkPrefill = (profile: Pick<MyDancerEdit, 'instagram' | 'website_u
   return (profile.website_url ?? '').trim();
 };
 
-export const bioLinkDraft = (profile: MyDancerEdit, bio: string, link: string) => {
+const bioLinkDraft = (profile: MyDancerEdit, bio: string, link: string) => {
   const d = draftFromProfile(profile);
   d.bio = bio;
   // An untouched prefilled box is the saved value itself: send nothing for it.
@@ -53,4 +53,4 @@ export const bioLinkResult = (profile: MyDancerEdit, bio: string, link: string):
   };
 };
 
-export const noBioDelta = (r: BioLinkResult): boolean => isEmptyDelta(r.delta);
+const noBioDelta = (r: BioLinkResult): boolean => isEmptyDelta(r.delta);

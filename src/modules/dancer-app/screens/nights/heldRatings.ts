@@ -11,7 +11,7 @@ import { useViewOnly } from '../../gate/viewOnly';
 export const DANCER_RATE_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_DANCER_RATE_AND_GROUP === 'true';
 
 export const HELD_RATINGS_KEY = 'dancer_app_held_ratings';
-export const HELD_RATING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const HELD_RATING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type HeldRating = { userId: string; seriesId: string; level: SeriesLevel; at: number };
 

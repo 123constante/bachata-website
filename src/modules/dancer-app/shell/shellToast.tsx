@@ -20,7 +20,7 @@ export const showShellToast = (text: string): void => {
   }, TOAST_MS);
 };
 
-export const resetShellToast = (): void => {
+const resetShellToast = (): void => {
   clearTimeout(timer);
   message = null;
   emit();

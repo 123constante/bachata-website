@@ -15,7 +15,7 @@ import { Chip, ErrorLine, Field, PrimaryButton, Question, Reason, Tag, WRAP, tex
 const CityPicker = lazyWithRetry(() => import('@/components/ui/city-picker').then((m) => ({ default: m.CityPicker })));
 
 /** Where the photo screen sends the person back to. */
-export const PHOTO_HANDOFF = '/app/me/photo?return=/app/welcome';
+const PHOTO_HANDOFF = '/app/me/photo?return=/app/welcome';
 
 /** The hand-off carrying onboarding's onward destination (?returnTo=) there and back. */
 export const photoHandoff = (returnTo: string | null | undefined): string => {

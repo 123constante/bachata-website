@@ -33,7 +33,7 @@ export {
 
 export const BIO_MAX = 1200;
 export const DISPLAY_NAME_MAX = 40;
-export const LIST_MAX_ITEMS = 20;
+const LIST_MAX_ITEMS = 20;
 export const LIST_ITEM_MAX = 60;
 
 /* ---------- names, role, city: one reading of the profile ---------- */
@@ -50,9 +50,9 @@ export const roleCityLine = (p: Pick<MyDancerEdit, 'dance_role' | 'city_name'>):
 
 /* ---------- the next step: copy + where the button goes (words: api/nextStep.ts) ---------- */
 
-export type NextStepTarget = { path: string; focus: EditFocus | null };
+type NextStepTarget = { path: string; focus: EditFocus | null };
 
-export const editHref = (focus: EditFocus | null): string => (focus ? `${EDIT_PATH}?focus=${focus}` : EDIT_PATH);
+const editHref = (focus: EditFocus | null): string => (focus ? `${EDIT_PATH}?focus=${focus}` : EDIT_PATH);
 
 export type MeAction = { label: string; href: string; isEdit: boolean };
 
@@ -82,7 +82,7 @@ export const parseLanguages = (text: string): string[] => {
   return out;
 };
 
-export const languagesToText = (languages: string[]): string => languages.join(', ');
+const languagesToText = (languages: string[]): string => languages.join(', ');
 
 /** Add one chip: trimmed, non-empty, not a duplicate, within the caps. Returns the list unchanged otherwise. */
 export const addChip = (list: string[], raw: string): string[] => {
@@ -97,7 +97,7 @@ export const addChip = (list: string[], raw: string): string[] => {
 /** The server's own limits (save_my_dancer_profile_v2, admin#2724). */
 export const ACHIEVEMENT_ROWS_MAX = 4;
 export const ACHIEVEMENT_TEXT_MAX = 80;
-export const ACHIEVEMENT_YEAR_MIN = 1950;
+const ACHIEVEMENT_YEAR_MIN = 1950;
 
 /** One row as typed: the year stays text until it is sent, so a half-typed year is never lost. */
 export type AchievementRow = { text: string; year: string };
@@ -127,7 +127,7 @@ export const ACHIEVEMENT_ROWS_FULL = `You can add up to ${ACHIEVEMENT_ROWS_MAX} 
 export const achievementYearMessage = (nowYear: number): string =>
   `Use a year from ${ACHIEVEMENT_YEAR_MIN} to ${nowYear + 1}, or leave the year empty.`;
 export const ACHIEVEMENT_TEXT_NEEDED = 'Write the achievement, or clear the year.';
-export const ACHIEVEMENT_TEXT_LONG = `Keep each achievement to ${ACHIEVEMENT_TEXT_MAX} characters.`;
+const ACHIEVEMENT_TEXT_LONG = `Keep each achievement to ${ACHIEVEMENT_TEXT_MAX} characters.`;
 export const ACHIEVEMENT_ROWS_INVALID = 'Fix the achievement marked below, then save.';
 export const ACHIEVEMENT_ROWS_TOO_MANY = `You can keep up to ${ACHIEVEMENT_ROWS_MAX} achievements. Remove one to save.`;
 
@@ -164,7 +164,7 @@ const sameDated = (a: DatedAchievement[], b: DatedAchievement[]): boolean =>
 /* ---------- field rules (client mirror of the server's codes) ---------- */
 
 /** Same rule as the server's bio_has_link: http://, https://, www., or a .tld/ pattern. */
-export const BIO_LINK_RE = /https?:\/\/|www\.|\.[a-z]{2,}\//i;
+const BIO_LINK_RE = /https?:\/\/|www\.|\.[a-z]{2,}\//i;
 const HANDLE_RE = /^@?[A-Za-z0-9._]{1,50}$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
@@ -284,14 +284,14 @@ export const validateDraft = (d: EditDraft, p: MyDancerEdit, opts?: AchievementO
 /* ---------- an Instagram link typed into Website (owner decision 2, instagram-refusal r2) ---------- */
 
 /** Owner wording: an Instagram profile link in Website while the Instagram box holds a DIFFERENT name. */
-export const INSTAGRAM_IN_WEBSITE =
+const INSTAGRAM_IN_WEBSITE =
   'This looks like an Instagram link. Your Instagram is already set, so remove it here or replace your Instagram.';
 /** What the Website box says before Save when the link will move, or just be cleared. */
-export const INSTAGRAM_MOVE_NOTE = 'This is an Instagram link, so saving puts it in your Instagram instead.';
+const INSTAGRAM_MOVE_NOTE = 'This is an Instagram link, so saving puts it in your Instagram instead.';
 // Says nothing about Save: when Website was already empty there is nothing to save, and Save says so itself.
-export const INSTAGRAM_SAME_NOTE = 'Your Instagram is already this name, so it is not kept here.';
+const INSTAGRAM_SAME_NOTE = 'Your Instagram is already this name, so it is not kept here.';
 
-export type WebsiteInstagramMove = { kind: 'none' } | { kind: 'move'; handle: string } | { kind: 'clear' } | { kind: 'conflict' };
+type WebsiteInstagramMove = { kind: 'none' } | { kind: 'move'; handle: string } | { kind: 'clear' } | { kind: 'conflict' };
 
 /** The name the Instagram box holds, normalised; a legacy value the field refuses is still cut down to compare. */
 const instagramBoxHandle = (typed: string): string | null => {
@@ -304,7 +304,7 @@ const instagramBoxHandle = (typed: string): string | null => {
  * Website itself changed (N6: a stored link left untouched changes nothing), and only
  * a profile link by lib/instagramHandle's own rule (N1). Handles compare NORMALISED.
  */
-export const websiteInstagramMove = (
+const websiteInstagramMove = (
   current: Pick<MyDancerEdit, 'website_url'>,
   d: Pick<EditDraft, 'website_url' | 'instagram'>,
 ): WebsiteInstagramMove => {
@@ -317,7 +317,7 @@ export const websiteInstagramMove = (
 };
 
 /** The draft as it is saved: a moved link goes to Instagram and Website clears; a same-name link just clears. */
-export const withInstagramMoved = (current: MyDancerEdit, d: EditDraft): EditDraft => {
+const withInstagramMoved = (current: MyDancerEdit, d: EditDraft): EditDraft => {
   const m = websiteInstagramMove(current, d);
   if (m.kind === 'move') return { ...d, instagram: m.handle, website_url: '' };
   if (m.kind === 'clear') return { ...d, website_url: '' };
@@ -333,7 +333,7 @@ export const instagramMoveNotes = (d: EditDraft, p: MyDancerEdit): FieldMessages
 };
 
 /** What to change in an untouched stored value the rules would refuse. Not an error: no alert, no aria-invalid. */
-export const STORED_VALUE_HINT: FieldMessages = {
+const STORED_VALUE_HINT: FieldMessages = {
   display_name: 'Change this to a name without links or @ next time you save it.',
   bio: `Take the link out of your bio and keep it under ${BIO_MAX} characters so it can be saved again.`,
   instagram: 'Change this to your Instagram name, like @yourname, next time you save it.',
@@ -417,7 +417,7 @@ export const buildDelta = (current: MyDancerEdit, typed: EditDraft, opts?: Achie
 
 /** Why Save is off, or null when it can be pressed. Visible text, one mapping. */
 export const SAVE_REASON_UNTOUCHED = 'Nothing has changed yet. Edit a field above to save.';
-export const SAVE_REASON_INVALID = 'Fix the fields marked above, then save.';
+const SAVE_REASON_INVALID = 'Fix the fields marked above, then save.';
 
 export const saveDisabledReason = (delta: DancerDelta, errors: Partial<Record<FormFieldId, string>>, saving: boolean): string | null => {
   if (saving) return 'Saving your changes\u2026';

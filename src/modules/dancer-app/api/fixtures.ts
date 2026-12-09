@@ -28,7 +28,7 @@ export const isCompleteProfile = (p: Pick<MyDancerEdit, 'first_name' | 'based_ci
  * four); +10 started year, +10 styles, +10 bio with a social link, counted only
  * when all four exist. Invariant: pct >= 70 <=> complete (pinned in tests).
  */
-export const fakeStrength = (p: MyDancerEdit): DancerStrength => {
+const fakeStrength = (p: MyDancerEdit): DancerStrength => {
   const has: Record<StrengthStep, boolean> = {
     first_name: filled(p.first_name),
     city: filled(p.based_city_id),

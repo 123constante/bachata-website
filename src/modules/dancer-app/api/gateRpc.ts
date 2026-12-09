@@ -36,7 +36,7 @@ export const setFakeBackend = (backend: DancerBackend | null): void => {
 export const backendOverride = (): DancerBackend | null => override;
 
 /** Thrown for a gate answer that is not exactly {open: bool, allowed: bool}: the gate fails CLOSED. */
-export const GATE_SHAPE_ERROR = 'dancer_area_gate_v1 returned an unexpected shape';
+const GATE_SHAPE_ERROR = 'dancer_area_gate_v1 returned an unexpected shape';
 
 export const parseGate = (data: unknown): DancerGate => {
   const d = data as { open?: unknown; allowed?: unknown } | null;

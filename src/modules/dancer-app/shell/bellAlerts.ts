@@ -12,7 +12,7 @@ import { ticketsForNight } from '../screens/nights/nightsTicket';
  * useSeriesLevelRating, so they are NOT copied here).
  */
 export const BELL_MAX_ALERTS = 5;
-export const BELL_TICKET_FROM_MINUTES = 9 * 60;
+const BELL_TICKET_FROM_MINUTES = 9 * 60;
 export const BELL_EMPTY_LINE = 'No alerts right now';
 export const BELL_ERROR_LINE = 'Couldn\u2019t load alerts. Try again';
 
@@ -29,8 +29,8 @@ export type BellAlert =
 export const bellRateTitle = (dateKey: string | null, todayKey: string): string =>
   dateKey && londonDaysBetweenKeys(dateKey, todayKey) === 1 ? 'Rate last night' : `Rate ${shortDate(dateKey)}`;
 
-export const ticketAlertId = (orderId: string, dateKey: string): string => `ticket:${orderId}:${dateKey}`;
-export const rateAlertId = (seriesId: string, dateKey: string): string => `rate:${seriesId}:${dateKey}`;
+const ticketAlertId = (orderId: string, dateKey: string): string => `ticket:${orderId}:${dateKey}`;
+const rateAlertId = (seriesId: string, dateKey: string): string => `rate:${seriesId}:${dateKey}`;
 
 /**
  * Ticket alerts. `upcoming` is the RPC's own "not ended yet" list, so a night drops the moment it
@@ -70,9 +70,9 @@ export const rateAlert = (night: Night | null, todayKey: string): BellAlert | nu
       }
     : null;
 
-export const partyAlertId = (chatId: string): string => `party:${chatId}`;
+const partyAlertId = (chatId: string): string => `party:${chatId}`;
 
-export const partyUnreadAlertId = (chatId: string): string => `party-unread:${chatId}`;
+const partyUnreadAlertId = (chatId: string): string => `party-unread:${chatId}`;
 
 /**
  * The party chat alert: only when the card says "open" (in, chat open) and carries a chat id.

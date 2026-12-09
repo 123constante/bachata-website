@@ -17,9 +17,9 @@ import { fetchGateRaw } from '../api/gateRpc';
  */
 export type DancerAreaState = { status: 'loading' | 'ready' | 'error'; open: boolean; allowed: boolean };
 
-export const DANCER_AREA_STALE_MS = 60_000;
+const DANCER_AREA_STALE_MS = 60_000;
 
-export const dancerAreaGateKey = (userId: string | null | undefined) => ['dancer-area-gate', userId ?? 'anon'] as const;
+const dancerAreaGateKey = (userId: string | null | undefined) => ['dancer-area-gate', userId ?? 'anon'] as const;
 
 const CLOSED_READY: DancerAreaState = { status: 'ready', open: false, allowed: false };
 
