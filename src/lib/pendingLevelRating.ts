@@ -10,7 +10,7 @@ const LEVELS = ['mostly_beginners', 'mixed', 'strong'] as const satisfies readon
 
 // A tap not followed through within an hour is forgotten, so an abandoned sign-in
 // cannot send a rating weeks later.
-export const PENDING_LEVEL_RATING_TTL_MS = 60 * 60 * 1000;
+const PENDING_LEVEL_RATING_TTL_MS = 60 * 60 * 1000;
 
 export const stashPendingLevelRating = (pending: PendingLevelRating) => {
   try {

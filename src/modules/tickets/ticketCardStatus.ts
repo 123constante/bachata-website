@@ -44,7 +44,7 @@ export function ticketStatus(t: TicketStatusInput, todayKey: string): TicketStat
 
 /** Never promise a refund on a cancelled night (owner click 4). */
 export const CANCELLED_REFUND_LINE = 'The organiser will be in touch about refunds';
-export const REFUND_TIMING = 'usually 5 to 10 working days to reach your card';
+const REFUND_TIMING = 'usually 5 to 10 working days to reach your card';
 
 /** The tag at the top of a greyed card; null = no status tag. */
 export const ticketStatusTag = (s: TicketStatus): string | null => (s === 'refunded' ? 'Refunded' : s === 'used' ? 'Used' : null);

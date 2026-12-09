@@ -7,7 +7,7 @@
 // the header can show the Account icon instead. It holds NO token, id or email:
 // the value is always the literal "1". It is not a session (owner pick, Fix 1 A).
 
-export const SIGNED_IN_HINT_COOKIE = 'bc_hint';
+const SIGNED_IN_HINT_COOKIE = 'bc_hint';
 const SITE_DOMAIN = 'bachatacalendar.co.uk';
 const MAX_AGE_S = 90 * 24 * 60 * 60;
 

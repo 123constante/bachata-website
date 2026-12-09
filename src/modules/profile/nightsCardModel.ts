@@ -1,11 +1,11 @@
 // Pure model for the organiser page nights cards (Next nights card, Past nights
 // highlights). No React, no WallClock: callers pass plain YYYY-MM-DD keys and strings.
 
-export const PAST_STRIP_MAX = 6;
+const PAST_STRIP_MAX = 6;
 /** The chip sits on a 50%-wide flyer, so its text is capped at this many characters. */
 export const CHIP_MAX_CHARS = 11;
 /** A night this many days away or fewer gets the solid gold chip. */
-export const CHIP_SOON_DAYS = 7;
+const CHIP_SOON_DAYS = 7;
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -62,7 +62,7 @@ export const seriesCityLabel = (cityNames: (string | null | undefined)[]): strin
 };
 
 /** The server cap on the upcoming feed (mirrors ORGANISER_UPCOMING_NIGHTS_CAP). */
-export const UPCOMING_CAP = 20;
+const UPCOMING_CAP = 20;
 
 /** One shared mapping for every piece of upcoming-count wording. */
 export const upcomingWording = (totalDates: number, rowCount: number) => {

@@ -30,7 +30,7 @@ export const PAGE_SIZE = 100;
  *  Stop here per city: past it the oldest are not loaded, and `capText` says so. */
 export const MAX_ROWS_PER_CITY = 1000;
 /** A decision on an item the ambassador is party to is refused with this code. */
-export const SELF_APPROVAL_CODE = 'self_approval_not_allowed';
+const SELF_APPROVAL_CODE = 'self_approval_not_allowed';
 export const MIN_REASON_LENGTH = 10;
 
 export const itemKey = (type: string, id: string) => `${type}:${id}`;
@@ -39,7 +39,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : []);
 
-export function parseQueueRow(raw: unknown): QueueItem | null {
+function parseQueueRow(raw: unknown): QueueItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const type = r.target_type === 'organiser' || r.target_type === 'series' ? r.target_type : null;
@@ -119,9 +119,9 @@ export function priceText(i: Pick<QueueItem, 'priceMin' | 'priceMax' | 'priceCur
 }
 
 /** Name shortened for a toast. */
-export const shortName = (name: string) => (name.length > 34 ? `${name.slice(0, 34)}\u2026` : name);
+const shortName = (name: string) => (name.length > 34 ? `${name.slice(0, 34)}\u2026` : name);
 
-export const leftText = (n: number) => (n === 0 ? 'None left.' : `${n} left.`);
+const leftText = (n: number) => (n === 0 ? 'None left.' : `${n} left.`);
 export const decisionToast = (verb: 'Approved' | 'Rejected', name: string, left: number) => `${verb}: ${shortName(name)}. ${leftText(left)}`;
 
 export interface ReasonCheck { ok: boolean; error: 'empty' | 'short' | null; length: number; message: string }
@@ -134,7 +134,7 @@ export function checkReason(text: string): ReasonCheck {
   return { ok: true, error: null, length, message: '' };
 }
 
-export type DecisionErrorKind = 'party' | 'gone' | 'access' | 'auth' | 'reason' | 'other';
+type DecisionErrorKind = 'party' | 'gone' | 'access' | 'auth' | 'reason' | 'other';
 /** For a non-admin `_moderate_entity` raises not_authorised BEFORE target_not_found, so an item the list served that was
  *  deleted or moved out of the person's cities comes back as "no access". The page shows this instead and takes it off. */
 export const CHANGED_MESSAGE = 'This one has changed and is no longer yours to decide. It has been taken off your list.';
@@ -157,7 +157,7 @@ const NO_ACCESS = /42501|forbidden|not_authori|admin_only|city_scope|not_in_scop
 const GRANT_FAILURE = /permission denied for (table|relation|view|schema|sequence|function)/;
 const isNoAccess = (text: string) => NO_ACCESS.test(text) && !GRANT_FAILURE.test(text);
 
-export const SIGNED_OUT_MESSAGE = 'You are signed out. Sign in again, then try again.';
+const SIGNED_OUT_MESSAGE = 'You are signed out. Sign in again, then try again.';
 
 /** Every error code the decision RPCs raise, as something a volunteer can read. Never the raw code. */
 export function decisionError(err: unknown): DecisionError {

@@ -16,7 +16,7 @@ export function djText(v: unknown): string | null {
 }
 
 /** A link or code field: the first non-blank string (an array of links is never joined into one href). */
-export function djFirst(v: unknown): string | null {
+function djFirst(v: unknown): string | null {
   return (Array.isArray(v) ? v : [v]).map((x) => (typeof x === 'string' ? x.trim() : '')).find(Boolean) ?? null;
 }
 
@@ -42,7 +42,7 @@ export function djRoleFields(row: Record<string, unknown>) {
 }
 
 /** Upcoming dates shown before "See N more dates". */
-export const DATES_SHOWN = 3;
+const DATES_SHOWN = 3;
 /** The vinyl on this page (today's classic hero is 188). */
 export const TURNTABLE = 152;
 

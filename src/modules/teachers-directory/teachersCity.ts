@@ -15,7 +15,7 @@ export { DEFAULT_TEACHERS_CITY, teachersPath, teachersRedirectTarget } from './t
 
 export type CityRow = { slug: string; name: string };
 
-export type TeachersCityMode =
+type TeachersCityMode =
   /** The URL names an active city: show its own list. */
   | 'active'
   /** The URL names a city we know but that is not active yet. */

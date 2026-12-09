@@ -89,7 +89,7 @@ export class MissingDancerProfileError extends Error {
   }
 }
 
-export type DancerDetailsInput = {
+type DancerDetailsInput = {
   partner_search_role?: string | null;
   partner_search_level?: string[];
   /** Preferred-partner years range; both null = Any. */

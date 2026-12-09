@@ -93,7 +93,7 @@ export function describeError(input: unknown): string {
   return scrub(raw).slice(0, MAX_MESSAGE_CHARS);
 }
 
-export function scrub(text: string): string {
+function scrub(text: string): string {
   return text
     .replace(JWT_RE, '<token>')
     .replace(QUERY_RE, '$1')
@@ -129,7 +129,7 @@ function hash(text: string): string {
   return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
-export function fingerprintOf(kind: ClientErrorKind, message: string, route: string): string {
+function fingerprintOf(kind: ClientErrorKind, message: string, route: string): string {
   const normalised = message.replace(UUID_RE, '<uuid>').replace(/\d+/g, '0');
   return hash(`${kind}|${normalised}|${route}`);
 }
@@ -238,11 +238,11 @@ const defaultReporter = createReporter({
   release: import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA?.trim() || 'unknown',
 });
 
-export function reportClientError(kind: ClientErrorKind, error: unknown, extra?: { filename?: string }): void {
+function reportClientError(kind: ClientErrorKind, error: unknown, extra?: { filename?: string }): void {
   defaultReporter.report(kind, error, extra);
 }
 
-export function installClientErrorReporter(): void {
+function installClientErrorReporter(): void {
   defaultReporter.install();
 }
 

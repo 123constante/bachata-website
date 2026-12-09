@@ -9,7 +9,7 @@ export const RAFFLE_WIN_STATES = {
   cancelled: { showsPublicName: false },
 } as const;
 
-export type RaffleWinState = keyof typeof RAFFLE_WIN_STATES;
+type RaffleWinState = keyof typeof RAFFLE_WIN_STATES;
 
 export function showsPublicName(state: unknown): boolean {
   return typeof state === 'string' && Object.prototype.hasOwnProperty.call(RAFFLE_WIN_STATES, state)

@@ -20,7 +20,7 @@ export const RAFFLE_BOARD_NIGHT_KEYS = [
   'winners',
 ] as const;
 
-export type RaffleWinnerChip = { firstName: string; avatarUrl: string | null; profileSlug: string | null };
+type RaffleWinnerChip = { firstName: string; avatarUrl: string | null; profileSlug: string | null };
 
 export type RaffleNight = {
   occurrenceId: string;
@@ -77,7 +77,7 @@ export function recentWinnersForWall(board: RaffleBoard, max = 6): Array<{ first
   return out;
 }
 
-export const emptyRaffleBoard = (): RaffleBoard => ({
+const emptyRaffleBoard = (): RaffleBoard => ({
   poolCount: 0,
   winnersThisMonth: 0,
   totalWinners: 0,

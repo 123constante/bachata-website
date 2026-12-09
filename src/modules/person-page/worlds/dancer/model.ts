@@ -12,7 +12,7 @@ export const FACE_PX = 112;
 /** Owner D8: the invite under every dancer world (the button goes to the site's sign-up entry). */
 export const INVITE = { lead: 'Dance bachata too?', button: 'Get your own card' } as const;
 
-export type WorldContact = { kind: 'instagram' | 'facebook' | 'website' | 'email' | 'whatsapp'; href: string; label: string };
+type WorldContact = { kind: 'instagram' | 'facebook' | 'website' | 'email' | 'whatsapp'; href: string; label: string };
 
 const CONTACT_KICKER: Record<WorldContact['kind'], string> = {
   instagram: 'Instagram',

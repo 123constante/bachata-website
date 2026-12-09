@@ -5,7 +5,7 @@ import { flags } from '@/lib/featureFlags';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
 
-export type StatusKind = 'none' | 'error' | 'other' | 'cancel';
+type StatusKind = 'none' | 'error' | 'other' | 'cancel';
 
 // One honest dead end (raffleWinFixes): the server sends the same link_not_found for a
 // broken, used and cancelled link, so the page cannot tell them apart.

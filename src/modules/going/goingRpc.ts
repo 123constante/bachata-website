@@ -32,7 +32,7 @@ export const GOING_RPC = {
 } as const;
 
 /** The database's cap on ids per get_nights_going_v1 call. */
-export const NIGHTS_GOING_MAX_IDS = 200;
+const NIGHTS_GOING_MAX_IDS = 200;
 /** How many people a night row carries by default (p_limit). */
 export const NIGHTS_GOING_DEFAULT_LIMIT = 8;
 
@@ -120,7 +120,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isRecord) : []);
 
-export const parsePerson = (v: Record<string, unknown>): GoingPerson | null => {
+const parsePerson = (v: Record<string, unknown>): GoingPerson | null => {
   const first = str(v.first_name)?.trim();
   if (!first) return null;
   return { dancer_profile_id: str(v.dancer_profile_id), first_name: first, photo_url: str(v.photo_url) };
@@ -151,7 +151,7 @@ const parseMyNight = (v: Record<string, unknown>): MyGoingNight | null => {
   };
 };
 
-export const parseMyGoing = (v: unknown): MyGoing => {
+const parseMyGoing = (v: unknown): MyGoing => {
   const r = isRecord(v) ? v : {};
   const nights = (x: unknown) => list(x).map(parseMyNight).filter((n): n is MyGoingNight => n !== null);
   return { upcoming: nights(r.upcoming), past: nights(r.past) };
@@ -218,7 +218,7 @@ export const fetchMyGoing = async (): Promise<MyGoing> => parseMyGoing(await cal
 // ---------------------------------------------------------------- organiser (Going P3)
 
 /** The most people get_my_event_going_v1 lists per night. */
-export const MY_EVENT_GOING_MAX_PEOPLE = 200;
+const MY_EVENT_GOING_MAX_PEOPLE = 200;
 
 /** One upcoming night of get_my_event_going_v1, exactly as the RPC returns it. */
 export type MyEventGoingNight = {
@@ -235,7 +235,7 @@ export type MyEventGoingNight = {
 
 export type MyEventGoing = { public_event_id: string; nights: MyEventGoingNight[] };
 
-export const parseMyEventGoingNight = (v: Record<string, unknown>): MyEventGoingNight | null => {
+const parseMyEventGoingNight = (v: Record<string, unknown>): MyEventGoingNight | null => {
   const base = parseNightGoing(v);
   if (!base) return null;
   return {

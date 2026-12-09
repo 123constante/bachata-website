@@ -20,8 +20,8 @@ export const needsFinish = (p: Pick<FinishPerson, 'bio' | 'avatar_url' | 'based_
 /** The public page stays hidden until BOTH photo and city exist (server rule; we only say why). */
 export const pageIsLive = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): boolean => Boolean(p.avatar_url && p.based_city_id);
 
-export const PAGE_LIVE_LINE = 'Your page is live';
-export const PAGE_HIDDEN_LINE = 'Your page is hidden: add a photo and city';
+const PAGE_LIVE_LINE = 'Your page is live';
+const PAGE_HIDDEN_LINE = 'Your page is hidden: add a photo and city';
 export const pageLine = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): string => (pageIsLive(p) ? PAGE_LIVE_LINE : PAGE_HIDDEN_LINE);
 
 /**
@@ -97,8 +97,8 @@ const MSG: Record<string, { field: 'bio' | 'instagram' | 'website' | 'whatsapp' 
   rate_limited: { field: null, text: 'That was a lot of saves. Wait a few minutes, then try again. Everything you typed is kept.' },
   not_signed_in: { field: null, text: 'You are signed out. Sign in again. Everything you typed is kept.' },
 };
-export const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
-export const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
+const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
+const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
 
 export const PHOTO_CITY_NEEDED = 'Please pick your city and add a photo';
 const PHOTO_URL_REFUSED = { field: 'photo' as const, text: 'That photo could not be used. Pick it again. Everything you typed is kept.' };

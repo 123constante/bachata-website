@@ -51,7 +51,7 @@ export const toFinishWords = requiredLeftText;
  * while any is open, only those count (they are what "finish" means there);
  * an area with no required steps (teacher, DJ) counts its open optional ones.
  */
-export function stepsLeft(progress: Pick<ProfileProgress, 'steps'> | undefined, role: AreaRole): number | null {
+function stepsLeft(progress: Pick<ProfileProgress, 'steps'> | undefined, role: AreaRole): number | null {
   if (!progress) return null;
   const open = progress.steps.filter((s) => s.area === role && !s.done);
   const required = open.filter((s) => s.required).length;
@@ -105,7 +105,7 @@ export type AreaAction =
   | { kind: 'ask'; label: string; role: 'teacher' | 'dj' };
 
 export const OPEN_LABEL = 'Open';
-export const ADD_LABEL = 'Add';
+const ADD_LABEL = 'Add';
 
 /** One action per row. A role not held: teacher / DJ ask the wizard's "Do you...?" step; dancer finishes the profile; organiser asks to organise. */
 export function areaAction(role: AreaRole, status: AreaStatus): AreaAction {

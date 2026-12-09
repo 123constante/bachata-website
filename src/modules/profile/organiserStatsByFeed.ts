@@ -23,7 +23,7 @@ export interface ShownOrganiserStat extends OrganiserStat {
 }
 
 /** En dash: what a failed feed's stat shows in place of a value. */
-export const FAILED_STAT_VALUE = '–';
+const FAILED_STAT_VALUE = '–';
 
 export interface StatsByFeedInput {
   now: Date;

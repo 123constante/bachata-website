@@ -12,7 +12,7 @@ import { RetryButton } from './RetryButton';
  * When that read FAILS the rows from stored links still show and one line
  * says so with a retry (E9) -- a failure is never shown as "no number".
  */
-export type ContactRowKey = 'whatsapp' | 'instagram' | 'website' | 'email';
+type ContactRowKey = 'whatsapp' | 'instagram' | 'website' | 'email';
 
 export interface ContactRow {
   key: ContactRowKey;

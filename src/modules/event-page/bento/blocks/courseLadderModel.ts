@@ -24,7 +24,7 @@ import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 // the mismatch is reported rather than resolved, because guessing which side is
 // right is what would put a wrong number back on the page.
 
-export type CourseLadderRow = {
+type CourseLadderRow = {
   occurrence: EventPageSnapshotOccurrence;
   /** 1-based position among the sessions that are going ahead; null when cancelled. */
   weekNumber: number | null;

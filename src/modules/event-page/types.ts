@@ -222,7 +222,7 @@ export type EventPageSnapshot = {
 // Event Page Model — minimal render model derived from EventPageSnapshot
 // ---------------------------------------------------------------------------
 
-export type EventPageState = 'loading' | 'ready' | 'not-found' | 'unavailable' | 'error';
+type EventPageState = 'loading' | 'ready' | 'not-found' | 'unavailable' | 'error';
 
 export type EventPageModel = {
   page: {
@@ -391,7 +391,7 @@ export type FestivalHeadlinerRole = 'teacher' | 'dj' | 'performer';
 export type FestivalHeadliner = FestivalArtist & { role: FestivalHeadlinerRole };
 
 export type FestivalSessionLevel = 'beginner' | 'improver' | 'intermediate' | 'advanced' | 'open_level';
-export const ALL_FESTIVAL_LEVELS: readonly FestivalSessionLevel[] = [
+const ALL_FESTIVAL_LEVELS: readonly FestivalSessionLevel[] = [
   'beginner', 'improver', 'intermediate', 'advanced', 'open_level',
 ] as const;
 

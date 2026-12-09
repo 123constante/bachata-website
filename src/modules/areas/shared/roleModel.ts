@@ -141,7 +141,7 @@ export function validatePatch(role: Role, patch: Record<string, unknown>): Recor
 }
 
 /** A field counts as filled when it holds an answer (No counts: it is an answer). */
-export function isFilled(field: RoleField, v: unknown): boolean {
+function isFilled(field: RoleField, v: unknown): boolean {
   switch (field.kind) {
     case 'years':
       return typeof v === 'number' && Number.isFinite(v);

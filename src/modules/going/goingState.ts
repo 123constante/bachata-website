@@ -41,14 +41,14 @@ export const GOING_REFUSAL_CODES = [
   /** get_nights_going_v1 with more than 200 ids (fetchNightsGoing chunks at 200, so never expected). */
   'too_many_ids',
 ] as const;
-export type GoingRefusalCode = (typeof GOING_REFUSAL_CODES)[number];
+type GoingRefusalCode = (typeof GOING_REFUSAL_CODES)[number];
 /**
  * Every refusal get_my_event_going_v1 (the organiser read, Going P3) raises.
  * not_signed_in and not_found are shared with the dancer side; not_organiser is
  * its own (the caller holds no owner/manager seat on the event's series).
  */
 export const ORGANISER_GOING_REFUSAL_CODES = ['not_signed_in', 'not_found', 'not_organiser'] as const;
-export type OrganiserGoingRefusalCode = (typeof ORGANISER_GOING_REFUSAL_CODES)[number];
+type OrganiserGoingRefusalCode = (typeof ORGANISER_GOING_REFUSAL_CODES)[number];
 
 /** A refusal, a network failure, or anything else. */
 export type GoingErrorCode = GoingRefusalCode | OrganiserGoingRefusalCode | 'network' | 'unknown';
@@ -95,7 +95,7 @@ const naiveStamp = (s: string | null | undefined): { date: string; stamp: string
 };
 
 /** The hour (London) a night with no end time stays open until, the next morning. */
-export const GOING_OPEN_UNTIL_HOUR = '04:00:00';
+const GOING_OPEN_UNTIL_HOUR = '04:00:00';
 
 /**
  * When the night stops taking names, as a London wall-clock stamp
@@ -179,9 +179,9 @@ export type GoingStateKind =
   | 'error';
 
 /** What a tap does. */
-export type GoingAction = 'go' | 'ungo' | 'sign_in' | 'none';
+type GoingAction = 'go' | 'ungo' | 'sign_in' | 'none';
 
-export type GoingControl = {
+type GoingControl = {
   enabled: boolean;
   label: string;
   /** Why it is disabled; null when enabled. Always shown on screen next to the button. */
@@ -193,7 +193,7 @@ export type GoingControl = {
   action: GoingAction;
 };
 
-export type GoingLink = { to: string; label: string; external: boolean };
+type GoingLink = { to: string; label: string; external: boolean };
 
 export type GoingView = {
   state: GoingStateKind;
@@ -367,9 +367,9 @@ export const goingStateForRefusal = (code: GoingErrorCode, going = false): Going
  *   not_signed_in / not_found / not_organiser -- the RPC's refusals, each with words + what to do
  *   error         -- anything else (network, unknown): words + Try again
  */
-export type OrganiserGoingStateKind = 'off' | 'loading' | 'ready' | 'not_signed_in' | 'not_found' | 'not_organiser' | 'error';
+type OrganiserGoingStateKind = 'off' | 'loading' | 'ready' | 'not_signed_in' | 'not_found' | 'not_organiser' | 'error';
 
-export type OrganiserGoingAction = { kind: 'retry' | 'sign_in'; label: string };
+type OrganiserGoingAction = { kind: 'retry' | 'sign_in'; label: string };
 
 export type OrganiserGoingView = {
   state: OrganiserGoingStateKind;
@@ -413,7 +413,7 @@ export const organiserGoingStateFor = (f: OrganiserGoingFacts): OrganiserGoingVi
   }
 };
 
-export type OrganiserNightKind = 'cancelled' | 'nobody' | 'some';
+type OrganiserNightKind = 'cancelled' | 'nobody' | 'some';
 
 export type OrganiserNightView = {
   kind: OrganiserNightKind;

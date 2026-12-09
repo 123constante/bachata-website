@@ -24,7 +24,7 @@ import { useLondonToday } from '@/hooks/useLondonToday';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { isBeginnerSlot, programOf } from '@/lib/classes/classNight';
 
-export const CLASS_FAQS: { q: string; a: string }[] = [
+const CLASS_FAQS: { q: string; a: string }[] = [
   { q: 'Do I need a partner?', a: 'No. Most classes rotate partners every few minutes, so most people come on their own.' },
   {
     q: 'Which class should a complete beginner pick?',
@@ -47,7 +47,7 @@ const startKeyOf = (e: CalendarEventRow): string =>
   (e.occurrence_starts_at as unknown as string | null) ?? e.instance_date ?? '';
 
 /** Class start "HH:MM" (class_start, else the occurrence start); "TBC" when the organiser set no time. */
-export const classTime = (e: CalendarEventRow): string =>
+const classTime = (e: CalendarEventRow): string =>
   e.has_timed_session === false
     ? 'TBC'
     : (wallClockTimeKey(e.class_start) ?? formatWallClockTime(e.occurrence_starts_at, { hour12: false }) ?? '');

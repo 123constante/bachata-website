@@ -12,17 +12,17 @@ import type { GoingViewer } from './goingState';
  * profile (`profile_incomplete`) whatever this says, and that refusal maps to
  * the same state (goingState.foldRefusal).
  */
-export type GoingViewerFacts = {
+type GoingViewerFacts = {
   authLoading: boolean;
   user: { is_anonymous?: boolean | null } | null | undefined;
   gate: ProfileGateValue | 'loading' | null;
 };
 
 /** The gate's missing fields, from its data (never its display text), in profile order. */
-export const missingFromGate = (gate: Pick<ProfileGateValue, 'missing'>): ProfileField[] =>
+const missingFromGate = (gate: Pick<ProfileGateValue, 'missing'>): ProfileField[] =>
   PROFILE_FIELDS.filter((f) => gate.missing?.includes(f));
 
-export const goingViewerFor = (f: GoingViewerFacts): GoingViewer => {
+const goingViewerFor = (f: GoingViewerFacts): GoingViewer => {
   if (f.authLoading) return { kind: 'loading' };
   if (!f.user) return { kind: 'signed_out' };
   if (f.user.is_anonymous) return { kind: 'anonymous' };

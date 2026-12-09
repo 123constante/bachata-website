@@ -18,9 +18,9 @@ import { rpcLoose } from "@/integrations/supabase/rpcLoose";
  * stored value, and a caller must then neither show a blank as if it were the
  * truth nor send it back on a save (see buildDashboardSectionPayload).
  */
-export const MY_DANCER_CONTACT_RPC = "my_dancer_contact_v1";
+const MY_DANCER_CONTACT_RPC = "my_dancer_contact_v1";
 
-export type MyDancerContact = {
+type MyDancerContact = {
   profile_id: string;
   email: string | null;
   phone: string | null;

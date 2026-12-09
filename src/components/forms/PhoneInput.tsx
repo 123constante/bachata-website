@@ -28,7 +28,7 @@ import {
 } from '@/lib/phoneRules';
 import { cn } from '@/lib/utils';
 
-export type PhoneInputTone = 'app' | 'raffle';
+type PhoneInputTone = 'app' | 'raffle';
 
 export interface PhoneInputProps {
   /** What the field holds: the stored value at first, then each E.164 the field emitted. */
@@ -62,25 +62,25 @@ const DEFAULT_CODE = 'GB';
 const BY_DIAL_LENGTH = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
 
 /** Longest-dial-first, so +1 never matches before a longer +1-area-code entry. */
-export function findByPrefix(e164: string): DialCountry | undefined {
+function findByPrefix(e164: string): DialCountry | undefined {
   return BY_DIAL_LENGTH.find((c) => e164.startsWith(c.dial));
 }
 
 /** A stored value the picker cannot open: not E.164 after dropping spaces, or no known dial code. */
-export function isLegacyPhone(value: string): boolean {
+function isLegacyPhone(value: string): boolean {
   if (value.trim() === '') return false;
   const r = normalizePhoneE164(value);
   return !r.ok || !r.value || !findByPrefix(r.value);
 }
 
 /** How a valid number reads back: "+44 7700 900123" for the UK, else groups of three. */
-export function groupedPhone(country: Pick<DialCountry, 'code' | 'dial'>, digits: string): string {
+function groupedPhone(country: Pick<DialCountry, 'code' | 'dial'>, digits: string): string {
   if (country.code === 'GB') return `${country.dial} ${digits.slice(0, 4)} ${digits.slice(4)}`.trim();
   return `${country.dial} ${digits.replace(/(\d{3})(?=\d)/g, '$1 ')}`;
 }
 
 /** The feedback line: plain words, what to change. Short only after the field is left. */
-export function phoneFeedback(country: Pick<DialCountry, 'name' | 'dial'>, check: PhoneCheck, touched: boolean): {
+function phoneFeedback(country: Pick<DialCountry, 'name' | 'dial'>, check: PhoneCheck, touched: boolean): {
   text: string;
   tone: 'error' | 'warn';
 } | null {

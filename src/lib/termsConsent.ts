@@ -9,7 +9,7 @@ export const TERMS_KIND = 'terms_privacy';
  */
 export { TERMS_VERSION };
 /** Longest sign-in/sign-up waits on a consent or gate call; on timeout the person simply carries on. */
-export const CONSENT_TIMEOUT_MS = 2500;
+const CONSENT_TIMEOUT_MS = 2500;
 export const TERMS_PATH = '/terms';
 export const PRIVACY_PATH = '/privacy';
 

@@ -1,7 +1,7 @@
 // Class invite landing page: the three database calls and their typed answers. No React.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 
-export type PeekStatus = 'open' | 'claimed' | 'revoked' | 'expired' | 'invalid';
+type PeekStatus = 'open' | 'claimed' | 'revoked' | 'expired' | 'invalid';
 export type Peek = {
   status: PeekStatus;
   displayName: string | null;
@@ -77,6 +77,6 @@ export function longDay(iso: string | null): string {
   return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })}`;
 }
 
-export const joinReturnTo = (token: string): string => `/join/class/${token}`;
+const joinReturnTo = (token: string): string => `/join/class/${token}`;
 export const joinAuthHref = (token: string, mode: 'signup' | 'signin'): string =>
   `/auth?mode=${mode}&returnTo=${encodeURIComponent(joinReturnTo(token))}`;

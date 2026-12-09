@@ -22,7 +22,7 @@ export function matchesCats(e: Pick<MapEvent, 'type' | 'format' | 'has_party' | 
 /** Over this, the nearest event is "far from you" (owner: ~60 mi; keep date order). */
 export const FAR_MI = 60;
 /** A fix rougher than ~5 km shows distances with "~". */
-export const ROUGH_M = 5000;
+const ROUGH_M = 5000;
 
 export function formatMiles(mi: number, rough: boolean): string {
   const v = mi < 10 ? mi.toFixed(1) : String(Math.round(mi));

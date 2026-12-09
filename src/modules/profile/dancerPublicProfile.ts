@@ -131,7 +131,7 @@ export type DatedAchievement = { text: string; year: number | null };
 
 const ACHIEVEMENTS_MAX = 4;
 
-export const normalizeDatedAchievements = (value: unknown): DatedAchievement[] => {
+const normalizeDatedAchievements = (value: unknown): DatedAchievement[] => {
   if (!Array.isArray(value)) return [];
   const out: DatedAchievement[] = [];
   for (const item of value) {

@@ -10,7 +10,7 @@ export interface HeroWidget {
   sectionId?: string;
 }
 
-export interface BreadcrumbItem {
+interface BreadcrumbItem {
   label: string;
   path?: string;
 }

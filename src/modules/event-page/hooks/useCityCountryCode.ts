@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 // + public. A direct read against `cities` is permitted for anon (see
 // "Public read cities" policy in the remote_schema baseline) and is cheap:
 // one row, keyed by id, cached indefinitely.
-export const cityCountryCodeQueryKey = (cityId: string | null | undefined) =>
+const cityCountryCodeQueryKey = (cityId: string | null | undefined) =>
   ['city-country-code', cityId ?? null] as const;
 
 export const useCityCountryCode = (cityId: string | null | undefined) => {

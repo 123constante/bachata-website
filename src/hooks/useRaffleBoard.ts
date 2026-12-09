@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { parseRaffleBoard, type RaffleBoard } from '@/lib/raffleBoard';
 
-export const RAFFLE_BOARD_RPC = 'raffle_public_board_v1';
+const RAFFLE_BOARD_RPC = 'raffle_public_board_v1';
 
 export async function fetchRaffleBoard(): Promise<RaffleBoard> {
   const { data, error } = await rpcLoose(RAFFLE_BOARD_RPC);

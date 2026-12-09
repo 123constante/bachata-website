@@ -1,5 +1,5 @@
 /** Raw rows in the shape admin_list_pending_review_v1 returns (types.ts), submitter_email included on purpose. */
-export const CITY = { city_id: 'c-bristol', city_name: 'Bristol', city_slug: 'bristol' };
+const CITY = { city_id: 'c-bristol', city_name: 'Bristol', city_slug: 'bristol' };
 const LONG = 'The Annual Bristol Bachata Sensual and Dominican Social Weekender Warm-Up Series with Guest Teachers from Around Europe';
 const weekly = (start: string, n: number) =>
   Array.from({ length: n }, (_, i) => new Date(Date.parse(`${start}T12:00:00Z`) + i * 7 * 86_400_000).toISOString().slice(0, 10));

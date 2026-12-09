@@ -8,7 +8,7 @@ import type { RoleIntent, RoleRow } from '@/modules/areas/home/rolesApi';
  */
 
 /** The roles that have no dashboard yet: a grey "Coming soon" row, never a link. */
-export const COMING_SOON_ROLES = ['teacher', 'dj'] as const;
+const COMING_SOON_ROLES = ['teacher', 'dj'] as const;
 export type ComingSoonRole = (typeof COMING_SOON_ROLES)[number];
 export const COMING_SOON_LABEL = 'Coming soon';
 export const COMING_SOON_NAME: Record<ComingSoonRole, string> = { teacher: 'Teacher', dj: 'DJ' };

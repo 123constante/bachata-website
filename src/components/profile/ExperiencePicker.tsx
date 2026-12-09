@@ -10,7 +10,7 @@ interface ExperiencePickerProps {
     showLabel?: boolean;
 }
 
-export const getExperienceLevel = (years: number) => {
+const getExperienceLevel = (years: number) => {
     if (years < 1) return { title: 'Newcomer', icon: '🌱', color: 'text-cyan-300' };
     if (years < 2) return { title: 'Rising Star', icon: '🚀', color: 'text-cyan-300' };
     if (years < 5) return { title: 'Experienced', icon: '✨', color: 'text-cyan-300' };

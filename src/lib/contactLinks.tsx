@@ -41,7 +41,7 @@ export const ADD_CITY_MESSAGE = 'Hi! Please add my city to Bachata Calendar. My 
 export const NO_PROFILE_MESSAGE = 'Hi! My Bachata Calendar account has no dancer profile yet. Please can you set one up?';
 export const PROFILE_HELP_MESSAGE = 'Hi! I need help with my Bachata Calendar dancer profile.';
 
-export const REPORT_PROBLEM_MESSAGE = 'Hi! Something is wrong on this Bachata Calendar page: ';
+const REPORT_PROBLEM_MESSAGE = 'Hi! Something is wrong on this Bachata Calendar page: ';
 
 /** The WhatsApp link for "Report a problem", with the page address in the message. */
 export const reportProblemUrl = (pageUrl: string | null): string =>

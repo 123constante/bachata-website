@@ -43,7 +43,7 @@ function MeterLine({ line }: { line: string }) {
 }
 
 /** Shown the same way on the teacher and the DJ dashboard. */
-export function CompletenessMeter({ role, filled, total, percent, complete }: { role: Role; filled: number; total: number; percent: number; complete?: boolean }) {
+function CompletenessMeter({ role, filled, total, percent, complete }: { role: Role; filled: number; total: number; percent: number; complete?: boolean }) {
   return (
     <div className="space-y-[8px]">
       <MeterLine line={completenessLine({ filled, total, percent }, { complete })} />

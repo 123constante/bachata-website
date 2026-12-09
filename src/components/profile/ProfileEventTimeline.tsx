@@ -44,7 +44,7 @@ const formatEventDate = (value: string | null): string => {
   });
 };
 
-export const ProfileEventTimeline = ({
+const ProfileEventTimeline = ({
   personType,
   personId,
   title = 'Event appearances',

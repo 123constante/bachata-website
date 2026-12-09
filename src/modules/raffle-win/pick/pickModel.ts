@@ -20,7 +20,7 @@ export function formatPickDate(startLocal: string): string {
 }
 
 /** A night with no public_event_id is its own one-date event (keyed by its occurrence). */
-export const eventKeyOf = (n: OpenNight): string => n.publicEventId ?? `occ:${n.occurrenceId}`;
+const eventKeyOf = (n: OpenNight): string => n.publicEventId ?? `occ:${n.occurrenceId}`;
 
 export function groupNights(nights: OpenNight[]): PickEvent[] {
   const byKey = new Map<string, PickEvent>();

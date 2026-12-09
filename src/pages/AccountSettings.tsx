@@ -57,9 +57,9 @@ const ERR = "text-[13px] text-[var(--danger)]";
 
 const SETTINGS_PATH = "/account/settings";
 /** Old address of the delete step (audit M21): it now opens the delete view itself, so old links still work. */
-export const OWNERSHIP_PATH = "/account/settings/ownership";
-export const DELETE_PATH = "/account/settings/delete";
-export const DELETED_PATH = "/account/deleted";
+const OWNERSHIP_PATH = "/account/settings/ownership";
+const DELETE_PATH = "/account/settings/delete";
+const DELETED_PATH = "/account/deleted";
 
 type View = "home" | "ownership" | "delete";
 
@@ -565,7 +565,7 @@ const CRUMBS = { home: "accountSettings", ownership: "accountSettings.delete", d
 // Walk bug 2 (#789): the shared crumb links are 17 px high. Only while this page is mounted (its <style>
 // goes with it), every crumb link is >= 44 px (explicit px: the phone root font is ~13.5px). Kept in this
 // page, not PageBreadcrumb, so no other page changes (and the dancer-area seam list stays as it is).
-export const CRUMB_TAP_CSS =
+const CRUMB_TAP_CSS =
   'nav[aria-label="breadcrumb"] a{min-height:44px}nav[aria-label="breadcrumb"] a:not(.flex){display:inline-block;line-height:44px}';
 
 const UnlessBackToMe = lazy(() => import("@/components/account/BackToMe").then((m) => ({ default: m.UnlessBackToMe })));

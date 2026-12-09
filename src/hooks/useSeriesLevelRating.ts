@@ -21,7 +21,7 @@ export type SeriesLevelSummary = {
   my_level: SeriesLevel | null;
 };
 
-export const seriesLevelQueryKey = (seriesId: string | null | undefined, userId?: string) =>
+const seriesLevelQueryKey = (seriesId: string | null | undefined, userId?: string) =>
   ['series-level-summary', seriesId, userId ?? null] as const;
 
 const fetchSummary = async (seriesId: string): Promise<SeriesLevelSummary | null> => {

@@ -78,11 +78,11 @@ export function accessStatus(managed: boolean, invites: readonly InviteRow[] | n
 }
 
 /** Lifecycle values an admin sees; anything but `live` is not on the public site. */
-export const LIVE_LIFECYCLE = 'live';
+const LIVE_LIFECYCLE = 'live';
 
 /** Small tag text for a non-live organiser, or null when live. The one mapping for the tag and the detail line. */
-export const KNOWN_NOT_LIVE_LIFECYCLES = ['draft', 'hidden', 'unpublished'] as const;
-export const UNKNOWN_LIFECYCLE_LABEL = 'status unknown';
+const KNOWN_NOT_LIVE_LIFECYCLES = ['draft', 'hidden', 'unpublished'] as const;
+const UNKNOWN_LIFECYCLE_LABEL = 'status unknown';
 
 export const lifecycleLabel = (lifecycle: string | null | undefined): string | null => {
   if (lifecycle === LIVE_LIFECYCLE) return null;
@@ -172,7 +172,7 @@ export function ownPageForName<T extends { name: string }>(organisers: readonly 
  * card names the account BEFORE it is used): the dancer first name, else the
  * display name, else the account e-mail.
  */
-export function joiningAsName(row: { first_name?: string | null; display_name?: string | null } | null | undefined, email: string | null | undefined): string {
+function joiningAsName(row: { first_name?: string | null; display_name?: string | null } | null | undefined, email: string | null | undefined): string {
   return row?.first_name?.trim() || row?.display_name?.trim() || email?.trim() || 'this account';
 }
 
@@ -180,7 +180,7 @@ export function joiningAsName(row: { first_name?: string | null; display_name?: 
 
 /** switch_account: sign out (the shared signOut), then this invite's sign-in -- the 2d/2e way out. A plain
  * sign_in link would loop: /auth sends a signed-in person straight back to the same refusal. */
-export type RedeemAction = 'sign_in' | 'switch_account' | 'retry' | 'home' | 'finish_profile' | null;
+type RedeemAction = 'sign_in' | 'switch_account' | 'retry' | 'home' | 'finish_profile' | null;
 
 export interface RedeemCopy {
   title: string;
@@ -236,7 +236,7 @@ export const USED_COPY: Record<UsedViewer, { title: string; body: string; button
 
 export const REDEEM_FALLBACK: RedeemCopy = { title: 'Something went wrong', body: 'We could not use this link. Check your connection and try again.', action: 'retry', terminal: false };
 
-export interface InvitePrefill { firstName: string | null; cityId: string | null }
+interface InvitePrefill { firstName: string | null; cityId: string | null }
 
 export type RedeemOutcome =
   | { kind: 'redeemed'; organiserId: string; alreadyMember: boolean; prefill: InvitePrefill | null }
@@ -260,7 +260,7 @@ export function interpretRedeem(data: unknown, error: { message?: string } | nul
 }
 
 /** redeem's `prefill` key; null when absent or empty, so nothing is stored for a link that carries none. */
-export function parseInvitePrefill(raw: unknown): InvitePrefill | null {
+function parseInvitePrefill(raw: unknown): InvitePrefill | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const firstName = str(r.first_name);
@@ -285,7 +285,7 @@ export function safeEmailHint(v: unknown): string | null {
   return local.includes('...') || local.includes('*') ? hint : null;
 }
 
-export type PreviewStatus = 'open' | 'used' | 'revoked' | 'expired';
+type PreviewStatus = 'open' | 'used' | 'revoked' | 'expired';
 export interface InvitePreview { status: PreviewStatus; organiserName: string; inviterFirstName: string | null; emailHint: string | null }
 
 /** organiser_invite_preview_v1: `{}` (malformed/unknown) and anything unreadable -> null. */
@@ -301,7 +301,7 @@ export function parsePreview(raw: unknown): InvitePreview | null {
 }
 
 /** Reasons whose fix is a NEW link from the sender (not a garbled link, not a sign-in problem). */
-export const NEW_LINK_REASONS: readonly string[] = ['used', 'revoked', 'expired', 'email_mismatch'];
+const NEW_LINK_REASONS: readonly string[] = ['used', 'revoked', 'expired', 'email_mismatch'];
 
 /** The label of the "ask for a new link" control: names the sender when the lookup knows them. */
 /** The request goes to the Bachata Calendar team (request_new_invite_v1 notifies no inviter), so the button says so for every inviter. */
@@ -316,7 +316,7 @@ export interface ReasonScreen extends RedeemCopy {
 }
 
 /** Mockup 2d / 2e button words. */
-export const SWITCH_LABEL: Record<string, string> = { email_mismatch: 'Sign in with that email', email_unproven: 'Email me a sign-in link' };
+const SWITCH_LABEL: Record<string, string> = { email_mismatch: 'Sign in with that email', email_unproven: 'Email me a sign-in link' };
 
 /**
  * THE mapping from a redeem reason (or a preview status that is already broken) to what any screen

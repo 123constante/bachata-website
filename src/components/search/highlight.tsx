@@ -6,7 +6,7 @@ const SPECIALS = new Set(('.*+?^${}()|[]' + BACKSLASH).split(''));
 // Escape regex metacharacters. Built without a backslash-laden literal on
 // purpose (this build path mangles doubled backslashes); behaviourally
 // identical to the classic metacharacter-escaping replace used before.
-export const escapeRegExp = (s: string): string =>
+const escapeRegExp = (s: string): string =>
   Array.from(s).map((ch) => (SPECIALS.has(ch) ? BACKSLASH + ch : ch)).join('');
 
 // Wrap matched query tokens in an amber mark. Cosmetic only: the RPC already

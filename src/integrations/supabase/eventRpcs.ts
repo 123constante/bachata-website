@@ -121,14 +121,14 @@ export interface GetCalendarEventsParams {
 // Types for RPC 2: get_event_page_snapshot_v2
 // ============================================================================
 
-export interface EventPerson {
+interface EventPerson {
   id: string;
   display_name: string;
   avatar_url: string | null;
   is_primary?: boolean;
 }
 
-export interface EventLineup {
+interface EventLineup {
   teachers?: EventPerson[];
   djs?: EventPerson[];
   dancers?: EventPerson[];
@@ -138,7 +138,7 @@ export interface EventLineup {
   videographers?: EventPerson[];
 }
 
-export interface Occurrence {
+interface Occurrence {
   starts_at: string;
   ends_at: string | null;
   timezone: string;
@@ -146,14 +146,14 @@ export interface Occurrence {
   lineup: EventLineup;
 }
 
-export interface EventActions {
+interface EventActions {
   website_url?: string | null;
   ticket_url?: string | null;
   facebook_url?: string | null;
   instagram_url?: string | null;
 }
 
-export interface KeyTimes {
+interface KeyTimes {
   classes?: {
     active: boolean;
     start: string | null;
@@ -166,7 +166,7 @@ export interface KeyTimes {
   };
 }
 
-export interface EventSnapshot {
+interface EventSnapshot {
   id: string;
   name: string;
   description: string | null;
@@ -187,25 +187,25 @@ export interface EventSnapshot {
   meta_data_public?: Record<string, unknown>;
 }
 
-export interface Venue {
+interface Venue {
   name: string;
   address_line: string | null;
   google_maps_link: string | null;
   image_url: string | null;
 }
 
-export interface City {
+interface City {
   id: string;
   name: string;
   slug: string;
 }
 
-export interface LocationDefault {
+interface LocationDefault {
   venue?: Venue;
   city?: City;
 }
 
-export interface EventPageSnapshot {
+interface EventPageSnapshot {
   event: EventSnapshot;
   organisers: EventPerson[];
   occurrence_effective: Occurrence;
@@ -213,7 +213,7 @@ export interface EventPageSnapshot {
   location_default: LocationDefault;
 }
 
-export interface GetEventPageSnapshotParams {
+interface GetEventPageSnapshotParams {
   p_event_id: string;
   p_occurrence_id?: string | null;
 }
@@ -222,7 +222,7 @@ export interface GetEventPageSnapshotParams {
 // Types for RPC 3: get_public_festival_detail
 // ============================================================================
 
-export interface FestivalIdentity {
+interface FestivalIdentity {
   name: string;
   description: string | null;
   edition: string | null;
@@ -239,7 +239,7 @@ export interface FestivalIdentity {
   age_restriction: string | null;
 }
 
-export interface FestivalDates {
+interface FestivalDates {
   starts_at: string;
   ends_at: string;
   local_start: string;
@@ -247,7 +247,7 @@ export interface FestivalDates {
   timezone: string;
 }
 
-export interface FestivalLinks {
+interface FestivalLinks {
   website?: string | null;
   facebook_url?: string | null;
   instagram_url?: string | null;
@@ -257,19 +257,19 @@ export interface FestivalLinks {
   code_of_conduct_url?: string | null;
 }
 
-export interface FestivalPrimaryVenue {
+interface FestivalPrimaryVenue {
   id: string;
   name: string;
   address: string | null;
   image_url: string | null;
 }
 
-export interface FestivalLocation {
+interface FestivalLocation {
   city?: City;
   primary_venue?: FestivalPrimaryVenue;
 }
 
-export interface FestivalScheduleItem {
+interface FestivalScheduleItem {
   day: string;
   start_time: string;
   end_time: string;
@@ -279,13 +279,13 @@ export interface FestivalScheduleItem {
   djs?: EventPerson[];
 }
 
-export interface FestivalCompetition {
+interface FestivalCompetition {
   name: string;
   style: string;
   judges?: EventPerson[];
 }
 
-export interface FestivalPass {
+interface FestivalPass {
   id: string;
   name: string;
   description: string | null;
@@ -296,14 +296,14 @@ export interface FestivalPass {
   available_until: string | null;
 }
 
-export interface FestivalVenue {
+interface FestivalVenue {
   id: string;
   name: string;
   address: string | null;
   is_primary: boolean;
 }
 
-export interface FestivalHotel {
+interface FestivalHotel {
   name: string;
   stars: number | null;
   address: string | null;
@@ -314,7 +314,7 @@ export interface FestivalHotel {
   amenities: string[] | null;
 }
 
-export interface FestivalPromoCode {
+interface FestivalPromoCode {
   id?: string | null;
   code: string;
   discount_type: string | null;
@@ -323,7 +323,7 @@ export interface FestivalPromoCode {
   valid_until?: string | null;
 }
 
-export interface FestivalPublish {
+interface FestivalPublish {
   has_code_of_conduct: boolean;
   code_of_conduct_url?: string | null;
   has_volunteer_info: boolean;
@@ -394,7 +394,7 @@ export async function getCalendarEvents(
  * Compat is byte-equal to the legacy get_event_page_snapshot_v2 by delegation
  * (admin migration 20260601030000); swap to a P5-native body any time before §5.10.
  */
-export async function getEventPageSnapshot(
+async function getEventPageSnapshot(
   params: GetEventPageSnapshotParams,
 ): Promise<EventPageSnapshot | null> {
   const supabase = await getSupabase();
@@ -433,7 +433,7 @@ export async function getEventPageSnapshot(
 // RPC 4: get_latest_events_v1 (newest uploads -- homepage "Just added" wheel)
 // ============================================================================
 
-export interface LatestEventRow {
+interface LatestEventRow {
   event_id: string;
   name: string;
   created_at: string; // ISO timestamp, no tz (treat as UTC) -- for "added/updated X ago"
@@ -450,7 +450,7 @@ export interface LatestEventRow {
   has_party: boolean;
 }
 
-export interface GetLatestEventsParams {
+interface GetLatestEventsParams {
   p_city_slug?: string | null; // omit / null for all cities
   p_limit?: number; // default 6 server-side
 }
@@ -465,7 +465,7 @@ export interface GetLatestEventsParams {
  * the cast is a recorded Phase-3 follow-up, deferred here to keep this PR scoped
  * to the calendar-row boundary.
  */
-export async function getLatestEvents(
+async function getLatestEvents(
   params: GetLatestEventsParams = {},
 ): Promise<LatestEventRow[]> {
   const supabase = await getSupabase();

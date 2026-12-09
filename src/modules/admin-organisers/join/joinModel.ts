@@ -12,14 +12,14 @@ import { MEMBER_ROLES, hintMatchesEmail, parsePreview, type InvitePreview, type 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
 
 /** The profile a person-bound invite is for: a first name, a photo and a city, never an email or an id. */
-export interface JoinPerson {
+interface JoinPerson {
   firstName: string | null;
   avatarUrl: string | null;
   city: string | null;
 }
 
 /** What the sender typed for a new person: pre-fills About you (it is never saved by itself). */
-export interface JoinPrefill {
+interface JoinPrefill {
   firstName: string | null;
   cityId: string | null;
 }
@@ -249,7 +249,7 @@ export interface DeriveInput {
 
 export type Derived = { step: Exclude<JoinStep, 'dead'> } | { step: 'dead'; reason: DeadReason };
 
-export const EMAIL_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** THE step table (PLAN.md section 4), in precedence order. */
 export function deriveJoinStep(i: DeriveInput): Derived {
@@ -303,7 +303,7 @@ export function codeStepFromSearch(search: string): string | null {
 }
 
 /** The search with the code step's own params (step, email) removed; every other param (`next`) is kept. */
-export function withoutCodeStep(search = ''): URLSearchParams {
+function withoutCodeStep(search = ''): URLSearchParams {
   const q = new URLSearchParams(search);
   q.delete('step');
   q.delete('email');
@@ -400,7 +400,7 @@ export function classifyVerifyError(error: unknown): VerifyFailure {
   return 'network';
 }
 
-export type BindStatus = 'bound' | 'already_bound' | 'not_open' | 'bad_email' | 'rate_limited';
+type BindStatus = 'bound' | 'already_bound' | 'not_open' | 'bad_email' | 'rate_limited';
 export type BindOutcome = { kind: 'status'; status: BindStatus } | { kind: 'unavailable' } | { kind: 'failed' };
 const BIND_STATUSES: readonly string[] = ['bound', 'already_bound', 'not_open', 'bad_email', 'rate_limited'];
 const FUNCTION_MISSING = /(could not find the function|function .* does not exist|PGRST202|42883)/i;

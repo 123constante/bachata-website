@@ -8,9 +8,9 @@ import { isRoleGoLiveField } from '@/modules/organiser/shared/goLiveKeys';
 export { REQUIRED_HINT } from '@/modules/organiser/shared/goLiveKeys';
 
 export type Role = 'teacher' | 'dj';
-export const ROLES: readonly Role[] = ['teacher', 'dj'];
+const ROLES: readonly Role[] = ['teacher', 'dj'];
 
-export type FieldKind = 'years' | 'list' | 'yesno' | 'text' | 'longtext' | 'link';
+type FieldKind = 'years' | 'list' | 'yesno' | 'text' | 'longtext' | 'link';
 
 export interface RoleField {
   key: string;

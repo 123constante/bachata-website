@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useAuth, type SignOutOutcome } from '@/hooks/useAuth';
 
 /** Where a signed-out person lands: the public site home, never the sign-in form (audit H10). */
-export const SIGN_OUT_HOME_PATH = '/';
+const SIGN_OUT_HOME_PATH = '/';
 
 /** The one sign-out failure line (switcher sheet, dancer Options, Account settings, restore). */
 export const SIGN_OUT_FAILED = 'Sign-out did not complete. Check your connection and try again.';

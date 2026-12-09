@@ -135,9 +135,9 @@ function throwFeedError(error: { message?: string } | null): void {
 // call -- both RPC fetches below were already typed this way in the loader;
 // moving OrganiserProfile.tsx's two onto the same path drops its grandfathered
 // scripts/rpc-typing-allowlist.json entries (shrink with `--write`).
-export const ORGANISER_UPCOMING_NIGHTS_CAP = 20;
+const ORGANISER_UPCOMING_NIGHTS_CAP = 20;
 // Past feed: the server default (50) would silently cap "nights hosted".
-export const ORGANISER_PAST_NIGHTS_LIMIT = 5000;
+const ORGANISER_PAST_NIGHTS_LIMIT = 5000;
 
 export async function fetchOrganiserFutureOccEvents(id: string): Promise<OrgOccRow[]> {
   const { data, error } = await supabase.rpc('get_organiser_nights_v2', {

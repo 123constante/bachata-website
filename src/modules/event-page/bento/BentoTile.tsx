@@ -19,7 +19,7 @@ import { Link } from 'react-router-dom';
 //                  surface. Inner buttons handle their own taps. Used by
 //                  Guest + Contacts, whose tiles contain multiple
 //                  independent tap targets.
-export type BentoTileMode = 'tappable' | 'container' | 'multi-target';
+type BentoTileMode = 'tappable' | 'container' | 'multi-target';
 
 type BentoTileProps = {
   // Title can be omitted (empty string) to hide the brass label strip

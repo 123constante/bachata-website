@@ -60,7 +60,7 @@ export function inviteStateText(row: FrontDoorRow): string | null {
   }
 }
 
-export const SEND_ERROR_TEXT: Record<string, string> = {
+const SEND_ERROR_TEXT: Record<string, string> = {
   NO_INVITE: 'There is no invite for this organiser yet. Switch Run by us off to prepare one.',
   ALREADY_JOINED: 'This organiser has already joined, so no invite is needed.',
   PERMISSION_DENIED: 'Only admins can send invites. Sign in with an admin account.',
@@ -77,7 +77,7 @@ export function sendMessage(r: SendResult): { ok: boolean; text: string } {
   return { ok: false, text: SEND_ERROR_TEXT[r.code] ?? NETWORK_ERROR_TEXT };
 }
 
-export const RUN_BY_US_ERROR_TEXT: Record<string, string> = {
+const RUN_BY_US_ERROR_TEXT: Record<string, string> = {
   PERMISSION_DENIED: 'Only admins can change this. Sign in with an admin account.',
   ORGANISER_NOT_FOUND: 'This organiser no longer exists. Refresh the list.',
   INVALID_PAYLOAD: NETWORK_ERROR_TEXT,

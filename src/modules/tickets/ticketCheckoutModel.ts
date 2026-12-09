@@ -11,7 +11,7 @@ export const MAX_PER_ORDER = 20;
  *  constant (0 since the owner order of 2026-10-29); the server's value is env TICKET_BOOKING_FEE_PENCE (set to 0). */
 export { BOOKING_FEE_PENCE };
 /** The only origins the edge function accepts for success_url / cancel_url. */
-export const CHECKOUT_ORIGINS: readonly string[] = [
+const CHECKOUT_ORIGINS: readonly string[] = [
   'https://bachatacalendar.co.uk',
   'https://www.bachatacalendar.co.uk',
 ];
@@ -19,13 +19,13 @@ export const THANKS_PATH = '/tickets/thanks';
 export const CANCELLED_PARAM = 'tickets';
 export const ORDER_STORAGE_KEY = 'bc.ticketOrderId';
 /** Stripe's hosted checkout: the only place a reply may send the buyer. */
-export const STRIPE_CHECKOUT_PREFIX = 'https://checkout.stripe.com/';
+const STRIPE_CHECKOUT_PREFIX = 'https://checkout.stripe.com/';
 
 /** The edge function's own UUID check; an order id that fails it is no order. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isOrderId = (s: string | null | undefined): s is string => typeof s === 'string' && UUID.test(s);
 
-export type PublicTypeStatus = 'on_sale' | 'sold_out';
+type PublicTypeStatus = 'on_sale' | 'sold_out';
 
 export interface PublicTicketType {
   id: string;
@@ -216,7 +216,7 @@ export function totals(t: PublicTicketType, quantity: number): Totals {
 }
 
 /** Same shape the edge function checks (it is the authority; this only avoids a round trip). */
-export const isEmail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.trim()) && s.trim().length <= 254;
+const isEmail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.trim()) && s.trim().length <= 254;
 
 /**
  * A Vercel PREVIEW build may also check out from one named origin (the stable walk alias), so the
@@ -245,7 +245,7 @@ const PREVIEW_ORIGIN = previewCheckoutOrigin(
  * so the ticket picker opens there. One DNS label, https, no port. The edge function accepts the same
  * pattern (admin half of P254). Look-alikes (a.b.<domain>, <domain>.evil.com, http) never match.
  */
-export const EVENT_SUBDOMAIN_ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.bachatacalendar\.co\.uk$/;
+const EVENT_SUBDOMAIN_ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.bachatacalendar\.co\.uk$/;
 
 export const checkoutOriginOk = (origin: string, previewOrigin: string = PREVIEW_ORIGIN) =>
   CHECKOUT_ORIGINS.includes(origin) ||
@@ -254,7 +254,7 @@ export const checkoutOriginOk = (origin: string, previewOrigin: string = PREVIEW
 
 /** Shared with the ticket picker B1: one wording for each Buy-off reason. */
 export const PREVIEW_ORIGIN_REASON = 'Checkout only works on bachatacalendar.co.uk, not on this preview.';
-export const TERMS_REASON = 'Tick the box to accept the terms of sale.';
+const TERMS_REASON = 'Tick the box to accept the terms of sale.';
 
 export interface FormState {
   type: PublicTicketType | null;
@@ -411,7 +411,7 @@ export const WAY_LABEL: Readonly<Record<WayForward, string>> = {
 export type ThanksOrderState = 'confirmed' | 'checking' | 'none' | 'paid' | 'failed' | 'processing';
 
 /** What ticket_order_public_status_v1 says about an order. `unknown` is also every odd reply. */
-export type OrderStatus = 'paid' | 'pending' | 'failed' | 'unknown';
+type OrderStatus = 'paid' | 'pending' | 'failed' | 'unknown';
 export interface OrderStatusReading {
   status: OrderStatus;
   ticketCount: number | null;

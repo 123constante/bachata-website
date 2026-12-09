@@ -68,7 +68,7 @@ export function DeletedCard({ deletedAt }: { deletedAt: string | null }) {
   );
 }
 
-export function RestoreResult({ outcome, onRetry, continueTo = CONTINUE_AS_PATH }: { outcome: RestoreOutcome; onRetry: () => void; continueTo?: string }) {
+function RestoreResult({ outcome, onRetry, continueTo = CONTINUE_AS_PATH }: { outcome: RestoreOutcome; onRetry: () => void; continueTo?: string }) {
   const text = restoreMessage(outcome);
   if (outcome.kind === "window_closed") return <DeletedCard deletedAt={outcome.status?.requested_at ?? null} />;
   return (

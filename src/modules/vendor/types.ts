@@ -101,7 +101,7 @@ export const VENDOR_DASHBOARD_SECTIONS = [
 
 export type VendorDashboardSection = (typeof VENDOR_DASHBOARD_SECTIONS)[number];
 
-export type VendorSectionProgress = {
+type VendorSectionProgress = {
   complete: boolean;
 };
 

@@ -152,7 +152,7 @@ function Section({ title, tickets, positions, today, past, openSet }: { title: s
   );
 }
 
-export function MyTicketsView({ result, authReady, onRetry, today }: {
+function MyTicketsView({ result, authReady, onRetry, today }: {
   result: MyTicketsResult | null;
   authReady: 'resolving' | 'signed_out' | 'signed_in' | 'unavailable';
   onRetry: () => void;

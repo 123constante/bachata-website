@@ -29,7 +29,7 @@ interface HeroProps {
 
 const BackToMe = lazy(() => import('@/components/account/BackToMe'));
 
-export interface GlobalLayoutProps {
+interface GlobalLayoutProps {
   breadcrumbs?: BreadcrumbItemType[];
   hero?: HeroProps;
   headerActions?: ReactNode;
@@ -117,7 +117,7 @@ const ORGANISER_BG: CSSProperties = {
 //   global header on scroll. Takes its natural height.
 //
 /** The route wrapper (.route-shell) holds every page at least one screen tall; a fitContent page lets go. */
-export const FIT_CONTENT_CSS = '.route-shell:has(> [data-fit-content]){min-height:0}';
+const FIT_CONTENT_CSS = '.route-shell:has(> [data-fit-content]){min-height:0}';
 
 const GlobalLayout = ({
   breadcrumbs = DEFAULT_BREADCRUMBS,

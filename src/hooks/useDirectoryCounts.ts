@@ -12,7 +12,7 @@ import { fetchOrganiserDirectoryHiddenIds, hiddenIdsNotFilter } from '@/lib/orga
 // fall back to 0 on error so the strip never breaks. 30-min staleTime -- these
 // move on the scale of days, not minutes.
 
-export interface DirectoryCounts {
+interface DirectoryCounts {
   teachers: number;
   organisers: number;
 }
@@ -41,7 +41,7 @@ export async function fetchOrganiserCount(): Promise<number> {
   return count ?? 0;
 }
 
-export function useDirectoryCounts() {
+function useDirectoryCounts() {
   return useQuery<DirectoryCounts>({
     queryKey: ['home-directory-counts'],
     queryFn: async () => {

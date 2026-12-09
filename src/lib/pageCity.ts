@@ -15,8 +15,8 @@
  */
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
 
-export const DEFAULT_CITY_SLUG = 'london-gb';
-export const DEFAULT_CITY_NAME = 'London';
+const DEFAULT_CITY_SLUG = 'london-gb';
+const DEFAULT_CITY_NAME = 'London';
 
 export type PageCity = {
   /** The slug the page is about; null when nothing names a city. */

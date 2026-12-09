@@ -9,7 +9,7 @@ const UK_POSTCODE_LOOSE = /^([A-Za-z]{1,2}\d[A-Za-z\d]?)\s*(\d[A-Za-z]{2})$/;
 
 const clean = (v: string | null | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim();
 
-export const normalisePostcode = (raw: string | null | undefined): string => {
+const normalisePostcode = (raw: string | null | undefined): string => {
   const s = clean(raw);
   if (!s) return '';
   const m = UK_POSTCODE_LOOSE.exec(s);

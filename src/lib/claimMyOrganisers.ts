@@ -12,13 +12,13 @@ import { rememberInvitePrefill } from "@/lib/invitePrefill";
  * break a sign-in: an error, a timeout, a malformed answer and the function not
  * existing yet all resolve to an empty list.
  */
-export const CLAIM_MY_ORGANISERS_RPC = "claim_my_organisers_v1";
+const CLAIM_MY_ORGANISERS_RPC = "claim_my_organisers_v1";
 export const CLAIM_ORGANISERS_TIMEOUT_MS = 4000;
 
-export type ClaimVia = "claim_email" | "invite";
+type ClaimVia = "claim_email" | "invite";
 
 /** The sender's pre-fill on an invite-joined row; the same two facts invitePrefill stores. */
-export interface ClaimPrefill {
+interface ClaimPrefill {
   firstName: string | null;
   cityId: string | null;
 }
@@ -60,7 +60,7 @@ export const parseClaimedOrganisers = (data: unknown): ClaimedOrganiser[] => {
   return out;
 };
 
-export const claimMyOrganisers = async (timeoutMs = CLAIM_ORGANISERS_TIMEOUT_MS): Promise<ClaimedOrganiser[]> => {
+const claimMyOrganisers = async (timeoutMs = CLAIM_ORGANISERS_TIMEOUT_MS): Promise<ClaimedOrganiser[]> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<"timeout">((resolve) => {
@@ -95,7 +95,7 @@ export const claimedNoticeText = (claimed: readonly ClaimedOrganiser[]): string 
   return `You now manage ${list}.`;
 };
 
-export const NOT_YOU_ORGANISER_MESSAGE = "Hi! I just signed in to Bachata Calendar and it says I now manage an organiser page that is not mine: ";
+const NOT_YOU_ORGANISER_MESSAGE = "Hi! I just signed in to Bachata Calendar and it says I now manage an organiser page that is not mine: ";
 
 /** "Not you? Tell us": a WhatsApp message naming the claimed pages. */
 export const notYouOrganiserHref = (claimed: readonly ClaimedOrganiser[]): string =>
@@ -106,7 +106,7 @@ export const notYouOrganiserHref = (claimed: readonly ClaimedOrganiser[]): strin
  * finding 7: a toast that stayed sat over Home's rows). sessionStorage, so it never outlives the
  * tab; every read and write is guarded, and an unreadable store means no notice, never an error.
  */
-export const CLAIM_NOTICE_KEY = "bc_org_claim_notice_v1";
+const CLAIM_NOTICE_KEY = "bc_org_claim_notice_v1";
 /** Landing anywhere but Home, a short toast says it there too. Never Infinity. */
 export const CLAIM_TOAST_MS = 8000;
 

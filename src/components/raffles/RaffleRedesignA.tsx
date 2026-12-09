@@ -120,7 +120,7 @@ const TrophyIcon = () => (
 /** One medal of "This week's winners". Flag on + public photo + profile slug: the photo fills the gold disc,
  *  a small trophy coin sits bottom-right, and photo + name are one link to the dancer profile. Otherwise (flag
  *  off, no photo, private profile, photo fails to load) the trophy disc exactly as before, not a link. */
-export const WinnerMedal = ({ w, photoOn }: { w: RaffleWinner; photoOn: boolean }) => {
+const WinnerMedal = ({ w, photoOn }: { w: RaffleWinner; photoOn: boolean }) => {
   const [broken, setBroken] = useState(false);
   const name = w.lastInitial ? `${w.firstName} ${w.lastInitial}.` : w.firstName;
   const withPhoto = photoOn && !broken && !!w.avatarUrl && !!w.profileSlug;
@@ -155,7 +155,7 @@ export const WinnerMedal = ({ w, photoOn }: { w: RaffleWinner; photoOn: boolean 
 };
 
 /** Drop-in reveal: adds `seen` once the item scrolls into view (no observer / reduced motion = shown, no animation). */
-export const WinnerItem = ({ n, children }: { n: number; children: React.ReactNode }) => {
+const WinnerItem = ({ n, children }: { n: number; children: React.ReactNode }) => {
   const ref = useRef<HTMLLIElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {

@@ -1,7 +1,7 @@
 // Admin-made teacher claim link: the four database calls and their typed answers. No React.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 
-export type LinkStatus = 'none' | 'open' | 'expired';
+type LinkStatus = 'none' | 'open' | 'expired';
 export type UnclaimedTeacher = {
   profileId: string; displayName: string; firstName: string | null; lastName: string | null; cityName: string | null; hasPhoto: boolean;
   upcomingClasses: number; linkStatus: LinkStatus;
@@ -19,7 +19,7 @@ const REDEEM: RedeemStatus[] = ['redeemed', 'already_linked', 'used', 'revoked',
 const PAIR_RE = /(?:^|\s)(?:&|and|y)(?:\s|$)/i;
 export const isPairName = (...names: Array<string | null | undefined>): boolean => names.some((n) => !!n && PAIR_RE.test(n));
 export const linkUrl = (origin: string, token: string): string => `${origin}/claim/teacher-link/${token}`;
-export const UNNAMED = 'Unnamed teacher';
+const UNNAMED = 'Unnamed teacher';
 export const claimMessage = (name: string, url: string): string => {
   const first = name === UNNAMED ? '' : name.trim().split(/\s+/)[0];
   return `${first ? `Hi ${first}` : 'Hi'}, your teacher profile is on Bachata Calendar. Tap to make it yours: ${url}`;

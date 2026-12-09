@@ -20,7 +20,7 @@ const ADD_TITLE = 'Add a profile';
 const ADD_MESSAGE = 'Hi, I would like to add a DJ or teacher profile to my account.';
 
 /** Role colours and their pale tints (owner decision 2026-12-02). */
-export const ROLE_COLOUR: Record<SheetRole, { fg: string; tint: string; word: string }> = {
+const ROLE_COLOUR: Record<SheetRole, { fg: string; tint: string; word: string }> = {
   dancer: { fg: '#2f6bdc', tint: '#eaf1fd', word: 'Dancer' },
   teacher: { fg: '#7a45c8', tint: '#f2ebfb', word: 'Teacher' },
   dj: { fg: '#cf3b78', tint: '#fbeaf1', word: 'DJ' },
@@ -37,7 +37,7 @@ const BENEFIT: Record<'teacher' | 'dj' | 'organiser', string> = {
  * The fact after the role word ("3 of 7 details", "2 events live"). v1: none, only facts already
  * loaded are used. The follow-up fills this ONE place.
  */
-export function statusFact(_card: SheetCard): string | undefined {
+function statusFact(_card: SheetCard): string | undefined {
   return undefined;
 }
 

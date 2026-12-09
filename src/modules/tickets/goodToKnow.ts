@@ -3,7 +3,7 @@
  * One builder, fixed order, show only known values, never "No bar".
  * Chips are information only. Pure: all inputs are plain values.
  */
-export type ChipKind = 'length' | 'id' | 'bar' | 'cloakroom' | 'floor' | 'music' | 'deadline' | 'parking';
+type ChipKind = 'length' | 'id' | 'bar' | 'cloakroom' | 'floor' | 'music' | 'deadline' | 'parking';
 
 export interface Chip { kind: ChipKind; text: string; must?: boolean }
 
@@ -25,12 +25,12 @@ export interface GoodToKnowInput {
   timeZone: string;
 }
 
-export const MAX_MUSIC = 3;
+const MAX_MUSIC = 3;
 
 const clean = (s: string | null | undefined): string | null => (s && s.trim() ? s.trim() : null);
 const has = (list: readonly string[], re: RegExp) => list.some((f) => re.test(f));
 
-export function lengthText(startIso: string | null, endIso: string | null): string | null {
+function lengthText(startIso: string | null, endIso: string | null): string | null {
   if (!startIso || !endIso) return null;
   const mins = Math.round((Date.parse(endIso) - Date.parse(startIso)) / 60000);
   if (!Number.isFinite(mins) || mins <= 0 || mins > 24 * 60) return null;
@@ -41,7 +41,7 @@ export function lengthText(startIso: string | null, endIso: string | null): stri
   return h === 0 ? `${m} minutes` : `${hs} ${m} minutes`;
 }
 
-export function floorText(raw: string | null): string | null {
+function floorText(raw: string | null): string | null {
   const v = clean(raw);
   if (!v) return null;
   const known: Record<string, string> = { wood: 'Wooden', wooden: 'Wooden', sprung: 'Sprung', carpet: 'Carpet', concrete: 'Concrete', tile: 'Tiled' };
@@ -49,14 +49,14 @@ export function floorText(raw: string | null): string | null {
   return k ? `${k} floor` : v;
 }
 
-export function musicText(styles: readonly string[]): string | null {
+function musicText(styles: readonly string[]): string | null {
   const s = styles.map((x) => x.trim()).filter(Boolean);
   if (s.length === 0) return null;
   const shown = s.slice(0, MAX_MUSIC).join(' · ');
   return s.length > MAX_MUSIC ? `${shown} +${s.length - MAX_MUSIC}` : shown;
 }
 
-export function deadlineText(iso: string | null, timeZone: string): string | null {
+function deadlineText(iso: string | null, timeZone: string): string | null {
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
   const d = new Date(iso);
   const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(d).replace(',', '');

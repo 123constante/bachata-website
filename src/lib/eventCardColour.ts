@@ -37,4 +37,4 @@ export function eventCardColour(eventId: string): EventCardColour {
   return EVENT_CARD_PALETTE[idx];
 }
 
-export const EVENT_CARD_COLOURS = EVENT_CARD_PALETTE;
+const EVENT_CARD_COLOURS = EVENT_CARD_PALETTE;

@@ -24,7 +24,7 @@ export interface FieldInputProps {
   onPendingChange?(text: string): void;
 }
 
-export function YesNoInput({ value, onChange, disabled, label }: { value: boolean | null; onChange(v: boolean | null): void; disabled?: boolean; label: string }) {
+function YesNoInput({ value, onChange, disabled, label }: { value: boolean | null; onChange(v: boolean | null): void; disabled?: boolean; label: string }) {
   // Tapping the chosen answer again clears it: every field stays optional.
   return (
     <div role="group" aria-label={label} className="flex gap-[8px]">
@@ -34,7 +34,7 @@ export function YesNoInput({ value, onChange, disabled, label }: { value: boolea
   );
 }
 
-export function ListInput({ id, value, onChange, disabled, describedBy, label, autoFocus, onPendingChange }: { id: string; value: string[]; onChange(v: string[]): void; disabled?: boolean; describedBy?: string; label: string; autoFocus?: boolean; onPendingChange?(text: string): void }) {
+function ListInput({ id, value, onChange, disabled, describedBy, label, autoFocus, onPendingChange }: { id: string; value: string[]; onChange(v: string[]): void; disabled?: boolean; describedBy?: string; label: string; autoFocus?: boolean; onPendingChange?(text: string): void }) {
   const [text, setTextState] = useState('');
   const setText = (t: string) => {
     setTextState(t);

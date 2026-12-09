@@ -13,7 +13,7 @@ export type GeolocationDenialReason =
   | 'dismissed'
   | null;
 
-export type Coords = { lat: number; lng: number };
+type Coords = { lat: number; lng: number };
 
 type UseGeolocationResult = {
   status: GeolocationStatus;

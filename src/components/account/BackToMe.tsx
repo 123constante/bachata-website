@@ -13,7 +13,7 @@ import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/s
  * Anyone else (organiser-only, signed out, loading, read failed) gets `fallback` -- the page's old back control -- so nobody is left without one.
  */
 /** True only when the Back to Me link renders for this person (a dancer: read done, no organiser profile). */
-export const useShowsBackToMe = (): boolean => {
+const useShowsBackToMe = (): boolean => {
   const { user } = useAuth();
   const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: flags.dancerBackToMe && Boolean(user?.id) });
   return Boolean(home.data) && home.data!.organisers.length === 0;

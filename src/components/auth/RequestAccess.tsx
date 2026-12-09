@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { accessResultCopy } from '@/modules/admin-organisers/inviteModel';
 import { requestSignupAccess } from '@/modules/admin-organisers/inviteRedeemApi';
 
-export const ACCESS_NOTE_MAX = 300;
+const ACCESS_NOTE_MAX = 300;
 /** Approved mockup wording (invite-flows-mockups.html 3b / 3c). */
 export const ACCESS_FORM_TITLE = 'Sign-up is invite-only for now';
 export const ACCESS_FORM_LINE = 'Tell us about your events and we will get back to you.';

@@ -31,7 +31,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
 /** snapshot_compat payload -> the night, or null (not visible / no date). */
-export const parseFestivalNight = (festivalId: string, snap: unknown): FestivalNight | null => {
+const parseFestivalNight = (festivalId: string, snap: unknown): FestivalNight | null => {
   if (!isRecord(snap)) return null;
   const id = str(snap.occurrence_id);
   if (!id) return null;

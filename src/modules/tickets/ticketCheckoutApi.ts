@@ -84,7 +84,7 @@ export async function previewPromo(seriesId: string, typeId: string, quantity: n
 }
 
 /** A stalled phone connection must not hold "Working on it" forever. */
-export const CHECKOUT_TIMEOUT_MS = 20_000;
+const CHECKOUT_TIMEOUT_MS = 20_000;
 
 /** AbortSignal.timeout where the browser has it (Safari < 16 does not), else the same by hand. */
 function timeoutSignal(ms: number): AbortSignal {

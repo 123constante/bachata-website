@@ -23,7 +23,7 @@ const ListingRequestForm = lazyWithRetry(() =>
 
 export const EMPTY_CITY_TELL_US = 'Tell us';
 
-export function emptyCityNoteText(cityName: string): string {
+function emptyCityNoteText(cityName: string): string {
   return `Nothing listed in ${cityName} yet. Run a night or know a teacher?`;
 }
 

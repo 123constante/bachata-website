@@ -14,7 +14,7 @@ const LEVEL_OPTIONS = [
 
 const LEVEL_VALUES = new Set<string>(LEVEL_OPTIONS.map((o) => o.value));
 
-export const isSeriesLevel = (v: string): v is SeriesLevel => LEVEL_VALUES.has(v);
+const isSeriesLevel = (v: string): v is SeriesLevel => LEVEL_VALUES.has(v);
 
 /** Parse the `level` URL param (CSV) into known level tokens, deduped, in canonical order. */
 export const parseLevelParam = (raw: string | null): SeriesLevel[] => {
@@ -22,7 +22,7 @@ export const parseLevelParam = (raw: string | null): SeriesLevel[] => {
   return LEVEL_OPTIONS.map((o) => o.value).filter((v) => picked.has(v));
 };
 
-export const levelLabel = (v: string | null | undefined): string | null =>
+const levelLabel = (v: string | null | undefined): string | null =>
   LEVEL_OPTIONS.find((o) => o.value === v)?.label ?? null;
 
 /** "N events not rated yet. Help rate them." / singular for 1; null when nothing to say. */

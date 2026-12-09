@@ -29,7 +29,7 @@ const HIDDEN = 'data-keyboard-hidden';
 
 const TEXT_INPUT = /^(?:text|search|email|tel|url|number|password)$/;
 
-export function isTextField(el: Element | null): el is HTMLElement {
+function isTextField(el: Element | null): el is HTMLElement {
   if (!(el instanceof HTMLElement)) return false;
   if (el.isContentEditable) return true;
   if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled;

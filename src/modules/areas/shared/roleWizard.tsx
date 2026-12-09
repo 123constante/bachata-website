@@ -9,7 +9,7 @@ import { sameValue, toDraftValue, toServerValue, validateValue, withPending, typ
 
 /** The yes/no "Do you teach / DJ?" step's field name; its answer goes to set_my_role_declined_v1. */
 export const DECLINED_FIELD = 'declined';
-export const SKIP_LABEL = 'Skip for now';
+const SKIP_LABEL = 'Skip for now';
 
 // D26: the shell's heading is the question, so each step keeps its field label
 // for screen readers only and puts "Optional" on the hint line. An empty step

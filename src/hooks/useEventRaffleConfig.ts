@@ -12,12 +12,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export interface RaffleWinnerDisplay {
+interface RaffleWinnerDisplay {
   first_name: string;
   drawn_at: string;
 }
 
-export interface RaffleAlternateEvent {
+interface RaffleAlternateEvent {
   event_id: string;
   name: string | null;
   slug: string | null;
@@ -25,19 +25,19 @@ export interface RaffleAlternateEvent {
   prize_text: string | null;
 }
 
-export type RaffleMyStatusCode =
+type RaffleMyStatusCode =
   | 'none'
   | 'eligible'
   | 'admin_excluded'
   | 'already_won';
 
-export interface RaffleMyStatus {
+interface RaffleMyStatus {
   entered: boolean;
   status: RaffleMyStatusCode;
   alternate_event: RaffleAlternateEvent | null;
 }
 
-export interface RaffleConfig {
+interface RaffleConfig {
   enabled: boolean;
   config_source?: 'preset' | 'custom' | 'none';
   entry_count: number;

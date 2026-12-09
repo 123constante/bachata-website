@@ -3,8 +3,8 @@
 import { eventHref } from '@/lib/seo/eventHref';
 import type { OpenNight } from './model';
 
-export const POSTER_W = 1080;
-export const POSTER_H = 1350;
+const POSTER_W = 1080;
+const POSTER_H = 1350;
 const ORANGE = '#C2410C';
 const INK = '#1C1917';
 const MUTED = '#6B625C';
@@ -55,7 +55,7 @@ export function posterText(i: PosterInput): PosterText {
 type Ctx = CanvasRenderingContext2D;
 
 /** Shrink font until the text fits maxW; if still too wide at minPx, truncate with an ellipsis. */
-export function fitText(ctx: Ctx, text: string, maxW: number, startPx: number, minPx: number, font: (px: number) => string): { text: string; px: number } {
+function fitText(ctx: Ctx, text: string, maxW: number, startPx: number, minPx: number, font: (px: number) => string): { text: string; px: number } {
   let px = startPx;
   ctx.font = font(px);
   while (px > minPx && ctx.measureText(text).width > maxW) { px -= 2; ctx.font = font(px); }
@@ -65,7 +65,7 @@ export function fitText(ctx: Ctx, text: string, maxW: number, startPx: number, m
 }
 
 /** Wrap into at most maxLines lines, shrinking the font first, ellipsis on the last line. */
-export function wrapLines(ctx: Ctx, text: string, maxW: number, startPx: number, minPx: number, maxLines: number, font: (px: number) => string): { lines: string[]; px: number } {
+function wrapLines(ctx: Ctx, text: string, maxW: number, startPx: number, minPx: number, maxLines: number, font: (px: number) => string): { lines: string[]; px: number } {
   const words = text.split(/\s+/).filter(Boolean);
   const layout = (px: number): string[] | null => {
     ctx.font = font(px);
@@ -93,7 +93,7 @@ function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-export function loadFlyer(url: string): Promise<HTMLImageElement | null> {
+function loadFlyer(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -104,7 +104,7 @@ export function loadFlyer(url: string): Promise<HTMLImageElement | null> {
 }
 
 /** Draws the poster. `flyer` null = orange title block. All sizes are fractions of width (cqw in the prototype). */
-export function drawPoster(canvas: HTMLCanvasElement, t: PosterText, flyer: HTMLImageElement | null): boolean {
+function drawPoster(canvas: HTMLCanvasElement, t: PosterText, flyer: HTMLImageElement | null): boolean {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   canvas.width = POSTER_W; canvas.height = POSTER_H;
@@ -221,7 +221,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, t: PosterText): Pr
   }
 }
 
-export const posterSlug = (title: string): string =>
+const posterSlug = (title: string): string =>
   title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'night';
 
 export const posterFileName = (title: string): string => `raffle-win-${posterSlug(title)}.png`;

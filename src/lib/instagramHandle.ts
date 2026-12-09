@@ -16,7 +16,7 @@
 
 /** The server's refusal code for an Instagram name that breaks the rule (agreed name, A1). */
 export const INVALID_INSTAGRAM = 'invalid_instagram';
-export const INSTAGRAM_MAX = 30;
+const INSTAGRAM_MAX = 30;
 
 export type InstagramProblem = 'too_long' | 'characters' | 'dots' | 'reserved' | 'no_name';
 
@@ -25,7 +25,7 @@ export type InstagramResult =
   | { ok: false; code: typeof INVALID_INSTAGRAM; problem: InstagramProblem };
 
 /** A non-empty box that leaves no name (a bare instagram.com link, '@' alone): refused, never saved as a clear. */
-export const INSTAGRAM_NO_NAME = 'That link has no Instagram name in it.';
+const INSTAGRAM_NO_NAME = 'That link has no Instagram name in it.';
 
 /** What the person is told for each problem: what to change, never the code. */
 export const INSTAGRAM_PROBLEM_COPY: Record<InstagramProblem, string> = {
@@ -37,7 +37,7 @@ export const INSTAGRAM_PROBLEM_COPY: Record<InstagramProblem, string> = {
 };
 
 /** Path segments that are never a profile name (the server's reserved list, A1). */
-export const INSTAGRAM_RESERVED = ['p', 'reel', 'reels', 'tv', 'explore', 'stories', 'accounts'] as const;
+const INSTAGRAM_RESERVED = ['p', 'reel', 'reels', 'tv', 'explore', 'stories', 'accounts'] as const;
 
 /** The server's normaliser, as it is (no validation): null when nothing is left. */
 export function stripInstagram(raw: string | null | undefined): string | null {

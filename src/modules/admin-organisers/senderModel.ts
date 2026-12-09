@@ -95,7 +95,7 @@ export const PREFILL_NEEDS_EMAIL = 'Add their email to pre-fill these';
 export const NO_EMAIL_NOTE = 'No email: anyone with the link can use it. Only for someone who already has an account.';
 export const REPLACES_NOTE = 'This replaces the live link, so the old one stops working.';
 export const ANOTHER_OWNER_NOTE = 'This page already has an owner. The link adds another owner.';
-export const FIRST_NAME_MAX = 100;
+const FIRST_NAME_MAX = 100;
 
 /** Why "Make link" is off, or null. Everything is optional; what is typed must be usable. */
 export function linkBlockedReason(email: string, firstName: string): string | null {
@@ -115,7 +115,7 @@ export const ISSUE_REFUSAL: Record<'invalid_email' | 'invalid_first_name' | 'cit
 export type IssueRefusal = keyof typeof ISSUE_REFUSAL;
 export const ISSUE_REFUSALS = Object.keys(ISSUE_REFUSAL) as IssueRefusal[];
 
-export interface IssuedLink {
+interface IssuedLink {
   inviteId: string;
   /** Shown once, then dropped: never stored, logged or sent anywhere. */
   token: string;

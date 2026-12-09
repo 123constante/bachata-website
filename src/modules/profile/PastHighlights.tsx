@@ -11,7 +11,7 @@ const GRADS = [
   'linear-gradient(160deg,#2b2132,#100b13)',
 ];
 
-export interface PastHighlightNight {
+interface PastHighlightNight {
   key: string;
   href: string;
   name: string;

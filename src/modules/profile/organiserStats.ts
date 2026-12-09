@@ -28,9 +28,9 @@ import { ROLLOVER_HOUR } from '@/lib/programDayRollover';
 // ---- Thresholds (owner's first guesses; the ONE place to tune them) --------
 export const MAX_ORGANISER_STATS = 3;
 /** Past non-cancelled nights needed before "Nights hosted" shows. */
-export const NIGHTS_HOSTED_MIN = 5;
+const NIGHTS_HOSTED_MIN = 5;
 /** Earliest founded_year accepted as real (anything older is junk input). */
-export const FOUNDED_YEAR_MIN = 1950;
+const FOUNDED_YEAR_MIN = 1950;
 
 export type OrganiserStatKey =
   | 'next_night'
@@ -117,7 +117,7 @@ const fmtUtc = (d: Date, opts: Intl.DateTimeFormatOptions): string => {
 };
 
 /** "Thu 12 Nov" (UTC-noon anchored, so every client timezone agrees). */
-export const shortNightLabel = (key: string): string => {
+const shortNightLabel = (key: string): string => {
   const d = new Date(keyToUtcNoon(key));
   return `${fmtUtc(d, { weekday: 'short' })} ${d.getUTCDate()} ${fmtUtc(d, { month: 'short' })}`;
 };

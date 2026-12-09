@@ -18,11 +18,11 @@ import { BTN, ErrorLine, FIELD, Lead, WHY } from './JoinScreens';
 type Draft = Record<ProfileField, string>;
 
 /** The fields still to add, in screen order. An "incomplete" answer with an empty list asks for everything (mirror drift). */
-export const fieldsToAsk = (completion: Pick<ProfileCompletion, 'missing'>): ProfileField[] =>
+const fieldsToAsk = (completion: Pick<ProfileCompletion, 'missing'>): ProfileField[] =>
   completion.missing.length > 0 ? PROFILE_FIELDS.filter((f) => completion.missing.includes(f)) : [...PROFILE_FIELDS];
 
 /** The save payload: only the asked fields, only when every one of them is filled; null while something is missing. */
-export function buildAboutSave(fields: readonly ProfileField[], draft: Draft): SaveMyDancerProfileInput | null {
+function buildAboutSave(fields: readonly ProfileField[], draft: Draft): SaveMyDancerProfileInput | null {
   const out: SaveMyDancerProfileInput = {};
   for (const f of fields) {
     const v = draft[f].trim();
@@ -32,7 +32,7 @@ export function buildAboutSave(fields: readonly ProfileField[], draft: Draft): S
   return fields.length > 0 ? out : null;
 }
 
-export const stillMissing = (fields: readonly ProfileField[], draft: Draft): ProfileField[] => fields.filter((f) => !draft[f].trim());
+const stillMissing = (fields: readonly ProfileField[], draft: Draft): ProfileField[] => fields.filter((f) => !draft[f].trim());
 
 export function AboutStep({ completion, preview, linked, claimFirst = false, onSaved }: {
   completion: Pick<ProfileCompletion, 'missing' | 'profileId'>;

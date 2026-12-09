@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
-export interface CityOption {
+interface CityOption {
   id: string;
   name: string;
   country_id?: string;

@@ -12,7 +12,7 @@ import { SITE_NAME, SITE_ORIGIN } from './seo';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { WEBSITE_ALTERNATE_NAME, WEBSITE_SEARCH_QUERY_INPUT_SPEC } from './claims';
 
-export function buildWebsiteJsonLd() {
+function buildWebsiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',

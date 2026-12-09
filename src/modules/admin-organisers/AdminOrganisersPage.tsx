@@ -75,13 +75,13 @@ const TONE: Record<AccessStatus, string> = {
 };
 
 /** The one place a status is drawn: the list, the row and the counts all use it. */
-export function StatusTag({ status }: { status: AccessStatus | null }) {
+function StatusTag({ status }: { status: AccessStatus | null }) {
   if (status === null) return <span data-testid="status-tag" data-status="loading" className="rounded px-1.5 py-0.5 text-xs text-muted-foreground">&hellip;</span>;
   return <span data-testid="status-tag" data-status={status} className={`rounded px-1.5 py-0.5 text-xs font-medium ${TONE[status]}`}>{SENDER_LABEL[status]}</span>;
 }
 
 /** A link just made: the link itself plus the address it is bound to (null = unbound). */
-export interface IssuedLinkView {
+interface IssuedLinkView {
   link: string;
   boundEmail: string | null;
 }
@@ -207,7 +207,7 @@ function LinkForm({ organiser, status, replaces, startEmail, onIssued, onCancel 
   );
 }
 
-export type RowMode = 'idle' | 'choose' | InviteChoice;
+type RowMode = 'idle' | 'choose' | InviteChoice;
 
 function RowDetail({ organiser, status, invites, fresh, issued, held, warn, loadError, startMode, startEmail, onIssued, onHold, onDone, onRetry }: {
   organiser: AdminOrganiser; status: AccessStatus | null; invites: readonly InviteRow[]; fresh: boolean;

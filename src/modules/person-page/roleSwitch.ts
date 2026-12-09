@@ -20,7 +20,7 @@ export const BAR_BACKGROUND =
   `linear-gradient(to bottom, ${SEAM.clear} 0px, ${WALL.page} ${BAR_FADE.top}px, ` +
   `${WALL.page} calc(100% - ${BAR_FADE.bottom}px), ${SEAM.clear} 100%)`;
 
-export type RolePill = { role: PersonRole; label: string; href: string; current: boolean };
+type RolePill = { role: PersonRole; label: string; href: string; current: boolean };
 export type RoleSwitch = {
   back: { href: string; label: string };
   /** Empty when only one role has a page: one role = the back row only, no pills. */

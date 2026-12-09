@@ -12,7 +12,7 @@
 // Only confident entries get tight ranges; everything else stays loose.
 // =============================================================================
 
-export interface CountryPhoneRule {
+interface CountryPhoneRule {
   /** Inclusive national-digit length range (after dial code, no trunk zero). */
   min: number;
   max: number;
@@ -20,7 +20,7 @@ export interface CountryPhoneRule {
   trunkZero: boolean;
 }
 
-export const PHONE_RULES: Record<string, CountryPhoneRule> = {
+const PHONE_RULES: Record<string, CountryPhoneRule> = {
   GB: { min: 10, max: 10, trunkZero: true },
   ES: { min: 9, max: 9, trunkZero: false },
   FR: { min: 9, max: 9, trunkZero: true },

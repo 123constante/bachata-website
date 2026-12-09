@@ -26,8 +26,8 @@ export const canConfirmErase = (typed: string): boolean => typed.trim() === ERAS
  * Audit M4: settings opened from the dancer app (/app/options) carry `?from=app`, so the page can offer
  * "Back to Options". Search-param based (no document.referrer: it is empty after an in-app navigation).
  */
-export const FROM_PARAM = "from";
-export const FROM_APP = "app";
+const FROM_PARAM = "from";
+const FROM_APP = "app";
 export const APP_OPTIONS_PATH = "/app/options";
 export const BACK_TO_OPTIONS_LABEL = "Back to Options";
 export const isFromApp = (search: string): boolean => new URLSearchParams(search).get(FROM_PARAM) === FROM_APP;

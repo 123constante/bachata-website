@@ -7,7 +7,7 @@ import { londonDateKey, londonDaysBetweenKeys, parseUtcIso } from '@/lib/londonD
 import { useSeo } from '@/lib/seo';
 import { parseMyWinTokens } from '@/modules/dancer-app/screens/home/raffleWinModel';
 
-export type DoorStatus = 'valid' | 'too_early' | 'already_admitted' | 'admitted' | 'not_valid' | 'cancelled';
+type DoorStatus = 'valid' | 'too_early' | 'already_admitted' | 'admitted' | 'not_valid' | 'cancelled';
 export interface DoorResult {
   status: DoorStatus;
   name: string;

@@ -71,7 +71,7 @@ const warnOnce = (reason: unknown) => {
  * entry for the affected ids; callers then render the first name only. There is
  * deliberately no fallback to selecting `surname` / `display_name`.
  */
-export const fetchPublicDancerNames = async (
+const fetchPublicDancerNames = async (
   ids: ReadonlyArray<string | null | undefined>,
 ): Promise<Map<string, PublicDancerName>> => {
   const out = new Map<string, PublicDancerName>();

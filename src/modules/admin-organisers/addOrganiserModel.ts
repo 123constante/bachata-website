@@ -20,7 +20,7 @@ export interface AddForm {
 export const EMPTY_FORM: AddForm = { organiserName: '', contactName: '', contactEmail: '', cityId: '', runByUs: false };
 
 /** An untouched form sends nothing: submit is allowed only once a required field has a value. */
-export const formTouched = (f: AddForm) =>
+const formTouched = (f: AddForm) =>
   !!(f.organiserName.trim() || f.contactName.trim() || f.contactEmail.trim() || f.cityId);
 
 export function submitBlockedReason(f: AddForm): string | null {

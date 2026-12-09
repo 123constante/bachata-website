@@ -4,11 +4,11 @@ import { winAuthHref } from '../model';
 import { flags } from '@/lib/featureFlags';
 
 export const FROM_AUTH_KEY = 'raffle_win_from_auth';
-export const markFromAuth = () => {
+const markFromAuth = () => {
   try { sessionStorage.setItem(FROM_AUTH_KEY, '1'); } catch { /* storage blocked */ }
 };
 
-export const KICKER = 'Free entry · one night';
+const KICKER = 'Free entry · one night';
 
 export function Ticket({ title, stub, heading, kicker = true }: { title: string; stub?: React.ReactNode; heading?: boolean; kicker?: boolean }) {
   return (

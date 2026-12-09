@@ -10,7 +10,7 @@
 
 /** Canonical genre (category) tokens, in display order. */
 export const GENRE_TOKENS = ['party', 'class', 'workshop', 'masterclass'] as const;
-export type GenreToken = (typeof GENRE_TOKENS)[number];
+type GenreToken = (typeof GENRE_TOKENS)[number];
 
 /** Synonyms folded to a canonical genre token (lowercased keys). */
 const GENRE_SYNONYMS: Record<string, GenreToken> = {

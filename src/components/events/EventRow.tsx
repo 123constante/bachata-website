@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 
-export const EVENT_ROW_POSTER_FALLBACKS = [
+const EVENT_ROW_POSTER_FALLBACKS = [
   'linear-gradient(135deg,#c42b7a,#7a1f6a)',
   'linear-gradient(135deg,#7c3fd0,#3a2160)',
   'linear-gradient(135deg,#2e73b8,#1f3a6a)',

@@ -10,7 +10,7 @@ export const AMBASSADOR_NOTE = 'Helps new organisers join their city';
 export const AMBASSADOR_RPC = 'is_claimed_profile_ambassador_v1';
 
 /** True only on an explicit `true`; an error, null or throw is false (no badge, no error UI). */
-export async function fetchIsAmbassador(profileId: string): Promise<boolean> {
+async function fetchIsAmbassador(profileId: string): Promise<boolean> {
   try {
     const { data, error } = await supabase.rpc(AMBASSADOR_RPC, { p_profile_id: profileId });
     return !error && data === true;
