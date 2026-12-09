@@ -7,8 +7,8 @@ name: Typecheck (WallClock brand gate)
 #
 # It is MESSAGE-SCOPED, not a tsc-error-count ratchet: it fails only on
 # diagnostics whose flattened text names the brand under an assignment/call/cast
-# code (see scripts/check-wallclock-brand.mjs). So the repo's ~168 pre-existing,
-# brand-unrelated tsc errors do NOT gate it, and regenerating the large generated
+# code (see scripts/check-wallclock-brand.mjs). So any brand-unrelated tsc errors
+# (the 2026-12-09 hardening sweep took them to 0) do NOT gate it, and regenerating the large generated
 # types.ts (which re-baselines every count-based signal) never false-fails it.
 
 on:
