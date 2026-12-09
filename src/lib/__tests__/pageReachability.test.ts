@@ -82,7 +82,6 @@ export const subjectsOf = (files: string[]): string[] =>
 const KNOWN_UNREACHABLE: Record<string, string> = {
   'src/pages/CreateVideographerProfile.tsx': 'create-profile page retired 2026-09-12; no route or link',
   'src/pages/DashboardPatternsDemo.tsx': 'design demo; no route',
-  'src/pages/Debug.tsx': 'debug page; no route',
   'src/pages/EditProfile.tsx': 'edit-profile retired 2026-09-12; its surname switch now lives on the dancer home',
   'src/pages/Onboarding.tsx': 'onboarding retired 2026-09-12; sign-in now goes to /finish-profile',
   'src/pages/PublicProfile.tsx': 'no route or link',

@@ -32,7 +32,6 @@ describe('role-entry maps point only at routes that exist', () => {
   it.each([
     'pages/AuthCallback.tsx',
     'pages/Onboarding.tsx',
-    'components/auth/ProfileEntryFlow.tsx',
     'components/profile/ProfileEntryRouter.tsx',
     'components/organiser/GetListedHoloCta.tsx',
     'pages/Organisers.tsx',
