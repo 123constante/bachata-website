@@ -48,8 +48,20 @@ export function cropFor(w: number, h: number, face: Box): { sx: number; sy: numb
 }
 
 export async function cutOutPerson(file: File): Promise<Blob | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { seg, face } = await load();
+    const pending = load();
+    pending.catch(() => {}); // a late result of an abandoned load must not go unhandled
+    const timeout = new Promise<null>((res) => {
+      timer = setTimeout(() => {
+        loading = null; // a hung loader must not block the next pick
+        res(null);
+      }, 8000);
+    });
+    const loaded = await Promise.race([pending, timeout]);
+    clearTimeout(timer);
+    if (!loaded) return null;
+    const { seg, face } = loaded;
     const bmp = await createImageBitmap(file);
     const box = face.detect(bmp).detections[0]?.boundingBox;
     const result = seg.segment(bmp);
@@ -82,6 +94,7 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
     octx.drawImage(src, sx, sy, side, side, 0, 0, SIZE, SIZE);
     return await new Promise<Blob | null>((res) => out.toBlob((b) => res(b), 'image/png'));
   } catch {
+    clearTimeout(timer);
     return null;
   }
 }
