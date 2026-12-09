@@ -14,8 +14,8 @@ const role = vi.hoisted(() => ({
 vi.mock('../../../events/programmeSeriesApi', () => ({ useSeriesRole: () => ({ role: 'owner', loading: false, myPages: role.myPages }) }));
 vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('../PeopleGroup', () => ({
-  PeopleGroup: ({ people, onRemove }: { people: { id: string; name: string; canRemove: boolean }[]; onRemove: (id: string) => void }) => (
-    <div>{people.map((p) => <span key={p.id}>{p.name}{p.canRemove && <button aria-label={`rm-${p.id}`} onClick={() => onRemove(p.id)} />}</span>)}</div>
+  PeopleGroup: ({ people, onRemove }: { people: { id: string; name: string; canRemove: boolean; caption?: string; onTap?: () => void }[]; onRemove: (id: string) => void }) => (
+    <div>{people.map((p) => <span key={p.id}>{p.onTap ? <button data-testid="org-own-tile" onClick={p.onTap}>{p.name}{p.caption}</button> : p.name}{p.canRemove && <button aria-label={`rm-${p.id}`} onClick={() => onRemove(p.id)} />}</span>)}</div>
   ),
 }));
 import { OrgSheet } from '../OrgSheet';
@@ -31,6 +31,9 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
     mount();
     expect(screen.queryByLabelText('rm-p1')).toBeNull();
     expect(screen.getByLabelText('rm-p2')).toBeTruthy();
+    expect(screen.getAllByTestId('org-own-tile')).toHaveLength(1);
+    expect(screen.queryByText(/Mine \u00B7/)).toBeNull();
+    expect(screen.getByTestId('org-own-tile').textContent).toContain('Your organiser page');
     fireEvent.click(screen.getByTestId('org-own-tile'));
     expect(screen.getByText('Your organiser page stays on')).toBeTruthy();
     fireEvent.click(screen.getByTestId('org-own-ask'));

@@ -13,6 +13,11 @@ export interface GroupPerson {
   name: string;
   /** False: a read-only chip with no x (the team's people). */
   canRemove: boolean;
+  /** Small line inside the tile (organiser guards B: "Your organiser page"). */
+  caption?: string;
+  /** Makes the tile tappable (opens the caller's box). */
+  onTap?: () => void;
+  expanded?: boolean;
 }
 
 export interface PeopleGroupProps {
@@ -67,7 +72,9 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
             <span className="pchip" key={p.id} style={newPicker ? { paddingLeft: 4 } : undefined}>
               {newPicker && <Avatar id={p.id} name={p.name} url={photos[p.id] ?? null} size={24} />}
               {newPicker && ' '}
-              {p.name}
+              {p.onTap ? (
+                <button type="button" data-testid="org-own-tile" aria-expanded={p.expanded} onClick={p.onTap} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textAlign: 'left' }}>{p.name}{p.caption && <small className="hint" style={{ display: 'block' }}>{p.caption}</small>}</button>
+              ) : <>{p.name}{p.caption && <small className="hint" style={{ display: 'block' }}>{p.caption}</small>}</>}
               {p.canRemove && <button type="button" aria-label={V2.session.removeName(p.name)} onClick={() => onRemove(p.id)}>&times;</button>}
             </span>
           ))
