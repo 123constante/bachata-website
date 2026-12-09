@@ -107,7 +107,7 @@ const languageNameIndex = (): Map<string, string> => {
  * older save may hold the English name ("English"). A code Intl cannot name
  * ("xx", "zz-QQ") or free text that is not a language name is never shown raw.
  */
-export const languageName = (raw: unknown): string | null => {
+const languageName = (raw: unknown): string | null => {
   if (typeof raw !== 'string') return null;
   const value = raw.trim();
   if (!value) return null;
@@ -119,7 +119,7 @@ export const languageName = (raw: unknown): string | null => {
 };
 
 /** Every stored value mapped to a name, unknowns dropped, each name once (first-seen order). */
-export const languageNames = (raw: readonly unknown[]): string[] => {
+const languageNames = (raw: readonly unknown[]): string[] => {
   const out: string[] = [];
   for (const value of raw) {
     const name = languageName(value);
@@ -136,7 +136,7 @@ export const languageNames = (raw: readonly unknown[]): string[] => {
 export const NAMELESS_SHARE_TITLE = 'Dancer on Bachata Calendar';
 
 /** The same five bands today's Experience tile uses (DancerProfileGrid). */
-export const experienceLevel = (years: number): string => {
+const experienceLevel = (years: number): string => {
   if (years >= 8) return 'Veteran';
   if (years >= 4) return 'Experienced';
   if (years >= 2) return 'Intermediate';
@@ -154,14 +154,14 @@ const lastPathSegment = (url: string): string | null => {
 };
 
 /** Today's Instagram card label: "@handle", or "@instagram" when the link has no handle. */
-export const instagramLabel = (url: string | null): string | null => {
+const instagramLabel = (url: string | null): string | null => {
   if (!url?.trim()) return null;
   const seg = lastPathSegment(url.trim());
   return seg ? `@${seg}` : '@instagram';
 };
 
 /** Today's Facebook card label: "facebook.com/name", or a plain "View Facebook profile". */
-export const facebookLabel = (url: string | null): string | null => {
+const facebookLabel = (url: string | null): string | null => {
   if (!url?.trim()) return null;
   const seg = lastPathSegment(url.trim());
   return seg && seg !== 'profile.php' ? `facebook.com/${seg}` : 'View Facebook profile';
@@ -200,7 +200,7 @@ const sameText = (a: string, b: string | null): boolean => b !== null && a.toLow
  * query, hash or trailing slash (linkText, the DJ and teacher worlds' own rule). The href is
  * always the stored url.
  */
-export const websiteContact = (website: string, links: { instagram: string | null; facebook: string | null }): ContactLink | null => {
+const websiteContact = (website: string, links: { instagram: string | null; facebook: string | null }): ContactLink | null => {
   const u = parseUrl(website);
   const ig = profileHandle(u, 'instagram', IG_NOT_PROFILE);
   if (ig) return sameText(`@${ig}`, instagramLabel(links.instagram)) ? null : { kind: 'instagram', href: website, label: `@${ig}`, copyText: `@${ig}` };
@@ -222,7 +222,7 @@ export type GoingNextModel = { shown: GoingNextEvent[]; rest: GoingNextEvent[]; 
  * F13 teal card facts. A column exists only when its value does; none = no row.
  * Level is the same five bands as experienceLevel (one mapping, every screen).
  */
-export type CardFacts = { dancing: string | null; level: string | null; style: string | null };
+type CardFacts = { dancing: string | null; level: string | null; style: string | null };
 
 const UK_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
 const OUTWARD_CODE = /\b[A-Z]{1,2}\d[A-Z\d]?\b$/i;
@@ -254,7 +254,7 @@ const goingNextCard = (n: GoingNextNight): GoingNextEvent => ({
  * switch is on -- there is no opt-in. A hidden page has no extras (SQL NULL), so no section;
  * no nights = no section (nothing to show a visitor, and no control a visitor could use).
  */
-export const goingNextModel = (nights: readonly GoingNextNight[] | undefined, on: boolean = GOING_CHECKIN_ENABLED): GoingNextModel | null => {
+const goingNextModel = (nights: readonly GoingNextNight[] | undefined, on: boolean = GOING_CHECKIN_ENABLED): GoingNextModel | null => {
   if (!on || !nights || nights.length === 0) return null;
   const cards = nights.map(goingNextCard);
   return { shown: cards.slice(0, 2), rest: cards.slice(2), total: cards.length, seeAll: cards.length > 2 };

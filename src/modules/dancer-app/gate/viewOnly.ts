@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
  * draws the other tabs locked (they open the profile sheet, never the screen), so no
  * screen that reads or writes a member RPC is ever reached this way.
  */
-export const VIEW_ONLY_PATHS: readonly string[] = ['/app/tickets'];
+const VIEW_ONLY_PATHS: readonly string[] = ['/app/tickets'];
 
 /** True when the gate may admit a not-allowed person to this path, view-only. Case- and slash-folded. */
 export const admitsViewOnly = (pathname: string, ticketingOn: boolean): boolean => {

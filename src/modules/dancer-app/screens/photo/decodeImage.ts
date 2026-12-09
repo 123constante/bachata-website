@@ -12,7 +12,7 @@ export type DecodedPhoto = {
 };
 
 export const TOO_SMALL_COPY = `That photo is too small to use. Choose one at least ${MIN_SOURCE_EDGE} pixels wide and tall.`;
-export const CANNOT_READ_COPY = 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.';
+const CANNOT_READ_COPY = 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.';
 
 export class DecodeError extends Error {
   constructor(message: string) {
@@ -26,7 +26,7 @@ export type DecodeDeps = {
   readBytes: (file: Blob) => Promise<ArrayBuffer>;
 };
 
-export const browserDecodeDeps: DecodeDeps = {
+const browserDecodeDeps: DecodeDeps = {
   createBitmap: (file, options) => createImageBitmap(file, options),
   readBytes: (file) => file.arrayBuffer(),
 };

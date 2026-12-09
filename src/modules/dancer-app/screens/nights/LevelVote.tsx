@@ -9,7 +9,7 @@ import { DANCER_RATE_ENABLED, holdRating } from './heldRatings';
 import { DANCER_WELCOME } from '../../shell/routes';
 
 /** The event page's own words for a vote the server refused for an incomplete profile. */
-export const PROFILE_INCOMPLETE_COPY = 'Finish your profile to rate.';
+const PROFILE_INCOMPLETE_COPY = 'Finish your profile to rate.';
 const SAVE_FAILED = "Couldn't save your answer. Please try again.";
 
 /**

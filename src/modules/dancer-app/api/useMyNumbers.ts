@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchMyStats, fetchMyViews } from './rpc';
 import { numbersFrom, type Numbers } from './numbersModel';
 
-export const myNumbersKey = (userId: string | null | undefined) => ['my-dancer-numbers', userId ?? null] as const;
+const myNumbersKey = (userId: string | null | undefined) => ['my-dancer-numbers', userId ?? null] as const;
 
 /** The signed-in dancer's stats + views as one `Numbers` (api/numbersModel is the only mapping). */
 export function useMyNumbers() {

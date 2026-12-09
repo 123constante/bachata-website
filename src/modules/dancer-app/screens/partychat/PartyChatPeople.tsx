@@ -15,7 +15,7 @@ export const peopleLine = (n: number, partyDate: string | null, todayKey: string
 };
 
 /** Online first, then the rest in join order. */
-export const splitMembers = (members: ChatMember[], online: Set<string>) => ({
+const splitMembers = (members: ChatMember[], online: Set<string>) => ({
   on: members.filter((m) => online.has(m.profile_id)),
   off: members.filter((m) => !online.has(m.profile_id)),
 });

@@ -6,7 +6,7 @@ import { answerMatch, fetchMatchCandidates, type MatchAnswer, type MatchCandidat
 import { buttonStyle } from '../nights/nightsStyles';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 
-export const MATCH_CANDIDATES_KEY = ['profile-match-candidates'] as const;
+const MATCH_CANDIDATES_KEY = ['profile-match-candidates'] as const;
 
 const Photo = ({ c }: { c: MatchCandidate }) => <PersonAvatar photoUrl={c.avatar_url} name={c.name} size={64} />;
 

@@ -35,7 +35,7 @@ export type MappedNights = { upcoming: Night[]; past: Night[] };
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}/;
 
-export const mapMyNight = (n: MyGoingNight, past: boolean): Night => {
+const mapMyNight = (n: MyGoingNight, past: boolean): Night => {
   const listed = n.event_lifecycle === 'live';
   const status: GoingNightStatus = past
     ? (n.is_cancelled ? 'cancelled' : 'ended')
@@ -94,7 +94,7 @@ export const goingUpcomingCount = (upcoming: readonly Night[]): number =>
 /** Kept name for older callers: the same count. */
 export const countCommitted = goingUpcomingCount;
 
-export const NUDGE_WINDOW_DAYS = 7;
+const NUDGE_WINDOW_DAYS = 7;
 
 /**
  * Past nights the person went to within the last 7 days, most recent first, one

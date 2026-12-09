@@ -41,7 +41,7 @@ export const numbersFrom = (stats: MyDancerStats, views: MyProfileViews): Number
 export const fmt = (n: number): string => (Number.isFinite(n) ? Math.max(0, Math.floor(n)).toLocaleString('en-GB') : '0');
 
 export const VIEWS_WEEK_LABEL = 'People who looked at your page this week';
-export const NUMBERS_LOAD_FAILED = 'We could not load your numbers. Check your connection and try again.';
+const NUMBERS_LOAD_FAILED = 'We could not load your numbers. Check your connection and try again.';
 
 /**
  * F12: a failed numbers read -> the words for THAT failure. A connection-type failure
@@ -62,16 +62,16 @@ export const numbersCanRetry = (err: unknown): boolean =>
  * get_my_going_v1 (useMyNights().goingCount). While that read is on its way, or after it
  * failed, the tile says so in words instead of a number from elsewhere.
  */
-export const GOING_TILE_LOADING = 'Loading\u2026';
-export const GOING_TILE_FAILED = 'Could not load';
+const GOING_TILE_LOADING = 'Loading\u2026';
+const GOING_TILE_FAILED = 'Could not load';
 // The words under the tile's number (GOING_TILE_HELP) are the going module's, so they live
 // with the tile in screens/home/homeGoing.tsx: this file is in the /app/* first load and
 // imports nothing from the going module (perf-budgets.json, dancer-app row).
-export const goingTileValue = (q: { isLoading: boolean; goingCount: number | null }): string =>
+const goingTileValue = (q: { isLoading: boolean; goingCount: number | null }): string =>
   q.goingCount !== null ? fmt(q.goingCount) : q.isLoading ? GOING_TILE_LOADING : GOING_TILE_FAILED;
 
 /** What the dancer can do when nobody has looked yet; says the photo first when there is none. */
-export const noViewsHelp = (hasPhoto: boolean): string =>
+const noViewsHelp = (hasPhoto: boolean): string =>
   hasPhoto ? 'Share your page to get your first visitor.' : 'Add a photo and share your page.';
 
 /** One line under the weekly count: month and all-time, or the next step when it is zero. */
@@ -80,13 +80,13 @@ export const viewsDetail = (n: Numbers, hasPhoto: boolean): string => {
   return `${fmt(n.viewsMonth)} in the last 30 days \u00B7 ${fmt(n.viewsTotal)} in all`;
 };
 
-export type StripCell = { id: 'going' | 'went' | 'votes'; label: string; value: number };
+type StripCell = { id: 'going' | 'went' | 'votes'; label: string; value: number };
 
 /**
  * The strip's Going cell: its label (the going module's tag) and the count. Built only
  * by screens/home/homeGoing.tsx, so this file needs no going import.
  */
-export type StripGoing = {
+type StripGoing = {
   label: string;
   value: number;
   /** "Nights been to" over the same going list (mapMyGoing's past), replacing stats.nights_went. */
@@ -98,11 +98,11 @@ export type StripGoing = {
  * then falls back to my_dancer_stats_v1.nights_went. Loaded, Went is the going list's own
  * past count, so it can never disagree with the Nights screen.
  */
-export const stripCells = (n: Numbers, going: StripGoing | null = null): StripCell[] => [
+const stripCells = (n: Numbers, going: StripGoing | null = null): StripCell[] => [
   ...(going === null ? [] : [{ id: 'going' as const, label: going.label, value: going.value }]),
   { id: 'went', label: 'Nights been to', value: going === null ? n.went : going.went },
   { id: 'votes', label: 'Levels rated', value: n.votes },
 ];
 
 /** Zero everywhere: the strip says what to do instead of four zeros. */
-export const STRIP_EMPTY_HELP = 'Your counts start when you say you are going to a night.';
+const STRIP_EMPTY_HELP = 'Your counts start when you say you are going to a night.';

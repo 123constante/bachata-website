@@ -18,7 +18,7 @@ const ACCENT = 'bg-[var(--da-violet,#7c5cff)] text-[#14101f]';
 const BTN = 'min-h-[44px] rounded-[12px] px-[14px] text-[15px] font-bold';
 
 export type ChatMsg = { id: string; profile_id: string | null; display_name: string | null; avatar_url: string | null; body: string; created_at: string; mine: boolean };
-export type ChatInfo = { id: string; city_name: string | null; party_date: string | null; closes_at: string | null; state: 'open' | 'closed' };
+type ChatInfo = { id: string; city_name: string | null; party_date: string | null; closes_at: string | null; state: 'open' | 'closed' };
 type Page = { chat: ChatInfo; messages: ChatMsg[]; has_more: boolean };
 type Fetched = { kind: 'ok'; page: Page } | { kind: 'not_member' } | { kind: 'error' };
 
@@ -29,7 +29,7 @@ const parseMsg = (m: unknown): ChatMsg | null => {
   return { id: d.id, profile_id: str(d.profile_id), display_name: str(d.display_name), avatar_url: str(d.avatar_url), body: d.body, created_at: d.created_at, mine: d.mine === true };
 };
 
-export const fetchChat = async (chatId: string, before: string | null = null): Promise<Fetched> => {
+const fetchChat = async (chatId: string, before: string | null = null): Promise<Fetched> => {
   try {
     const { data, error } = await rpcLoose('get_party_chat_v1', { p_chat_id: chatId, p_before: before, p_limit: 50 });
     if (error) return { kind: 'error' };
@@ -66,7 +66,7 @@ export const mergeMessages = (a: ChatMsg[], b: ChatMsg[]): ChatMsg[] => {
 
 const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false });
 const dayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
-export const hhmm = (iso: string) => timeFmt.format(new Date(iso));
+const hhmm = (iso: string) => timeFmt.format(new Date(iso));
 // Own London-day key (not lib/londonDate: importing more of it grows the shared lib-event-rules chunk, which the event route's budget counts).
 const keyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
 const dayKey = (d: Date) => keyFmt.format(d);

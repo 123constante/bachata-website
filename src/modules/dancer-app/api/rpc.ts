@@ -96,7 +96,7 @@ const parseSteps = (v: unknown): StrengthStep[] =>
   });
 
 /** achievements_dated -> [{text, year}]: never null, blank texts dropped, a year only when a whole number, max 4. */
-export const parseDatedAchievements = (v: unknown): DatedAchievement[] => {
+const parseDatedAchievements = (v: unknown): DatedAchievement[] => {
   if (!Array.isArray(v)) return [];
   const out: DatedAchievement[] = [];
   for (const item of v) {
@@ -199,14 +199,14 @@ export const parseMyViews = (data: unknown): MyProfileViews => {
 
 const isKind = (v: unknown): v is FeedbackKind => (FEEDBACK_KINDS as readonly unknown[]).includes(v);
 
-export const parseFeedbackReceipt = (data: unknown): FeedbackReceipt => {
+const parseFeedbackReceipt = (data: unknown): FeedbackReceipt => {
   if (!isRecord(data) || typeof data.id !== 'string') throw new DancerApiError('unknown', 'submit_feedback_v1 returned an unexpected shape');
   return { id: data.id, kind: isKind(data.kind) ? data.kind : 'general', created_at: str(data.created_at) ?? '' };
 };
 
 const FEATURES: readonly FeatureKey[] = ['partner_search', 'classes', 'badges', 'year_in_review'];
 
-export const parseMyInterest = (data: unknown): MyFeatureInterest => {
+const parseMyInterest = (data: unknown): MyFeatureInterest => {
   const rows = isRecord(data) && Array.isArray(data.features) ? data.features : [];
   const registered = rows.flatMap((r) => (isRecord(r) && FEATURES.includes(r.feature as FeatureKey) ? [r.feature as FeatureKey] : []));
   return { registered };
@@ -272,7 +272,7 @@ export const fetchMyDancerEdit = (): Promise<MyDancerEdit> => wrap(async () => {
 const WHATSAPP_KEYS = ['whatsapp', 'show_whatsapp_publicly'] as const;
 
 /** R6: a person whose other_roles is empty never sends a WhatsApp key (the DB says `whatsapp_not_allowed`). */
-export const dropWhatsappIfNotAllowed = (delta: DancerDelta, person: Pick<MyDancerEdit, 'other_roles'>): DancerDelta => {
+const dropWhatsappIfNotAllowed = (delta: DancerDelta, person: Pick<MyDancerEdit, 'other_roles'>): DancerDelta => {
   if (person.other_roles.length > 0) return delta;
   const out = { ...delta };
   for (const k of WHATSAPP_KEYS) delete out[k];

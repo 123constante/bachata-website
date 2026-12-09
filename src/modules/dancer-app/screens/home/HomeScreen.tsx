@@ -89,7 +89,7 @@ const HOME_GOING_LOADING: HomeGoing = {
  * --da-gradient-from / --da-gradient-to is pinned at >= 4.5:1 by the theme test;
  * the old coral start (--da-accent) was 2.55:1 under 13-14px text.
  */
-export const HERO_BACKGROUND = gradientBg;
+const HERO_BACKGROUND = gradientBg;
 
 const Message = ({ children }: { children: ReactNode }) => (
   <Card variant="padded" role="status" testId="home-message">{children}</Card>

@@ -12,7 +12,7 @@ export const TOAST_MS = 2200;
 const TAPPABLE = 'a, button, [role="button"], [role="link"], [role="tab"], [role="menuitem"], summary, [tabindex]:not([tabindex="-1"])';
 
 export const LOCKED_TOAST_TEXT = '\u{1F512} Finish your profile to unlock this';
-export const peekBarCopy = (name: string) => ({
+const peekBarCopy = (name: string) => ({
   title: `Almost there, ${name}`,
   text: 'Add a photo, years dancing and styles to unlock everything.',
 });

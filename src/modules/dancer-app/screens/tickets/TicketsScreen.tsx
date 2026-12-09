@@ -16,8 +16,8 @@ import { useTicketCard } from './useTicketCard';
 const TicketCard = lazyWithRetry(() => import('./TicketCard'));
 
 export const FINISH_BAR = 'Finish your profile to unlock the rest';
-export const BOOKED_BAR = 'You\u2019re booked';
-export const BOOKED_PROCESSING = 'Confirming your booking\u2026';
+const BOOKED_BAR = 'You\u2019re booked';
+const BOOKED_PROCESSING = 'Confirming your booking\u2026';
 export const ORGANISER_CARD = 'Set up your organiser page';
 
 /**
@@ -81,7 +81,7 @@ function TicketsBody() {
 }
 
 /** Spec A, top bar: "You're booked" once tickets are in; spinner + wait line while the order is still confirming. */
-export function BookedBar({ kind, title }: { kind: string; title: string | null }) {
+function BookedBar({ kind, title }: { kind: string; title: string | null }) {
   if (kind === 'tickets' || kind === 'paid_email') {
     return (
       <div className="dt-bar" role="status" data-testid="tickets-booked-bar" data-state="booked">

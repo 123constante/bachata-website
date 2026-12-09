@@ -9,7 +9,7 @@ import { LINK_PRIMARY } from '../blocks';
 /** Home card (layout C, onboarding v3 slice 3): nudges anyone missing a bio or a link. Same screen as onboarding's last step. */
 
 export const SHINE_ADD_PATH = '/app/welcome?step=bio&returnTo=/app/home';
-export const SHINE_DISMISS_DAYS = 30;
+const SHINE_DISMISS_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const shineKey = (userId: string): string => `dancer_app_shine_dismissed:${userId}`;

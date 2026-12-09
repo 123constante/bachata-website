@@ -10,13 +10,13 @@ import { HIDDEN_SHARE_REASON } from '../options/optionsModel';
 import { homeView, type HomeView } from './homeModel';
 import type { HeroNight } from './homeParts';
 
-export const REQUIRED_TOTAL = 4;
+const REQUIRED_TOTAL = 4;
 export const PAGE_PATH = '/app/page';
 
 /** Why Share is off until the four steps are done (design proposal G-9). */
 export const SHARE_INCOMPLETE_REASON = 'Add your photo, home city and how you dance first, so people know it is you.';
 
-export type FocusKind = 'profile' | 'night' | 'find';
+type FocusKind = 'profile' | 'night' | 'find';
 
 export type HomeFocus =
   | { kind: 'profile'; done: number; total: number; lead: string; cta: NextStepTarget }

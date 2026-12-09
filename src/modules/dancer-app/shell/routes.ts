@@ -43,7 +43,7 @@ export const DANCER_TICKETS = '/app/tickets';
 export const DANCER_APP_PATHS: readonly string[] = [DANCER_APP_BASE, ...DANCER_ROUTES.map((r) => r.path), '/app/party-chat/:chatId'];
 
 /** Party chat (flag VITE_ENABLE_PARTY_CHAT): a full-screen chat inside the dancer shell, with no tabs. */
-export const PARTY_CHAT_BASE = '/app/party-chat';
+const PARTY_CHAT_BASE = '/app/party-chat';
 export const partyChatPath = (chatId: string): string => `${PARTY_CHAT_BASE}/${chatId}`;
 export const isPartyChatPath = (pathname: string): boolean => pathname.toLowerCase().startsWith(`${PARTY_CHAT_BASE}/`);
 
@@ -58,7 +58,7 @@ export const DANCER_TABS: readonly DancerTab[] = [
 ];
 
 /** The Tickets tab: FIRST, and only while flags.publicTicketing is on (the shell passes the flag in). */
-export const TICKETS_TAB: DancerTab = { id: 'tickets', label: 'Tickets', path: DANCER_TICKETS };
+const TICKETS_TAB: DancerTab = { id: 'tickets', label: 'Tickets', path: DANCER_TICKETS };
 
 /** Layout C (DANCER_LAYOUT_C_ENABLED, brief dancer-layout-c-s2): Home, Nights, Me only. No Options, no Tickets tab. */
 export const LAYOUT_C_TABS: readonly DancerTab[] = DANCER_TABS.filter((t) => t.id !== 'options');
@@ -78,7 +78,7 @@ export const shellTabs = (ticketsOn: boolean, layoutC = false, keepTickets = fal
 export const LAYOUT_C_REDIRECTS: Partial<Record<DancerRouteId, string>> = { options: '/app/me', tickets: DANCER_HOME };
 
 /** True on /app and everything under it. Case-folded, as the router matches. */
-export const isDancerAppPath = (pathname: string): boolean => {
+const isDancerAppPath = (pathname: string): boolean => {
   const p = pathname.toLowerCase();
   return p === DANCER_APP_BASE || p.startsWith(`${DANCER_APP_BASE}/`);
 };

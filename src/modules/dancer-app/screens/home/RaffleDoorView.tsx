@@ -9,7 +9,7 @@ import { doorUrl } from '../../../raffle-win/model';
 const TicketQrCode = lazy(() => import('../../../tickets/TicketQrCode'));
 
 /** Full-screen door view: big QR, caption, note, back to the dashboard. */
-export type DoorWho = { name: string; photoUrl: string | null; event: string };
+type DoorWho = { name: string; photoUrl: string | null; event: string };
 
 /** Golden Ticket door (prototype A): full-screen white sheet portalled over the whole app. */
 const GoldenDoor = ({ token, onBack, who }: { token: string; onBack: () => void; who: DoorWho }) => {

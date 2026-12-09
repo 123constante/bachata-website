@@ -4,7 +4,7 @@ import { linkTarget } from './bioModel';
 export type ProgressItem = 'photo' | 'years' | 'styles' | 'partner' | 'bio' | 'link';
 
 /** Display order of the items (also the order of `missing`). */
-export const PROGRESS_ITEMS: readonly ProgressItem[] = ['photo', 'years', 'styles', 'partner', 'bio', 'link'];
+const PROGRESS_ITEMS: readonly ProgressItem[] = ['photo', 'years', 'styles', 'partner', 'bio', 'link'];
 
 /** ONE constant: 100% is reachable only when every item is done. OWNER 2026-11-25: 6. */
 export const PROGRESS_TOTAL = PROGRESS_ITEMS.length;

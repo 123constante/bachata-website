@@ -7,7 +7,7 @@ export type PartyCard =
 
 const STATES = ['none', 'in', 'open', 'closed'];
 
-export const parsePartyCard = (data: unknown): PartyCard | null => {
+const parsePartyCard = (data: unknown): PartyCard | null => {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
   if (typeof d.state !== 'string' || !STATES.includes(d.state)) return null;

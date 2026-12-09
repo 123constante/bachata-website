@@ -24,7 +24,7 @@ import { toDancerError } from '../../api/errors';
  * order live here. Share my page and My page are on Home (slice S1); Sign out is in Account settings (S3).
  */
 export const ME_SETTINGS_ORDER = ['account', 'areas', 'switch-organiser', 'feedback', 'help', 'install', 'terms', 'privacy'] as const;
-export type MeSettingsRowId = (typeof ME_SETTINGS_ORDER)[number];
+type MeSettingsRowId = (typeof ME_SETTINGS_ORDER)[number];
 export type MeSettingsRow = { id: MeSettingsRowId; label: string; href?: string; sublabel?: string };
 
 export const meSettingsRows = (otherRoles: readonly string[]): MeSettingsRow[] => {

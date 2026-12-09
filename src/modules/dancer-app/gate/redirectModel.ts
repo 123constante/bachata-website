@@ -12,7 +12,7 @@ import { DANCER_HOME_PATH, oldDancerHomeRedirect, type OldDancerHomeFacts } from
  * - /account and /finish-profile fail CLOSED as before: organiser-type, a
  *   loading or failed organiser read, or an unknown profile stays put.
  */
-export type ProfileFact = OldDancerHomeFacts['profile'];
+type ProfileFact = OldDancerHomeFacts['profile'];
 
 export type RedirectFacts = Omit<OldDancerHomeFacts, 'view' | 'allowed'>;
 

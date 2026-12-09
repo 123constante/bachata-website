@@ -10,7 +10,7 @@ import { UNREAD_KEY, fetchPartyUnread } from '../../nights/partyChatApi';
 import './afterPartyBox.css';
 
 /** Flag VITE_ENABLE_PARTY_BOX (default OFF) AND the party chat flag. Read at render so tests can flip it. */
-export const PARTY_BOX_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_PARTY_BOX === 'true' && PARTY_CHAT_ENABLED();
+const PARTY_BOX_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_PARTY_BOX === 'true' && PARTY_CHAT_ENABLED();
 
 /** The states the box shows. closed / hidden / ok:false / anything unknown = no box (null). */
 export type PartyBox = { state: 'none' | 'in' | 'in_other_city' | 'open'; city: string; date: string; chatId: string | null };
@@ -31,7 +31,7 @@ export const parsePartyBox = (data: unknown): PartyBox | null => {
 };
 
 /** null on any failure: the box stays silent. */
-export const fetchPartyBox = async (occurrenceId: string): Promise<PartyBox | null> => {
+const fetchPartyBox = async (occurrenceId: string): Promise<PartyBox | null> => {
   try {
     const { data, error } = await rpcLoose('get_party_box_v1', { p_occurrence_id: occurrenceId });
     return error ? null : parsePartyBox(data);
@@ -41,7 +41,7 @@ export const fetchPartyBox = async (occurrenceId: string): Promise<PartyBox | nu
 };
 
 /** joined = the RPC said ok (box may be null if the reply is a state with no box); failed = network or ok:false. */
-export const joinPartyFromTicket = async (occurrenceId: string): Promise<{ joined: true; box: PartyBox | null } | { joined: false }> => {
+const joinPartyFromTicket = async (occurrenceId: string): Promise<{ joined: true; box: PartyBox | null } | { joined: false }> => {
   try {
     const { data, error } = await rpcLoose('join_party_from_ticket_v1', { p_occurrence_id: occurrenceId });
     if (error || !data || typeof data !== 'object' || (data as { ok?: unknown }).ok !== true) return { joined: false };
