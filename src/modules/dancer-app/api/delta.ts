@@ -42,12 +42,12 @@ const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(
 const isDatedList = (v: unknown): v is DatedAchievement[] => Array.isArray(v) && v.every((r) => typeof r === 'object' && r !== null && 'text' in r);
 
 /**
- * Dated achievements compare by CONTENT (text trimmed, year exact), in order. sameValue
+ * Dated achievements compare by CONTENT (text and year exact), in order. sameValue
  * compares array items with ===, which is always false for objects built afresh, so a
  * dated list would count as changed on every save.
  */
 const sameDatedList = (a: readonly DatedAchievement[], b: readonly DatedAchievement[]): boolean =>
-  a.length === b.length && a.every((x, i) => x.text.trim() === b[i].text.trim() && x.year === b[i].year);
+  a.length === b.length && a.every((x, i) => x.text === b[i].text && x.year === b[i].year);
 
 export const diffDelta = (current: MyDancerEdit, draft: DancerDelta): DancerDelta => {
   const out: Record<string, unknown> = {};
