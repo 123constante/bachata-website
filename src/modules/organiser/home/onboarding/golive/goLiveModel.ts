@@ -17,16 +17,16 @@ export const ALMOST_LIVE_TITLE = 'Almost live';
 export const ALL_SET_TITLE = 'All set';
 export const CONTINUE_LABEL = 'Continue';
 export const NOT_NOW_LABEL = 'Not now';
-export const NEXT_LABEL = 'Next';
-export const FINISH_LABEL = 'Finish';
+const NEXT_LABEL = 'Next';
+const FINISH_LABEL = 'Finish';
 export const GO_LIVE_LABEL = 'Go live';
 export const NOT_YET_LABEL = 'Not yet';
 export const BACK_LABEL = 'Back';
 /** The home card's words, kept as the owner asked (decision 12). */
-export const HOME_CARD_LABEL = 'Finish to go live';
+const HOME_CARD_LABEL = 'Finish to go live';
 
 export const questionsText = (n: number): string => (n === 1 ? '1 quick question' : `${n} quick questions`);
-export const homeCardSub = (n: number): string => `${n} quick ${n === 1 ? 'question' : 'questions'}`;
+const homeCardSub = (n: number): string => `${n} quick ${n === 1 ? 'question' : 'questions'}`;
 
 /** "<event> is saved. N quick questions and you can publish it." */
 export const almostLiveLine = (eventName: string, left: number): string =>
@@ -93,7 +93,7 @@ export { stepKey };
 export interface GoLiveGap { key: string; text: string; href: string | null }
 
 export const GAPS_TITLE = 'Still to do before you can go live';
-export const CHECKING_REASON = 'Checking what is left';
+const CHECKING_REASON = 'Checking what is left';
 export const EVENT_LOADING_REASON = 'Loading your event';
 export const EVENT_FAILED_REASON = 'Your event did not load, so Go live cannot start';
 export const RETRY_LABEL = 'Retry';
@@ -129,13 +129,13 @@ export function goLiveGaps(check: GoLiveCheck, seriesId: string, organiserId: st
 /** A role gap (A1's teacher / DJ keys), linking to that role's editor: its words are the one mapping's (goLiveKeys). */
 export { roleGapText };
 
-export const ALMOST_THERE_TITLE = 'Almost there';
-export const FINISH_LIST_REASON = 'Finish the list above first.';
-export const CHECKING_LABEL = 'Checking...';
-export const CHECK_FAILED_REASON = 'Could not check. Try again.';
+const ALMOST_THERE_TITLE = 'Almost there';
+const FINISH_LIST_REASON = 'Finish the list above first.';
+const CHECKING_LABEL = 'Checking...';
+const CHECK_FAILED_REASON = 'Could not check. Try again.';
 export const TRY_AGAIN_LABEL = 'Try again';
 
-export const thingsLeftLine = (eventName: string, n: number): string =>
+const thingsLeftLine = (eventName: string, n: number): string =>
   `${n} ${n === 1 ? 'thing' : 'things'} left before ${eventName} can go live.`;
 
 /** What the person is told when Go live is pressed and the server refuses: the first missing item, plainly. */

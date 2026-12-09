@@ -65,7 +65,7 @@ export const cancelDates = (series: HomeSeriesFull, ws: SeriesWorkspace | undefi
  * The server's 30-upcoming cap (dateCap.ts): series.add_date refuses while the
  * series holds MAX_UPCOMING or more coming scheduled dates, whichever day is picked.
  */
-export function atCap(series: HomeSeriesFull, ws: SeriesWorkspace | undefined, today: string): boolean {
+function atCap(series: HomeSeriesFull, ws: SeriesWorkspace | undefined, today: string): boolean {
   const scheduled = ws
     ? ws.dates.filter((d) => d.lifecycle_status === 'scheduled' && d.occurrence_date >= today).length
     : series.upcoming_count;
@@ -81,7 +81,7 @@ export const FESTIVAL_NOTE = 'A festival has one date';
  * workspace (C7) only Home's coming counts are known, so a festival whose one
  * date is past is caught on C8, not on its C7 row.
  */
-export function festivalHeld(series: HomeSeriesFull, ws: SeriesWorkspace | undefined): boolean {
+function festivalHeld(series: HomeSeriesFull, ws: SeriesWorkspace | undefined): boolean {
   if (series.format !== 'festival') return false;
   return ws ? ws.dates.length > 0 : series.upcoming_count + series.cancelled_upcoming_count > 0;
 }

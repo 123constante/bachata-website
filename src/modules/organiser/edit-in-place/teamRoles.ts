@@ -7,7 +7,7 @@
  */
 import type { AddRole } from './teamPickerModel';
 
-export type TeamRoleKey = 'owner' | 'manager' | 'door';
+type TeamRoleKey = 'owner' | 'manager' | 'door';
 
 /**
  * Slice 1b fix: the P3 Team roles are on only while the P3 area is live -- the SAME flag pair that

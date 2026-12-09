@@ -24,7 +24,7 @@ export { levelsLabel, sessionLevelsLabel, sessionName, sessionSummary, timesLabe
  * takes DJs, a performance takes nobody from here (performers and the MC are
  * added by the team). null = no add control.
  */
-export const ADD_ROLE: Record<string, PeopleRole | null> = {
+const ADD_ROLE: Record<string, PeopleRole | null> = {
   class: 'teaching',
   masterclass: 'teaching',
   party: 'djing',

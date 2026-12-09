@@ -10,7 +10,7 @@ import { TAKE_OFF } from '@/modules/organiser/shared/copy';
 import { OFF_ONLY_RULE } from './WhatChanges';
 import { EventConflict } from '../event/parts';
 
-export const offDoneMessage = (date: string) => TAKE_OFF.done(dayLabel(date));
+const offDoneMessage = (date: string) => TAKE_OFF.done(dayLabel(date));
 
 /**
  * C24: take this rule date off (series.skip_date, to the EVENT at its

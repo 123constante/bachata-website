@@ -8,7 +8,7 @@ import { keepsOwnChanges, type WorkspaceDate } from '@/modules/organiser/shared/
 import type { DetailField } from '@/modules/organiser/events/eventModel';
 
 export type EventStepName = 'pause' | 'resume' | 'end' | 'day' | 'stop' | 'weekly';
-export const EVENT_STEPS: readonly EventStepName[] = ['pause', 'resume', 'end', 'day', 'stop', 'weekly'];
+const EVENT_STEPS: readonly EventStepName[] = ['pause', 'resume', 'end', 'day', 'stop', 'weekly'];
 export const STEP_PARAM = 'do';
 export const EDIT_PARAM = 'edit';
 
@@ -21,7 +21,7 @@ export const readStep = (raw: string | null): EventStepName | null =>
 
 /** R3-1: a live course must keep its schedule (the server refuses stop_repeating). */
 export const COURSE_STOP_REASON = 'A course keeps its weeks';
-export const PATTERN_REASON = 'Only a weekly event changes its day here';
+const PATTERN_REASON = 'Only a weekly event changes its day here';
 /** REVIEW-S5 SHOULD-1: the read holds only the newest 100 dates, so the keep list would drop the soonest. */
 export const FULL_READ_STOP_REASON = `This event has over 100 coming dates, too many to stop here. To stop it repeating, ask ${TEAM}.`;
 
@@ -60,9 +60,9 @@ export function eventActions(s: SeriesFacts, fullRead = false, comingCount?: num
   };
 }
 
-export const STEP_NOT_NOW = 'This event cannot do that now.';
-export const ALREADY_WEEKLY = 'It already repeats weekly.';
-export const NOT_REPEATING = 'It does not repeat.';
+const STEP_NOT_NOW = 'This event cannot do that now.';
+const ALREADY_WEEKLY = 'It already repeats weekly.';
+const NOT_REPEATING = 'It does not repeat.';
 
 /**
  * PAR-B N5: why a `?do=` step the event does not show cannot be taken (a stale

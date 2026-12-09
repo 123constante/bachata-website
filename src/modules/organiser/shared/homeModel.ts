@@ -13,7 +13,7 @@ export interface HomeDate {
   has_own_changes: boolean;
 }
 
-export interface HomeDecision {
+interface HomeDecision {
   action: string;
   to_state: string | null;
   reason: string | null;
@@ -71,9 +71,9 @@ export function dateLabel(date: string, today: string): string {
   return date === today ? 'Tonight' : calendarDate(date, today);
 }
 
-export const isCancelled = (date: HomeDate) => date.lifecycle_status === 'cancelled';
+const isCancelled = (date: HomeDate) => date.lifecycle_status === 'cancelled';
 
-export type AttentionKind = 'cancelled' | 'tonight';
+type AttentionKind = 'cancelled' | 'tonight';
 
 export interface AttentionItem {
   kind: AttentionKind;

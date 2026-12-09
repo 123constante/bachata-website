@@ -10,7 +10,7 @@ import { isRuleDate, removedUpcoming, type WorkspaceDate, type WorkspaceSeries }
 import { MAX_UPCOMING } from './dateCap';
 
 /** Upcoming dates dancers see (not cancelled): the count the 30-date cap is read against. */
-export const listedUpcomingCount = (dates: WorkspaceDate[], today: string) =>
+const listedUpcomingCount = (dates: WorkspaceDate[], today: string) =>
   dates.filter((d) => d.occurrence_date >= today && d.lifecycle_status !== 'cancelled').length;
 
 export interface TakenOffRow {

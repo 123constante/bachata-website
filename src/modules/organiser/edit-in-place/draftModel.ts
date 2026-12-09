@@ -39,7 +39,7 @@ export const draftCount = (d: Drafts): number => Object.keys(d).length;
 // ---- the form and the patch -----------------------------------------------------------------
 
 /** The stored organiser's form with every drafted field laid over it. */
-export function buildSaveForm(entity: EditBase, drafts: Drafts): OrganiserProfileEditForm {
+function buildSaveForm(entity: EditBase, drafts: Drafts): OrganiserProfileEditForm {
   const form: OrganiserProfileEditForm = { ...formFromEntity(entity) };
   for (const key of FIELD_KEYS) {
     const v = drafts[key];
@@ -261,7 +261,7 @@ export const SAVE_COPY = {
 };
 
 /** Which field a server refusal names, from the RPC's error code. */
-export function refusedField(code: string, detail: string): FieldKey | null {
+function refusedField(code: string, detail: string): FieldKey | null {
   if (code === 'invalid_socials') {
     const sub = detail.trim();
     return sub === 'instagram' || sub === 'website' || sub === 'facebook' ? sub : null;
@@ -302,7 +302,7 @@ export function describeSaveError(err: unknown): Extract<SaveOutcome, { kind: 'r
 }
 
 /** The stored values the RPC hands back (its `profile`), in patch terms per field. */
-export function storedFromRpcProfile(profile: unknown): Partial<Record<FieldKey, unknown>> | null {
+function storedFromRpcProfile(profile: unknown): Partial<Record<FieldKey, unknown>> | null {
   if (!profile || typeof profile !== 'object') return null;
   const p = profile as Record<string, unknown>;
   const socials = (p.socials ?? null) as { facebook?: unknown } | null;

@@ -60,7 +60,7 @@ export const coverStepReason = (hasCover: boolean, a1 = A1_APPLIED): string | nu
 
 /** The wizard has no session step: say what to do instead (the empty state names the way out). */
 export const NO_SESSION_NEW_REASON = `${NO_SESSION_REASON} Save as draft, then add a session from the event.`;
-export const CHECKING_REASON = 'One moment, checking your event.';
+const CHECKING_REASON = 'One moment, checking your event.';
 
 /**
  * Why the last step's button is off: no photo, then no session (the SAME rule as

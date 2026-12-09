@@ -14,7 +14,7 @@ import type { WorkspaceDate, WorkspaceSeries } from '@/modules/organiser/shared/
  *         series is recurring with no rule (repeatsReason null), never for a one_off.
  * fixed:  shown as it is, with the reason it cannot be changed here.
  */
-export type ScheduleMode = 'weekly' | 'single' | 'fixed';
+type ScheduleMode = 'weekly' | 'single' | 'fixed';
 
 export interface ScheduleView {
   mode: ScheduleMode;

@@ -11,7 +11,7 @@
 import { isClosed, lifecycleTag, type Tag } from './eventState';
 
 /** A live one-off, course or festival whose dates have all passed. */
-export const FINISHED = 'Finished';
+const FINISHED = 'Finished';
 /** A live repeating series with no date listed from today on. */
 export const NOTHING_COMING_UP = 'Nothing coming up';
 /**
@@ -19,9 +19,9 @@ export const NOTHING_COMING_UP = 'Nothing coming up';
  * Extend on a weekly rule, else (dates listed one by one) ask the team. The list read
  * carries no rule, so the row names no control, only where the answer is.
  */
-export const ADD_DATES_NOTE = 'Open it to see how to add dates.';
+const ADD_DATES_NOTE = 'Open it to see how to add dates.';
 
-export type LifeSection = 'current' | 'past';
+type LifeSection = 'current' | 'past';
 
 export interface Life {
   /** The Events list section: current (Upcoming / Live) or the collapsed Past. */

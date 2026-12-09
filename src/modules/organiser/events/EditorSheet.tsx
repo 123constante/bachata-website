@@ -13,7 +13,7 @@ import { flags } from '@/lib/featureFlags';
 import { PhotoOrderBody } from './PhotoOrderBody';
 
 /** The WhatsApp message "Ask the team to add this venue" opens; the searched text and the event follow it. */
-export const VENUE_ADD_MESSAGE = 'Hi! Please add a venue to Bachata Calendar. I searched for: ';
+const VENUE_ADD_MESSAGE = 'Hi! Please add a venue to Bachata Calendar. I searched for: ';
 
 export type SheetName = 'gallery' | 'video' | 'starts' | 'repeats' | 'one-date' | 'until' | 'venue' | 'venue-search' | 'description' | 'ticket';
 

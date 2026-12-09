@@ -16,7 +16,7 @@ import { upsertCommand, type OwnerCommand } from './seriesCommands';
 
 export const FLYER_BUCKET = 'organiser-flyers';
 export const FLYER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export type FlyerMime = (typeof FLYER_MIME_TYPES)[number];
+type FlyerMime = (typeof FLYER_MIME_TYPES)[number];
 /** The file picker filter. On iPhone this also turns a HEIC photo into a JPEG. */
 export const FLYER_ACCEPT = FLYER_MIME_TYPES.join(',');
 
@@ -30,7 +30,7 @@ export const FLYER_BUCKET_LIMIT_BYTES = 2 * 1024 * 1024;
 export const FLYER_MAX_EDGE = 1600;
 /** The re-encode never shrinks the long edge below this to hit the target. */
 export const FLYER_MIN_EDGE = 800;
-export const FLYER_QUALITIES = [0.85, 0.78, 0.7, 0.62, 0.55, 0.48] as const;
+const FLYER_QUALITIES = [0.85, 0.78, 0.7, 0.62, 0.55, 0.48] as const;
 
 export type FlyerProblem = 'type' | 'too_big' | 'empty' | 'not_image' | 'too_detailed' | 'upload' | 'permission';
 
@@ -93,7 +93,7 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-export interface DecodedImage {
+interface DecodedImage {
   width: number;
   height: number;
   image: CanvasImageSource;
@@ -177,7 +177,7 @@ export interface ReencodeLimits {
   limitBytes: number;
 }
 
-export const FLYER_REENCODE_LIMITS: ReencodeLimits = {
+const FLYER_REENCODE_LIMITS: ReencodeLimits = {
   maxEdge: FLYER_MAX_EDGE,
   minEdge: FLYER_MIN_EDGE,
   targetBytes: FLYER_TARGET_BYTES,

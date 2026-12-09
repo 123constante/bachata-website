@@ -51,7 +51,7 @@ export const CITY_SEARCH_FAILED = 'We could not search cities. Check your connec
 export const CITY_NOT_FOUND_LABEL = "Can't find it? Tell us your city";
 export const SAVE_FAILED = 'We could not save that. Check your connection and try again.';
 
-export const stepReady = (field: ProfileField, answers: Answers): boolean => answers[field].trim().length > 0;
+const stepReady = (field: ProfileField, answers: Answers): boolean => answers[field].trim().length > 0;
 
 /** The reason the primary button is off, or null when it is on. Never a disabled control without a reason. */
 export const disabledReason = (field: ProfileField, answers: Answers, cityRequested: boolean): string | null => {

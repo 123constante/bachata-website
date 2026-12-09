@@ -88,7 +88,7 @@ export interface GoingNightCount {
 }
 
 /** Going taps over the upcoming nights that still happen; a cancelled night counts for nothing. */
-export function goingTotal(nights: readonly GoingNightCount[]): { going: number; nights: number } {
+function goingTotal(nights: readonly GoingNightCount[]): { going: number; nights: number } {
   const on = nights.filter((n) => !n.is_cancelled);
   return { going: on.reduce((sum, n) => sum + Math.max(0, Math.floor(n.going_count || 0)), 0), nights: on.length };
 }
@@ -173,12 +173,12 @@ export const STRIPE_COPY: Record<StripeState, { tag: string; tone: StatusTone; t
 
 /** The edge functions (S2) are not deployed yet: 404 / 503 / not_configured all read as this (refunds are stricter: only a body saying not_configured does). */
 /** The waiting state's two real actions: refetch the status, and carry on at Stripe if the person wants to. */
-export const CHECK_AGAIN_LABEL = 'Check again';
+const CHECK_AGAIN_LABEL = 'Check again';
 export const OPEN_STRIPE_LABEL = 'Open Stripe';
 /** Why a paid ticket cannot go on sale while Stripe is checking; also the line of the waiting Connect block. */
 export const STRIPE_WAITING_REASON = 'Stripe is still checking your details. Paid tickets can go on sale as soon as it is done.';
 /** The return banner while waiting, once the poll is over. */
-export const CONNECT_RETURN_WAITING = 'Stripe is checking your details. This is usually quick, and you can sell as soon as it is done.';
+const CONNECT_RETURN_WAITING = 'Stripe is checking your details. This is usually quick, and you can sell as soon as it is done.';
 
 export const NOT_SWITCHED_ON = 'Payments are not switched on yet. Free tickets work now; paid tickets and refunds come soon.';
 
@@ -221,7 +221,7 @@ export interface TypeSales {
   refundedPence: number;
 }
 
-export type OrderStatus = 'pending' | 'expired' | 'paid' | 'refunded' | 'disputed' | string;
+type OrderStatus = 'pending' | 'expired' | 'paid' | 'refunded' | 'disputed' | string;
 /** The orders the list shows; pending / expired rows still freeze the price (hasOrders). */
 export const SHOWN_ORDER: readonly string[] = ['paid', 'refunded', 'disputed'];
 export interface Order {
@@ -377,7 +377,7 @@ export const connectBlock = (
 };
 
 // ---- After Stripe: the status banner on the Tickets sheet -------------------------------
-export type ConnectReturnKind = 'refresh' | 'checking' | 'ready_drafts' | 'ready_none' | 'needs_more' | 'waiting';
+type ConnectReturnKind = 'refresh' | 'checking' | 'ready_drafts' | 'ready_none' | 'needs_more' | 'waiting';
 export interface ConnectReturnBanner {
   kind: ConnectReturnKind;
   line: string;
@@ -449,7 +449,7 @@ export const londonInputToIso = (value: string): string | null => {
   const d = londonWallClockToInstant(`${value}:00+00`);
   return d ? d.toISOString() : null;
 };
-export const windowLine = (open: string | null, close: string | null): string => {
+const windowLine = (open: string | null, close: string | null): string => {
   const words = (iso: string) => isoToLondonInput(iso).replace('T', ' ');
   if (open && close) return `Sales ${words(open)} to ${words(close)}`;
   if (open) return `Sales open ${words(open)}`;
@@ -618,7 +618,7 @@ export const refundable = (o: Pick<Order, 'status' | 'totalPence' | 'refundedPen
 export const refundableByStatus = (o: Pick<Order, 'status'>): boolean => o.status === 'paid';
 
 /** The buyer's name as every screen shows it; the order row may not carry one. */
-export const buyerNameOf = (o: Pick<Order, 'buyerName'>): string => o.buyerName?.trim() || 'Buyer';
+const buyerNameOf = (o: Pick<Order, 'buyerName'>): string => o.buyerName?.trim() || 'Buyer';
 
 /**
  * The ONE order code (review 1520-r1 F4): the first 8 letters or digits of the order id, upper case, never
@@ -707,7 +707,7 @@ export const newRefundRequestId = (): string =>
  * AFTER Stripe created the refund, and an unknown reason or gateway code says nothing, so those keep the
  * key and a retry sends the same one (the server answers the same press, never a second refund).
  */
-export const DEFINITE_REFUND_REASONS: ReadonlySet<string> = new Set([
+const DEFINITE_REFUND_REASONS: ReadonlySet<string> = new Set([
   'invalid_request',
   'invalid_amount',
   'request_id_required',
@@ -789,7 +789,7 @@ const DOT = '\u00B7';
 const TIMES = '\u00D7';
 
 /** "50p" under a pound, "\u00A31.50" from a pound up. */
-export const feeLabel = (pence: number): string => (pence < 100 ? `${pence}p` : formatPence(pence));
+const feeLabel = (pence: number): string => (pence < 100 ? `${pence}p` : formatPence(pence));
 
 /** What a buyer pays for ONE ticket. The one sum behind the editor's live box, the review and the order lines. */
 export interface BuyerTotal {
@@ -969,7 +969,7 @@ export const orderLineFor = (
 
 export const EDITOR_STEPS = 3;
 /** The fields each step owns; Continue checks only these. */
-export const STEP_FIELDS: Record<1 | 2, readonly (keyof TypeForm)[]> = {
+const STEP_FIELDS: Record<1 | 2, readonly (keyof TypeForm)[]> = {
   1: ['name', 'price', 'validFrom', 'validTo'],
   2: ['capacity', 'opensAt', 'closesAt'],
 };
@@ -985,7 +985,7 @@ const whenWords = (input: string): string => {
   const [, m, d] = date.split('-').map(Number);
   return `${d} ${MONTH_NAMES[m - 1]}, ${time}`;
 };
-export const opensWords = (opensAt: string): string => (opensAt ? whenWords(opensAt) : 'Now');
+const opensWords = (opensAt: string): string => (opensAt ? whenWords(opensAt) : 'Now');
 export const closesWords = (closesAt: string, eventStart: string | null): string =>
   !closesAt ? 'When you stop selling' : eventStart && closesAt === isoToLondonInput(eventStart) ? 'Event start' : whenWords(closesAt);
 

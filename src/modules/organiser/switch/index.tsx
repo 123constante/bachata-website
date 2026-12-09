@@ -35,7 +35,7 @@ export function OrganiserSwitcher({ organisers, selectedId, onChoose }: {
 }
 
 /** P3's mark on the page You shows. */
-export const SHOWING = 'Showing';
+const SHOWING = 'Showing';
 
 /** P3 (slice 1a): the teacher, DJ and dancer pages the person holds (my_roles_v1), under the organiser pages. Never badged. */
 function OtherPages() {

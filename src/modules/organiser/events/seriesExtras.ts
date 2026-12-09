@@ -32,7 +32,7 @@ export const countLabel = (n: number, one: string, many: string) => (n ? `${n} $
 // ---- C09b the price list ------------------------------------------------------------
 
 /** The keys an organiser may write on a price (prod _owner_passes_problem_p5). Quantity is admin-only. */
-export const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
+const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
 export const MAX_PASSES = 10;
 export type Currency = 'GBP' | 'EUR' | 'USD';
 export const CURRENCIES: Currency[] = ['GBP', 'EUR', 'USD'];

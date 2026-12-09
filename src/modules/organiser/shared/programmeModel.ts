@@ -180,7 +180,7 @@ const levelsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((l): l i
 const hhmm = (v: unknown) => (typeof v === 'string' ? v.slice(0, 5) : '');
 
 /** The id key an existing session carries (series_item_id or added_session_id). */
-export function sessionIdOf(s: WireSession): string | null {
+function sessionIdOf(s: WireSession): string | null {
   return str(s.series_item_id) ?? str(s.added_session_id);
 }
 
@@ -443,7 +443,7 @@ export function timesProblem(start: string, end: string): string | null {
 }
 
 /** The writer's line-up rules for one session, checked only when its line-up changed. */
-export function peopleProblem(row: DraftSession): string | null {
+function peopleProblem(row: DraftSession): string | null {
   const c = peopleChangesOf(row);
   if (c.add.length > LIMITS.peopleMax) return `You can add up to ${LIMITS.peopleMax} people to a session per save.`;
   if (c.remove.length > LIMITS.peopleMax) return `You can remove up to ${LIMITS.peopleMax} people from a session per save.`;

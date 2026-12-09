@@ -82,7 +82,7 @@ export async function fetchOrganiserPublicTeam(organiserId: string): Promise<Pub
   return parsePublicTeam(data);
 }
 
-export function parseTeamHidden(raw: unknown): Set<string> {
+function parseTeamHidden(raw: unknown): Set<string> {
   const ids = (raw as { hidden_person_ids?: unknown } | null)?.hidden_person_ids;
   if (!Array.isArray(ids) || !ids.every(isUuidish)) throw new Error('team_hidden_bad_shape');
   return new Set(ids as string[]);

@@ -24,9 +24,9 @@ export type { ClaimHint } from './claimHint';
  * columns the public organiser page already reads.
  */
 
-export type OrganiserLifecycle = 'draft' | 'pending_review' | 'live' | 'rejected' | 'paused' | 'ended' | string;
+type OrganiserLifecycle = 'draft' | 'pending_review' | 'live' | 'rejected' | 'paused' | 'ended' | string;
 
-export interface Decision {
+interface Decision {
   action: string;
   from_state: string | null;
   to_state: string | null;
@@ -214,7 +214,7 @@ export async function createOrganiserProfile(input: CreateOrganiserInput) {
 }
 
 /** camelCase at this boundary, as for fetchMyAccessRequests. */
-export interface SubmittedOrganiser {
+interface SubmittedOrganiser {
   organiserId: string;
   fromState: string;
   lifecycleStatus: string;
@@ -225,7 +225,7 @@ export interface SubmittedOrganiser {
  * submit_organiser_profile_v1). The server moves it to pending_review and
  * records the submit; an owner or manager only.
  */
-export async function submitOrganiserProfile(organiserId: string): Promise<SubmittedOrganiser> {
+async function submitOrganiserProfile(organiserId: string): Promise<SubmittedOrganiser> {
   const { data, error } = await supabase.rpc('submit_organiser_profile_v1', { p_organiser_id: organiserId });
   if (error) throw error;
   const row = (data ?? {}) as Record<string, unknown>;
@@ -356,7 +356,7 @@ export interface PersonResult {
 }
 
 export const PEOPLE_SEARCH_MIN = 2;
-export const PEOPLE_SEARCH_LIMIT = 20;
+const PEOPLE_SEARCH_LIMIT = 20;
 
 /**
  * organiser_search_people_v1 (read-only; owners and managers): active, line-up

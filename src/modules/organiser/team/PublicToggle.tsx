@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { PROFILE_REQUIRED_NOTE } from '@/modules/organiser/shared/selfServeErrors';
 import { fetchShownOnPublicTeam, publicTeamErrorMessage, publicTeamQueryKey, setShownOnPublicTeam } from './publicTeamApi';
 
-export const PUBLIC_TOGGLE_LABEL = 'Show me on the public team';
+const PUBLIC_TOGGLE_LABEL = 'Show me on the public team';
 export const PUBLIC_ON_NOTE = 'Visitors to your page see your name and photo in its team.';
 export const PUBLIC_OFF_NOTE = 'Visitors do not see you in the team on your page. You still help run it.';
 /** The server's `profile_required` sentence, written once in selfServeErrors.ts. */

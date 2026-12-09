@@ -18,10 +18,10 @@ type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike
 
 export type { RecentPerson };
 
-export const seriesCastQueryKey = (seriesId: string) => ['org-series-cast', seriesId] as const;
+const seriesCastQueryKey = (seriesId: string) => ['org-series-cast', seriesId] as const;
 
 /** organiser_series_cast_v1 -> the people this organiser put on their last programmes. */
-export async function fetchRecentPeople(seriesId: string): Promise<RecentPerson[]> {
+async function fetchRecentPeople(seriesId: string): Promise<RecentPerson[]> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('organiser_series_cast_v1', { p_series_id: seriesId });
   if (error) throw error;
   return parseRecentPeople(data);

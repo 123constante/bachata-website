@@ -113,7 +113,7 @@ const EMPTY_FORM: OrganiserProfileEditForm = {
 };
 
 /** The patch value buildOrganiserProfilePatch produces for one field's draft (not City: it is the patch's city_id; not the contact keys: contactModel.ts). */
-export function patchValue(field: Exclude<FieldKey, 'city' | 'contact_phone' | 'show_phone_publicly' | 'show_email_publicly'>, draft: string): string | number | null {
+function patchValue(field: Exclude<FieldKey, 'city' | 'contact_phone' | 'show_phone_publicly' | 'show_email_publicly'>, draft: string): string | number | null {
   const patch = buildOrganiserProfilePatch({ ...EMPTY_FORM, [field]: draft }, 'x');
   if (field === 'facebook') return (patch.socials as { facebook: string | null }).facebook;
   return patch[field] as string | number | null;
@@ -221,7 +221,7 @@ export const WEBSITE_COPY = {
 };
 
 /** Trim, remove spaces, repair 'htp://' and 'http//', add https:// when missing. */
-export function cleanWebsite(raw: string): string {
+function cleanWebsite(raw: string): string {
   let t = raw.replace(/\s+/g, '');
   if (!t) return '';
   t = t
@@ -334,7 +334,7 @@ export function checkCategory(raw: string, stored: string | null | undefined = n
 // ---- photo -------------------------------------------------------------------------------
 
 /** The photo's draft is the public URL of an object already uploaded by the sheet. */
-export function checkPhotoUrl(raw: string): FieldCheck {
+function checkPhotoUrl(raw: string): FieldCheck {
   const t = raw.trim();
   if (!t) return ok('', null);
   return /^https:\/\/[^\s]+$/i.test(t) ? ok(t, t, t) : bad(t, 'That photo did not upload. Choose it again.');
@@ -346,14 +346,14 @@ export function checkPhotoUrl(raw: string): FieldCheck {
 // by shared fixture): E.164, so +44 7700 900123 is saved as +447700900123. The field is a
 // PhoneInput (country first), so a new value arrives as E.164; a legacy value saved without its
 // '+' is only checked once it is changed. Plus the RPC's own: at most 40 characters, one line.
-export const PHONE_MAX = 40;
-export const PHONE_COPY = {
+const PHONE_MAX = 40;
+const PHONE_COPY = {
   digits: 'Pick the country, then type the number, like 7700 900123.',
   tooLong: `A phone number can be at most ${PHONE_MAX} characters.`,
   oneLine: 'Keep the phone number on one line.',
 };
 
-export function checkPhone(raw: string): FieldCheck {
+function checkPhone(raw: string): FieldCheck {
   const t = raw.trim();
   if (!t) return ok('', null);
   // eslint-disable-next-line no-control-regex -- the server's single-line rule
@@ -365,7 +365,7 @@ export function checkPhone(raw: string): FieldCheck {
 }
 
 /** A switch's draft is 'true' or 'false' (the server takes booleans only). */
-export function checkSwitch(raw: string): FieldCheck {
+function checkSwitch(raw: string): FieldCheck {
   return raw === 'true' || raw === 'false' ? ok(raw, raw) : bad(raw, 'Turn the switch on or off.');
 }
 

@@ -7,7 +7,7 @@ import { selfServeErrorCode } from '@/modules/organiser/shared/selfServeErrors';
  * the codes A1b may raise for the same rule. Every one shows THIS reason, never
  * selfServeErrors' older "three organisers waiting" line (a live page never waits).
  */
-export const CAP_CODES: ReadonlySet<string> = new Set(['draft_limit_reached', 'organiser_create_cap', 'organiser_cap_reached', 'create_cap_reached']);
+const CAP_CODES: ReadonlySet<string> = new Set(['draft_limit_reached', 'organiser_create_cap', 'organiser_cap_reached', 'create_cap_reached']);
 export const CAP_REASON = 'You can create three pages in 24 hours. Try again tomorrow.';
 
 export type CreateRefusal = 'name_taken' | 'cap' | 'other';
@@ -20,7 +20,7 @@ export function classifyRefusal(error: unknown): CreateRefusal {
 }
 
 /** The server compares names loosely (case, spacing); so does the lookup that names the page. */
-export const nameKey = (name: string) =>
+const nameKey = (name: string) =>
   name.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function findByName<T extends { name: string }>(rows: readonly T[], name: string): T | null {

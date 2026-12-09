@@ -16,9 +16,9 @@ import { calendarDate } from '@/modules/organiser/shared/homeModel';
 
 export const MAX_UPCOMING = 30;
 /** Extend adds up to this many weeks at a time (Home nudges under ~8 weeks of runway). */
-export const EXTEND_BATCH = 8;
+const EXTEND_BATCH = 8;
 /** The end choices offered, as numbers of weekly dates. */
-export const END_CHOICE_COUNTS = [4, 8, 12, 16, 26] as const;
+const END_CHOICE_COUNTS = [4, 8, 12, 16, 26] as const;
 export const CAP_NOTE = 'Up to 30 upcoming dates';
 
 /** The server's own bound on a rule end (_owner_weekly_rule_problem_p5): 12 months from today. */
@@ -58,16 +58,16 @@ export interface EndChoice {
 }
 
 /** The first upcoming weekly date: the start date, or its weekday on or after today. */
-export function firstUpcoming({ today, startDate }: CapInput): string {
+function firstUpcoming({ today, startDate }: CapInput): string {
   const weekday = weekdayOfKey(startDate);
   return startDate >= today ? startDate : firstOnWeekday(today, weekday);
 }
 
 /** Room left under the cap for weekly dates. */
-export const roomFor = (input: CapInput) => Math.max(0, MAX_UPCOMING - (input.otherUpcoming ?? 0));
+const roomFor = (input: CapInput) => Math.max(0, MAX_UPCOMING - (input.otherUpcoming ?? 0));
 
 /** The end of a run of `count` weekly dates starting at the first upcoming one. */
-export const untilForCount = (input: CapInput, count: number) => addDaysToKey(firstUpcoming(input), 7 * (count - 1));
+const untilForCount = (input: CapInput, count: number) => addDaysToKey(firstUpcoming(input), 7 * (count - 1));
 
 /** How many upcoming weekly dates an end gives. */
 export function upcomingCount(input: CapInput, until: string): number {
@@ -135,7 +135,7 @@ export function extendStep(input: CapInput, currentUntil: string | null, stored?
   return add > 0 ? { add, until: addDaysToKey(last, 7 * add) } : null;
 }
 
-export interface Listing {
+interface Listing {
   /** 'Listed until Wed 6 Oct 2027' (year when not this year), or 'No upcoming dates'. */
   untilText: string;
   /** What Extend adds; null when it cannot add anything. */
@@ -151,7 +151,7 @@ export interface Listing {
  * state and the sentence can never disagree). `until` is the run's end as the
  * screen holds it (an unsaved end included); `stored` is what the server holds.
  */
-export function listingView(input: CapInput, until: string | null, stored: Stored): Listing {
+function listingView(input: CapInput, until: string | null, stored: Stored): Listing {
   const { today } = input;
   const untilText = until && until >= today ? `Listed until ${calendarDate(until, today)}` : 'No upcoming dates';
   const step = extendStep(input, until, stored);

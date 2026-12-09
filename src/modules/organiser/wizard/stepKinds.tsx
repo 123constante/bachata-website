@@ -21,11 +21,11 @@ export { REQUIRED_HINT };
 /** Why a list step's Add is off while nothing is typed (on screen, linked to the button). */
 export const LIST_ADD_HINT = 'Type one first, then tap Add.';
 /** Why it is off once the list is full. */
-export const LIST_FULL_HINT = `That is the most there can be (${LIST_MAX_ITEMS}).`;
+const LIST_FULL_HINT = `That is the most there can be (${LIST_MAX_ITEMS}).`;
 
 type Check = (raw: string) => string | null;
 
-export function SkipButton({ onSkip, disabled }: { onSkip: () => void; disabled: boolean }) {
+function SkipButton({ onSkip, disabled }: { onSkip: () => void; disabled: boolean }) {
   return (
     <button type="button" data-testid="step-skip" disabled={disabled} onClick={onSkip} className="h-[44px] w-full text-[15px] font-semibold text-[var(--mut)] underline underline-offset-4">
       {SKIP_LABEL}

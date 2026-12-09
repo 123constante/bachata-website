@@ -5,15 +5,15 @@
 // d39): the sessions say what it is. Existing course/festival series stay
 // editable through the other flows; they only get read-only labels. Pure.
 
-export type CreatableFormat = 'recurring' | 'one_off';
+type CreatableFormat = 'recurring' | 'one_off';
 
-export const CREATABLE_FORMATS: Array<{ format: CreatableFormat; label: string }> = [
+const CREATABLE_FORMATS: Array<{ format: CreatableFormat; label: string }> = [
   { format: 'recurring', label: 'Weekly night' },
   { format: 'one_off', label: 'One night' },
 ];
 
 /** Read-only labels for every format a series can carry (course and festival are never created here). */
-export const FORMAT_LABELS: Record<string, string> = {
+const FORMAT_LABELS: Record<string, string> = {
   recurring: 'Weekly night', one_off: 'One night', course: 'Course', festival: 'Festival',
 };
 

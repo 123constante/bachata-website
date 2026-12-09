@@ -13,16 +13,16 @@ export const NIGHT_KIND_LABEL = 'Each night';
 export const COURSE_START_LABEL = 'Course starts';
 export const COURSE_END_LABEL = 'Course ends';
 export const COURSE_HELP = 'One ticket for the whole course, from the start date to the end date.';
-export const COURSE_START_REQUIRED = 'Pick the day the course starts.';
-export const COURSE_END_REQUIRED = 'Pick the day the course ends.';
-export const COURSE_END_BEFORE_START = 'The course cannot end before it starts.';
+const COURSE_START_REQUIRED = 'Pick the day the course starts.';
+const COURSE_END_REQUIRED = 'Pick the day the course ends.';
+const COURSE_END_BEFORE_START = 'The course cannot end before it starts.';
 export const PRESETS_TITLE = 'Early-bird presets';
 export const PRESETS_HELP =
   'The ticket\u2019s price is the early-bird price. Tap one to fill in the date, then enter the higher price that takes over from then and save it.';
 export const PRESETS_UNAVAILABLE = 'Early-bird presets could not be loaded for this ticket. Reload the page, or add a price change yourself.';
 export const PRESET_BEFORE_SALES = 'Sales are not open yet on that date, so nobody would see it.';
 export const PRESET_AFTER_SALES = 'Sales will have closed by that date, so nobody would see it.';
-export const PRESET_NO_TIME = 'That time does not exist in the UK.';
+const PRESET_NO_TIME = 'That time does not exist in the UK.';
 export const PRESETS_FREE = `No presets: ${STEPS_FREE}`;
 export const PRESETS_FULL = `No presets: ${STEPS_FULL}`;
 export const PRESETS_UNSAVED = 'Save this course first, then you can pick an early-bird preset.';
@@ -30,7 +30,7 @@ export const PRESET_PAST = 'That date has passed.';
 export const PRESET_TAKEN = 'A price change already starts that day.';
 
 /** The weeks before the start at which the early-bird price ends. */
-export const PRESET_WEEKS = [4, 2, 1] as const;
+const PRESET_WEEKS = [4, 2, 1] as const;
 
 export interface CourseDates {
   kind: string | null;

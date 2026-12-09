@@ -26,7 +26,7 @@ export type FestivalArtistRow = {
 
 const ROLES: readonly string[] = ['teacher', 'dj', 'performer'];
 
-export const toFestivalArtistRow = (r: unknown): FestivalArtistRow | null => {
+const toFestivalArtistRow = (r: unknown): FestivalArtistRow | null => {
   if (!r || typeof r !== 'object') return null;
   const o = r as Record<string, unknown>;
   if (typeof o.person_id !== 'string' || typeof o.role !== 'string' || !ROLES.includes(o.role)) return null;
@@ -66,7 +66,7 @@ const split = (rows: FestivalArtistRow[]) => ({
 
 export const headlinerCount = (rows: FestivalArtistRow[]) => rows.filter((r) => r.is_headliner).length;
 
-export const isHeadliner = (rows: FestivalArtistRow[], personId: string) =>
+const isHeadliner = (rows: FestivalArtistRow[], personId: string) =>
   rows.some((r) => r.is_headliner && same(r.person_id, personId));
 
 /** Refused (rows returned unchanged) at the cap or when the person is already a headliner. */

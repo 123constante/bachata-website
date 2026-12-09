@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 /** The organiser module root, as forward-slash relative paths from it. */
 export const MODULE_ROOT = join(process.cwd(), 'src', 'modules', 'organiser');
 
-export function isTestFile(rel: string): boolean {
+function isTestFile(rel: string): boolean {
   return rel.split('/').includes('__tests__') || /\.test\.tsx?$/.test(rel);
 }
 
@@ -20,6 +20,6 @@ export function readModuleFile(rel: string): string {
   return readFileSync(join(MODULE_ROOT, rel), 'utf8');
 }
 
-export function relFromModule(abs: string): string {
+function relFromModule(abs: string): string {
   return relative(MODULE_ROOT, abs).split(sep).join('/');
 }

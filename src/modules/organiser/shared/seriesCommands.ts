@@ -68,8 +68,8 @@ export interface OwnerPass {
   currency?: OwnerCurrency;
   description?: string | null;
 }
-export const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
-export const OWNER_PASS_CURRENCIES = ['GBP', 'EUR', 'USD'] as const;
+const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
+const OWNER_PASS_CURRENCIES = ['GBP', 'EUR', 'USD'] as const;
 export type OwnerCurrency = (typeof OWNER_PASS_CURRENCIES)[number];
 export const MAX_OWNER_PASSES = 10;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,9 +120,9 @@ export const OWNER_OVERRIDE_KEYS = [
 
 export const OWNER_CANCEL_KEYS = ['cancelled', 'reason'] as const;
 
-export type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number];
-export type OwnerUpsertKey = (typeof OWNER_UPSERT_KEYS)[number];
-export type OwnerOverrideKey = (typeof OWNER_OVERRIDE_KEYS)[number];
+type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number];
+type OwnerUpsertKey = (typeof OWNER_UPSERT_KEYS)[number];
+type OwnerOverrideKey = (typeof OWNER_OVERRIDE_KEYS)[number];
 
 export interface OwnerCommand {
   kind: OwnerCommandKind;
@@ -256,7 +256,7 @@ export const bulkShiftCommand = (occurrenceIds: string[], shiftDays: number): Bu
 
 /** The array keys of a date's own changes (W3b-2): [] is a value the date owns, null = back to the series. */
 type OverrideListKey = 'gallery' | 'passes';
-export type OverridePass = { id: string; name: string; price: number | null; currency?: OwnerCurrency; description?: string | null };
+type OverridePass = { id: string; name: string; price: number | null; currency?: OwnerCurrency; description?: string | null };
 
 /** One date's own changes. `null` for a key = back to the series. */
 export type OverridePatch = Partial<Record<Exclude<OwnerOverrideKey, OverrideListKey>, string | null>> & {

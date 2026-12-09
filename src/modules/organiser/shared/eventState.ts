@@ -20,7 +20,7 @@
 import { calendarDate } from './homeModel';
 import { weeklyRule, type WeeklyRule } from './seriesModel';
 
-export type LifecycleTone = 'live' | 'draft' | 'party' | 'neutral';
+type LifecycleTone = 'live' | 'draft' | 'party' | 'neutral';
 
 /** The lifecycle words (the same words selfServeApi.LIFECYCLE_LABEL holds; a test pins them equal). */
 export const LIFECYCLE_WORD: Record<string, string> = {

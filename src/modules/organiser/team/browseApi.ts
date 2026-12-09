@@ -20,7 +20,7 @@ export interface Face {
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
-export function parseFact(raw: unknown): FaceFact {
+function parseFact(raw: unknown): FaceFact {
   if (raw === 'requested' || raw === 'dj' || raw === 'teacher') return { kind: raw };
   if (typeof raw === 'string' && raw.startsWith('attended:')) {
     const n = Number(raw.slice('attended:'.length));
@@ -30,7 +30,7 @@ export function parseFact(raw: unknown): FaceFact {
 }
 
 /** Rows -> faces. A row with no id or no name is dropped (a nameless face would be a blank circle); a duplicate id once. */
-export function parseFaces(raw: unknown): Face[] {
+function parseFaces(raw: unknown): Face[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: Face[] = [];

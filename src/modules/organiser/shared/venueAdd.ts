@@ -27,10 +27,10 @@ export interface Extras { website?: string; phone?: string; step?: boolean; touc
 export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras }
 /** Move the pin; rounded to 6 decimals. */
 export const setPin = (p: Place, lat: number, lng: number): Place => ({ ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 });
-export const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
+const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
 
 /** Keep only values inside the allowed sets; anything else is dropped. */
-export function cleanFacts(raw: unknown): Facts {
+function cleanFacts(raw: unknown): Facts {
   const f = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: Facts = {};
   // Old drafts saved the chip label "Tiles"; it loads as "Tile".
@@ -69,7 +69,7 @@ async function invokeLookup(body: Record<string, unknown>): Promise<Record<strin
   } catch { return null; }
 }
 
-export const venueSearchBrowserEnabled = (): boolean => import.meta.env.VITE_ENABLE_VENUE_SEARCH_BROWSER === 'true';
+const venueSearchBrowserEnabled = (): boolean => import.meta.env.VITE_ENABLE_VENUE_SEARCH_BROWSER === 'true';
 
 const PHOTON_URL = 'https://photon.komoot.io/api/?';
 const PHOTON_TIMEOUT_MS = 6000;
@@ -132,7 +132,7 @@ export const lookupLink = (url: string) => lookupPlace({ mode: 'link', url });
 export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcode', postcode });
 
 // ---- details: station, parking, website, phone, wheelchair for the pin (never blocks anything) ----
-export interface Station { name: string; walkMinutes: number; lines: string[] }
+interface Station { name: string; walkMinutes: number; lines: string[] }
 export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean; degraded: boolean }
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
@@ -164,11 +164,11 @@ export function cleanWebsite(raw: string): string | null {
   const u = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
   return /^https?:\/\/\S+$/.test(u) && u.length <= 300 ? u : null;
 }
-export const cleanPhone = (raw: string): string => { const t = raw.trim(); return t.length <= 40 ? t : ''; };
-export const WHEELCHAIR_TEXT = 'Step-free / wheelchair access';
+const cleanPhone = (raw: string): string => { const t = raw.trim(); return t.length <= 40 ? t : ''; };
+const WHEELCHAIR_TEXT = 'Step-free / wheelchair access';
 
 /** Facts keys to send: only what has a value. Auto rows are the answer `d`; typed values win over prefill. */
-export function detailsPayload(p: Place, d: Details | null): Record<string, unknown> {
+function detailsPayload(p: Place, d: Details | null): Record<string, unknown> {
   const o: Record<string, unknown> = {}; const e = p.extras ?? {}; const t = e.touched ?? [];
   if (d?.station) o.transport_json = { nearest_stations: [{ station: d.station.name, line_names: d.station.lines, walking_distance_minutes: d.station.walkMinutes }] };
   if (d?.parking) o.parking_json = { parking_available: true, nearby_parking_notes: d.parking };
@@ -188,9 +188,9 @@ export type CreateResult =
 // organiser_create_venue_v1 is not in the generated Database type yet; one narrow cast, delete it when the types land.
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null; status?: number }> };
 
-export const SAVE_TIMEOUT_MS = 20000;
+const SAVE_TIMEOUT_MS = 20000;
 export const PHOTO_TIMEOUT_MS = 45000;
-export const SAVE_TIMEOUT_COPY = 'Saving is taking too long. Check your signal and try again.';
+const SAVE_TIMEOUT_COPY = 'Saving is taking too long. Check your signal and try again.';
 
 /** Rejects with Error('timeout') after ms; the timer is cleared when p settles. */
 export function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {

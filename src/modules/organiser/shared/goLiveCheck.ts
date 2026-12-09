@@ -22,7 +22,7 @@ const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown
 export interface GoLiveItem { code: string; section: string }
 export interface ProfileMissing { area: GoLiveArea; organiserId: string | null; fields: string[] }
 /** A1 (invite journey) adds `teacher` and `dj` entries after dancer and organiser, organiser_id null. */
-export type GoLiveArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
+type GoLiveArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
 const GO_LIVE_AREAS: ReadonlySet<string> = new Set<GoLiveArea>(['dancer', 'organiser', 'teacher', 'dj']);
 /** A1's go-live keys for the role areas -> the role editor's field: from the one mapping (goLiveKeys). */
 export { ROLE_GO_LIVE_FIELD } from './goLiveKeys';
@@ -43,7 +43,7 @@ export interface GoLiveCheck {
  */
 export const GO_LIVE_LABEL: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(GO_LIVE_BLOCKERS).map(([c, d]) => [c, d.label]));
 /** The word beside a recommended item: it never blocks. */
-export const RECOMMENDED_WORD = 'Recommended';
+const RECOMMENDED_WORD = 'Recommended';
 export { UNKNOWN_ITEM_LABEL, goLiveLabel, profileFieldsLeft, showsProfileRow, thingsLeftText } from './goLiveKeys';
 
 /** The one profile row: how many profile fields are still to fill, in the ONE "N left" wording. */

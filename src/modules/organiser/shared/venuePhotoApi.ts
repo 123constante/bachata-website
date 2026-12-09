@@ -7,10 +7,10 @@ import { flyerUploadProblem } from './flyerUploadApi';
 // Until W8 is applied the upload answers 403, which the sheet shows as the
 // "Venue saved. The photo didn't upload." state.
 
-export const VENUE_PHOTO_BUCKET = 'venues';
+const VENUE_PHOTO_BUCKET = 'venues';
 export const VENUE_PHOTO_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{32}\.(jpg|png|webp)$/;
 
-export function venuePhotoPath(venueId: string, ext: EncodedFlyer['ext'], token: string = randomFlyerToken()): string {
+function venuePhotoPath(venueId: string, ext: EncodedFlyer['ext'], token: string = randomFlyerToken()): string {
   return flyerObjectPath(venueId, ext, token);
 }
 

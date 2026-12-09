@@ -2,7 +2,7 @@
 // rule; this maps its answers to plain words. Raw reasons are never shown.
 
 export const DEBOUNCE_MS = 350;
-export const MIN_NAME_LETTERS = 2;
+const MIN_NAME_LETTERS = 2;
 
 export interface NameMatch {
   organiserId: string;
@@ -68,7 +68,7 @@ export function outcomeCopy(outcome: OnboardOutcomeKind, displayName: string): s
   return 'Your page is live.';
 }
 
-export type RefusalAction = 'not_found' | 'back_to_email' | 'back' | 'own_page' | 'retry' | 'back_to_event';
+type RefusalAction = 'not_found' | 'back_to_email' | 'back' | 'own_page' | 'retry' | 'back_to_event';
 
 export interface FirstEventInput { name: string; date: string }
 

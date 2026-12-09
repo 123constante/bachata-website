@@ -20,7 +20,7 @@ export interface OrganiserStatusCopy {
   newEventBlock: string | null;
 }
 
-export type OrganiserUiState = 'draft' | 'live' | 'paused' | 'ended' | 'archived';
+type OrganiserUiState = 'draft' | 'live' | 'paused' | 'ended' | 'archived';
 
 const ASK = 'Ask the Bachata Calendar team.';
 

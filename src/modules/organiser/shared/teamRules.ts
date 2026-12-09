@@ -52,7 +52,7 @@ export const hasOwner = (team: readonly TeamMember[]) => team.some((m) => m.role
 const ownerOnly = (viewerRole: TeamRole | null, team: readonly TeamMember[], withOwner: string, what: string): Gate =>
   viewerRole === 'owner' ? OK : hasOwner(team) ? no(withOwner) : no(NO_OWNER_REASON(what), true);
 
-export function canAdd(viewerRole: TeamRole | null, team: readonly TeamMember[]): Gate {
+function canAdd(viewerRole: TeamRole | null, team: readonly TeamMember[]): Gate {
   if (viewerRole !== 'owner' && viewerRole !== 'manager') return no(ADD_ROLE_REASON);
   return team.length >= TEAM_CAP ? no(TEAM_FULL_REASON) : OK;
 }
@@ -83,7 +83,7 @@ export function canLeave(team: readonly TeamMember[]): Gate | null {
 }
 
 /** The decline reason when the team is full: Add as Manager is disabled then, so it is not offered. */
-export const DECLINE_WHEN_FULL = 'Only the owner can decline a request.';
+const DECLINE_WHEN_FULL = 'Only the owner can decline a request.';
 /** More's Leave for a non-owner when the team read failed: the RPC would not stop an orphaned page. */
 export const LEAVE_UNCHECKED = 'We could not check who else runs this page, so Leave is off for now. Try again later.';
 

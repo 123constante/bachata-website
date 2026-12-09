@@ -20,7 +20,7 @@ import type { EventWorkspace } from './eventModel';
 export interface EventLock { locked: boolean; reason: string | null }
 
 /** The label of the link under every lock reason. */
-export const LOCK_LINK_LABEL = 'Complete your profile';
+const LOCK_LINK_LABEL = 'Complete your profile';
 
 /** The event's lock: the progress of its organiser (the first linked page), read once and shared through the cache. */
 export function useEventLock(ws: EventWorkspace | undefined): EventLock {
@@ -31,13 +31,13 @@ export function useEventLock(ws: EventWorkspace | undefined): EventLock {
 }
 
 /** The same lock from a series id (a flow screen that has no workspace in hand). */
-export function useSeriesLock(seriesId: string): EventLock {
+function useSeriesLock(seriesId: string): EventLock {
   const ws = useEventWorkspace(seriesId);
   return useEventLock(ws.data);
 }
 
 /** The wizard, coming back to this event afterwards (D37: an explicit returnTo wins). */
-export const lockHref = (seriesId: string) => withReturnTo(PROFILE_WIZARD_PATH, ORG_PATHS.event(seriesId));
+const lockHref = (seriesId: string) => withReturnTo(PROFILE_WIZARD_PATH, ORG_PATHS.event(seriesId));
 
 const ROW = 'flex min-h-[52px] w-full items-center gap-[12px] px-[16px] py-[8px] text-left text-[15px]';
 
