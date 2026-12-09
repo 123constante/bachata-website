@@ -44,4 +44,4 @@ import { supabase } from '@/integrations/supabase/client';
  *
  * The export is kept as the named, greppable handle for that intent.
  */
-const eagerAuthClient = supabase;
+export const eagerAuthClient = supabase;
