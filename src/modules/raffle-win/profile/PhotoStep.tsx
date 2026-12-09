@@ -64,8 +64,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         const f = await hasFace(file);
         if (f === false) {
           setNoFace(true);
-          // The server files any kind outside its list as 'error'; say so here (no 'warning' kind exists).
-          reportClientErrorLazy(new Error('raffle_photo:no_face'), 'error');
+          reportClientErrorLazy(new Error('raffle_photo:no_face'), 'warning');
           return;
         }
       }
