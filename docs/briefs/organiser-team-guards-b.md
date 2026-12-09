@@ -3,11 +3,12 @@ Size: 5 files, 350 lines max
 
 # Brief: organiser guards B (P383 own organiser page, P371 Stripe half-state card)
 Brief-version: 2
+Design: owner-picked mockup add-leave.cjs ("2 Tap to ask"), C:/Users/ecual/.claude/plans/organiser-mockups/add-leave.cjs (read only; copy strings quoted below). P371 has no mockup: reuse the existing half/waiting card look, no new design.
 Repo 123constante/bachata-website, base main. One PR, UI only, no DB change. Model: sonnet (builder). ONE new switch `organiserGuardsB` (env VITE_ENABLE_ORGANISER_GUARDS_B, default OFF; copy an existing flag's pattern). Flag off = today exactly.
 
 ## What main lacks
-1. P383: src/modules/organiser/p3/v2/OrgSheet.tsx lets you tap Remove on your OWN organiser page on an event that has a second page; the database refuses ("must keep an organiser you own", prod apply_aggregate_write_p5) and the self-serve error map (selfServeErrors.ts, find by grep) has no message for it; copy.ts `removeSelf` is never shown. 10 live events have 2 pages.
-2. P371: src/modules/organiser/p3/r4/r4StripeCardModel.ts r4StripeCardOf returns null when stripeStateOf = 'connected' (charges_enabled === true), so when Stripe still takes charges but payouts_enabled is false, the organiser sees nothing. (Code read, not walked.)
+- P383: src/modules/organiser/p3/v2/OrgSheet.tsx lets you tap Remove on your OWN organiser page on an event that has a second page; the database refuses ("must keep an organiser you own", prod apply_aggregate_write_p5) and the self-serve error map (selfServeErrors.ts, find by grep) has no message for it; copy.ts `removeSelf` is never shown. 10 live events have 2 pages.
+- P371: src/modules/organiser/p3/r4/r4StripeCardModel.ts r4StripeCardOf returns null when stripeStateOf = 'connected' (charges_enabled === true), so when Stripe still takes charges but payouts_enabled is false, the organiser sees nothing. (Code read, not walked.) grep: organiserGuardsB (no hits on main)
 
 ## What to build (flag on)
 ### P383
