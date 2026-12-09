@@ -19,7 +19,7 @@ export const ticketSheetKey = (ticketOpen: string): string => ticketOpen;
 
 export interface TicketForm { name: string; free: boolean; price: string; qty: number; birds: Bird[] }
 
-type Out = { ok: true; id: string | null; changed: boolean; draft?: true } | { ok: false; error: string; wrote?: boolean; createdId?: string; reason?: string | null };
+export type Out = { ok: true; id: string | null; changed: boolean; draft?: true } | { ok: false; error: string; wrote?: boolean; createdId?: string; reason?: string | null };
 type Existing = Pick<TicketType, 'id' | 'name' | 'capacity' | 'occurrenceId' | 'salesOpenAt' | 'salesCloseAt' | 'pricePence'>;
 
 /** A step starting this soon counts as the current price (a sold price change goes in 60 s ahead). */
