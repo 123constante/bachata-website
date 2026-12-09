@@ -55,7 +55,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id)) : undefined;
   const people = ids.map((id) => ({ id, name: known(id), canRemove: !off && !removeOff(ids) && id !== ownLast, ...(id === ownLast ? { caption: OWN_PAGE.caption, onTap: () => setOwnOpen((o) => !o), expanded: ownOpen } : {}) }));
   const [asked, setAsked] = useState('');
-  const eventName = myPages.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? 'this event';
+  const eventName = home.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? 'this event';
   const ask = async () => {
     const text = OWN_PAGE.shareText(eventName);
     try {
