@@ -53,7 +53,8 @@ export function attemptChunkReloadOnce(): boolean {
   return true;
 }
 
-// Optional assets (e.g. the self-hosted MediaPipe face detector) are fetched
+// Optional assets (e.g. the self-hosted MediaPipe face detector and the raffle
+// photo cut-out) are fetched
 // with a dynamic import that Vite wraps in __vitePreload. A failed fetch there
 // fires vite:preloadError, but the caller already catches it, so a reload
 // would only throw the user back and lose typed input.

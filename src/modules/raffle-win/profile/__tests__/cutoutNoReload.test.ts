@@ -29,4 +29,10 @@ describe('cutoutNoReload', () => {
     // loading reset: a second call also resolves null (retries, does not hang).
     await expect(cutOutPerson(file)).resolves.toBeNull();
   });
+  it('cutout.ts loads every model same-origin (prod CSP blocks off-origin hosts)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/modules/raffle-win/profile/cutout.ts', 'utf8');
+    expect(src).not.toContain('storage.googleapis.com');
+    expect(src).not.toMatch(/https?:\/\//);
+  });
 });
