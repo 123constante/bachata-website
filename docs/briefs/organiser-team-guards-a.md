@@ -6,8 +6,8 @@ Brief-version: 2
 Repo 123constante/bachata-website, base main. One PR, UI only, no DB change. Model: sonnet (builder). Everything behind ONE new switch `organiserTeamGuardsA` (env VITE_ENABLE_ORGANISER_TEAM_GUARDS_A, default OFF; copy the pattern of an existing flag in the flags file). Flag off = today's behaviour exactly.
 
 ## What main lacks
-- P384: a manager sees the raffle series switch as usable (SeriesSwitchCard in src/modules/organiser/p3/events/raffle/RaffleParts.tsx, `disabled = locked || !read.canEdit || ...`) but the RPC organiser_raffle_series_set_v1 only allows role owner or admin, so the tap fails with "Could not change the raffle". raffleModel.ts parseRead does not read the `role` key the RPC already returns.
-- P376: src/modules/organiser/p3/tickets3/TicketEditor.tsx: a team member (not owner: `!canSetUpPayouts(role)`) on a LIVE event with payments off (`blockLive`, line ~214) sees Save ticket, which only answers PAY_BLOCK_LIVE "Connect payments first..." and they cannot connect. grep: organiserTeamGuardsA (no hits on main)
+- P384: a manager sees the raffle series switch as usable (SeriesSwitchCard in src/modules/organiser/p3/events/raffle/RaffleParts.tsx, `disabled = locked || !read.canEdit || ...`) but the RPC organiser_raffle_series_set_v1 only allows role owner or admin, so the tap fails with "Could not change the raffle". raffleModel.ts parseRead does not read the `role` key the RPC already returns. -- grep: raffle-series-owner-only
+- P376: src/modules/organiser/p3/tickets3/TicketEditor.tsx: a team member (not owner: `!canSetUpPayouts(role)`) on a LIVE event with payments off (`blockLive`, line ~214) sees Save ticket, which only answers PAY_BLOCK_LIVE "Connect payments first..." and they cannot connect. -- grep: t-pay-send
 
 ## What to build (flag on)
 ### P384
