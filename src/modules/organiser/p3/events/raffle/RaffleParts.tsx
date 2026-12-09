@@ -74,7 +74,9 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const read = q.data.read;
   const on = pending ?? read.seriesEnabled;
   const locked = read.adminLocked;
-  const disabled = locked || !read.canEdit || pending !== null;
+  // organiser_raffle_series_set_v1 only lets an owner or admin through: a manager/contributor would just get an error.
+  const ownerOnly = flags.organiserTeamGuardsA && (read.role === 'manager' || read.role === 'contributor');
+  const disabled = locked || !read.canEdit || ownerOnly || pending !== null;
   const flip = async () => {
     if (disabled) return;
     const next = !on;
@@ -122,6 +124,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
         </button>
       </div>
       <p className="p3-note" data-testid="raffle-series-hint">Default for every night. Nights you set by hand stay as they are.</p>
+      {ownerOnly && <p className="p3-note" data-testid="raffle-series-owner-only">Only an owner can switch this. Ask an owner.</p>}
       {flags.raffleAudience && on && (
         <div data-testid="raffle-audience">
           <strong className="p3-row-t" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</strong>
