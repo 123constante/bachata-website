@@ -42,8 +42,8 @@ describe('SlowSignal', () => {
 });
 
 describe('useSlowAfter', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
   it('flips at 6000ms and resets when inactive', () => {
     const { result, rerender } = renderHook(({ a }) => useSlowAfter(a), { initialProps: { a: true } });
     act(() => { vi.advanceTimersByTime(5999); });
