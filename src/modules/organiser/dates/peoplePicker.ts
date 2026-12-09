@@ -58,4 +58,18 @@ export async function searchPickerRows(term: string, role: PeopleRole): Promise<
   return results.map((r) => pickerRow(r, role, byId.get(r.id)));
 }
 
+/** Photos for already-saved people, from the same dancer_profiles.avatar_url the picker reads. A failed read gives {} (initials stay). */
+export async function loadAvatarUrls(ids: string[]): Promise<Record<string, string | null>> {
+  if (ids.length === 0) return {};
+  try {
+    const { data, error } = await supabase.from('dancer_profiles').select('id, avatar_url').in('id', ids);
+    if (error || !Array.isArray(data)) return {};
+    const out: Record<string, string | null> = {};
+    for (const r of data as Array<{ id: string; avatar_url?: string | null }>) out[r.id] = clean(r.avatar_url) || null;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export const pickerQueryKey = (role: PeopleRole, term: string) => ['organiser-people-picker', role, term] as const;
