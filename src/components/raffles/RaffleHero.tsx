@@ -29,7 +29,7 @@ const JACKPOT = ['WIN', 'YOUR', 'NIGHT'];
 const SPIN_MS = 3200;
 const LAND_MS = 1800 + 1600;
 
-export const RaffleHero: React.FC = () => {
+const RaffleHero: React.FC = () => {
   const [landed, setLanded] = useState(false);
   const timers = useRef<number[]>([]);
 

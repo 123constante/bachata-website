@@ -66,13 +66,13 @@ export const tileHref = (id: string, rolePage: string | null, badge: PersonBadge
  * its page is open), so a DJ who also dances lands in the DJ world from /dancers too. No badge (read
  * failed or missing) or flag off = the list's own page, as before.
  */
-export function worldRole(id: string, listRole: WallProfileType, badge: PersonBadge | undefined, opts: BadgeOpts): PersonRole | null {
+function worldRole(id: string, listRole: WallProfileType, badge: PersonBadge | undefined, opts: BadgeOpts): PersonRole | null {
   if (!flags.personWorlds || !badge) return null;
   // The list's own role always counts: every /djs row is a DJ even when the badge row lags.
   return ROLE_ORDER.find((role) => (role === listRole || badge.roles.includes(role)) && hrefForRole(role, id, opts)) ?? null;
 }
 
-export function worldHref(id: string, listRole: WallProfileType, listPage: string | null, badge: PersonBadge | undefined, opts: BadgeOpts): string | null {
+function worldHref(id: string, listRole: WallProfileType, listPage: string | null, badge: PersonBadge | undefined, opts: BadgeOpts): string | null {
   const role = worldRole(id, listRole, badge, opts);
   return role ? hrefForRole(role, id, opts) : listPage;
 }
@@ -128,7 +128,7 @@ export function dancerWallPerson(
   };
 }
 
-export const hasRole = (p: WallPerson, role: PersonRole) => p.tags.some((t) => t.role === role);
+const hasRole = (p: WallPerson, role: PersonRole) => p.tags.some((t) => t.role === role);
 
 export function filterWall(people: readonly WallPerson[], filter: WallFilter): WallPerson[] {
   return filter === 'all' ? [...people] : people.filter((p) => hasRole(p, filter));

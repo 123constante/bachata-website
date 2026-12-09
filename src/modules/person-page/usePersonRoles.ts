@@ -26,6 +26,6 @@ export function usePersonSnapshot(id: string | undefined): { snapshot: PersonSna
 }
 
 /** The roles of person `id` (after mount, or from a loader's seed). */
-export function usePersonRoles(id: string | undefined): PersonRole[] {
+function usePersonRoles(id: string | undefined): PersonRole[] {
   return usePersonSnapshot(id).snapshot?.roles ?? [];
 }

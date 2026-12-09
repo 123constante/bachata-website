@@ -413,7 +413,7 @@ const writeFlag = (key: string, on: boolean) => {
  * Known miss: an account pre-confirmed when it was created gets the banner, not
  * the hop, on its first sign-in.
  */
-export const FIRST_SIGN_IN_WINDOW_MS = 60_000;
+const FIRST_SIGN_IN_WINDOW_MS = 60_000;
 
 export const isFirstSignIn = (
   user: { email_confirmed_at?: string | null; last_sign_in_at?: string | null } | null | undefined,

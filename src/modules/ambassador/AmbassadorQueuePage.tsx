@@ -38,7 +38,7 @@ import { CaughtUpState, ErrorState, LoadingState, NoAccessState, QueueList, Revi
 type Sheet = { kind: 'approve' | 'reject'; key: string } | null;
 
 /** The route is `/ambassador` (the list) or `/ambassador/review/:targetType/:targetId`. */
-export function parseReviewPath(pathname: string): { targetType: TargetType; targetId: string } | null {
+function parseReviewPath(pathname: string): { targetType: TargetType; targetId: string } | null {
   const m = pathname.match(/^\/ambassador\/review\/(organiser|series)\/([^/]+)\/?$/);
   if (!m) return null;
   try {

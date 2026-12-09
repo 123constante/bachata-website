@@ -53,7 +53,7 @@ export type WallMedals = {
   Item: ComponentType<{ n: number; children: ReactNode }>;
   Medal: ComponentType<{ w: RaffleWinner; photoOn: boolean }>;
 };
-export const WALL_REVEAL_WRAP = WINNERS_WALL_PAGE_SIZE;
+const WALL_REVEAL_WRAP = WINNERS_WALL_PAGE_SIZE;
 const toMedalWinner = (w: WallWinner): RaffleWinner => ({
   firstName: w.firstName, nightTitle: w.nightTitle, wonAt: w.wonAt,
   profileSlug: w.profileSlug ?? undefined, avatarUrl: w.avatarUrl ?? undefined,

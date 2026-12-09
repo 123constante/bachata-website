@@ -9,14 +9,14 @@ type UntypedRpc = {
 };
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 
-export const invitePreviewQueryKey = (token: string) => ['invite-preview', token] as const;
+const invitePreviewQueryKey = (token: string) => ['invite-preview', token] as const;
 
 /**
  * THE preview fetcher: organiser_invite_preview_v1 (anon-callable) through adminApi, parsed by parsePreview
  * (which runs the hint through safeEmailHint, D36). null = unknown or garbled link; a transport error throws
  * and the page falls back to the plain flow.
  */
-export async function fetchInvitePreview(token: string): Promise<InvitePreview | null> {
+async function fetchInvitePreview(token: string): Promise<InvitePreview | null> {
   const { data, error } = await previewOrganiserInvite(token);
   if (error) throw error;
   return parsePreview(data);
@@ -26,7 +26,7 @@ export async function fetchInvitePreview(token: string): Promise<InvitePreview |
  * Screen 2e: email a sign-in code + link to the signed-in (unproven) address, coming back to the invite.
  * Same call as the /auth sign-in send (existing accounts only).
  */
-export function sendInviteSignInEmail(email: string, returnTo: string) {
+function sendInviteSignInEmail(email: string, returnTo: string) {
   const callbackUrl = new URL('/auth/callback', window.location.origin);
   callbackUrl.searchParams.set('mode', 'signin');
   callbackUrl.searchParams.set('returnTo', returnTo);

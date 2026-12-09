@@ -40,7 +40,7 @@ export type PersonSnapshot = {
   organisers?: PersonOrganiser[];
 };
 
-export type PersonOrganiser = { id: string; slug: string | null; name: string };
+type PersonOrganiser = { id: string; slug: string | null; name: string };
 
 type OrganisersRpc = (
   fn: 'get_public_person_organisers_v1',

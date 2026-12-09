@@ -19,9 +19,9 @@ import { SavedToast } from './SavedToast';
 import { diffPatch, toDraft, validatePatch, withPendingDraft, type Details, type Draft } from './roleModel';
 
 export const NOTHING_CHANGED = 'Nothing changed yet';
-export const SAVED = 'Saved';
+const SAVED = 'Saved';
 /** Back's label when the page was opened from a task (a Go live gap) that it returns to. */
-export const BACK_TO_TASK = 'Back';
+const BACK_TO_TASK = 'Back';
 
 export interface RoleProfileFormProps {
   role: Role;

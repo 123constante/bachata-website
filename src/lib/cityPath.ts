@@ -1,4 +1,4 @@
-export const CITY_PATH_PREFIX = '/city';
+const CITY_PATH_PREFIX = '/city';
 
 /**
  * Build a URL for a city-scoped page.

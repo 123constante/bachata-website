@@ -16,7 +16,7 @@ export function expectedTotal(unitPence: number, quantity: number, discountPence
   return net + checkoutFee(net, quantity, feePerTicket);
 }
 
-export interface BasketLine {
+interface BasketLine {
   ticket_type_id: string;
   quantity: number;
   expected_unit_price_pence: number;

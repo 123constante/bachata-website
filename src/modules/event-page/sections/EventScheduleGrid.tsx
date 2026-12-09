@@ -39,7 +39,7 @@ export type Person = {
 };
 
 export type SessionLevel = 'beginner' | 'improver' | 'intermediate' | 'advanced' | 'open_level';
-export const ALL_SESSION_LEVELS: readonly SessionLevel[] = [
+const ALL_SESSION_LEVELS: readonly SessionLevel[] = [
   'beginner', 'improver', 'intermediate', 'advanced', 'open_level',
 ] as const;
 
@@ -354,7 +354,7 @@ const pendingNames = (item: RpcItem): string[] =>
 
 /** Invited teachers as people, after the real ones, RPC order. A name equal
  *  (case-insensitive) to a real person on the item is skipped. Flag off = none. */
-export const pendingPeopleFor = (item: RpcItem, idx: number, real: Person[]): Person[] => {
+const pendingPeopleFor = (item: RpcItem, idx: number, real: Person[]): Person[] => {
   if (!flags.organiserClassInvites) return [];
   const taken = new Set(real.map((p) => p.name.trim().toLowerCase()));
   const out: Person[] = [];
@@ -802,7 +802,7 @@ type EventScheduleGridProps = {
   fallbackSchedule?: FestivalScheduleItem[] | null;
 };
 
-export const EventScheduleGrid = ({
+const EventScheduleGrid = ({
   schedule,
   eventId,
   occurrenceId,

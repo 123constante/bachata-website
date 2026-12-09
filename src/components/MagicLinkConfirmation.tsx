@@ -51,11 +51,11 @@ const ERROR_ID = 'email-code-error';
 // sessionStorage (this tab only), cleared with every other person-scoped key at sign-out
 // (lib/personScopedStorage) and on verify / "Use a different email".
 
-export const CODE_STEP_KEY = 'auth_code_step_v1';
+const CODE_STEP_KEY = 'auth_code_step_v1';
 /** A reload this long after the send still reopens the code box. */
-export const CODE_STEP_TTL_MS = 10 * 60 * 1000;
+const CODE_STEP_TTL_MS = 10 * 60 * 1000;
 /** Wrong codes accepted before the box stops and asks for a new code. */
-export const MAX_WRONG_CODES = 3;
+const MAX_WRONG_CODES = 3;
 
 type CodeStep = { email: string; mode: string; at: number; wrong: number };
 
@@ -112,7 +112,7 @@ const storedSentAt = (email: string): number => {
  * error shape cannot tell them apart (a wrong code is also "Token has expired or is invalid",
  * often with code otp_expired), so inside the lifetime every refused code counts as a wrong try.
  */
-export const isCodeRunOut = (sentAt: number, now: number = Date.now()): boolean => now - sentAt >= OTP_LIFETIME_SECONDS * 1000;
+const isCodeRunOut = (sentAt: number, now: number = Date.now()): boolean => now - sentAt >= OTP_LIFETIME_SECONDS * 1000;
 
 const storeWrongCodes = (email: string, wrong: number) => {
   const step = readRaw();

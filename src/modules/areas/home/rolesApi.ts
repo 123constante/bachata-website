@@ -60,7 +60,7 @@ export async function fetchMyRoleIntent(): Promise<RoleIntent> {
   return parseRoleIntent(data);
 }
 
-export async function setMyRoleIntent(roles: string[]): Promise<void> {
+async function setMyRoleIntent(roles: string[]): Promise<void> {
   const { error } = await rpc('set_my_role_intent_v1', { p_roles: roles });
   if (error) throw new Error(error.message);
 }

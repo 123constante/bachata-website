@@ -1,7 +1,7 @@
 import type { MutableRefObject } from 'react';
 
 /** The checkout picker's look; other hosts pass their own (e.g. the dark dancer sheet). */
-export const CODE_BOX_COLORS = { ink: '#17211c', line: '#e3e9e6', bad: '#b3261e', bg: '#fff' } as const;
+const CODE_BOX_COLORS = { ink: '#17211c', line: '#e3e9e6', bad: '#b3261e', bg: '#fff' } as const;
 export type CodeBoxColors = { ink: string; line: string; bad: string; bg: string };
 
 /** The account-link code is OUR 6-digit code (confirm_account_link_v1, lpad 6), not a Supabase

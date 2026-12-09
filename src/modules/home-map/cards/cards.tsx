@@ -53,7 +53,7 @@ import { isSitePlaceholderCover } from './coverPlaceholder';
 type Coords = { lat: number; lng: number } | null;
 
 /** Cover thumbnail: real flyer when present, else a category gradient + monogram. */
-export function CoverThumb({
+function CoverThumb({
   event,
   className,
   monoClassName,
@@ -159,7 +159,7 @@ export function TimePills({ event, className, stack }: { event: MapEvent; classN
 }
 
 /** Teal distance chip ("0.4 / MI"). Renders nothing without user coords + venue coords. */
-export function DistanceBadge({
+function DistanceBadge({
   event,
   user,
   className,
@@ -249,7 +249,7 @@ function FreshnessClockBody({
  *  span and nothing above it. An earlier revision split this by age across two
  *  tick rates to save the day-old stamps some wake-ups; it cost four rounds of
  *  defects and saved nothing measurable. See homeClock's note. */
-export function FreshnessClock({ event, className }: { event: MapEvent; className?: string }) {
+function FreshnessClock({ event, className }: { event: MapEvent; className?: string }) {
   const now = useHomeNow();
   return <FreshnessClockBody event={event} now={now} className={className} />;
 }

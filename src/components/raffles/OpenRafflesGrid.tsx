@@ -111,7 +111,7 @@ interface Props {
   error: boolean;
 }
 
-export const OpenRafflesGrid: React.FC<Props> = ({ raffles, loading, error }) => {
+const OpenRafflesGrid: React.FC<Props> = ({ raffles, loading, error }) => {
   const [selected, setSelected] = useState<OpenRaffle | null>(null);
   // Track which events this browser has entered (seeded from sessionStorage).
   const [enteredIds, setEnteredIds] = useState<Set<string>>(new Set());

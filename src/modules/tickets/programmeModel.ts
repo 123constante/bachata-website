@@ -17,7 +17,7 @@ export interface ProgrammeSessionInput {
   levels: readonly string[];
 }
 
-export interface ProgrammeItem {
+interface ProgrammeItem {
   id: string;
   /** "8:00pm", "9:00pm to 2:00am" or the shared TBC label. */
   timeText: string;
@@ -36,10 +36,10 @@ export interface ProgrammeView {
   endIso: string | null;
 }
 
-export const MAX_PROGRAMME_ITEMS = 4;
-export const TIME_TBC = TIME_TBC_LABEL;
+const MAX_PROGRAMME_ITEMS = 4;
+const TIME_TBC = TIME_TBC_LABEL;
 
-export function fmtMins(mins: number): string {
+function fmtMins(mins: number): string {
   const m = ((mins % 1440) + 1440) % 1440;
   const h24 = Math.floor(m / 60);
   const mm = m % 60;
@@ -67,14 +67,14 @@ const LEVEL_LABEL: Record<string, string> = {
 
 const LEVELLED = new Set(['class', 'masterclass', 'workshop', 'bootcamp']);
 
-export function itemLabel(s: Pick<ProgrammeSessionInput, 'title' | 'type' | 'levels'>): string {
+function itemLabel(s: Pick<ProgrammeSessionInput, 'title' | 'type' | 'levels'>): string {
   const type = TYPE_LABEL[s.type] ?? (s.title.trim() || 'Session');
   if (!LEVELLED.has(s.type)) return type;
   const levels = s.levels.map((l) => LEVEL_LABEL[l]).filter(Boolean);
   return levels.length > 0 ? `${type} · ${levels.join(', ')}` : type;
 }
 
-export function timeText(startMins: number | null, endMins: number | null): string {
+function timeText(startMins: number | null, endMins: number | null): string {
   if (startMins === null) return TIME_TBC;
   if (endMins === null || endMins === startMins) return fmtMins(startMins);
   return `${fmtMins(startMins)} to ${fmtMins(endMins)}`;

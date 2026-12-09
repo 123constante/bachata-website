@@ -10,7 +10,7 @@ export type Basket = Record<string, number>;
 
 export const CANCELLED_NOTE = 'Payment cancelled. You weren\u2019t charged.';
 export const TRUST_LINE_BOLD = 'Secure payment by Stripe.';
-export const TRUST_LINE_REST = 'We never see your card.';
+const TRUST_LINE_REST = 'We never see your card.';
 /** Digits in the emailed code: the ONE site-wide value (Supabase mailer_otp_length, prod 8). Was a hard 6, so every 8-digit code failed. */
 export const CODE_LENGTH = OTP_CODE_LENGTH;
 

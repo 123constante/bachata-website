@@ -43,7 +43,7 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
  * fraction, a negative or a value past 2^53 (precision already lost) all map
  * to null. Never throws -- a bad version must not block the page.
  */
-export const parseSnapshotVersion = (value: unknown): number | null =>
+const parseSnapshotVersion = (value: unknown): number | null =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 
 const asEventLevel = (value: unknown): EventPageEventLevel => {

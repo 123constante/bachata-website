@@ -44,7 +44,7 @@ export const composeAccountGate = ({ completion, deletion }: GateFacts): Account
   return { status: completion.status === "complete" ? "complete" : "incomplete", dancerProfileId, deletion: null };
 };
 
-export const accountGateQueryKey = (userId: string | null | undefined) => [DELETION_STATUS_KEY, userId ?? null] as const;
+const accountGateQueryKey = (userId: string | null | undefined) => [DELETION_STATUS_KEY, userId ?? null] as const;
 
 export const useAccountGate = (): AccountGate => {
   const { user } = useAuth();

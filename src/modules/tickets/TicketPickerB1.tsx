@@ -15,7 +15,7 @@ import {
 import { flags } from '@/lib/featureFlags';
 
 /** Early bird (flag ticketEarlyBird, needs ticketPriceSteps): the refusal when the early tickets ran out. */
-export const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price and tap Continue again.';
+const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price and tap Continue again.';
 const EARLY = '#c2410c';
 import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCopy } from './priceSteps';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
@@ -61,7 +61,7 @@ const SHEET_CSS = '@keyframes pb1-up{from{transform:translateY(100%)}to{transfor
 /** A downward drag past this many px on the pick stage closes the sheet. */
 export const SHEET_DRAG_CLOSE_PX = 80;
 /** A drag takes pointer capture only past this, so a tap that drifts a few px still clicks Back. */
-export const SHEET_DRAG_CAPTURE_PX = 10;
+const SHEET_DRAG_CAPTURE_PX = 10;
 /** A Back-start gesture that releases within this many px of where it began still counts as a tap. */
 export const SHEET_BACK_DRIFT_PX = 24;
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* no vibration here */ } };

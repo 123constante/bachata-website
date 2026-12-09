@@ -41,7 +41,7 @@ export const toBody = (node: JSX.Element): JSX.Element =>
 const ANSWER = 'flex min-h-[72px] w-full items-center justify-center gap-2.5 rounded-[16px] border-2 border-[#f7ecd9]/50 bg-[#321c3f] px-3 py-2 text-center text-[19px] font-bold text-[#f7ecd9]';
 const SPIN = <span aria-hidden="true" className="h-[18px] w-[18px] flex-none animate-spin rounded-full border-[2.5px] border-white/35 border-t-white" />;
 
-export function NightCard({ night }: { night: Props['night'] }) {
+function NightCard({ night }: { night: Props['night'] }) {
   const p = nightParts(night.startLocal);
   return (
     <div className="flex items-stretch gap-3 rounded-[18px] bg-white/[0.07] p-2.5" data-testid="honesty-night">

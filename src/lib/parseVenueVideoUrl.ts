@@ -99,7 +99,7 @@ export const parseVenueVideoUrl = (url: string | null | undefined): VenueVideo |
 };
 
 /** Backward-compat shim — `isDirectVideoUrl` previously used as a gate. */
-export const isDirectVideoUrl = (url: string | null | undefined): boolean => {
+const isDirectVideoUrl = (url: string | null | undefined): boolean => {
   const parsed = parseVenueVideoUrl(url);
   return parsed?.kind === 'direct';
 };

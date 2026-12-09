@@ -20,7 +20,7 @@
 /** Must stay in lockstep with useIsMobile's MOBILE_BREAKPOINT and the 767px
  *  media queries in index.css, or the CSS layout and the map chrome disagree at
  *  the boundary. */
-export const MAP_DESKTOP_MIN = 768;
+const MAP_DESKTOP_MIN = 768;
 
 const DESKTOP_MQ = `(min-width: ${MAP_DESKTOP_MIN}px)`;
 

@@ -22,18 +22,18 @@ export { SIGN_OUT_FAILED };
 const SwitcherAreas = lazyWithRetry(() => import('@/modules/areas/home/SwitcherAreas'));
 
 /** Add a profile (dancer app only): the two real ways on. Words match Options' own rows. */
-export const ADD_PROFILE_LABEL = 'Add a profile';
-export const ADD_ORGANISER_LABEL = 'Run events? Become an organiser';
-export const ADD_OTHER_LABEL = 'DJ or teach? Message us';
-export const ADD_OTHER_MESSAGE = 'Hi, I would like to add a DJ or teacher profile to my account.';
+const ADD_PROFILE_LABEL = 'Add a profile';
+const ADD_ORGANISER_LABEL = 'Run events? Become an organiser';
+const ADD_OTHER_LABEL = 'DJ or teach? Message us';
+const ADD_OTHER_MESSAGE = 'Hi, I would like to add a DJ or teacher profile to my account.';
 /** The tag on the profile the screen is showing (words, not only a tick). */
-export const SHOWING_LABEL = 'Showing';
+const SHOWING_LABEL = 'Showing';
 const SIDE_GROUP_LABEL = { dancer: 'Dancer', organiser: 'Organiser' } as const;
 /** The strip button's word: Switch with 2+ profiles, Account with one (D129: nothing to switch to). */
-export const stripLabel = (several: boolean): string => (several ? 'Switch' : 'Account');
+const stripLabel = (several: boolean): string => (several ? 'Switch' : 'Account');
 
 /** The confirm step's words: the same promise Options makes before it signs out. */
-export const SIGN_OUT_CONFIRM_LINE = 'You can sign back in any time with your email.';
+const SIGN_OUT_CONFIRM_LINE = 'You can sign back in any time with your email.';
 
 /**
  * "Switch profile": the top-right picture in the dancer app AND the organiser

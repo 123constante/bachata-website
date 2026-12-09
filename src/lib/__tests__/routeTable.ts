@@ -21,7 +21,7 @@ export function routePatterns(): string[] {
 }
 
 /** The path part of a target (no query, no hash). */
-export const pathOf = (target: string) => target.split(/[?#]/, 1)[0] || '/';
+const pathOf = (target: string) => target.split(/[?#]/, 1)[0] || '/';
 
 export function isRoutable(target: string, patterns: string[] = routePatterns()): boolean {
   const pathname = pathOf(target);

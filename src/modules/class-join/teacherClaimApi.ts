@@ -1,7 +1,7 @@
 // Teacher claim landing page: the two database calls and their typed answers. No React.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 
-export type ClaimPeekStatus = 'open' | 'expired' | 'revoked' | 'linked' | 'requested' | 'invalid';
+type ClaimPeekStatus = 'open' | 'expired' | 'revoked' | 'linked' | 'requested' | 'invalid';
 export type ClaimPeek = {
   valid: boolean;
   status: ClaimPeekStatus;
@@ -44,6 +44,6 @@ export async function redeemTeacherClaim(token: string): Promise<ClaimRedeemed> 
   };
 }
 
-export const claimReturnTo = (token: string): string => `/claim/teacher/${token}`;
+const claimReturnTo = (token: string): string => `/claim/teacher/${token}`;
 export const claimAuthHref = (token: string, mode: 'signup' | 'signin'): string =>
   `/auth?mode=${mode}&returnTo=${encodeURIComponent(claimReturnTo(token))}`;

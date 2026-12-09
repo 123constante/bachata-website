@@ -65,7 +65,7 @@ export const normalizePromoDiscountValue = (value: unknown): number | null => {
   return null;
 };
 
-export const parseStringListInput = (raw: string): string[] => {
+const parseStringListInput = (raw: string): string[] => {
   return raw
     .split(",")
     .map((item) => item.trim())

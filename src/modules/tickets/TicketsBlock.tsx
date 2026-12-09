@@ -76,7 +76,7 @@ const muted = { color: 'hsl(var(--bento-fg-muted))' } as const;
 const accentBg = { background: '#FF9900', color: '#1A1208' } as const;
 
 /** This page's search with the night set (and a stale cancel marker dropped). */
-export function searchWithNight(search: string, occurrenceId: string): string {
+function searchWithNight(search: string, occurrenceId: string): string {
   const q = new URLSearchParams(search);
   q.delete(CANCELLED_PARAM);
   q.set('occurrenceId', occurrenceId);

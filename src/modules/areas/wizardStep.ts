@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-export type WizardArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
+type WizardArea = 'dancer' | 'organiser' | 'teacher' | 'dj';
 export interface WizardStepProps {
   field: string; value: unknown; required: boolean; saving: boolean; error: string | null;
   onAnswer(value: unknown): void; onSkip?: () => void;

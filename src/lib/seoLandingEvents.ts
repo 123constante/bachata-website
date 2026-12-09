@@ -59,7 +59,7 @@ export const SEO_LANDING_WINDOWS = {
 } as const;
 
 /** Cache lifetime: matches the ISR edge window (s-maxage=3600) these pages sit behind. */
-export const SEO_LANDING_STALE_TIME = 1000 * 60 * 60;
+const SEO_LANDING_STALE_TIME = 1000 * 60 * 60;
 
 export function seoLandingEventsKey(todayKey: string, windowDays: number) {
   const { start, end } = londonDayRangeUtc(todayKey, windowDays);
@@ -111,7 +111,7 @@ export function fetchSeoLandingEvents(
  * instead of edge-caching an empty listing for an hour on these SEO-critical
  * pages. Mirrors the /festivals + detail routes.
  */
-export function fetchSeoLandingEventsIntoCache(
+function fetchSeoLandingEventsIntoCache(
   qc: QueryClient,
   todayKey: string,
   windowDays: number,

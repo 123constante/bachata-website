@@ -14,7 +14,7 @@ export const buildFullName = (firstName?: string | null, surname?: string | null
   return [first, last].filter(Boolean).join(' ').trim();
 };
 
-export const splitNameFromString = (input?: string | null) => {
+const splitNameFromString = (input?: string | null) => {
   const safe = clean(input).replace(/\s+/g, ' ').trim();
   if (!safe) {
     return { firstName: '', surname: '' };
@@ -27,7 +27,7 @@ export const splitNameFromString = (input?: string | null) => {
   };
 };
 
-export const extractNameParts = (source: NameSource) => {
+const extractNameParts = (source: NameSource) => {
   const existingFirst = clean(source.first_name);
   const existingSurname = clean(source.surname);
 

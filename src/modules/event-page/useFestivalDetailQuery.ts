@@ -95,7 +95,7 @@ const isHeadlinerRole = (v: unknown): v is FestivalHeadlinerRole =>
   v === 'teacher' || v === 'dj' || v === 'performer';
 
 /** Top-level payload.headliners: saved order kept, unknown role or no id dropped. */
-export const parseHeadliners = (raw: unknown): FestivalHeadliner[] =>
+const parseHeadliners = (raw: unknown): FestivalHeadliner[] =>
   asArray(raw)
     .map((item): FestivalHeadliner | null => {
       const artist = parseArtist(item);

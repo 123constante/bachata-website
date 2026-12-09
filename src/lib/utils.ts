@@ -295,7 +295,7 @@ export function parsePartnerDetails(value: PartnerDetailsValue): string {
   return '';
 }
 
-export function serializePartnerDetails(value: PartnerDetailsValue): Record<string, unknown> | null {
+function serializePartnerDetails(value: PartnerDetailsValue): Record<string, unknown> | null {
   if (!value) return null;
 
   if (typeof value === 'string') {

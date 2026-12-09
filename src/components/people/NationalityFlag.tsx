@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { MIN_FLAG_PHOTO_PX, nationalityLabel } from './nationality';
 import { flagArtMarkup } from './flagArt';
 
-export type FlagPlacement = 'corner' | 'inset';
+type FlagPlacement = 'corner' | 'inset';
 
 /** The `size` to pass for an `inset` flag on a large card photo (gives a 22px sticker). */
 export const TILE_FLAG_SIZE = 48;
@@ -67,7 +67,7 @@ export function stickerSize(size: number): { w: number; h: number } {
   return { w, h: Math.round(((w * 2) / 3) * 100) / 100 };
 }
 
-export function stickerBoxStyle(size: number, placement: FlagPlacement = 'corner', inset = 6): CSSProperties {
+function stickerBoxStyle(size: number, placement: FlagPlacement = 'corner', inset = 6): CSSProperties {
   const { w, h } = stickerSize(size);
   // Percentages of the (square) photo box, so a fluid photo keeps the same placement.
   const pos: CSSProperties = placement === 'inset' ? { top: inset, right: inset } : { top: '-6%', right: '-14%' };

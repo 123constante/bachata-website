@@ -33,7 +33,7 @@ export function goBackTarget(referrer: string, origin: string, historyLength: nu
  * query cache then; no request is made). Direct loads have none on the server or the client, so the
  * server and first client render still match.
  */
-export function wallBadgeOf(qc: QueryClient, id: string): PersonBadge | null {
+function wallBadgeOf(qc: QueryClient, id: string): PersonBadge | null {
   for (const [, data] of qc.getQueriesData<Map<string, PersonBadge>>({ queryKey: ['people-badges'] })) {
     const row = data instanceof Map ? data.get(id) : undefined;
     if (row) return row;

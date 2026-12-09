@@ -117,7 +117,7 @@ export const sendOrganiserInvite = async (organiserId: string) =>
   parseSendResult(await call('admin_send_organiser_invite_v1', { p_organiser_id: organiserId }));
 
 export type RunByUsResult = { kind: 'ok'; runByUs: boolean; changed: boolean } | { kind: 'error'; code: string };
-export function parseRunByUsResult(data: unknown): RunByUsResult {
+function parseRunByUsResult(data: unknown): RunByUsResult {
   if (!isObj(data)) return { kind: 'error', code: 'UNKNOWN' };
   if (data.success === true) return { kind: 'ok', runByUs: data.run_by_us === true, changed: data.changed === true };
   return { kind: 'error', code: str(data.code) ?? 'UNKNOWN' };

@@ -7,7 +7,7 @@
  * A team_stub pair (the server's only pair kind, shown as 'stub'): a login's sign-up profile sits on a team
  * list beside an unclaimed profile the admin made (the Papacito / Jinder shape).
  */
-export type DuplicateKind = 'stub';
+type DuplicateKind = 'stub';
 
 export interface DuplicatePair {
   /** The profile that stays: the one the admin made (premade_profile_id). */
@@ -46,7 +46,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
  * A profile label from check_invitee_duplicates_v1. A profile with no name comes back as the literal text
  * "(no name)" (or, defensively, null / empty / whitespace); all of those become null = "no name yet".
  */
-export const labelOf = (v: unknown): string | null => {
+const labelOf = (v: unknown): string | null => {
   const s = str(v);
   return s && !/^\(?\s*no name\s*\)?$/i.test(s) && !/^unnamed profile$/i.test(s) ? s : null;
 };
@@ -102,7 +102,7 @@ export function parseDuplicates(data: unknown): DuplicatesList | null {
 const noNameYet = (t: string): string =>
   t.replace(/^"\(no name\)"/i, 'The profile with no name yet').replace(/"\(no name\)"/gi, 'the profile with no name yet');
 
-export interface ChangeLine {
+interface ChangeLine {
   kind: string;
   text: string;
 }

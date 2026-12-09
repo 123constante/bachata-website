@@ -39,7 +39,7 @@ type Draft = { first_name: string; based_city_id: string; dance_role: DanceRoleV
  * An untouched form is null: no command is sent (save_my_dancer_profile_v1
  * treats '' as "leave unchanged" anyway, but a no-op save should not exist).
  */
-export const buildFinishProfileSave = (fields: readonly ProfileField[], draft: Draft): SaveMyDancerProfileInput | null => {
+const buildFinishProfileSave = (fields: readonly ProfileField[], draft: Draft): SaveMyDancerProfileInput | null => {
   const input: SaveMyDancerProfileInput = {};
   for (const field of fields) {
     const value = draft[field].trim();

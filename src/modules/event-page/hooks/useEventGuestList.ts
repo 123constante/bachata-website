@@ -104,7 +104,7 @@ export const eventGuestListQueryKey = (eventId: string | null | undefined) =>
 
 /** The list's identity key for a dancer. Exported so callers match rows the same way
  *  the cache merges them -- the public payload carries no ids, so this IS the key. */
-export const normalize = (name: string) => name.trim().toLowerCase();
+const normalize = (name: string) => name.trim().toLowerCase();
 
 /** An entry with no status is treated as active -- see GuestListEntry.status. */
 export const entryStatus = (entry: GuestListEntry): GuestListEntryStatus =>

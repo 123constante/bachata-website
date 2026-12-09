@@ -81,7 +81,7 @@ export function dedupePins(events: MapEvent[]): DedupedPins {
  * after `today` (else the soonest overall). Used by the News feed so a weekly
  * class freshened once doesn't appear once per future date.
  */
-export function dedupeByEvent(events: MapEvent[], today = todayStr()): MapEvent[] {
+function dedupeByEvent(events: MapEvent[], today = todayStr()): MapEvent[] {
   const best = new Map<string, MapEvent>();
   for (const e of events) {
     const cur = best.get(e.event_id);
@@ -359,7 +359,7 @@ export function glowFor(
 
 // ---- calendar month grid --------------------------------------------------
 
-export interface MonthCell {
+interface MonthCell {
   /** 'YYYY-MM-DD' for a real day, or null for a leading/trailing blank. */
   date: string | null;
   day: number | null;
@@ -586,7 +586,7 @@ export function collapseFestivals(events: MapEvent[]): MapEvent[] {
  * none. For day-grouped lists: each day keeps its own row (and its own
  * is_cancelled), and the badge says the row is one day of a longer festival.
  */
-export function stampFestivalRanges(events: MapEvent[]): MapEvent[] {
+function stampFestivalRanges(events: MapEvent[]): MapEvent[] {
   const ranges = festivalRangesByEvent(events);
   return events.map((e) => {
     if (!isFestivalFormat(e)) return e;

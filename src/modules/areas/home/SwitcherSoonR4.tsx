@@ -11,7 +11,7 @@ import { isLeaveDirty, requestLeave } from '../shared/leaveGuard';
 import { YOUR_AREAS_LABEL } from './areaStatus';
 import { fetchMyRoleIntent, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey } from './rolesApi';
 
-export interface SwitcherSoonR4Props {
+interface SwitcherSoonR4Props {
   rowClass: string;
   headingClass: string;
   cardStyle: CSSProperties;
@@ -96,7 +96,7 @@ function Entries(props: SwitcherSoonR4Props) {
   );
 }
 
-export function SwitcherSoonR4(props: SwitcherSoonR4Props) {
+function SwitcherSoonR4(props: SwitcherSoonR4Props) {
   // Screens tested without a query client: no Coming soon card, no Your areas, as the old sheet.
   const client = useContext(QueryClientContext);
   return client ? <Entries {...props} /> : (

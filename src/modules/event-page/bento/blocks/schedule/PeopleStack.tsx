@@ -48,7 +48,7 @@ const LEVEL_ORDER: SessionLevel[] = [
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type PeopleStackVariant =
+type PeopleStackVariant =
   /** Wrapping horizontal row of (avatar + name) chips. Each chip is its own
    *  PersonChip — a Link with 44 px hit area and click-tracking attributes.
    *  Default discovery layout for single-room schedule rows, search hits,

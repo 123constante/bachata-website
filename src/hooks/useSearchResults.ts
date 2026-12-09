@@ -17,13 +17,13 @@ export interface SearchResultEvent {
   level_vote_count?: number;
 }
 
-export interface SearchResultOrganiser {
+interface SearchResultOrganiser {
   id: string;
   name: string | null;
   avatar_url: string | null;
 }
 
-export interface SearchResultPerson {
+interface SearchResultPerson {
   id: string;
   first_name: string | null;
   surname: string | null;
@@ -36,26 +36,26 @@ export interface SearchResultPerson {
 }
 
 /** search_public_v7: ONE row per human; roles in the fixed order teacher, dj, dancer. */
-export interface SearchResultPersonV7 extends SearchResultPerson {
+interface SearchResultPersonV7 extends SearchResultPerson {
   roles: ('teacher' | 'dj' | 'dancer')[];
   primary_role: 'teacher' | 'dj' | 'dancer';
 }
 
-export interface SearchResultVenue {
+interface SearchResultVenue {
   id: string;
   name: string | null;
   photo_url: string[] | null;
   address: string | null;
 }
 
-export interface SearchResultVendor {
+interface SearchResultVendor {
   id: string;
   name: string | null;
   photo_url: string | null;
   short_description: string | null;
 }
 
-export interface SearchResultCity {
+interface SearchResultCity {
   id: string;
   name: string | null;
   slug: string | null;
@@ -197,7 +197,7 @@ type ExploreArgs = {
 };
 
 /** Query key for the explore path: today's search key plus an 'explore' tail. */
-export const exploreQueryKey = (term: string, city: string | null, a: ExploreArgs, limit: number) =>
+const exploreQueryKey = (term: string, city: string | null, a: ExploreArgs, limit: number) =>
   ['search-results', term, city, false, null, a.formats, a.categories, a.styles, a.from, a.to, 'explore', a.levels, limit] as const;
 
 // search_public_v8: v7's args; an empty query + filters returns upcoming events

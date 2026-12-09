@@ -8,8 +8,8 @@ import { peopleChipRows } from '@/modules/people-directory/PeopleChips';
 import type { OrgRow } from '@/lib/organiserDirectoryList';
 
 export type CommunityRole = 'dancer' | 'dj' | 'teacher' | 'organiser';
-export const COMMUNITY_ROLE_ORDER: readonly CommunityRole[] = ['dancer', 'dj', 'teacher', 'organiser'];
-export const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
+const COMMUNITY_ROLE_ORDER: readonly CommunityRole[] = ['dancer', 'dj', 'teacher', 'organiser'];
+const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
   dancer: 'Dancer', dj: 'DJ', teacher: 'Teacher', organiser: 'Organiser',
 };
 
@@ -168,7 +168,7 @@ export function stripCards(
   });
 }
 
-export const peopleCount = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+const peopleCount = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 
 const PAGE = 1000;
 const KEEP_ROLES = ['dancer', 'dj', 'teacher'];

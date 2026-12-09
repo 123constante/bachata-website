@@ -122,7 +122,7 @@ export const specialDateLabel = (dateKey: string | null | undefined, todayKey: s
     .replace(',', '');
   return `\u2605 Special on ${when}`;
 };
-export const specialTonightFor = (
+const specialTonightFor = (
   sessions: ScheduleSession[],
 ): { show: boolean; names: string[] } => {
   const live = sessions.filter((s) => !s.cancelled);

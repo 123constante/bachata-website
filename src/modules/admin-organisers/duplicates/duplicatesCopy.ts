@@ -5,9 +5,9 @@ import type { DuplicatePair, PausedJoin } from './duplicatesModel';
 
 export const alertTitle = (n: number) => `${n} possible duplicate${n === 1 ? '' : 's'}`;
 
-export const NO_NAME_REF = 'a profile with no name yet';
+const NO_NAME_REF = 'a profile with no name yet';
 /** A name as it reads inside a sentence. */
-export const nameOr = (name: string | null, fallback: string): string => name ?? fallback;
+const nameOr = (name: string | null, fallback: string): string => name ?? fallback;
 
 /** The one line under the alert title, and the lead on "Same person?". */
 export function pairSentence(p: DuplicatePair): string {

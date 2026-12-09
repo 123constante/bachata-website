@@ -39,7 +39,7 @@ export type BackendState = {
 
 const filled = (v: string | null) => typeof v === 'string' && v.trim().length > 0;
 
-export const isComplete = (row: DancerRow | null) =>
+const isComplete = (row: DancerRow | null) =>
   !!row && filled(row.first_name) && filled(row.based_city_id) && filled(row.dance_role) && filled(row.avatar_url);
 
 export function makeBackend(initial: BackendState) {

@@ -11,7 +11,7 @@ let displayNames: Intl.DisplayNames | null | undefined;
 let knownNames: Map<string, string> | undefined;
 
 /** The codes prod stores today (survey 2026-10-17) plus the commonest, for a browser without Intl.DisplayNames. */
-export const FALLBACK_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+const FALLBACK_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   en: 'English', es: 'Spanish', it: 'Italian', de: 'German', fr: 'French', pt: 'Portuguese', pl: 'Polish',
 };
 

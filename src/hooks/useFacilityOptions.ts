@@ -19,7 +19,7 @@ export interface FacilityOption {
  *
  * Cached aggressively: this is config data, ~9 rows, changes rarely.
  */
-export const useFacilityOptions = () =>
+const useFacilityOptions = () =>
   useQuery({
     queryKey: ['facility-options'],
     queryFn: async (): Promise<FacilityOption[]> => {

@@ -43,7 +43,7 @@ export const switchHint = (sides: readonly Pick<ProfileSide, 'to'>[]): string | 
   sides.length > 0 && sides.every((s) => hasSwitcher(s.to)) ? SWITCH_HINT : null;
 
 /** Slice 1b: the teacher and DJ pages the person holds (my_roles_v1 active rows), in a fixed order. */
-export const areaPagesOf = (rows: readonly RoleRow[] | null | undefined): AreaPage[] | null | undefined => {
+const areaPagesOf = (rows: readonly RoleRow[] | null | undefined): AreaPage[] | null | undefined => {
   if (rows === undefined) return undefined;
   if (rows === null) return null;
   const held = new Set(rows.filter((r) => r.active).map((r) => r.role));
@@ -65,7 +65,7 @@ const rowClass = (primary: boolean) =>
  * live event today on one organiser page lands there, and two live pages are both marked "Live tonight".
  */
 /** The roles read as the landing takes it: its data once in; else undefined (wait) while fetching or retrying, null once it has failed for good. */
-export const rolesSettled = <T,>(q: { data: T | undefined; isError: boolean; isFetching: boolean }): T | null | undefined =>
+const rolesSettled = <T,>(q: { data: T | undefined; isError: boolean; isFetching: boolean }): T | null | undefined =>
   q.data !== undefined ? q.data : q.isFetching || !q.isError ? undefined : null;
 
 /** Flag on (P3 live): the teacher / DJ entries and the live-tonight facts join the landing. */

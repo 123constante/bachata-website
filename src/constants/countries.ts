@@ -41,7 +41,7 @@ export async function loadCountries(): Promise<Country[]> {
   return cachedCountries;
 }
 
-export const TOTAL_SOVEREIGN_COUNTRIES = 195;
+const TOTAL_SOVEREIGN_COUNTRIES = 195;
 
 // Synchronous accessor — returns the cached list if loaded, empty array otherwise.
 // Components that need the full list should call loadCountries() first.

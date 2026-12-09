@@ -2,7 +2,7 @@
 // import() (NOT safeDynamicImport): a failed load should silently no-op, never
 // trigger the stale-chunk full-page reload — losing in-progress form state for a
 // cosmetic effect would be disproportionate (code-review finding).
-export const triggerGlobalConfetti = () => {
+const triggerGlobalConfetti = () => {
     import('canvas-confetti').then(mod => {
         const confetti = mod.default;
         const duration = 3 * 1000;

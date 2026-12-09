@@ -45,6 +45,6 @@ export function formatNearMiles(mi: number): string {
 }
 
 /** A fix rougher than ~5 km earns the "Rough location" hint. */
-export const ROUGH_FIX_M = 5000;
+const ROUGH_FIX_M = 5000;
 export const isRoughFix = (accuracy: number | null | undefined): boolean =>
   typeof accuracy === 'number' && accuracy > ROUGH_FIX_M;

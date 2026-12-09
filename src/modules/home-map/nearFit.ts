@@ -5,7 +5,7 @@ export type LatLng = { lat: number; lng: number };
 /** [[south, west], [north, east]] -- the shape Leaflet's LatLngBoundsExpression accepts. */
 export type Box = [[number, number], [number, number]];
 
-export const NEAR_FIT_COUNT = 5;
+const NEAR_FIT_COUNT = 5;
 
 /** The user pin's own venue-less framing: the N nearest DISTINCT places (by coordinate), nearest first.
  *  Rows without coordinates are skipped; fewer than N is fine (returns what exists). */

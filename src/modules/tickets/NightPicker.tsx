@@ -56,7 +56,7 @@ export function nightOptions(occurrences: readonly NightSource[] | null | undefi
   return out.slice(0, MAX_NIGHTS).map((n) => ({ id: n.id, label: n.label, time: n.time }));
 }
 
-export const NIGHTS_ID = 'tickets-nights';
+const NIGHTS_ID = 'tickets-nights';
 
 /** Brings the night list into view (the target of every "Choose a night" control). */
 export function scrollToNights() {

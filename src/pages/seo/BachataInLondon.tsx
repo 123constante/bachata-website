@@ -119,7 +119,7 @@ const ArticleJsonLd = () => {
 // The head input for this page. Its sole consumer is the framework route's meta()
 // (app/routes/london-bachata-guide.tsx); it was shared with a client useSeo() call
 // here too until arc W22 deleted that call as inert.
-export const SEO_INPUT: SeoInput = {
+const SEO_INPUT: SeoInput = {
   title: "London Bachata Guide - Styles, Venues & Where to Start",
   description:
     "Your complete guide to bachata in London: the styles, the best venues by neighbourhood, weekly classes and parties, festivals, top promoters and DJs.",

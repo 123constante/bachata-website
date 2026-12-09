@@ -33,7 +33,7 @@
  *      and the page links to the organiser's still-running events.
  */
 
-export type EventPageStatus = 200 | 404 | 410;
+type EventPageStatus = 200 | 404 | 410;
 
 const SCHEMA = 'https://schema.org/';
 

@@ -15,7 +15,7 @@ export type ImpressionSurface =
   | 'home' | 'city' | 'search' | 'more_events' | 'organiser'
   | 'calendar' | 'tonight' | 'festivals' | 'venue' | 'profile';
 
-export const VISIBLE_THRESHOLD = 0.5;
+const VISIBLE_THRESHOLD = 0.5;
 export const VISIBLE_MS = 1000;
 export const IDLE_FLUSH_MS = 5000;
 export const MAX_IDS_PER_CALL = 60;

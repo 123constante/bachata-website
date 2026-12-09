@@ -9,7 +9,7 @@ import type { FestivalHeadliner } from "@/modules/event-page/types";
 // Headliners block (mockup F). Grid CSS is scoped under .cinematic-festival; the sheet
 // portals to <body>, outside that wrapper, so its CSS hangs off .fh-sheet instead.
 // Fonts are the page's own tokens (Bebas Neue / JetBrains Mono), no new font request.
-export const FESTIVAL_HEADLINERS_CSS = `
+const FESTIVAL_HEADLINERS_CSS = `
 .cinematic-festival .fh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;max-width:420px;margin-left:auto;margin-right:auto}
 .cinematic-festival .fh-grid.is-one{display:flex;justify-content:center}
 .cinematic-festival .fh-grid.is-one .fh-cell{width:25%}

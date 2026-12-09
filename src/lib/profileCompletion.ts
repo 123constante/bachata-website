@@ -80,8 +80,8 @@ export type CompletenessFact = {
 };
 
 export const RATE_BLOCKED_REASON = "Finish your profile to rate";
-export const PROFILE_COMPLETE_TEXT = "Your profile is complete. You can rate parties now.";
-export const NO_PROFILE_REASON = "Your account has no dancer profile yet, so it can\u2019t rate";
+const PROFILE_COMPLETE_TEXT = "Your profile is complete. You can rate parties now.";
+const NO_PROFILE_REASON = "Your account has no dancer profile yet, so it can\u2019t rate";
 export const NO_PROFILE_TEXT =
   "Your account does not have a dancer profile yet. Message us and we\u2019ll set one up for you.";
 

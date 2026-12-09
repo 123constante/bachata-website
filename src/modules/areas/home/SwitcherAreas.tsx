@@ -13,7 +13,7 @@ import { fetchMyRoles, myRolesQueryKey } from './rolesApi';
 import { StatusDot } from './StatusDot';
 
 /** The roles the sheet lists beside the sides it already shows (dancer and organiser come from the side list). */
-export const SWITCHER_AREA_ROLES = ['teacher', 'dj'] as const;
+const SWITCHER_AREA_ROLES = ['teacher', 'dj'] as const;
 
 function Entries({ rowClass, mutedClass, onPick }: SwitcherAreasProps) {
   const navigate = useNavigate();

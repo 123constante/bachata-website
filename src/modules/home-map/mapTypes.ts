@@ -68,7 +68,7 @@ export const CATEGORY_COLORS: Record<MapCategory, string> = {
 };
 
 // Gradient cover "scene" used when an event has no cover_image_url.
-export const CATEGORY_SCENE: Record<MapCategory, string> = {
+const CATEGORY_SCENE: Record<MapCategory, string> = {
   class: 'sc-teal',
   party: 'sc-rose',
   mix: 'sc-plum',
@@ -361,7 +361,7 @@ export function startMinutes(e: MapEvent): number | null {
  *  todayLiveStatus's own `end < start` wrap could not recover it -- 1230 is not
  *  less than the 19:00 start, so nothing looked wrong and the "On now" badge
  *  went dark at 20:31 with the party still five hours from closing. */
-export function endMinutes(e: MapEvent): number | null {
+function endMinutes(e: MapEvent): number | null {
   // PAIRED, not global. Each end is wrapped against ITS OWN start, because only
   // that comparison means "this end is on the following day". Wrapping against
   // the earliest start across both halves reads a class ending 20:30 on a row

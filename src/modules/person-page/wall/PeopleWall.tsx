@@ -27,7 +27,7 @@ const NONE: Record<WallList, string> = { djs: 'No DJs', dancers: 'No dancers' };
  * Teachers is always offered while teacher pages are closed (it opens the coming-soon sentence, never
  * filters); once they open it filters like the others, so it follows the role-data rule too.
  */
-export function wallPills(rolesKnown: boolean, teacherPagesOpen: boolean): Pill[] {
+function wallPills(rolesKnown: boolean, teacherPagesOpen: boolean): Pill[] {
   const roles = rolesKnown ? ROLE_PILLS : ROLE_PILLS.slice(0, 1);
   if (!teacherPagesOpen) return [...roles, TEACHERS_PILL];
   return rolesKnown ? [...roles, TEACHERS_PILL] : [];

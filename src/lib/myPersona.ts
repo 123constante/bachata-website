@@ -15,7 +15,7 @@ import { rpcLoose } from "@/integrations/supabase/rpcLoose";
  * account, so nothing here keys a read on the auth id when the resolver answered.
  */
 
-export const MY_PERSONA_RPC = "_my_dancer_profile_id_v1";
+const MY_PERSONA_RPC = "_my_dancer_profile_id_v1";
 
 export const myPersonaQueryKey = (accountId: string | null | undefined) =>
   ["my-persona-id", accountId ?? null] as const;
@@ -52,7 +52,7 @@ export const personaIdForReads = (resolution: PersonaResolution, accountId: stri
 };
 
 /** The resolver through the shared react-query cache (one call per account per stale window). */
-export const resolveMyPersona = async (queryClient: QueryClient, accountId: string): Promise<PersonaResolution> => {
+const resolveMyPersona = async (queryClient: QueryClient, accountId: string): Promise<PersonaResolution> => {
   try {
     const id = await queryClient.fetchQuery({
       queryKey: myPersonaQueryKey(accountId),
@@ -91,7 +91,7 @@ export const MY_DANCER_SUMMARY_ROOT = "my-dancer-summary";
  * The caches that hold an answer derived from the persona. Invalidated when a
  * sign-in links the account to a profile, so every screen re-reads the linked one.
  */
-export const PERSONA_DERIVED_QUERY_ROOTS = ["my-persona-id", "profile-completion", MY_DANCER_SUMMARY_ROOT] as const;
+const PERSONA_DERIVED_QUERY_ROOTS = ["my-persona-id", "profile-completion", MY_DANCER_SUMMARY_ROOT] as const;
 
 export const invalidateMyPersonaCaches = (queryClient: QueryClient): Promise<void> =>
   Promise.all(

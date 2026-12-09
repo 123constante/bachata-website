@@ -11,7 +11,7 @@ export const PLACEHOLDER_TITLE_CLASS = 'mb-1.5 text-center text-[13px] font-bold
 export const PLACEHOLDER_BODY_CLASS = 'rounded-[18px] border p-3';
 export const PLACEHOLDER_NIGHT_CLASS = 'text-[12px] font-bold uppercase tracking-[0.05em]';
 /** Two message lines (2 x 16.5px): signed out and "Be the first" both wrap to two at 360-390px. */
-export const PLACEHOLDER_MESSAGE_CLASS = 'mt-1.5 min-h-[33px] text-[12px] leading-snug';
+const PLACEHOLDER_MESSAGE_CLASS = 'mt-1.5 min-h-[33px] text-[12px] leading-snug';
 /** = GOING_COPY.tileTitle / .tileLabel / .go (pinned by rsvpBlock.test.tsx). */
 export const PLACEHOLDER_WORDS = {
   title: 'Who\u2019s going',

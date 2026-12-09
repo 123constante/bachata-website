@@ -18,7 +18,7 @@ import { BTN, BTN_OK, BTN_PLAIN, BTN_NO, partyNote } from './DecisionSheets';
 
 const CHIP = 'inline-flex items-center whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-[12px] text-muted-foreground';
 
-export function Chips({ item, party, now }: { item: QueueItem; party: boolean; now: Date }) {
+function Chips({ item, party, now }: { item: QueueItem; party: boolean; now: Date }) {
   const days = waitingDays(item, now);
   return (
     <span className="flex flex-wrap gap-1">
@@ -31,7 +31,7 @@ export function Chips({ item, party, now }: { item: QueueItem; party: boolean; n
   );
 }
 
-export function EmptyState({ title, text, children, testId }: { title: string; text: string; children?: React.ReactNode; testId: string }) {
+function EmptyState({ title, text, children, testId }: { title: string; text: string; children?: React.ReactNode; testId: string }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-2 px-2 py-8 text-center" data-testid={testId}>
       <h2 className="m-0 text-[17px] font-semibold">{title}</h2>

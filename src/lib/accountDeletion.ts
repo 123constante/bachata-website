@@ -14,7 +14,7 @@ import { ACCOUNT_RESTORE_PATH, restorePathFor } from "./accountRouting";
 const rpc = (fn: string) => rpcLoose(fn);
 
 /** my_account_deletion_status_v1 (= _account_deletion_status_v1): a restored row reads none. */
-export type DeletionState = "none" | "pending" | "expired";
+type DeletionState = "none" | "pending" | "expired";
 export type DeletionStatus = { state: DeletionState; requested_at: string | null; restore_until: string | null };
 
 const STATES = new Set<string>(["none", "pending", "expired"]);
@@ -68,7 +68,7 @@ export const signInDeletionTarget = async (returnTo: string | null): Promise<str
 };
 
 /** my_account_restore_v1 codes (20261122210000): each changes nothing. */
-export type RestoreCode = "no_self_delete" | "restore_window_closed" | "admin_archived";
+type RestoreCode = "no_self_delete" | "restore_window_closed" | "admin_archived";
 export type RestoreOutcome =
   | { kind: "restored" }
   | { kind: "admin_archived" }

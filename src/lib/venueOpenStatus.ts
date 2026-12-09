@@ -21,7 +21,7 @@
  * Plan: plan_venue_page_redesign.md (Phase 2b). Decided 2026-04-30.
  */
 
-export type DayHoursInput =
+type DayHoursInput =
   | { open?: string | null; close?: string | null; isOpen?: boolean | null }
   | string
   | null

@@ -16,7 +16,7 @@ export const REASON_HELP: Record<NeedsReason, string> = {
   quiet_30_days: 'Nothing has changed on this page for 30 days. You may want to check in.',
 };
 
-export const REASON_ORDER: readonly NeedsReason[] = ['email_mismatch_claim', 'join_request', 'access_request', 'quiet_30_days'];
+const REASON_ORDER: readonly NeedsReason[] = ['email_mismatch_claim', 'join_request', 'access_request', 'quiet_30_days'];
 
 export function canResolve(item: NeedsItem): boolean {
   return item.reason === 'email_mismatch_claim';
@@ -38,14 +38,14 @@ export const NEEDS_LOAD_ERROR = 'This list did not load. Check your connection, 
 
 export const badgeText = (count: number | null): string | null => (count === null || count <= 0 ? null : count > 99 ? '99+' : String(count));
 
-export const RESOLVE_ERROR_TEXT: Record<string, string> = {
+const RESOLVE_ERROR_TEXT: Record<string, string> = {
   CLAIMANT_IS_ADMIN: 'This person is an admin, so they already have access and cannot be made an owner. You can decline instead.',
   DRAFTS_ONLY_NOT_WIRED: 'Approving drafts only is not available yet.',
   ITEM_NOT_FOUND: 'This request is no longer there. Someone may have already dealt with it. Refresh the list.',
   INVALID_DECISION: 'That choice was not understood. Refresh and try again.',
   PERMISSION_DENIED: 'Only admins can do this. Sign in with an admin account.',
 };
-export const RESOLVE_FALLBACK = 'That did not go through. Check your connection, then try again.';
+const RESOLVE_FALLBACK = 'That did not go through. Check your connection, then try again.';
 
 export function resolveMessage(r: ResolveResult): { ok: boolean; text: string } {
   if (r.kind === 'ok') {

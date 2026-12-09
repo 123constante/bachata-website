@@ -11,7 +11,7 @@
 //   way out, never "check your connection". Only a request that never reached the
 //   server (no PostgREST error code) is 'failed', which may be retried.
 
-export const LINK_CODE_MAX = 64;
+const LINK_CODE_MAX = 64;
 
 export type LinkLookup =
   | { status: 'ok'; firstName: string | null; cityName: string; citySlug: string }
@@ -31,7 +31,7 @@ export type LandingAction =
   | { kind: 'join'; label: string; primary: true; disabled: boolean; reason: string | null }
   | { kind: 'retry'; label: string; primary: boolean };
 
-export type LandingKind = 'loading' | 'error' | 'not_found' | 'signed-out' | 'invite' | 'refused' | 'joined' | 'already_joined';
+type LandingKind = 'loading' | 'error' | 'not_found' | 'signed-out' | 'invite' | 'refused' | 'joined' | 'already_joined';
 
 export interface LandingView {
   kind: LandingKind;
@@ -44,7 +44,7 @@ export interface LandingView {
   actions: LandingAction[];
 }
 
-export const NEXT_STEP_HREF = '/app';
+const NEXT_STEP_HREF = '/app';
 /** "Back to the calendar": the root redirects to the visitor's city calendar. */
 export const CALENDAR_HREF = '/';
 

@@ -36,7 +36,7 @@ const NationalityFlag = lazy(() => import('@/components/people/NationalityFlag')
 /** Name box width when VITE_ENABLE_NAME_FIXES is on (owner, 2026-11-27). */
 export const NAME_BOX_WIDE_PX = 96;
 
-export type PersonChipSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+type PersonChipSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const SIZE_TABLE: Record<
   PersonChipSize,
@@ -91,7 +91,7 @@ const HIT_AREA_MIN_PX = 44;
 //                     `<div>`. Useful when the person is a known placeholder
 //                     name that shouldn't visually de-emphasise.
 
-export type UnlinkedMode = 'dim' | 'hide' | 'placeholder';
+type UnlinkedMode = 'dim' | 'hide' | 'placeholder';
 
 // --- Props ---
 

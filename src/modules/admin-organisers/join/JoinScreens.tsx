@@ -14,7 +14,7 @@ import type { DeadReason, JoinPreview, JoinStep, JoinStop } from './joinModel';
 
 export const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
 export const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center rounded-xl border border-border px-4 text-[14px] font-medium';
-export const LINKISH = 'inline-flex min-h-[44px] items-center justify-center self-start text-[14px] font-medium text-primary underline underline-offset-4';
+const LINKISH = 'inline-flex min-h-[44px] items-center justify-center self-start text-[14px] font-medium text-primary underline underline-offset-4';
 export const FIELD = 'min-h-[48px] w-full rounded-xl border-2 border-foreground/60 bg-card px-3 text-[16px] text-foreground placeholder:text-muted-foreground';
 export const WHY = 'min-h-[1em] text-center text-[13px] text-muted-foreground';
 
@@ -83,7 +83,7 @@ export function PersonCard({ preview }: { preview: JoinPreview }) {
   );
 }
 
-export function OrgCard({ preview }: { preview: JoinPreview }) {
+function OrgCard({ preview }: { preview: JoinPreview }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3" data-testid="join-org-card">
       <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-primary/20 text-[18px] font-bold">{preview.organiserName.slice(0, 1)}</span>

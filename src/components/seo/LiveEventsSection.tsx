@@ -30,7 +30,7 @@ import { formatKeyDayLabel } from '@/lib/londonDate';
 import { SEO_LANDING_WINDOWS, useSeoLandingEvents } from '@/lib/seoLandingEvents';
 import { useLondonToday } from '@/hooks/useLondonToday';
 
-export interface LiveEventsSectionProps {
+interface LiveEventsSectionProps {
   /** Section heading rendered as an <h2>. */
   heading: string;
   /** How far ahead to look, in days. Default 7 (this week). */

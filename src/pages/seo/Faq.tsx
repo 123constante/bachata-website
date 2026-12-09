@@ -275,7 +275,7 @@ const FaqJsonLd = () => {
 // The head input for this page. Its sole consumer is the framework route's meta()
 // (app/routes/faq.tsx); it was shared with a client useSeo() call here too until
 // arc W22 deleted that call as inert.
-export const SEO_INPUT: SeoInput = {
+const SEO_INPUT: SeoInput = {
   title: 'Bachata in London - FAQ',
   description:
     "Common questions about bachata in London - where to dance, what to wear, how to start, what to expect. Answers from the city's bachata calendar.",

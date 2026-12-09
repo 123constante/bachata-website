@@ -21,9 +21,9 @@ export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallb
 /** A landing state id, only valid with step 'landing'. */
 export const AUTH_FUNNEL_STATE_ID = /^S-[A-Z0-9-]{1,20}$/;
 
-export type AuthFunnelStep = (typeof AUTH_FUNNEL_STEPS)[number];
+type AuthFunnelStep = (typeof AUTH_FUNNEL_STEPS)[number];
 export type AuthFunnelOutcome = (typeof AUTH_FUNNEL_OUTCOMES)[number];
-export type AuthFunnelStateId = `S-${string}`;
+type AuthFunnelStateId = `S-${string}`;
 
 export type AuthFunnelCall =
   | { step: Exclude<AuthFunnelStep, 'landing'>; outcome: AuthFunnelOutcome }

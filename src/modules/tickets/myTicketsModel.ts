@@ -54,7 +54,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 
 /** short_code as the door reads it: exactly 6 of the door alphabet, upper-cased; anything else is null (old replies have no key). */
-export function parseShortCode(v: unknown): string | null {
+function parseShortCode(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const up = v.toUpperCase();
   return SHORT_CODE_RE.test(up) ? up : null;
@@ -169,7 +169,7 @@ export function truncatedNote(r: MyTicketsReply): string | null {
 
 export type PageState = 'loading' | 'signed_out' | 'error' | 'empty' | 'ready';
 
-export type StateAction = { kind: 'link'; label: string; to: string } | { kind: 'retry'; label: string } | null;
+type StateAction = { kind: 'link'; label: string; to: string } | { kind: 'retry'; label: string } | null;
 
 export interface StateCopy {
   title: string;

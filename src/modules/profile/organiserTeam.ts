@@ -58,7 +58,7 @@ export interface TeamPerson {
   initials: string;
 }
 
-export type TeamMode = 'solo' | 'list' | 'empty';
+type TeamMode = 'solo' | 'list' | 'empty';
 
 export interface TeamList {
   people: TeamPerson[];

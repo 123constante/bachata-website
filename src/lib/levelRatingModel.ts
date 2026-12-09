@@ -3,7 +3,7 @@ import { LEVEL_OPTIONS, type SeriesLevel, type SeriesLevelSummary } from '@/hook
 export const levelLabel = (level: SeriesLevel): string =>
   LEVEL_OPTIONS.find((o) => o.value === level)?.label ?? level;
 
-export type LevelBar = { value: SeriesLevel; label: string; emoji: string; count: number; heightPct: number };
+type LevelBar = { value: SeriesLevel; label: string; emoji: string; count: number; heightPct: number };
 
 export type LevelResult = {
   winner: SeriesLevel;

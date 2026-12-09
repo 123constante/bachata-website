@@ -86,7 +86,7 @@ export const restorePathFor = (returnTo: string | null): string => {
 };
 
 /** The page shown after the account was erased (public: the person is signed out by then). */
-export const ACCOUNT_DELETED_PATH = '/account/deleted';
+const ACCOUNT_DELETED_PATH = '/account/deleted';
 
 export type AccountHome = 'organiser' | 'dancer' | 'loading';
 
@@ -129,7 +129,7 @@ export const accountHome = (facts: AccountFacts): AccountHome => {
 };
 
 /** completenessFact(...).kind (lib/profileCompletion). An archived profile resolves to no persona: 'no_profile'. */
-export type DancerFactKind = 'complete' | 'incomplete' | 'no_profile' | 'unknown';
+type DancerFactKind = 'complete' | 'incomplete' | 'no_profile' | 'unknown';
 
 // ---- Dancer first, then organiser (owner decision 2026-10-11) ----------------
 //
@@ -309,7 +309,7 @@ export const onboardingEndLabel = (end: string): string => {
   return 'Continue';
 };
 
-export type SideOrganiser = { id: string; name: string; avatar_url: string | null };
+type SideOrganiser = { id: string; name: string; avatar_url: string | null };
 
 export type SidesFacts = {
   /** organiser_home_v1's organisers. undefined while loading, null when the read failed. */
@@ -366,7 +366,7 @@ export type SidesState = { status: 'loading' } | { status: 'failed' } | { status
  * (onboarding while the profile is unfinished), else today's dancer home -- a
  * closed gate never strands anyone.
  */
-export const dancerSidePath = (dancer: 'complete' | 'incomplete', areaAllowed: boolean): string =>
+const dancerSidePath = (dancer: 'complete' | 'incomplete', areaAllowed: boolean): string =>
   !areaAllowed ? DANCER_HOME_PATH : dancer === 'incomplete' ? APP_WELCOME_PATH : APP_HOME_PATH;
 
 /**

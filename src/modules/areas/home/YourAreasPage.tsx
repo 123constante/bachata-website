@@ -17,7 +17,7 @@ import { DoYouSheet } from './DoYouSheet';
 import { AREA_NAME, AREA_TONE, YOUR_AREAS_LABEL, areaAction, areaStatus, type AreaAction } from './areaStatus';
 import { AREA_ROLES, REAL_ROLE_WRITERS, type AreaRole, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, type RoleWriters } from './rolesApi';
 
-export const ACCOUNT_PATH = '/account';
+const ACCOUNT_PATH = '/account';
 
 const ROLE_ICON: Record<AreaRole, LucideIcon> = { dancer: User, organiser: CalendarDays, teacher: GraduationCap, dj: Headphones };
 

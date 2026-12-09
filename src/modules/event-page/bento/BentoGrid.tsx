@@ -31,9 +31,9 @@ export const BENTO_SURFACE = 'hsl(var(--bento-surface-raised))';
 // Text tokens — imported by blocks that need inline style colours
 // (Tailwind arbitrary values work too but inline style keeps the hex-free
 // promise visible at call sites).
-export const BENTO_FG = 'hsl(var(--bento-fg))';
-export const BENTO_FG_MUTED = 'hsl(var(--bento-fg-muted))';
-export const BENTO_ACCENT = 'hsl(var(--bento-accent))';
+const BENTO_FG = 'hsl(var(--bento-fg))';
+const BENTO_FG_MUTED = 'hsl(var(--bento-fg-muted))';
+const BENTO_ACCENT = 'hsl(var(--bento-accent))';
 
 // PinkFallback is semantically distinct from a normal tile (no-cover / error
 // state) and retains its legacy pink. Kept as a named export so
@@ -88,7 +88,7 @@ export const BLOCK_TITLES: Record<BentoBlockId, string> = {
 //   content demands it (gridAutoRows uses minmax(cell, auto)). Blocks without
 //   minH get a single content-sized row — used by the dynamic-height
 //   schedule/description per Phase 8a.
-export type BlockSpec = {
+type BlockSpec = {
   id: BentoBlockId;
   minW: 1 | 2 | 3 | 4;
   preferredW: 1 | 2 | 3 | 4;
@@ -98,7 +98,7 @@ export type BlockSpec = {
 // Declared in the order the user sees them top-to-bottom. The packer honours
 // this order strictly — it will not reorder to fill gaps. Keeping order stable
 // matches the Phase 8 "Block order stays as currently rendered" decision.
-export const LAYOUT: BlockSpec[] = [
+const LAYOUT: BlockSpec[] = [
   // Cover is the tall portrait anchor on the left (2 cols × 3 rows).
   // minH is mandatory — without it the cover image has no intrinsic height
   // (object-cover on h-full w-full resolves to 0).
@@ -153,7 +153,7 @@ type PackedBlock = {
 // Blocks without minH are treated as 1 row tall for packing purposes but
 // flagged `dynamic: true` so the renderer can omit an explicit row span and
 // let CSS size them from content.
-export function packLayout(
+function packLayout(
   specs: BlockSpec[],
   hidden: ReadonlySet<BentoBlockId>,
 ): PackedBlock[] {

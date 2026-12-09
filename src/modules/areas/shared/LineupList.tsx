@@ -7,11 +7,11 @@ import { eventHref } from '@/lib/seo/eventHref';
 import { Card, EmptyState, GhostButton, ErrorState, SectionLabel, SkeletonRows, londonDateParts } from '@/modules/organiser/ui';
 import type { LineupAppearance } from './areaApi';
 
-export const LINEUP_HEADING = "Where you're on the line-up";
+const LINEUP_HEADING = "Where you're on the line-up";
 export const LINEUP_EMPTY_TITLE = 'No line-ups yet';
 export const LINEUP_EMPTY_BODY = 'When an organiser adds you to a line-up, it shows here.';
 /** Series shown before "Show all N" (D32). */
-export const LINEUP_FIRST = 10;
+const LINEUP_FIRST = 10;
 
 export interface LineupSeries {
   seriesId: string;
@@ -34,7 +34,7 @@ export function groupLineup(rows: LineupAppearance[]): LineupSeries[] {
   return [...bySeries.values()].map(({ g, dates }) => ({ ...g, moreDates: dates.size - 1 }));
 }
 
-export function moreDatesLine(n: number): string {
+function moreDatesLine(n: number): string {
   return n === 0 ? '' : n === 1 ? 'and 1 more date' : `and ${n} more dates`;
 }
 

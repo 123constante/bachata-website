@@ -56,7 +56,7 @@ const MODES: Record<TransportMode, TransportModeMeta> = {
   walk:    { mode: 'walk',    Icon: Footprints,   label: 'On foot',         isWalk: true },
 };
 
-export const DEFAULT_TRANSPORT_MODE: TransportMode = 'metro';
+const DEFAULT_TRANSPORT_MODE: TransportMode = 'metro';
 
 export const isTransportMode = (v: unknown): v is TransportMode =>
   typeof v === 'string' && v.trim().toLowerCase() in MODES;

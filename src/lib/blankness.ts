@@ -4,13 +4,13 @@
  * varies across a 32x32 copy. Measured on the 151 live avatars: the two blank ones
  * scored 0.0 and 0.38; the darkest real photos scored about 10. The cut sits at 3.
  */
-export const BLANK_SPREAD_LIMIT = 3;
+const BLANK_SPREAD_LIMIT = 3;
 export const BLANK_PHOTO_MESSAGE = 'That photo looks blank. Choose a photo that shows you.';
 
 const SAMPLE_EDGE = 32;
 
 /** Standard deviation of brightness over RGBA pixels, alpha composited onto a grey background (0 black, 255 white). */
-export const luminanceSpreadOn = (rgba: ArrayLike<number>, background: number): number => {
+const luminanceSpreadOn = (rgba: ArrayLike<number>, background: number): number => {
   const n = Math.floor(rgba.length / 4);
   if (n === 0) return 0;
   let sum = 0;
@@ -32,7 +32,7 @@ export const luminanceSpread = (rgba: ArrayLike<number>): number => luminanceSpr
  * Blank only when flat on white AND flat on black: a white logo on a transparent PNG is flat on
  * white but varied on black, so it is accepted; a fully transparent or flat opaque image is flat on both.
  */
-export const isBlankPixels = (rgba: ArrayLike<number>): boolean =>
+const isBlankPixels = (rgba: ArrayLike<number>): boolean =>
   luminanceSpreadOn(rgba, 255) < BLANK_SPREAD_LIMIT && luminanceSpreadOn(rgba, 0) < BLANK_SPREAD_LIMIT;
 
 const SAMPLE_TIMEOUT_MS = 3000;
@@ -40,7 +40,7 @@ const SAMPLE_TIMEOUT_MS = 3000;
 /** Returns the pixels of a 32x32 copy, or null when the browser cannot read them. */
 export type BlankSampler = (image: Blob) => Promise<ArrayLike<number> | null>;
 
-export const browserSampler: BlankSampler = async (image) => {
+const browserSampler: BlankSampler = async (image) => {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(image, { resizeWidth: SAMPLE_EDGE, resizeHeight: SAMPLE_EDGE, resizeQuality: 'low' });

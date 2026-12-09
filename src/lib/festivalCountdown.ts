@@ -1,7 +1,7 @@
 import { keyToUtcNoon, londonDateKey, londonDaysFromTodayForKey } from '@/lib/londonDate';
 
 /** London calendar key (YYYY-MM-DD) for a festival's `date || start_time`, or null. */
-export const festivalDayKey = (raw: string | null | undefined): string | null => {
+const festivalDayKey = (raw: string | null | undefined): string | null => {
   if (!raw) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const d = new Date(raw);

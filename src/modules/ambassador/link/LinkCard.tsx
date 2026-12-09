@@ -16,7 +16,7 @@ interface CardProps {
 }
 
 /** One link: copy, share, switch on/off (with a confirm sentence), and the two counts. Pure of data fetching. */
-export function LinkCard({ link, isAdmin, showWho, busy, error, onSwitch }: CardProps) {
+function LinkCard({ link, isAdmin, showWho, busy, error, onSwitch }: CardProps) {
   const m = cardModel(link, isAdmin, showWho);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -73,7 +73,7 @@ const ALIASES: Record<string, string> = {
   'nr': 'nationalrail',
 };
 
-export const matchKnownLine = (raw: string | null | undefined): TubeLine | null => {
+const matchKnownLine = (raw: string | null | undefined): TubeLine | null => {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;

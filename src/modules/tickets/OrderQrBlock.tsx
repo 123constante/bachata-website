@@ -11,7 +11,7 @@ import QrCode from './TicketQrCode';
  * mount. An empty reply says "in your email" only (a guest order is never linked to My tickets);
  * an error says email, with a My tickets link as a retry. Neither says the order is missing. The qr_token lives only in this state and TicketQrCode.
  */
-export const ORDER_QR_CAP = 8;
+const ORDER_QR_CAP = 8;
 
 type View = { kind: 'loading' } | { kind: 'cards'; tickets: OrderQrTicket[] } | { kind: 'empty' } | { kind: 'error' };
 

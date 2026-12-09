@@ -7,10 +7,10 @@ export const PROFILE_STEP_ORDER: readonly ProfileField[] =
   ['avatar_url', 'first_name', 'dance_role', 'based_city_id', 'nationality', 'languages'];
 
 /** Stored dance_role value for the "Both" choice is 'Lead and Follow'; the label is Both. */
-export const DANCE_ROLE_BOTH_VALUE = 'Lead and Follow';
-export const DANCE_ROLE_BOTH_LABEL = 'Both';
+const DANCE_ROLE_BOTH_VALUE = 'Lead and Follow';
+const DANCE_ROLE_BOTH_LABEL = 'Both';
 
-export const isProfileField = (v: unknown): v is ProfileField =>
+const isProfileField = (v: unknown): v is ProfileField =>
   typeof v === 'string' && (PROFILE_STEP_ORDER as readonly string[]).includes(v);
 
 const blank = (v: unknown): boolean => v == null || (typeof v === 'string' && v.trim() === '');

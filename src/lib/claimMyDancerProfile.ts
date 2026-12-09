@@ -24,7 +24,7 @@ import { invalidateMyPersonaCaches } from "@/lib/myPersona";
  * console.debug at most and never a toast.
  */
 
-export const CLAIM_MY_DANCER_PROFILE_RPC = "claim_my_dancer_profile_v1";
+const CLAIM_MY_DANCER_PROFILE_RPC = "claim_my_dancer_profile_v1";
 
 export const CLAIM_STATUSES = [
   "linked",
@@ -45,7 +45,7 @@ export type ClaimOutcome =
 const UNAVAILABLE: ClaimOutcome = { status: "unavailable", profileId: null };
 
 /** A sign-in is never held longer than this for the claim. */
-export const CLAIM_TIMEOUT_MS = 4000;
+const CLAIM_TIMEOUT_MS = 4000;
 
 /** Reads the contract's jsonb. Anything else is "unavailable", never a guess. */
 export const parseClaimResult = (data: unknown): ClaimOutcome => {
@@ -94,7 +94,7 @@ export const claimMyDancerProfile = async (timeoutMs = CLAIM_TIMEOUT_MS): Promis
  * screen re-reads the linked profile. Never rejects.
  */
 /** The sign-in email copy (save_my_signin_email_v1). Never rejects; never blocks a sign-in. */
-export const SAVE_SIGNIN_EMAIL_RPC = "save_my_signin_email_v1";
+const SAVE_SIGNIN_EMAIL_RPC = "save_my_signin_email_v1";
 
 const saveSignInEmail = async (): Promise<void> => {
   try {

@@ -13,7 +13,7 @@ import { LanguagesStep } from './LanguagesStep';
 // save_my_dancer_profile_v2, calls onDone after the last. Unrouted until W4b.
 
 export type ProfileValues = { avatar_url: string; first_name: string; dance_role: string; based_city_id: string; nationality: string; languages: string[] };
-export type SaveProfile = (payload: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+type SaveProfile = (payload: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
 
 const defaultSave: SaveProfile = (payload) => rpcLoose('save_my_dancer_profile_v2', { p_payload: payload });
 

@@ -8,7 +8,7 @@ type DancerLike = {
   meta_data?: unknown;
 };
 
-export const parseOnboardingStatus = (metaData: unknown): OnboardingStatus | null => {
+const parseOnboardingStatus = (metaData: unknown): OnboardingStatus | null => {
   if (!metaData || typeof metaData !== "object") return null;
   const status = (metaData as Record<string, unknown>).onboarding_status;
   if (status === "not_started" || status === "in_progress" || status === "completed") {

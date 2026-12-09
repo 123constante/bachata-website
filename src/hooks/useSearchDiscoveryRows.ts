@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
 
-export interface DiscoveryPerson {
+interface DiscoveryPerson {
   id: string;
   name: string;
   slug: string | null;
@@ -10,7 +10,7 @@ export interface DiscoveryPerson {
   kind: 'teacher' | 'dj';
 }
 
-export interface DiscoveryEvent {
+interface DiscoveryEvent {
   public_event_id: string;
   name: string;
   next_start_utc: string | null;

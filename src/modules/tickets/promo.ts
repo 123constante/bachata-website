@@ -9,7 +9,7 @@ import { feeLabel } from './ticketCheckoutModel';
 
 /** Codes are 3..32 of A-Z 0-9 _ - (stored upper-case); the edge accepts up to 64 chars. */
 export const PROMO_MAX_LENGTH = 64;
-export const PROMO_PARAM = 'code';
+const PROMO_PARAM = 'code';
 
 /** Upper-case and trim; anything past the edge limit is cut, never sent. */
 export const normaliseCode = (raw: string | null | undefined): string =>

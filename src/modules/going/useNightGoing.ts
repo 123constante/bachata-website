@@ -98,7 +98,7 @@ export const useMyGoing = (opts: { enabled?: boolean } = {}) => {
 };
 
 /** Is this occurrence in the viewer's list? */
-export const isInMyGoing = (mine: MyGoing | undefined, occurrenceId: string): boolean =>
+const isInMyGoing = (mine: MyGoing | undefined, occurrenceId: string): boolean =>
   Boolean(mine && [...mine.upcoming, ...mine.past].some((n) => n.occurrence_id === occurrenceId));
 
 const stubNight = (occurrenceId: string): MyGoingNight => ({

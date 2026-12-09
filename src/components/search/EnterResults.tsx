@@ -10,7 +10,7 @@ const PEOPLE_KINDS = ['teacher', 'dj', 'dancer', 'person'];
 const GRADS = ['#7a3e9d', '#2a6f97', '#b5532a', '#2d7a5f', '#a03a5c'];
 const MARK = '[&_mark]:bg-transparent [&_mark]:font-bold [&_mark]:text-[#ffa800]';
 
-export const enterResultsImgW = 480;
+const enterResultsImgW = 480;
 
 const letter = (s: string) => (Array.from(s.trim())[0] ?? '?').toUpperCase();
 

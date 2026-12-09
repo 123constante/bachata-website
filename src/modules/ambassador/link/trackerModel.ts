@@ -12,7 +12,7 @@ export interface TrackerLink {
   city_set: number;
 }
 
-export type LinkState = 'on' | 'off' | 'not_live';
+type LinkState = 'on' | 'off' | 'not_live';
 
 export const LOCKED_REASON = 'An admin switched this link off. Ask an admin to turn it back on.';
 export const EMPTY_TEXT = 'Nobody has joined yet. Send your link to the first organiser.';
@@ -20,8 +20,8 @@ export const EMPTY_TEXT_OTHER = 'Nobody has joined with this link yet.';
 export const OFF_NOTE = 'Your link is off. Nobody can join with it.';
 export const OFF_NOTE_OTHER = 'This link is off. Nobody can join with it.';
 export const NOT_LIVE_NOTE = 'This link no longer works. Ask an admin.';
-export const CONFIRM_OFF = 'Switch this link off? Nobody will be able to join with it until you switch it on again.';
-export const CONFIRM_ON = 'Switch this link on? Anyone with it will be able to join.';
+const CONFIRM_OFF = 'Switch this link off? Nobody will be able to join with it until you switch it on again.';
+const CONFIRM_ON = 'Switch this link on? Anyone with it will be able to join.';
 
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -50,7 +50,7 @@ export function parseTracker(data: unknown): TrackerLink[] {
 
 export const linkUrl = (origin: string, code: string) => `${origin}/join/a/${encodeURIComponent(code)}`;
 
-export function linkState(l: TrackerLink): LinkState {
+function linkState(l: TrackerLink): LinkState {
   if (!l.is_active) return 'off';
   return l.live ? 'on' : 'not_live';
 }

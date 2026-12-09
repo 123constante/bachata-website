@@ -25,7 +25,7 @@ export function signUploadMessage(status: number | undefined, reason?: string): 
   return reason || 'Could not prepare upload';
 }
 
-export function tooLargeMessage(sizeBytes: number, isVideo: boolean): string {
+function tooLargeMessage(sizeBytes: number, isVideo: boolean): string {
   const mb = (sizeBytes / (1024 * 1024)).toFixed(1);
   return isVideo
     ? `That video is ${mb} MB. The limit is 50 MB. Please choose a shorter or smaller video.`
