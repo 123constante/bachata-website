@@ -27,7 +27,9 @@ const OK: DeleteDraftResult = { ok: true, message: '', refresh: true, retry: fal
 
 export function deleteDraftErrorOf(error: unknown): DeleteDraftResult {
   const text = error && typeof error === 'object' ? String((error as { message?: unknown }).message ?? '').trim() : '';
-  const hit = ERRORS.find((e) => text === e.code || text.startsWith(`${e.code}:`));
+  // The RPC archives, so a second phone deleting the same draft gets 'not_a_draft: ... (this event is archived)'.
+  const gone = /^not_a_draft:.*\barchived\b/.test(text);
+  const hit = gone ? ERRORS.find((e) => e.code === 'series_not_found') : ERRORS.find((e) => text === e.code || text.startsWith(`${e.code}:`));
   return hit ? { ok: false, message: hit.message, refresh: hit.refresh, retry: hit.retry } : { ok: false, message: FAILED, refresh: false, retry: true };
 }
 

@@ -190,6 +190,7 @@ describe('failures (each maps to its exact words)', () => {
     { test: 'draft put live between list and delete', reply: () => Promise.resolve({ data: null, error: { code: 'P0001', message: 'not_a_draft: only a draft can be deleted (this event is live)' } }), words: 'This event is no longer a draft.', refresh: true, retry: false },
     { test: 'owner removed from the event mid-session', reply: () => Promise.resolve({ data: null, error: { code: 'P0001', message: 'permission_denied: only an owner of this event can delete its draft' } }), words: 'Only the owner can delete a draft.', refresh: true, retry: false },
     { test: 'two phones delete the same draft (second sees it gone)', reply: () => Promise.resolve({ data: null, error: { code: 'P0001', message: 'series_not_found: no event with this id' } }), words: 'That event is already gone.', refresh: true, retry: false },
+    { test: 'two phones delete the same draft (real server: archived, not_a_draft)', reply: () => Promise.resolve({ data: null, error: { code: 'P0001', message: 'not_a_draft: only a draft can be deleted (this event is archived)' } }), words: 'That event is already gone.', refresh: true, retry: false },
     { test: 'signed out', reply: () => Promise.resolve({ data: null, error: { code: 'P0001', message: 'not_signed_in: sign in to delete a draft' } }), words: 'Your sign-in ended. Sign in again.', refresh: false, retry: false },
   ];
   for (const c of CASES) {
