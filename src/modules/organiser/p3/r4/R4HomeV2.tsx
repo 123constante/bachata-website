@@ -14,6 +14,7 @@ import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
+import { DraftsBox } from './DraftsBox';
 
 /** Organiser Home v2 (flag organiserHomeV2). All styles inline, light only (.claude/rules/dashboard-look.md). */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' };
@@ -108,6 +109,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
         {b.reason && <p style={NOTE} data-testid="r4-home-reason">{b.reason}</p>}
         {said && <p style={NOTE} role="status">{said}</p>}
       </section>
+      {flags.organiserDraftV2 && <DraftsBox rows={rows} home={home.data} today={today} pageId={orgId} />}
       <section aria-labelledby="r4v2-list-h">
         <h2 id="r4v2-list-h" style={{ ...KICKER, marginBottom: 8 }}>{V2_COPY.listTitle}</h2>
         {m.rows.length === 0 ? (
