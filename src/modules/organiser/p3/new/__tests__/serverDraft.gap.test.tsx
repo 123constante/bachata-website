@@ -16,7 +16,11 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' }));
 vi.mock('../../../events/media', () => ({ uploadEventPicture: async () => 'https://img.example/cover.jpg' }));
-vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async (i: { venueCityName: string | null }) => (i.venueCityName ? 'cv' : null) }));
+const city = vi.hoisted(() => ({ ms: 0, none: false }));
+vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async (i: { venueCityName: string | null }) => {
+  if (city.ms) await new Promise((r) => setTimeout(r, city.ms));
+  return i.venueCityName && !city.none ? 'cv' : null;
+} }));
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import CreateFlow from '../CreateFlow';
@@ -30,9 +34,10 @@ let landed = 0;
 let readFails = false;
 let sent: Env[] = [];
 let reply: (n: number) => { message: string } | 'lost' | null = () => null;
+let slowMs = 0;
 
 beforeEach(() => {
-  sw.on = true; landed = 0; readFails = false; sent = []; reply = () => null;
+  sw.on = true; landed = 0; readFails = false; sent = []; reply = () => null; slowMs = 0; city.ms = 0; city.none = false;
   try { window.sessionStorage.clear(); } catch { /* none */ }
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string, args: { p_envelope?: Env; p_series_id?: string }) => {
@@ -43,6 +48,7 @@ beforeEach(() => {
     }
     if (fn !== 'series_command_p5') return { data: [], error: null };
     sent.push(args.p_envelope!);
+    if (slowMs) await new Promise((r) => setTimeout(r, slowMs));
     const r = reply(sent.length);
     if (r === 'lost') { landed += 1; throw new TypeError('Failed to fetch'); }
     if (r) return { data: null, error: { code: 'P0001', ...r } };
@@ -118,5 +124,77 @@ describe('S2.9 (review 2976-r1): F1 hide gap, F2 lost create keys', () => {
     expect(where()).toMatch(/^\/account\/p3\/events\//);
     expect(creates()).toHaveLength(2);
     expect(upserts().at(-1)?.command.payload).toHaveProperty('default_description', null);
+  });
+});
+
+describe('S2.10 (review 2977-r1 G1): an early create with its reply lost keeps the keys it carried', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[FORM]}>{children}<Where /></MemoryRouter></QueryClientProvider>
+  );
+  const org = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
+  const first = { ...blankCreate('one_date', SID), name: 'Salsa Sunday', description: 'Bring shoes' };
+  // the early create lands with its reply lost and the read-back fails; the next create is refused (the row exists)
+  const lostEarly = async () => {
+    reply = (n) => (n === 1 ? 'lost' : n === 2 ? { message: 'permission_denied: series.upsert keys are admin-only' } : null);
+    readFails = true;
+    const hook = renderHook(({ draft }) => useCreateSave({ draft, cover: null, organiser: org as never, today: '2026-11-02', earlyOn: true }), { wrapper, initialProps: { draft: first } });
+    await waitFor(() => expect(creates()).toHaveLength(1), { timeout: 2000 });
+    await waitFor(() => expect(hook.result.current.early).toMatchObject({ s: 'refused' }));
+    expect(creates()[0].command.payload.default_description).toBe('Bring shoes');
+    readFails = false;
+    return hook;
+  };
+  it('P1 description emptied, Save: create refused, row found, Try again sends the description as emptied', async () => {
+    const { result, rerender } = await lostEarly();
+    rerender({ draft: { ...first, description: '' } });
+    await act(async () => { await result.current.run(false); });
+    expect(result.current.state).toMatchObject({ s: 'partial' });
+    await act(async () => { await result.current.retry(); });
+    expect(creates()).toHaveLength(2);
+    expect(upserts().at(-1)?.command.payload).toHaveProperty('default_description', null);
+  });
+  it('P2 description emptied, name changed: second early create refused, row found, Save sends the description as emptied', async () => {
+    const { result, rerender } = await lostEarly();
+    rerender({ draft: { ...first, description: '', name: 'Salsa Monday' } });
+    await waitFor(() => expect(creates()).toHaveLength(2), { timeout: 2000 });
+    await waitFor(() => expect(result.current.early).toMatchObject({ s: 'idle' }));
+    await act(async () => { await result.current.run(false); });
+    expect(creates()).toHaveLength(2);
+    expect(upserts().at(-1)?.command.payload).toHaveProperty('default_description', null);
+  });
+});
+
+describe('S2.10 (review 2977-r1 N1, N2): the hide gap', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[FORM]}>{children}<Where /></MemoryRouter></QueryClientProvider>
+  );
+  const org = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
+  const first = { ...blankCreate('one_date', SID), name: 'Salsa Sunday' };
+  it('N1 a hide during a send already going that adds nothing starts no gap: typing then a hide sends', async () => {
+    landed = 1; slowMs = 300;
+    const resume = { seriesId: SID, keys: ['name', 'format', 'timezone'], sent: null };
+    const { rerender } = renderHook(({ draft }) => useCreateSave({ draft, cover: null, organiser: org as never, today: '2026-11-02', earlyOn: true, resume }), { wrapper, initialProps: { draft: first } });
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    await hide();
+    await pause(450);
+    expect(upserts()).toHaveLength(1);
+    rerender({ draft: { ...first, name: 'Salsa 1' } });
+    await hide();
+    await waitFor(() => expect(upserts()).toHaveLength(2), { timeout: 1000 });
+    expect(upserts()[1].command.payload.name).toBe('Salsa 1');
+  });
+  it('N2 a slow hide flush that sends nothing queues a second hide with new typing', async () => {
+    city.none = true;
+    const venue = { id: 'v1', name: 'The Hall', place: 'Soho', cityName: 'Nowhere' };
+    const { result, rerender } = renderHook(({ draft }) => useCreateSave({ draft, cover: null, organiser: org as never, today: '2026-11-02', earlyOn: true }), { wrapper, initialProps: { draft: { ...first, venue } } });
+    await waitFor(() => expect(creates()).toHaveLength(1), { timeout: 2000 });
+    await waitFor(() => expect(result.current.early).toMatchObject({ s: 'idle' }));
+    city.ms = 300;
+    await hide();
+    await pause(50);
+    rerender({ draft: { ...first, venue, name: 'Salsa 1' } });
+    await hide();
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 1500 });
+    expect(upserts()[0].command.payload.name).toBe('Salsa 1');
   });
 });
