@@ -10,7 +10,6 @@ import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import { rowLine } from '../homeTicket';
-import AfterPartyBox from './AfterPartyBox';
 import PosterStubs, { stubStatusAt } from './PosterStubs';
 import './posterHome.css';
 
@@ -118,7 +117,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
       <>
         <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />
         <PosterStubs tickets={tickets} />
-        {anyValid && (PARTY_WEEK_ENABLED() ? (
+        {anyValid && PARTY_WEEK_ENABLED() && (
           <Suspense fallback={null}>
             <PartyWeekPicker
               where="home"
@@ -126,7 +125,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
               startDate={first.eventDate && DAY.test(first.eventDate) ? first.eventDate : null}
             />
           </Suspense>
-        ) : <AfterPartyBox occurrenceId={first.occurrenceId} />)}
+        )}
         {hints.map((h) => <div className="hint" key={h} data-testid="poster-home-hint">{h}</div>)}
         {anyValid && pct < 100 && (
           <div className="nudge" data-testid="poster-home-profile">
