@@ -62,7 +62,11 @@ beforeEach(() => {
     return { data: [], error: null };
   });
 });
-afterEach(cleanup);
+// S2.7 N3: a hidden-tab send waits 10 s after the last send, so each simulated hide (and page hide) is 10 s later
+let skew = 0;
+const realNow = Date.now.bind(Date);
+beforeEach(() => { skew = 0; vi.spyOn(Date, 'now').mockImplementation(() => realNow() + skew); });
+afterEach(() => { cleanup(); vi.mocked(Date.now).mockRestore(); });
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -90,6 +94,7 @@ const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const name = () => (screen.getByTestId('p3-new-name') as HTMLInputElement).value;
 /** S2.6 B3: the sync no longer goes on each pause; hiding the tab sends it now. */
 const hide = () => act(() => {
+  skew += 10_000;
   Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
   document.dispatchEvent(new Event('visibilitychange'));
   Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
