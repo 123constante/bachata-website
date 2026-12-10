@@ -154,12 +154,16 @@ describe('S2.7 (review 2974-r1): A1, A2, N1, N3, refusals', () => {
   it('N3 leaving inside 10 s still sends', async () => {
     const r = await created();
     await type('Salsa 1');
+    // S2.8 B2: the first hide sends (the gap counts from hidden-tab sends only); the next one inside 10 s is held back
+    await hide();
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 500 });
+    await type('Salsa 2');
     await hide();
     await pause(100);
-    expect(upserts()).toHaveLength(0);
+    expect(upserts()).toHaveLength(1);
     r.unmount();
-    await waitFor(() => expect(upserts()).toHaveLength(1));
-    expect(upserts()[0].command.payload.name).toBe('Salsa 1');
+    await waitFor(() => expect(upserts()).toHaveLength(2));
+    expect(upserts()[1].command.payload.name).toBe('Salsa 2');
   });
   it('N3 page unload (pagehide, not kept in cache) inside 10 s still sends', async () => {
     await created();

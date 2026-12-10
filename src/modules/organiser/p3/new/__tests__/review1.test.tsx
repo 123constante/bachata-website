@@ -139,9 +139,11 @@ describe('F2: the create landed but its reply was lost', () => {
     expect(screen.queryByTestId('p3-new-failed-error')).toBeNull();
     fireEvent.click(screen.getByTestId('p3-new-retry'));
     await waitFor(() => expect(where()).toMatch(/^\/account\/p3\/events\//));
-    expect(creates().length).toBe(1);
-    expect(sent[1].command.kind).toBe('series.set_program');
+    // one create (no version); S2.8 B1: the row may hold an earlier create's values, so Try again writes the fields first, then the sessions
+    expect(creates().filter((e) => e.expected_version == null).length).toBe(1);
+    expect(sent[1].command.kind).toBe('series.upsert');
     expect(sent[1].expected_version).toBe(1);
+    expect(sent[2].command.kind).toBe('series.set_program');
   });
 });
 
