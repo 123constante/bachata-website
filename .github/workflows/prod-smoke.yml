@@ -89,8 +89,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # No apt in the normal path (P395: apt intermittently fails on the runner);
+      # the script prints which path ran (PLAYWRIGHT-INSTALL: ...).
       - name: Install Playwright chromium
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh
 
       - name: Smoke live production
         env:
