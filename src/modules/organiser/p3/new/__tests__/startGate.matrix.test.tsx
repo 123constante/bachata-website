@@ -222,5 +222,7 @@ describe('pure parts', () => {
       expect(body).not.toMatch(/font: inherit|rem\b/);
     }
     expect(css).toMatch(/\.p3-start-name \{[^}]*overflow-wrap: anywhere/);
+    // walk 390x844: the theme's h2 colour made the title white on white; the title sets its own ink
+    expect(css).toMatch(/\.p3-start-title \{[^}]*color: #1d0a03/);
   });
 });

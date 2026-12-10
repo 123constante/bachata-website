@@ -65,7 +65,7 @@
 .p3-theme .p3-new-tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--gold-fg); }
 /* S2.3 start screen (switch organiserDraftV2): no organiser page, Ask the team, which organiser page. Values from
  * the owner's mockup (new event page v23), px only. No `font: inherit` here: it would reset the weight (S2.1 N3). */
-.p3-theme .p3-start-title { font-size: 23px; text-align: center; margin: 24px 0 16px; font-weight: 700; }
+.p3-theme .p3-start-title { font-size: 23px; color: #1d0a03; text-align: center; margin: 24px 0 16px; font-weight: 700; }
 .p3-theme .p3-start-stack { display: flex; flex-direction: column; gap: 10px; }
 .p3-theme .p3-start-why { font-size: 17px; text-align: center; margin: 0 0 8px; }
 .p3-theme .p3-start-main {
