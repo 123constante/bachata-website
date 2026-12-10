@@ -116,8 +116,12 @@ export interface EditorFormProps {
 }
 
 /** A new row made (halfMade) or saved (savedId, savedDraft) by an earlier failed save, for ONE series and ONE ticket. */
-type Carry = { halfMade: { current: string | null }; savedId: { current: string | null }; savedDraft: { current: boolean } };
-const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false } });
+// running: the new-ticket save still in flight (a form mounted during it starts busy); err: the last error text the form set
+type Carry = {
+  halfMade: { current: string | null }; savedId: { current: string | null }; savedDraft: { current: boolean };
+  running: { current: Promise<void> | null }; err: { current: string };
+};
+const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' } });
 
 /** Page chrome shared by every state of the editor. */
 function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
@@ -204,9 +208,21 @@ export function TicketEditorForm(p: EditorFormProps) {
   const owner = canSetUpPayouts(p.role);
   const admin = useIsAdmin();
   const showAdmin = admin.isAdmin && !p.role && !admin.isPending;
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [err, setErrState] = useState('');
+  // P398: every error text is also kept on the carry, so a form mounted after the error shell can show it
+  const setErr = (text: string) => { if (p.carry) p.carry.err.current = text; setErrState(text); };
+  // a form mounted while the carried save still runs starts busy, and shows that save's outcome when it settles
+  const [busy, setBusy] = useState(() => !!p.carry?.running.current);
   const inFlight = useRef(false);
+  useEffect(() => {
+    const c = p.carry;
+    const waiting = c?.running.current;
+    if (!c || !waiting) return;
+    let live = true;
+    const done = () => { if (live) { setBusy(false); setErrState(c.err.current); } };
+    void waiting.then(done, done);
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the page's carried refs when given (a new ticket: they survive the load-error screen), else the form's own
   const ownSavedId = useRef<string | null>(null);
   const savedId = p.carry?.savedId ?? ownSavedId;
@@ -273,9 +289,19 @@ export function TicketEditorForm(p: EditorFormProps) {
   const refresh = () => { void qc.invalidateQueries({ queryKey: ticketKeys.all }); };
 
   const run = async (job: () => Promise<void>) => {
-    if (inFlight.current) return;
+    const c = p.carry;
+    // the carried save of an earlier mount still runs: never start a second one
+    if (inFlight.current || c?.running.current) return;
     inFlight.current = true; setBusy(true); setErr('');
-    try { await job(); } finally { inFlight.current = false; setBusy(false); }
+    let task: Promise<void> | null = null;
+    task = (async () => {
+      try { await job(); } finally {
+        inFlight.current = false; setBusy(false);
+        if (c && c.running.current === task) c.running.current = null;
+      }
+    })();
+    if (c) c.running.current = task;
+    await task;
   };
   const restore = async (back: TicketForm, type: TicketType) => {
     const fresh = await fetchManagedTypes(p.seriesId);
@@ -494,10 +520,17 @@ export function TicketEditorForm(p: EditorFormProps) {
 
 /** Route element for events/:seriesId/tickets/new and /:ticketId while switch ticketEditorV3 is on. */
 export function TicketEditor() {
-  return <WorkspaceGate>{(ws) => <Loaded ws={ws} />}</WorkspaceGate>;
+  // P394/P398: the new ticket's save refs live here, ABOVE the event and ticket error shells that unmount the form;
+  // a fresh set per series and ticket (route params, so the key never waits on a read)
+  const { seriesId, ticketId } = useParams();
+  const carryKey = `${seriesId ?? ''}|${ticketId ?? 'new'}`;
+  const carried = useRef<{ key: string; carry: Carry } | null>(null);
+  if (carried.current?.key !== carryKey) carried.current = { key: carryKey, carry: freshCarry() };
+  const carry = carried.current.carry;
+  return <WorkspaceGate>{(ws) => <Loaded ws={ws} carry={carry} />}</WorkspaceGate>;
 }
 
-function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; lifecycle_status?: string | null; format?: string | null }; organiserIds?: string[]; dates?: readonly ListDate[] } }) {
+function Loaded({ ws, carry }: { carry: Carry; ws: { series: { id: string; name?: string | null; lifecycle_status?: string | null; format?: string | null }; organiserIds?: string[]; dates?: readonly ListDate[] } }) {
   const nav = useNavigate();
   const { ticketId } = useParams();
   const s = ws.series;
@@ -510,10 +543,6 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   const managed = useManagedTypes(s.id, true);
   const title = ticketId && ticketId !== 'new' ? 'Edit ticket' : 'New ticket';
   const sub = s.name ?? '';
-  // P394: the new ticket's save refs live here, above the error shell that unmounts the form; a fresh set per series and ticket
-  const carryKey = `${s.id}|${ticketId ?? 'new'}`;
-  const carried = useRef<{ key: string; carry: Carry } | null>(null);
-  if (carried.current?.key !== carryKey) carried.current = { key: carryKey, carry: freshCarry() };
   if (types.isError || managed.isError) {
     return (
       <EditorShell title={title} sub={sub} backTo={back}>
@@ -556,7 +585,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
     <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} organiserName={home.data?.organisers.find((o) => o.id === orgId)?.name ?? null} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
       soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
-      carry={isNew ? carried.current.carry : undefined}
+      carry={isNew ? carry : undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
   );
 }
