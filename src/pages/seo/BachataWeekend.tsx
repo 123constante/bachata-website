@@ -16,11 +16,13 @@ import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
 import { SEO_LANDING_WINDOWS, useSeoLandingEvents } from '@/lib/seoLandingEvents';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
+import { flags } from '@/lib/featureFlags';
+import BachataWeekendPoster from './BachataWeekendPoster';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_ROWS = 30;
-const OTHER_NIGHTS = [
+export const OTHER_NIGHTS = [
   { to: '/tonight', label: 'Tonight' },
   { to: '/bachata-london-monday', label: 'Monday' },
   { to: '/bachata-london-tuesday', label: 'Tuesday' },
@@ -110,6 +112,15 @@ const BachataWeekend = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   const { data: events = [] } = useSeoLandingEvents(todayKey, SEO_LANDING_WINDOWS.guide, true);
   const days = useMemo(() => groupWeekend(events as CalendarEventRow[], todayKey), [events, todayKey]);
   const all = days.flatMap((d) => d.events);
+
+  if (flags.weekendPoster) {
+    return (
+      <GlobalLayout showSubheader={false}>
+        {all.length > 0 && <ItemListJsonLd events={all} />}
+        <BachataWeekendPoster days={days} all={all} />
+      </GlobalLayout>
+    );
+  }
 
   return (
     <GlobalLayout showSubheader={false}>

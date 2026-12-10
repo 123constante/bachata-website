@@ -18,11 +18,20 @@ export const WEEKEND_FAQS: readonly { q: string; a: string }[] = [
   },
 ];
 
-export function buildWeekendFaqJsonLd() {
+/**
+ * The list a page shows. With no day bar on screen (whole weekend empty) the
+ * first answer must not point at it, so only that answer is shortened.
+ */
+export function weekendFaqs(hasDayBar: boolean): readonly { q: string; a: string }[] {
+  if (hasDayBar) return WEEKEND_FAQS;
+  return WEEKEND_FAQS.map((f, i) => (i === 0 ? { ...f, a: 'This page covers the weekend.' } : f));
+}
+
+export function buildWeekendFaqJsonLd(faqs: readonly { q: string; a: string }[] = WEEKEND_FAQS) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: WEEKEND_FAQS.map(({ q, a }) => ({
+    mainEntity: faqs.map(({ q, a }) => ({
       '@type': 'Question',
       name: q,
       acceptedAnswer: { '@type': 'Answer', text: a },
