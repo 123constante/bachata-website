@@ -18,23 +18,26 @@ export interface OrganiserStatusCopy {
   next: string | null;
   /** Why New event cannot work for this page, and what to do; null when it can. */
   newEventBlock: string | null;
+  /** newEventBlock without the "ask the team" sentence (S2.3 start screen, which shows its own button); null when it can. */
+  newEventWhy: string | null;
 }
 
 type OrganiserUiState = 'draft' | 'live' | 'paused' | 'ended' | 'archived';
 
 const ASK = 'Ask the Bachata Calendar team.';
+const blocked = (why: string) => ({ newEventWhy: why, newEventBlock: `${why} ${ASK}` });
 
 export function organiserStatus(name: string, lifecycle: string): OrganiserStatusCopy {
   switch (lifecycle) {
     case 'live':
-      return { label: LIFECYCLE_LABEL.live, tone: 'live', line: null, next: null, newEventBlock: null };
+      return { label: LIFECYCLE_LABEL.live, tone: 'live', line: null, next: null, newEventBlock: null, newEventWhy: null };
     case 'draft':
       return {
         label: LIFECYCLE_LABEL.draft,
         tone: 'draft',
         line: 'Not live yet.',
         next: ASK,
-        newEventBlock: `${name} is not live yet, so it cannot take events. ${ASK}`,
+        ...blocked(`${name} is not live yet, so it cannot take events.`),
       };
     case 'paused':
     case 'ended':
@@ -44,7 +47,7 @@ export function organiserStatus(name: string, lifecycle: string): OrganiserStatu
         tone: 'neutral',
         line: null,
         next: ASK,
-        newEventBlock: `${name} cannot take new events right now. ${ASK}`,
+        ...blocked(`${name} cannot take new events right now.`),
       };
     default:
       return {
@@ -52,7 +55,7 @@ export function organiserStatus(name: string, lifecycle: string): OrganiserStatu
         tone: 'neutral',
         line: null,
         next: ASK,
-        newEventBlock: `${name} cannot take new events right now. ${ASK}`,
+        ...blocked(`${name} cannot take new events right now.`),
       };
   }
 }
