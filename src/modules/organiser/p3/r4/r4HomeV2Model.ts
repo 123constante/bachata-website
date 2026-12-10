@@ -1,4 +1,5 @@
 import { shortDate } from '@/modules/organiser/home/homeView';
+import { L } from '../model';
 /** Organiser Home v2 (flag organiserHomeV2): one card, one button, the next 3 nights. Pure; tickets only, no money. */
 export interface V2Night {
   seriesId: string;
@@ -96,4 +97,32 @@ export function r4HomeV2Of(i: V2Input): V2Model {
   }
   const blocked = n.draft ? V2_COPY.draft : !n.link ? V2_COPY.noLink : null;
   return { face: 'selling', rows, empty: null, card: { ...base, kicker: `${n.name} \u00b7 ${shortDate(n.date, i.today)}`, big, label: big === null ? null : 'tickets sold', button: { label: 'Share this night', kind: 'share', disabled: !!blocked, reason: blocked }, seriesId: n.seriesId } };
+}
+
+/** S2.5b (switch organiserDraftV2): one Home Drafts row. `name` '' = no name yet. */
+export interface V2Draft {
+  seriesId: string;
+  name: string;
+  /** The draft's next scheduled date ('YYYY-MM-DD'), or null (no date, or only past dates). */
+  date: string | null;
+  /** Owner of a page that runs it (the S2.5a fact); null = not known (no home read). */
+  owner: boolean | null;
+}
+interface DraftRowIn { id: string; name: string; lifecycle: string; next: { date: string } | null }
+interface DraftHomeIn { organisers: ReadonlyArray<{ role: string; series: ReadonlyArray<{ id: string; name?: string | null; created_at?: string | null; updated_at?: string | null }> }> }
+
+/**
+ * The Home Drafts box: lifecycle 'draft' only (pending_review and rejected are not drafts), newest
+ * edited first (home_v1 updated_at, else created_at), at most 3 shown, `total` = all of them.
+ * Owner fact = R4EventsV2 (S2.5a): owner of ANY page in the home read that lists the event.
+ */
+export function draftsOf(rows: readonly DraftRowIn[], home: DraftHomeIn | null | undefined): { shown: V2Draft[]; total: number } {
+  const src = (id: string) => home?.organisers.flatMap((o) => o.series).find((s) => s.id === id);
+  const owned = new Set((home?.organisers ?? []).filter((o) => o.role === 'owner').flatMap((o) => o.series.map((s) => s.id)));
+  const all = rows.filter((r) => r.lifecycle === 'draft').map((r) => {
+    const s = src(r.id);
+    const t = Date.parse(String(s?.updated_at ?? s?.created_at ?? ''));
+    return { edited: Number.isNaN(t) ? -Infinity : t, d: { seriesId: r.id, name: (s ? s.name ?? '' : r.name === L.noName ? '' : r.name).trim(), date: r.next?.date ?? null, owner: home ? owned.has(r.id) : null } };
+  }).sort((a, b) => (a.edited > b.edited ? -1 : a.edited < b.edited ? 1 : a.d.seriesId < b.d.seriesId ? -1 : 1));
+  return { shown: all.slice(0, 3).map((x) => x.d), total: all.length };
 }
