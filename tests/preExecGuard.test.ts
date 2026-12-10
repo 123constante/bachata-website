@@ -64,7 +64,7 @@ describe('pre-exec-guard does NOT over-block', () => {
     ['wget -O /tmp/x https://git-scm.com/docs/git-grep'],
     // argv[0] is grep, not git.
     ['grep -rn "gh pr merge" .claude/'],
-    // gh is permissions.ask territory, not this guard's.
+    // gh is not this guard's concern (the permissions.ask list was removed 2026-12-10).
     ['gh pr merge 227'],
     ['echo "git grep -O cat"'],
     ['ls -la'],
