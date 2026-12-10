@@ -122,6 +122,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const fieldsSeq = useRef(0);
   /** S2.6 B3: when the last draft command went (0 after a reload: unknown, so the first sync goes soon), and the one sync timer. */
   const lastSendAt = useRef(0);
+  /** S2.8 B2: when the last hidden-tab send went; the hide gap counts from it only (not the create or a timer send). */
+  const lastHideSendAt = useRef(0);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** S2.6: Discard started: the leave flush must not write to the archived draft. */
   const closing = useRef(false);
@@ -199,7 +201,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (!isOffline(e)) fieldsSeq.current += 1;
       // S1: a lost reply may have landed, so the server's fields are unknown: the next send always goes
       // S2.7 A1: the stored copy says so too, so a reload then still sends
-      else { fieldsSent.current = null; rememberEarly(); }
+      // S2.8 N3: the keys it carried may be on the server, so one emptied later is cleared too
+      else { earlyKeys.current = [...new Set([...earlyKeys.current, ...Object.keys(payload)])]; fieldsSent.current = null; rememberEarly(); }
       throw e;
     }
     fieldsSeq.current += 1;
@@ -227,12 +230,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const draftCity = async (): Promise<string | null> => {
     const name = draft.venue ? draft.venue.cityName?.trim() ?? '' : '';
     if (!name) return null;
-    if (venueCity.current?.name !== name) {
-      let id: string | null = null;
-      try { id = await resolveCreateCityId({ venueCityName: name, organiserCityId: null }); } catch { /* left out */ }
-      venueCity.current = { name, id };
-    }
-    return venueCity.current.id;
+    if (venueCity.current?.name === name) return venueCity.current.id;
+    let id: string | null = null;
+    try { id = await resolveCreateCityId({ venueCityName: name, organiserCityId: null }); } catch { /* left out */ }
+    // S2.8 N1: only a found city is kept; a failed lookup is tried again on the next send
+    if (id) venueCity.current = { name, id };
+    return id;
   };
 
   /** S2.2b B2 / S2.6 B3: after the early create, the fields go on the triggers above (SYNC_EVERY_MS). A refusal keeps the typing. */
@@ -324,6 +327,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           continue;
         }
         if (!step.command) continue;
+        // S2.8 N1: a Venue whose city did not resolve never goes live (prod refuses it at the last step): stop here with the
+        // connection card; Try again looks the city up again and writes it with the fields first
+        if (step.key === 'live' && draft.venue?.cityName?.trim() && !cityId.current) {
+          earlyLanded.current = true; fieldsSent.current = null;
+          throw new TypeError('Failed to fetch');
+        }
         if (step.key === 'live' && (await profileQuestionsLeft(seriesId))) {
           refresh();
           setState({ s: 'details' });
@@ -356,6 +365,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         try {
           await reread();
           landed();
+          // S2.8 B1: the row may hold an earlier create's values, so Try again writes the fields ('create' stays in left, below)
+          earlyLanded.current = true; fieldsSent.current = null;
           left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
         } catch { /* no row: nothing was saved */ }
       }
@@ -451,9 +462,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
       void syncLatest.current?.();
     };
-    // S2.7 N3: a hidden tab or page hide waits HIDE_GAP_MS after the last send (the timer stays); leaving and Save always send.
-    // A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
-    const onHide = () => { if (Date.now() - lastSendAt.current >= HIDE_GAP_MS) flush(); };
+    // S2.7 N3 / S2.8 B2: a hidden tab or page hide waits HIDE_GAP_MS after the last hidden-tab send (the timer stays); leaving
+    // and Save always send. A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
+    const onHide = () => { if (Date.now() - lastHideSendAt.current >= HIDE_GAP_MS) { lastHideSendAt.current = Date.now(); flush(); } };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
     const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) flush(); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
