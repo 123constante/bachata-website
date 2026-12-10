@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
-import { nightIsOpen, nextNightPerEvent, winnersListedCount, type RaffleWinner } from '@/lib/raffleBoard';
+import { openUpcomingNights, nextNightPerEvent, winnersListedCount, type RaffleWinner } from '@/lib/raffleBoard';
 import { flags } from '@/lib/featureFlags';
 import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
@@ -224,7 +224,7 @@ export const RaffleRedesignA = () => {
   const poolNow = board ? board.poolCount : null;
   useEffect(() => { poolRef.current = poolNow; }, [poolNow]);
   const poolShown = board ? (board.entriesEver ?? board.poolCount) + (entryBase !== null && board.poolCount === entryBase ? 1 : 0) : null;
-  const openNights = board ? nextNightPerEvent(board.nights.filter(nightIsOpen)) : [];
+  const openNights = board ? nextNightPerEvent(openUpcomingNights(board.nights)) : [];
   // Winners listed from the nights the board lists, never total_winners (counts ~766 attendance pairs on prod).
   const winnersListed = board ? winnersListedCount(board) : 0;
 
