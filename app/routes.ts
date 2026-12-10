@@ -78,6 +78,7 @@ export default [
   route("bachata-london-friday", "routes/bachata-weekday.tsx", { id: "weekday-friday" }),
   route("bachata-london-saturday", "routes/bachata-weekday.tsx", { id: "weekday-saturday" }),
   route("bachata-london-sunday", "routes/bachata-weekday.tsx", { id: "weekday-sunday" }),
+  route("bachata-this-weekend-london", "routes/bachata-this-weekend.tsx", { id: "bachata-this-weekend" }),
   // Resource routes (loader/action-only, no component). Framework routes
   // rather than /api/*.ts functions because the preset + Build Output API
   // doesn't route the top-level /api functions.
