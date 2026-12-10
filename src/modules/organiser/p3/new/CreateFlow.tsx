@@ -30,6 +30,8 @@ import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
+import { NoSignalBanner } from '../../ui/StateKit';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import './create.css';
 
 const TITLE = 'New event';
@@ -176,7 +178,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
@@ -347,6 +349,18 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
             <p>{failed.message} What you typed is still here.</p>
             <RetryButton onClick={() => void save.retry()} />
           </StateCard>
+        </div>
+      )}
+      {/* S2.2 (organiserDraftV2): the early create was refused; every typed character stays in the form */}
+      {save.early.s === 'refused' && !failed && (
+        <div data-testid="p3-new-early-refused">
+          {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
+            <StateCard title={RESULT_COPY.nothingSaved} testId="p3-new-early-error">
+              <p data-testid="p3-new-early-text">{save.early.quota.text}</p>
+              {save.early.quota.showDeleteLink && <P3Link to={DELETE_DRAFT_TO} testId="p3-new-early-delete">{QUOTA_COPY.deleteLink}</P3Link>}
+            </StateCard>
+          )}
+          <RetryButton onClick={() => void save.retryEarly()} />
         </div>
       )}
 
