@@ -239,7 +239,7 @@ export const renameTo = (d: PageDraft, h: PageHeld): string | null => {
 export const nameStepBlocked = (d: PageDraft, h: PageHeld): string | null =>
   pageBlocked('name-page', d) ?? (d.name.trim() === h.name.trim() ? NAME_UNCHANGED : null);
 
-export type RenameFailure = 'taken' | 'too-long' | 'no-permission' | 'signed-out' | 'failed';
+export type RenameFailure = 'taken' | 'too-long' | 'bad-name' | 'no-permission' | 'signed-out' | 'failed';
 
 /**
  * A refused rename -> what the step says. The RPC raises organiser_name_taken, name_<problem> (too long),
@@ -251,6 +251,8 @@ export function renameFailureOf(e: unknown): RenameFailure {
   if (goLiveRefusalOfMessage(m) === 'signed-out') return 'signed-out';
   if (/\borganiser_name_taken\b/.test(m)) return 'taken';
   if (/^name_too_long\b/.test(m)) return 'too-long';
+  // Any other name_<problem> is the name itself, never the connection: retrying the same text cannot work.
+  if (/^name_/.test(m)) return 'bad-name';
   if (/^permission_denied\b|\bnot_authorised\b/.test(m)) return 'no-permission';
   return 'failed';
 }
@@ -258,6 +260,7 @@ export function renameFailureOf(e: unknown): RenameFailure {
 export const RENAME_FAILURE_COPY: Record<Exclude<RenameFailure, 'signed-out'>, string> = {
   taken: 'Another organiser page already has that name. Try another.',
   'too-long': NAME_TOO_LONG,
+  'bad-name': 'That name did not work. Try another.',
   'no-permission': 'Only the owner or a manager can rename this page.',
   failed: 'No signal. Your text is kept. Try again.',
 };

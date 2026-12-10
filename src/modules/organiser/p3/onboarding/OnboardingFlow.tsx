@@ -429,6 +429,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
       onFinishProfile={() => navigate(finishProfileHref(orgId || !d ? P3_PATHS.start : keptCreateHref(P3_PATHS.start, d)))}
       onFullClaim={() => navigate(P3_PATHS.youAdd)}
       invalidate={invalidate}
+      signInHref={orgId ? buildSignInHref(withBack(`${P3_PATHS.start}?o=${encodeURIComponent(orgId)}&at=review`, back)) : null}
     />
   );
 }
@@ -466,6 +467,8 @@ interface PageScreensProps {
   onFinishProfile: () => void;
   onFullClaim: () => void;
   invalidate: () => void;
+  /** Sign in again, back to Review (and the refused event, when there is one): the Page name step's signed-out refusal. */
+  signInHref?: string | null;
 }
 
 type PageSheet = { kind: 'claim'; page: ClaimableOrganiser } | { kind: 'settings' } | null;
@@ -676,7 +679,7 @@ function PageScreens(props: PageScreensProps) {
         type="button"
         className="p3-ob-btn"
         aria-disabled={(reason && step !== 'find') || saving ? 'true' : undefined}
-        aria-describedby={reason ? 'p3-ob-why' : undefined}
+        aria-describedby={nameLine ? 'p3-ob-rename-err' : reason ? 'p3-ob-why' : undefined}
         data-bounce={bounce ? 'true' : undefined}
         onClick={() => (step === 'find' ? move('create-name', 'fwd') : void continueStep())}
         data-testid={review ? 'p3-ob-page-row-return' : 'p3-ob-continue'}
@@ -741,7 +744,7 @@ function PageScreens(props: PageScreensProps) {
           {nameLine && (
             <p className="p3-ob-err" id="p3-ob-rename-err" role="alert" data-testid="p3-ob-rename-err">
               {nameLine}
-              {nameErr === 'signed-out' && orgId && <>{' '}<a className="p3-ob-lnk" href={buildSignInHref(p3StartReview(orgId))} data-testid="p3-ob-rename-signin">Sign in</a></>}
+              {nameErr === 'signed-out' && props.signInHref && <>{' '}<a className="p3-ob-lnk" href={props.signInHref} data-testid="p3-ob-rename-signin">Sign in</a></>}
             </p>
           )}
         </>

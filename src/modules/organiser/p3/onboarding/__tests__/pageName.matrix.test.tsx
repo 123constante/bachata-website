@@ -169,6 +169,7 @@ describe('the Page name step', () => {
   it.each([
     ['taken', 'organiser_name_taken', 'Another organiser page already has that name. Try another.'],
     ['too long (server)', 'name_too_long', 'That name is too long. Use 80 letters or fewer.'],
+    ['other name problem', 'name_required', 'That name did not work. Try another.'],
     ['no permission', 'permission_denied: editing an organiser profile needs its owner, a manager or an admin', 'Only the owner or a manager can rename this page.'],
     ['signed out (raise)', 'authentication_required', 'Please sign in first.'],
     ['signed out (expired token)', 'JWT expired', 'Please sign in first.'],
@@ -188,6 +189,7 @@ describe('the Page name step', () => {
     expect(btn().textContent).toBe('Save');
     if (n.startsWith('signed out')) expect(screen.getByTestId('p3-ob-rename-signin').getAttribute('href')).toContain(encodeURIComponent('/account/p3/start?o=o1&at=review'));
     else expect(screen.queryByTestId('p3-ob-rename-signin')).toBeNull();
+    expect(btn().getAttribute('aria-describedby')).toBe('p3-ob-rename-err');
     // Typing again clears the refusal.
     fireEvent.change(box(), { target: { value: 'Leeds Nights Three' } });
     expect(screen.queryByTestId('p3-ob-rename-err')).toBeNull();
