@@ -335,6 +335,52 @@ describe('fix D: the lit day tab follows the tap and the scroll', () => {
     act(() => root?.unmount()); root = undefined;
     expect(io.off).toBe(1);
   });
+  describe('fix E: back to the top clears the light', () => {
+    // jsdom: --app-header-h unset -> 60, day bar 0, so the edge is 60 + 0 + 8 = 68.
+    const startOn3 = async () => {
+      w.IntersectionObserver = StubIO;
+      const m = await mount();
+      await act(async () => { io.cb!([{ isIntersecting: true, target: io.seen[2] }]); });
+      expect(lit(m.c)).toEqual([false, false, true]);
+      return m;
+    };
+    const firstTop = (c: Element, top: number) => {
+      const first = c.querySelector('section.day')!;
+      first.getBoundingClientRect = () => ({ top }) as DOMRect;
+    };
+    const leave3 = (c: Element) => act(async () => { io.cb!([{ isIntersecting: false, target: io.seen[2] }]); });
+    it('back at the top: no tab is on and the bar is not moved', async () => {
+      const { c } = await startOn3();
+      firstTop(c, 600);
+      await leave3(c);
+      expect(lit(c)).toEqual([false, false, false]);
+      expect(c.querySelector('.days')!.className).toBe('days');
+    });
+    it('below the last day: the third tab stays on', async () => {
+      const { c } = await startOn3();
+      firstTop(c, -2000);
+      await leave3(c);
+      expect(lit(c)).toEqual([false, false, true]);
+      expect(c.querySelector('.days')!.className).toBe('days moved');
+    });
+    it('the edge: exactly head + bar + 8 keeps the light, one pixel more clears it', async () => {
+      const { c } = await startOn3();
+      firstTop(c, 68);
+      await leave3(c);
+      expect(lit(c)).toEqual([false, false, true]);
+      firstTop(c, 69);
+      await leave3(c);
+      expect(lit(c)).toEqual([false, false, false]);
+    });
+    it('after the reset, a tap on the second tab lights it again', async () => {
+      const { c } = await startOn3();
+      firstTop(c, 600);
+      await leave3(c);
+      expect(lit(c)).toEqual([false, false, false]);
+      await act(async () => { c.querySelectorAll('.days a')[1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+      expect(lit(c)).toEqual([false, true, false]);
+    });
+  });
   it('whole weekend empty: nothing to watch, no observer made', async () => {
     w.IntersectionObserver = StubIO;
     const c = document.createElement('div');
@@ -355,6 +401,46 @@ describe('fix D: the lit day tab follows the tap and the scroll', () => {
     expect(at).toBeGreaterThan(-1);
     expect(rest[1]).toBe('.wkp .days.moved a:first-child:not(.on){color:var(--dim);border-bottom-color:transparent}');
     expect(rest[2]).toBe('.wkp .days.moved a:first-child:not(.on) small{color:#777}');
+  });
+});
+
+describe('fix F: the intro line only when there is something to pick', () => {
+  let root: Root | undefined;
+  afterEach(() => { act(() => root?.unmount()); root = undefined; document.body.innerHTML = ''; });
+  const mk = (rows: CalendarEventRow[]) => () => (
+    <MemoryRouter>
+      <BachataWeekendPoster
+        days={['2026-12-11', '2026-12-12', '2026-12-13'].map((k) => ({ key: k, events: rows.filter((e) => e.instance_date === k) }))}
+        all={rows}
+      />
+    </MemoryRouter>
+  );
+  const hydrate = async (t: () => JSX.Element) => {
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    c.innerHTML = renderToString(t());
+    const onRecoverableError = vi.fn();
+    await act(async () => { root = hydrateRoot(c, t(), { onRecoverableError }); });
+    act(() => root?.unmount()); root = undefined;
+    return onRecoverableError;
+  };
+  it('empty weekend: no .intro, no "Pick a day", hydrates clean', async () => {
+    const t = mk([]);
+    const c = document.createElement('div');
+    c.innerHTML = renderToString(t());
+    expect(c.querySelector('.intro')).toBeNull();
+    expect(c.textContent).not.toContain('Pick a day');
+    expect(c.textContent).toContain('Nothing listed for this weekend yet.');
+    expect(await hydrate(t)).not.toHaveBeenCalled();
+  });
+  it('weekend with events: exactly one .intro with the exact text, hydrates clean', async () => {
+    const t = mk(PROD_SHAPE);
+    const c = document.createElement('div');
+    c.innerHTML = renderToString(t());
+    const intro = c.querySelectorAll('.intro');
+    expect(intro).toHaveLength(1);
+    expect(intro[0].textContent).toBe('Pick a day. Tap an event for details.');
+    expect(await hydrate(t)).not.toHaveBeenCalled();
   });
 });
 

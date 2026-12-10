@@ -124,6 +124,12 @@ const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: Calendar
         }
         const last = ids.filter((id) => inView.has(id)).pop();
         if (last) setOn(last);
+        else {
+          // No day in the band. Above the day list (Back, scrollTo(0,0)): clear the
+          // light so the first tab shows again. Below it (FAQ, links): keep it.
+          const first = el.querySelector('section.day');
+          if (first && first.getBoundingClientRect().top > head + bar + 8) setOn(null);
+        }
       },
       { rootMargin: `-${head + bar + 8}px 0px -60% 0px` },
     );
@@ -142,7 +148,7 @@ const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: Calendar
           <span className="a">Bachata</span> <span className="b">this weekend</span>{' '}
           <span className="c">in London</span>
         </h1>
-        <p className="intro">Pick a day. Tap an event for details.</p>
+        {total > 0 ? <p className="intro">Pick a day. Tap an event for details.</p> : null}
       </section>
 
       {total === 0 ? (
