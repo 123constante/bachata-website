@@ -16,7 +16,7 @@ import { eventHref } from '@/lib/seo/eventHref';
 import { weekdayOfKey } from '@/lib/londonDate';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { OTHER_NIGHTS, dayHeading, fmtTime, type WeekendDay } from './BachataWeekend';
-import { WEEKEND_FAQS, buildWeekendFaqJsonLd } from './weekendFaq';
+import { buildWeekendFaqJsonLd, weekendFaqs } from './weekendFaq';
 import { WEEKEND_POSTER_CSS } from './weekendPosterCss';
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -98,8 +98,40 @@ const Row = ({ e, flip, flyer }: { e: CalendarEventRow; flip: boolean; flyer: bo
 const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: CalendarEventRow[] }) => {
   const flyers = flyerRows(all);
   const total = all.length;
+  const faqs = weekendFaqs(total > 0);
+  // Which day tab is lit. null on the server and the first client render, so
+  // the markup matches; CSS alone lights the first tab until a tap or a scroll.
+  const [on, setOn] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const dayKeys = total > 0 ? days.map((d) => d.key).join(',') : '';
+  // A day that has dropped off the list (date rollover) must not hold the light.
+  const lit = on !== null && days.some((d) => anchor(d.key) === on) ? on : null;
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || dayKeys === '' || !('IntersectionObserver' in window)) return;
+    const head =
+      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60;
+    const bar = el.querySelector<HTMLElement>('nav.rail')?.offsetHeight ?? 0;
+    const ids = Array.from(el.querySelectorAll('section.day'), (s) => s.id);
+    // Two days can share the band. Light the later one, and when it scrolls
+    // back out fall back to the day still in view (it fires no event itself).
+    const inView = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) inView.add(entry.target.id);
+          else inView.delete(entry.target.id);
+        }
+        const last = ids.filter((id) => inView.has(id)).pop();
+        if (last) setOn(last);
+      },
+      { rootMargin: `-${head + bar + 8}px 0px -60% 0px` },
+    );
+    el.querySelectorAll('section.day').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, [dayKeys]);
   return (
-    <div className="wkp">
+    <div className="wkp" ref={wrap}>
       <style dangerouslySetInnerHTML={{ __html: WEEKEND_POSTER_CSS }} />
       <section className="hero">
         <p className="kick">
@@ -129,12 +161,15 @@ const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: Calendar
       ) : (
         <>
           <nav className="rail" aria-label="Jump to a day">
-            <div className="days">
-              {days.map((d) => (
-                <a key={d.key} href={`#${anchor(d.key)}`}>
-                  {SHORT[weekdayOfKey(d.key)]} <small>{dayNum(d.key)} &middot; {d.events.length}</small>
-                </a>
-              ))}
+            <div className={lit ? 'days moved' : 'days'}>
+              {days.map((d) => {
+                const id = anchor(d.key);
+                return (
+                  <a key={d.key} className={lit === id ? 'on' : undefined} href={`#${id}`} onClick={() => setOn(id)}>
+                    {SHORT[weekdayOfKey(d.key)]} <small>{dayNum(d.key)} &middot; {d.events.length}</small>
+                  </a>
+                );
+              })}
             </div>
           </nav>
           {days.map((d) => (
@@ -163,14 +198,14 @@ const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: Calendar
         <h2>
           Quick answers <em>before you go</em>
         </h2>
-        {WEEKEND_FAQS.map((f, i) => (
+        {faqs.map((f, i) => (
           <details key={f.q} open={i === 0 ? true : undefined}>
             <summary>{f.q}</summary>
             <p>{f.a}</p>
           </details>
         ))}
       </section>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialiseJsonLd(buildWeekendFaqJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialiseJsonLd(buildWeekendFaqJsonLd(faqs)) }} />
 
       <nav className="more" aria-label="More bachata in London">
         <h2>Not this weekend?</h2>

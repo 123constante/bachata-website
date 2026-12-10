@@ -41,6 +41,8 @@ export const WEEKEND_POSTER_CSS = `
 .wkp .days a small{font-family:var(--body);font-weight:400;font-size:11px;letter-spacing:0;color:#777}
 .wkp .days a:first-child,.wkp .days a.on{color:#fff;border-bottom-color:var(--hot)}
 .wkp .days a:first-child small,.wkp .days a.on small{color:var(--hot)}
+.wkp .days.moved a:first-child:not(.on){color:var(--dim);border-bottom-color:transparent}
+.wkp .days.moved a:first-child:not(.on) small{color:#777}
 .wkp .day{padding:26px 16px 6px;scroll-margin-top:calc(var(--app-header-h,60px) + 70px)}
 .wkp .day h2{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:12px;margin:0 0 2px;font-weight:800}
 .wkp .day h2 .n{font-family:var(--cond);font-size:104px;line-height:.78;color:var(--hot);letter-spacing:-.03em}

@@ -36,7 +36,7 @@ vi.mock('@/lib/seoLandingEvents', async (orig) => ({
 
 import BachataWeekend from '@/pages/seo/BachataWeekend';
 import BachataWeekendPoster from '@/pages/seo/BachataWeekendPoster';
-import { WEEKEND_FAQS } from '@/pages/seo/weekendFaq';
+import { WEEKEND_FAQS, buildWeekendFaqJsonLd, weekendFaqs } from '@/pages/seo/weekendFaq';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -208,6 +208,32 @@ describe('flag ON: other weekend shapes', () => {
     expect(html).not.toContain('ItemList');
     expect(count(html, /"@type":"FAQPage"/g)).toBe(1);
   });
+  it('fix C: empty weekend has no day bar, so neither the FAQ text nor its JSON-LD mentions one', () => {
+    const empty = text(render(true, '2026-12-10', []));
+    const ld = (d: Element) => [...d.querySelectorAll('script[type="application/ld+json"]')]
+      .map((s) => s.textContent!).filter((s) => s.includes('"FAQPage"'));
+    expect(empty.querySelector('.days')).toBeNull();
+    expect(empty.textContent).not.toMatch(/day bar/i);
+    expect(ld(empty)).toHaveLength(1);
+    expect(ld(empty)[0]).not.toMatch(/day bar/i);
+    const parsed = JSON.parse(ld(empty)[0]) as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
+    expect(parsed.mainEntity).toHaveLength(4);
+    expect(parsed.mainEntity[0].acceptedAnswer.text).toBe('This page covers the weekend.');
+    // One list for both: every visible Q&A is the JSON-LD Q&A, in order.
+    const shown = [...empty.querySelectorAll('.faq details')].map((x) => [
+      x.querySelector('summary')!.textContent, x.querySelector('p')!.textContent,
+    ]);
+    expect(shown).toEqual(parsed.mainEntity.map((m) => [m.name, m.acceptedAnswer.text]));
+    expect(shown.map((x) => x[0])).toEqual(WEEKEND_FAQS.map((f) => f.q));
+    expect(shown.slice(1).map((x) => x[1])).toEqual(WEEKEND_FAQS.slice(1).map((f) => f.a));
+
+    const full = text(render(true, '2026-12-10', PROD_SHAPE));
+    expect(full.querySelector('.faq')!.textContent).toContain('Use the day bar');
+    expect(ld(full)).toHaveLength(1);
+    expect(ld(full)[0]).toContain('Use the day bar');
+    expect(weekendFaqs(true)).toBe(WEEKEND_FAQS);
+    expect(buildWeekendFaqJsonLd()).toEqual(buildWeekendFaqJsonLd(WEEKEND_FAQS));
+  });
   it('flyers skip a row with no cover: second row bare -> images on rows 1, 3 and 4', () => {
     const rows = [
       ev('f1', '2026-12-11', '19:00', 'One', fly(1)),
@@ -226,6 +252,109 @@ describe('flag ON: other weekend shapes', () => {
     expect(html).not.toContain('<img');
     expect(row.classList.contains('hasfly')).toBe(false);
     expect(row.querySelector('.tile')!.textContent).toBe('20:15');
+  });
+});
+
+describe('fix D: the lit day tab follows the tap and the scroll', () => {
+  type IoCb = (entries: { isIntersecting: boolean; target: Element }[]) => void;
+  const io = { cb: undefined as IoCb | undefined, opts: undefined as { rootMargin?: string } | undefined, seen: [] as Element[], off: 0 };
+  class StubIO {
+    constructor(cb: IoCb, opts?: { rootMargin?: string }) { io.cb = cb; io.opts = opts; io.seen = []; }
+    observe(el: Element) { io.seen.push(el); }
+    disconnect() { io.off += 1; }
+  }
+  const w = window as unknown as Record<string, unknown>;
+  let root: Root | undefined;
+  afterEach(() => {
+    act(() => root?.unmount()); root = undefined; document.body.innerHTML = '';
+    delete w.IntersectionObserver; io.cb = undefined; io.off = 0;
+  });
+  const byDay = (k: string) => ({ key: k, events: PROD_SHAPE.filter((e) => e.instance_date === k) });
+  const days = ['2026-12-11', '2026-12-12', '2026-12-13'].map(byDay);
+  const tree = () => (
+    <MemoryRouter>
+      <BachataWeekendPoster days={days} all={PROD_SHAPE} />
+    </MemoryRouter>
+  );
+  const mount = async () => {
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    c.innerHTML = renderToString(tree());
+    const server = c.querySelector('.days')!.outerHTML;
+    const onRecoverableError = vi.fn();
+    await act(async () => { root = hydrateRoot(c, tree(), { onRecoverableError }); });
+    return { c, server, onRecoverableError };
+  };
+  const lit = (c: Element) => [...c.querySelectorAll('.days a')].map((a) => a.classList.contains('on'));
+
+  it('server markup: no moved, no on; hydrate changes nothing and reports no error', async () => {
+    const html = renderToString(tree()).split('</style>')[1]; // markup only: the CSS names .moved
+    expect(html).not.toContain('moved');
+    expect(html).not.toContain('class="on"');
+    const { c, server, onRecoverableError } = await mount();
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(c.querySelector('.days')!.outerHTML).toBe(server);
+    expect(c.querySelector('.days')!.className).toBe('days');
+  });
+  it('tap on the second tab: bar is moved, only that tab is on, href unchanged, jump not blocked', async () => {
+    const { c } = await mount();
+    const tab = c.querySelectorAll('.days a')[1];
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    await act(async () => { tab.dispatchEvent(click); });
+    expect(click.defaultPrevented).toBe(false);
+    expect(c.querySelector('.days')!.className).toBe('days moved');
+    expect(lit(c)).toEqual([false, true, false]);
+    expect([...c.querySelectorAll('.days a')].map((a) => a.getAttribute('href'))).toEqual(['#fri', '#sat', '#sun']);
+  });
+  it('scroll: an intersecting third section moves on to the third tab; unmount disconnects', async () => {
+    w.IntersectionObserver = StubIO;
+    document.documentElement.style.setProperty('--app-header-h', '56px');
+    const { c, onRecoverableError } = await mount();
+    document.documentElement.style.removeProperty('--app-header-h');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(io.seen.map((s) => s.id)).toEqual(['fri', 'sat', 'sun']);
+    // Top inset = site header (56) + day bar (jsdom: 0) + 8; bottom 60%.
+    expect(io.opts!.rootMargin).toBe('-64px 0px -60% 0px');
+    expect(lit(c)).toEqual([false, false, false]);
+    await act(async () => { io.cb!([{ isIntersecting: false, target: io.seen[1] }]); });
+    expect(c.querySelector('.days')!.className).toBe('days');
+    await act(async () => { io.cb!([{ isIntersecting: true, target: io.seen[2] }]); });
+    expect(c.querySelector('.days')!.className).toBe('days moved');
+    expect(lit(c)).toEqual([false, false, true]);
+    // Scrolling back up: Sunday leaves; nothing in view keeps the last light.
+    await act(async () => { io.cb!([{ isIntersecting: false, target: io.seen[2] }]); });
+    expect(lit(c)).toEqual([false, false, true]);
+    // Friday and Saturday share the band: the later one is lit...
+    await act(async () => { io.cb!([{ isIntersecting: true, target: io.seen[0] }]); });
+    expect(lit(c)).toEqual([true, false, false]);
+    await act(async () => { io.cb!([{ isIntersecting: true, target: io.seen[1] }]); });
+    expect(lit(c)).toEqual([false, true, false]);
+    // ...and when Saturday scrolls back out, Friday (which fired no event) takes it back.
+    await act(async () => { io.cb!([{ isIntersecting: false, target: io.seen[1] }]); });
+    expect(lit(c)).toEqual([true, false, false]);
+    act(() => root?.unmount()); root = undefined;
+    expect(io.off).toBe(1);
+  });
+  it('whole weekend empty: nothing to watch, no observer made', async () => {
+    w.IntersectionObserver = StubIO;
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const empty = () => (
+      <MemoryRouter>
+        <BachataWeekendPoster days={days.map((x) => ({ ...x, events: [] }))} all={[]} />
+      </MemoryRouter>
+    );
+    c.innerHTML = renderToString(empty());
+    await act(async () => { root = hydrateRoot(c, empty()); });
+    expect(io.cb).toBeUndefined();
+  });
+  it('CSS: the first tab gives up the light only once the bar has moved', () => {
+    const css = renderToString(tree());
+    const at = css.indexOf('.wkp .days a:first-child small,.wkp .days a.on small{color:var(--hot)}');
+    const rest = css.slice(at).split(/\r?\n/);
+    expect(at).toBeGreaterThan(-1);
+    expect(rest[1]).toBe('.wkp .days.moved a:first-child:not(.on){color:var(--dim);border-bottom-color:transparent}');
+    expect(rest[2]).toBe('.wkp .days.moved a:first-child:not(.on) small{color:#777}');
   });
 });
 
