@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 const h = vi.hoisted(() => ({ partyDate: '' as string, members: { data: [] as unknown, error: null as unknown } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string) => {
+    if (fn === 'get_party_chat_sync_v1') return { data: null, error: { message: 'Could not find the function public.get_party_chat_sync_v1', code: 'PGRST202' } };
     if (fn === 'get_party_chat_v1') return { data: { ok: true, chat: { id: 'c1', city_name: 'London', party_date: h.partyDate, closes_at: null, state: 'open' }, messages: [{ id: 'a', profile_id: 'p1', display_name: 'Ana', avatar_url: null, body: 'hi', created_at: '2026-11-23T10:00:00Z', mine: false }, { id: 'b', profile_id: 'me', display_name: 'Me', avatar_url: null, body: 'yo', created_at: '2026-11-23T12:00:00Z', mine: true }], has_more: false }, error: null };
     if (fn === 'get_party_chat_members_v1') return h.members;
     return { data: { ok: true }, error: null };
