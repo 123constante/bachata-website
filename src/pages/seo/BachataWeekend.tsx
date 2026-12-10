@@ -65,6 +65,7 @@ export function groupWeekend(events: CalendarEventRow[], todayKey: string): Week
   const byKey = new Map(days.map((d) => [d.key, d]));
   const seen = new Set<string>();
   for (const e of events) {
+    if (e.is_cancelled) continue;
     const k = rowKey(e);
     const day = k ? byKey.get(k) : undefined;
     if (!k || !day || seen.has(`${e.event_id}|${k}`)) continue;
@@ -82,7 +83,7 @@ export function groupWeekend(events: CalendarEventRow[], todayKey: string): Week
   return days;
 }
 
-const fmtTime = (wc: WallClock | null | undefined): string =>
+export const fmtTime = (wc: WallClock | null | undefined): string =>
   formatWallClockLocalIntl(wc, { hour: '2-digit', minute: '2-digit' }) ?? '';
 
 const ItemListJsonLd = ({ events }: { events: CalendarEventRow[] }) => {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
-import { dayHeading, groupWeekend, weekendDayKeys, weekendSeoInput } from '../BachataWeekend';
+import { dayHeading, fmtTime, groupWeekend, weekendDayKeys, weekendSeoInput } from '../BachataWeekend';
 
 const ev = (id: string, day: string, hm = '19:30', extra: Record<string, unknown> = {}) =>
   ({
@@ -49,7 +49,16 @@ describe('groupWeekend', () => {
   });
   it('BST: stored 19:30 stays 19:30 (wall clock, no Date(iso))', () => {
     const d = groupWeekend([ev('s', '2026-07-10', '19:30')], '2026-07-08');
-    expect(d[0].events[0].occurrence_starts_at).toContain('19:30');
+    expect(fmtTime(d[0].events[0].occurrence_starts_at)).toBe('19:30');
+  });
+  it('Monday: window still reaches Sunday; Sunday row shown', () => {
+    const d = groupWeekend([ev('m', '2026-12-13'), ev('f', '2026-12-11')], '2026-12-07');
+    expect(d.map((x) => x.key)).toEqual(['2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(d.flatMap((x) => x.events)).toHaveLength(2);
+  });
+  it('cancelled rows are not shown', () => {
+    const d = groupWeekend([ev('c', '2026-12-11', '19:30', { is_cancelled: true }), ev('k', '2026-12-11')], '2026-12-10');
+    expect(d.flatMap((x) => x.events).map((e) => e.event_id)).toEqual(['k']);
   });
 });
 
