@@ -32,6 +32,7 @@ import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFly
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
 import { NoSignalBanner } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
+import { StartScreen, startGate } from './StartGate';
 import './create.css';
 
 const TITLE = 'New event';
@@ -58,7 +59,7 @@ function Frame({ title, back, end, children, testId }: { title: string; back: { 
 
 // ---- C1 pick what it is -------------------------------------------------------------------
 
-function KindStep({ organiserId, pageCount }: { organiserId: string | null; pageCount: number }) {
+function KindStep({ organiserId, pageCount, forName, back }: { organiserId: string | null; pageCount: number; forName?: string; back?: { to: string; label: string } }) {
   const navigate = useNavigate();
   const today = useLondonToday();
   const [flyerOpen, setFlyerOpen] = useState(false);
@@ -73,11 +74,12 @@ function KindStep({ organiserId, pageCount }: { organiserId: string | null; page
     navigate(afterKind(k.kind, organiserId, pageCount));
   };
   return (
-    <Frame title={TITLE} back={backOf('kind', '', organiserId, pageCount)} testId="p3-new-kind">
+    <Frame title={TITLE} back={back ?? backOf('kind', '', organiserId, pageCount)} testId="p3-new-kind">
       {flyerOn && flyerOpen ? (
         <FlyerStart today={today} organiserId={organiserId} pageCount={pageCount} onBlank={() => setFlyerOpen(false)} />
       ) : (<>
       <h2 className="p3-h2">{COPY.kindTitle}</h2>
+      {forName && <p className="p3-new-for" data-testid="p3-new-for">For {forName}</p>}
       <div className="p3-new-kinds" data-testid="p3-new-kinds">
         {KINDS.map((k) => (
           <button key={k.kind} type="button" className="p3-new-kind" disabled={!!k.deferred} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}
@@ -612,6 +614,9 @@ export default function CreateFlow() {
       </Frame>
     );
   }
+  // S2.3 (switch organiserDraftV2 ON): no organiser page, none that can take events, or which one: asked FIRST
+  const gate = flags.organiserDraftV2 ? startGate(organisers, o, selected?.id ?? null) : null;
+  if (gate && gate.s !== 'go') return <StartScreen gate={gate} organisers={organisers} kind={kindParam} />;
   if (!organisers.length || !selected) {
     return (
       <Frame title={TITLE} back={EVENTS} testId="p3-new-no-page">
@@ -625,10 +630,13 @@ export default function CreateFlow() {
   const pageCount = organisers.length;
   const organiserId = o && organisers.some((x) => x.id === o) ? o : null;
   if (at === 'kind' && flags.organiserLookCreate) return <KindTilesStep organiserId={organiserId} pageCount={pageCount} current={null} />;
-  if (at === 'kind') return <KindStep organiserId={organiserId} pageCount={pageCount} />;
+  // switch ON, 2+ pages: the kind step names the page picked, and its Back returns to the picker
+  const picked = gate?.s === 'go' && pageCount >= 2 ? gate.page.name : undefined;
+  if (at === 'kind') return <KindStep organiserId={organiserId} pageCount={pageCount} forName={picked} back={picked ? { to: P3_PATHS.create, label: 'Back' } : undefined} />;
   const kind = buildableKind(kindParam);
   if (!kind) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
   if (at === 'page') {
+    if (picked) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />; // switch ON: the old page question is gone
     if (pageCount < 2) return <Navigate to={P3_PATHS.createStep('form', kind.kind, organiserId ?? selected.id)} replace />;
     return <PageStep kind={kind} organisers={organisers} selectedId={organiserId ?? selected.id} />;
   }

@@ -63,3 +63,31 @@
 .p3-theme .p3-new-ticks { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
 .p3-theme .p3-new-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--fg); cursor: pointer; }
 .p3-theme .p3-new-tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--gold-fg); }
+/* S2.3 start screen (switch organiserDraftV2): no organiser page, Ask the team, which organiser page. Values from
+ * the owner's mockup (new event page v23), px only. No `font: inherit` here: it would reset the weight (S2.1 N3). */
+.p3-theme .p3-start-title { font-size: 23px; text-align: center; margin: 24px 0 16px; font-weight: 700; }
+.p3-theme .p3-start-stack { display: flex; flex-direction: column; gap: 10px; }
+.p3-theme .p3-start-why { font-size: 17px; text-align: center; margin: 0 0 8px; }
+.p3-theme .p3-start-main {
+  display: block; width: 100%; min-height: 52px; padding: 14px 16px; line-height: 24px; border: 0; background: #1d0a03; color: #fff;
+  border-radius: 14px; text-align: center; text-decoration: none; font-size: 16px; font-weight: 700;
+}
+.p3-theme .p3-start-second {
+  display: block; width: 100%; min-height: 48px; padding: 11px 16px; line-height: 23px; border: 1.5px solid #e8e2dc; background: #fff; color: #1d0a03;
+  border-radius: 14px; text-align: center; text-decoration: none; font-size: 16px; font-weight: 600;
+}
+.p3-theme .p3-start-list { display: flex; flex-direction: column; gap: 8px; }
+.p3-theme .p3-start-tile {
+  display: block; width: 100%; min-height: 76px; padding: 6px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #1d0a03;
+  text-align: center; font-size: 17px; cursor: pointer; font-weight: 800;
+}
+.p3-theme .p3-start-tile:disabled { color: #6b5f57; cursor: default; }
+.p3-theme .p3-start-tile:focus-visible, .p3-theme .p3-start-main:focus-visible, .p3-theme .p3-start-second:focus-visible { outline: 2px solid var(--gold-fg); outline-offset: 2px; }
+.p3-theme .p3-start-tile-in { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; }
+.p3-theme .p3-start-ini {
+  display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #0f766e; color: #fff;
+  font-size: 12px; font-weight: 700;
+}
+.p3-theme .p3-start-name { max-width: 100%; overflow-wrap: anywhere; }
+.p3-theme .p3-start-off { font-size: 13px; font-weight: 400; }
+.p3-theme .p3-start-note, .p3-theme .p3-new-for { font-size: 13px; color: #6b5f57; text-align: center; margin: 0; }
