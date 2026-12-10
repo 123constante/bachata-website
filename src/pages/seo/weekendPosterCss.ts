@@ -27,7 +27,7 @@ export const WEEKEND_POSTER_CSS = `
     conic-gradient(from 196deg at 88% -6%,transparent 0 8deg,rgba(255,165,0,.20) 12deg,transparent 20deg 30deg,rgba(255,165,0,.11) 36deg,transparent 46deg 58deg,rgba(255,165,0,.07) 64deg,transparent 74deg),
     radial-gradient(60% 46% at 90% 0%,rgba(255,165,0,.22),transparent 70%)}
 .wkp .hero>*{position:relative}
-.wkp .kick{font-family:var(--cond);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:12px;color:var(--dim);margin:0 0 10px}
+.wkp .kick{font-family:var(--cond);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:12px;line-height:1.3;color:var(--dim);margin:0 0 10px}
 .wkp .kick i{font-style:normal;color:var(--hot)}
 .wkp h1{margin:0;font-weight:800}
 .wkp h1 .a{display:block;font-family:var(--cond);text-transform:uppercase;font-size:min(21vw,90px);line-height:.82;letter-spacing:-.01em}
@@ -47,10 +47,10 @@ export const WEEKEND_POSTER_CSS = `
 .wkp .day h2 .w{font-family:var(--cond);text-transform:uppercase;font-size:44px;line-height:.86;letter-spacing:.01em}
 .wkp .day .cnt{margin:6px 0 0;font-size:13px;line-height:1.3;color:var(--dim)}
 .wkp .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.wkp .none{color:var(--dim);font-size:15px;padding:14px 0 10px;margin:0}
+.wkp .none{color:var(--dim);font-size:15px;line-height:1.5;padding:14px 0 10px;margin:0}
 .wkp .none a{color:var(--hot);text-decoration:underline;display:inline-block;min-height:44px;line-height:44px}
-.wkp .allnone{margin:30px 16px 10px;padding:20px 0;border-top:3px solid #fff;border-bottom:1px solid var(--line)}
-.wkp .allnone span{color:#ddd;font-size:17px}
+.wkp .allnone{margin:30px 16px 10px;padding:20px 0;border-top:3px solid #fff;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5;max-width:none;color:var(--txt)}
+.wkp .allnone>span:first-child{color:#ddd;font-size:17px}
 .wkp .allnone a{color:var(--hot);text-decoration:underline;display:inline-block;min-height:44px;line-height:44px}
 .wkp .ev{display:grid;grid-template-columns:114px 1fr;gap:16px;align-items:center;padding:20px 0;border-bottom:1px dashed var(--line);min-height:44px}
 .wkp .ev.flip{grid-template-columns:1fr 114px}
@@ -76,7 +76,7 @@ export const WEEKEND_POSTER_CSS = `
 .wkp .faq summary::-webkit-details-marker{display:none}
 .wkp .faq summary::after{content:"+";font-family:var(--cond);font-weight:800;font-size:26px;line-height:1;color:var(--hot)}
 .wkp .faq details[open] summary::after{content:"\\2013"}
-.wkp .faq p{margin:0 0 16px;color:#ccc;font-size:15px;max-width:34em}
+.wkp .faq p{margin:0 0 16px;color:#ccc;font-size:15px;line-height:1.5;max-width:34em}
 .wkp .more{margin:30px 0 0;padding:20px 16px 8px;background:var(--bg2);border-top:1px solid var(--line)}
 .wkp .more h2{font-size:14px;letter-spacing:.2em;color:var(--dim);margin-bottom:4px}
 .wkp .more a{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:56px;padding:13px 0;border-bottom:1px solid #222;font-family:var(--cond);font-weight:800;text-transform:uppercase;font-size:30px;line-height:1;letter-spacing:.01em}

@@ -70,7 +70,7 @@ const Row = ({ e, flip, flyer }: { e: CalendarEventRow; flip: boolean; flyer: bo
     <Link className={cls} to={eventHref(e)}>
       <div className="pin">
         <div className="tile">
-          <span aria-hidden="true">{time}</span>
+          <span aria-hidden={showImg ? 'true' : undefined}>{time}</span>
           {showImg ? (
             <img
               ref={img}

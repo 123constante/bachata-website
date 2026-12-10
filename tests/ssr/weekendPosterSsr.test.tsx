@@ -118,6 +118,31 @@ describe('flag ON: poster, prod weekend shape (Thu 10 Dec)', () => {
     expect(rows.map((r) => r.classList.contains('flip'))).toEqual([false, true, false, true, false, false, true]);
     expect(rows.map((r) => r.classList.contains('hasfly'))).toEqual([true, true, true, false, false, false, false]);
   });
+  it('fix A: each row announces its time once (tile time hidden only while the flyer shows)', () => {
+    const rows = [...d.querySelectorAll('a.ev')];
+    const tileTime = (r: Element) => r.querySelector('.tile > span')!;
+    // Flyer rows: tile copy hidden from screen readers, the .time block speaks.
+    for (const r of rows.slice(0, 3)) {
+      expect(tileTime(r).getAttribute('aria-hidden')).toBe('true');
+      expect(r.querySelectorAll('.time')).toHaveLength(1);
+      expect(r.querySelector('img')).not.toBeNull();
+    }
+    // No-flyer rows: the tile is the only visible time, so it must not be hidden.
+    for (const r of rows.slice(3)) {
+      expect(tileTime(r).hasAttribute('aria-hidden')).toBe(false);
+      expect(r.classList.contains('hasfly')).toBe(false);
+    }
+    expect(html).not.toContain('aria-hidden="false"');
+  });
+  it('fix B: poster paragraphs carry their own size and line height', () => {
+    const css = d.querySelector('style')!.textContent!;
+    expect(css).toContain('.wkp .allnone{margin:30px 16px 10px;padding:20px 0;border-top:3px solid #fff;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5;max-width:none;color:var(--txt)}');
+    expect(css).toContain('.wkp .allnone>span:first-child{color:#ddd;font-size:17px}');
+    expect(css).not.toContain('.wkp .allnone span{');
+    expect(css).toContain('.wkp .none{color:var(--dim);font-size:15px;line-height:1.5;padding:14px 0 10px;margin:0}');
+    expect(css).toContain('.wkp .faq p{margin:0 0 16px;color:#ccc;font-size:15px;line-height:1.5;max-width:34em}');
+    expect(css).toMatch(/\.wkp \.kick\{[^}]*font-size:12px;line-height:1\.3;/);
+  });
   it('day counts and bar labels', () => {
     expect([...d.querySelectorAll('.cnt')].map((x) => x.textContent)).toEqual(['2 events', '3 events', '2 events']);
     expect([...d.querySelectorAll('.days a')].map((a) => [a.getAttribute('href'), a.textContent]))
@@ -183,6 +208,18 @@ describe('flag ON: other weekend shapes', () => {
     expect(html).not.toContain('ItemList');
     expect(count(html, /"@type":"FAQPage"/g)).toBe(1);
   });
+  it('flyers skip a row with no cover: second row bare -> images on rows 1, 3 and 4', () => {
+    const rows = [
+      ev('f1', '2026-12-11', '19:00', 'One', fly(1)),
+      ev('f2', '2026-12-11', '20:00', 'Two'),
+      ev('f3', '2026-12-12', '19:00', 'Three', fly(3)),
+      ev('f4', '2026-12-12', '20:00', 'Four', fly(4)),
+      ev('f5', '2026-12-13', '19:00', 'Five', fly(5)),
+    ];
+    const got = [...text(render(true, '2026-12-10', rows)).querySelectorAll('a.ev')];
+    expect(got.map((r) => r.querySelector('img') !== null)).toEqual([true, false, true, true, false]);
+    expect(got.map((r) => r.classList.contains('hasfly'))).toEqual([true, false, true, true, false]);
+  });
   it('empty cover_image_url: no <img>, time block shown', () => {
     const html = render(true, '2026-12-10', [ev('x', '2026-12-11', '20:15', 'No Flyer', { cover_image_url: '  ' })]);
     const row = text(html).querySelector('a.ev')!;
@@ -226,7 +263,12 @@ describe('hydration: flyer that failed before hydrate falls back to the time blo
     document.body.appendChild(c);
     c.innerHTML = renderToString(tree());
     await act(async () => { root = hydrateRoot(c, tree()); });
+    const tileTime = () => c.querySelectorAll('a.ev')[1].querySelector('.tile > span')!;
+    expect(tileTime().getAttribute('aria-hidden')).toBe('true');
     await act(async () => { c.querySelectorAll('img')[1].dispatchEvent(new Event('error')); });
     expect(c.querySelectorAll('a.ev')[1].classList.contains('noimg')).toBe(true);
+    // Fix A: the flyer is gone, so the tile time is the one that is read out.
+    expect(tileTime().hasAttribute('aria-hidden')).toBe(false);
+    expect(tileTime().textContent).toBe('19:30');
   });
 });
