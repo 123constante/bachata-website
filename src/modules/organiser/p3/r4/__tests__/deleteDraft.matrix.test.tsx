@@ -77,7 +77,7 @@ describe('Delete button: present only for draft + owner + switch ON', () => {
   }
 });
 
-describe('owner fact across pages (the RPC: owner of ANY page in organiser_ids)', () => {
+describe('owner fact across pages (the RPC: owner of ANY page that runs the event)', () => {
   const d = row('d1', 'draft', 'Salsa Sunday');
   it('manager of the selected page, owner of another page that runs it: Delete, no note', () => {
     setChoice([d], 'manager');

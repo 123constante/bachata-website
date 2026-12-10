@@ -87,8 +87,8 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
   const [deleted, setDeleted] = useState(false);
   const shown = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
   const m = useMemo(() => r4EventsOf(shown, c.today), [shown, c.today]);
-  // The RPC's owner test is "owner of ANY page in the event's organiser_ids"; home_v1 lists an event under a page
-  // exactly when that page is in organiser_ids, with the caller's role on THAT page (owner wins). So: owner of any
+  // The RPC's owner test is "owner of ANY page that runs the event"; home_v1 lists an event under a page exactly
+  // when that page runs it, with the caller's role on THAT page (owner wins). So: owner of any
   // page that lists the row (the cached home_v1 this list was built from), else the selected page alone.
   const qc = useContext(QueryClientContext);
   const pageId = c.page?.id;
