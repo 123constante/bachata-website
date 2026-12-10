@@ -68,7 +68,7 @@ describe('Delete button: present only for draft + owner + switch ON', () => {
         // the button is never inside the open-the-editor link
         expect(btns[0].closest('a')).toBeNull();
         expect(btns[0].style.fontWeight).toBe('700');
-        expect(btns[0].style.minHeight).toBe('48px');
+        expect(btns[0].style.minHeight).toBe('44px');
       }
       expect(!!screen.queryByTestId('r4-delete-owner-note')).toBe(on && state === 'draft' && who !== 'owner');
       if (on && state === 'draft' && who !== 'owner') expect(screen.getByTestId('r4-delete-owner-note').textContent).toBe('Only the owner can delete a draft.');

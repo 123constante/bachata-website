@@ -35,7 +35,7 @@ const homeOf = (rows: Row[], who: Who) => who === 'unknown' ? undefined : ({
 // page.series = [] : the chosen page does not list the event either (owner fact unknown/false)
 const choice = (rows: Row[], role = 'owner', series: Array<{ id: string }> = []) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role, series }, rows, today: TODAY, eventId: null, event: null, choose: () => {} }) as never;
 let qc: QueryClient;
-function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}</p>; }
+function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p>; }
 const view = (rows: Row[], who: Who, clock: 'before' | 'after' = 'before', last: never | null = null) => {
   st.home = homeOf(rows, who);
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -82,7 +82,7 @@ describe('S2.5b matrix: box only when ON and N >= 1, <= 3 rows, newest first, ow
       }
       const dels = screen.queryAllByTestId('r4-delete-draft');
       expect(dels).toHaveLength(who === 'owner' ? shown.length : 0);
-      for (const d of dels) { expect(d.closest('[data-testid="r4-draft-open"]')).toBeNull(); expect(d.style.fontWeight).toBe('700'); expect(d.textContent).toBe('Delete'); }
+      for (const d of dels) { expect(d.closest('[data-testid="r4-draft-open"]')).toBeNull(); expect(d.style.fontWeight).toBe('700'); expect(d.style.minHeight).toBe('44px'); expect(d.textContent).toBe('Delete'); }
       expect(screen.queryAllByTestId('r4-delete-owner-note')).toHaveLength(who === 'owner' ? 0 : 1);
       const all = screen.queryByTestId('r4-drafts-all');
       expect(!!all).toBe(nd > 3);
@@ -107,10 +107,10 @@ describe('S2.5b behaviour', () => {
     fireEvent.click(screen.getByTestId('r4-draft-open'));
     expect(screen.getByTestId('where').textContent).toBe('/account/p3/events/d0');
   });
-  it('See all drafts goes to My events (no Draft filter there: GAP)', () => {
+  it('See all drafts goes to My events filtered to Draft (S2.5c)', () => {
     view(drafts(5, 'Salsa', null), 'owner');
     fireEvent.click(screen.getByTestId('r4-drafts-all'));
-    expect(screen.getByTestId('where').textContent).toBe('/account/p3/events');
+    expect(screen.getByTestId('where').textContent).toBe('/account/p3/events?show=drafts');
   });
   it('Delete opens the S2.5a sheet; Keep never calls the server', () => {
     view(drafts(1, 'Salsa', null), 'owner');
