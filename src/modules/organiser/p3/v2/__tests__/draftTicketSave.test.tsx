@@ -218,6 +218,32 @@ describe('writeTicket: a throw after the new row was made keeps its id', () => {
     expect(onDone).not.toHaveBeenCalled();
     expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('12');
   });
+  // P394 (halfMadeRemount sibling): the sheet's close-first line on the NEXT Save
+  it('sheet: row made, close fails; Save again closes it before any second upsert, and a failed close makes nothing new', async () => {
+    const log: string[] = [];
+    h.upsert.mockImplementation(async () => { log.push('upsert'); return { ok: true, reason: null, id: 'new1' }; });
+    let closeOk = false;
+    h.status.mockImplementation(async (id: string, s: string) => {
+      if (s === 'on_sale') { log.push(`on_sale-fail:${id}`); throw net; }
+      if (!closeOk) { log.push(`closed-fail:${id}`); throw net; }
+      log.push(`closed:${id}`);
+      return { ok: true, reason: null };
+    });
+    const { onFail } = sheet(true);
+    await waitFor(() => expect(onFail).toHaveBeenCalledTimes(1));
+    expect(log).toEqual(['upsert', 'on_sale-fail:new1', 'closed-fail:new1']);
+    // the close fails again: nothing new is made, the typed price stays
+    fireEvent.click(screen.getByTestId('t-done'));
+    await waitFor(() => expect(onFail).toHaveBeenCalledTimes(2));
+    expect(log).toEqual(['upsert', 'on_sale-fail:new1', 'closed-fail:new1', 'closed-fail:new1']);
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('12');
+    // the close works now: it runs BEFORE the second upsert
+    closeOk = true;
+    fireEvent.click(screen.getByTestId('t-done'));
+    await waitFor(() => expect(log.filter((x) => x === 'upsert').length).toBe(2));
+    expect(log.indexOf('closed:new1')).toBeGreaterThan(-1);
+    expect(log.indexOf('closed:new1')).toBeLessThan(log.lastIndexOf('upsert'));
+  });
   it('guide: on_sale throws, not ok and the half-made row is closed', async () => {
     h.status.mockImplementation((_id: string, s: string) => (s === 'on_sale' ? Promise.reject(net) : Promise.resolve({ ok: true, reason: null })));
     const change = vi.fn().mockResolvedValue(true);
