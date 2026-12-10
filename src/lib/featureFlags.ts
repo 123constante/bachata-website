@@ -276,6 +276,9 @@ export const flags = {
   // Site structure S4a: one shared "People & places" chip row on the directory lists. OFF = lists exactly as before.
   // Turn on with VITE_ENABLE_PEOPLE_CHIPS=true (Vercel env).
   peopleChips:         import.meta.env.VITE_ENABLE_PEOPLE_CHIPS === 'true',
+  // Weekend page poster look. OFF = the page exactly as today.
+  // Turn on with VITE_ENABLE_WEEKEND_POSTER=true (Vercel env).
+  weekendPoster:       import.meta.env.VITE_ENABLE_WEEKEND_POSTER === 'true',
   // Meet the Community: /dancers shows everyone (dancers, DJs, teachers, organisers) with a strip to the directories. OFF = today's /dancers.
   communityPage:       import.meta.env.VITE_ENABLE_COMMUNITY_PAGE === 'true',
   // Dashboard switch, Round-4 everywhere (docs/briefs/dashboard-switch-build.md): the Switch profile sheet in the

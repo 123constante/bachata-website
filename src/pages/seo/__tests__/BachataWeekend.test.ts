@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
+import { flags } from '@/lib/featureFlags';
+import { WEEKEND_FAQS, buildWeekendFaqJsonLd } from '../weekendFaq';
 import { dayHeading, fmtTime, groupWeekend, weekendDayKeys, weekendSeoInput } from '../BachataWeekend';
 
 const ev = (id: string, day: string, hm = '19:30', extra: Record<string, unknown> = {}) =>
@@ -67,5 +69,28 @@ describe('weekendSeoInput', () => {
     const s = weekendSeoInput();
     expect(s.title).toBe('Bachata this weekend in London | Classes & Socials');
     expect(s.noindex).toBeUndefined();
+  });
+});
+
+describe('weekend FAQ (one array, JSON-LD mirrors it)', () => {
+  it('has 4 non-empty, unique entries', () => {
+    expect(WEEKEND_FAQS).toHaveLength(4);
+    for (const f of WEEKEND_FAQS) { expect(f.q.trim()).not.toBe(''); expect(f.a.trim()).not.toBe(''); }
+    expect(new Set(WEEKEND_FAQS.map((f) => f.q)).size).toBe(4);
+  });
+  it('JSON-LD equals the visible text', () => {
+    const ld = buildWeekendFaqJsonLd();
+    expect(ld['@type']).toBe('FAQPage');
+    expect(ld.mainEntity).toHaveLength(WEEKEND_FAQS.length);
+    WEEKEND_FAQS.forEach((f, i) => {
+      expect(ld.mainEntity[i].name).toBe(f.q);
+      expect(ld.mainEntity[i].acceptedAnswer.text).toBe(f.a);
+    });
+  });
+  it('answers carry no claim that can go stale', () => {
+    for (const f of WEEKEND_FAQS) expect(f.a.replace('24-hour', '')).not.toMatch(/\d|\bfirst\b|\busually\b/i);
+  });
+  it('weekendPoster flag is off when the env var is unset', () => {
+    expect(flags.weekendPoster).toBe(false);
   });
 });
