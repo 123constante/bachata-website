@@ -31,3 +31,17 @@ export function eventHref(
       : `/event/${slug || event.event_id}`;
   return occurrenceId ? `${base}?occurrenceId=${occurrenceId}` : base;
 }
+
+/**
+ * Absolute form of eventHref() for JSON-LD. With the subdomain flag ON the href
+ * is already absolute (`https://<slug>.bachatacalendar.co.uk/`), so prefixing the
+ * site origin would give `https://www...https://<slug>...` (seen live 2026-12-10).
+ */
+export function absoluteEventHref(
+  origin: string,
+  event: { slug?: string | null; event_id: string },
+  occurrenceId?: string | null,
+): string {
+  const href = eventHref(event, occurrenceId);
+  return /^https?:\/\//.test(href) ? href : `${origin}${href}`;
+}
