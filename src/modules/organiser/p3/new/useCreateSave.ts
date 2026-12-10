@@ -115,6 +115,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const fieldsSent = useRef<string | null>(resume?.sent ?? null);
   /** The keys the early create carried: one emptied since is sent as null, so the server forgets it too. */
   const earlyKeys = useRef<string[]>(resume?.keys ?? []);
+  /** S2.9 F2: the keys every create Save sent carried (a lost reply may have landed any of them). */
+  const createSentKeys = useRef<string[]>([]);
   /** S2.2b: the debounced fields sync in flight; Save waits for it (one write wins, the other is skipped as unchanged). */
   const syncing = useRef<Promise<void> | null>(null);
   const again = useRef(false);
@@ -340,6 +342,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         }
         setState({ s: 'busy', at });
         const key = keyFor(`${step.key}|${JSON.stringify(step.command)}`);
+        if (step.key === 'create') createSentKeys.current = [...new Set([...createSentKeys.current, ...Object.keys(createPayload(draft, { cityId: cityId.current ?? null }))])];
         const res = await runSeriesCommand(envelope(seriesId, step.key === 'create' ? null : version.current, step.command, key));
         if (step.key === 'create') landed();
         done.current.add(step.key);
@@ -367,6 +370,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           landed();
           // S2.8 B1: the row may hold an earlier create's values, so Try again writes the fields ('create' stays in left, below)
           earlyLanded.current = true; fieldsSent.current = null;
+          // S2.9 F2: what a lost create carried may be on the server, so one emptied since is cleared too (as S2.8 N3)
+          earlyKeys.current = [...new Set([...earlyKeys.current, ...createSentKeys.current])];
           left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
         } catch { /* no row: nothing was saved */ }
       }
@@ -460,19 +465,30 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (!earlyOn) return;
     const flush = () => {
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
-      void syncLatest.current?.();
+      return syncLatest.current?.();
     };
     // S2.7 N3 / S2.8 B2: a hidden tab or page hide waits HIDE_GAP_MS after the last hidden-tab send (the timer stays); leaving
     // and Save always send. A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
-    const onHide = () => { if (Date.now() - lastHideSendAt.current >= HIDE_GAP_MS) { lastHideSendAt.current = Date.now(); flush(); } };
+    // S2.9 F1: the gap holds while the hide's flush runs, and stays only if a send really went (or one was already going)
+    const onHide = () => {
+      const now = Date.now();
+      if (now - lastHideSendAt.current < HIDE_GAP_MS) return;
+      const gapBefore = lastHideSendAt.current;
+      const sendBefore = lastSendAt.current;
+      const queued = !!syncing.current;
+      lastHideSendAt.current = now;
+      void Promise.resolve(flush()).finally(() => {
+        if (!queued && lastSendAt.current === sendBefore && lastHideSendAt.current === now) lastHideSendAt.current = gapBefore;
+      });
+    };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
-    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) flush(); else onHide(); };
+    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) void flush(); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
-      flush();
+      void flush();
     };
   }, [earlyOn]);
 
