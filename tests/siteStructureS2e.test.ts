@@ -19,12 +19,9 @@ describe('S2e: /city/:slug/calendar forwards to the city home', () => {
     expect(r!.permanent).toBe(true);
   });
 
-  it.each(['src/pages/MyAttendance.tsx', 'src/components/profile/DancerDashboard.tsx'])(
+  it.each(['src/pages/MyAttendance.tsx'])(
     '%s no longer links the calendar tab',
     (f) => expect(read(f)).not.toContain("buildCityPath(citySlug, 'calendar')"),
   );
 
-  it('the dashboard button does not promise a calendar', () => {
-    expect(read('src/components/profile/DancerDashboard.tsx')).not.toContain("'Open calendar'");
-  });
 });

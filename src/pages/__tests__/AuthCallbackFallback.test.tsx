@@ -36,7 +36,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity }));
-vi.mock('@/modules/organiser-self-serve/selfServeApi', () => ({ fetchOrganiserHome: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true } }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 

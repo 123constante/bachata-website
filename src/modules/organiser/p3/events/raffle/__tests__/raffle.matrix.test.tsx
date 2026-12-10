@@ -9,9 +9,8 @@ const h = vi.hoisted(() => ({ live: true, rpc: vi.fn() }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flags: new Proxy({}, { get: (_t, k) => (k === 'organiserRaffleLive' ? h.live : false) }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
 
-import { NightSheet } from '../../EventsView';
 import { RaffleSheet } from '../RaffleSheet';
-import { SeriesSwitchCard } from '../RaffleParts';
+import { RaffleRow, SeriesSwitchCard } from '../RaffleParts';
 import { chipWord, closesAt, confirmOf, drawnLine, gate, nightOnDate, parseNight, parseRead, story, parseSet, stepOf, type RaffleNight } from '../raffleModel';
 import type { Night } from '../../eventsModel';
 
@@ -46,7 +45,7 @@ describe('screen x shape', () => {
     it(`${s.name}: night row chip, sheet story, button, track`, async () => {
       h.rpc.mockResolvedValue({ data: s.data, error: null });
       const onRaffle = vi.fn();
-      wrap(<NightSheet night={night} onClose={vi.fn()} onCancel={vi.fn()} onDelete={vi.fn()} onRaffle={onRaffle} openTo="/x" />);
+      wrap(<RaffleRow night={night} onOpen={onRaffle} />);
       expect((await screen.findByTestId('raffle-chip')).textContent).toBe(s.chip);
       cleanup();
       wrap(<RaffleSheet night={night} onClose={vi.fn()} />);
@@ -93,7 +92,7 @@ describe('screen x shape', () => {
 describe('Coming soon (flag off)', () => {
   it('shows the card with a way to tell us and calls no RPC', () => {
     h.live = false;
-    wrap(<NightSheet night={night} onClose={vi.fn()} onCancel={vi.fn()} onDelete={vi.fn()} onRaffle={vi.fn()} openTo="/x" />);
+    wrap(<RaffleRow night={night} onOpen={vi.fn()} />);
     expect(screen.getByTestId('raffle-soon').textContent).toMatch(/Coming soon/);
     fireEvent.click(screen.getByTestId('raffle-soon-tell'));
     expect(screen.getByTestId('raffle-msg-none') || screen.getByTestId('raffle-msg')).toBeTruthy(); // no support env in tests: says so, never a dead link

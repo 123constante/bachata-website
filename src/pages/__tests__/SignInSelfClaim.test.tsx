@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /**
- * The self-claim on BOTH sign-in paths: /auth/callback (emailed link) and
- * AuthStepper's in-page code sign-in. claim_my_dancer_profile_v1 is called once
+ * The self-claim on sign-in: /auth/callback (the emailed link; a typed code on
+ * /auth hands over to the same callback). claim_my_dancer_profile_v1 is called once
  * per sign-in, BEFORE the persona is read, so the persona read sees the linked
  * profile. It never blocks or breaks the sign-in (the admin migration may not be
  * applied yet), and on "linked" the one-time finish-profile hop is not armed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -57,14 +57,12 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
     return { data: null, error: null };
   },
 }));
-vi.mock('@/modules/organiser-self-serve/selfServeApi', () => ({ fetchOrganiserHome: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true } }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: () => {} }) }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: () => {} }));
 
 import AuthCallback from '../AuthCallback';
-import { AuthStepper } from '@/components/auth/AuthStepper';
 import { AuthFormProvider } from '@/contexts/AuthFormContext';
 import { POST_LOGIN_PROMPT_KEY } from '@/lib/auth-otp-routing';
 import { myPersonaQueryKey } from '@/lib/myPersona';
@@ -131,19 +129,6 @@ describe.each(SHAPES)('claim answers: $name', ({ claim, persona, armed, invalida
     expect(h.calls.filter((c) => c === 'claim_my_dancer_profile_v1')).toHaveLength(1);
     expect(h.calls.indexOf('claim_my_dancer_profile_v1')).toBeLessThan(h.calls.indexOf('_my_dancer_profile_id_v1'));
     expect(h.calls).toContain(`read:${persona}`);
-    expect(sessionStorage.getItem(POST_LOGIN_PROMPT_KEY)).toBe(armed ? '1' : null);
-    expect(client.getQueryState(myPersonaQueryKey('u1'))?.isInvalidated).toBe(invalidated);
-  });
-
-  it('AuthStepper in-page code sign-in: claims once; linked does not arm the hop', async () => {
-    mount(<AuthStepper initialIntent="returning" returnTo="/next" />, '/auth');
-    fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'ana@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /send code/i }));
-    fireEvent.change(await screen.findByPlaceholderText('Enter code'), { target: { value: '123456' } });
-    fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
-    await screen.findByText('landed');
-    expect(h.calls.filter((c) => c === 'claim_my_dancer_profile_v1')).toHaveLength(1);
     expect(sessionStorage.getItem(POST_LOGIN_PROMPT_KEY)).toBe(armed ? '1' : null);
     expect(client.getQueryState(myPersonaQueryKey('u1'))?.isInvalidated).toBe(invalidated);
   });

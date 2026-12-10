@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
- * Both sign-in paths (emailed link = AuthCallback, typed code = AuthStepper) join the person to the
- * organiser pages claim_my_organisers_v1 returns, store an invite's pre-fill in the ONE prefill
- * store, and NEVER let the claim block or fail the sign-in. The typed-code path calls the claim once.
+ * The sign-in (emailed link = AuthCallback; a typed code on /auth hands over to the same
+ * /auth/callback) joins the person to the organiser pages claim_my_organisers_v1 returns, stores
+ * an invite's pre-fill in the ONE prefill store, and NEVER lets the claim block or fail the sign-in.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -52,8 +52,6 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <div /> }));
 
 import AuthCallback from '../AuthCallback';
-import { AuthStepper } from '@/components/auth/AuthStepper';
-import { AuthFormProvider } from '@/contexts/AuthFormContext';
 import { CLAIM_ORGANISERS_TIMEOUT_MS, parseClaimedOrganisers, readClaimNotice } from '@/lib/claimMyOrganisers';
 import { readInvitePrefill } from '@/lib/invitePrefill';
 
@@ -77,7 +75,7 @@ const CLAIMS: Claim[] = [
   { label: 'malformed', arrange: answer('nope'), notice: false, prefill: false },
 ];
 
-/** The claim toast only (the stepper has its own "Welcome" toast). */
+/** The claim toast only. */
 const claimToasts = () => m.toast.mock.calls.filter(([t]) => String(t?.title).startsWith('You now manage'));
 
 function Landed() {
@@ -99,26 +97,6 @@ const mountLink = (entry = '/auth/callback?mode=signin') =>
     </QueryClientProvider>,
   );
 
-const typeCode = async (props: { returnTo?: string; onAuthenticated?: () => void } = {}) => {
-  render(
-    <QueryClientProvider client={qc()}>
-      <MemoryRouter initialEntries={['/auth']}>
-        <AuthFormProvider>
-          <Routes>
-            <Route path="/auth" element={<AuthStepper initialIntent="returning" {...props} />} />
-            <Route path="*" element={<Landed />} />
-          </Routes>
-        </AuthFormProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'ana@example.com' } });
-  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-  fireEvent.click(await screen.findByRole('button', { name: /send code/i }));
-  fireEvent.change(await screen.findByPlaceholderText('Enter code'), { target: { value: '123456' } });
-  fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
-};
-
 beforeEach(() => {
   vi.useRealTimers();
   installJsdomPolyfills();
@@ -136,53 +114,20 @@ afterEach(cleanup);
 // A timeout case waits out the real 4 s claim timeout, so give those cases room.
 const T = CLAIM_ORGANISERS_TIMEOUT_MS + 6000;
 
-describe.each([
-  { path: 'emailed link', run: async () => { mountLink(); } },
-  { path: 'typed code', run: async () => { await typeCode(); } },
-])('$path', ({ path, run }) => {
+describe('emailed link', () => {
   for (const c of CLAIMS) {
     it(`x ${c.label}`, async () => {
       c.arrange();
-      await run();
+      mountLink();
       const landed = await screen.findByTestId('landed', {}, { timeout: T });
       // The sign-in is never blocked or failed: it always lands somewhere signed in.
-      expect(landed.textContent).toBe(c.notice ? '/account/o' : path === 'typed code' ? '/' : '/account/continue');
+      expect(landed.textContent).toBe(c.notice ? '/account/o' : '/account/continue');
       expect(readClaimNotice().length > 0).toBe(c.notice);
       expect(readInvitePrefill('u1')).toEqual(c.prefill ? { firstName: 'Ana', cityId: 'city-1' } : null);
       // On Home the notice is Home's own line: no toast over its rows.
       expect(claimToasts()).toHaveLength(0);
-      if (path === 'typed code') expect(m.rpcLoose).toHaveBeenCalledTimes(1);
     }, T + 2000);
   }
-});
-
-describe('typed code x return path', () => {
-  it('an explicit returnTo wins over the claim landing, the notice is stashed and a toast says it', async () => {
-    answer([row({ via: 'claim_email' })])();
-    await typeCode({ returnTo: '/event/e1' });
-    expect((await screen.findByTestId('landed')).textContent).toBe('/event/e1');
-    expect(readClaimNotice()).toHaveLength(1);
-    await waitFor(() => expect(claimToasts()).toHaveLength(1));
-  });
-
-  it('a stashed return path wins over the claim landing', async () => {
-    localStorage.setItem('auth_pending_return_to', '/event/e2');
-    answer([row({ via: 'claim_email' })])();
-    await typeCode();
-    expect((await screen.findByTestId('landed')).textContent).toBe('/event/e2');
-    expect(localStorage.getItem('auth_pending_return_to')).toBeNull();
-    expect(readClaimNotice()).toHaveLength(1);
-  });
-
-  it('an in-page host keeps going in-page after the claim ran: no navigation, notice stashed', async () => {
-    answer([row({ via: 'invite', prefill: PREFILL })])();
-    const onAuthenticated = vi.fn();
-    await typeCode({ onAuthenticated });
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1));
-    expect(screen.queryByTestId('landed')).toBeNull();
-    expect(readClaimNotice()).toHaveLength(1);
-    expect(readInvitePrefill('u1')).toEqual({ firstName: 'Ana', cityId: 'city-1' });
-  });
 });
 
 describe('parseClaimedOrganisers: via and prefill', () => {

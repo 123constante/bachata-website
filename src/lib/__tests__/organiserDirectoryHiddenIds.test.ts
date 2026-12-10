@@ -2,9 +2,9 @@
 /**
  * F1: self-started organiser pages that are not yet visible (D3: hidden until
  * a published event or Trusted) come back from the admin RPC
- * organiser_directory_hidden_ids_v1() and are subtracted from the THREE public
- * reads of organiser_profiles -- the /organisers list, the homepage organiser
- * count and the sitemap -- through ONE helper, called once per read.
+ * organiser_directory_hidden_ids_v1() and are subtracted from the TWO public
+ * reads of organiser_profiles -- the /organisers list and the sitemap --
+ * through ONE helper, called once per read.
  *
  * Prod returns {} today (0 self-started pages), so these hidden cases are
  * carried by the tests, not by live data.
@@ -71,7 +71,6 @@ vi.mock('@/lib/featureFlags', () => ({
 
 import { fetchOrganiserDirectoryHiddenIds } from '@/lib/organiserDirectoryHiddenIds';
 import { fetchDirectoryOrganisers } from '@/lib/organiserDirectoryList';
-import { fetchOrganiserCount } from '@/hooks/useDirectoryCounts';
 
 const ROWS: Row[] = [
   { id: 'a1', slug: 'alpha', name: 'Alpha', updated_at: '2026-10-01T00:00:00Z', city_id: null },
@@ -86,7 +85,6 @@ const HIDDEN_CASES: { label: string; hidden: string[] }[] = [
 ];
 
 const hiddenRpcCount = () => h.rpcCalls.filter((f) => f === 'organiser_directory_hidden_ids_v1').length;
-const idNots = () => h.calls.filter((c) => c.table === 'organiser_profiles' && c.method === 'not' && c.args[0] === 'id');
 
 beforeEach(() => {
   h.calls.length = 0;
@@ -131,16 +129,6 @@ describe.each(HIDDEN_CASES)('organiser reads with $label', ({ hidden }) => {
     expect(hiddenRpcCount()).toBe(1);
   });
 
-  it('the homepage organiser count excludes exactly the hidden ids, head-only', async () => {
-    h.hidden = hidden;
-    await expect(fetchOrganiserCount()).resolves.toBe(visible.length);
-    expect(hiddenRpcCount()).toBe(1);
-    const select = h.calls.find((c) => c.table === 'organiser_profiles' && c.method === 'select');
-    expect(select?.args[1]).toEqual({ count: 'exact', head: true });
-    // An empty array adds no `.not('id', ...)` filter at all.
-    expect(idNots()).toHaveLength(hidden.length === 0 ? 0 : 1);
-  });
-
   it('the sitemap never lists a hidden organiser slug (one RPC call)', async () => {
     h.hidden = hidden;
     const { loader } = await import('../../../app/routes/sitemap');
@@ -157,7 +145,6 @@ describe.each(HIDDEN_CASES)('organiser reads with $label', ({ hidden }) => {
 describe('RPC error propagates from every read', () => {
   it.each([
     ['directory list', () => fetchDirectoryOrganisers()],
-    ['homepage count', () => fetchOrganiserCount()],
   ])('%s throws', async (_label, run) => {
     h.hiddenError = { message: 'boom' };
     await expect(run()).rejects.toEqual({ message: 'boom' });
@@ -177,7 +164,7 @@ describe('RPC error propagates from every read', () => {
 });
 
 describe('one rule, one helper', () => {
-  it.each(['src/lib/organiserDirectoryList.ts', 'src/hooks/useDirectoryCounts.ts', 'app/routes/sitemap.tsx'])(
+  it.each(['src/lib/organiserDirectoryList.ts', 'app/routes/sitemap.tsx'])(
     '%s imports the shared helper and never names the RPC itself',
     (file) => {
       const src = readFileSync(file, 'utf8');

@@ -80,15 +80,7 @@ export const subjectsOf = (files: string[]): string[] =>
 // entry fails, and an entry that becomes reachable (or is deleted) must come off
 // this list. Not deleted here: the owner decides what each one becomes.
 const KNOWN_UNREACHABLE: Record<string, string> = {
-  'src/pages/CreateVideographerProfile.tsx': 'create-profile page retired 2026-09-12; no route or link',
-  'src/pages/DashboardPatternsDemo.tsx': 'design demo; no route',
-  'src/pages/EditProfile.tsx': 'edit-profile retired 2026-09-12; its surname switch now lives on the dancer home',
-  'src/pages/Onboarding.tsx': 'onboarding retired 2026-09-12; sign-in now goes to /finish-profile',
-  'src/pages/PublicProfile.tsx': 'no route or link',
-  'src/pages/Profile.tsx': 'profile dashboards retired 2026-09-12; no route',
   'src/pages/PromoCodes.tsx': 'no route',
-  'src/pages/VendorDashboardPage.tsx': 'no route',
-  'src/pages/VendorPortal.tsx': 'no route',
 };
 
 const unreachable = (files: Record<string, string>): string[] => {
@@ -169,8 +161,8 @@ describe('the real app', () => {
 
   it('non-vacuity: it checks many subjects, and the detector finds the pages it is known to', () => {
     expect(subjects.length).toBeGreaterThan(30);
-    expect(subjects).toContain('src/pages/EditProfile.tsx');
-    expect(found).toContain('src/pages/EditProfile.tsx');
+    expect(subjects).toContain('src/pages/PromoCodes.tsx');
+    expect(found).toContain('src/pages/PromoCodes.tsx');
     expect(found.length).toBeLessThan(subjects.length);
   });
 
