@@ -19,7 +19,7 @@ import {
   priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, forgetStoredDraft, useCreateSave } from './useCreateSave';
+import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
 import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from './sheets';
 import { Sheet } from '../screens/Sheet';
 import { fullDate } from '../../shared/dateWords';
@@ -35,8 +35,11 @@ const TOTAL = 4;
 /** Same switch as CreateFlow (read at render so a test can flip it). */
 const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK === 'true';
 
-function bootDraft(kind: CreateKind, landedId: string | null): { draft: CreateDraft; open: string | null } {
+/** Same as FormStep's bootDraft (CreateFlow.tsx), S2.11: with organiserDraftV2 ON, a reloaded early draft keeps its form and resumes. */
+function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
+  const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  if (stored && resume) return { draft: stored, open: null, resume };
   if (stored?.created) {
     forgetStoredDraft();
     return stored.seriesId === landedId ? { draft: stored, open: stored.seriesId } : { draft: blankCreate(kind), open: null };
@@ -51,7 +54,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const [params, setParams] = useSearchParams();
   const raw = Number(params.get('step'));
   const step = raw >= 1 && raw <= TOTAL ? raw : 2;
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM)));
+  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2));
   const [d, setD] = useState<CreateDraft>(boot.draft);
   const [flyer] = useState(() => (boot.open ? null : flyerHandoffFor(boot.draft.seriesId)));
   const [choices, setChoices] = useState<SessionChoice[]>(() => flyer?.sessionChoices ?? []);
@@ -65,7 +68,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const guardOn = useRef(false);
   const CREATE_LOOK = createLookOn();
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
