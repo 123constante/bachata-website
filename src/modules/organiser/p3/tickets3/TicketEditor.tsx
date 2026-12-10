@@ -111,7 +111,13 @@ export interface EditorFormProps {
   /** why it is read-only (eventLock wording) */
   lockText?: string;
   onBack: (notice?: string) => void;
+  /** NEW ticket only: the save refs, owned by the page so they outlive the load-error screen (P394). Absent = the form's own. */
+  carry?: Carry;
 }
+
+/** A new row made (halfMade) or saved (savedId, savedDraft) by an earlier failed save, for ONE series and ONE ticket. */
+type Carry = { halfMade: { current: string | null }; savedId: { current: string | null }; savedDraft: { current: boolean } };
+const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false } });
 
 /** Page chrome shared by every state of the editor. */
 function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
@@ -201,12 +207,16 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const savedId = useRef<string | null>(null);
+  // the page's carried refs when given (a new ticket: they survive the load-error screen), else the form's own
+  const ownSavedId = useRef<string | null>(null);
+  const savedId = p.carry?.savedId ?? ownSavedId;
   const [promoNote, setPromoNote] = useState<string | null>(null);
   const [promoAlert, setPromoAlert] = useState<string | null>(null);
-  const savedDraft = useRef(false);
+  const ownSavedDraft = useRef(false);
+  const savedDraft = p.carry?.savedDraft ?? ownSavedDraft;
   // a new ticket row that could not be closed after a failed save; the next Save closes it first
-  const halfMade = useRef<string | null>(null);
+  const ownHalfMade = useRef<string | null>(null);
+  const halfMade = p.carry?.halfMade ?? ownHalfMade;
   const formSoldShape = useRef(typeof d0?.sold === 'boolean' ? d0.sold : p.sold > 0);
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
   const earlyOn = earlyShown && early.on;
@@ -500,6 +510,10 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
   const managed = useManagedTypes(s.id, true);
   const title = ticketId && ticketId !== 'new' ? 'Edit ticket' : 'New ticket';
   const sub = s.name ?? '';
+  // P394: the new ticket's save refs live here, above the error shell that unmounts the form; a fresh set per series and ticket
+  const carryKey = `${s.id}|${ticketId ?? 'new'}`;
+  const carried = useRef<{ key: string; carry: Carry } | null>(null);
+  if (carried.current?.key !== carryKey) carried.current = { key: carryKey, carry: freshCarry() };
   if (types.isError || managed.isError) {
     return (
       <EditorShell title={title} sub={sub} backTo={back}>
@@ -542,6 +556,7 @@ function Loaded({ ws }: { ws: { series: { id: string; name?: string | null; life
     <TicketEditorForm key={ticketId ?? 'new'} organiserId={orgId} role={role} organiserName={home.data?.organisers.find((o) => o.id === orgId)?.name ?? null} seriesId={s.id} seriesName={sub} seriesLive={s.lifecycle_status === 'live'} oneOff={s.format === 'one_off'}
       type={type} basePence={row?.basePricePence ?? 0} steps={row?.steps ?? []} managed={row} sold={sold} soldMax={type && !type.occurrenceId ? Math.min(sold, type.capacity) : sold}
       soldKnown={!!summary.data?.ok} dates={ws.dates ?? []} nights={sales?.nights} nightsLoading={summary.isPending} readOnly={lock !== null} lockText={lock ?? undefined}
+      carry={isNew ? carried.current.carry : undefined}
       onBack={(notice) => nav(back, { replace: true, state: notice ? { tix3Notice: notice } : undefined })} />
   );
 }
