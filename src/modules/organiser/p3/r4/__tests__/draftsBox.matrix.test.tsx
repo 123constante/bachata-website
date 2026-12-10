@@ -32,7 +32,8 @@ const live = (id: string, date: string, extra: Partial<Row> = {}): Row => ({ ...
 const homeOf = (rows: Row[], who: Who) => who === 'unknown' ? undefined : ({
   today: TODAY, organisers: [{ id: 'o1', role: who, series: rows.map((r) => ({ id: r.id, name: r.raw, created_at: '2026-01-01T00:00:00Z', updated_at: r.edited, next_dates: [] })) }],
 });
-const choice = (rows: Row[], role = 'owner') => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role }, rows, today: TODAY, eventId: null, event: null, choose: () => {} }) as never;
+// page.series = [] : the chosen page does not list the event either (owner fact unknown/false)
+const choice = (rows: Row[], role = 'owner', series: Array<{ id: string }> = []) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role, series }, rows, today: TODAY, eventId: null, event: null, choose: () => {} }) as never;
 let qc: QueryClient;
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}</p>; }
 const view = (rows: Row[], who: Who, clock: 'before' | 'after' = 'before', last: never | null = null) => {
@@ -217,6 +218,25 @@ describe('S2.5b behaviour', () => {
     view(drafts(3, 'Salsa', null), 'unknown');
     expect(screen.queryAllByTestId('r4-delete-draft')).toHaveLength(0);
     expect(screen.getAllByTestId('r4-delete-owner-note')).toHaveLength(1);
+  });
+  it('no home read yet: owner fact falls back to the chosen page (as S2.5a)', () => {
+    const rows = drafts(1, 'Salsa', null);
+    st.home = undefined;
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><R4HomeV2 c={choice(rows, 'owner', [{ id: 'd0' }])} clock="before" last={null} /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getAllByTestId('r4-delete-draft')).toHaveLength(1);
+    expect(screen.queryByTestId('r4-delete-owner-note')).toBeNull();
+  });
+  it('delete a dated draft that is the hero: card and box both drop it before the re-read lands', async () => {
+    st.rpc.mockResolvedValue({ data: null, error: null });
+    st.stripe = { charges_enabled: true };
+    view([draft('d0', 'Dated', '2026-12-12', '2026-12-05')], 'owner');
+    expect(screen.getByTestId('r4-home-kicker').textContent).toContain('Dated');
+    fireEvent.click(screen.getByTestId('r4-delete-draft'));
+    fireEvent.click(screen.getByTestId('r4-delete-go'));
+    await flush();
+    expect(screen.queryByTestId('r4-home-kicker')).toBeNull();
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Add your first night');
+    expect(screen.queryByTestId('r4-drafts-box')).toBeNull();
   });
   it('a draft whose only date is past: still in the box, not in the upcoming list', () => {
     view([draft('p', 'Old one', null, '2026-12-01')], 'owner');

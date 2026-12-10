@@ -121,7 +121,8 @@ export function draftsOf(rows: readonly DraftRowIn[], home: DraftHomeIn | null |
   const owned = new Set((home?.organisers ?? []).filter((o) => o.role === 'owner').flatMap((o) => o.series.map((s) => s.id)));
   const all = rows.filter((r) => r.lifecycle === 'draft').map((r) => {
     const s = src(r.id);
-    return { edited: String(s?.updated_at ?? s?.created_at ?? ''), d: { seriesId: r.id, name: (s ? s.name ?? '' : r.name === L.noName ? '' : r.name).trim(), date: r.next?.date ?? null, owner: home ? owned.has(r.id) : null } };
+    const t = Date.parse(String(s?.updated_at ?? s?.created_at ?? ''));
+    return { edited: Number.isNaN(t) ? -Infinity : t, d: { seriesId: r.id, name: (s ? s.name ?? '' : r.name === L.noName ? '' : r.name).trim(), date: r.next?.date ?? null, owner: home ? owned.has(r.id) : null } };
   }).sort((a, b) => (a.edited > b.edited ? -1 : a.edited < b.edited ? 1 : a.d.seriesId < b.d.seriesId ? -1 : 1));
   return { shown: all.slice(0, 3).map((x) => x.d), total: all.length };
 }

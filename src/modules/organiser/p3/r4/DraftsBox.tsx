@@ -8,7 +8,7 @@ import { draftsOf, type V2Draft } from './r4HomeV2Model';
 /**
  * S2.5b Home Drafts box (switch organiserDraftV2; the caller mounts it only when ON). Values pasted from the
  * owner mockup (drafts-options look 1); px only, light only (.claude/rules/dashboard-look.md). Delete = the
- * S2.5a sheet and RPC unchanged; after a delete the row stays hidden while home_v1 re-reads (as My events).
+ * S2.5a sheet and RPC unchanged; after a delete Home (onDeleted) hides the event while home_v1 re-reads (as My events).
  */
 const MUTE = '#6b5f57';
 const LABEL: CSSProperties = { display: 'block', fontSize: 13, color: MUTE, margin: '0 0 6px' };
@@ -20,16 +20,16 @@ const DEL: CSSProperties = { flex: 'none', minHeight: 48, padding: '0 14px', bor
 const ALL: CSSProperties = { display: 'block', width: '100%', minHeight: 48, border: '1.5px solid #e8e2dc', borderRadius: 14, background: '#fff', color: '#1d0a03', textAlign: 'center', fontFamily: 'inherit', fontSize: 16, cursor: 'pointer', fontWeight: 600 };
 export const UNTITLED = 'Untitled event';
 
-type Props = { rows: Parameters<typeof draftsOf>[0]; home: Parameters<typeof draftsOf>[1]; today: string; pageId: string | null };
+/** `home`: the home_v1 read, else the chosen page alone (the S2.5a owner-fact fallback). `onDeleted`: Home hides that id everywhere. */
+type Props = { rows: Parameters<typeof draftsOf>[0]; home: Parameters<typeof draftsOf>[1]; today: string; pageId: string | null; onDeleted: (id: string) => void };
 
-export function DraftsBox({ rows, home, today, pageId }: Props) {
+export function DraftsBox({ rows, home, today, pageId, onDeleted }: Props) {
   const navigate = useNavigate();
-  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const [asking, setAsking] = useState<V2Draft | null>(null);
   const [deleted, setDeleted] = useState(false);
-  const d = useMemo(() => draftsOf(gone.size ? rows.filter((r) => !gone.has(r.id)) : rows, home), [rows, home, gone]);
-  // another page chosen: no sheet, line or hidden row carries over
-  useEffect(() => { setAsking(null); setDeleted(false); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
+  const d = useMemo(() => draftsOf(rows, home), [rows, home]);
+  // another page chosen: no sheet or line carries over
+  useEffect(() => { setAsking(null); setDeleted(false); }, [pageId]);
   if (d.total === 0 && !deleted) return null;
   const note = d.shown.some((x) => x.owner !== true);
   return (
@@ -60,7 +60,7 @@ export function DraftsBox({ rows, home, today, pageId }: Props) {
       )}
       {asking && (
         <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)}
-          onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); setDeleted(true); }} />
+          onDeleted={() => { onDeleted(asking.seriesId); setAsking(null); setDeleted(true); }} />
       )}
     </section>
   );
