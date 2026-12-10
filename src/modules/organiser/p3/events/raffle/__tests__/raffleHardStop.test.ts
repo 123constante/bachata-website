@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' ? [] : walk(join(d, e.name))) : [join(d, e.name)]));
 
 describe('organiser raffle hard stop', () => {
-  const files = [...walk('src'), ...walk('scripts')].filter((f) => /\.(tsx?|mjs|js)$/.test(f) && !f.includes('__tests__') && !f.endsWith('.test.ts') && f !== 'src/types/supabase.ts');
+  const files = [...walk('src'), ...walk('scripts')].filter((f) => /\.(tsx?|mjs|js)$/.test(f) && !f.includes('__tests__') && !f.endsWith('.test.ts'));
   it('the write RPC is named only in raffleApi.ts', () => {
     expect(files.filter((f) => /['"]organiser_raffle_night_set_v1['"]/.test(readFileSync(f, 'utf8')))).toEqual([join('src', 'modules', 'organiser', 'p3', 'events', 'raffle', 'raffleApi.ts')]);
   });

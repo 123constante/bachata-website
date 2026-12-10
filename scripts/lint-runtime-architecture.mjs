@@ -6,7 +6,6 @@ const SRC_DIR = path.join(ROOT, 'src');
 
 const ALLOWED_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const EXCLUDED_FILES = new Set([
-  'src/types/supabase.ts',
   'src/integrations/supabase/types.ts',
   'src/vite-env.d.ts',
 ]);
