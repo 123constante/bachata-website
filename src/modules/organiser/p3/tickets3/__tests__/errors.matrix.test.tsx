@@ -4,10 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-const h = vi.hoisted(() => ({ upsert: vi.fn(), stripe: vi.fn() }));
+const h = vi.hoisted(() => ({ upsert: vi.fn(), stripe: vi.fn(), status: vi.fn() }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   ...(await orig<object>()),
   upsertTicketType: (...a: unknown[]) => h.upsert(...a),
+  setTicketStatus: (...a: unknown[]) => h.status(...a),
   fetchStripeAccount: (...a: unknown[]) => h.stripe(...a),
 }));
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   window.localStorage.clear();
   h.upsert.mockReset().mockResolvedValue({ ok: true, id: 'new1' });
   h.stripe.mockReset().mockResolvedValue({ charges_enabled: true, details_submitted: true });
+  h.status.mockReset().mockResolvedValue({ ok: true, reason: null });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -171,4 +173,67 @@ describe('offline save', () => {
       expect((id('t-name') as HTMLInputElement).value).toBe('Door');
     });
   }
+});
+
+// P387: a new ticket's on_sale call THROWS after the row was made: the half-made row is closed, a failed close is
+// retried first on the next Save, and nothing new is made while it is still open.
+describe('half-made ticket after a thrown save (live series)', () => {
+  const net = () => new Error('network');
+  type Close = 'ok' | 'throw' | 'refused';
+  const answer = (onSale: 'ok' | 'throw', close: Close) => h.status.mockImplementation((_id: string, s: string) => {
+    if (s === 'on_sale') return onSale === 'throw' ? Promise.reject(net()) : Promise.resolve({ ok: true, reason: null });
+    if (close === 'throw') return Promise.reject(net());
+    return Promise.resolve(close === 'refused' ? { ok: false, reason: 'not_found' } : { ok: true, reason: null });
+  });
+  const statuses = () => h.status.mock.calls.map((c) => c[1]);
+  const first = async (close: Close) => {
+    answer('throw', close);
+    const p = show({ seriesLive: true });
+    type('t-name', 'Door'); type('t-price', '10');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(statuses()).toEqual(['on_sale', 'closed']));
+    await screen.findByTestId('t-err');
+    expect(h.status).toHaveBeenCalledWith('new1', 'closed');
+    expect((id('t-name') as HTMLInputElement).value).toBe('Door');
+    return p;
+  };
+  it('e. close works: one closed row, the retry makes one fresh row and leaves', async () => {
+    const p = await first('ok');
+    answer('ok', 'ok');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(statuses()).toEqual(['on_sale', 'closed', 'on_sale']);
+  });
+  it('f. close also fails: the retry closes first, still failing makes nothing new', async () => {
+    const p = await first('throw');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(statuses()).toEqual(['on_sale', 'closed', 'closed']));
+    await screen.findByTestId('t-err');
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(p.onBack).not.toHaveBeenCalled();
+    expect((id('t-name') as HTMLInputElement).value).toBe('Door');
+  });
+  it('g. after f, the close works: the old row is closed BEFORE the second upsert', async () => {
+    const p = await first('throw');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(statuses()).toEqual(['on_sale', 'closed', 'closed']));
+    await screen.findByTestId('t-err');
+    answer('ok', 'ok');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(statuses()).toEqual(['on_sale', 'closed', 'closed', 'closed', 'on_sale']);
+    const lastClose = h.status.mock.invocationCallOrder[3];
+    expect(h.status.mock.calls[3]).toEqual(['new1', 'closed']);
+    expect(lastClose).toBeLessThan(h.upsert.mock.invocationCallOrder[1]);
+  });
+  it('h. close refused for good: the ref is cleared, the retry goes straight to a new upsert', async () => {
+    const p = await first('refused');
+    answer('ok', 'ok');
+    fireEvent.click(id('t-save'));
+    await waitFor(() => expect(p.onBack).toHaveBeenCalled());
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(statuses()).toEqual(['on_sale', 'closed', 'on_sale']);
+  });
 });
