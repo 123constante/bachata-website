@@ -168,15 +168,7 @@ const ROWS: Row[] = [
   { file: 'src/modules/dancer-app/screens/edit/EditScreen.tsx', picker: 'NationalityPicker', id: 'nationality', rendered: true },
   { file: 'src/pages/FinishProfile.tsx', picker: 'CityPicker', id: 'finish-city', rendered: true },
   { file: 'src/pages/Auth.tsx', picker: 'CityPicker', id: 'signup-city', rendered: true },
-  { file: 'src/components/auth/AuthStepper.tsx', picker: 'CityPicker', id: 'stepper-city' },
-  { file: 'src/pages/Onboarding.tsx', picker: 'CityPicker', id: 'onboarding-city' },
-  { file: 'src/pages/EditProfile.tsx', picker: 'CityPicker', id: 'edit-profile-city' },
-  { file: 'src/pages/EditProfile.tsx', picker: 'NationalityPicker', id: 'edit-profile-nationality' },
-  { file: 'src/components/profile/DancerDashboard.tsx', picker: 'CityPicker', ariaLabel: 'City' },
-  { file: 'src/pages/CreateVideographerProfile.tsx', picker: 'CityPicker', ariaLabel: 'City' },
 
-  { file: 'src/pages/VendorDashboardPage.tsx', picker: 'CityPicker', ariaLabel: 'City' },
-  { file: 'src/pages/VendorPortal.tsx', picker: 'CityPicker', ariaLabel: 'City' },
   { file: 'src/modules/admin-organisers/AdminOrganisersPage.tsx', picker: 'CityPicker', id: 'link-city' },
   { file: 'src/modules/admin-organisers/AddOrganiser.tsx', picker: 'CityPicker', id: 'add-city' },
   // W1 (PR #978): About you inline on /invite; <label htmlFor="join-city"> names it.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * TODAY's /auth (src/pages/Auth.tsx + components/auth/AuthStepper.tsx) and the
+ * TODAY's /auth (src/pages/Auth.tsx) and the
  * organiser email-code screen (organiser/shared/components/EmailCodeProof.tsx; the
  * onboarding copy EmailCode.tsx was deleted by S9, which uses this one), as the accessible tree of
  * sign-in, each sign-up step, each error copy and the code entry, at 390x844 and
@@ -29,8 +29,6 @@ vi.mock('@/components/ui/city-picker', () => ({
 }));
 
 import Auth from '@/pages/Auth';
-import { AuthStepper } from '@/components/auth/AuthStepper';
-import { AuthFormProvider } from '@/contexts/AuthFormContext';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 
 const WithQueryClient = ({ children }: { children: ReactNode }) => (
@@ -46,18 +44,6 @@ const mountAuth = (path: string) =>
     </MemoryRouter>,
     { wrapper: WithQueryClient },
   );
-
-const mountStepper = () => {
-  localStorage.setItem('profile_entry_role', 'dancer');
-  return render(
-    <MemoryRouter>
-      <AuthFormProvider>
-        <AuthStepper initialIntent="new" />
-      </AuthFormProvider>
-    </MemoryRouter>,
-    { wrapper: WithQueryClient },
-  );
-};
 
 const tick = () => new Promise((r) => setTimeout(r, 40));
 const sendLink = (email: string) => {
@@ -172,55 +158,6 @@ describe.each(VIEWPORTS)('/auth at $name', (vp) => {
     await waitFor(() => expect(signInWithOtp).toHaveBeenCalled());
     await tick();
     expect(signInWithOtp.mock.calls[0][0].options.data).toMatchObject({ dance_role: 'Follower', first_name: 'Sam', city_id: 'city-1' });
-    expect(a11yTree()).toMatchSnapshot();
-  });
-});
-
-describe.each(VIEWPORTS)('AuthStepper sign-up wizard at $name', (vp) => {
-  beforeEach(() => setViewport(vp));
-
-  it('name step', async () => {
-    mountStepper();
-    await screen.findByPlaceholderText('Your first name');
-    expect(a11yTree()).toMatchSnapshot();
-  });
-
-  it('name step error: continue without a dance role', async () => {
-    mountStepper();
-    fireEvent.change(await screen.findByPlaceholderText('Your first name'), { target: { value: 'Sam' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pick city' }));
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    await screen.findByText('Choose your dance role.');
-    expect(a11yTree()).toMatchSnapshot();
-  });
-
-  it('email step, then send code, then the 8-digit code entry', async () => {
-    mountStepper();
-    fireEvent.change(await screen.findByPlaceholderText('Your first name'), { target: { value: 'Sam' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pick city' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Leader' }));
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'sam@example.com' } });
-    expect(a11yTree()).toMatchSnapshot('email step');
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /send code/i }));
-    await waitFor(() => expect(signInWithOtp).toHaveBeenCalledTimes(1));
-    await tick();
-    expect(a11yTree()).toMatchSnapshot('code entry');
-  });
-
-  it('allowlist 403 on send', async () => {
-    signInWithOtp.mockResolvedValue({ data: null, error: ERR_403 });
-    mountStepper();
-    fireEvent.change(await screen.findByPlaceholderText('Your first name'), { target: { value: 'Sam' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pick city' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Leader' }));
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'x@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /send code/i }));
-    await waitFor(() => expect(signInWithOtp).toHaveBeenCalled());
-    await tick();
     expect(a11yTree()).toMatchSnapshot();
   });
 });

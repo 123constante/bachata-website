@@ -97,10 +97,6 @@
       "reason": "Ambassador shared join link on/off switch; not an event write."
     },
     {
-      "name": "add_favourite_venue_v1",
-      "reason": "Dancer favourite venue."
-    },
-    {
       "name": "admin_add_entity_member_v1",
       "reason": "Admin tool, organiser-page membership."
     },
@@ -143,10 +139,6 @@
     {
       "name": "organiser_team_set_public_v1",
       "reason": "Organiser-page team visibility, not an event edit."
-    },
-    {
-      "name": "remove_favourite_venue_v1",
-      "reason": "Dancer favourite venue."
     },
     {
       "name": "remove_organiser_member_v1",

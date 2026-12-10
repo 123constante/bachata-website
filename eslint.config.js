@@ -22,8 +22,6 @@ const ALLOWED_BARE_AVATAR_FILES = [
   // Self-edit avatars on profile / dashboard surfaces — viewers editing their
   // OWN avatar, not discovering someone else.
   "src/components/profile/AvatarUpload.tsx",
-  "src/components/profile/DancerDashboard.tsx",
-  "src/components/profile/VendorDashboard.tsx",
   "src/components/profile/ProfileSection.tsx",
   // The dancer home (/account): the signed-in user's own photo.
   "src/components/account/DancerHome.tsx",

@@ -8,11 +8,9 @@
  * surface, and asserts the surfaces agree.
  */
 import { describe, expect, it, vi } from 'vitest';
-// dancerEditorPayloads (drift check below) reaches the generated client; nothing here calls it.
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { DANCE_ROLE_OPTIONS, isDanceRoleValue } from '@/lib/auth-otp-routing';
 import { PARTNER_ROLE_OPTIONS } from '@/components/profile/dancerConstants';
-import { dancerRoleFromStored } from '@/lib/dancerEditorPayloads';
 import {
   PROFILE_FIELDS,
   RATE_BLOCKED_REASON,
@@ -173,7 +171,6 @@ describe('post-login prompt: shown once, right after sign-in, unless skipped', (
 describe('dance-role vocabulary cannot drift', () => {
   it('labels are the badge words, values the stored spellings the editor reads back', () => {
     expect(DANCE_ROLE_OPTIONS.map((o) => o.label)).toEqual([...PARTNER_ROLE_OPTIONS]);
-    for (const o of DANCE_ROLE_OPTIONS) expect(dancerRoleFromStored(o.value)).toBe(o.label);
     expect(DANCE_ROLE_OPTIONS.map((o) => o.value)).toEqual(['Leader', 'Follower', 'Lead and Follow']);
     expect(isDanceRoleValue('Both')).toBe(false);
   });

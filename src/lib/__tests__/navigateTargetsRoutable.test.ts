@@ -26,38 +26,16 @@ const SRC = path.resolve(__dirname, '../..');
 // Targets that were already unroutable when this guard landed, nearly all in
 // pages and dashboards that are themselves no longer routed. A RATCHET: a new
 // entry fails, and an entry that disappears must be deleted from here.
-// The three sign-in files (AuthCallback, AuthGuard, ProfileEntryRouter) are
+// The two sign-in files (AuthCallback, AuthGuard) are
 // deliberately absent, so they can never be added back by accident.
 const KNOWN_UNROUTABLE = new Set([
-  'src/components/profile/DJDashboard.tsx -> /create-event',
-  'src/components/profile/DJDashboard.tsx -> /profile',
-  'src/components/profile/DancerDashboard.tsx -> /create-dancers-profile',
-  'src/components/profile/OrganiserDashboard.tsx -> /create-event',
-  'src/components/profile/OrganiserDashboard.tsx -> /event/x/edit',
-  'src/components/profile/TeacherDashboard.tsx -> /create-event',
-  'src/components/profile/TeacherDashboard.tsx -> /profile',
-  'src/components/profile/VendorDashboard.tsx -> /dashboard/vendor',
-  'src/components/profile/VendorDashboard.tsx -> /edit-profile',
-  'src/components/profile/VendorDashboard.tsx -> /profile?role=x',
-  'src/components/profile/VideographerDashboard.tsx -> /create-videographer-profile',
-  'src/components/profile/VideographerDashboard.tsx -> /profile',
-  'src/pages/CreateVideographerProfile.tsx -> /profile',
-  'src/pages/CreateVideographerProfile.tsx -> /profile?role=videographer',
   'src/pages/Dancers.tsx -> /create-dancers-profile',
   'src/pages/Dancers.tsx -> /photographers',
-  'src/pages/EditProfile.tsx -> /create-dancers-profile',
-  'src/pages/EditProfile.tsx -> /profile',
-  'src/pages/Profile.tsx -> /profile?role=x',
-  'src/pages/VendorDashboardPage.tsx -> /profile?role=vendor',
-  // Found when links joined the scan (2026-10-11); out of the dancer-home PR's
-  // scope (listed in its body). Fix the link, then delete the entry.
-  'src/components/PartnersMarquee.tsx -> /partners',
 ]);
 
 const SIGN_IN_FILES = [
   'src/pages/AuthCallback.tsx',
   'src/components/auth/AuthGuard.tsx',
-  'src/components/profile/ProfileEntryRouter.tsx',
 ];
 
 // navigate('/x'), navigate("/x"), navigate(`/x`), <Navigate to="/x" ...>

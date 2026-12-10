@@ -9,7 +9,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  *
  * Call sites -- ALL of them, each calling this ONCE per read, never per id:
  *   - src/lib/organiserDirectoryList.ts  /organisers list (filters rows in JS)
- *   - src/hooks/useDirectoryCounts.ts    homepage head-only count (hiddenIdsNotFilter)
  *   - app/routes/sitemap.tsx             /organisers/:id URLs (filters rows in JS)
  *
  * An RPC error THROWS, like the neighbouring queries: a directory that silently

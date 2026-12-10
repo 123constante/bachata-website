@@ -28,7 +28,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }), toast: vi.fn() }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: vi.fn() }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity: vi.fn() }));
-vi.mock('@/modules/organiser-self-serve/selfServeApi', () => ({ fetchOrganiserHome: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true } }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/ui/city-picker', () => ({

@@ -21,7 +21,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -152,7 +152,6 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   useAuth: () => ({ user: h.user, isLoading: false, authStatus: 'ready', retryAuth: () => {} }),
 }));
 vi.mock('@/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: () => {} }));
-vi.mock('@/modules/organiser-self-serve/selfServeApi', () => ({ fetchOrganiserHome: async () => ({ organisers: [] }) }));
 vi.mock('@/lib/featureFlags', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
   flags: { organiserSelfServe: true },
@@ -167,9 +166,6 @@ vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => null }));
 
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import AuthCallback from '@/pages/AuthCallback';
-import EditProfile from '@/pages/EditProfile';
-import { DancerDashboard } from '@/components/profile/DancerDashboard';
-import { buildDashboardSectionPayload } from '@/lib/dancerEditorPayloads';
 
 /** A complete persona row. The private columns are SET, so a leak would show. */
 const ROW = {
@@ -233,8 +229,6 @@ const expectNoPrivateSelect = () => {
   }
 };
 
-const sentKeys = () => saveMyDancerProfile.mock.calls.flatMap((c) => Object.keys(c[0] ?? {}));
-
 beforeEach(() => {
   h.state.selects = [];
   h.state.rpcs = [];
@@ -271,76 +265,6 @@ describe.each(MODES)('RPC answers: %s', (mode) => {
     await waitFor(() => expect(screen.queryByText('landed') ?? screen.queryByText('home')).toBeTruthy());
     expect(saveMyDancerProfile).not.toHaveBeenCalled();
     expectNoPrivateSelect();
-  });
-
-  it('EditProfile: renders the persona; no private column is read; an untouched Save sends nothing', async () => {
-    render(wrap(<EditProfile />, '/edit-profile'));
-    expect(await screen.findByDisplayValue('Ana')).toBeTruthy();
-    expectNoPrivateSelect();
-    fireEvent.click(screen.getByRole('button', { name: /save/i }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(saveMyDancerProfile).not.toHaveBeenCalled();
-  });
-
-  it('EditProfile: an edited Save sends no private key', async () => {
-    render(wrap(<EditProfile />, '/edit-profile'));
-    const first = await screen.findByDisplayValue('Ana');
-    fireEvent.change(first, { target: { value: 'Anna' } });
-    fireEvent.click(screen.getByRole('button', { name: /save/i }));
-    await waitFor(() => expect(saveMyDancerProfile).toHaveBeenCalledTimes(1));
-    for (const p of PRIVATE) expect(sentKeys()).not.toContain(p);
-  });
-
-  it('DancerDashboard: renders; no private column is read; WhatsApp is shown only when loaded', async () => {
-    render(wrap(<DancerDashboard />, '/profile'));
-    fireEvent.click(await screen.findByRole('button', { name: /edit links/i }));
-    const wa = (await screen.findByPlaceholderText('+44 7XXX XXX XXX')) as HTMLInputElement;
-    expectNoPrivateSelect();
-    if (mode === 'data') {
-      expect(wa.value).toBe('+44 7700 900000');
-      expect(wa.disabled).toBe(false);
-    } else {
-      // Unknown is not empty: never shown as a blank the person could "save".
-      expect(wa.value).toBe('');
-      expect(wa.disabled).toBe(true);
-    }
-  });
-
-  it('DancerDashboard: an untouched social Save sends no whatsapp key', async () => {
-    render(wrap(<DancerDashboard />, '/profile'));
-    fireEvent.click(await screen.findByRole('button', { name: /edit links/i }));
-    await screen.findByPlaceholderText('+44 7XXX XXX XXX');
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(saveMyDancerProfile).toHaveBeenCalledTimes(1));
-    for (const p of PRIVATE) expect(sentKeys()).not.toContain(p);
-  });
-});
-
-describe('DancerDashboard: an edited WhatsApp is sent', () => {
-  it('when contact loaded', async () => {
-    h.state.mode = 'data';
-    render(wrap(<DancerDashboard />, '/profile'));
-    fireEvent.click(await screen.findByRole('button', { name: /edit links/i }));
-    const wa = await screen.findByPlaceholderText('+44 7XXX XXX XXX');
-    fireEvent.change(wa, { target: { value: '+44 7700 900111' } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(saveMyDancerProfile).toHaveBeenCalledTimes(1));
-    expect(saveMyDancerProfile.mock.calls[0][0].whatsapp).toBe('+44 7700 900111');
-  });
-});
-
-describe('buildDashboardSectionPayload("social"): whatsapp only as a real edit of a loaded value', () => {
-  const form = { instagram: '', facebook: '', website: '', whatsapp: '' } as Parameters<typeof buildDashboardSectionPayload>[1];
-  it.each([
-    ['never loaded (undefined)', undefined, '', false],
-    ['never loaded (null)', null, '', false],
-    ['loaded, unchanged', '+44 1', '+44 1', false],
-    ['loaded empty, unchanged', '', '', false],
-    ['loaded, edited', '+44 1', '+44 2', true],
-    ['loaded empty, filled in', '', '+44 2', true],
-  ] as const)('%s', (_n, loaded, typed, sent) => {
-    const payload = buildDashboardSectionPayload('social', { ...form, whatsapp: typed }, { loadedWhatsapp: loaded });
-    expect('whatsapp' in payload).toBe(sent);
   });
 });
 

@@ -31,9 +31,6 @@ describe('role-entry maps point only at routes that exist', () => {
   const src = (f: string) => readFileSync(path.resolve(__dirname, '../..', f), 'utf8');
   it.each([
     'pages/AuthCallback.tsx',
-    'pages/Onboarding.tsx',
-    'components/profile/ProfileEntryRouter.tsx',
-    'components/organiser/GetListedHoloCta.tsx',
     'pages/Organisers.tsx',
     'lib/getListedTarget.ts',
   ])('%s has no retired organiser/videographer path', (f) => {

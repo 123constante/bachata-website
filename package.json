@@ -105,7 +105,6 @@
     "test:e2e:inspect": "playwright test --config playwright.inspect.config.ts",
     "test:e2e:prod-ssr": "playwright test tests/e2e/event-hydration-421.spec.ts tests/e2e/event-ended-cls.spec.ts --project=chromium",
     "synthetic:ssr": "playwright test --config playwright.synthetic.config.ts",
-    "test:e2e:vendor:real": "node scripts/run-real-vendor-e2e.mjs",
     "test:e2e:organiser-real-rpc": "playwright test --config playwright.organiser-real-rpc.config.ts tests/e2e/organiser-real-rpc.spec.ts",
     "test:e2e:organiser-launch-walk": "playwright test --config playwright.organiser-real-rpc.config.ts tests/e2e/organiser-launch-walk.spec.ts",
     "seed:e2e:organiser-real-rpc": "node scripts/e2e/seed-organiser-real-rpc.mjs",
