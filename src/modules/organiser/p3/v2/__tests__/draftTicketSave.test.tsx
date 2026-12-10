@@ -19,7 +19,7 @@ vi.mock('@/modules/organiser/shared/runCommands', async (orig) => ({
 }));
 vi.mock('@/lib/featureFlags', async (orig) => { const m = (await orig()) as { flags: Record<string, boolean> }; return { ...m, flags: { ...m.flags } }; });
 import { flags } from '@/lib/featureFlags';
-import { TicketSheetV2, writeTicket } from '../TicketSheetV2';
+import { HalfMadeTicketError, TicketSheetV2, writeTicket } from '../TicketSheetV2';
 import { useWaysInGuideSave } from '../useWaysInGuideSave';
 import { V2 } from '../copy';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -176,5 +176,54 @@ describe('the ticket sheet when the event went live meanwhile', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(onDone.mock.calls[0][0]).toBe(V2.ticketSheet.savedDraft);
     expect(onFail).not.toHaveBeenCalled();
+  });
+});
+
+// P387: a step THROWS after a new row was made: the id must reach the caller (HalfMadeTicketError) so it closes the row.
+describe('writeTicket: a throw after the new row was made keeps its id', () => {
+  const net = new Error('network');
+  const bird = { ...form, birds: [{ price: '8', until: '2030-01-01' }] };
+  const thrown = async (p: Promise<unknown>): Promise<unknown> => { try { await p; } catch (e) { return e; } throw new Error('did not throw'); };
+  it('a. on_sale throws: HalfMadeTicketError with the new id', async () => {
+    h.status.mockRejectedValue(net);
+    const e = await thrown(writeTicket({ ...base, type: null, seriesLive: true }));
+    expect(e).toBeInstanceOf(HalfMadeTicketError);
+    expect((e as HalfMadeTicketError).createdId).toBe('new1');
+    expect((e as HalfMadeTicketError).cause).toBe(net);
+  });
+  it('b. a price step throws: HalfMadeTicketError with the new id', async () => {
+    h.setStep.mockRejectedValue(net);
+    const e = await thrown(writeTicket({ ...base, type: null, seriesLive: true, form: bird }));
+    expect(h.setStep).toHaveBeenCalled();
+    expect(e).toBeInstanceOf(HalfMadeTicketError);
+    expect((e as HalfMadeTicketError).createdId).toBe('new1');
+  });
+  it('c. an existing ticket whose step throws: the original error, unchanged', async () => {
+    h.setStep.mockRejectedValue(net);
+    const e = await thrown(writeTicket({ ...base, basePence: 1200, type, seriesLive: true, form: bird }));
+    expect(h.setStep).toHaveBeenCalled();
+    expect(e).toBe(net);
+  });
+  it('d. the upsert itself throws: the original error (no row id is known)', async () => {
+    h.upsert.mockRejectedValue(net);
+    const e = await thrown(writeTicket({ ...base, type: null, seriesLive: true }));
+    expect(e).toBe(net);
+  });
+  it('sheet: on_sale throws, the half-made row is closed and the typed price stays', async () => {
+    h.status.mockImplementation((_id: string, s: string) => (s === 'on_sale' ? Promise.reject(net) : Promise.resolve({ ok: true, reason: null })));
+    const { onDone, onFail } = sheet(true);
+    await waitFor(() => expect(onFail).toHaveBeenCalled());
+    expect(onFail).toHaveBeenCalledWith(V2.ticketSheet.notSaved);
+    expect(h.status).toHaveBeenCalledWith('new1', 'closed');
+    expect(onDone).not.toHaveBeenCalled();
+    expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('12');
+  });
+  it('guide: on_sale throws, not ok and the half-made row is closed', async () => {
+    h.status.mockImplementation((_id: string, s: string) => (s === 'on_sale' ? Promise.reject(net) : Promise.resolve({ ok: true, reason: null })));
+    const change = vi.fn().mockResolvedValue(true);
+    const save = useWaysInGuideSave({ ws: { series: { id: 's1', payment_methods: 'ticket_link', lifecycle_status: 'live' } } as unknown as EventWorkspace, organiserId: 'o1', ticketCount: 0, change, say: vi.fn(), refresh: vi.fn() });
+    const out = await save({ methods: ['ticket_link'], ticket: { pence: 1200, qty: 40 }, early: null } as unknown as GuideResult);
+    expect(out).toEqual({ ok: false, error: V2.ticketSheet.notSaved });
+    expect(h.status).toHaveBeenCalledWith('new1', 'closed');
   });
 });

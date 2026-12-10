@@ -1,5 +1,5 @@
 import { instantToUntil } from './EarlyBirds';
-import { savedLine, writeTicket } from './TicketSheetV2';
+import { halfMadeIdOf, savedLine, writeTicket } from './TicketSheetV2';
 import { setTicketStatus } from '../../tickets/ticketsApi';
 import { parsePayment, toSend, type PaymentMethod } from '../../events/paymentModel';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -48,7 +48,7 @@ export function useWaysInGuideSave(d: GuideSaveDeps) {
         birds: r.early ? [{ price: (r.early.pence / 100).toFixed(2), until: instantToUntil(r.early.until) }] : [],
       };
       const out = await writeTicket({ organiserId: d.organiserId, seriesId: d.ws.series.id, seriesLive: d.ws.series.lifecycle_status === 'live', type: null, basePence: 0, steps: [], form })
-        .catch((): { ok: false; error: string; createdId?: string } => ({ ok: false, error: V2.ticketSheet.notSaved }));
+        .catch((e: unknown): { ok: false; error: string; createdId?: string } => ({ ok: false, error: V2.ticketSheet.notSaved, createdId: halfMadeIdOf(e) }));
       if ('error' in out) {
         // a half-made ticket would sell at the wrong price: close it, as the ticket sheet does
         if (out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }

@@ -19,7 +19,7 @@ import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
 import { dayOf, perDateRows, type ListDate } from './ticketListModel';
 import type { NightSold } from '../../tickets/ticketsApi';
 import { londonTodayKey } from '@/lib/londonDate';
-import { formOfType, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type Out, type TicketForm } from '../v2/TicketSheetV2';
+import { closeHalfMade, formOfType, halfMadeIdOf, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type Out, type TicketForm } from '../v2/TicketSheetV2';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import './ticketList.css';
@@ -205,6 +205,8 @@ export function TicketEditorForm(p: EditorFormProps) {
   const [promoNote, setPromoNote] = useState<string | null>(null);
   const [promoAlert, setPromoAlert] = useState<string | null>(null);
   const savedDraft = useRef(false);
+  // a new ticket row that could not be closed after a failed save; the next Save closes it first
+  const halfMade = useRef<string | null>(null);
   const formSoldShape = useRef(typeof d0?.sold === 'boolean' ? d0.sold : p.sold > 0);
   const earlyShown = flags.ticketEarlyBird && !free && birds.length === 0;
   const earlyOn = earlyShown && early.on;
@@ -313,14 +315,17 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (fe.name || fe.price) { scrollBad.current = true; return; }
     const sendOpen = owner && opensAt !== storedOpen && !sameInstantOrNull(openIso, p.type?.salesOpenAt ?? null) ? openIso : undefined;
     const sendClose = owner && closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null) ? closeIso : undefined;
+    // a half-made row from an earlier failed save is closed first: nothing new is made while it is still open
+    // (only awaited when a row is waiting: an ordinary save must start its write in the same tick)
+    if (!savedId.current && halfMade.current && !(await closeHalfMade(halfMade))) { fail(typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved); return; }
     // `as Out`, not `: Out`: a declared type narrows to the assigned arms and hides the failure fields from `!out.ok`.
     const out = (savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
-        .catch((): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true }))) as Out;
+        .catch((e: unknown): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true, createdId: halfMadeIdOf(e) }))) as Out;
     if (out.ok === false) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
-      if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
+      if (!p.type && out.createdId) { halfMade.current = out.createdId; await closeHalfMade(halfMade); }
       if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
       fail(out.error);
       return;
