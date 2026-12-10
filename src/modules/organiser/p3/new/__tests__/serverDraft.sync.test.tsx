@@ -46,7 +46,11 @@ beforeEach(() => {
     return { data: { ok: true, new_version: (landed += 1) }, error: null };
   });
 });
-afterEach(cleanup);
+// S2.7 N3: a hidden-tab send waits 10 s after the last send, so each simulated hide (and page hide) is 10 s later
+let skew = 0;
+const realNow = Date.now.bind(Date);
+beforeEach(() => { skew = 0; vi.spyOn(Date, 'now').mockImplementation(() => realNow() + skew); });
+afterEach(() => { cleanup(); vi.mocked(Date.now).mockRestore(); });
 
 function Where() { const { pathname, search } = useLocation(); return <output data-testid="where">{pathname + search}</output>; }
 const at = (path: string) => render(
@@ -66,7 +70,7 @@ const type = async (v: string) => fireEvent.change(await screen.findByTestId('p3
 const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const name = () => (screen.getByTestId('p3-new-name') as HTMLInputElement).value;
 const vis = (value: string) => Object.defineProperty(document, 'visibilityState', { value, configurable: true });
-const hide = () => act(() => { vis('hidden'); document.dispatchEvent(new Event('visibilitychange')); vis('visible'); });
+const hide = () => act(() => { skew += 10_000; vis('hidden'); document.dispatchEvent(new Event('visibilitychange')); vis('visible'); });
 const created = async () => {
   const r = at(FORM);
   await type('Salsa Sunday');
@@ -91,7 +95,7 @@ describe('S2.6 B3 / N1: when the sync goes', () => {
     await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 300 });
     expect(upserts()[0].command.payload.name).toBe('Salsa Sunday Social');
     await type('Salsa Sunday Socials');
-    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    act(() => { skew += 10_000; window.dispatchEvent(new Event('pagehide')); });
     await waitFor(() => expect(upserts()).toHaveLength(2), { timeout: 300 });
   });
 
@@ -197,7 +201,7 @@ describe('S2.6 S1-S4: what the sync sends', () => {
     expect('default_venue_id' in c.command.payload).toBe(false);
   });
 
-  it('S4 with a venue: the city goes with it, and it is the venue’s city', async () => {
+  it('S4 with a venue: the city goes with it, and it is the venue\'s city', async () => {
     seed({ venue: VENUE }, []);
     await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
     expect(upserts()[0].command.payload).toMatchObject({ default_venue_id: 'v1', default_city_id: 'cv' });

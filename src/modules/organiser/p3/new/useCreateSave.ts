@@ -79,6 +79,8 @@ export const LANDED_PARAM = 'sid';
 
 /** S2.6 B3: prod caps a person at 100 commands a day, so the draft sync goes on hidden tab, on leaving, else at most once a minute. */
 export const SYNC_EVERY_MS = 60_000;
+/** S2.7 N3: the least gap between a send and a hidden-tab or page-hide send. */
+export const HIDE_GAP_MS = 10_000;
 
 export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null }: {
   draft: CreateDraft; cover: File | null; organiser: HomeOrganiser | null; today: string;
@@ -196,7 +198,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     } catch (e) {
       if (!isOffline(e)) fieldsSeq.current += 1;
       // S1: a lost reply may have landed, so the server's fields are unknown: the next send always goes
-      else fieldsSent.current = null;
+      // S2.7 A1: the stored copy says so too, so a reload then still sends
+      else { fieldsSent.current = null; rememberEarly(); }
       throw e;
     }
     fieldsSeq.current += 1;
@@ -215,14 +218,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     try { window.sessionStorage.setItem(EARLY_STORE_KEY, JSON.stringify(r)); } catch { /* storage off */ }
   };
 
-  /** The city the create and every fields upsert carry: the venue's, else the page's (the same rule as Save). */
+  /** The city Save's create carries. S2.7 N1: the same rule as draftCity (only with a venue, only its city); the page's city was refused (city_follows_venue). */
   const ensureCity = async () => {
-    if (cityId.current !== undefined || !organiser) return;
-    try {
-      cityId.current = await resolveCreateCityId({ venueCityName: draft.venue?.cityName ?? null, organiserCityId: organiser.city_id ?? null });
-    } catch {
-      cityId.current = organiser.city_id ?? null;
-    }
+    cityId.current = await draftCity();
   };
 
   /** S2.6 S4: prod's city_follows_venue refuses a city that is not the venue's (on a create: no venue = no city), so the city goes only with its venue. */
@@ -389,7 +387,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const payload = createPayload(draft, { cityId: await draftCity() });
       const cmd = createSeriesCommand(payload, organiser.id);
       const key = keyFor(`create|${JSON.stringify(cmd)}`);
-      const sentFields = () => { earlyKeys.current = Object.keys(payload); fieldsSent.current = JSON.stringify(upsertCommand(payload)); rememberEarly(); };
+      // S2.7 A2: `answered` = the create's own reply came; else the row may hold an earlier create, so the next send always goes
+      const sentFields = (answered = true) => { earlyKeys.current = Object.keys(payload); fieldsSent.current = answered ? JSON.stringify(upsertCommand(payload)) : null; rememberEarly(); };
       lastSendAt.current = Date.now();
       try {
         const res = await runSeriesCommand(envelope(seriesId, null, cmd, key));
@@ -405,7 +404,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           try {
             await reread();
             earlyLanded.current = true;
-            sentFields();
+            sentFields(false);
             landed();
             setEarly({ s: 'idle' });
             return;
@@ -452,12 +451,16 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
       void syncLatest.current?.();
     };
-    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    // S2.7 N3: a hidden tab or page hide waits HIDE_GAP_MS after the last send (the timer stays); leaving and Save always send.
+    // A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
+    const onHide = () => { if (Date.now() - lastSendAt.current >= HIDE_GAP_MS) flush(); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
+    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) flush(); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', flush);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', onPageHide);
       flush();
     };
   }, [earlyOn]);
