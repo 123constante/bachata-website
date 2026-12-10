@@ -63,7 +63,6 @@ export const isWriteShaped = (name) => WRITE_RE.test(name) && WRITE_VERB_RE.test
 
 const EXCLUDED_FILES = new Set([
   'src/integrations/supabase/types.ts',
-  'src/types/supabase.ts',
 ]);
 
 export function isScanned(rel) {

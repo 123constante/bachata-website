@@ -44,7 +44,6 @@ const EXCLUDED_PATHS = [
   // Generated from the live schema; the scan must catch app code, not
   // the schema mirror itself.
   'src/integrations/supabase/types.ts',
-  'src/types/supabase.ts',
   'node_modules',
   'dist',
   '.next',
