@@ -5,7 +5,7 @@ import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
 import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, runSeriesCommandKeepalive, type HomeOrganiser } from '../../shared/selfServeApi';
 import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
-import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
+import { commandErrorMessage, isOnboardingRefusal, isServerRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
 import { uploadEventPicture } from '../../events/media';
 import { setRaffleSeries } from '../events/raffle/raffleApi';
@@ -59,8 +59,30 @@ export const EMPTIED_VALUE: Record<string, null | []> = {
   default_ticket_url: null, default_description: null, payment_methods: null,
 };
 
+/**
+ * S2.14 G3 (review 2978-r1): the keys every create carried, kept in this tab with the draft, so after a reload a create
+ * whose reply was lost (read-back failed too) still clears a field emptied since. Only for the same series id.
+ */
+export const SENT_STORE_KEY = `${DRAFT_STORE_KEY}:sent`;
+
+export function readSentKeys(seriesId: string): string[] {
+  try {
+    const r = JSON.parse(window.sessionStorage.getItem(SENT_STORE_KEY) ?? 'null') as { seriesId?: unknown; keys?: unknown } | null;
+    return r && r.seriesId === seriesId && Array.isArray(r.keys) ? r.keys.filter((k): k is string => typeof k === 'string') : [];
+  } catch { return []; }
+}
+
+function writeSentKeys(seriesId: string, keys: string[]) {
+  try {
+    if (keys.length) window.sessionStorage.setItem(SENT_STORE_KEY, JSON.stringify({ seriesId, keys }));
+    else window.sessionStorage.removeItem(SENT_STORE_KEY);
+  } catch { /* storage off: memory only, as before */ }
+}
+
 export function forgetStoredDraft() {
-  try { window.sessionStorage.removeItem(DRAFT_STORE_KEY); window.sessionStorage.removeItem(EARLY_STORE_KEY); } catch { /* storage off: nothing kept */ }
+  try {
+    window.sessionStorage.removeItem(DRAFT_STORE_KEY); window.sessionStorage.removeItem(EARLY_STORE_KEY); window.sessionStorage.removeItem(SENT_STORE_KEY);
+  } catch { /* storage off: nothing kept */ }
 }
 
 /** Review 1 F1: once the create lands, the kept draft says so, so a remount opens that draft instead of creating it again. */
@@ -120,7 +142,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /** The keys the early create carried: one emptied since is sent as null, so the server forgets it too. */
   const earlyKeys = useRef<string[]>(resume?.keys ?? []);
   /** S2.9 F2: the keys every create Save sent carried (a lost reply may have landed any of them). */
-  const createSentKeys = useRef<string[]>([]);
+  // S2.14 G3: read back from this tab at boot (a reload after a lost create reply)
+  const [bootSentKeys] = useState(() => readSentKeys(draft.seriesId));
+  const createSentKeys = useRef<string[]>(bootSentKeys);
   /** S2.2b: the debounced fields sync in flight; Save waits for it (one write wins, the other is skipped as unchanged). */
   const syncing = useRef<Promise<void> | null>(null);
   const again = useRef(false);
@@ -157,6 +181,17 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const go = (to: string, options?: NavigateOptions) => { if (mounted.current) void navigate(to, options); };
   const seriesId = draft.seriesId;
   const created = () => done.current.has('create');
+
+  /**
+   * S2.14 G3: before a create send, its keys go into memory and into this tab's storage. The returned undo puts the
+   * stored entry back as it was, for a create the server answered with a refusal and no row (never a lost reply).
+   */
+  const noteCreateKeys = (sentKeys: string[]) => {
+    const before = readSentKeys(seriesId);
+    createSentKeys.current = [...new Set([...createSentKeys.current, ...sentKeys])];
+    writeSentKeys(seriesId, [...new Set([...before, ...sentKeys])]);
+    return () => writeSentKeys(seriesId, before);
+  };
 
   const keyFor = (sig: string) => {
     let key = keys.current.get(sig);
@@ -308,6 +343,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
     inFlight.current = true;
     lastGoLive.current = goLive;
+    let undoKeys: (() => void) | null = null;
     // R2-4: until a step runs, a failure is about the first step not saved yet (never "the photo" by default)
     let left: StepKey[] = probe.filter((p) => !done.current.has(p.key)).map((p) => p.key);
     let at: StepKey = left[0] ?? 'create';
@@ -363,7 +399,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         }
         setState({ s: 'busy', at });
         const key = keyFor(`${step.key}|${JSON.stringify(step.command)}`);
-        if (step.key === 'create') createSentKeys.current = [...new Set([...createSentKeys.current, ...Object.keys(createPayload(draft, { cityId: cityId.current ?? null }))])];
+        if (step.key === 'create') undoKeys = noteCreateKeys(Object.keys(createPayload(draft, { cityId: cityId.current ?? null })));
         const res = await runSeriesCommand(envelope(seriesId, step.key === 'create' ? null : version.current, step.command, key));
         if (step.key === 'create') landed();
         done.current.add(step.key);
@@ -396,6 +432,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
         } catch { /* no row: nothing was saved */ }
       }
+      // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
+      if (at === 'create' && !created() && isServerRefusal(e)) undoKeys?.();
       // a refused create: nothing exists, the form stays as typed under the gate sheet
       if (!created()) setState(refused ? { s: 'idle' } : { s: 'failed', message });
       else {
@@ -432,7 +470,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         rememberEarly();
       };
       // S2.10 G1: like Save's create step, the keys go in before the send (a lost reply may have landed them)
-      createSentKeys.current = [...new Set([...createSentKeys.current, ...Object.keys(payload)])];
+      // S2.14 G3: and into this tab's storage, so a reload keeps them
+      const undoKeys = noteCreateKeys(Object.keys(payload));
       lastSendAt.current = Date.now();
       try {
         const res = await runSeriesCommand(envelope(seriesId, null, cmd, key));
@@ -454,6 +493,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
             return;
           } catch { /* no row: nothing was saved */ }
         }
+        // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
+        if (isServerRefusal(e)) undoKeys();
         // offline: the next change to the name tries again by itself; a server refusal waits for Try again
         earlyBlocked.current = !isOffline(e);
         // F-15: an onboarding refusal opens the shared gate sheet (the typing kept), never this card
