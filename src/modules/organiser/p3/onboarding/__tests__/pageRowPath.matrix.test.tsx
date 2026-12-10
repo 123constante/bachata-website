@@ -148,8 +148,9 @@ describe.each(ROWS)('$code (phone $phone) deep link unchanged', (r) => {
 describe('pageRowPath', () => {
   it('every REVIEW_ROWS code with a page step is covered by the table and has a row path', () => {
     const pageCodes = Object.entries(REVIEW_ROWS).filter(([, v]) => v.step && pageRowPath(v.step as never).length);
-    expect(pageCodes.map(([c]) => c).sort()).toEqual(['contact_confirm', 'org_category', 'org_link', 'org_logo']);
-    for (const [c] of pageCodes) expect(ROWS.some((r) => r.code === c)).toBe(true);
+    expect(pageCodes.map(([c]) => c).sort()).toEqual(['contact_confirm', 'org_category', 'org_link', 'org_logo', 'org_name']);
+    // org_name (the Page name step saves through rename, not a page command) has its own matrix: pageName.matrix.test.tsx
+    for (const [c] of pageCodes) if (c !== 'org_name') expect(ROWS.some((r) => r.code === c)).toBe(true);
   });
   it('exit: stays inside the row, else review', () => {
     expect(pageRowExit('contact', 'whatsapp')).toBe('whatsapp');

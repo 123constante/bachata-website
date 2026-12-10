@@ -11,7 +11,7 @@ import type { PersonStep } from './personModel';
 
 export { thingsLeft };
 
-export type PageStep = 'welcome' | 'find' | 'create-name' | 'create-city' | 'contact' | 'contact-phone' | 'whatsapp' | 'cat' | 'link' | 'logo';
+export type PageStep = 'welcome' | 'find' | 'create-name' | 'create-city' | 'contact' | 'contact-phone' | 'whatsapp' | 'cat' | 'link' | 'logo' | 'name-page';
 export type FlowStep = PageStep | PersonStep | 'review';
 
 /** How the person arrived: with a page already (an invite or a claim at sign-in), or with none (find / create). */
@@ -217,16 +217,60 @@ export const PAGE_COPY: Record<PageStep, PageCopy> = {
   cat: { title: 'What kind of page?', helper: null, reason: 'Pick one to continue.' },
   link: { title: 'One link', helper: 'Website, Instagram or Facebook.', reason: 'Add one link to continue.' },
   logo: { title: 'Your logo', helper: 'Square works best.', reason: 'Add a logo to continue.' },
+  // Review row org_name (switch organiser_new_rules ON): renames the page the person already has. Not create-name,
+  // which creates a page and goes on to the city.
+  'name-page': { title: 'Name your page', helper: 'The name dancers see on the calendar.', reason: 'Type a name to save.' },
 };
 
 const PHONE_BAD = 'Type a UK number starting 07, or + and the country code.';
 export const NAME_MAX = 80;
+
+// ---- The Page name step ('name-page'): organiser_profile_update_p5_v1 {name} through pageApi's `rename` ----------
+export const NAME_TOO_LONG = `That name is too long. Use ${NAME_MAX} letters or fewer.`;
+export const NAME_UNCHANGED = 'Change the name to save it.';
+
+/** The name Save sends, diff-first: null = nothing to send (empty, too long, or the name the page already has). */
+export const renameTo = (d: PageDraft, h: PageHeld): string | null => {
+  const t = d.name.trim();
+  return pageBlocked('name-page', d) || t === h.name.trim() ? null : t;
+};
+
+/** Why Save is off on the Page name step, or null. Too long is shown as an error under the box (nameStepError). */
+export const nameStepBlocked = (d: PageDraft, h: PageHeld): string | null =>
+  pageBlocked('name-page', d) ?? (d.name.trim() === h.name.trim() ? NAME_UNCHANGED : null);
+
+export type RenameFailure = 'taken' | 'too-long' | 'bad-name' | 'no-permission' | 'signed-out' | 'failed';
+
+/**
+ * A refused rename -> what the step says. The RPC raises organiser_name_taken, name_<problem> (too long),
+ * 'permission_denied: ...' (not owner / manager / admin) and authentication_required (read on prod 2026-12-10);
+ * PostgREST refuses a signed-out browser first (the go-live rule, goLiveRefusalOfMessage). Anything else: offline.
+ */
+export function renameFailureOf(e: unknown): RenameFailure {
+  const m = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
+  if (goLiveRefusalOfMessage(m) === 'signed-out') return 'signed-out';
+  if (/\borganiser_name_taken\b/.test(m)) return 'taken';
+  if (/^name_too_long\b/.test(m)) return 'too-long';
+  // Any other name_<problem> is the name itself, never the connection: retrying the same text cannot work.
+  if (/^name_/.test(m)) return 'bad-name';
+  if (/^permission_denied\b|\bnot_authorised\b/.test(m)) return 'no-permission';
+  return 'failed';
+}
+
+export const RENAME_FAILURE_COPY: Record<Exclude<RenameFailure, 'signed-out'>, string> = {
+  taken: 'Another organiser page already has that name. Try another.',
+  'too-long': NAME_TOO_LONG,
+  'bad-name': 'That name did not work. Try another.',
+  'no-permission': 'Only the owner or a manager can rename this page.',
+  failed: 'No signal. Your text is kept. Try again.',
+};
 
 /** Why Continue is off on this step, or null when it is on. Never a disabled control without a reason. */
 export function pageBlocked(step: PageStep, d: PageDraft): string | null {
   const r = PAGE_COPY[step].reason;
   switch (step) {
     case 'create-name': return d.name.trim() ? (Array.from(d.name.trim()).length > NAME_MAX ? `Keep the name under ${NAME_MAX} characters.` : null) : r;
+    case 'name-page': return d.name.trim() ? (Array.from(d.name.trim()).length > NAME_MAX ? NAME_TOO_LONG : null) : r;
     case 'create-city': return d.cityId ? null : r;
     case 'contact-phone': return !d.phone.trim() ? r : phoneE164(d.phone) ? null : PHONE_BAD;
     case 'whatsapp': return d.whatsapp ? null : r;
@@ -313,6 +357,7 @@ export const pageRowPath = (step: PageStep): PageStep[] => {
     case 'cat': return ['cat'];
     case 'link': return ['link'];
     case 'logo': return ['logo'];
+    case 'name-page': return ['name-page'];
     default: return [];
   }
 };
@@ -349,6 +394,7 @@ export const REVIEW_ROWS: Record<string, Omit<ReviewRow, 'code'>> = {
   teach_levels: row('Levels you teach', 'levels'),
   dj_answer: row('Do you DJ?', 'dj'),
   dj_genres: row('Music you play', 'djgenres'),
+  org_name: row('Page name', 'name-page'),
   org_logo: row('Page logo', 'logo'),
   org_link: row('Page link', 'link'),
   org_city: row('Page city', null, 'page'),
@@ -416,7 +462,22 @@ export const GO_LIVE_NOT_YET = 'Going live opens soon. Everything you added is s
 const IN_REVIEW_SUB = 'Your page is with your city\u2019s team. It goes on the calendar once they have checked it, and we will let you know.';
 const CLOSED_SUB = 'This page is archived, so it can\u2019t go live from here. Ask the Bachata Calendar team to bring it back.';
 
-export function reviewCopy(s: ReviewStatus, deployed: boolean): { title: string; sub: string; primary: string; reason: string | null } {
+/** Go live is owner-only on the server (complete_organiser_onboarding_v1); the not-owner refusal starts with this. */
+export const NOT_OWNER_LIVE = 'Only the page owner can put this page live.';
+
+/**
+ * `seat`: the person's seat on THIS page from the home read (organiser_home_v1 `role`); undefined = not known yet
+ * (today's behaviour). A seat that is not owner, on a page not live, keeps Go live off with NOT_OWNER_LIVE as the
+ * reason; an admin is unchanged.
+ */
+export function reviewCopy(s: ReviewStatus, deployed: boolean, seat?: string): { title: string; sub: string; primary: string; reason: string | null } {
+  const c = reviewCopyAny(s, deployed);
+  const state = goLiveState(s, deployed);
+  const notOwner = !!seat && seat !== 'owner' && !s.isAdmin && (state === 'blocked' || state === 'ready' || state === 'not-yet');
+  return notOwner ? { ...c, reason: NOT_OWNER_LIVE } : c;
+}
+
+function reviewCopyAny(s: ReviewStatus, deployed: boolean): { title: string; sub: string; primary: string; reason: string | null } {
   const n = s.missing.length;
   const about = s.about.done ? 'About added.' : s.about.skipped ? 'About skipped.' : 'About not added (optional).';
   const state = goLiveState(s, deployed);
@@ -478,7 +539,7 @@ export function goLiveRefusalCopy(refusal: GoLiveRefusal): { text: string; actio
     case 'invalid-state':
       return { text: 'This page can\u2019t go live from here. Ask the Bachata Calendar team to help.', action: 'home' };
     case 'not-owner':
-      return { text: 'Only the page owner can put this page live. Ask them to finish here.', action: 'home' };
+      return { text: `${NOT_OWNER_LIVE} Ask them to finish here.`, action: 'home' };
     case 'signed-out':
       return { text: 'You were signed out. Sign in again and come back here to go live. Everything you added is saved.', action: 'sign-in' };
     default:

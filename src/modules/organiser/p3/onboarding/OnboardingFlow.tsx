@@ -47,6 +47,12 @@ import {
   reviewCopy,
   reviewRow,
   reviewStatusFrom,
+  NAME_TOO_LONG,
+  nameStepBlocked,
+  renameTo,
+  renameFailureOf,
+  RENAME_FAILURE_COPY,
+  type RenameFailure,
   goLiveState,
   goLiveRefusalCopy,
   liveCopy,
@@ -73,10 +79,10 @@ const SEARCH = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const CHEV = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 const isPersonStep = (s: string): s is PersonStep => ([...PERSON_ORDER, ...DJ_ORDER] as readonly string[]).includes(s);
-const PAGE_STEPS: readonly string[] = ['welcome', 'find', 'create-name', 'create-city', 'contact', 'contact-phone', 'whatsapp', 'cat', 'link', 'logo'];
+const PAGE_STEPS: readonly string[] = ['welcome', 'find', 'create-name', 'create-city', 'contact', 'contact-phone', 'whatsapp', 'cat', 'link', 'logo', 'name-page'];
 const isPageStep = (s: string): s is PageStep => PAGE_STEPS.includes(s);
 /** The page screens that need the page's own reads (a page exists by then). */
-const DETAIL_STEPS: readonly PageStep[] = ['contact', 'contact-phone', 'whatsapp', 'cat', 'link', 'logo'];
+const DETAIL_STEPS: readonly PageStep[] = ['contact', 'contact-phone', 'whatsapp', 'cat', 'link', 'logo', 'name-page'];
 
 type Stage =
   /** `review`: the step was opened from a Review row; it exits back to Review after its save (`entry` = the row's first step, `percent` = the bar Review showed). */
@@ -208,7 +214,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
       <button type="button" className="p3-ob-btn" aria-disabled="true">Continue</button>,
     );
   // the heading says what happened ("Welcome" was the start screen's title, wrong on a failure); a missing page is not a failed read
-  const failed = (screen: string, text: string, retry: () => void, title = 'That didn\u2019t load') =>
+  const failed = (screen: string, text: string, retry: () => void, title = 'That didn\u2019t load', action = 'Try again') =>
     shell(
       `${screen}-error`,
       <>
@@ -216,7 +222,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
         <p className="p3-ob-err" role="alert" data-testid="p3-ob-readfail">{text}</p>
       </>,
       <>
-        <button type="button" className="p3-ob-btn" onClick={retry} data-testid="p3-ob-retry">Try again</button>
+        <button type="button" className="p3-ob-btn" onClick={retry} data-testid="p3-ob-retry">{action}</button>
         {/* a failed read is never a dead end: with a valid refused event, the way back to it is right here */}
         {back && <button type="button" className="p3-ob-btn p3-ob-btn-line" onClick={() => finish(0)} data-testid="p3-ob-back-event">{BACK_TO_EVENT}</button>}
       </>,
@@ -232,6 +238,8 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
   const needsPage = stage.kind === 'review' || (stage.kind === 'page' && DETAIL_STEPS.includes(stage.step));
   if (needsPage && orgId) {
     if (pageReadsFailed || page.data === null) return failed('page', 'We couldn\u2019t load your page. Try again.', () => [page, phone, status].forEach((q) => void q.refetch()));
+    // The status answered with no row for this page (a member pair with no page row): not a load that will finish.
+    if (status.isSuccess && !rs) return failed('page', 'You don\u2019t have a page yet. Find or create one first.', exit, 'No page yet', GO_TO_HOME);
     if (!held || !d || !rs || (stage.kind === 'review' && !reviewFresh)) return loading('page');
   }
   if (needsPage && !orgId) {
@@ -298,6 +306,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
     return (
       <ReviewScreen
         status={rs}
+        seat={home.data?.organisers.find((o) => o.id === orgId)?.role}
         goLive={goLive}
         orgId={orgId}
         theme={theme}
@@ -420,6 +429,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
       onFinishProfile={() => navigate(finishProfileHref(orgId || !d ? P3_PATHS.start : keptCreateHref(P3_PATHS.start, d)))}
       onFullClaim={() => navigate(P3_PATHS.youAdd)}
       invalidate={invalidate}
+      signInHref={orgId ? buildSignInHref(withBack(`${P3_PATHS.start}?o=${encodeURIComponent(orgId)}&at=review`, back)) : null}
     />
   );
 }
@@ -457,6 +467,8 @@ interface PageScreensProps {
   onFinishProfile: () => void;
   onFullClaim: () => void;
   invalidate: () => void;
+  /** Sign in again, back to Review (and the refused event, when there is one): the Page name step's signed-out refusal. */
+  signInHref?: string | null;
 }
 
 type PageSheet = { kind: 'claim'; page: ClaimableOrganiser } | { kind: 'settings' } | null;
@@ -508,6 +520,7 @@ function PageScreens(props: PageScreensProps) {
       case 'cat': return waOn ? 'whatsapp' : contactVia;
       case 'link': return 'cat';
       case 'logo': return 'link';
+      case 'name-page': return 'welcome';
     }
   };
   // From Review the row's first step goes straight back to Review; later steps of the same row (phone, WhatsApp) go back within it.
@@ -534,6 +547,8 @@ function PageScreens(props: PageScreensProps) {
       case 'cat': return 'link';
       case 'link': return 'logo';
       case 'logo': return 'person';
+      // Never reached: the Page name step saves through rename() and returns to Review.
+      case 'name-page': return 'cat';
     }
   };
 
@@ -563,7 +578,38 @@ function PageScreens(props: PageScreensProps) {
     }
   };
 
+  // The Page name step (Review row org_name): the Settings rename's write, diff-first, one call per tap (a ref, not
+  // state, so a second tap in the same frame cannot start a second call). Every refusal keeps the typed name.
+  const [nameErr, setNameErr] = useState<RenameFailure | null>(null);
+  const renaming = useRef(false);
+  const renamePage = async () => {
+    if (renaming.current || !orgId) return;
+    const to = renameTo(d, held);
+    if (!to) {
+      const why = nameStepBlocked(d, held);
+      if (why && why !== NAME_TOO_LONG) setToast(why);
+      return;
+    }
+    renaming.current = true;
+    setSaving(true);
+    setNameErr(null);
+    try {
+      await writes.rename(orgId, to);
+    } catch (e) {
+      renaming.current = false;
+      setSaving(false);
+      setNameErr(renameFailureOf(e));
+      return;
+    }
+    setSaving(false);
+    setHeld({ ...held, name: to });
+    invalidate();
+    celebrate();
+    (onReview ?? onExit)();
+  };
+
   const continueStep = async () => {
+    if (step === 'name-page') return void renamePage();
     if (saving) return;
     const reason = pageBlocked(step, d);
     if (reason) {
@@ -614,8 +660,10 @@ function PageScreens(props: PageScreensProps) {
   };
 
   const copy = PAGE_COPY[step];
-  const reason = pageBlocked(step, d);
-  const label = saving ? 'Saving\u2026' : step === 'create-city' ? 'Create page' : step === 'contact' ? 'Yes, that\u2019s right' : step === 'welcome' ? (orgId ? 'Let\u2019s go' : 'Find your page') : step === 'find' ? 'Have an invite? Create a page' : 'Continue';
+  const reason = step === 'name-page' ? nameStepBlocked(d, held) : pageBlocked(step, d);
+  // Too long is an error under the box (with the refusals), not the reason line.
+  const nameLine = step !== 'name-page' ? null : nameErr ? (nameErr === 'signed-out' ? selfServeErrorCopy(new Error('authentication_required')).message : RENAME_FAILURE_COPY[nameErr]) : reason === NAME_TOO_LONG ? NAME_TOO_LONG : null;
+  const label = saving ? 'Saving\u2026' : step === 'name-page' ? 'Save' : step === 'create-city' ? 'Create page' : step === 'contact' ? 'Yes, that\u2019s right' : step === 'welcome' ? (orgId ? 'Let\u2019s go' : 'Find your page') : step === 'find' ? 'Have an invite? Create a page' : 'Continue';
   const errorLine = error && (
     <p className="p3-ob-err" role="alert" data-testid="p3-ob-error">
       {error.text}{' '}
@@ -625,13 +673,13 @@ function PageScreens(props: PageScreensProps) {
   );
   const foot = (
     <>
-      {errorLine || (reason && step !== 'welcome' && step !== 'find' ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{reason}</p> : null)}
+      {errorLine || (reason && step !== 'welcome' && step !== 'find' && reason !== NAME_TOO_LONG ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{reason}</p> : null)}
       {step === 'find' && <FindInviteNote />}
       <button
         type="button"
         className="p3-ob-btn"
         aria-disabled={(reason && step !== 'find') || saving ? 'true' : undefined}
-        aria-describedby={reason ? 'p3-ob-why' : undefined}
+        aria-describedby={nameLine ? 'p3-ob-rename-err' : reason ? 'p3-ob-why' : undefined}
         data-bounce={bounce ? 'true' : undefined}
         onClick={() => (step === 'find' ? move('create-name', 'fwd') : void continueStep())}
         data-testid={review ? 'p3-ob-page-row-return' : 'p3-ob-continue'}
@@ -687,6 +735,19 @@ function PageScreens(props: PageScreensProps) {
       {step === 'create-name' && (
         <input className="p3-ob-inp" type="text" autoComplete="off" placeholder="Bachata Nights Harrogate" aria-labelledby="p3-ob-title" value={d.name} maxLength={NAME_MAX + 20}
           onChange={(e) => set('name', e.target.value)} onKeyDown={enter} data-testid="p3-ob-page-name" />
+      )}
+      {step === 'name-page' && (
+        <>
+          <input className="p3-ob-inp" type="text" autoComplete="off" placeholder="Page name" aria-labelledby="p3-ob-title" value={d.name} maxLength={NAME_MAX + 20}
+            aria-invalid={nameLine ? 'true' : undefined} aria-describedby={nameLine ? 'p3-ob-rename-err' : undefined}
+            onChange={(e) => { set('name', e.target.value); setNameErr(null); }} onKeyDown={enter} data-testid="p3-ob-rename" />
+          {nameLine && (
+            <p className="p3-ob-err" id="p3-ob-rename-err" role="alert" data-testid="p3-ob-rename-err">
+              {nameLine}
+              {nameErr === 'signed-out' && props.signInHref && <>{' '}<a className="p3-ob-lnk" href={props.signInHref} data-testid="p3-ob-rename-signin">Sign in</a></>}
+            </p>
+          )}
+        </>
       )}
       {step === 'create-city' && <CityStep q={cityQ} setQ={setCityQ} reads={reads} chosenId={d.cityId} chosenLabel={d.cityLabel} onPick={(id, label) => setDraft((p) => ({ ...p, cityId: id, cityLabel: label }))} />}
       {step === 'contact' && (
@@ -953,8 +1014,10 @@ function ClaimSheet({ page, theme, writes, askedAt, onClose, onClaimed, onAsked,
   );
 }
 
-function ReviewScreen({ status, goLive, orgId, theme, dir, steps, refreshing, onBack, onRow, onLive, onIncomplete, onSignIn, onHome, back = null }: {
+function ReviewScreen({ status, seat, goLive, orgId, theme, dir, steps, refreshing, onBack, onRow, onLive, onIncomplete, onSignIn, onHome, back = null }: {
   status: NonNullable<ReturnType<typeof reviewStatusFrom>>; goLive: GoLiveApi; orgId: string; theme: 'light' | 'dark'; dir: 'fwd' | 'back'; steps: number; refreshing: boolean;
+  /** The person's seat on this page (home read `role`); undefined = home not loaded (today's behaviour). */
+  seat?: string;
   onBack: () => void; onRow: (r: ReviewRow) => void; onLive: (outcome: GoLiveOutcome) => void; onIncomplete: () => void; onSignIn: () => void; onHome: (left: number) => void;
   /** Slice R: the refused event (returnTo.ts), or null (reached from Home). */
   back?: string | null;
@@ -971,7 +1034,7 @@ function ReviewScreen({ status, goLive, orgId, theme, dir, steps, refreshing, on
   const inFlight = useRef(false);
   const shown = useMemo(() => ({ ...status, missing: [...status.missing, ...serverMissing.filter((m) => !status.missing.includes(m))] }), [status, serverMissing]);
   const rows = shown.missing.map(reviewRow);
-  const c = reviewCopy(shown, goLive.deployed);
+  const c = reviewCopy(shown, goLive.deployed, seat);
   const state = goLiveState(shown, goLive.deployed);
   // New missing items from the status read outrank an earlier refusal: the disabled reason shows, not "Try again".
   const missingKey = status.missing.join(',');
