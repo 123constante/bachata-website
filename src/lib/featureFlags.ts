@@ -183,8 +183,6 @@ export const flags = {
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
   // Organiser look, group 6 part A: bottom tabs Home, Events, Tickets, You (Team moves inside You). OFF = tabs exactly as today.
   organiserLookYou: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_YOU === 'true',
-  // Teacher and DJ dashboards new white look (restyle only). OFF = dashboards exactly as today.
-  dashboardLookTeacherDj: import.meta.env.VITE_ENABLE_DASHBOARD_LOOK_TEACHER_DJ === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
@@ -361,10 +359,6 @@ export const flags = {
   // /festivals cards as a small 3:4 poster grid (owner mockup v2, 2026-12-02). DEFAULT OFF;
   // turn on with VITE_ENABLE_FESTIVAL_CARD_GRID=true.
   festivalCardGrid: import.meta.env.VITE_ENABLE_FESTIVAL_CARD_GRID === 'true',
-  // Vendor dashboard: the Linked Events and Team tiles open editor sections retired in
-  // Phase 5.5 and always read "No linked events" / "No team members" (owner click
-  // 2026-11-27: remove). DEFAULT ON; roll back with VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED=false.
-  vendorEventsTeamTilesRemoved: import.meta.env.VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED !== 'false',
   // Event page group-chat row: WhatsApp links render a small dark chat card with a green "Say hi in the group" button. Other platforms keep today's row.
   // OFF = every screen exactly as before. Turn on with VITE_ENABLE_GROUP_CHAT_CARD=true (Vercel env) -- no code change.
   groupChatCard:       import.meta.env.VITE_ENABLE_GROUP_CHAT_CARD === 'true',
