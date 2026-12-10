@@ -54,6 +54,14 @@ Subagent review of the staged diff. Fixed: (1) hidden-tab send with an expired t
 `useCreateSave.ts`, `CreateStepsV2.tsx`, `CreateStepsV2.parts.tsx`, `selfServeApi.ts` (sixth file, see above),
 `__tests__/createStepsV2.closeFlush.test.tsx`, this doc. No migration, no admin change.
 
+## Handover
+
+- Code commit dc2abc4 pushed. tsc run on dc2abc4: 0 errors in branch files (`npx tsc --noEmit -p .` exit 0; `tsconfig.app.json` 25 errors, same as main, none in branch files).
+- PR NOT opened by the worker: the dispatch forbids `gh api`, and no other GitHub write path exists here. Open it from this branch with the body below.
+- Preview URL not read: api.vercel.com is blocked by this session's network policy (proxy 403). Needs owner: read the preview of this branch from Vercel.
+- PR checks on GitHub not read (no `gh api`).
+- Next: open the PR, re-run the Dell flag-on walk scenario 4 on the preview (close 1.2 s after typing; hidden then close; full page load away).
+
 ### PR body
 
 ## What
