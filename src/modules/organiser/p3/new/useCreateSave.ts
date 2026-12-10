@@ -404,7 +404,14 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const cmd = createSeriesCommand(payload, organiser.id);
       const key = keyFor(`create|${JSON.stringify(cmd)}`);
       // S2.7 A2: `answered` = the create's own reply came; else the row may hold an earlier create, so the next send always goes
-      const sentFields = (answered = true) => { earlyKeys.current = Object.keys(payload); fieldsSent.current = answered ? JSON.stringify(upsertCommand(payload)) : null; rememberEarly(); };
+      // S2.10 G1: a lost reply keeps every key a create carried (this one and earlier ones), never only this payload's
+      const sentFields = (answered = true) => {
+        earlyKeys.current = answered ? Object.keys(payload) : [...new Set([...earlyKeys.current, ...createSentKeys.current])];
+        fieldsSent.current = answered ? JSON.stringify(upsertCommand(payload)) : null;
+        rememberEarly();
+      };
+      // S2.10 G1: like Save's create step, the keys go in before the send (a lost reply may have landed them)
+      createSentKeys.current = [...new Set([...createSentKeys.current, ...Object.keys(payload)])];
       lastSendAt.current = Date.now();
       try {
         const res = await runSeriesCommand(envelope(seriesId, null, cmd, key));
@@ -470,22 +477,37 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     // S2.7 N3 / S2.8 B2: a hidden tab or page hide waits HIDE_GAP_MS after the last hidden-tab send (the timer stays); leaving
     // and Save always send. A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
     // S2.9 F1: the gap holds while the hide's flush runs, and stays only if a send really went (or one was already going)
+    // S2.10 N1: a send already going counts only if the hide queued one more after it (all are waited for)
+    // S2.10 N2: a hide inside the gap while its flush still runs is queued; it goes if that flush gives the gap back
+    let live = true;
+    let hidePending = false;
+    let hideAgain = false;
     const onHide = () => {
       const now = Date.now();
-      if (now - lastHideSendAt.current < HIDE_GAP_MS) return;
+      if (now - lastHideSendAt.current < HIDE_GAP_MS) { if (hidePending) hideAgain = true; return; }
       const gapBefore = lastHideSendAt.current;
       const sendBefore = lastSendAt.current;
-      const queued = !!syncing.current;
       lastHideSendAt.current = now;
-      void Promise.resolve(flush()).finally(() => {
-        if (!queued && lastSendAt.current === sendBefore && lastHideSendAt.current === now) lastHideSendAt.current = gapBefore;
-      });
+      hidePending = true;
+      void (async () => {
+        try {
+          await flush();
+          while (syncing.current) await syncing.current;
+        } catch { /* a failed send still gives the gap back below when nothing went */ }
+        hidePending = false;
+        const again2 = hideAgain;
+        hideAgain = false;
+        if (lastSendAt.current !== sendBefore || lastHideSendAt.current !== now) return;
+        lastHideSendAt.current = gapBefore;
+        if (again2 && live) onHide();
+      })();
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
     const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) void flush(); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      live = false;
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       void flush();
