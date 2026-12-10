@@ -16,7 +16,7 @@ const BOX: CSSProperties = { border: '1px solid #e8e2dc', borderRadius: 16, over
 const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, minHeight: 60, padding: '6px 12px' };
 const OPEN: CSSProperties = { flex: 1, minWidth: 0, minHeight: 48, border: 0, background: 'none', padding: 0, textAlign: 'left', color: 'inherit', fontFamily: 'inherit', fontSize: 16, cursor: 'pointer' };
 // The S2.5a Delete (R4EventsV2 DEL); fontWeight LAST (a `font: inherit` after it resets it).
-const DEL: CSSProperties = { flex: 'none', minHeight: 48, padding: '0 14px', borderRadius: 12, border: '2px solid #b3261e', background: 'none', color: '#b3261e', fontFamily: 'inherit', fontSize: 15, cursor: 'pointer', fontWeight: 700 };
+const DEL: CSSProperties = { flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 12, border: '2px solid #b3261e', background: 'none', color: '#b3261e', fontFamily: 'inherit', fontSize: 15, cursor: 'pointer', fontWeight: 700 };
 const ALL: CSSProperties = { display: 'block', width: '100%', minHeight: 48, border: '1.5px solid #e8e2dc', borderRadius: 14, background: '#fff', color: '#1d0a03', textAlign: 'center', fontFamily: 'inherit', fontSize: 16, cursor: 'pointer', fontWeight: 600 };
 export const UNTITLED = 'Untitled event';
 
@@ -55,7 +55,7 @@ export function DraftsBox({ rows, home, today, pageId, onDeleted }: Props) {
             })}
           </div>
           {note && <p style={{ fontSize: 13, color: MUTE, margin: '-8px 0 14px' }} data-testid="r4-delete-owner-note">Only the owner can delete a draft.</p>}
-          {d.total > 3 && <button type="button" style={ALL} onClick={() => navigate(P3_PATHS.events)} data-testid="r4-drafts-all">See all drafts ({d.total})</button>}
+          {d.total > 3 && <button type="button" style={ALL} onClick={() => navigate(`${P3_PATHS.events}?show=drafts`)} data-testid="r4-drafts-all">See all drafts ({d.total})</button>}
         </>
       )}
       {asking && (

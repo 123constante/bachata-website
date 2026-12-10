@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, type OrganiserHome } from '../../shared/selfServeApi';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { HomeNotices, RemovedToast } from './r4Notices';
 import { P3_PATHS } from '../shell/paths';
 import type { EventChoice } from './EventChoice';
@@ -40,8 +40,11 @@ export function secondLine(when: string | null): SecondLine {
 }
 
 // S2.5a Delete (flag organiserDraftV2). Pasted from the owner mockup; fontWeight LAST (a `font: inherit` after it resets it).
-const DEL: CSSProperties = { flex: 'none', minHeight: 48, padding: '0 14px', borderRadius: 12, border: '2px solid #b3261e', background: 'none', color: '#b3261e', fontFamily: 'inherit', fontSize: 15, cursor: 'pointer', fontWeight: 700 };
+const DEL: CSSProperties = { flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 12, border: '2px solid #b3261e', background: 'none', color: '#b3261e', fontFamily: 'inherit', fontSize: 15, cursor: 'pointer', fontWeight: 700 };
 type Del = { onDelete: (row: R4EventRow) => void };
+// S2.5c "Show all events": the 48px bordered button of Home's "See all drafts" (DraftsBox ALL).
+const ALL: CSSProperties = { display: 'block', width: '100%', minHeight: 48, border: '1.5px solid #e8e2dc', borderRadius: 14, background: '#fff', color: '#1d0a03', textAlign: 'center', fontFamily: 'inherit', fontSize: 16, cursor: 'pointer', fontWeight: 600 };
+const isDraft = (r: R4EventRow) => r.draft;
 
 function Row({ row, i, del }: { row: R4EventRow; i: number; del?: Del }) {
   const b = dayBlock(row.when);
@@ -87,6 +90,11 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
   const [deleted, setDeleted] = useState(false);
   const shown = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
   const m = useMemo(() => r4EventsOf(shown, c.today), [shown, c.today]);
+  // S2.5c: ?show=drafts (Home's "See all drafts") lists only drafts; any other value, or switch OFF, = the full list.
+  const [params, setParams] = useSearchParams();
+  const onlyDrafts = flags.organiserDraftV2 && params.get('show') === 'drafts';
+  const vis = useMemo(() => (onlyDrafts ? { week: m.week.filter(isDraft), later: m.later.filter(isDraft), past: m.past.filter(isDraft) } : m), [onlyDrafts, m]);
+  const showAll = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('show'); return n; });
   // The RPC's owner test is "owner of ANY page that runs the event"; home_v1 lists an event under a page exactly
   // when that page runs it, with the caller's role on THAT page (owner wins). So: owner of any
   // page that lists the row (the cached home_v1 this list was built from), else the selected page alone.
@@ -101,8 +109,8 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
   const owns = (id: string) => ownedIds.has(id);
   const ask = (r: R4EventRow) => { setDeleted(false); setAsking(r); };
   const del = flags.organiserDraftV2 ? (r: R4EventRow): Del | undefined => (r.draft && owns(r.id) ? { onDelete: ask } : undefined) : undefined;
-  // only about rows on screen (past rows show once Past nights is open)
-  const ownerNote = flags.organiserDraftV2 && [...m.week, ...m.later, ...(showPast ? m.past : [])].some((r) => r.draft && !owns(r.id));
+  // only about rows on screen (past rows show once Past nights is open; always when filtered)
+  const ownerNote = flags.organiserDraftV2 && [...vis.week, ...vis.later, ...(showPast || onlyDrafts ? vis.past : [])].some((r) => r.draft && !owns(r.id));
   // another page chosen: no sheet, line or hidden row carries over
   useEffect(() => { setAsking(null); setDeleted(false); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
   if (redirect.to) return <Navigate to={redirect.to} replace />;
@@ -134,10 +142,19 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
         <Link to={P3_PATHS.createFor(c.page?.id)} style={BTN} data-testid="r4-events-add">Add a night</Link>
       </section>
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p style={{ fontSize: 14, color: '#17713a', margin: 0, fontWeight: 600 }} data-testid="r4-delete-done">Draft deleted.</p>}</div>}
-      <Section title="This week" rows={m.week} testId="r4-events-week" del={del} />
-      <Section title="Later" rows={m.later} testId="r4-events-later" del={del} />
+      {onlyDrafts && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="r4-drafts-filter">
+          <p style={{ ...NOTE, margin: 0 }} data-testid={vis.week.length + vis.later.length + vis.past.length ? 'r4-drafts-only' : 'r4-drafts-none'}>
+            {vis.week.length + vis.later.length + vis.past.length ? 'Showing drafts only' : 'No drafts left.'}
+          </p>
+          <button type="button" style={ALL} onClick={showAll} data-testid="r4-drafts-show-all">Show all events</button>
+        </div>
+      )}
+      <Section title="This week" rows={vis.week} testId="r4-events-week" del={del} />
+      <Section title="Later" rows={vis.later} testId="r4-events-later" del={del} />
       {ownerNote && <p style={{ fontSize: 13, color: '#6b5f57', margin: 0 }} data-testid="r4-delete-owner-note">Only the owner can delete a draft.</p>}
-      {m.past.length > 0 && (
+      {onlyDrafts && <Section title="Past nights" rows={vis.past} testId="r4-events-past" del={del} />}
+      {!onlyDrafts && m.past.length > 0 && (
         <section aria-label="Past nights">
           <h2 style={HEAD}>Past nights</h2>
           <button type="button" style={{ ...ROW, cursor: 'pointer' }} aria-expanded={showPast} onClick={() => setShowPast((v) => !v)} data-testid="r4-events-past-toggle">
