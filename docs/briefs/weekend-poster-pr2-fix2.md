@@ -10,6 +10,10 @@ fix round 1 (A-D). The delta review and the 390x844 walk say A-D are right, and 
 defect, plus one line of copy that breaks a project rule. Fix exactly these two on the existing
 branch. Nothing else changes. The flag-OFF page must stay byte-for-byte as it is.
 
+Design reference (owner-approved mockup): `docs/briefs/weekend-poster-mockup-ref.md` on branch
+`brief/weekend-poster-pr2-poster`. Fix E matches the mockup (first tab lit at the top). Fix F
+differs from the mockup's empty state on purpose (the project rule wins); no other look changes.
+
 ## Step 0: continue the existing branch (do NOT start from main)
 The branch already exists on origin and holds the whole poster build. Your prompt says "create it
 from main if it does not exist": it exists, so do this instead:
