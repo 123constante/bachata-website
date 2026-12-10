@@ -93,6 +93,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
 }) {
   const navigate = useNavigate();
   const location = useLocation();
+  // S2.12 F2: the link as it is now (a create reply may land after Next moved the step)
+  const locNow = useRef(location);
+  locNow.current = location;
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
   // S2.2b `resume`: a reload after the early create; the row exists at an unknown version, so the first send reads it
@@ -177,9 +180,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     rememberCreated(draft);
     if (!mounted.current) return;
     onCreated?.();
-    const q = new URLSearchParams(location.search);
+    const loc = locNow.current;
+    const q = new URLSearchParams(loc.search);
     q.set(LANDED_PARAM, seriesId);
-    go(`${location.pathname}?${q.toString()}`, { replace: true });
+    go(`${loc.pathname}?${q.toString()}`, { replace: true });
   };
 
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */

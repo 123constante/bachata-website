@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '../../shared/flyerModel';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
@@ -10,6 +10,8 @@ import { useStripe } from '../tickets/data';
 import { canSetUpPayouts } from '../../tickets/ticketModel';
 import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
 import { flags } from '@/lib/featureFlags';
+import { NoSignalBanner } from '../../ui/StateKit';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { useQuery } from '@tanstack/react-query';
 import { rowsOf } from '../data/home';
 import { latestTeachers } from './lastTeachers';
@@ -50,6 +52,7 @@ function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean):
 /** The 4-step create (flag organiserLookCreate): step 1 kind, 2 details, 3 tickets, 4 go live. Same draft, same save as FormStep. */
 export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const today = useLondonToday();
   const [params, setParams] = useSearchParams();
   const raw = Number(params.get('step'));
@@ -118,7 +121,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow,
   }).data ?? null;
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
-  const stepUrl = (n: number) => `${P3_PATHS.createStep('form', kind.kind, params.get('o'))}&step=${n}`;
+  // S2.12 F1: Back (link and phone back) keeps the query as it is, `sid` included, the way goStep does
+  const stepUrl = (n: number) => { const q = new URLSearchParams(params); q.set('step', String(n)); return `${pathname}?${q.toString()}`; };
   const title = `Step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
@@ -255,6 +259,18 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   return (
     <Shell title={title} back={back} end={end} testId="p3-new-form">
       {failedCard}
+      {/* S2.12 F3 (organiserDraftV2): the early create was refused; as FormStep, every typed character stays */}
+      {save.early.s === 'refused' && !failed && (
+        <div data-testid="p3-new-early-refused">
+          {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
+            <StateCard title={save.early.synced ? RESULT_COPY.partTitle : RESULT_COPY.nothingSaved} testId="p3-new-early-error">
+              <p data-testid="p3-new-early-text">{save.early.quota.text}</p>
+              {save.early.quota.showDeleteLink && <P3Link to={DELETE_DRAFT_TO} testId="p3-new-early-delete">{QUOTA_COPY.deleteLink}</P3Link>}
+            </StateCard>
+          )}
+          <RetryButton onClick={() => void save.retryEarly()} />
+        </div>
+      )}
       {flyer && flyer.notes.length > 0 && (
         <div className="p3-card p3-stack-s p3-new-flyer-notes" data-testid="p3-new-flyer-notes">
           <strong>From your flyer</strong>
