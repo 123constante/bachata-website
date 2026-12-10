@@ -308,7 +308,8 @@ export async function runSeriesCommandKeepalive(env: CommandEnvelope, token: str
   const res = await fetch(`${base}/rest/v1/rpc/series_command_p5`, {
     method: 'POST',
     keepalive: true,
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${token}` },
+    // S2.14 N3 (review 2986-r1): the same schema header the normal send (postgrest-js) carries, so it is the same request
+    headers: { 'Content-Type': 'application/json', 'Content-Profile': 'public', apikey: key, Authorization: `Bearer ${token}` },
     body: JSON.stringify({ p_envelope: env }),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
