@@ -222,6 +222,7 @@ describe('RaffleRedesignA gap-close B: entered cards, orb, party', () => {
   });
 
   it('successful entry: orb n -> n+1, party class set then cleared after 4500ms, card flips to entered', () => {
+    vi.useRealTimers(); // drop the Date-only fake from beforeEach, then fake every timer
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     h.board = { ...h.board, data: board([]) };
