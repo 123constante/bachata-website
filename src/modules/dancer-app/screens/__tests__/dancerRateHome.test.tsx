@@ -15,7 +15,6 @@ const h = vi.hoisted(() => ({
   hold: null as null | Promise<void>,
 }));
 vi.mock('../nights/partyWeekPickerLazy', () => ({ PartyWeekPicker: () => <section data-testid="party-week-picker" /> }));
-vi.mock('../home/poster/AfterPartyBox', () => ({ default: () => <section /> }));
 vi.mock('../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: { kind: 'none' } as CardView, retry: () => undefined }) }));
 vi.mock('../nights/useMyNights', () => ({
   useMyNights: () => ({ on: true, isLoading: false, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: [], past: [] }, goingCount: 0 }),

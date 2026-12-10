@@ -18,7 +18,6 @@ import type { HeroNight } from '../homeParts';
 import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import { DANCER_RATE_ENABLED } from '../../nights/heldRatings';
 import RateInvite from '../RateInvite';
-import AfterPartyBox from './AfterPartyBox';
 import PosterStubs, { stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
@@ -100,7 +99,6 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
           {posterDate(ticketNight.eventDate) && <div className="when">{posterDate(ticketNight.eventDate)}</div>}
         </div>
         <PosterStubs tickets={tickets} />
-        {!partyOn && tickets.map((t) => stubStatusAt(t)).some(ticketQrShown) && <AfterPartyBox occurrenceId={ticketNight.occurrenceId} />}
       </>
     );
   } else if (night) {

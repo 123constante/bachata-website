@@ -526,8 +526,8 @@
     "src/modules/admin-organisers/join/joinApi.ts": "W1 invite join (PR #978), owner decision 2026-10-24",
     "src/modules/admin-organisers/join/joinCopy.ts": "W1 invite join (PR #978), owner decision 2026-10-24",
     "src/modules/admin-organisers/join/joinModel.ts": "W1 invite join (PR #978), owner decision 2026-10-24",
-    "src/modules/tickets/myTicketsModel.ts": "after-party box D1 (website#2669, owner PRO pick 2026-12-01; box itself flag VITE_ENABLE_PARTY_BOX off): parseOrderQr keeps occurrence_id per ticket so the dancer-app Home box knows the night; plumbing only, no UI change (orchestrator decision 2026-12-01)",
-    "src/modules/tickets/__tests__/orderQr.test.tsx": "after-party box D1 (website#2669, owner PRO pick 2026-12-01; box itself flag VITE_ENABLE_PARTY_BOX off): parseOrderQr keeps occurrence_id per ticket so the dancer-app Home box knows the night; plumbing only, no UI change (orchestrator decision 2026-12-01)"
+    "src/modules/tickets/myTicketsModel.ts": "after-party box D1 (website#2669, owner PRO pick 2026-12-01; box since removed 2026-12-10; occurrence_id plumbing kept): parseOrderQr keeps occurrence_id per ticket so the dancer-app Home box knows the night; plumbing only, no UI change (orchestrator decision 2026-12-01)",
+    "src/modules/tickets/__tests__/orderQr.test.tsx": "after-party box D1 (website#2669, owner PRO pick 2026-12-01; box since removed 2026-12-10; occurrence_id plumbing kept): parseOrderQr keeps occurrence_id per ticket so the dancer-app Home box knows the night; plumbing only, no UI change (orchestrator decision 2026-12-01)"
   },
   "protected": [
     "src/pages/Account.tsx",

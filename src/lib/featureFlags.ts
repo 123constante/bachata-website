@@ -368,9 +368,6 @@ export const flags = {
   // Gig Poster look for the dancer app (/app/*): poster top bar, torn bottom strip, poster Home/Nights/Me.
   // OFF = the app exactly as today. Turn on with VITE_ENABLE_GIG_POSTER=true (Vercel env) -- no code change.
   gigPoster:           import.meta.env.VITE_ENABLE_GIG_POSTER === 'true',
-  // After-party box under the Home ticket (/app/home): join the night's after-party chat. Also needs the party chat flag.
-  // OFF = Home exactly as today. Turn on with VITE_ENABLE_PARTY_BOX=true (Vercel env) -- no code change.
-  partyBox:            import.meta.env.VITE_ENABLE_PARTY_BOX === 'true',
   // After-party 7-day picker on Home and Nights: pick a date in the next 7 days to join that night's city chat. Also needs the party chat flag.
   // OFF = Home and Nights exactly as today. Turn on with VITE_ENABLE_PARTY_WEEK=true (Vercel env) -- no code change.
   partyWeek:           import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true',
