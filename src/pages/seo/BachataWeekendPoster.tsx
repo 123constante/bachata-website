@@ -44,16 +44,15 @@ function posterRange(keys: string[]): string {
   return `${shortDay(first)}${sameMonth ? '' : ` ${month(first)}`} \u2013 ${shortDay(last)} ${month(last)}`;
 }
 
-/** Event ids (event|day) of the first three weekend rows, in day order, that have a flyer. */
-function flyerRows(all: CalendarEventRow[]): Set<string> {
-  const out = new Set<string>();
+/** The first three weekend rows, in day order, that have a flyer (by row identity). */
+function flyerRows(all: CalendarEventRow[]): Set<CalendarEventRow> {
+  const out = new Set<CalendarEventRow>();
   for (const e of all) {
     if (out.size >= MAX_FLYERS) break;
-    if (typeof e.cover_image_url === 'string' && e.cover_image_url.trim() !== '') out.add(rowId(e));
+    if (typeof e.cover_image_url === 'string' && e.cover_image_url.trim() !== '') out.add(e);
   }
   return out;
 }
-const rowId = (e: CalendarEventRow): string => `${e.event_id}|${e.instance_date ?? ''}|${String(e.occurrence_starts_at ?? '')}`;
 
 const Row = ({ e, flip, flyer }: { e: CalendarEventRow; flip: boolean; flyer: boolean }) => {
   const time = fmtTime(e.occurrence_starts_at);
@@ -152,7 +151,7 @@ const BachataWeekendPoster = ({ days, all }: { days: WeekendDay[]; all: Calendar
                 </p>
               ) : (
                 d.events.map((e, i) => (
-                  <Row key={`${e.event_id}-${d.key}`} e={e} flip={i % 2 === 1} flyer={flyers.has(rowId(e))} />
+                  <Row key={`${e.event_id}-${d.key}`} e={e} flip={i % 2 === 1} flyer={flyers.has(e)} />
                 ))
               )}
             </section>
