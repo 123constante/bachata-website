@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
-import { goLiveRefusal, isGoLiveRefusal, useGoLiveCheck, type GoLiveCheck } from '../../shared/goLiveCheck';
+import { goLiveRefusal, isGoLiveRefusal, useGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '../../shared/goLiveCheck';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import type { EventWorkspace, TodaySession } from '../../events/eventModel';
 import { L } from '../model';
@@ -78,7 +78,7 @@ export function StatusSheet({ ws, today, status, send, sendOnce, onDone, onClose
   const check = useGoLiveCheck(ws.series.id, draft);
   /** A Go live the server refused: what it named (an empty check when it named nothing). */
   const [refused, setRefused] = useState<GoLiveCheck | null>(null);
-  const goLive = refused ?? check.data ?? null;
+  const goLive = refused ? withCheckSwitch(refused, check.data) : check.data ?? null;
 
   const run = async (command: OwnerCommand, done: Done) => {
     setBusy(true);

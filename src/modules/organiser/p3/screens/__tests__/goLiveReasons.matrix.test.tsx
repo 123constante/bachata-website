@@ -201,4 +201,29 @@ describe('the Status sheet on the prod draft shape', () => {
     expect(liveRow().disabled).toBe(true);
     expect(liveRow().textContent).toContain(PROD_LINE);
   });
+
+  it('S1-W3: switch ON (from the check), a refusal naming an event gap and a profile gap: the event gap only', async () => {
+    gl.data = { ...check([], [org(['founded_year'])], true), newRules: true };
+    const json = JSON.stringify({ ready: false, event_missing: [{ code: 'no_venue', section: 'venue' }], recommended: [], profile_rule_applies: true,
+      profile_missing: [{ area: 'organiser', organiser_id: '2631450a-0000-0000-0000-000000000000', fields: ['founded_year'] }] });
+    sent.fail = { message: `permission_denied: series.set_lifecycle draft -> live needs a ready series: ${json}`, code: 'P0001' };
+    show();
+    openSheet();
+    expect(liveRow().disabled).toBe(false);
+    await act(async () => { fireEvent.click(liveRow()); });
+    expect(liveRow().disabled).toBe(true);
+    expect(liveRow().textContent).toContain(`Not ready to go live yet. ${goLiveLabel('no_venue')}.`);
+    expect(liveRow().textContent).not.toMatch(/organiser page/);
+  });
+
+  it('S1-W3: switch OFF on the check: the same refusal still names the profile gap (today)', async () => {
+    gl.data = { ...check([], [org(['founded_year'])], true), newRules: false };
+    const json = JSON.stringify({ ready: false, event_missing: [{ code: 'no_venue', section: 'venue' }], recommended: [], profile_rule_applies: true,
+      profile_missing: [{ area: 'organiser', organiser_id: '2631450a-0000-0000-0000-000000000000', fields: ['founded_year'] }] });
+    sent.fail = { message: `permission_denied: series.set_lifecycle draft -> live needs a ready series: ${json}`, code: 'P0001' };
+    show();
+    openSheet();
+    await act(async () => { fireEvent.click(liveRow()); });
+    expect(liveRow().textContent).toMatch(/organiser page/);
+  });
 });

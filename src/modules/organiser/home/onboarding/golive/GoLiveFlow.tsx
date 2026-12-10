@@ -13,7 +13,7 @@ import { fetchContactSettings, organiserContactSettingsQueryKey } from '@/module
 import { useProfileProgress, type ProgressStep } from '@/modules/organiser/shared/profileProgress';
 import { lifecycleCommand } from '@/modules/organiser/shared/seriesCommands';
 import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
-import { goLiveCheckQueryKey, goLiveRefusal, useGoLiveCheck, type GoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
+import { goLiveCheckQueryKey, goLiveRefusal, useGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
 import { goDone } from '@/modules/organiser/flows/doneState';
 import { useFlowSend, useSeriesWorkspace } from '@/modules/organiser/flows/add/useFlow';
 import { EventConflict } from '@/modules/organiser/flows/event';
@@ -150,7 +150,7 @@ function Body({ organiserId, userId, seriesId, writers, uploadLogo, roleWriters 
   });
   // A check fetched after the refusal is newer than it; until then the refusal's own list is the latest word.
   const refusalIsLatest = !!refused && check.dataUpdatedAt < refused.at;
-  const answerNow: CheckAnswer = refusalIsLatest ? { status: 'ok', check: refused!.check }
+  const answerNow: CheckAnswer = refusalIsLatest ? { status: 'ok', check: withCheckSwitch(refused!.check, check.data) }
     : check.data ? { status: 'ok', check: check.data } : check.isError ? { status: 'failed' } : { status: 'loading' };
   const view = goLiveView(answerNow, seriesId ? eventName : null, seriesId ?? '', organiserId);
   const gaps = seriesId ? view.gaps : [];

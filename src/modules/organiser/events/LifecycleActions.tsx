@@ -5,7 +5,7 @@ import { ChevronRight, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { lifecycleCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
-import { goLiveCheckQueryKey, goLiveRefusal, thingsLeftText, useGoLiveCheck, type GoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
+import { goLiveCheckQueryKey, goLiveRefusal, thingsLeftText, useGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
 import { goDone } from '@/modules/organiser/flows/doneState';
 import { useFlowSend } from '@/modules/organiser/flows/add/useFlow';
 import { EventConflict, StepError } from '@/modules/organiser/flows/event';
@@ -124,7 +124,7 @@ export function LifecycleActions({ ws, today, lock = UNLOCKED }: { ws: EventWork
       if (res) goDone(navigate, { ...done, seriesId });
     });
   // A readable refusal is the newest word from the server; else the check, once it loaded.
-  const shown = refused ?? check.data;
+  const shown = refused ? withCheckSwitch(refused, check.data) : check.data;
   const state = goLiveState(shown, seriesId, lock);
   const reasonId = state.kind === 'locked' ? 'org-life-lock-note-reason' : 'org-life-golive-reason';
   return (
