@@ -18,7 +18,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     // The old editor source answers a DIFFERENT number (4), so an editor still reading it fails every row.
-    rpc: async (fn: string) => (fn === 'organiser_onboarding_status_v1'
+    rpc: async (fn: string) => (fn === 'organiser_new_rules_on_v1' ? { data: false, error: null } : fn === 'organiser_onboarding_status_v1'
       ? { data: h.raw, error: null }
       : { data: { percent: 50, required_left: 4, publish_ready: false, steps: [], declined: [] }, error: null }),
     from: () => ({}),
