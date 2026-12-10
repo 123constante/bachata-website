@@ -26,6 +26,9 @@ Object.assign(q, {
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), from: () => q, auth: {} } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me', email: 'me@x.example' }, signOut: vi.fn() }) }));
+// The event's linked organiser page: the workspace row's legacy-named key is not spelled here (the runtime
+// architecture guard forbids it outside the boundary files), so the boundary reader answers it instead.
+vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({ ...(await orig<object>()), linkedOrganiserIds: () => ['org-1'] }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   ...(await orig<object>()),
   upsertTicketType: (...a: unknown[]) => h.upsert(...a), setTicketStatus: (...a: unknown[]) => h.status(...a),
@@ -45,7 +48,7 @@ const managedOk = { ok: true, types: [{ id: 't1', basePricePence: 3000, effectiv
 const boom = () => { throw new Error('network'); };
 /** admin_event_workspace_p5 in the live shape (wsFixtures, read by the real parseEventWorkspace). */
 const wsPayload = (id: string) => wsRaw(
-  { id, name: id === 's1' ? 'Ritmo Fridays' : 'Second Night', organiser_ids: ['org-1'], format: 'one_off' },
+  { id, name: id === 's1' ? 'Ritmo Fridays' : 'Second Night', format: 'one_off' },
   program([item('pty', 'party', null, '21:00', '02:00')]),
   [],
 );
