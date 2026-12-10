@@ -18,9 +18,10 @@
  * arm was removed: it fired on ordinary work (`grep -rn "gh pr merge" .claude/`)
  * while `python3 -c "os.system('true && gh pr merge 1')"` walked straight past
  * it, and a command built at runtime from "g" + "h" defeats any static check.
- * Guarding `gh` belongs in permissions.ask (PR #227), which sees the real
- * invocation. Treat this file as a speed-bump against ACCIDENTS, not a security
- * boundary against a determined bypass.
+ * The permissions.ask list for `gh` (PR #227) was removed by owner decision
+ * 2026-12-10 (full automation), so `gh` is not guarded by settings. Treat
+ * this file as a speed-bump against ACCIDENTS, not a security boundary against
+ * a determined bypass.
  *
  * Two limits are accepted on purpose, both pinned as tests:
  *   - `git -c core.pager=<cmd>` has the same effect but is an everyday idiom
