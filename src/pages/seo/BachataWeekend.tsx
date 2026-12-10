@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { SITE_ORIGIN, type SeoInput } from '@/lib/seo';
-import { eventHref } from '@/lib/seo/eventHref';
+import { absoluteEventHref, eventHref } from '@/lib/seo/eventHref';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
 import { type WallClock, formatWallClockLocalIntl, wallClockDateKey } from '@/lib/time/wallClock';
 import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
@@ -94,7 +94,7 @@ const ItemListJsonLd = ({ events }: { events: CalendarEventRow[] }) => {
     itemListElement: events.map((e, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      url: `${SITE_ORIGIN}${eventHref(e)}`,
+      url: absoluteEventHref(SITE_ORIGIN, e),
       name: e.name,
     })),
   };
