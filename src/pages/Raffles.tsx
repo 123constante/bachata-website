@@ -10,7 +10,7 @@
 import { useCallback, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
-import { nightIsOpen, thisWeeksWinners, winnerNamesLabel, winnersListedCount } from '@/lib/raffleBoard';
+import { openUpcomingNights, thisWeeksWinners, winnerNamesLabel, winnersListedCount } from '@/lib/raffleBoard';
 import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
 import GlobalLayout from '@/components/layout/GlobalLayout';
@@ -68,10 +68,10 @@ const RafflesBoard = () => {
   const onSubmitted = useCallback(() => { markRafflePoolJoined(); setJoined(true); }, []);
 
   const winners = board ? thisWeeksWinners(board, new Date()) : [];
-  const nightsOpen = board ? board.nights.filter(nightIsOpen).length : 0;
   // Winners come from the nights the board lists (locked/attended wins), never total_winners,
   // which on prod counts ~766 attendance pairs.
-  const openNights = board ? board.nights.filter(nightIsOpen) : [];
+  const openNights = board ? openUpcomingNights(board.nights) : [];
+  const nightsOpen = openNights.length;
   const winnersListed = board ? winnersListedCount(board) : 0;
 
   return (
@@ -104,7 +104,7 @@ const RafflesBoard = () => {
               <h2 id="raffles-week-h" className="rp-bh">This week&rsquo;s winners</h2>
               {winners.length === 0 ? (
                 <p className="text-sm" data-testid="raffles-week-empty">
-                  {board.nights.length === 0
+                  {openNights.length === 0
                     ? 'No raffle nights are open right now. Check back soon, or enter and you will be in when the next one opens.'
                     : 'No winners yet this week. Enter now and you could be next.'}
                 </p>
