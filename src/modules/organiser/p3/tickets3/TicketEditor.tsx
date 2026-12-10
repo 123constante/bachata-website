@@ -122,6 +122,19 @@ type Carry = {
   running: { current: Promise<void> | null }; err: { current: string };
 };
 const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' } });
+/** P398: keep the form's error text on the carry (module level: the form never writes into its own props). */
+const keepErr = (c: Carry | undefined, text: string) => { if (c) c.err.current = text; };
+/** Runs one save job; with a carry, its promise is held there while it runs, so a form mounted meanwhile waits on it. */
+function runCarried(c: Carry | undefined, job: () => Promise<void>, settled: () => void): Promise<void> {
+  const task: Promise<void> = (async () => {
+    try { await job(); } finally {
+      settled();
+      if (c && c.running.current === task) c.running.current = null;
+    }
+  })();
+  if (c) c.running.current = task;
+  return task;
+}
 
 /** Page chrome shared by every state of the editor. */
 function EditorShell({ title, sub, backTo, banner, children }: { title: string; sub: string; backTo: string; banner?: React.ReactNode; children: React.ReactNode }) {
@@ -210,7 +223,7 @@ export function TicketEditorForm(p: EditorFormProps) {
   const showAdmin = admin.isAdmin && !p.role && !admin.isPending;
   const [err, setErrState] = useState('');
   // P398: every error text is also kept on the carry, so a form mounted after the error shell can show it
-  const setErr = (text: string) => { if (p.carry) p.carry.err.current = text; setErrState(text); };
+  const setErr = (text: string) => { keepErr(p.carry, text); setErrState(text); };
   // a form mounted while the carried save still runs starts busy, and shows that save's outcome when it settles
   const [busy, setBusy] = useState(() => !!p.carry?.running.current);
   const inFlight = useRef(false);
@@ -289,19 +302,10 @@ export function TicketEditorForm(p: EditorFormProps) {
   const refresh = () => { void qc.invalidateQueries({ queryKey: ticketKeys.all }); };
 
   const run = async (job: () => Promise<void>) => {
-    const c = p.carry;
     // the carried save of an earlier mount still runs: never start a second one
-    if (inFlight.current || c?.running.current) return;
+    if (inFlight.current || p.carry?.running.current) return;
     inFlight.current = true; setBusy(true); setErr('');
-    let task: Promise<void> | null = null;
-    task = (async () => {
-      try { await job(); } finally {
-        inFlight.current = false; setBusy(false);
-        if (c && c.running.current === task) c.running.current = null;
-      }
-    })();
-    if (c) c.running.current = task;
-    await task;
+    await runCarried(p.carry, job, () => { inFlight.current = false; setBusy(false); });
   };
   const restore = async (back: TicketForm, type: TicketType) => {
     const fresh = await fetchManagedTypes(p.seriesId);
