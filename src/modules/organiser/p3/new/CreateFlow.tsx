@@ -17,7 +17,7 @@ import {
   leaveSheetNeeded, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, forgetStoredDraft, useCreateSave } from './useCreateSave';
+import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
 import { rowsOf } from '../data/home';
@@ -136,8 +136,11 @@ function storedDraft(): CreateDraft | null {
  * names it (the same screen reloaded, review 1 F1); any other way in forgets it and starts blank
  * (review 2 R2-2), so it never takes over the next New event.
  */
-function bootDraft(kind: CreateKind, landedId: string | null): { draft: CreateDraft; open: string | null } {
+function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
+  // S2.2b B2 (switch ON): this tab's early draft, reloaded, keeps its form and syncs what was typed since
+  const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  if (stored && resume) return { draft: stored, open: null, resume };
   if (stored?.created) {
     forgetStoredDraft();
     return stored.seriesId === landedId ? { draft: stored, open: stored.seriesId } : { draft: blankCreate(kind), open: null };
@@ -163,7 +166,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const navigate = useNavigate();
   const today = useLondonToday();
   const [params] = useSearchParams();
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM)));
+  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2));
   const [d, setD] = useState<CreateDraft>(boot.draft);
   // Start from a flyer: what the reader found, kept in memory for this draft only (a reload drops it)
   const [flyer] = useState(() => (boot.open ? null : flyerHandoffFor(boot.draft.seriesId)));
@@ -178,7 +181,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
@@ -355,7 +358,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       {save.early.s === 'refused' && !failed && (
         <div data-testid="p3-new-early-refused">
           {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
-            <StateCard title={RESULT_COPY.nothingSaved} testId="p3-new-early-error">
+            <StateCard title={save.early.synced ? RESULT_COPY.partTitle : RESULT_COPY.nothingSaved} testId="p3-new-early-error">
               <p data-testid="p3-new-early-text">{save.early.quota.text}</p>
               {save.early.quota.showDeleteLink && <P3Link to={DELETE_DRAFT_TO} testId="p3-new-early-delete">{QUOTA_COPY.deleteLink}</P3Link>}
             </StateCard>

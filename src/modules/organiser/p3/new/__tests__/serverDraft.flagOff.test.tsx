@@ -20,12 +20,15 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' }));
 vi.mock('../../../events/media', () => ({ uploadEventPicture: vi.fn() }));
-vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 'c1' }));
+const city = vi.hoisted(() => ({ id: 'c1' as string | null }));
+vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => city.id }));
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import CreateFlow from '../CreateFlow';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { QUOTA_COPY } from '../serverDraft';
+import { EMPTIED_VALUE } from '../useCreateSave';
+import { RESULT_COPY, blankCreate, type CreateDraft } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
 const OPEN = 'permission_denied: quota_exceeded: organiser already has 25 open series (cap 25); archive one before creating another';
@@ -36,16 +39,18 @@ let role = 'owner';
 let landed = 0;
 let sent: Array<{ target_id: string; idempotency_key: string; expected_version?: number; command: { kind: string; payload: Record<string, unknown> } }> = [];
 /** Per command: a server refusal, a lost reply after it landed ('lost'), a failed fetch before it landed ('offline'), or null. */
+let hold: Promise<void> | null = null;
 let reply: (n: number) => { message: string; code?: string } | 'lost' | 'offline' | null = () => null;
 
 beforeEach(() => {
-  sw.on = false; role = 'owner'; landed = 0; sent = []; reply = () => null;
+  sw.on = false; hold = null; city.id = 'c1'; role = 'owner'; landed = 0; sent = []; reply = () => null;
   try { window.sessionStorage.clear(); } catch { /* none */ }
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string, args: { p_envelope?: (typeof sent)[number]; p_series_id?: string }) => {
     if (fn === 'organiser_home_v1') return { data: { today: '2026-11-02', organisers: [{ id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role, latest_decision: null, series: [] }] }, error: null };
     if (fn === 'admin_event_workspace_p5') return landed ? { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: landed }, []), error: null } : { data: null, error: { message: 'not found' } };
     if (fn === 'series_command_p5') {
+      if (hold) await hold;
       sent.push(args.p_envelope!);
       const r = reply(sent.length);
       if (r === 'offline') throw new TypeError('Failed to fetch');
@@ -218,10 +223,11 @@ describe('switch ON', () => {
     await type('Salsa Sunday 2');
     await pause(1000);
     expect(creates()).toHaveLength(1);
-    expect(landed).toBe(1);
+    // S2.2b: the create, then one fields sync with the new name
+    expect(landed).toBe(2);
   });
 
-  it('tab closed after create: the draft exists server side and the link opens it', async () => {
+  it('S2.2b reload after create: the link keeps the form with the typed name (was: the event page)', async () => {
     const first = at(FORM);
     await type('Salsa Sunday');
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
@@ -230,7 +236,10 @@ describe('switch ON', () => {
     first.unmount();
     expect(landed).toBe(1);
     at(link);
-    await waitFor(() => expect(where()).toBe(P3_PATHS.event(id)));
+    await pause(1000);
+    expect(name()).toBe('Salsa Sunday');
+    expect(where()).toContain(`sid=${id}`);
+    expect(sent).toHaveLength(1);
   });
 
   it.each([['owner', 1], ['manager', 1], ['contributor', 0], ['interim_manager', 0]])('role %s: %i create before Save', async (r, n) => {
@@ -239,5 +248,146 @@ describe('switch ON', () => {
     await type('Salsa Sunday');
     await pause(1200);
     expect(creates()).toHaveLength(n);
+  });
+});
+
+// S2.2b (review 2963-r1 B1, B2): the brief's failure list, one test each
+describe('S2.2b draft fixes', () => {
+  const SID = '0b0b0b0b-1111-4222-8333-444455556666';
+  const link = (sid = SID) => `${FORM}&sid=${sid}`;
+  const BASE = ['name', 'format', 'timezone'];
+  const seed = (over: Partial<CreateDraft>, keys: string[], marker = true) => {
+    window.sessionStorage.setItem('p3-create-draft', JSON.stringify({ ...blankCreate('one_date', SID), name: 'Salsa Sunday', created: true, ...over }));
+    if (marker) window.sessionStorage.setItem('p3-create-draft:early', JSON.stringify({ seriesId: SID, keys: [...BASE, ...keys], sent: 'old' }));
+  };
+  const upserts = () => sent.filter((e) => e.command.kind === 'series.upsert' && !creates().includes(e));
+  beforeEach(() => { sw.on = true; landed = 1; });
+
+  it.each([
+    ['default_passes', []], ['default_venue_id', null], ['default_city_id', null], ['default_start_date', null],
+    ['default_ticket_url', null], ['default_description', null], ['payment_methods', null],
+  ])('B1 emptied %s is sent as %j; keys never carried stay out', async (key, want) => {
+    if (key === 'default_city_id') city.id = null;
+    seed({}, [key]);
+    at(link());
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    const p = upserts()[0].command.payload;
+    expect(p[key]).toStrictEqual(want);
+    expect(EMPTIED_VALUE[key]).toStrictEqual(want);
+    for (const k of Object.keys(EMPTIED_VALUE)) if (k !== key && !(k === 'default_city_id' && city.id)) expect(k in p).toBe(false);
+  });
+
+  it('B1 Free ticked after prices: default_passes goes as [] (never null)', async () => {
+    seed({ pay: ['free'], prices: [{ id: 'p1', name: 'Entry', price: '10', currency: 'GBP' }] as CreateDraft['prices'] }, ['default_passes', 'payment_methods']);
+    at(link());
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    expect(upserts()[0].command.payload).toMatchObject({ default_passes: [], payment_methods: 'free' });
+  });
+
+  it('B2 reload mid-typing after create: the form stays, typed fields go once at the read version', async () => {
+    seed({ description: 'Bring shoes' }, []);
+    at(link());
+    expect((await screen.findByTestId('p3-new-name') as HTMLInputElement).value).toBe('Salsa Sunday');
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    expect(upserts()[0]).toMatchObject({ target_id: SID, expected_version: 1, command: { payload: { default_description: 'Bring shoes' } } });
+    await pause(1200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('B2 reload after the sync landed: no second send', async () => {
+    landed = 0;
+    const first = at(FORM);
+    await type('Salsa Sunday');
+    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    await type('Salsa Sunday Social');
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    const l = where();
+    first.unmount();
+    at(l);
+    await pause(1200);
+    expect(name()).toBe('Salsa Sunday Social');
+    expect(sent).toHaveLength(2);
+  });
+
+  it('two tabs: a tab without this storage opening the link starts blank and sends nothing', async () => {
+    at(link());
+    await pause(1000);
+    expect(name()).toBe('');
+    expect(sent).toHaveLength(0);
+  });
+
+  it('sid that does not match: blank form as on main; a Save-path draft (no marker) still opens its page', async () => {
+    seed({}, []);
+    const a = at(link('ffffffff-1111-4222-8333-444455556666'));
+    await pause(1000);
+    expect(name()).toBe('');
+    expect(sent).toHaveLength(0);
+    a.unmount();
+    seed({}, [], false);
+    at(link());
+    await waitFor(() => expect(where()).toBe(P3_PATHS.event(SID)));
+  });
+
+  it('switch OFF: the same reload opens the event page, nothing sent (main)', async () => {
+    sw.on = false;
+    seed({ description: 'Bring shoes' }, []);
+    at(link());
+    await waitFor(() => expect(where()).toBe(P3_PATHS.event(SID)));
+    await pause(1000);
+    expect(sent).toHaveLength(0);
+  });
+
+  it.each([
+    ['version clash', { message: 'version_conflict: expected 1' }],
+    ['offline', 'offline' as const],
+  ])('sync refused (%s): typing kept, message shows, Try again reads the version and resends', async (l, r) => {
+    reply = (n) => (n === 1 ? r : null);
+    seed({ description: 'Bring shoes' }, []);
+    at(link());
+    await screen.findByTestId('p3-new-early-refused', {}, { timeout: 2000 });
+    if (l === 'offline') screen.getByTestId('p3-new-early-offline');
+    else expect(screen.getByTestId('p3-new-early-error').textContent).toContain(RESULT_COPY.partTitle);
+    expect(name()).toBe('Salsa Sunday');
+    fireEvent.click(screen.getByText('Try again'));
+    await waitFor(() => expect(upserts()).toHaveLength(2));
+    // never reached the server: the same key; answered (refused): a new key at the version read again
+    expect(upserts()[1].idempotency_key === upserts()[0].idempotency_key).toBe(l === 'offline');
+    await waitFor(() => expect(screen.queryByTestId('p3-new-early-refused')).toBeNull());
+  });
+
+  it('review: a value undone and typed again is written again; a field added then emptied is cleared', async () => {
+    seed({}, []);
+    at(link());
+    await screen.findByTestId('p3-new-name');
+    for (const v of ['Salsa!', 'Salsa', 'Salsa!']) { await type(v); await waitFor(() => expect(upserts().at(-1)?.command.payload.name).toBe(v), { timeout: 2000 }); }
+    const keys = upserts().map((e) => e.idempotency_key);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('review: a field sent after the create and emptied later (after a reload) is cleared', async () => {
+    seed({ description: 'Bring shoes' }, []);
+    const first = at(link());
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
+    first.unmount();
+    const kept = JSON.parse(window.sessionStorage.getItem('p3-create-draft')!);
+    window.sessionStorage.setItem('p3-create-draft', JSON.stringify({ ...kept, description: '' }));
+    at(link());
+    await waitFor(() => expect(upserts()).toHaveLength(2), { timeout: 2000 });
+    expect(upserts()[1].command.payload.default_description).toBeNull();
+  });
+
+  it('sync while Save is pressed: one fields write, then the save goes on', async () => {
+    landed = 0;
+    at(FORM);
+    await type('Salsa Sunday');
+    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    let release = () => {};
+    hold = new Promise((res) => { release = res; });
+    await type('Salsa Sunday Social');
+    await pause(900);
+    fireEvent.click(screen.getByTestId('p3-new-save-draft'));
+    release();
+    await waitFor(() => expect(where()).toMatch(/^\/account\/p3\/events\//));
+    expect(upserts().filter((e) => e.command.payload.name === 'Salsa Sunday Social')).toHaveLength(1);
   });
 });
