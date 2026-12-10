@@ -88,8 +88,10 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      # No apt in the normal path (P395: apt intermittently fails on the runner);
+      # the script prints which path ran (PLAYWRIGHT-INSTALL: ...).
       - name: Install Playwright chromium
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh
 
       - name: Run synthetic SSR monitor
         env:
@@ -218,8 +220,10 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      # No apt in the normal path (P395: apt intermittently fails on the runner);
+      # the script prints which path ran (PLAYWRIGHT-INSTALL: ...).
       - name: Install Playwright chromium
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh
 
       - name: Resolve preview URL
         id: preview
