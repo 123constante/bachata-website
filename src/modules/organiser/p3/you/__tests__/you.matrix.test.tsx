@@ -65,6 +65,7 @@ function install() {
     if (fn === 'list_organiser_access_requests_v1') return { data: requests, error: null };
     // The Home banner's read (one mapping): the shown (first home) page is `left` codes short and listed LAST, every
     // other page 5, so a You row counting any other page (or the first unfinished one) shows 5, not `left`.
+    if (fn === 'organiser_new_rules_on_v1') return { data: false, error: null };
     if (fn === 'organiser_onboarding_status_v1') {
       const codes = (n: number) => Array.from({ length: n }, (_, i) => `code_${i}`);
       const orgs = pages.map((p, i) => ({ id: p.id, complete: i === 0 ? left === 0 : false, missing: codes(i === 0 ? left : 5) })).reverse();

@@ -378,15 +378,16 @@ export type ReviewStatus = {
   about: { done: boolean; skipped: boolean };
 };
 
+/** One page's status. The switch `organiser_new_rules` ON (`new_rules`): that page's codes only, as graceStatusFrom. */
 export function reviewStatusFrom(raw: unknown, organiserId: string): ReviewStatus | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as { is_admin?: unknown; person?: { missing?: unknown }; organisers?: unknown };
+  const r = raw as { is_admin?: unknown; person?: { missing?: unknown }; organisers?: unknown; new_rules?: unknown };
   const org = Array.isArray(r.organisers) ? (r.organisers as Record<string, unknown>[]).find((o) => o.id === organiserId) : undefined;
   if (!org) return null;
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   const about = (org.about ?? {}) as { done?: unknown; skipped?: unknown };
   return {
-    missing: [...list(r.person?.missing), ...list(org.missing)],
+    missing: [...(r.new_rules === true ? [] : list(r.person?.missing)), ...list(org.missing)],
     isAdmin: r.is_admin === true,
     lifecycle: typeof org.lifecycle === 'string' ? org.lifecycle : '',
     about: { done: about.done === true, skipped: about.skipped === true },

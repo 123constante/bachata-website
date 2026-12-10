@@ -139,6 +139,7 @@ describe('5. Repeat (F-12): the gate sheet waits for Save, and a refusal the sta
   const render5 = (st: unknown, refuse: boolean) => {
     rpc.mockImplementation(async (name: string, args?: { p_envelope?: { command?: { payload?: { dry_run?: boolean } } } }) => {
       if (name === 'admin_event_workspace_p5') return { data: SHAPES.weekly, error: null };
+      if (name === 'organiser_new_rules_on_v1') return { data: false, error: null };
       if (name === 'organiser_onboarding_status_v1') return st === null ? { data: null, error: { message: 'boom' } } : { data: st, error: null };
       if (name === 'series_command_p5') {
         if (refuse) return { data: null, error: REFUSAL };
@@ -199,6 +200,7 @@ describe('5. Repeat (F-12): the gate sheet waits for Save, and a refusal the sta
     let refuses = true; // until the details are finished elsewhere
     rpc.mockImplementation(async (name: string, args?: { p_envelope?: { command?: { payload?: { dry_run?: boolean } } } }) => {
       if (name === 'admin_event_workspace_p5') return { data: SHAPES.weekly, error: null };
+      if (name === 'organiser_new_rules_on_v1') return { data: false, error: null };
       if (name === 'organiser_onboarding_status_v1') return statusOk ? { data: status([], [page('o1', [])]), error: null } : { data: null, error: { message: 'boom' } };
       if (name === 'series_command_p5') {
         if (refuses) return { data: null, error: REFUSAL };

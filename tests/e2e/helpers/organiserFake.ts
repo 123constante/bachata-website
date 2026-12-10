@@ -698,6 +698,9 @@ export class OrganiserFake {
         return json(route, PEOPLE.filter((p) => p.role === body.p_role && `${p.display_name} ${p.dj_name ?? ''}`.toLowerCase().includes(q))
           .map((p) => ({ id: p.id, display_name: p.display_name, dj_name: p.dj_name ?? null, photo_url: null, city_name: p.city_name ?? null, country_code: 'GB', roles: [p.role] })));
       }
+      // S1-W1: the organiser_new_rules switch, read with every onboarding status read (prod: OFF).
+      case 'organiser_new_rules_on_v1':
+        return json(route, false);
       case 'get_organiser_venue_options_v1':
       case 'get_public_venues_list_v4':
         return json(route, VENUES);
