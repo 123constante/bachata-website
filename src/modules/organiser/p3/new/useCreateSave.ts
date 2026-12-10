@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
-import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, type HomeOrganiser } from '../../shared/selfServeApi';
+import { supabase } from '@/integrations/supabase/client';
+import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, runSeriesCommandKeepalive, type HomeOrganiser } from '../../shared/selfServeApi';
 import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
@@ -123,7 +124,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /** S2.2b: the debounced fields sync in flight; Save waits for it (one write wins, the other is skipped as unchanged). */
   const syncing = useRef<Promise<void> | null>(null);
   const again = useRef(false);
-  const syncLatest = useRef<(() => Promise<void>) | null>(null);
+  const syncLatest = useRef<((unload?: boolean) => Promise<void>) | null>(null);
+  /** S2.13: the signed-in token, held in hand so a closing page can send without waiting on the auth lock. */
+  const token = useRef<{ value: string; exp: number } | null>(null);
   const fieldsSeq = useRef(0);
   /** S2.6 B3: when the last draft command went (0 after a reload: unknown, so the first sync goes soon), and the one sync timer. */
   const lastSendAt = useRef(0);
@@ -187,9 +190,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   };
 
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */
-  const syncFields = async () => {
+  const syncFields = async (unload = false) => {
     if (!earlyLanded.current) return;
-    const payload = createPayload(draft, { cityId: await draftCity() });
+    // S2.13: a closing page cannot wait on a city lookup or a version read (neither finishes), so it sends what it holds now
+    // (review: a token near expiry or a venue city not looked up yet takes the normal send, which refreshes / looks up)
+    const leaving = unload && !!heldToken() && !stale.current && heldCity() !== undefined;
+    const payload = createPayload(draft, { cityId: leaving ? heldCity() ?? null : await draftCity() });
     // B1: an emptied key is cleared on the server too, each in the form the server takes (EMPTIED_VALUE);
     // S3: an emptied city is left out (never null)
     for (const k of earlyKeys.current) if (!(k in payload) && k !== 'default_city_id') payload[k] = k in EMPTIED_VALUE ? EMPTIED_VALUE[k] : null;
@@ -202,7 +208,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     let res: Awaited<ReturnType<typeof runSeriesCommand>>;
     lastSendAt.current = Date.now();
     try {
-      res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`fields|${fieldsSeq.current}|${sig}`)));
+      const env = envelope(seriesId, version.current, cmd, keyFor(`fields|${fieldsSeq.current}|${sig}`));
+      const held = leaving ? heldToken() : null;
+      res = await (held ? runSeriesCommandKeepalive(env, held) : runSeriesCommand(env));
     } catch (e) {
       if (!isOffline(e)) fieldsSeq.current += 1;
       // S1: a lost reply may have landed, so the server's fields are unknown: the next send always goes
@@ -244,14 +252,23 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     return id;
   };
 
+  /** S2.13: the city a closing send carries without a lookup: null = none needed, undefined = not looked up yet. */
+  const heldCity = (): string | null | undefined => {
+    const name = draft.venue ? draft.venue.cityName?.trim() ?? '' : '';
+    if (!name) return null;
+    return venueCity.current?.name === name ? venueCity.current.id : undefined;
+  };
+  /** S2.13: the held token, only while it has more than 60 s left (an older one would be refused as expired). */
+  const heldToken = (): string | null => (token.current && token.current.exp * 1000 - Date.now() > 60_000 ? token.current.value : null);
+
   /** S2.2b B2 / S2.6 B3: after the early create, the fields go on the triggers above (SYNC_EVERY_MS). A refusal keeps the typing. */
-  const syncNow = (): Promise<void> => {
+  const syncNow = (unload = false): Promise<void> => {
     // a change during a send: send again once it settles, with the draft as it is then (never two sends at once)
     if (syncing.current) { again.current = true; return syncing.current; }
     if (!earlyLanded.current || inFlight.current || tookOver.current || closing.current || earlyBlocked.current || draftBlock(draft, today)) return Promise.resolve();
     const p = (async () => {
       try {
-        await syncFields();
+        await syncFields(unload);
         setEarly({ s: 'idle' });
       } catch (e) {
         stale.current = true;
@@ -474,10 +491,17 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   // S2.6 B3 + N1: the tab hidden (or the page going away) and leaving the screen send now; a row problem still sends nothing
   useEffect(() => {
     if (!earlyOn) return;
-    const flush = () => {
+    // S2.13: a hidden tab or a closing page sends with keepalive (`unload`): a normal send is cancelled as the page goes
+    const flush = (unload = false) => {
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
-      return syncLatest.current?.();
+      return syncLatest.current?.(unload);
     };
+    let authSub: { unsubscribe: () => void } | null = null;
+    try {
+      authSub = supabase.auth?.onAuthStateChange((_e, s) => {
+        token.current = s?.access_token && s.expires_at ? { value: s.access_token, exp: s.expires_at } : null;
+      })?.data?.subscription ?? null;
+    } catch { /* no auth client: the closing send falls back to the normal one */ }
     // S2.7 N3 / S2.8 B2: a hidden tab or page hide waits HIDE_GAP_MS after the last hidden-tab send (the timer stays); leaving
     // and Save always send. A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
     // S2.9 F1: the gap holds while the hide's flush runs, and stays only if a send really went (or one was already going)
@@ -495,7 +519,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       hidePending = true;
       void (async () => {
         try {
-          await flush();
+          await flush(true);
           while (syncing.current) await syncing.current;
         } catch { /* a failed send still gives the gap back below when nothing went */ }
         hidePending = false;
@@ -507,11 +531,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       })();
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
-    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) void flush(); else onHide(); };
+    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) void flush(true); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
       live = false;
+      authSub?.unsubscribe();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       void flush();

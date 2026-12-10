@@ -296,6 +296,27 @@ export async function runSeriesCommand(env: CommandEnvelope): Promise<CommandRes
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/**
+ * S2.13: the same command for a page that is closing. `supabase.rpc` first awaits the auth lock
+ * (`_getSessionToken` -> `auth.getSession()`), then sends a plain fetch; on unload the first never
+ * finishes and the second is cancelled. This sends at once, with a token already in hand and
+ * `keepalive: true` (as `src/lib/eventLinkClicks.ts`), so the request outlives the page.
+ */
+export async function runSeriesCommandKeepalive(env: CommandEnvelope, token: string): Promise<CommandResponse> {
+  const base = String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '');
+  const key = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '');
+  const res = await fetch(`${base}/rest/v1/rpc/series_command_p5`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ p_envelope: env }),
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  // the same error shape supabase.rpc throws (message, code, details, hint), so the hook reads it the same way
+  if (!res.ok) throw Object.assign(new Error(typeof body?.message === 'string' ? body.message : `HTTP ${res.status}`), body ?? {});
+  return (body ?? { ok: true }) as unknown as CommandResponse;
+}
+
 export async function runOccurrenceCommand(env: CommandEnvelope): Promise<CommandResponse> {
   const { data, error } = await supabase.rpc('occurrence_command_p5', { p_envelope: env as unknown as Json });
   if (error) throw error;

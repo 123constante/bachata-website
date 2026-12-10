@@ -75,6 +75,14 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
+  // S2.13 R1/R2: while this screen holds a created draft (switch ON), the link carries its sid. A link without it (an older
+  // history entry, a re-picked kind) gets it back by REPLACE, never a new history entry, so a reload keeps the form.
+  const heldSid = flags.organiserDraftV2 && d.created && !boot.open ? d.seriesId : null;
+  const linkSid = params.get(LANDED_PARAM);
+  useEffect(() => {
+    if (!heldSid || linkSid === heldSid) return;
+    setParams((p) => { const q = new URLSearchParams(p); q.set(LANDED_PARAM, heldSid); return q; }, { replace: true });
+  }, [heldSid, linkSid, setParams]);
   const exists = useRef(false);
   const stateNow = save.state.s;
   useEffect(() => { exists.current = stateNow === 'partial' || stateNow === 'details' || stateNow === 'discardFailed'; }, [stateNow]);
