@@ -348,7 +348,7 @@ describe("runCloudflarePurge", () => {
     const r = await runCloudflarePurge([...purgeTagsFor("festival", FEST, "london-gb"), "city-berlin-de", "city-paris-fr"], h.deps);
     expect(r.plan?.urls.length).toBe(40);
     const files = apiCalls(h.calls).filter((c) => c.body?.files).map((c) => (c.body!.files as string[]).length);
-    expect(files).toEqual([30, 8, 30, 8]);
+    expect(files).toEqual([30, 10, 30, 10]);
     expect(files.every((n) => n <= CF_MAX_URLS_PER_CALL)).toBe(true);
   });
 
