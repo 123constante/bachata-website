@@ -6,7 +6,7 @@ import { accountContactHref } from '@/lib/accountDeletionCopy';
 import { selfServeErrorCopy } from '../../shared/selfServeErrors';
 import { ObSheet } from './ObShell';
 import { REAL_PAGE_WRITES } from './pageApi';
-import { NAME_MAX } from './pageModel';
+import { NAME_MAX, NAME_TOO_LONG, NAME_UNCHANGED, PAGE_COPY, RENAME_FAILURE_COPY, renameFailureOf } from './pageModel';
 import './page.css';
 
 /** X1: the area's one Account / Help / Sign out block. Help is the support mailbox (the one contact address). */
@@ -33,7 +33,8 @@ export function SettingsBody({ theme, setTheme, organiserId, pageName, rename, o
   const { signOutToHome, busy: leaving } = useSignOutToHome();
   const [outErr, setOutErr] = useState<string | null>(null);
   const trimmed = name.trim();
-  const why = !trimmed ? 'Type a name to save.' : Array.from(trimmed).length > NAME_MAX ? `Keep the name under ${NAME_MAX} characters.` : trimmed === pageName.trim() ? 'Change the name to save it.' : null;
+  // The same words as the Page name step (pageModel): one copy of each message.
+  const why = !trimmed ? PAGE_COPY['name-page'].reason : Array.from(trimmed).length > NAME_MAX ? NAME_TOO_LONG : trimmed === pageName.trim() ? NAME_UNCHANGED : null;
   const save = async () => {
     if (why || busy || !organiserId) {
       if (why) setMsg({ ok: false, text: why });
@@ -46,7 +47,8 @@ export function SettingsBody({ theme, setTheme, organiserId, pageName, rename, o
       onRenamed(trimmed);
       setMsg({ ok: true, text: 'Saved.' });
     } catch (e) {
-      setMsg({ ok: false, text: selfServeErrorCopy(e).message });
+      const failure = renameFailureOf(e);
+      setMsg({ ok: false, text: failure === 'signed-out' ? selfServeErrorCopy(new Error('authentication_required')).message : RENAME_FAILURE_COPY[failure] });
     } finally {
       setBusy(false);
     }

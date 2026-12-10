@@ -11,7 +11,7 @@ import { WIZARD_STEPS } from '../../../wizard/registry';
 import { PROFILE_WIZARD_PATH } from '@/modules/organiser/shared/profileProgress';
 import { DEFAULT_AREA_PATHS } from '@/modules/areas/shared/paths';
 import { goLiveFixHref, goLiveLabel, withReturnTo, type GoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
-import { eventBlockers, roleGapText } from '@/modules/organiser/shared/goLiveKeys';
+import { eventBlockers, profileCounts, roleGapText } from '@/modules/organiser/shared/goLiveKeys';
 
 export const ALMOST_LIVE_TITLE = 'Almost live';
 export const ALL_SET_TITLE = 'All set';
@@ -109,7 +109,7 @@ const humanise = (f: string) => f.replace(/_/g, ' ');
  */
 export function goLiveGaps(check: GoLiveCheck, seriesId: string, organiserId: string | null): GoLiveGap[] {
   const gaps: GoLiveGap[] = eventBlockers(check.eventMissing).map((m) => ({ key: `event:${m.code}`, text: goLiveLabel(m.code), href: goLiveFixHref(m.section, seriesId, m.code) }));
-  if (!check.profileRuleApplies) return gaps;
+  if (!profileCounts(check)) return gaps;
   const back = goLivePath(seriesId, organiserId);
   for (const p of check.profileMissing) {
     if (p.area === 'teacher' || p.area === 'dj') {

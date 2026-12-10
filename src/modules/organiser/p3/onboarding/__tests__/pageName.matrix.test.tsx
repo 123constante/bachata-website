@@ -45,6 +45,8 @@ type Mount = {
   status?: 'pending' | 'error';
   rename?: (id: string, name: string) => Promise<void>;
   goLive?: GoLiveApi;
+  /** S1-W3: a cached status answer with no row for this page, already in the cache at mount. */
+  cachedNoRow?: boolean;
 };
 function mount(o: Mount = {}) {
   const state = { missing: o.missing ?? ['org_name', 'contact_confirm'] };
@@ -63,8 +65,10 @@ function mount(o: Mount = {}) {
   const writes: PageWrites = { run: vi.fn(async () => undefined), create: vi.fn(async () => 'o1'), claim: vi.fn(async () => undefined), ask: vi.fn(async () => undefined), rename };
   const goLive: GoLiveApi = o.goLive ?? { deployed: true, complete: vi.fn(async () => 'live' as const) };
   const pw: PersonWrites = { run: async () => undefined, skipAbout: async () => undefined };
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (o.cachedNoRow) qc.setQueryData(['p3-ob-status', 'o1'], { v: 1, is_admin: false, new_rules: true, person: { complete: true, missing: [] }, organisers: [] });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/account/p3/start?o=o1&at=review']}>
         <Routes>
           <Route path="/account/p3/start" element={<OnboardingFlow reads={reads} writes={writes} personReads={PERSON_READS} personWrites={pw} goLive={goLive} organiserDetail upload={async () => 'x'} />} />
@@ -261,6 +265,17 @@ describe('No page row in the status answer', () => {
     await screen.findByTestId('p3-ob-loading');
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.getByTestId('p3-ob-loading')).toBeTruthy();
+  });
+  it('S1-W3: a cached answer without the page while the refetch runs -> loading, never a "No page yet" flash', async () => {
+    const m = mount({ cachedNoRow: true, status: 'pending' });
+    await waitFor(() => expect(m.statusRead).toHaveBeenCalled());
+    expect(screen.getByTestId('p3-ob-loading')).toBeTruthy();
+    expect(screen.queryByText('No page yet')).toBeNull();
+  });
+  it('S1-W3: settled without the page (cached, then the refetch agrees) -> "No page yet"', async () => {
+    const m = mount({ cachedNoRow: true, row: 'none' });
+    await waitFor(() => expect(m.statusRead).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('heading').textContent).toBe('No page yet'));
   });
   it('status error -> the existing "That didn\'t load"', async () => {
     mount({ status: 'error' });

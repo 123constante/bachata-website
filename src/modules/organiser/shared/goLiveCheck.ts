@@ -34,6 +34,11 @@ export interface GoLiveCheck {
   recommended: GoLiveItem[];
   profileRuleApplies: boolean;
   profileMissing: ProfileMissing[];
+  /**
+   * The server switch `organiser_new_rules` (organiser_new_rules_on_v1), read beside the check. true: profile gaps
+   * no longer block Go live (profileCounts). undefined (a refusal's JSON, or the switch read failed) = today.
+   */
+  newRules?: boolean;
 }
 
 /**
@@ -100,10 +105,21 @@ export function parseGoLiveCheck(raw: unknown): GoLiveCheck {
 
 export const goLiveCheckQueryKey = (seriesId: string) => ['series-go-live-check', seriesId] as const;
 
+/** The switch's answer, or undefined when it cannot be read (an error, a non-boolean, a throw): never guessed. */
+async function readNewRules(): Promise<boolean | undefined> {
+  try {
+    const { data, error } = await rpc('organiser_new_rules_on_v1');
+    return !error && typeof data === 'boolean' ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchGoLiveCheck(seriesId: string): Promise<GoLiveCheck> {
-  const { data, error } = await rpc('series_go_live_check_v1', { p_series_id: seriesId });
+  const [{ data, error }, newRules] = await Promise.all([rpc('series_go_live_check_v1', { p_series_id: seriesId }), readNewRules()]);
   if (error) throw new Error(error.message);
-  return parseGoLiveCheck(data);
+  const check = parseGoLiveCheck(data);
+  return newRules === undefined ? check : { ...check, newRules };
 }
 
 export function useGoLiveCheck(seriesId: string, enabled = true) {
@@ -115,6 +131,13 @@ const json = (text: unknown): unknown => {
   if (typeof text !== 'string') return null;
   try { return JSON.parse(text); } catch { return null; }
 };
+
+/**
+ * A refusal's JSON cannot carry the server switch: it takes the check's read of it (fetchGoLiveCheck's `newRules`).
+ * No check, or a check that could not read the switch: the refusal as it came (today's rule). Every refusal path uses this.
+ */
+export const withCheckSwitch = (refusal: GoLiveCheck, check: GoLiveCheck | null | undefined): GoLiveCheck =>
+  check?.newRules === undefined ? refusal : { ...refusal, newRules: check.newRules };
 
 /** True for a Go live refused because the series is not ready, whether or not its JSON came through. */
 export function isGoLiveRefusal(error: unknown): boolean {

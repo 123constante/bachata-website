@@ -96,8 +96,15 @@ export const roleGapText = (role: RoleArea, key: string): string =>
 
 export const profileFieldsLeft = (c: GoLiveCheck): number => c.profileMissing.reduce((n, p) => n + p.fields.length, 0);
 
-/** The profile row shows only when the rule applies to this person and something is left. */
-export const showsProfileRow = (c: GoLiveCheck): boolean => c.profileRuleApplies && profileFieldsLeft(c) > 0;
+/**
+ * Do profile gaps stand between this event and Go live? The rule applies AND the server switch
+ * `organiser_new_rules` is not known ON (ON: the server goes live with profile gaps still listed).
+ * `newRules` undefined (unread or unreadable) = today: they count.
+ */
+export const profileCounts = (c: GoLiveCheck): boolean => c.profileRuleApplies && c.newRules !== true;
+
+/** The profile row shows only when profile gaps count (profileCounts) and something is left. */
+export const showsProfileRow = (c: GoLiveCheck): boolean => profileCounts(c) && profileFieldsLeft(c) > 0;
 
 /** How many rows the event's Go live list shows: each event blocker once, plus the one profile row. Home quotes this. */
 export const goLiveLeft = (c: GoLiveCheck): number => eventBlockers(c.eventMissing).length + (showsProfileRow(c) ? 1 : 0);
@@ -146,7 +153,7 @@ export function profileGapText(area: string, field: string): string {
  */
 export function goLiveReasons(c: GoLiveCheck): string[] {
   const event = eventBlockers(c.eventMissing).map((i) => goLiveLabel(i.code));
-  const profile = c.profileRuleApplies ? c.profileMissing.flatMap((p) => p.fields.map((f) => profileGapText(p.area, f))) : [];
+  const profile = profileCounts(c) ? c.profileMissing.flatMap((p) => p.fields.map((f) => profileGapText(p.area, f))) : [];
   return [...new Set([...event, ...profile])];
 }
 

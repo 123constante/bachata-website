@@ -239,7 +239,7 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
   if (needsPage && orgId) {
     if (pageReadsFailed || page.data === null) return failed('page', 'We couldn\u2019t load your page. Try again.', () => [page, phone, status].forEach((q) => void q.refetch()));
     // The status answered with no row for this page (a member pair with no page row): not a load that will finish.
-    if (status.isSuccess && !rs) return failed('page', 'You don\u2019t have a page yet. Find or create one first.', exit, 'No page yet', GO_TO_HOME);
+    if (status.isSuccess && !status.isFetching && !rs) return failed('page', 'You don\u2019t have a page yet. Find or create one first.', exit, 'No page yet', GO_TO_HOME);
     if (!held || !d || !rs || (stage.kind === 'review' && !reviewFresh)) return loading('page');
   }
   if (needsPage && !orgId) {
