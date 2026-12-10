@@ -8,6 +8,7 @@
     "docs/people-arc/"
   ],
   "seams": [
+    "src/lib/featureFlags.ts",
     "src/lib/buyerOnboardingFlag.ts",
     "src/lib/postpayTicketsTabFlag.ts",
     "src/modules/tickets/MyTicketsPage.tsx",
@@ -284,6 +285,7 @@
     "src/modules/tickets/__tests__/orderQr.test.tsx"
   ],
   "seamNotes": {
+    "src/lib/featureFlags.ts": "ticket back door removal (2026-12-10): deletes the dead partyBox flag line; nothing else in the file changes",
     "src/modules/person-page/hub/model.ts": "dancer fields S5c2 (website#2705, flag dancerPageFields off): achievement years shown in hub lines; reader plumbing only (orchestrator decision 2026-12-02)",
     "src/modules/profile/dancerPublicProfile.ts": "dancer fields S5c2 (website#2705, flag dancerPageFields off): dated achievement lines in the shared public-profile mapper (orchestrator decision 2026-12-02)",
     "src/modules/profile/__tests__/dancerAchievementLines.test.ts": "dancer fields S5c2 (website#2705): test for the shared achievement-line mapper; rule (a) exempts only the tests/ prefix, so it is listed (orchestrator decision 2026-12-02)",
