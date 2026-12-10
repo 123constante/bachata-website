@@ -76,16 +76,12 @@ const vis = (value: string) => Object.defineProperty(document, 'visibilityState'
 const hide = () => act(() => { vis('hidden'); document.dispatchEvent(new Event('visibilitychange')); vis('visible'); });
 const save = () => fireEvent.click(screen.getByTestId('p3-new-save-draft'));
 const saved = () => waitFor(() => expect(where()).toMatch(/^\/account\/p3\/events\//));
-const created = async () => {
-  const r = at(FORM);
-  await type('Salsa Sunday');
-  await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
-  return r;
-};
+const sid = () => waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+const created = async () => { const r = at(FORM); await type('Salsa Sunday'); await sid(); return r; };
 /** A form kept in this tab whose create has not gone (Save's own create step runs). */
 const kept = (venue: typeof VENUE | null) => window.sessionStorage.setItem('p3-create-draft', JSON.stringify({ ...blankCreate('one_date', SID), name: 'Salsa Sunday', venue }));
 
-describe('S2.7 A1 / A2: the server copy is never assumed after a lost reply', () => {
+describe('S2.7 (review 2974-r1): A1, A2, N1, N3, refusals', () => {
   it('A1 lost reply then reload then value put back still sends', async () => {
     reply = (n) => (n === 2 ? 'lost' : null);
     const first = await created();
@@ -102,11 +98,9 @@ describe('S2.7 A1 / A2: the server copy is never assumed after a lost reply', ()
     reply = () => null;
     at(link);
     await type('Salsa Sunday');
-    save();
-    await saved();
+    save(); await saved();
     expect(upserts().at(-1)?.command.payload.name).toBe('Salsa Sunday');
   });
-
   it('A2 lost create reply then changed name still writes the name on Save', async () => {
     // the first create lands with its reply lost and the read-back fails too: nothing is marked created
     reply = (n) => (n === 1 ? 'lost' : n === 2 ? { message: 'permission_denied: series.upsert keys are admin-only' } : null);
@@ -118,41 +112,21 @@ describe('S2.7 A1 / A2: the server copy is never assumed after a lost reply', ()
     readFails = false;
     // the next name sends a second create: refused (the row exists), read back, marked landed
     await type('Salsa Sunday');
-    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    await sid();
     expect(creates()).toHaveLength(2);
-    save();
-    await saved();
+    save(); await saved();
     expect(upserts().at(-1)?.command.payload.name).toBe('Salsa Sunday');
   });
-});
-
-describe("S2.7 N1: Save's own create sends a city only with its venue", () => {
-  for (const on of [true, false]) {
-    const label = on ? 'switch ON (early create not landed)' : 'switch OFF';
-    it(`N1 ${label}: Save with page city and no Venue leaves the city out`, async () => {
-      sw.on = on;
-      kept(null);
-      at(FORM);
-      await screen.findByTestId('p3-new-name');
-      save();
-      await saved();
+  for (const on of [true, false]) for (const venue of [null, VENUE]) {
+    const label = `N1 ${on ? 'switch ON (early create not landed)' : 'switch OFF'}: Save ${venue ? "with a Venue sends that Venue's city" : 'with page city and no Venue leaves the city out'}`;
+    it(label, async () => {
+      sw.on = on; kept(venue);
+      at(FORM); await screen.findByTestId('p3-new-name'); save(); await saved();
       expect(creates()).toHaveLength(1);
-      expect('default_city_id' in creates()[0].command.payload).toBe(false);
-    });
-    it(`N1 ${label}: Save with a Venue sends that Venue's city`, async () => {
-      sw.on = on;
-      kept(VENUE);
-      at(FORM);
-      await screen.findByTestId('p3-new-name');
-      save();
-      await saved();
-      expect(creates()).toHaveLength(1);
-      expect(creates()[0].command.payload).toMatchObject({ default_venue_id: 'v1', default_city_id: 'cv' });
+      if (venue) expect(creates()[0].command.payload).toMatchObject({ default_venue_id: 'v1', default_city_id: 'cv' });
+      else expect('default_city_id' in creates()[0].command.payload).toBe(false);
     });
   }
-});
-
-describe('S2.7 N3: a hidden-tab send waits 10 s after the last send', () => {
   it('N3 five hides in 10 s send once', async () => {
     await created();
     skew += 10_000;
@@ -165,7 +139,6 @@ describe('S2.7 N3: a hidden-tab send waits 10 s after the last send', () => {
     expect(upserts()).toHaveLength(1);
     expect(upserts()[0].command.payload.name).toBe('Salsa 1');
   });
-
   it('N3 Save inside 10 s still sends', async () => {
     await created();
     skew += 10_000;
@@ -174,12 +147,10 @@ describe('S2.7 N3: a hidden-tab send waits 10 s after the last send', () => {
     await waitFor(() => expect(upserts()).toHaveLength(1));
     await type('Salsa 2');
     await hide();
-    save();
-    await saved();
+    save(); await saved();
     expect(upserts()).toHaveLength(2);
     expect(upserts()[1].command.payload.name).toBe('Salsa 2');
   });
-
   it('N3 leaving inside 10 s still sends', async () => {
     const r = await created();
     await type('Salsa 1');
@@ -190,9 +161,13 @@ describe('S2.7 N3: a hidden-tab send waits 10 s after the last send', () => {
     await waitFor(() => expect(upserts()).toHaveLength(1));
     expect(upserts()[0].command.payload.name).toBe('Salsa 1');
   });
-});
-
-describe('S2.7: typed input kept on every refusal', () => {
+  it('N3 page unload (pagehide, not kept in cache) inside 10 s still sends', async () => {
+    await created();
+    await type('Salsa 1');
+    act(() => { window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: false })); });
+    await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 300 });
+    expect(upserts()[0].command.payload.name).toBe('Salsa 1');
+  });
   it('typed input kept on every refusal: early create, hidden-tab sync, Save', async () => {
     reply = (n) => (n === 1 || n === 3 ? { message: 'permission_denied: daily edit cap reached' } : null);
     at(FORM);
@@ -200,7 +175,7 @@ describe('S2.7: typed input kept on every refusal', () => {
     await screen.findByTestId('p3-new-early-refused');
     expect(name()).toBe('Salsa Sunday');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
+    await sid();
     await type('Salsa Sunday Social');
     skew += 10_000;
     await hide();

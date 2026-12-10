@@ -451,14 +451,16 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
       void syncLatest.current?.();
     };
-    // S2.7 N3: a hidden tab or page hide waits HIDE_GAP_MS after the last send (the timer stays); leaving and Save always send
+    // S2.7 N3: a hidden tab or page hide waits HIDE_GAP_MS after the last send (the timer stays); leaving and Save always send.
+    // A page really unloading (pagehide, persisted false) is leaving: no unmount follows, so it sends now
     const onHide = () => { if (Date.now() - lastSendAt.current >= HIDE_GAP_MS) flush(); };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
+    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) flush(); else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', onHide);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('pagehide', onPageHide);
       flush();
     };
   }, [earlyOn]);
