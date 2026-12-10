@@ -4,6 +4,8 @@ Size: 4 files, 250 lines.
 Branch: `claude/organiser-s2-5c-drafts-filter`. One PR, max 5 files, 250 lines. Switch `organiserDraftV2` (OFF at merge; OFF must render byte-identical to main).
 Owner chose both fixes (2026-12-10, click). Follow-up to S2.5a (#2970) and S2.5b (#2971), both merged.
 
+Design: owner-picked look 1 mockup, https://claude.ai/artifact/6bB1U9V7puco2Y9MF9diVH (Delete on each). The filter line and the "Show all events" button have no mockup: reuse the My events `NOTE` text style and the 48px bordered button style of "See all drafts" (`ALL` in DraftsBox.tsx), invent nothing else; the owner's walk checks them.
+
 ## Do-not-start check
 `src/modules/organiser/p3/r4/DraftsBox.tsx` and `R4EventsV2.tsx` exist on main with `DEL` styles and `r4-drafts-all`. If not, STOP and say so.
 
