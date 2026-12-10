@@ -1,0 +1,43 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
+import { SESSION_ENDED } from '../../shared/selfServeErrors';
+
+/**
+ * S2.5a: organiser_delete_draft_v1(p_series_id) (admin S1.5, applied on prod). Owner only, draft
+ * only; it archives the event (home_v1 drops archived). Not in the generated types yet, so one
+ * narrow caller like scopeAsk.ts. Errors are P0001 with a prefixed message ("not_a_draft: ...").
+ */
+type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
+const call: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args);
+
+export const FAILED = 'Could not delete. Your event is still there. Try again.';
+
+/** Prefix -> exact words. `refresh` re-reads the list; `retry` keeps the main button (as "Try again"). */
+const ERRORS: Array<{ code: string; message: string; refresh: boolean; retry: boolean }> = [
+  { code: 'not_a_draft', message: 'This event is no longer a draft.', refresh: true, retry: false },
+  { code: 'permission_denied', message: 'Only the owner can delete a draft.', refresh: true, retry: false },
+  { code: 'series_not_found', message: 'That event is already gone.', refresh: true, retry: false },
+  { code: 'not_signed_in', message: SESSION_ENDED, refresh: false, retry: false },
+];
+
+export type DeleteDraftResult = { ok: true } | { ok: false; message: string; refresh: boolean; retry: boolean };
+
+export function deleteDraftErrorOf(error: unknown): Exclude<DeleteDraftResult, { ok: true }> {
+  const text = error && typeof error === 'object' ? String((error as { message?: unknown }).message ?? '').trim() : '';
+  const hit = ERRORS.find((e) => text === e.code || text.startsWith(`${e.code}:`));
+  return hit ? { ok: false, message: hit.message, refresh: hit.refresh, retry: hit.retry } : { ok: false, message: FAILED, refresh: false, retry: true };
+}
+
+/** One call. Success and every refresh error invalidate the organiser home (the My events list). */
+export async function deleteDraft(qc: QueryClient, seriesId: string): Promise<DeleteDraftResult> {
+  let out: DeleteDraftResult;
+  try {
+    const { error } = await call('organiser_delete_draft_v1', { p_series_id: seriesId });
+    out = error ? deleteDraftErrorOf(error) : { ok: true };
+  } catch (e) {
+    out = deleteDraftErrorOf(e);
+  }
+  if (out.ok || out.refresh) void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+  return out;
+}

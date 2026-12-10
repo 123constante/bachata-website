@@ -11,6 +11,8 @@ export interface R4EventRow {
   /** Second line: "Needs a place" (draft, no place), "3 dates coming up" (repeating), else null. */
   extra: string | null;
   pill: { word: string; tone: R4Tone };
+  /** S2.5a: the event is a draft (lifecycle 'draft'; pending_review and rejected are not). */
+  draft: boolean;
 }
 
 export interface R4EventsModel {
@@ -43,7 +45,7 @@ export function r4EventRowOf(r: P3Row): R4EventRow {
   let extra: string | null = null;
   if (r.lifecycle === 'draft' && !r.place) extra = 'Needs a place';
   else if (!r.status.past && REPEATS.has(r.kind) && r.upcoming > 1) extra = `${r.upcoming} dates coming up`;
-  return { id: r.id, name: r.name, when, extra, pill: { word: r.status.label, tone: toneOf(r.status.key) } };
+  return { id: r.id, name: r.name, when, extra, pill: { word: r.status.label, tone: toneOf(r.status.key) }, draft: r.lifecycle === 'draft' };
 }
 
 /**
