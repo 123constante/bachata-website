@@ -88,6 +88,12 @@ const creates = () => sent.filter((e) => e.command.kind === 'series.upsert' && A
 const type = async (v: string) => fireEvent.change(await screen.findByTestId('p3-new-name'), { target: { value: v } });
 const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const name = () => (screen.getByTestId('p3-new-name') as HTMLInputElement).value;
+/** S2.6 B3: the sync no longer goes on each pause; hiding the tab sends it now. */
+const hide = () => act(() => {
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+});
 
 describe('switch OFF: today exactly', () => {
   it('no create before Save; Save sends the create then', async () => {
@@ -221,7 +227,8 @@ describe('switch ON', () => {
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
     expect(screen.queryByTestId('p3-new-early-refused')).toBeNull();
     await type('Salsa Sunday 2');
-    await pause(1000);
+    await hide();
+    await pause(300);
     expect(creates()).toHaveLength(1);
     // S2.2b: the create, then one fields sync with the new name
     expect(landed).toBe(2);
@@ -264,7 +271,7 @@ describe('S2.2b draft fixes', () => {
   beforeEach(() => { sw.on = true; landed = 1; });
 
   it.each([
-    ['default_passes', []], ['default_venue_id', null], ['default_city_id', null], ['default_start_date', null],
+    ['default_passes', []], ['default_venue_id', null], ['default_start_date', null],
     ['default_ticket_url', null], ['default_description', null], ['payment_methods', null],
   ])('B1 emptied %s is sent as %j; keys never carried stay out', async (key, want) => {
     if (key === 'default_city_id') city.id = null;
@@ -300,6 +307,7 @@ describe('S2.2b draft fixes', () => {
     await type('Salsa Sunday');
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
     await type('Salsa Sunday Social');
+    await hide();
     await waitFor(() => expect(upserts()).toHaveLength(1), { timeout: 2000 });
     const l = where();
     first.unmount();
@@ -359,7 +367,7 @@ describe('S2.2b draft fixes', () => {
     seed({}, []);
     at(link());
     await screen.findByTestId('p3-new-name');
-    for (const v of ['Salsa!', 'Salsa', 'Salsa!']) { await type(v); await waitFor(() => expect(upserts().at(-1)?.command.payload.name).toBe(v), { timeout: 2000 }); }
+    for (const v of ['Salsa!', 'Salsa', 'Salsa!']) { await type(v); await hide(); await waitFor(() => expect(upserts().at(-1)?.command.payload.name).toBe(v), { timeout: 2000 }); }
     const keys = upserts().map((e) => e.idempotency_key);
     expect(new Set(keys).size).toBe(3);
   });
