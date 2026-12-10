@@ -304,7 +304,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
     // A saved early tier cannot ride on a free ticket (the early price would still be charged): refuse before any write.
     if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EARLY_OFF_FIRST); return; }
     // a half-made row from an earlier failed save is closed first: nothing new is made while it is still open
-    if (!savedId.current && !(await closeHalfMade(halfMade))) { setErr(T.notSaved); p.onFail(T.notSaved); return; }
+    // (only awaited when a row is waiting: an ordinary save must start its write in the same tick)
+    if (!savedId.current && halfMade.current && !(await closeHalfMade(halfMade))) { setErr(T.notSaved); p.onFail(T.notSaved); return; }
     const out: Out = savedId.current
       ? { ok: true, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold })

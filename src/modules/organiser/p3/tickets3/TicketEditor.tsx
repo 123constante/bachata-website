@@ -316,7 +316,8 @@ export function TicketEditorForm(p: EditorFormProps) {
     const sendOpen = owner && opensAt !== storedOpen && !sameInstantOrNull(openIso, p.type?.salesOpenAt ?? null) ? openIso : undefined;
     const sendClose = owner && closesAt !== storedClose && !sameInstantOrNull(closeIso, p.type?.salesCloseAt ?? null) ? closeIso : undefined;
     // a half-made row from an earlier failed save is closed first: nothing new is made while it is still open
-    if (!savedId.current && !(await closeHalfMade(halfMade))) { fail(typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved); return; }
+    // (only awaited when a row is waiting: an ordinary save must start its write in the same tick)
+    if (!savedId.current && halfMade.current && !(await closeHalfMade(halfMade))) { fail(typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved); return; }
     // `as Out`, not `: Out`: a declared type narrows to the assigned arms and hides the failure fields from `!out.ok`.
     const out = (savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
