@@ -2,6 +2,7 @@ import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { withPublicNames } from "@/lib/publicDancerNames";
 import { supabase } from "@/integrations/supabase/client";
 import { flags } from "@/lib/featureFlags";
+import { homeOnRootEnabled } from "@/lib/homeOnRoot";
 import { edgeCacheControl } from "../detailLoader";
 import { resolvePublicName, type PublicNameSource } from "@/lib/publicName";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
@@ -221,7 +222,12 @@ async function fetchActiveCities(): Promise<CityRow[]> {
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {
   let xml: string;
   try {
-    const staticRoutes = [...STATIC_ROUTES];
+    // HOME_ON_ROOT on: London's home is "/" (its canonical), so list "/" and
+    // not /city/london-gb - never both. Read per call, not at module load.
+    const homeOnRoot = homeOnRootEnabled();
+    const staticRoutes = STATIC_ROUTES.map((r) =>
+      homeOnRoot && r.path === "/city/london-gb" ? { ...r, path: "/" } : r,
+    );
     // Feature-gated directory listings render noindex while off - keep them out
     // of the sitemap until the flag flips, else GSC logs "submitted URL marked
     // noindex". Same source of truth as the app (src/lib/featureFlags.ts).

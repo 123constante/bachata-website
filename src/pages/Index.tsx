@@ -30,6 +30,7 @@ import { useSeo, buildSeoForRoute, SITE_ORIGIN } from '@/lib/seo';
 // it (HomeMapCard), so the map's bytes are still off the critical path.
 import HomeMapShell from '@/modules/home-map/HomeMapShell';
 import HomeAnnounceBanner from '@/components/HomeAnnounceBanner';
+import { homeOnRootOnClient } from '@/lib/homeOnRoot';
 
 // Stable empty fallback so useMapList's memoised derivations don't churn while
 // the map query is loading.
@@ -194,6 +195,7 @@ const Index = ({
     buildSeoForRoute('home', {
       cityDisplay: cityDisplayName === 'Your City' ? undefined : cityDisplayName,
       entitySlug: citySlug ?? undefined,
+      homeOnRoot: homeOnRootOnClient(),
     }),
   );
 

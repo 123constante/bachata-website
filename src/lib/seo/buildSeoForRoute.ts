@@ -22,6 +22,8 @@ export interface SeoContext {
   ogImage?: string | null;
   isLoading?: boolean;
   canonicalPath?: string;
+  /** HOME_ON_ROOT switch state: when true, London's home is served at '/'. */
+  homeOnRoot?: boolean;
 }
 
 const city = (ctx: SeoContext) => ctx.cityDisplay || CITY_DEFAULT;
@@ -47,9 +49,14 @@ const SPECS: Record<string, Spec> = {
   home: {
     title: (c) => city(c) === 'London' ? 'Bachata London - Events, Classes & Parties Calendar' : `Bachata in ${city(c)} - Classes, Socials & Festivals`,
     description: (c) => `Every bachata class, social and festival in ${city(c)}, updated daily. The complete calendar for ${city(c)}'s bachata scene.`,
-    // The city homepage is its own canonical. Never '/': '/' 307s to
-    // /city/london-gb, so a canonical of '/' made a redirect loop for Google.
-    path: (c) => `/city/${c.entitySlug ?? 'london-gb'}`,
+    // The city homepage is its own canonical. Never '/' while the switch is OFF:
+    // '/' 307s to /city/london-gb, so a canonical of '/' made a redirect loop
+    // for Google. With HOME_ON_ROOT on, '/' serves London's home itself (no
+    // redirect), so London's canonical is '/'; every other city is unchanged.
+    path: (c) => {
+      const slug = c.entitySlug ?? 'london-gb';
+      return c.homeOnRoot && slug === 'london-gb' ? '/' : `/city/${slug}`;
+    },
   },
   parties: {
     title: (c) => `Bachata Socials & Parties in ${city(c)}`,
