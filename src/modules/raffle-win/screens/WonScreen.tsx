@@ -1,13 +1,17 @@
 // Winner journey W4a: "You won!" (signed in, not straight from sign-in). Controlled, unrouted.
 import { Ticket } from './GateScreen';
 import { flags } from '@/lib/featureFlags';
+import { daysLeftLabel, winExpiryOn } from '../model';
+import { DaysLeftPill } from './StatusScreen';
 
-export default function WonScreen({ onChoose }: { onChoose: () => void }) {
+export default function WonScreen({ onChoose, daysLeft }: { onChoose: () => void; daysLeft?: number | null }) {
   const polish = flags.raffleWinPolish;
   const v2 = flags.raffleWinCopyV2;
+  const pill = typeof daysLeft === 'number' && winExpiryOn() ? daysLeftLabel(daysLeft, true) : null;
   return (
     <main className="flex min-h-[100dvh] flex-col justify-center gap-4 bg-[#150a1c] px-5 py-6 text-[#f7ecd9]" data-testid="win-won">
       <h1 className="text-[46px] leading-[1.02] font-extrabold">You won!</h1>
+      {pill ? <DaysLeftPill {...pill} /> : null}
       <Ticket
         title="Free entry to a bachata night. Pick which one."
         kicker={!v2}

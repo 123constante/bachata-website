@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Search, TriangleAlert } from 'lucide-react';
 import { flags } from '@/lib/featureFlags';
-import type { OpenNight } from '../model';
+import { daysLeftLabel, winExpiryOn, type OpenNight } from '../model';
+import { DaysLeftPill } from '../screens/StatusScreen';
 import { EventCard } from './EventCard';
 import {
   DOCK_IDLE, LOCK_LABEL, PICK_INTRO, PICK_TITLE, PICK_WINDOW, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
@@ -18,9 +19,10 @@ type Props = {
   photoNote?: boolean;
   onSelect: (selection: PickSelection) => void;
   onLock: (night: OpenNight) => void;
+  daysLeft?: number | null;
 };
 
-export function PickScreen({ nights, selection, banner, bannerText, photoNote, onSelect, onLock }: Props) {
+export function PickScreen({ daysLeft, nights, selection, banner, bannerText, photoNote, onSelect, onLock }: Props) {
   const [q, setQ] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
@@ -45,6 +47,7 @@ export function PickScreen({ nights, selection, banner, bannerText, photoNote, o
     <div className="flex min-h-full flex-col gap-3 px-5 pb-6 pt-2 text-[#f7ecd9]">
       <h1 className="text-[24px] font-extrabold leading-tight">{PICK_TITLE}</h1>
       <p className="text-[13.5px] opacity-70">{PICK_WINDOW}</p>
+      {typeof daysLeft === 'number' && winExpiryOn() ? <div className="flex justify-center"><DaysLeftPill {...daysLeftLabel(daysLeft)} /></div> : null}
       {flags.raffleWinCopyV2 ? null : <p className="text-[13.5px] opacity-70">{PICK_INTRO}</p>}
       {photoNote && !flags.raffleWinCopyV2 ? (
         <div data-testid="pick-photo-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
