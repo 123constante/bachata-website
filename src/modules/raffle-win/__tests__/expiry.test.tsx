@@ -15,8 +15,8 @@ import WonScreen from '../screens/WonScreen';
 import StatusScreen from '../screens/StatusScreen';
 import RaffleWin from '@/pages/RaffleWin';
 
-const on = () => vi.stubEnv('VITE_ENABLE_RAFFLE_WIN_EXPIRY', 'true');
-const off = () => vi.stubEnv('VITE_ENABLE_RAFFLE_WIN_EXPIRY', '');
+const on = () => { vi.stubEnv('VITE_ENABLE_RAFFLE_WIN_EXPIRY', 'true'); };
+const off = () => { vi.stubEnv('VITE_ENABLE_RAFFLE_WIN_EXPIRY', ''); };
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 const N = (id: string) => ({ occurrence_id: id, title: 'Friday Bachata', start_local: '2026-12-01T20:00:00', needs_tick: false });
