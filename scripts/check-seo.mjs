@@ -46,6 +46,7 @@
 // Exit 1 if any sampled page fails a hard assertion or a floor is missed.
 // --self-test runs the network-free canary (see selfTest at the bottom).
 
+import { readFileSync } from 'node:fs';
 import { assertMeasured, bypassHeaders, isPreviewHost, skipIfWalledPreview } from './lib/previewProbe.mjs';
 import { isEntryPoint } from './lib/entry-point.mjs';
 import { ciBypassHeadersFor } from './lib/ciBypassHeader.mjs';
@@ -302,6 +303,37 @@ function extractJsonLd(html) {
 // organiser's own description cannot take the paused arm.
 const PAUSED_MARKER = /\bdata-testid=["']event-paused-banner["']/;
 
+// Labels that are infrastructure, never events. Restated from
+// app/lib/eventSubdomain.ts RESERVED_LABELS (a .ts module this .mjs cannot
+// import); the self-test asserts the two lists are equal.
+const RESERVED_LABELS = ['www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs'];
+
+// The bare per-event short address: https://<label>.bachatacalendar.co.uk,
+// emitted without a trailing slash. Label rule as the server's parseEventHost.
+function isShortEventCanonical(href) {
+  const m = /^https:\/\/([a-z0-9]+)\.bachatacalendar\.co\.uk$/.exec(href);
+  return !!m && !RESERVED_LABELS.includes(m[1]);
+}
+
+// Last item of the first BreadcrumbList, as a URL string (item may be a
+// string or an object with @id/url); null when there is none.
+function breadcrumbLastItem(blocks) {
+  const flat = [];
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    flat.push(n);
+    if (Array.isArray(n['@graph'])) n['@graph'].forEach(walk);
+  };
+  blocks.forEach(walk);
+  const list = flat.find((n) => n['@type'] === 'BreadcrumbList');
+  const els = Array.isArray(list?.itemListElement) ? list.itemListElement : [];
+  const last = els[els.length - 1];
+  const item = last?.item;
+  const url = typeof item === 'string' ? item : (item?.['@id'] ?? item?.url);
+  return typeof url === 'string' ? url : null;
+}
+
 function findEventNode(blocks) {
   const flat = [];
   const walk = (n) => {
@@ -324,12 +356,16 @@ function auditHtml(path, html, { isEvent = false, minEventLinks = 0 } = {}) {
   const warns = [];
 
   // canonical: exactly one, on the www host
+  // An EVENT page may instead carry its short address as the canonical,
+  // https://<label>.bachatacalendar.co.uk (P1a/P1b): see isShortEventCanonical.
   const canonicals = [...html.matchAll(/<link[^>]+rel="canonical"[^>]*>/g)].map((m) => m[0]);
+  let canonicalHref = null;
   if (canonicals.length !== 1) {
     failures.push(`expected exactly 1 canonical, found ${canonicals.length}`);
   } else {
     const href = canonicals[0].match(/href="([^"]+)"/)?.[1] ?? '';
-    if (!href.startsWith('https://www.bachatacalendar.co.uk')) {
+    canonicalHref = href;
+    if (!href.startsWith('https://www.bachatacalendar.co.uk') && !(isEvent && isShortEventCanonical(href))) {
       failures.push(`canonical not on www host: ${href}`);
     }
   }
@@ -399,6 +435,15 @@ function auditHtml(path, html, { isEvent = false, minEventLinks = 0 } = {}) {
       // moved to a warn below and this did not.
       for (const field of ['name', 'startDate', 'eventStatus']) {
         if (ev[field] == null) failures.push(`Event JSON-LD missing ${field}`);
+      }
+      // The structured-data address must equal the page canonical exactly
+      // (P1a/P1b bug class: canonical on the short address, data on www).
+      if (canonicalHref && typeof ev.url === 'string' && ev.url !== canonicalHref) {
+        failures.push(`Event JSON-LD url (${ev.url}) does not match canonical (${canonicalHref})`);
+      }
+      const crumb = breadcrumbLastItem(blocks);
+      if (canonicalHref && crumb && crumb !== canonicalHref) {
+        failures.push(`BreadcrumbList last item (${crumb}) does not match canonical (${canonicalHref})`);
       }
       // location: WARN, never a hard failure -- the same demotion `offers`
       // already has, for the same reason. buildEventJsonLd can now omit
@@ -661,6 +706,14 @@ async function selfTest() {
     for (const k of Object.keys(node)) if (node[k] === undefined) delete node[k];
     return `<script type="application/ld+json">${JSON.stringify(node)}</script>`;
   };
+  const SUB = 'https://salsanight.bachatacalendar.co.uk';
+  const crumbLd = (last) => `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${HOST}/` },
+      { '@type': 'ListItem', position: 2, name: 'X', item: last },
+    ],
+  })}</script>`;
   const sitemap = (...locs) => `<urlset>${locs.map((l) => `<loc>${l}</loc>`).join('')}</urlset>`;
   const fails = (html, opts, needle) => auditHtml('/x', html, opts).failures.some((f) => f.includes(needle));
   // The offers-rule warns, isolated from any other warn auditHtml may grow.
@@ -739,6 +792,28 @@ async function selfTest() {
       clean(page({ descTag: '<meta content="A page about bachata." name="description">' }), {})],
     ['fires: canonical off the www host',
       fails(page({ canonical: 'https://bachatacalendar.co.uk/x' }), {}, 'canonical not on www host')],
+    ['short address: reserved-label list equals the app list',
+      readFileSync(new URL('../app/lib/eventSubdomain.ts', import.meta.url), 'utf8')
+        .match(/RESERVED_LABELS: readonly string\[\] = \[([^\]]*)\]/)?.[1]
+        .match(/"([a-z0-9]+)"/g).map((s) => s.slice(1, -1)).join(',') === RESERVED_LABELS.join(',')],
+    ['fires: short-address page, canonical subdomain but Event url on www (mismatch)',
+      fails(page({ canonical: SUB, jsonLd: eventLd({ url: `${HOST}/event/x` }) }), { isEvent: true }, 'does not match canonical')],
+    ['silent: short-address page, canonical and Event url both the subdomain',
+      clean(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) }), { isEvent: true })],
+    ['silent: www event page, canonical and Event url both www (pins today)',
+      clean(page({ canonical: `${HOST}/event/x`, jsonLd: eventLd({ url: `${HOST}/event/x` }) }), { isEvent: true })],
+    ['fires: breadcrumb last item www while canonical is the subdomain',
+      fails(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) + crumbLd(`${HOST}/event/x`) }), { isEvent: true }, 'BreadcrumbList last item')],
+    ['silent: breadcrumb last item equals the subdomain canonical',
+      clean(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) + crumbLd(SUB) }), { isEvent: true })],
+    ['fires: canonical on an unrelated host still fails (event page)',
+      fails(page({ canonical: 'https://example.com/event/x' }), { isEvent: true }, 'canonical not on www host')],
+    ['fires: subdomain canonical on a NON-event page still fails',
+      fails(page({ canonical: SUB }), {}, 'canonical not on www host')],
+    ['fires: reserved label canonical (admin) on an event page',
+      fails(page({ canonical: 'https://admin.bachatacalendar.co.uk', jsonLd: eventLd() }), { isEvent: true }, 'canonical not on www host')],
+    ['fires: reserved label canonical (www) on an event page, even as a bare subdomain',
+      fails(page({ canonical: 'https://docs.bachatacalendar.co.uk', jsonLd: eventLd() }), { isEvent: true }, 'canonical not on www host')],
     ['fires: no canonical at all',
       fails(page({ canonical: null }), {}, 'expected exactly 1 canonical, found 0')],
     ['fires: a second canonical',
