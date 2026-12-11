@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -67,5 +69,8 @@ describe('organiserMatchMyEvents', () => {
     wrap();
     expect(screen.getByText('No events yet.')).toBeTruthy();
     expect(screen.getByText('+ New event')).toBeTruthy();
+  });
+  it('hides the Settings link bar on the flag-on screen', () => {
+    expect(readFileSync(join(__dirname, '..', 'r4EventsMatch.css'), 'utf8')).toMatch(/\.r4me \.p3-grace-bar \{ display: none; \}/);
   });
 });

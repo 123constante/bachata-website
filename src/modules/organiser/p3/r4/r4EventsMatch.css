@@ -38,3 +38,4 @@
 .r4me-del { min-height: 44px; margin: 0 0 10px; padding: 0 14px; border: 2px solid #b3261e; border-radius: 12px; background: none; color: #b3261e; font-size: 15px; font-weight: 700; cursor: pointer; }
 .r4me-foot { position: fixed; left: 0; right: 0; bottom: 64px; padding: 10px 16px; border-top: 1px solid #e8e2dc; background: #fff; z-index: 20; }
 .r4me-new { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .p3-grace-bar { display: none; }
