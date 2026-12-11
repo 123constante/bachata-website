@@ -3,6 +3,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { feedEndRows, menuRows, SUPPORT_LINKS, type MenuRole } from '../menuModel';
 import { matchesCats, formatMiles, readNearestPref, writeNearestPref, type ChipCat } from '../chips';
 import { searchGroupOf } from '../searchFilter';
+import { noteHomeOnRoot } from '@/lib/homeOnRoot';
 import { clearRecent, pushRecent, readRecent } from '../recentSearches';
 
 const base = {
@@ -110,5 +111,18 @@ describe('local prefs', () => {
     expect(JSON.stringify(window.localStorage)).not.toMatch(/lat|lng/);
     writeNearestPref(false);
     expect(readNearestPref()).toBe(false);
+  });
+});
+
+describe('menu city row href follows HOME_ON_ROOT (read at call time)', () => {
+  it.each(['signedOut', 'signedIn', 'organiser'] as const)('%s', (role) => {
+    try {
+      noteHomeOnRoot(false);
+      expect(menuRows({ ...base, role }).browse.find((r) => r.id === 'cities')?.href).toBe('/city/london-gb');
+      noteHomeOnRoot(true);
+      expect(menuRows({ ...base, role }).browse.find((r) => r.id === 'cities')?.href).toBe('/');
+    } finally {
+      noteHomeOnRoot(false);
+    }
   });
 });

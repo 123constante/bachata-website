@@ -2,6 +2,8 @@
 // Pure so the per-role matrix (signed out / signed in / organiser) is one table-driven test,
 // and so the sheet and any later surface read ONE mapping (CLAUDE.md: never two copies).
 
+import { buildCityPath } from '@/lib/cityPath';
+
 export type MenuRole = 'signedOut' | 'signedIn' | 'organiser';
 
 export interface MenuRow {
@@ -53,7 +55,7 @@ export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] 
     { id: 'festivals', label: 'Festivals', emoji: '\u{1F389}', href: '/festivals', bob: '2.1s' },
     // Site structure S2d-2: London is the only active city, so the city switch is one row
     // straight to its page (/cities now 301s there). More cities = turn this into a picker.
-    { id: 'cities', label: 'City: London', emoji: '\u{1F4CD}', href: '/city/london-gb', bob: '1.9s' },
+    { id: 'cities', label: 'City: London', emoji: '\u{1F4CD}', href: buildCityPath('london-gb'), bob: '1.9s' },
     i.instagramHref
       ? { id: 'instagram', label: 'Instagram', emoji: '\u{1F4F7}', href: i.instagramHref, external: true, bob: '2.0s' }
       : { id: 'community', label: 'Community', emoji: '\u{1F4AC}', href: i.communityHref, external: true, bob: '2.0s' },
