@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, createContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Calendar, ArrowUpRight } from 'lucide-react';
 import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -18,6 +18,9 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 // Dashboard switch (flag dashboardSwitchR4): the top-right Switch profile sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+
+/** Flag organiserMatchCreatePicker: the create page picker tells the shell to draw no exit bar and no bottom nav. */
+export const R4PickerCtx = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
 
 const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
 const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
@@ -114,6 +117,8 @@ function R4Header() {
 export function R4Shell() {
   const { pathname } = useLocation();
   const tab = r4TabOf(pathname);
+  const [picker, setPicker] = useState(false);
+  const bare = flags.organiserMatchCreatePicker && picker;
   const youTabs = flags.organiserLookYou;
   const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
@@ -121,15 +126,19 @@ export function R4Shell() {
   return (
     <div className="p3-theme p3-frame r4-look" data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
+        <R4PickerCtx.Provider value={setPicker}>
+        {!bare && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>
+        )}
         {pushed ? <Outlet /> : (
           <>
             <R4Header />
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
+        {!bare && (
         <nav className={youTabs ? 'r4-tabs r4-tabs-you' : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (
             <Link key={t} to={t === 'you' ? R4_PATHS_YOU.you : R4_PATHS[t as R4Tab]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
@@ -138,6 +147,8 @@ export function R4Shell() {
             </Link>
           ))}
         </nav>
+        )}
+        </R4PickerCtx.Provider>
         <GateHost />
       </EventChoiceProvider>
     </div>

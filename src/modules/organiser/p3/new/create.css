@@ -91,3 +91,13 @@
 .p3-theme .p3-start-name { max-width: 100%; overflow-wrap: anywhere; }
 .p3-theme .p3-start-off { font-size: 13px; font-weight: 400; }
 .p3-theme .p3-start-note, .p3-theme .p3-new-for { font-size: 13px; color: #6b5f57; text-align: center; margin: 0; }
+
+/* organiserMatchCreatePicker (flag OFF by default): the which-page picker matches its frozen mockup at 390x844. Look only.
+ * Scoped to [data-mcp="on"], which only the flag-on picker renders. */
+.p3-theme [data-mcp="on"] { background: #fff; padding: 10px 16px 20px; color: #1d0a03; }
+.p3-theme [data-mcp="on"] .p3-mcp-nav { display: flex; height: 40px; }
+.p3-theme [data-mcp="on"] .p3-mcp-back { display: flex; align-items: center; min-height: 40px; font-size: 15px; font-weight: 600; color: rgb(185, 72, 26); text-decoration: none; }
+.p3-theme [data-mcp="on"] .p3-start { padding: 0; }
+.p3-theme [data-mcp="on"] .p3-start-title { line-height: 1.35; }
+.p3-theme [data-mcp="on"] .p3-start-tile { line-height: 1.35; }
+.p3-theme [data-mcp="on"] .p3-start-note { line-height: 1.35; }
