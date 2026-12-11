@@ -23,7 +23,17 @@ import { stampFestival } from "../cacheTags";
 import { seoInputToMeta } from "../seoMeta";
 import { HEAD_DESCRIPTION_MAX, truncate } from "../truncate";
 import type { Route } from "./+types/festival";
+import { redirect } from "react-router";
+import { subdomainRedirectQuery } from "@/lib/refCode";
+import {
+  eventSubdomainLinksEnabled,
+  eventSubdomainOrigin,
+  isSubdomainLabel,
+  isWwwOrApexHost,
+} from "../lib/eventSubdomain";
 import { hiddenEventResponse } from "../lib/hiddenEventResponse";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // /festival/:id — resolves events slug→uuid then prefetches the three queries
 // FestivalDetail mounts (festival-event basic row, festival-snapshot event_view_p5,
@@ -39,6 +49,17 @@ export const loader = withSsrLoaderTimeout("festival-loader", async function loa
   const ref = await resolveEntityInLoader(qc, "events", params.id);
   // Hidden series: 410 Gone if taken down, else 404 (shared with /event/:id).
   if (!ref.id) throw await hiddenEventResponse(params.id, "Festival");
+  // www/apex /festival/<slug|uuid> -> the festival's short address in ONE hop
+  // (same rule and query handling as /event D2a). Switch OFF, *.vercel.app and
+  // subdomain hosts, or a slug that is not a valid label: today's flow below.
+  const requestHost =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+  if (eventSubdomainLinksEnabled() && isWwwOrApexHost(requestHost) && isSubdomainLabel(ref.slug)) {
+    const search = new URL(request.url).searchParams;
+    const occ = search.get("occurrenceId");
+    const qs = subdomainRedirectQuery(occ && UUID_RE.test(occ) ? occ : null, search);
+    throw redirect(`${eventSubdomainOrigin(ref.slug as string)}/${qs}`, 301);
+  }
   redirectUuidToSlug(ref, request, "/festival");
   const eventId = ref.id as string;
 
