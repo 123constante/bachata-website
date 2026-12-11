@@ -54,7 +54,7 @@ export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] 
     { id: 'forOrganisers', label: 'For organisers', emoji: '\u{1F4E3}', href: '/for-organisers', bob: '1.7s' },
     { id: 'festivals', label: 'Festivals', emoji: '\u{1F389}', href: '/festivals', bob: '2.1s' },
     // Site structure S2d-2: London is the only active city, so the city switch is one row
-    // straight to its page (/cities now 301s there). More cities = turn this into a picker.
+    // straight to its page (/cities redirects to /, which resolves to London home). More cities = turn this into a picker.
     { id: 'cities', label: 'City: London', emoji: '\u{1F4CD}', href: buildCityPath('london-gb'), bob: '1.9s' },
     i.instagramHref
       ? { id: 'instagram', label: 'Instagram', emoji: '\u{1F4F7}', href: i.instagramHref, external: true, bob: '2.0s' }

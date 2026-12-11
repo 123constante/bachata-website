@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { data as routerData, redirect, UNSAFE_RouteContext } from "react-router";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
-import { HOME_ROOT_CITY_SLUG, homeOnRootEnabled, homeOnRootOnClient } from "@/lib/homeOnRoot";
+import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from "@/lib/homeOnRoot";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
@@ -21,6 +21,8 @@ import HomeRoute, { headers as homeHeaders, loader as homeLoader, meta as homeMe
 // the edge/server answers "/" with a 307 to /city/london-gb (an on-demand SSR +
 // tagged-ISR route, edge-cached and purged via the home-feed tag), with zero
 // reliance on the client.
+//
+// While HOME_ON_ROOT and LONDON_301 are both off this is a 307 to /city/london-gb. With either on, "/" renders the home itself (no redirect) and, with both on, /city/london-gb 301s back here (app/routes/home.tsx).
 //
 // 307 (temporary) so it is not hard-cached by browsers — keeps future geo /
 // last-city root routing possible without fighting a cached permanent redirect.
@@ -78,7 +80,9 @@ export async function loader(args: { request: Request; context?: unknown }) {
   if (info.kind !== "none") {
     return eventLoader({ ...args, params: { id: info.label } } as unknown as Parameters<typeof eventLoader>[0]);
   }
-  if (homeOnRootEnabled()) {
+  // homeServedOnRoot, not homeOnRootEnabled: with LONDON_301 on, "/" must never 307
+  // back to /city/london-gb (a cached 301 there would loop).
+  if (homeServedOnRoot()) {
     return homeLoader({ ...args, params: { slug: HOME_ROOT_CITY_SLUG } } as unknown as Parameters<
       typeof homeLoader
     >[0]);

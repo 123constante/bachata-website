@@ -13,10 +13,10 @@ type Redirect = { source: string; destination: string; permanent?: boolean };
 const redirects: Redirect[] = JSON.parse(read('vercel.json')).redirects;
 
 describe('S2d-2: /cities forwards to the London city page', () => {
-  it('/cities -> /city/london-gb (301)', () => {
+  it('/cities -> / (301; city-home 2: "/" is the London home, never redirects back)', () => {
     const r = redirects.find((x) => x.source === '/cities');
     expect(r).toBeDefined();
-    expect(r!.destination).toBe('/city/london-gb');
+    expect(r!.destination).toBe('/');
     expect(r!.permanent).toBe(true);
   });
 

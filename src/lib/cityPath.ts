@@ -1,4 +1,4 @@
-import { HOME_ROOT_CITY_SLUG, homeOnRootEnabled, homeOnRootOnClient } from '@/lib/homeOnRoot';
+import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from '@/lib/homeOnRoot';
 
 const CITY_PATH_PREFIX = '/city';
 
@@ -22,7 +22,7 @@ export function buildCityPath(
     return segment ? `/${segment}` : '/';
   }
   if (!segment && slug.toLowerCase() === HOME_ROOT_CITY_SLUG) {
-    const on = typeof document === 'undefined' ? homeOnRootEnabled() : homeOnRootOnClient();
+    const on = typeof document === 'undefined' ? homeServedOnRoot() : homeOnRootOnClient();
     if (on) return '/';
   }
   return segment

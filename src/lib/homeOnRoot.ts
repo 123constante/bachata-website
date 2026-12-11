@@ -11,9 +11,32 @@
 /** The city "/" serves when the switch is on. */
 export const HOME_ROOT_CITY_SLUG = "london-gb";
 
-/** Server env switch, read at call time. Default OFF. */
+/**
+ * Server env switch, read at call time. Default OFF.
+ *
+ * NEVER roll HOME_ON_ROOT back to off once LONDON_301 has EVER been live: browsers
+ * cache the 301 /city/london-gb -> "/" for ever. Rollback is LONDON_301=false ONLY
+ * ("/" keeps rendering the home page via homeServedOnRoot while that switch is on).
+ */
 export function homeOnRootEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.HOME_ON_ROOT === "true";
+}
+
+/**
+ * LONDON_301 (city-home 2): with this AND HOME_ON_ROOT on, /city/london-gb on www
+ * (apex, *.vercel.app) answers 301 -> "/" (app/routes/home.tsx). Its own switch,
+ * default OFF, because a cached 301 cannot be taken back.
+ */
+export function london301Enabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.LONDON_301 === "true";
+}
+
+/**
+ * Does "/" serve the home page (no 307 to /city/london-gb)? True while EITHER switch
+ * is on, so "/" can never 307 back to a URL a browser may have cached a 301 for.
+ */
+export function homeServedOnRoot(env: Record<string, string | undefined> = process.env): boolean {
+  return homeOnRootEnabled(env) || london301Enabled(env);
 }
 
 let clientHomeOnRoot = false;

@@ -22,7 +22,7 @@ import { CityProvider } from "@/contexts/CityContext";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { AppChrome } from "@/components/AppChrome";
 import { reportClientErrorLazy } from "@/lib/reportClientErrorLazy";
-import { homeOnRootEnabled, noteHomeOnRoot } from "@/lib/homeOnRoot";
+import { homeServedOnRoot, noteHomeOnRoot } from "@/lib/homeOnRoot";
 import { eventHostForwardUrl } from "./lib/eventHostForward";
 import { installEventHostLinkForward } from "./lib/eventHostClientNav";
 import { parseEventHost } from "./lib/eventSubdomain";
@@ -225,7 +225,8 @@ export function loader({ request }: { request: Request }) {
   if (target) throw redirect(target, 302);
   // HOME_ON_ROOT: tell the client "/" is the home page here (CityProvider's first
   // render, routes/index.tsx clientLoader). Off, or on an event host: null as before.
-  if (homeOnRootEnabled() && parseEventHost(host).kind === "none") return { homeOnRoot: true as const };
+  // Same function as routes/index.tsx's loader, so its clientLoader agrees.
+  if (homeServedOnRoot() && parseEventHost(host).kind === "none") return { homeOnRoot: true as const };
   return null;
 }
 
