@@ -37,7 +37,7 @@ const DANCER = "99999999-8888-4777-8666-555555555555";
 const VENUE = "12121212-3434-4565-8787-909090909090";
 const O = "https://www.bachatacalendar.co.uk";
 const H = "www.bachatacalendar.co.uk";
-const ROOT = [`${O}/`, `${O}/_root.data`, `${O}/_root.data?_routes=routes/index`];
+const ROOT = [`${O}/`, `${O}/_root.data`, `${O}/_root.data?_routes=routes/index`, "https://www.bachatacalendar.co.uk/_root.data?_routes=routes%2Findex"];
 const ZONE = "7f75e3fa3ea1ca8429ecdcac2468bf6d";
 
 const SLUGS: Record<string, string> = {
@@ -377,11 +377,11 @@ describe("runCloudflarePurge", () => {
   it(`chunks more than ${CF_MAX_URLS_PER_CALL} URLs`, async () => {
     const h = harness(ok);
     // festival in London (4 entity pages + /festivals + city + root + 12 SEO) plus two
-    // explicit extra cities = 21 pages = 42 URLs + 1 extra root data URL
+    // explicit extra cities = 21 pages = 42 URLs + 2 extra root data URLs
     const r = await runCloudflarePurge([...purgeTagsFor("festival", FEST, "london-gb"), "city-berlin-de", "city-paris-fr"], h.deps);
-    expect(r.plan?.urls.length).toBe(43);
+    expect(r.plan?.urls.length).toBe(44);
     const files = apiCalls(h.calls).filter((c) => c.body?.files).map((c) => (c.body!.files as string[]).length);
-    expect(files).toEqual([30, 13, 30, 13]);
+    expect(files).toEqual([30, 14, 30, 14]);
     expect(files.every((n) => n <= CF_MAX_URLS_PER_CALL)).toBe(true);
   });
 

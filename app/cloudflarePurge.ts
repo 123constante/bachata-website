@@ -243,7 +243,7 @@ export async function planCloudflarePurge(
     // city-home 1b: with HOME_ON_ROOT on, www "/" serves the London home, so a
     // London purge must drop and re-warm "/" too. Switch-independent: runs with
     // the switch off as well, where it purges the cached 307 for "/" and its
-    // `/_root.data` (exact URLs only, never a prefix) and warms "/" once.
+    // `/_root.data` (exact URLs plus the `/_root.data` prefix); "/" is warmed only with HOME_ON_ROOT on.
     if (slug === "london-gb") {
       purgeRoot = true;
       // Warm "/" only with the switch on: off, it follows the 307 and double-requests the city page.
@@ -318,7 +318,9 @@ export async function planCloudflarePurge(
     // A client-side visit to "/" fetches `/_root.data?_routes=routes/index` and Cloudflare keys on the
     // query string, so the plain URL never matches it. The prefix matches /_root.data* only; NEVER
     // a prefix equal to `${CF_SITE_HOST}/` or the bare host (it would match every www URL).
-    urls.push(`${CF_SITE_ORIGIN}/`, `${CF_SITE_ORIGIN}/_root.data`, `${CF_SITE_ORIGIN}/_root.data?_routes=routes/index`);
+    // react-router sets _routes via URLSearchParams, so the browser requests routes%2Findex (exact cache key).
+    const qs = new URLSearchParams({ _routes: "routes/index" }).toString();
+    urls.push(`${CF_SITE_ORIGIN}/`, `${CF_SITE_ORIGIN}/_root.data`, `${CF_SITE_ORIGIN}/_root.data?_routes=routes/index`, `${CF_SITE_ORIGIN}/_root.data?${qs}`);
     prefixes.push(`${CF_SITE_HOST}/_root.data`);
   }
   for (const u of subdomainUrls) {
