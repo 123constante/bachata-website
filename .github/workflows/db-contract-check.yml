@@ -149,9 +149,9 @@ on:
         type: boolean
         default: false
 
-# These jobs hit the PRODUCTION database (Micro compute). A new push to a PR
-# cancels that PR's superseded run so two runs never load prod at once; main,
-# schedule and dispatch runs are never cancelled (their result is the record).
+# These jobs hit the PRODUCTION database (Micro compute). Since 2026-12-11 only
+# the nightly schedule and a manual dispatch start a run, and neither is ever
+# cancelled (their result is the record).
 concurrency:
   group: db-contract-check-${{ github.run_id }}
   cancel-in-progress: false
