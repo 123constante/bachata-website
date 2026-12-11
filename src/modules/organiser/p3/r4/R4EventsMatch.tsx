@@ -67,12 +67,12 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   }, [qc, pageId, c.page, c.rows]);
   useEffect(() => { setAsking(null); setDeleted(false); setChosen(null); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
 
-  // Past tiles sit left of today's: scroll so today's tile starts 60px in (0 when nothing is past).
+  // Past tiles sit left of today's: scroll so today's tile starts 62px in (0 when nothing is past).
   const datesRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = datesRef.current;
     const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
-    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 60);
+    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 58);
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
