@@ -6,6 +6,7 @@
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import { rpcLoose } from "@/integrations/supabase/rpcLoose";
 import { deleteRefusalMessage } from "@/lib/accountDeletionCopy";
+import { clearRafflePoolJoined } from "@/lib/raffleSession";
 
 /**
  * The `account-erase` edge function's refusal codes (admin #820 handler.ts STATUS_BY_CODE). Here, not in
@@ -115,16 +116,22 @@ export const classifyErase = (payload: ErasePayload | null): EraseOutcome => {
   return { kind: "failed" };
 };
 
+/** A hidden account has left the raffle pool: forget this browser's joined mark. */
+const clearIfHidden = (o: EraseOutcome): EraseOutcome => {
+  if (o.kind === "hidden") clearRafflePoolJoined();
+  return o;
+};
+
 /** Hides the account (restorable for 30 days); the edge function runs it as the caller. */
 export const eraseAccount = async (): Promise<EraseOutcome> => {
   try {
     const supabase = await getSupabase();
     const { data, error } = await supabase.functions.invoke("account-erase", { body: { confirm: ERASE_CONFIRM_WORD } });
-    if (!error) return classifyErase(data as ErasePayload | null);
+    if (!error) return clearIfHidden(classifyErase(data as ErasePayload | null));
     const ctx = (error as { context?: unknown }).context;
     if (ctx instanceof Response) {
       const body = (await ctx.json().catch(() => null)) as ErasePayload | null;
-      return classifyErase(body);
+      return clearIfHidden(classifyErase(body));
     }
     return { kind: "failed" };
   } catch {
