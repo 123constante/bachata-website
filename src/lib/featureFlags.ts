@@ -9,6 +9,7 @@
 // work isn't blocked.
 
 export const flags = {
+  organiserReviewMatch: import.meta.env.VITE_ENABLE_ORGANISER_REVIEW_MATCH === 'true',
   teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',

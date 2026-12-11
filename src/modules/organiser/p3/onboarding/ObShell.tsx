@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import '../theme/p3.css';
 import './onboarding.css';
 import { useVisualViewportShell } from './obEnv';
+import { flags } from '@/lib/featureFlags';
 
 export interface ObShellProps {
   /** The screen id: a new id is a new screen (slide in, title focused). */
@@ -48,7 +49,7 @@ export function ObShell({ screen, dir, percent, onBack, backLabel, onEscape, the
   }, [screen]);
   const pct = Math.max(0, Math.min(100, Math.round(percent)));
   return (
-    <div ref={ref} className="p3-theme p3-ob" data-theme={theme} data-testid="p3-ob-shell" data-screen={screen}>
+    <div ref={ref} className="p3-theme p3-ob" data-theme={theme} data-testid="p3-ob-shell" data-screen={screen} data-rm={flags.organiserReviewMatch && screen === 'review' ? 'on' : undefined}>
       <div className="p3-ob-scr" key={screen} data-dir={dir} data-testid="p3-ob-screen">
         <div className="p3-ob-top">
           <button type="button" className="p3-ob-back" aria-label={backLabel} onClick={onBack} data-testid="p3-ob-back">
