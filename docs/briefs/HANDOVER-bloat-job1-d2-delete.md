@@ -43,3 +43,10 @@ Restored from origin/main, cutting only what touches a deleted file:
 Checks: `vitest run src/modules/organiser src/modules/areas tests/autoWalkManifest.test.ts` 508 files / 17329 tests pass. Mutation spot-check: breaking `readDoneState` sanitising fails 2 restored cases (reverted). Guards: write-doors 11 violations, dancer-area OK, runtime-architecture 19 (same as main). tsc -p tsconfig.app.json: 0 errors in touched files (only pre-existing `app/routes/+types` errors).
 Ignore: `legacy.test.tsx` "replaces the history entry" and `r4RemovedToast` may fail locally (AbortSignal/undici), same on main.
 Not verified: CI on the pushed head; browser walk (test-only change).
+
+## Fix 2 (dt_74b8e9ea9c6e)
+- NEW `team/__tests__/orgTeamSectionEmpty.test.tsx`: restored "public Team section when empty" (visitor sees nothing; organiser sees own-empty line linking /account/o/team).
+- NEW `flows/__tests__/readReturnTo.test.ts`: readReturnTo had no direct test; same-site kept, external/`//`/`/\`/`javascript:`/Done dropped.
+- `goLiveSaveBack.matrix.test.tsx`: removed dead SendProbe, SAVE, doneButtons, BACK_SECTIONS, wsRaw, unused imports; header rewritten; all 3 tests kept.
+- Mutation check: disabling the `//` check in sanitizeReturnTo failed 3 readReturnTo cases; reverted.
+- tsc -p tsconfig.app.json: 0 errors in touched files. vitest on the 3 specs: 12 pass.
