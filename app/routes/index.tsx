@@ -2,10 +2,12 @@ import { useContext } from "react";
 import { data as routerData, redirect, UNSAFE_RouteContext } from "react-router";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
+import { HOME_ROOT_CITY_SLUG, homeOnRootEnabled, homeOnRootOnClient } from "@/lib/homeOnRoot";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
 import OrganiserRoute, { loader as organiserLoader, meta as organiserMeta } from "./organiser";
+import HomeRoute, { headers as homeHeaders, loader as homeLoader, meta as homeMeta } from "./home";
 
 // Bare "/" has no content of its own — the homepage is /city/london-gb. Redirect
 // on the SERVER (loader) so the root NEVER depends on client JS.
@@ -39,6 +41,15 @@ function withOrganiserLabel(res: unknown, label: string): unknown {
   return { ...(res as object), organiserLabel: label };
 }
 
+// HOME_ON_ROOT (src/lib/homeOnRoot.ts, default OFF): "/" off an event host IS the
+// London home page -- the /city/:slug loader with slug london-gb, so the same
+// payload, cache tags (home-feed,city-london-gb) and empty-feed gate. Its data
+// carries citySlug and nothing else here does: that is how headers/meta/the
+// component below tell home data from event/organiser data.
+function isHomeData(d: unknown): d is { citySlug: string } {
+  return !!d && typeof d === "object" && "citySlug" in d && "seoEventLinks" in d && !("organiserLabel" in d);
+}
+
 export async function loader(args: { request: Request; context?: unknown }) {
   const url = new URL(args.request.url);
   const host = args.request.headers.get("x-forwarded-host") ?? args.request.headers.get("host") ?? url.host;
@@ -67,22 +78,46 @@ export async function loader(args: { request: Request; context?: unknown }) {
   if (info.kind !== "none") {
     return eventLoader({ ...args, params: { id: info.label } } as unknown as Parameters<typeof eventLoader>[0]);
   }
-  throw redirect("/city/london-gb", 307);
+  if (homeOnRootEnabled()) {
+    return homeLoader({ ...args, params: { slug: HOME_ROOT_CITY_SLUG } } as unknown as Parameters<
+      typeof homeLoader
+    >[0]);
+  }
+  // Keep the query string (utm_*, etc.): the old vercel.json rule did.
+  throw redirect(`/city/london-gb${url.search}`, 307);
 }
 
 // Client-side navigation to "/": on www (header logo, Link to="/") the server
 // loader would 307 to the city page, so redirect here too (a null would render
 // a blank page). On an event host, fetch the event page from the server.
-export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<unknown> }) {
+export async function clientLoader({
+  request,
+  serverLoader,
+}: {
+  request: Request;
+  serverLoader: () => Promise<unknown>;
+}) {
   if (parseEventHost(window.location.host).kind !== "none") return serverLoader();
-  throw redirect("/city/london-gb");
+  // Switch on (root loader said so): "/" is the home page -- fetch it, no redirect.
+  if (homeOnRootOnClient()) return serverLoader();
+  // Search comes from the TARGET request: window.location is still the page being left.
+  throw redirect(`/city/london-gb${new URL(request.url).search}`);
 }
 
 export function headers(args: { loaderHeaders: Headers }) {
+  // headers() gets no loader data; home's loader marks its response by its tag
+  // (home-feed,...) or its degraded marker, neither of which an event emits.
+  const h = args.loaderHeaders;
+  if (h.get("X-Home-Degraded") || (h.get("Vercel-Cache-Tag") ?? "").split(",").includes("home-feed")) {
+    return homeHeaders(args as unknown as Parameters<typeof homeHeaders>[0]);
+  }
   return eventHeaders(args as unknown as Parameters<typeof eventHeaders>[0]);
 }
 
 export function meta(args: { data?: unknown }) {
+  if (isHomeData(args.data)) {
+    return homeMeta({ ...args, params: { slug: args.data.citySlug } } as unknown as Parameters<typeof homeMeta>[0]);
+  }
   if (args.data && typeof args.data === "object" && "organiserLabel" in args.data) {
     return organiserMeta(args as unknown as Parameters<typeof organiserMeta>[0]);
   }
@@ -110,9 +145,12 @@ export function OrganiserOnSubdomain(props: { loaderData: { organiserLabel: stri
   );
 }
 
-// Renders only on an event host (elsewhere the loader redirected first).
+// Renders on an event host, or on www with HOME_ON_ROOT on (else the loader redirected first).
 export default function RootIndex(props: { loaderData?: unknown }) {
   if (!props.loaderData) return null;
+  if (isHomeData(props.loaderData)) {
+    return <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />;
+  }
   if (typeof props.loaderData === "object" && "organiserLabel" in props.loaderData) {
     return <OrganiserOnSubdomain loaderData={props.loaderData as { organiserLabel: string }} />;
   }

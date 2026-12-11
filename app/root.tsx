@@ -6,6 +6,7 @@ import {
   Scripts,
   isRouteErrorResponse,
   redirect,
+  useLoaderData,
   useLocation,
   useRouteError,
   type LinksFunction,
@@ -21,6 +22,7 @@ import { CityProvider } from "@/contexts/CityContext";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { AppChrome } from "@/components/AppChrome";
 import { reportClientErrorLazy } from "@/lib/reportClientErrorLazy";
+import { homeOnRootEnabled, noteHomeOnRoot } from "@/lib/homeOnRoot";
 import { eventHostForwardUrl } from "./lib/eventHostForward";
 import { installEventHostLinkForward } from "./lib/eventHostClientNav";
 import { parseEventHost } from "./lib/eventSubdomain";
@@ -221,6 +223,9 @@ export function loader({ request }: { request: Request }) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
   const target = eventHostForwardUrl(host, url.pathname, url.search);
   if (target) throw redirect(target, 302);
+  // HOME_ON_ROOT: tell the client "/" is the home page here (CityProvider's first
+  // render, routes/index.tsx clientLoader). Off, or on an event host: null as before.
+  if (homeOnRootEnabled() && parseEventHost(host).kind === "none") return { homeOnRoot: true as const };
   return null;
 }
 
@@ -238,6 +243,8 @@ export default function Root() {
   const [queryClient] = useState(() =>
     typeof window === "undefined" ? createQueryClient() : getBrowserQueryClient(),
   );
+  const homeOnRoot = useLoaderData<typeof loader>()?.homeOnRoot === true;
+  if (typeof window !== "undefined") noteHomeOnRoot(homeOnRoot);
 
   // Event subdomains: in-site links must leave for www (the root loader's 302
   // never runs on client navs, shouldRevalidate is false). Click capture covers
@@ -293,7 +300,7 @@ export default function Root() {
           (useNavigation) but outside AppChrome so it overlays the whole
           document, header and bottom nav included. */}
       <NavigationSplash />
-      <CityProvider>
+      <CityProvider homeOnRoot={homeOnRoot}>
         <SearchProvider>
           <AppChrome>
             <Outlet />
