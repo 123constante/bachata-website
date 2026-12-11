@@ -30,8 +30,9 @@ export const CityBlock = ({ cityId, cityName }: CityBlockProps) => {
   // the slot is never blank while snapshot data is still loading.
   const displayName = (cityName ?? '').trim().toUpperCase() || 'CITY';
 
+  // Event pages can render on event subdomains where "/" is not the London home; the later /city/london-gb 301 covers the extra hop.
   return (
-    <BentoTile title={BLOCK_TITLES.city} color={BLOCK_COLORS.city} href={buildCityPath('london-gb')}>
+    <BentoTile title={BLOCK_TITLES.city} color={BLOCK_COLORS.city} href="/city/london-gb">
       <div className="flex flex-1 flex-col items-center justify-center gap-[6px]">
         {hasFlag && (
           <img
