@@ -56,6 +56,16 @@ test('city page /city/london-gb renders clean under crawler + UTC tz', async ({ 
   await assertHealthy(page, errors, '/city/london-gb');
 });
 
+test('home / renders clean (switch on or off)', async ({ page }) => {
+  // HOME_ON_ROOT on: "/" serves the London home (200). Off: 307 to /city/london-gb.
+  const errors = attachErrorCollectors(page);
+  const resp = await page.goto('/', { waitUntil: 'networkidle' });
+  const path = new URL(page.url()).pathname;
+  expect(['/', '/city/london-gb'], `home: final path ${path}`).toContain(path);
+  expect(resp?.ok(), 'home HTTP ok').toBe(true);
+  await assertHealthy(page, errors, '/');
+});
+
 test('an event page renders clean under crawler + UTC tz', async ({ page }) => {
   // Self-select a live event by scraping a link off the city page — avoids a
   // brittle hardcoded slug that could be archived.
