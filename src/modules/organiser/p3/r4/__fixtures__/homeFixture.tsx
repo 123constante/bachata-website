@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { MemoryRouter, Route, Routes, UNSAFE_LocationContext, UNSAFE_RouteContext, useSearchParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { HomeOrganiser, OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
@@ -63,14 +64,14 @@ const INVITES: WaitingInvite[] = [
 ];
 
 /** The cache for one case. No signed-in user: the keys carry `undefined` where the hooks put the user id. */
-export function homeFixtureClient(spec: Spec): QueryClient {
+export function homeFixtureClient(spec: Spec, userId?: string): QueryClient {
   const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false } } });
   const org = { id: ORG, name: 'Bachata Fridays', slug: 'bachata-fridays', avatar_url: null, city_id: null, lifecycle_status: 'live', role: spec.role, latest_decision: null, series: spec.series } as unknown as HomeOrganiser;
   const home: OrganiserHome = { today: TODAY, organisers: [org] };
-  qc.setQueryData(organiserHomeQueryKey(undefined), home);
+  qc.setQueryData(organiserHomeQueryKey(userId), home);
   qc.setQueryData(ticketKeys.stripe(ORG), spec.stripe);
   qc.setQueryData(profileProgressQueryKey(ORG), { percent: 40, requiredLeft: 3, publishReady: false, steps: [], declined: [] });
-  qc.setQueryData(shareCodeKey(undefined, ORG), { code: null, disabled: true });
+  qc.setQueryData(shareCodeKey(userId, ORG), { code: null, disabled: true });
   qc.setQueryData(incomingAccessRequestsQueryKey(ORG), []);
   qc.setQueryData(waitingInvitesKey(ORG), INVITES);
   for (const s of spec.series) for (const d of s.next_dates) {
@@ -87,9 +88,10 @@ function Body({ spec }: { spec: Spec }): ReactNode {
 
 export default function HomeFixture() {
   const [params] = useSearchParams();
+  const userId = useAuth().user?.id;
   const name = params.get('case') as HomeFixtureCase | null;
   const spec = name && (HOME_FIXTURE_CASES as readonly string[]).includes(name) ? SPECS[name] : null;
-  const qc = useMemo(() => (spec ? homeFixtureClient(spec) : null), [spec]);
+  const qc = useMemo(() => (spec ? homeFixtureClient(spec, userId) : null), [spec, userId]);
   if (!spec || !qc) return <p data-testid="home-fixture-unknown">Unknown case. Use ?case={HOME_FIXTURE_CASES.join(' | ')}</p>;
   return (
     // R4Shell only draws the Home look when the router says the path is the Home path, so the page gets its own router.
