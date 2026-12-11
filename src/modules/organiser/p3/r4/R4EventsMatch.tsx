@@ -72,7 +72,7 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   useLayoutEffect(() => {
     const el = datesRef.current;
     const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
-    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 58);
+    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 62);
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
