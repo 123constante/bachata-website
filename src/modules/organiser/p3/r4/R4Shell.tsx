@@ -141,7 +141,7 @@ export function R4Shell() {
           </>
         )}
         {!bare && (
-        <nav className={youTabs ? 'r4-tabs r4-tabs-you' : 'r4-tabs'} aria-label="Main">
+        <nav className={(youTabs || matchHome) ? (matchHome ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (
             <Link key={t} to={t === 'you' ? R4_PATHS_YOU.you : R4_PATHS[t as R4Tab]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICON[t]}</svg>
