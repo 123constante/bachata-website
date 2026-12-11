@@ -226,6 +226,23 @@ jobs:
             echo "$path -> $code (after $attempt attempt(s))"
             [ "$code" = "200" ] || fail=1
           done
+          # "/" follows HOME_ON_ROOT: 200 = on, 307 to /city/london-gb = off. Nothing else passes.
+          code=000; redir=""
+          for attempt in 1 2 3; do
+            out=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{redirect_url}' -H "x-vercel-protection-bypass: $BYPASS" "${DEPLOY_URL%/}/" || echo "000 ")
+            code="${out%% *}"; redir="${out#* }"
+            if [ "$code" = "200" ]; then break; fi
+            if [ "$code" = "307" ] && [ "${redir%/city/london-gb}" != "$redir" ]; then break; fi
+            sleep 15
+          done
+          if [ "$code" = "200" ]; then
+            echo "/ -> $code (on)"
+          elif [ "$code" = "307" ] && [ "${redir%/city/london-gb}" != "$redir" ]; then
+            echo "/ -> $code (off)"
+          else
+            echo "/ -> $code redirect=$redir (unexpected)"
+            fail=1
+          fi
           exit $fail
 
       - name: Job summary

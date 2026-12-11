@@ -131,7 +131,7 @@ jobs:
               `Run: ${run}`,
               `Commit: \`${context.sha.slice(0, 7)}\``,
               '',
-              'Open the run and read which page failed -- /city/london-gb or the',
+              'Open the run and read which page failed -- /, /city/london-gb or the',
               'self-selected event page -- and whether it was a RangeError,',
               'hydration cascade, error boundary trip, or a non-2xx document.',
             ].join('\n');
