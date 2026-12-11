@@ -134,7 +134,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   } else if (m.face === 'saleoff') {
     card = { kicker: null, title: m.card.title ?? '', sub: 'People can\u2019t buy tickets for your events yet.', button: { label: b.label, testKind: b.kind, disabled: false, go: goStripe } };
   } else if (m.face === 'none') {
-    card = { kicker: null, title: m.card.title ?? '', sub: m.card.sub, button: { label: b.label.replace('night', 'event'), testKind: b.kind, disabled: false, go: () => navigate(P3_PATHS.createFor(orgId)) } };
+    card = { kicker: null, title: m.card.title ?? '', sub: m.card.sub, button: { label: b.label === 'Add a night' ? 'Add an event' : b.label, testKind: b.kind, disabled: false, go: () => navigate(P3_PATHS.createFor(orgId)) } };
   } else {
     card = {
       kicker: null, title: 'Send it to your group chats', sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
