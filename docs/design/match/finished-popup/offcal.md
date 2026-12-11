@@ -1,0 +1,45 @@
+# Spec: night-timeline/offcal (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.scroll @ 0,0,390,780: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- div.date @ 16,12,358,31: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 2px 0px 14px; gap 8px; display flex; align start
+- div @ 16,12,358,31: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align center
+- strong "My events" @ 16,12,358,31: font 23px/31.05px w700 ls -0.23px; color rgb(29, 10, 3); display block; align center
+- div.tiles @ 16,57,358,52.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 14px; gap 8px; display grid; align start
+- button "Fridays" @ 16,57,175,52.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); border 2px solid rgb(29, 10, 3); radius 18px; pad 14px; display block; align center
+- button "Sundays" @ 199,57,175,52.3: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display block; align center
+- div @ 16,123.3,358,24.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 10px; gap 10px; display flex; align start
+- b "Bachata Fridays" @ 16,125.3,117.4,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.live "Finished" @ 304.1,123.3,69.9,24.2: font 12px/16.2px w700 ls normal; color rgb(29, 10, 3); bg rgb(232, 226, 220); radius 99px; pad 4px 10px; display block; align start
+- p @ 16,162.5,358,20.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 15px 0px; display block; align start
+- b "Next party" @ 16,162.5,77.6,19: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- div.dates @ 16,197.7,358,140.7: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 0px 0px 6px; gap 8px; display flex; align start
+- button "Sat Dec" @ 16,197.7,103.8,134.7: font 15px/20.25px w600 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 16px; pad 10px 0px; display block; align center
+- b "19" @ 18,230,99.8,37.4: font 34px/37.4px w900 ls normal; color rgb(29, 10, 3); display block; align center
+- span "Christmas Social" @ 18,287.6,99.8,32.8: font 12px/14.4px w600 ls normal; color rgb(107, 95, 87); pad 4px 4px 0px; display block; align center
+- button.row @ 16,338.4,358,56: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 8px 0px; gap 10px; display flex; align left
+- span @ 16,355.8,340.3,20.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Past parties" @ 16,355.8,86.2,19: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display inline; align left
+- i ":" @ 366.3,352.4,7.7,27: font 20px/27px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- nav.tabs @ 0,780,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); display grid; align start
+- button "Home" @ 0,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 38.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- path @ 41.3,794.9,15,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 42.9,800.7,11.7,8.3: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 47.1,804.1,3.3,5: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "Events" @ 97.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); gap 4px; display flex; align center
+- svg @ 136.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display block; align center
+- rect @ 138.8,796.6,15,13.3: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- button "Tickets" @ 195,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 233.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- path @ 236.3,796.6,15,11.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "You" @ 292.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 331.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- circle @ 337.9,795.7,6.7,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 334.6,803.2,13.3,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- div.scrim @ 0,0,390,844: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgba(20, 8, 0, 0.45); display flex; align start
+- div.sheet @ 0,531.3,390,312.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 22px 22px 0px 0px; pad 16px; gap 10px; display flex; align start
+- header "This event has finished" @ 16,547.3,358,40: font 19px/25.65px w700 ls normal; color rgb(29, 10, 3); display flex; align start
+- button.link "Close" @ 321.8,547.3,52.2,40: font 19px/25.65px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- p "This event has finished and is no longer on the calendar. As" @ 16,612.3,358,60.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 15px 0px; display block; align start
+- button.main "See your events" @ 16,708,358,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; margin 10px 0px 0px; display block; align center
+- button.ghost "OK" @ 16,780,358,48: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; margin 10px 0px 0px; display block; align center
