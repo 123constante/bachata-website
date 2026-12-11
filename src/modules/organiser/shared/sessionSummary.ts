@@ -1,5 +1,5 @@
 // ONE mapping for how a session reads in a one-line summary, shared by the date
-// page (dates/index.tsx SessionRow, DatePreview) and the event page's next-date
+// page and the event page's next-date
 // ScheduleCard (the date editor), so the two screens never disagree.
 // Levels follow the Levels rule (sessionLevels / levelsApplyTo): only a class or
 // a masterclass shows a level, so a party never does, on either screen.

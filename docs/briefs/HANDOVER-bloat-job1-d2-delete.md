@@ -28,3 +28,18 @@ Label: look-only
 - Sizes checked: none
 - Walked: no screen changes.
 - Not verified: browser walk.
+
+## FIX 1 (restored live test coverage) [dt_2bbfec4ca728]
+
+Restored from origin/main, cutting only what touches a deleted file:
+- `shared/__tests__/goLiveNewRules.matrix.test.tsx`: both `newRules` matrices back; cut only the `goLiveGaps` surface/import/assertion.
+- `shared/__tests__/goLiveWalk.matrix.test.tsx`: "Go live list x shape" block back (incl. homeJobs go_live sub-line); cut only the `goLiveGaps` case + import.
+- `shared/__tests__/goLiveSaveBack.matrix.test.tsx`: pure `readDoneState` cases back (Done is never the way back; unsafe back dropped), no render.
+- `areas/home/__tests__/areasConsistency.test.tsx` (the file that exists at this path): whole status-parity block back; cut the `profileTodoSub` assertion + import.
+- `shared/__tests__/requiredLeft.oneFormatter.test.tsx`: required_left describe back; cut the Home `ProfileButton` case + import.
+- New `team/__tests__/teamShared.pure.test.ts` (parseSharedTeam, rowSwitch, SHARED_ROLE_LABEL, parsePublicTeam) and `p3/dash/team/__tests__/teamDash.pure.test.ts` (buildTeamDash, buildPersonSheet, removalLoses); no screen rendered.
+- Stale refs: removed `goLive.webA1a` allow-list entry (lint-runtime-architecture.mjs), the `useUnsavedChangesGuard` vi.mock (test green without it), and the dead names in `sessionSummary.ts` comment.
+
+Checks: `vitest run src/modules/organiser src/modules/areas tests/autoWalkManifest.test.ts` 508 files / 17329 tests pass. Mutation spot-check: breaking `readDoneState` sanitising fails 2 restored cases (reverted). Guards: write-doors 11 violations, dancer-area OK, runtime-architecture 19 (same as main). tsc -p tsconfig.app.json: 0 errors in touched files (only pre-existing `app/routes/+types` errors).
+Ignore: `legacy.test.tsx` "replaces the history entry" and `r4RemovedToast` may fail locally (AbortSignal/undici), same on main.
+Not verified: CI on the pushed head; browser walk (test-only change).

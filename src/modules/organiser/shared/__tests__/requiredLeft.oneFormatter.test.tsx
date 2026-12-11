@@ -34,6 +34,33 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe.each([
+  [1, '1 answer left'],
+  [2, '2 answers left'],
+])('required_left %i -> "%s" on every surface', (n, text) => {
+  beforeEach(() => { progress = { percent: 40, required_left: n, publish_ready: false, steps: [], declined: [] }; });
+
+  it('the formatter', () => expect(requiredLeftText(n)).toBe(text));
+
+  it('My page: the required line', async () => {
+    wrap(<RequiredLine organiserId="org-1" />);
+    expect((await screen.findByTestId('page-required-line')).textContent).toBe(`Required to publish: ${text}`);
+  });
+
+  it('the go-live lock reason', () => {
+    expect(profileLock(parseProfileProgress(progress), false).reason).toBe(`Finish your profiles first, ${text}`);
+  });
+
+  it('the Go live profile row', () => {
+    expect(profileRowLabel(n)).toBe(`Finish your profile (${text})`);
+  });
+
+  it('the wizard: beside the progress bar', () => {
+    wrap(<ProgressBar percent={40} requiredLeft={n} />);
+    expect(screen.getByTestId('wizard-required-left').textContent).toBe(text);
+  });
+});
+
 it('the wizard shows no count once nothing required is left', () => {
   wrap(<ProgressBar percent={70} requiredLeft={0} />);
   expect(screen.queryByTestId('wizard-required-left')).toBeNull();

@@ -80,6 +80,38 @@ describe('every server code has words and a screen (findings 5)', () => {
   });
 });
 
+describe.each(SHAPES)('Go live list x %s (findings 4, 5)', (_name, c) => {
+  it('every row has words other than the unknown label, and a link', () => {
+    const list = goLiveList(c, 's1');
+    for (const line of [...list.missing, ...list.recommended]) {
+      expect(line.label).not.toBe(UNKNOWN_ITEM_LABEL);
+      expect(line.href).not.toBeNull();
+    }
+    expect(new Set(list.missing.map((l) => l.label)).size).toBe(list.missing.length);
+  });
+
+  it('the event screen and Home count the same rows', () => {
+    expect(leftCount(goLiveList(c, 's1'))).toBe(goLiveLeft(c));
+  });
+
+  it("Home's to-do row for the draft quotes the Go live list's count (finding 4)", () => {
+    const page = {
+      id: 'org-1', name: 'Ritmo', slug: 'ritmo', avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, team: [],
+      series: [{ id: 's1', name: 'Friday Social', lifecycle_status: 'draft', format: 'weekly', upcoming_count: 0, cancelled_upcoming_count: 0, default_cover_image_url: null, default_local_start_time: null, created_at: '2026-10-23T10:00:00Z', dates: [] }],
+    } as unknown as HomeOrganiser;
+    const jobs = homeJobs(page, [], '2026-10-24', { s1: c });
+    const row = jobs.find((j) => j.kind === 'go_live');
+    const n = goLiveLeft(c);
+    if (n === 0) {
+      expect(row?.sub ?? '').not.toMatch(/left/);
+    } else {
+      expect(row?.title).toBe('Finish and go live: Friday Social');
+      expect(row?.sub).toContain(thingsLeftText(n));
+      expect(row?.to).toBe('/account/o/events/s1');
+    }
+  });
+});
+
 describe('the role go-live keys are the server list, and real editor fields', () => {
   it.each(['teacher', 'dj'] as Role[])('%s', (role) => {
     expect(ROLE_GO_LIVE_KEYS[role].map((k) => k.key)).toEqual(SERVER_ROLE_KEYS[role]);

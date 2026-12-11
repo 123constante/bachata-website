@@ -130,6 +130,19 @@ const BACK_SECTIONS: [string, string][] = [
   ['payment', 'org-detail-save'], ['dates', 'add-day-row'], ['cover', 'cover-input'],
 ];
 
+describe('Done: the way back is only ever a safe in-app path (pure, renders nothing)', () => {
+  it('Done itself is never the way back', () => {
+    expect(readDoneState({ title: 'Saved', message: 'Saved', seriesId: A, back: ORG_PATHS.done })).not.toHaveProperty('back');
+  });
+
+  it('a crafted router state with an unsafe back is dropped', () => {
+    for (const back of ['//evil.example', 'https://evil.example', '/\\evil', 'javascript:alert(1)']) {
+      expect(readDoneState({ title: 'Saved', message: 'Saved', seriesId: A, back })).not.toHaveProperty('back');
+    }
+    expect(readDoneState({ title: 'Saved', message: 'Saved', seriesId: A, back: EVENT })).toMatchObject({ back: EVENT });
+  });
+});
+
 describe('the programme and organisers screens save through the one send', () => {
   it.each(['src/modules/organiser/events/SeriesOrganisers.tsx'])('%s', (file) => {
     const src = readFileSync(file, 'utf8');
