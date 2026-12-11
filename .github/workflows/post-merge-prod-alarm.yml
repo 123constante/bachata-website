@@ -74,6 +74,11 @@ jobs:
             for attempt in 1 2 3; do
               code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' -H "x-vercel-protection-bypass: $BYPASS" "${DEPLOY_URL%/}$path" || echo 000)
               [ "$code" = "200" ] && break
+              # /city/london-gb follows LONDON_301: 200 = off, 301 to "/" = on. Nothing else passes.
+              if [ "$path" = "/city/london-gb" ] && [ "$code" = "301" ]; then
+                loc=$(curl -s -o /dev/null -m 30 -w '%{redirect_url}' -H "x-vercel-protection-bypass: $BYPASS" "${DEPLOY_URL%/}$path" || echo "")
+                if [ "${loc%/}" = "${DEPLOY_URL%/}" ]; then code=200; echo "$path -> 301 to / (LONDON_301 on)"; break; fi
+              fi
               sleep 15
             done
             echo "$path -> $code (after $attempt attempt(s))"
