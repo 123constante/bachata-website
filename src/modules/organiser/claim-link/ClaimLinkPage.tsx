@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
-import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { flags } from '@/lib/featureFlags';
 import { getPaidStartPath } from '@/modules/organiser/p3/tickets/paths';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
@@ -92,12 +92,12 @@ export default function ClaimLinkPage() {
             <h2 className="text-[16px] font-semibold" data-testid="claim-sell-heading">Sell your tickets here</h2>
             <p className="text-[14px] text-muted-foreground">Connect payments and people can buy their tickets right here.</p>
             <Link to={getPaidStartPath(payoutsId)} className={BTN} data-testid="claim-set-up-payouts">Set up payouts</Link>
-            <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="claim-open-page">Open my page</Link>
+            <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="claim-open-page">Open my page</Link>
           </>
         ) : (
           <>
             <p className="text-[14px] text-muted-foreground">Your page is live. Welcome aboard.</p>
-            <Link to={ORGANISER_HOME_PATH} className={BTN} data-testid="claim-open-page">Open my page</Link>
+            <Link to={ORGANISER_AREA_HOME_PATH} className={BTN} data-testid="claim-open-page">Open my page</Link>
           </>
         )}
       </>,
