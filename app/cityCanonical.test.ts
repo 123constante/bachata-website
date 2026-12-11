@@ -21,6 +21,32 @@ import { cityDisplayFromSlug } from '../src/lib/cityDisplayName';
 const seg = (path: string) => path.split('/').filter(Boolean);
 
 describe('cityCanonicalPath', () => {
+  // city-home 1b: HOME_ON_ROOT, both switch states pinned.
+  it('HOME_ON_ROOT on: bare London canonical is "/"; others and subpages unchanged', () => {
+    expect(cityCanonicalPath(seg('/city/london-gb'), true)).toBe('/');
+    expect(cityCanonicalPath(seg('/city/berlin-de'), true)).toBe('/city/berlin-de');
+    expect(cityCanonicalPath(seg('/city/london-gb/map'), true)).toBe('/city/london-gb/map');
+    expect(cityCanonicalPath(seg('/city/london-gb/parties'), true)).toBe('/parties');
+  });
+
+  it('HOME_ON_ROOT off: bare London canonical is itself (byte-identical to before)', () => {
+    expect(cityCanonicalPath(seg('/city/london-gb'), false)).toBe('/city/london-gb');
+    expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/city/london-gb');
+  });
+
+  it('reads process.env.HOME_ON_ROOT when no argument is passed', () => {
+    const prev = process.env.HOME_ON_ROOT;
+    try {
+      process.env.HOME_ON_ROOT = 'true';
+      expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/');
+      process.env.HOME_ON_ROOT = 'false';
+      expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/city/london-gb');
+    } finally {
+      if (prev === undefined) delete process.env.HOME_ON_ROOT;
+      else process.env.HOME_ON_ROOT = prev;
+    }
+  });
+
   it('canonicalises a self-canonical subpage to ITSELF, carrying the slug', () => {
     expect(cityCanonicalPath(seg('/city/london-gb/map'))).toBe('/city/london-gb/map');
     // Not London-specific: the slug is echoed, never defaulted.

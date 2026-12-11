@@ -211,6 +211,9 @@ export async function planCloudflarePurge(
 ): Promise<CfPurgePlan> {
   const log = opts.log ?? console.warn;
   const pages = new Set<string>();
+  // www "/" (the London home when HOME_ON_ROOT is on). Kept OUT of `pages`: a
+  // prefix for "/" is the bare host and would match every URL on www.
+  let purgeRoot = false;
   const warm = new Set<string>();
   const subdomainUrls = new Set<string>();
   const skipped: CfPurgePlan["skipped"] = [];
@@ -237,6 +240,15 @@ export async function planCloudflarePurge(
   const addCity = (slug: string) => {
     pages.add(`/city/${slug}`);
     warm.add(`/city/${slug}`);
+    // city-home 1b: with HOME_ON_ROOT on, www "/" serves the London home, so a
+    // London purge must drop and re-warm "/" too. Switch-independent: runs with
+    // the switch off as well, where it purges the cached 307 for "/" and its
+    // `/_root.data` (exact URLs plus the `/_root.data` prefix); "/" is warmed only with HOME_ON_ROOT on.
+    if (slug === "london-gb") {
+      purgeRoot = true;
+      // Warm "/" only with the switch on: off, it follows the 307 and double-requests the city page.
+      if (process.env.HOME_ON_ROOT === "true") warm.add("/");
+    }
   };
 
   for (const tag of tags) {
@@ -301,6 +313,15 @@ export async function planCloudflarePurge(
     // navigation and cached by the same Cloudflare rule.
     urls.push(`${CF_SITE_ORIGIN}${p}`, `${CF_SITE_ORIGIN}${p}.data`);
     prefixes.push(`${CF_SITE_HOST}${p}`);
+  }
+  if (purgeRoot) {
+    // A client-side visit to "/" fetches `/_root.data?_routes=routes/index` and Cloudflare keys on the
+    // query string, so the plain URL never matches it. The prefix matches /_root.data* only; NEVER
+    // a prefix equal to `${CF_SITE_HOST}/` or the bare host (it would match every www URL).
+    // react-router sets _routes via URLSearchParams, so the browser requests routes%2Findex (exact cache key).
+    const qs = new URLSearchParams({ _routes: "routes/index" }).toString();
+    urls.push(`${CF_SITE_ORIGIN}/`, `${CF_SITE_ORIGIN}/_root.data`, `${CF_SITE_ORIGIN}/_root.data?_routes=routes/index`, `${CF_SITE_ORIGIN}/_root.data?${qs}`);
+    prefixes.push(`${CF_SITE_HOST}/_root.data`);
   }
   for (const u of subdomainUrls) {
     urls.push(u);
