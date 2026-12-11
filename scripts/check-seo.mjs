@@ -23,8 +23,9 @@
 // run that warned its way through the sample and measured (next to) nothing:
 // Event samples come from /event/ <loc> entries AND from short-address
 // <loc>s (https://<slug>.bachatacalendar.co.uk/, the only form the live
-// sitemap emits); both spend the same PREFIX_SAMPLE['/event/'] budget and the
-// floors below are unchanged -- only the supply differs.
+// sitemap emits); short addresses get a budget of the SAME SIZE as
+// PREFIX_SAMPLE['/event/'] (not a shared one) and the floors below are
+// unchanged -- only the supply differs.
 //   1. sitemap-derived sample pages -- a failed sitemap fetch silently dropped
 //      ALL PREFIX_SAMPLE coverage and still passed green on the static list.
 //   2. pages fetched and measured -- the blanket coverage floor.
@@ -253,6 +254,12 @@ function isEventSample(p) {
   return p.startsWith('/event/') || isShortAddressUrl(p);
 }
 
+// Gate on the HOST, not the env var: the prod workflow sets SEO_CHECK_BASE to
+// the prod URL, so an env-var gate would never sample short addresses there.
+function shortAddressAllowed(base) {
+  return !isPreviewHost(base);
+}
+
 function parseSitemapSample(text, alreadySampled = [], { shortAddress = true } = {}) {
   const seen = new Set(alreadySampled);
   // The origin is stripped BEFORE bucketing, so a prefix is matched against the
@@ -308,7 +315,7 @@ async function sampleUrls() {
   } else {
     // SEO_CHECK_BASE (preview) mode: short-address hosts do not exist on a
     // preview, so those samples are skipped and the floors ride on /event/.
-    sitemapPaths = parseSitemapSample(sitemap.text, urls, { shortAddress: !process.env.SEO_CHECK_BASE });
+    sitemapPaths = parseSitemapSample(sitemap.text, urls, { shortAddress: shortAddressAllowed(BASE) });
     urls.push(...sitemapPaths);
   }
   return { urls, sitemapPaths };
@@ -1147,6 +1154,9 @@ async function selfTest() {
       parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/x')).length === 0],
     ['short-address sample: skipped in base-override (preview) mode',
       parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/'), [], { shortAddress: false }).length === 0],
+    ['short-address gate: prod host allowed, vercel.app preview host not (host, not env var)',
+      shortAddressAllowed('https://www.bachatacalendar.co.uk') === true
+        && shortAddressAllowed('https://x-abc.vercel.app') === false],
     ['short-address sample: counted as an event page by isEventSample, a plain path is not',
       isEventSample('https://aaa.bachatacalendar.co.uk/') && isEventSample('/event/x') && !isEventSample('/dancers/d')],
 
