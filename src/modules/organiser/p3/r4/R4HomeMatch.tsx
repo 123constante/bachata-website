@@ -189,7 +189,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
               </div>
             ))}
           </div>
-          {drafts.shown.some((x) => x.owner === false) && <p className="r4mh-note" data-testid="r4-drafts-note">Only the owner can delete a draft.</p>}
+          {drafts.shown.some((x) => x.owner === false) && <p className="r4mh-note-d" data-testid="r4-drafts-note">Only the owner can delete a draft.</p>}
           {drafts.total > 3 && <button type="button" className="r4mh-all" onClick={() => navigate(`${P3_PATHS.events}?show=drafts`)} data-testid="r4-drafts-all">See all drafts ({drafts.total})</button>}
         </section>
       )}
