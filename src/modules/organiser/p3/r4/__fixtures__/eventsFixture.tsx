@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, UNSAFE_LocationContext, UNSAFE_RouteContex
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { HomeOrganiser, OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import { organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
+import { onboardingStatusKey } from '../../onboarding/statusQuery';
 import { shareCodeKey } from '../../data/analyticsV2';
 import { P3_PATHS } from '../../shell/paths';
 import { R4Shell } from '../R4Shell';
@@ -29,17 +30,20 @@ const series = (id: string, name: string, lifecycle: string, dates: string[]) =>
   upcoming_count: dates.length, cancelled_upcoming_count: 0, next_dates: dates.map((d, i) => dt(`${id}-${i}`, d)), latest_decision: null,
 });
 
-// Fri 11 Dec to Fri 5 Feb (the mockup's old Nov / 4 Dec tiles are past dates, which the real screen drops).
+// Fri 11 Dec to Fri 5 Feb (the old Nov / 4 Dec tiles are PAST_FRIDAYS).
 const FRIDAYS = ['2026-12-11', '2026-12-18', '2026-12-25', '2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29', '2027-02-05'];
+const PAST_FRIDAYS = ['2026-11-13', '2026-11-20', '2026-12-04'];
+const FRIDAYS_OLD = [...PAST_FRIDAYS, ...FRIDAYS];
 const SUNDAYS = ['2026-12-13', '2026-12-20', '2026-12-27', '2027-01-03', '2027-01-10'];
 const PAST = series('fx-past', 'Summer social', 'ended', []);
 
+const bfOld = (lifecycle: string) => ({ ...series('fx-bf', 'Bachata Fridays', lifecycle, FRIDAYS_OLD), upcoming_count: FRIDAYS.length });
 const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
-  usual: [series('fx-bf', 'Bachata Fridays', 'live', FRIDAYS), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
-  rooms: [series('fx-bf', 'Bachata Fridays', 'live', FRIDAYS), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
-  gap: [series('fx-bf', 'Bachata Fridays', 'live', FRIDAYS), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
+  usual: [bfOld('live'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
+  rooms: [bfOld('live'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
+  gap: [bfOld('live'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   one: [series('fx-ws', 'Winter social', 'live', ['2026-12-19']), PAST],
-  draftevent: [series('fx-bf', 'Bachata Fridays', 'draft', FRIDAYS), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
+  draftevent: [bfOld('draft'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   'home-empty': [],
 };
 
@@ -49,6 +53,8 @@ export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, user
   const home: OrganiserHome = { today: TODAY, organisers: [org] };
   qc.setQueryData(organiserHomeQueryKey(userId), home);
   qc.setQueryData(shareCodeKey(userId, ORG), { code: null, disabled: true });
+  // A fully set-up organiser: no Settings bar (GraceBanner) above the page, as in the mockup.
+  qc.setQueryData(onboardingStatusKey(userId), { complete: true, is_admin: false, person: { missing: [] }, organisers: [{ id: ORG, name: 'Bachata Fridays', complete: true, missing: [] }], new_rules: true });
   return qc;
 }
 

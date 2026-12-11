@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ORGANISER_HOME_KEY, type OrganiserHome } from '../../shared/selfServeApi';
@@ -25,14 +25,14 @@ const parts = (iso: string) => {
   return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
 };
 
-interface Night { date: string; occ: string | null }
+interface Night { date: string; occ: string | null; old: boolean }
 interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
 
 function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string }) {
   const p = parts(n.date);
   if (!p) return null;
   return (
-    <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className="r4me-tile" data-testid="r4me-tile" data-date={n.date}>
+    <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'r4me-tile r4me-tile-old' : 'r4me-tile'} data-testid="r4me-tile" data-date={n.date}>
       {p.dow.slice(0, 3)}<b>{p.day}</b>{p.mon}
       {name && <span className="r4me-tile-name">{name}</span>}
     </Link>
@@ -67,6 +67,14 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   }, [qc, pageId, c.page, c.rows]);
   useEffect(() => { setAsking(null); setDeleted(false); setChosen(null); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
 
+  // Past tiles sit left of today's: scroll so today's tile starts 60px in (0 when nothing is past).
+  const datesRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = datesRef.current;
+    const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
+    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 60);
+  });
+
   if (redirect.to) return <Navigate to={redirect.to} replace />;
   if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4me-skel" /></div>;
 
@@ -74,8 +82,8 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   const nightsOf = (row: P3Row): Night[] => {
     const raw = organiserOfSeries(home.data, row.id)?.series.next_dates;
     const list = raw
-      ? raw.filter((d) => d.lifecycle_status !== 'cancelled' && d.occurrence_date >= c.today).map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null }))
-      : row.next && row.next.status !== 'cancelled' ? [{ date: row.next.date, occ: null }] : [];
+      ? raw.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null, old: d.occurrence_date < c.today }))
+      : row.next && row.next.status !== 'cancelled' ? [{ date: row.next.date, occ: null, old: false }] : [];
     return list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   };
   const groups: Group[] = coming.flatMap((r) => {
@@ -83,20 +91,22 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
     return row ? [{ row, r, nights: nightsOf(row) }] : [];
   });
   // 2+ dates = a regular series (chip, "Edit every <weekday>"); anything else is a one-off party.
-  const isSeries = (g: Group) => g.nights.length > 1 || g.row.upcoming > 1;
+  // Greyed past tiles never count: only dates from today on.
+  const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1;
   const series = groups.filter(isSeries);
   const parties = groups.filter((g) => !isSeries(g));
   const cur = series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
   const lone = !cur && parties.length === 1 ? parties[0] : null;
   const head = cur ?? lone;
-  const weekday = (g: Group) => { const p = g.nights[0] ? parts(g.nights[0].date) : null; return p ? p.dow : null; };
+  const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
     if (!link) return;
     setSaid(null);
-    const when = g.nights[0] ? shortDay(g.nights[0].date) : '';
+    const first = g.nights.find((n) => !n.old);
+    const when = first ? shortDay(first.date) : '';
     const out = await shareText(g.r.name, captionOf(g.r.name, when, link), link);
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
@@ -156,12 +166,12 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
             <>
               <Link to={P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
-              <div className="r4me-dates" data-testid="r4me-dates">{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
+              <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
             </>
           )}
-          {lone && lone.nights[0] && (
+          {lone && lone.nights.some((n) => !n.old) && (
             <Link to={P3_PATHS.event(lone.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={lone.row.id}>
-              <span><b>{(() => { const p = parts(lone.nights[0].date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : ''; })()}</b></span><i aria-hidden="true">&rsaquo;</i>
+              <span><b>{(() => { const p = parts((lone.nights.find((n) => !n.old) as Night).date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : ''; })()}</b></span><i aria-hidden="true">&rsaquo;</i>
             </Link>
           )}
         </section>
@@ -170,17 +180,17 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
       {cur && parties.length > 0 && (
         <section data-testid="r4-events-later" aria-label="Next party">
           <p className="r4me-h"><b>Next party</b></p>
-          <div className="r4me-dates">{parties.map((g) => (g.nights[0] ? <Tile key={g.row.id} n={g.nights[0]} seriesId={g.row.id} name={g.r.name} /> : null))}</div>
+          <div className="r4me-dates">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : null; })}</div>
         </section>
       )}
       {!head && parties.length > 1 && (
         <section data-testid="r4-events-later" aria-label="Next party">
           <p className="r4me-h"><b>Next party</b></p>
-          <div className="r4me-dates">{parties.map((g) => (g.nights[0] ? <Tile key={g.row.id} n={g.nights[0]} seriesId={g.row.id} name={g.r.name} /> : <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-tile" data-testid="r4-event-row"><span className="r4me-tile-name">{g.r.name}</span></Link>))}</div>
+          <div className="r4me-dates">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-tile" data-testid="r4-event-row"><span className="r4me-tile-name">{g.r.name}</span></Link>; })}</div>
         </section>
       )}
       {/* A coming event with no dated night yet is still reachable. */}
-      {groups.filter((g) => g.nights.length === 0 && g !== head && !(parties.length > 1 && !head)).map((g) => (
+      {groups.filter((g) => !g.nights.some((n) => !n.old) && g !== head && !(parties.length > 1 && !head)).map((g) => (
         <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={g.row.id}>
           <span><b>{g.r.name}</b> &middot; {g.r.draft ? 'Draft' : g.r.pill.word}</span><i aria-hidden="true">&rsaquo;</i>
         </Link>
