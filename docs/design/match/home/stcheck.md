@@ -1,0 +1,63 @@
+# Spec: night-timeline/stcheck (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.scroll @ 0,0,390,780: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- div.date @ 16,12,358,31: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 2px 0px 14px; gap 8px; display flex; align start
+- div @ 16,12,358,31: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align center
+- strong "Home" @ 16,12,358,31: font 23px/31.05px w700 ls -0.23px; color rgb(29, 10, 3); display block; align center
+- div @ 16,57,358,179: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 2px solid rgb(185, 72, 26); radius 18px; pad 16px; margin 0px 0px 14px; display block; align center
+- b "Stripe is checking your details" @ 34,75,322,52.8: font 22px/26.4px w700 ls normal; color rgb(29, 10, 3); display block; align center
+- span "This can take a few minutes." @ 34,133.8,322,20.3: font 15px/20.25px w400 ls normal; color rgb(107, 95, 87); margin 6px 0px 0px; display block; align center
+- button.main "Check again" @ 34,166.1,322,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 14px; margin 12px 0px 0px; display block; align center
+- b "Next 3 events" @ 16,250.1,358,17.5: font 13px/17.55px w700 ls normal; color rgb(107, 95, 87); margin 0px 0px 6px; display block; align start
+- div @ 16,273.6,358,184: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; margin 0px 0px 14px; display block; align start
+- div @ 17,274.6,356,60: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 6px 12px; gap 10px; display flex; align start
+- button @ 29,280.6,243.5,48: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Bachata Fridays" @ 29,285,243.5,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- span "Fri 11 Dec �" @ 29,305.3,243.5,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- b "Sales off" @ 103.1,305.3,59.7,17: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display inline; align left
+- button "Share" @ 282.5,282.6,78.5,44: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 16px; display block; align left
+- div @ 17,334.6,356,61: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- button @ 29,341.6,243.5,48: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Bachata Fridays" @ 29,346,243.5,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- span "Fri 18 Dec �" @ 29,366.3,243.5,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- b "Sales off" @ 106.1,366.3,59.7,17: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display inline; align left
+- button "Share" @ 282.5,343.6,78.5,44: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 16px; display block; align left
+- div @ 17,395.6,356,61: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- button @ 29,402.6,243.5,48: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Winter social" @ 29,407,243.5,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- span "Sat 19 Dec �" @ 29,427.3,243.5,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- b "Sales off" @ 110.9,427.3,59.7,17: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display inline; align left
+- button "Share" @ 282.5,404.6,78.5,44: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 16px; display block; align left
+- b "2 things waiting for you" @ 16,471.6,358,17.5: font 13px/17.55px w700 ls normal; color rgb(107, 95, 87); margin 0px 0px 6px; display block; align start
+- div @ 16,495.2,358,170: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; margin 0px 0px 14px; display block; align start
+- div @ 17,496.2,356,74: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 8px 12px; gap 10px; display flex; align start
+- span @ 29,504.2,250.5,58: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "Marco hasnt joined yet" @ 29,504.2,250.5,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span "Teaching Beginners class at Bachata Fridays on Fri 11 Dec." @ 29,524.4,250.5,37.8: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button "Resend" @ 289.5,511.2,71.5,44: font 13px/15.6px w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 10px; display block; align center
+- div @ 17,570.2,356,93.9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 8px 12px; gap 10px; display flex; align start
+- span @ 29,579.2,250.5,76.9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "James hasnt joined yet" @ 29,579.2,250.5,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span "Teaching Improvers class at Bachata Fridays on Fri 11 Dec. T" @ 29,599.5,250.5,56.7: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button "Resend" @ 289.5,595.7,71.5,44: font 13px/15.6px w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 10px; display block; align center
+- div.tiles @ 16,679.1,358,125.7: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 14px; gap 8px; display grid; align start
+- button "answers left" @ 16,679.1,358,125.7: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(201, 147, 26); radius 18px; pad 14px; display block; align center
+- b "3" @ 32,695.1,326,53.2: font 56px/53.2px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- span "Finish your profile :" @ 123.9,768.6,142.1,19: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); display inline; align center
+- button.main "+ New event" @ 16,818.8,358,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
+- nav.tabs @ 0,780,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); display grid; align start
+- button "Home" @ 0,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); gap 4px; display flex; align center
+- svg @ 38.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display block; align center
+- path @ 41.3,794.9,15,6.7: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- path @ 42.9,800.7,11.7,8.3: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- path @ 47.1,804.1,3.3,5: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- button "Events" @ 97.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 136.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- rect @ 138.8,796.6,15,13.3: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "Tickets" @ 195,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 233.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- path @ 236.3,796.6,15,11.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "You" @ 292.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 331.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- circle @ 337.9,795.7,6.7,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 334.6,803.2,13.3,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
