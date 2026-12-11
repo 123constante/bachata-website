@@ -159,4 +159,4 @@
 .r4-tabs-you .r4-tab[aria-current="page"] { color: #a8461a; font-weight: 600; }
 
 /* Home match screen (organiserMatchHome): label line-height from the spec. Only with .r4-tabs-mh. */
-.r4-tabs-mh .r4-tab { line-height: 16.2px; }
+.r4-tabs-mh .r4-tab { line-height: 16.2px; font-family: "Inter Variable", system-ui, sans-serif; letter-spacing: normal; }
