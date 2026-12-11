@@ -80,7 +80,6 @@ export const subjectsOf = (files: string[]): string[] =>
 // entry fails, and an entry that becomes reachable (or is deleted) must come off
 // this list. Not deleted here: the owner decides what each one becomes.
 const KNOWN_UNREACHABLE: Record<string, string> = {
-  'src/pages/PromoCodes.tsx': 'no route',
 };
 
 const unreachable = (files: Record<string, string>): string[] => {
@@ -161,8 +160,6 @@ describe('the real app', () => {
 
   it('non-vacuity: it checks many subjects, and the detector finds the pages it is known to', () => {
     expect(subjects.length).toBeGreaterThan(30);
-    expect(subjects).toContain('src/pages/PromoCodes.tsx');
-    expect(found).toContain('src/pages/PromoCodes.tsx');
     expect(found.length).toBeLessThan(subjects.length);
   });
 
