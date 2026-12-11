@@ -2,7 +2,7 @@
 
 Brief-version: 2
 
-Size: 2 files, under 80 lines.
+Size: 2 files, 80 lines.
 Branch: `claude/organiser-photo-header` (existing PR #3037, push to it; no new PR). Files: `src/pages/OrganiserHeroM.tsx` and `src/pages/__tests__/OrganiserHeroM.matrix.test.tsx` ONLY. More than that: STOP and say so. Switch `organiserPhotoHeader` stays OFF.
 Mockup FROZEN (owner click 2026-12-11, v4). Spec: `docs/design/organiser-header/<case>.md` and `mockup-source.html.md` (on the PR branch). Spec wins over this brief.
 
