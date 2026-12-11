@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); });
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import routes from "./routes";
@@ -377,7 +377,7 @@ describe("runCloudflarePurge", () => {
   it(`chunks more than ${CF_MAX_URLS_PER_CALL} URLs`, async () => {
     const h = harness(ok);
     // festival in London (4 entity pages + /festivals + city + root + 12 SEO) plus two
-    // explicit extra cities = 21 pages = 42 URLs + 2 extra root data URLs
+    // explicit extra cities = 20 pages = 40 URLs + 4 root URLs
     const r = await runCloudflarePurge([...purgeTagsFor("festival", FEST, "london-gb"), "city-berlin-de", "city-paris-fr"], h.deps);
     expect(r.plan?.urls.length).toBe(44);
     const files = apiCalls(h.calls).filter((c) => c.body?.files).map((c) => (c.body!.files as string[]).length);
