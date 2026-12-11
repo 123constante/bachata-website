@@ -119,6 +119,8 @@ export function R4Shell() {
   const tab = r4TabOf(pathname);
   const [picker, setPicker] = useState(false);
   const bare = flags.organiserMatchCreatePicker && picker;
+  // Flag organiserMatchHome: the Home tab draws its own title, no grey exit bar (the mockup frames have none).
+  const matchHome = flags.organiserMatchHome && flags.organiserHomeV2 && tab === 'home' && pathname === P3_PATHS.home;
   const youTabs = flags.organiserLookYou;
   const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
@@ -127,7 +129,7 @@ export function R4Shell() {
     <div className="p3-theme p3-frame r4-look" data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
-        {!bare && (
+        {!bare && !matchHome && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>

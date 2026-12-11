@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+
+const door = vi.hoisted(() => vi.fn());
+const share = vi.hoisted(() => vi.fn());
+const f = vi.hoisted(() => ({ organiserMatchHome: false }));
+const stripe = vi.hoisted(() => ({ row: null as unknown }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../data/useP3RefLink', () => ({ useP3RefLink: () => (l: string) => l }));
+vi.mock('../../dash/pastNights', () => ({ fetchDoorNight: door }));
+vi.mock('../../dash/shareLinks', async (orig) => ({ ...(await orig<typeof import('../../dash/shareLinks')>()), shareText: share }));
+vi.mock('@/modules/organiser/shared/profileProgress', () => ({ PROFILE_WIZARD_PATH: '/account/o/complete', useProfileProgress: () => ({ data: { publishReady: false, requiredLeft: 3 } }) }));
+vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null, useStripe: () => ({ query: { isSuccess: true, isPending: false, data: stripe.row } }) }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserTicketing' || k === 'organiserHomeV2' ? true : k === 'organiserMatchHome' ? f.organiserMatchHome : (t as Record<string | symbol, unknown>)[k]) }) };
+});
+import { R4HomeV2 } from '../R4HomeV2';
+import { R4HomeMatch } from '../R4HomeMatch';
+
+const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date, status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: id, cover: 'x', ...extra });
+const choice = (rows: unknown[]) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role: 'owner' }, rows, today: '2026-12-11', eventId: null, event: null, choose: () => {} }) as never;
+const last = { seriesId: 'z', name: 'Last One', cameIn: 9, sold: 12 };
+const wrap = (el: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{el}</MemoryRouter></QueryClientProvider>);
+const match = (c: never, clock: 'before' | 'night' | 'after' = 'before', l: typeof last | null = null) => wrap(<R4HomeMatch c={c} clock={clock} last={l} waiting={<p data-testid="waiting-slot">Resend slot</p>} />);
+afterEach(() => { cleanup(); door.mockReset(); share.mockReset(); stripe.row = null; f.organiserMatchHome = false; });
+
+describe('organiserMatchHome', () => {
+  it('flag off: R4HomeV2 keeps its DOM (no match markup)', () => {
+    const { container } = wrap(<R4HomeV2 c={choice([row('a', '2026-12-14')])} clock="before" last={null} />);
+    expect(container.querySelector('[data-mh]')).toBeNull();
+    expect(container.querySelector('.r4mh')).toBeNull();
+    expect(screen.getByTestId('r4-home').getAttribute('data-v2')).toBe('1');
+  });
+  it('tonight: scan card, "N of M are in", ghost button', async () => {
+    stripe.row = { charges_enabled: true };
+    door.mockResolvedValue({ result: 'ok', totalCount: 12, inCount: 9 });
+    match(choice([row('a', '2026-12-11')]), 'night');
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Scan tickets at the door');
+    await waitFor(() => expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 of 12 are in.'));
+    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Open door scanner');
+    expect(screen.getByText('See who is in')).toBeTruthy();
+    expect(screen.getByText('Next 3 events')).toBeTruthy();
+    expect(screen.getByTestId('waiting-slot')).toBeTruthy();
+    expect(screen.getByText('answers left')).toBeTruthy();
+  });
+  it('after: send-the-next-one card with came-in and sold', () => {
+    stripe.row = { charges_enabled: true };
+    match(choice([row('a', '2026-12-18')]), 'after', last);
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Send the next one to your group chats');
+    expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 came in. 12 tickets sold.');
+    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Share your next event');
+  });
+  it('sales off: tag instead of a sold number', () => {
+    match(choice([row('a', '2026-12-14')]));
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Turn on ticket sales');
+    expect(screen.getByText('Sales off')).toBeTruthy();
+    expect(screen.getByTestId('r4v2-row').textContent).not.toMatch(/\d+ sold/);
+    expect(door).not.toHaveBeenCalled();
+  });
+  it('row Share calls shareText', async () => {
+    stripe.row = { charges_enabled: true };
+    door.mockResolvedValue({ result: 'ok', totalCount: 4, inCount: 0 });
+    match(choice([row('a', '2026-12-14')]));
+    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/4 sold/));
+    fireEvent.click(screen.getByTestId('r4mh-share'));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0][0]).toBe('Ev a');
+  });
+  it('draft night without a cover: put-it-live card asks for the photo', () => {
+    stripe.row = { charges_enabled: true };
+    match(choice([row('a', '2026-12-11', { lifecycle: 'draft', cover: null })]), 'night');
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Put it live to sell tickets');
+    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Add a cover photo');
+  });
+});

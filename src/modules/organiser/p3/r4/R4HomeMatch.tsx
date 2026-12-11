@@ -1,0 +1,190 @@
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueries } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
+import { shortDate } from '@/modules/organiser/home/homeView';
+import { useProfileProgress, PROFILE_WIZARD_PATH } from '@/modules/organiser/shared/profileProgress';
+import { dayWord } from '../model';
+import { fetchDoorNight } from '../dash/pastNights';
+import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
+import { useP3Home } from '../data/useP3Data';
+import { useP3RefLink } from '../data/useP3RefLink';
+import { organiserOfSeries, useStripe } from '../tickets/data';
+import { P3_TICKET_PATHS } from '../tickets/paths';
+import { P3_PATHS } from '../shell/paths';
+import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
+import type { EventChoice } from './EventChoice';
+import { r4EventsOf } from './r4EventsModel';
+import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
+import { r4StripeCardOf } from './r4StripeCardModel';
+import { DraftsBox } from './DraftsBox';
+import './r4HomeMatch.css';
+
+/** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
+const ST = {
+  check: { title: 'Stripe is checking your details', sub: 'This can take a few minutes.', button: 'Check again' },
+  more: { title: 'Stripe needs more from you', sub: 'Tickets still sell. Give Stripe what it asks for.', button: 'Open Stripe' },
+  pay: { title: 'Money is not reaching your bank', sub: 'Tickets still sell. Stripe is not paying out yet.', button: 'Open Stripe' },
+  half: { button: 'Finish setting up' },
+} as const;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): the frozen mockup's card, lists and tile. Same model and handlers as R4HomeV2. */
+export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; waiting: ReactNode }) {
+  const navigate = useNavigate();
+  const [said, setSaid] = useState<string | null>(null);
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const { today, page } = c;
+  const rows = gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows;
+  const orgId = page?.id ?? null;
+  const home = useP3Home();
+  const refLink = useP3RefLink(orgId);
+  const stripe = useStripe(orgId ?? undefined);
+  const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
+  const canPayouts = canSetUpPayouts(page?.role ?? null);
+  const progress = useProfileProgress(orgId);
+  const nights0 = rows.flatMap((r) => {
+    const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
+    const dates = raw
+      ? raw.map((d) => ({ occ: d.occurrence_id as string | null, date: d.occurrence_date as string, cancelled: d.lifecycle_status === 'cancelled' }))
+      : r.next ? [{ occ: null, date: r.next.date, cancelled: r.next.status === 'cancelled' }] : [];
+    return dates.filter((d) => !d.cancelled && d.date >= today).map((d) => ({ r, ...d }));
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const readable = nights0.filter((n) => n.r.lifecycle !== 'draft').slice(0, 3);
+  const reads = useQueries({
+    queries: readable.map((n) => ({
+      queryKey: ['r4-door', n.r.id, n.occ ?? n.date],
+      queryFn: () => fetchDoorNight(n.r.id, n.occ),
+      enabled: flags.organiserTicketing && sales !== 'off',
+      retry: false,
+    })),
+  });
+  const doorOf = (n: (typeof nights0)[number]) => {
+    const i = readable.indexOf(n);
+    const d = i >= 0 ? reads[i]?.data : undefined;
+    return d?.result === 'ok' ? d : null;
+  };
+  const whenOf = new Map<string, string>();
+  const nights: V2Night[] = nights0.map((n) => {
+    const first = n.r.next?.date === n.date;
+    if (!whenOf.has(n.r.id)) whenOf.set(n.r.id, `${dayWord(n.date, today, first ? n.r.nextStart : null)}, ${first ? n.r.nextTime : ''}`.replace(/, $/, ''));
+    return {
+      seriesId: n.r.id, occurrenceId: n.occ, name: n.r.name, date: n.date, time: first && n.r.nextStart ? n.r.nextTime : null, draft: n.r.lifecycle === 'draft',
+      link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: doorOf(n)?.totalCount ?? null,
+    };
+  });
+  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  const focusIdx = nights0.findIndex((n) => n.r.id === m.card.seriesId);
+  const focusDoor = focusIdx >= 0 ? doorOf(nights0[focusIdx]) : null;
+  const focusNight = nights.find((n) => n.seriesId === m.card.seriesId) ?? null;
+  const b = m.card.button;
+  const doShare = async (n: V2Night | undefined) => {
+    if (!n?.link) return;
+    setSaid(null);
+    const out = await shareText(n.name, captionOf(n.name, whenOf.get(n.seriesId) ?? '', n.link), n.link);
+    setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
+  };
+
+  // The card: one of the Stripe set-up cards, the draft card, or the V2 face re-worded for the mockup.
+  const st = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role: page?.role ?? null, loaded: stripe.query.isSuccess, hasNight: true, row: stripe.query.data });
+  const stripeRow = (stripe.query.data ?? {}) as { details_submitted?: unknown };
+  const stripeCard = m.face === 'selling' && !focusNight?.draft && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : null;
+  const needsMore = stripeCard?.kind === 'more' && stripeRow.details_submitted !== true;
+  const draftRow = m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
+  const kickerWhen = focusNight ? (focusNight.date === today ? 'Tonight' : shortDate(focusNight.date, today)) : '';
+  let card: { kicker: string | null; kickerMuted?: boolean; title: string; sub: string | null; stripePct?: number; button: { label: string; testKind: string; disabled: boolean; go: () => void }; ghost?: { label: string; go: () => void } };
+  const goStripe = () => navigate(P3_TICKET_PATHS.getPaid(orgId));
+  if (stripeCard) {
+    const k = stripeCard.kind === 'half' ? null : stripeCard.kind === 'waiting' ? ST.check : needsMore ? ST.more : ST.pay;
+    card = { kicker: null, title: k ? k.title : stripeCard.title, sub: k ? k.sub : null, stripePct: stripeCard.pct ?? undefined, button: { label: k ? k.button : ST.half.button, testKind: 'payouts', disabled: false, go: goStripe } };
+  } else if (draftRow && focusNight) {
+    const noCover = !draftRow.cover;
+    card = {
+      kicker: `${kickerWhen} · ${focusNight.name}`, title: 'Put it live to sell tickets', sub: noCover ? 'Add a cover photo first.' : 'Dancers can’t see it yet.',
+      button: { label: noCover ? 'Add a cover photo' : 'Put it live', testKind: 'live', disabled: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)) },
+    };
+  } else if (m.face === 'tonight') {
+    const inn = focusDoor?.inCount;
+    card = {
+      kicker: m.card.kicker, title: 'Scan tickets at the door', sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
+      button: { label: b.label, testKind: b.kind, disabled: b.disabled, go: () => { if (m.card.seriesId) navigate(P3_PATHS.eventDoor(m.card.seriesId)); } },
+      ghost: m.card.seriesId && !b.disabled ? { label: 'See who is in', go: () => navigate(P3_PATHS.eventDoor(m.card.seriesId as string)) } : undefined,
+    };
+  } else if (m.face === 'after') {
+    const came = m.card.big === null ? null : `${m.card.big} came in.`;
+    card = {
+      kicker: m.card.kicker, kickerMuted: true, title: 'Send the next one to your group chats', sub: [came, m.card.sub].filter(Boolean).join(' ') || null,
+      button: { label: b.kind === 'share' ? 'Share your next event' : 'Add your next event', testKind: b.kind, disabled: b.disabled, go: () => (b.kind === 'share' ? void doShare(focusNight ?? undefined) : navigate(P3_PATHS.createFor(orgId))) },
+    };
+  } else if (m.face === 'saleoff') {
+    card = { kicker: null, title: m.card.title ?? '', sub: 'People can’t buy tickets for your events yet.', button: { label: b.label, testKind: b.kind, disabled: false, go: goStripe } };
+  } else if (m.face === 'none') {
+    card = { kicker: null, title: m.card.title ?? '', sub: m.card.sub, button: { label: b.label.replace('night', 'event'), testKind: b.kind, disabled: false, go: () => navigate(P3_PATHS.createFor(orgId)) } };
+  } else {
+    card = {
+      kicker: null, title: 'Send it to your group chats', sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
+      button: { label: 'Share this event', testKind: b.kind, disabled: b.disabled, go: () => void doShare(focusNight ?? undefined) },
+    };
+  }
+
+  if (c.error && rows.length === 0) {
+    return (
+      <div className="r4mh" data-testid="r4-home" data-face="error" data-v2="1" data-mh="1">
+        <section className="r4mh-card" role="alert" data-testid="r4-home-error">
+          <b className="r4mh-title">We could not load your events</b>
+          <span className="r4mh-sub">Nothing was changed.</span>
+          <button type="button" className="r4mh-main" onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
+        </section>
+      </div>
+    );
+  }
+  if (orgId && stripe.query.isPending) return <div className="r4mh" data-testid="r4-home-skeleton" aria-busy="true"><div className="r4mh-card r4mh-skel" /></div>;
+
+  const left = progress.data && !progress.data.publishReady ? progress.data.requiredLeft : 0;
+  return (
+    <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
+      {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
+      <h1 className="r4mh-h1">Home</h1>
+      <section className="r4mh-card" data-testid="r4-home-card">
+        {card.kicker && <span className={card.kickerMuted ? 'r4mh-kick r4mh-kick-mute' : 'r4mh-kick'} data-testid="r4-home-kicker">{card.kicker}</span>}
+        <b className="r4mh-title" data-testid="r4-home-title">{card.title}</b>
+        {card.sub && <span className="r4mh-sub" data-testid="r4-home-sub">{card.sub}</span>}
+        {card.stripePct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${card.stripePct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${card.stripePct}%` }} /></div>}
+        <button type="button" className="r4mh-main" onClick={card.button.go} disabled={card.button.disabled} data-testid="r4-home-primary" data-kind={card.button.testKind}>{card.button.label}</button>
+        {card.ghost && <button type="button" className="r4mh-ghost" onClick={card.ghost.go} data-testid="r4-home-ghost">{card.ghost.label}</button>}
+        {b.reason && !stripeCard && !draftRow && <span className="r4mh-sub" data-testid="r4-home-reason">{b.reason}</span>}
+        {said && <span className="r4mh-sub" role="status">{said}</span>}
+      </section>
+      {flags.organiserDraftV2 && <div className="r4mh-drafts"><DraftsBox rows={rows} home={home.data ?? (page ? { organisers: [page] } : undefined)} today={today} pageId={orgId} onDeleted={(id) => setGone((g) => new Set(g).add(id))} /></div>}
+      <b className="r4mh-label" id="r4mh-list-h">Next 3 events</b>
+      {m.rows.length === 0 ? (
+        <p className="r4mh-note" data-testid="r4v2-empty">{m.empty === V2_COPY.empty || m.empty === null ? 'No events yet.' : 'No events coming up.'}</p>
+      ) : (
+        <div className="r4mh-list" data-testid="r4v2-list" aria-labelledby="r4mh-list-h">
+          {m.rows.map((r) => {
+            const n = nights.find((x) => x.seriesId === r.seriesId && x.date === r.date);
+            return (
+              <div key={r.key} className="r4mh-row" data-testid="r4v2-row">
+                <Link to={P3_PATHS.event(r.seriesId)} className="r4mh-open">
+                  <b className="r4mh-name">{r.name}</b>
+                  <span className="r4mh-meta">{r.day}{r.tag ? <> &middot; <span className="r4mh-tag">{r.tag}</span></> : r.sold ? <> &middot; {r.sold}</> : null}</span>
+                </Link>
+                <button type="button" className="r4mh-share" disabled={!n?.link} onClick={() => void doShare(n)} data-testid="r4mh-share" aria-label={`Share ${r.name}`}>Share</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="r4mh-waiting">{waiting}</div>
+      {left > 0 && (
+        <Link to={PROFILE_WIZARD_PATH} className="r4mh-tile" data-testid="r4mh-profile-tile">
+          <b className="r4mh-tile-n">{left}</b>
+          <span className="r4mh-tile-l">{left === 1 ? 'answer left' : 'answers left'}</span>
+          <span className="r4mh-tile-go">Finish your profile &rsaquo;</span>
+        </Link>
+      )}
+      <button type="button" className="r4mh-new" onClick={() => navigate(P3_PATHS.createFor(orgId))} data-testid="r4mh-new">+ New event</button>
+    </div>
+  );
+}
