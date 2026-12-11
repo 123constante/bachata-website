@@ -54,7 +54,7 @@ const AREA_DOT: Record<AreaKey, string> = {
   West: '#d4a017',
   South: '#ef4444',
 };
-const areaLabel = (k: string) => (k === 'Elsewhere' ? 'Elsewhere' : AREA_LABEL[k as AreaKey]);
+const areaLabel = (k: string) => (k === 'Elsewhere' ? 'Other London' : AREA_LABEL[k as AreaKey]);
 const areaDot = (k: string) => AREA_DOT[k as AreaKey] ?? MUTED;
 
 // Postcode district -> compass area. WC/EC plus the W1/SW1 districts read as
