@@ -86,6 +86,8 @@ const mount = (shape: Shape, at: string) => {
           <Route path="/account" element={<Account />} />
           <Route path="/account/dancer" element={<Account view="dancer" />} />
           <Route path="/account/o/*" element={<OrganiserArea />} />
+          {/* D1: /account/o/* redirects here; the P3 screens have their own tests. */}
+          <Route path="/account/p3/*" element={<p data-testid="p3-landed">p3</p>} />
           <Route path="/finish-profile" element={<FinishProfile />} />
           <Route path="/auth" element={<p>auth page</p>} />
           <Route path="*" element={<p>elsewhere</p>} />
@@ -96,11 +98,13 @@ const mount = (shape: Shape, at: string) => {
 };
 
 /** Wait for the router to stop moving and the landing screen to show its content. */
-const settle = async (shape: Shape) => {
-  if (!shape.signedIn) await waitFor(() => expect(here.startsWith('/auth')).toBe(true));
+const settle = async (shape: Shape, path: string) => {
+  // D1: /account/o redirects to /account/p3 before the sign-in and profile gates run, for every shape.
+  if (path === '/account/o') await waitFor(() => expect(screen.queryByTestId('p3-landed')).not.toBeNull());
+  else if (!shape.signedIn) await waitFor(() => expect(here.startsWith('/auth')).toBe(true));
   else if (!shape.state.row || !shape.state.row.first_name || !shape.state.row.avatar_url)
     await waitFor(() => expect(here.startsWith('/finish-profile')).toBe(true));
-  else await waitFor(() => expect(screen.queryByTestId('dancer-home') ?? screen.queryByTestId('org-page-home')).not.toBeNull());
+  else await waitFor(() => expect(screen.queryByTestId('dancer-home') ?? screen.queryByTestId('org-page-home') ?? screen.queryByTestId('p3-landed')).not.toBeNull());
   await waitFor(() => expect(screen.queryByTestId('home-loading')).toBeNull());
   await new Promise((r) => setTimeout(r, 60));
 };
@@ -118,7 +122,7 @@ describe.each(VIEWPORTS)('/account entry at $name', (vp) => {
   describe.each(['/account', '/account/dancer', '/account/o'])('%s', (path) => {
     it.each(SHAPES)('$name', async (shape) => {
       mount(shape, path);
-      await settle(shape);
+      await settle(shape, path);
       const landing = here.replace(/returnTo=[^&]*/, 'returnTo=<encoded>');
       expect({ landing, tree: a11yTree() }).toMatchSnapshot();
     });
