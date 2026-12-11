@@ -21,6 +21,11 @@
 // that could still have run. Per-page fetch failures stay WARNS on purpose (a
 // transient blip must never decide hard-vs-warn); the floors are what red a
 // run that warned its way through the sample and measured (next to) nothing:
+// Event samples come from /event/ <loc> entries AND from short-address
+// <loc>s (https://<slug>.bachatacalendar.co.uk/, the only form the live
+// sitemap emits); short addresses get a budget of the SAME SIZE as
+// PREFIX_SAMPLE['/event/'] (not a shared one) and the floors below are
+// unchanged -- only the supply differs.
 //   1. sitemap-derived sample pages -- a failed sitemap fetch silently dropped
 //      ALL PREFIX_SAMPLE coverage and still passed green on the static list.
 //   2. pages fetched and measured -- the blanket coverage floor.
@@ -235,7 +240,27 @@ async function fetchText(url) {
 // both the sitemap floor and the measured floor. The COUNT is deliberately not
 // returned alongside: paths.length is the count, and a second field that can
 // never diverge only manufactures the look of an independent measurement.
-function parseSitemapSample(text, alreadySampled = []) {
+// Short-address event page: https://<slug>.bachatacalendar.co.uk/ with a
+// non-reserved slug and path "/". The live sitemap lists events ONLY this way
+// (159 such <loc>, 0 /event/ on 2026-12-10). Sampled as FULL urls, because
+// checkPage's `${BASE}${path}` cannot reach another host. zztest is the e2e
+// fixture host, never real coverage.
+function isShortAddressUrl(u) {
+  const m = /^https:\/\/([a-z0-9]+)\.bachatacalendar\.co\.uk\/?$/.exec(u);
+  return !!m && !RESERVED_LABELS.includes(m[1]) && m[1] !== 'zztest';
+}
+// One rule for producer (sampler) and consumer (main): is this sample an event?
+function isEventSample(p) {
+  return p.startsWith('/event/') || isShortAddressUrl(p);
+}
+
+// Gate on the HOST, not the env var: the prod workflow sets SEO_CHECK_BASE to
+// the prod URL, so an env-var gate would never sample short addresses there.
+function shortAddressAllowed(base) {
+  return !isPreviewHost(base);
+}
+
+function parseSitemapSample(text, alreadySampled = [], { shortAddress = true } = {}) {
   const seen = new Set(alreadySampled);
   // The origin is stripped BEFORE bucketing, so a prefix is matched against the
   // PATH and anchored at its start. This used to be `fullUrl.includes(prefix)`,
@@ -259,6 +284,16 @@ function parseSitemapSample(text, alreadySampled = []) {
       paths.push(p);
     }
   }
+  // Short-address events, same budget as /event/, in addition to any /event/
+  // locs. Matched on the FULL <loc>; same slice-then-dedupe rule as above.
+  if (shortAddress) {
+    const fulls = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    for (const u of fulls.filter(isShortAddressUrl).slice(0, PREFIX_SAMPLE['/event/'])) {
+      if (seen.has(u)) continue;
+      seen.add(u);
+      paths.push(u);
+    }
+  }
   return paths;
 }
 
@@ -278,7 +313,9 @@ async function sampleUrls() {
   if (!sitemap.ok) {
     console.error('  could not fetch sitemap.xml - the sitemap-sample floor will fail this run');
   } else {
-    sitemapPaths = parseSitemapSample(sitemap.text, urls);
+    // SEO_CHECK_BASE (preview) mode: short-address hosts do not exist on a
+    // preview, so those samples are skipped and the floors ride on /event/.
+    sitemapPaths = parseSitemapSample(sitemap.text, urls, { shortAddress: shortAddressAllowed(BASE) });
     urls.push(...sitemapPaths);
   }
   return { urls, sitemapPaths };
@@ -551,7 +588,8 @@ function hasNoindexRobotsHeader(headers) {
 // strictly, and the scheduled + post-deploy prod run is what catches an
 // app-emitted noindex header -- a preview cannot tell it from Vercel's.
 async function checkPage(path, { isEvent = false, minEventLinks = 0, strict = STRICT, preview = isPreviewHost(BASE) } = {}, fetcher = fetchText) {
-  const url = `${BASE}${path}`;
+  // A short-address sample is already a full URL; everything else is a path.
+  const url = /^https:\/\//.test(path) ? path : `${BASE}${path}`;
   const unmeasured = { path, measured: false, eventAsserted: false, eventNodeAsserted: false, linkPageChecked: false };
 
   let res;
@@ -608,7 +646,7 @@ async function main() {
   for (const path of urls) {
     const staticEntry = STATIC_PAGES.find(([p]) => p === path);
     const result = await checkPage(path, {
-      isEvent: path.startsWith('/event/'),
+      isEvent: isEventSample(path),
       minEventLinks: staticEntry ? staticEntry[1] : 0,
     });
     results.push(result);
@@ -1099,6 +1137,28 @@ async function selfTest() {
       parseSitemapSample(sitemap(`${HOST}/guide/event/x`)).length === 0],
     ['sitemap control: a genuine /event/ path is still sampled',
       parseSitemapSample(sitemap(`${HOST}/event/x`)).join(',') === '/event/x'],
+    // short-address sample: the live sitemap lists events as
+    // https://<slug>.bachatacalendar.co.uk/ , never /event/.
+    ['short-address sample: 5 slug locs + zztest + www /event/x give 4+ event samples, zztest and reserved hosts never sampled, dupes deduped',
+      (() => {
+        const SA = (s) => `https://${s}.bachatacalendar.co.uk/`;
+        const out = parseSitemapSample(sitemap(
+          SA('aaa'), SA('aaa'), SA('zztest'), SA('admin'), SA('docs'), SA('bbb'), SA('ccc'), SA('ddd'), SA('eee'), `${HOST}/event/x`,
+        ));
+        const shorts = out.filter(isShortAddressUrl);
+        // budget 4 is sliced BEFORE dedupe (documented above), so the dup aaa costs one slot: 3 shorts + /event/x
+        return out.length >= 4 && shorts.length === 3 && out.includes('/event/x')
+          && !out.some((u) => /zztest|admin|docs/.test(u)) && new Set(out).size === out.length;
+      })()],
+    ['short-address sample: a path other than / on a slug host is not an event page',
+      parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/x')).length === 0],
+    ['short-address sample: skipped in base-override (preview) mode',
+      parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/'), [], { shortAddress: false }).length === 0],
+    ['short-address gate: prod host allowed, vercel.app preview host not (host, not env var)',
+      shortAddressAllowed('https://www.bachatacalendar.co.uk') === true
+        && shortAddressAllowed('https://x-abc.vercel.app') === false],
+    ['short-address sample: counted as an event page by isEventSample, a plain path is not',
+      isEventSample('https://aaa.bachatacalendar.co.uk/') && isEventSample('/event/x') && !isEventSample('/dancers/d')],
 
     // --- tally: the counters the measured/link/event floors are fed ---
     ['tally: an unfetched page does not count as measured',
