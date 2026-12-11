@@ -6,7 +6,10 @@ Design: no visible screen change. Head tags only (title, meta description). Swit
 Branch: claude/seo-w1b-title-wiring (from origin/main).
 
 ## What main lacks
-- Main has the pure builders (website#3006) but nothing calls them: event pages still ship `Name — Bachata Calendar`. Use the merged pure builders in `app/lib/eventSeoText.ts` (buildEventSeoTitle, cleanSeoDescription, buildEventFallbackDescription; read the file first, signatures are there) so event pages get title style C: `Name | Area, City | Bachata Calendar`, plus a cleaned description. The rules below are the whole spec. -- grep: buildEventSeoTitle
+- Nothing in the loader calls the builders; the EVENT_SEO_TITLES switch does not exist yet -- grep: EVENT_SEO_TITLES
+
+## Goal
+Use the merged pure builders in `app/lib/eventSeoText.ts` (buildEventSeoTitle, cleanSeoDescription, buildEventFallbackDescription; read the file first, signatures are there) so event pages get title style C: `Name | Area, City | Bachata Calendar`, plus a cleaned description. The rules below are the whole spec. -- grep: buildEventSeoTitle
 ## Files
 - app/routes/event.tsx (loader + meta + headers)
 - app/lib/eventSeoText.ts (nits)
