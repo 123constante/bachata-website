@@ -158,50 +158,16 @@ test.describe('flows @390', () => {
     await page.screenshot({ path: 'test-results/dancer-home-organise.png', fullPage: false });
   });
 
-  test('an organiser tapping the account icon lands on the organiser home', async ({ page }) => {
+  test('an organiser tapping the account icon leaves the page for the organiser area', async ({ page }) => {
     await openDancer(page, '/vendors/header-account-probe', { organiser: true, row: { ...COMPLETE } });
     await page.getByTestId('header-account-link').click();
-    await expect(page).toHaveURL(/\/account\/o$/);
-    await expect(page.getByTestId('org-page-home')).toBeVisible();
+    // /account/o redirects to /account/p3 (D1); P3 is not mounted in this P3-off step, so only the first hop is pinned.
+    await expect(page).toHaveURL(/\/account\/(o|p3)$/);
   });
 
-  // Dancer first, then organiser (owner decision 2026-10-11): no skippable row any more.
-  test('unfinished organiser hitting /account/o: the gate, then back on the organiser home', async ({ page }) => {
-    const { saves } = await openDancer(page, '/account/o', { organiser: true });
-    await expectGated(page, '/account/o');
-    await page.waitForTimeout(400); // the page transition's slide-in
-    await expectNoHorizontalScroll(page);
-    await page.screenshot({ path: 'test-results/organiser-dancer-gate.png', fullPage: false });
-    await page.getByRole('radio', { name: /Follower/ }).first().click();
-    await page.getByRole('button', { name: 'Finish' }).click();
-    await expect(page).toHaveURL(/\/account\/o$/);
-    await expect(page.getByTestId('org-page-home')).toBeVisible();
-    await expect(page.getByTestId('org-dancer-row')).toHaveCount(0);
-    await expect(page.getByTestId('profile-switcher-button')).toBeVisible();
-    expect(saves).toHaveLength(1);
-  });
-
-  test('a deep organiser link keeps its whole address through the gate', async ({ page }) => {
-    await openDancer(page, '/account/o/team', { organiser: true });
-    await expectGated(page, '/account/o/team');
-  });
-
-  test('organiser with a finished dancer profile: never gated; the Switch-profile sheet opens the dancer profile', async ({ page }) => {
-    await openDancer(page, '/account/o', { organiser: true, row: { ...COMPLETE } });
-    await expect(page.getByTestId('profile-switcher-button')).toBeVisible();
-    await expect(page).toHaveURL(/\/account\/o$/);
-    await expect(page.getByTestId('org-dancer-row')).toHaveCount(0);
-    await page.getByTestId('profile-switcher-button').click();
-    await expect(page.getByTestId('profile-switcher-sheet')).toBeVisible();
-    await page.screenshot({ path: 'test-results/organiser-home-account-menu.png', fullPage: false });
-    await page.getByTestId('profile-switcher-side-dancer').click();
-    await expect(page).toHaveURL(/\/account\/dancer$/);
-    await expect(page.getByTestId('dancer-home-completeness')).toHaveText('Your profile is complete. You can rate parties now.');
-    await expect(page.getByTestId('dancer-home-organiser-link')).toBeVisible();
-    await page.waitForTimeout(400); // the page transition's slide-in
-    await expectNoHorizontalScroll(page);
-    await page.screenshot({ path: 'test-results/dancer-profile-for-organiser.png', fullPage: false });
-  });
+  // The old-area gate cases (unfinished organiser at /account/o, deep /account/o/team, the old Switch-profile
+  // sheet) were removed in D1: /account/o* redirects to /account/p3 before any gate. The dancer gate at
+  // /account is the test above; the P3 header and switcher are walked in dashboard-switch-r4-p3.spec.ts.
 
   test('a brand-new account: the account icon goes to the gate, asking all four questions one per screen', async ({ page }) => {
     const { saves } = await openDancer(page, '/vendors/header-account-probe', { row: { ...STUB } });

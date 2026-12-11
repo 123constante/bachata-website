@@ -5,7 +5,6 @@
  *  - /account's sticky "old area" key is the same sessionStorage key OrganiserRoutes writes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 
 const flagState = vi.hoisted(() => ({ signinHint: false }));
@@ -63,17 +62,5 @@ describe('useAuth and the bc_hint cookie', () => {
     session.v = { user: { id: 'u1' } };
     render(<AuthProvider><div /></AuthProvider>);
     expect(sync).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('the organiser old-area key', () => {
-  it('/account reads the same sessionStorage key OrganiserRoutes writes', () => {
-    const key = (file: string, name: string) => {
-      const m = new RegExp(`const ${name} = ["']([^"']+)["']`).exec(readFileSync(file, 'utf8'));
-      return m?.[1];
-    };
-    const account = key('src/pages/Account.tsx', 'ORGANISER_LEGACY_KEY');
-    expect(account).toBe('organiser.legacyArea');
-    expect(account).toBe(key('src/modules/organiser/shell/OrganiserRoutes.tsx', 'LEGACY_KEY'));
   });
 });

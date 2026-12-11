@@ -107,23 +107,23 @@ jobs:
           # the mocks set is what supabase-js looks up.
           VITE_SUPABASE_URL: https://stsdtacfauprzrdebmzg.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIn0.e2e-test-placeholder-not-a-real-key
-          # Organiser self-serve (Lever 2) is OFF in production; the dev server here
-          # turns it on so the tests/e2e/organiser-*.spec.ts smoke specs can reach /account/o
-          # (the old /account URLs redirect there; organiser-legacy-redirects.spec.ts).
+          # The old-organiser-area specs (organiser-home, -events, ...) were dropped in bloat job 1
+          # D1: /account/o/* now redirects to /account/p3/*. This step keeps the non-organiser
+          # smoke specs with P3 off; the organiser redirects are proved in the P3 step below.
           VITE_ENABLE_ORGANISER_SELF_SERVE: 'true'
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.total }}
 
       # The P3 walk specs skip themselves unless VITE_ENABLE_ORGANISER_P3 (and, for the door
       # scanner, _TICKETING) is 'true'. Review of #1208, F4: they sat in test:e2e above, which
       # sets neither, so all seven skipped and this gate ran none of them. They cannot simply
-      # join the step above with the flags on: P3 takes over /account/o and the legacy
-      # organiser-* smoke specs fail (measured 2026-10-31). So they run here, on their own dev
+      # join the step above with the flags on (that step is the P3-off baseline for the
+      # other smoke specs). So they run here, on their own dev
       # server (a new step starts a new one), with the flags on the STEP so both the server and
       # the test runner see them -- the specs read process.env directly.
       # scripts/check-p3-specs-not-skipped.mjs (architecture-guard.yml) fails if a flag goes
       # missing here or a P3 spec gains a skip the flags do not control.
       - name: Run E2E P3 walk specs (P3 flags on)
-        # !cancelled(): a legacy failure above must not hide the P3 result on the same commit.
+        # !cancelled(): a failure above must not hide the P3 result on the same commit.
         if: ${{ !cancelled() && steps.changes.outputs.e2e_skip != 'true' && matrix.suite == 'p3' }}
         env:
           VITE_SUPABASE_URL: https://stsdtacfauprzrdebmzg.supabase.co

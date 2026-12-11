@@ -130,6 +130,8 @@ const mount = (backend: Backend, at: string) => {
           <Route path="/account" element={<Account />} />
           <Route path="/account/dancer" element={<Account view="dancer" />} />
           <Route path="/account/o/*" element={<OrganiserArea />} />
+          {/* D1: /account/o/* now redirects to /account/p3/* before any gate; the P3 screens have their own tests. */}
+          <Route path="/account/p3/*" element={<p data-testid="p3-landed">p3</p>} />
           <Route path="/finish-profile" element={<FinishProfile />} />
           <Route path="/event/:id" element={<GateHarness><LevelRatingPrompt seriesId="ev1" /></GateHarness>} />
           {/* Not a route: the dancer home's screen on its own, to read its completeness line for every shape. */}
@@ -217,7 +219,8 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
       return;
     }
     if (organiserSide) {
-      expect(await screen.findByTestId('org-page-home')).toBeTruthy();
+      // The organiser side lands on /account/o, which now redirects to the P3 area.
+      expect(await screen.findByTestId('p3-landed')).toBeTruthy();
       expect(screen.queryByTestId('dancer-home')).toBeNull();
     } else {
       expect(await screen.findByTestId('dancer-home')).toBeTruthy();
@@ -226,19 +229,12 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
     expect(visited.some((v) => v.startsWith('/finish-profile')), 'a complete profile is never gated').toBe(false);
   });
 
-  it('/account/o (the organiser home): gated the same way, never a skippable row', async () => {
+  it('/account/o redirects to /account/p3 whatever the profile shape (the redirect runs before the gate)', async () => {
     mount(makeBackend(state()), '/account/o');
-    if (gated) {
-      await expectGated('/account/o');
-      return;
-    }
-    await screen.findByTestId('org-page-home');
-    await waitFor(() => expect(screen.queryByTestId('home-loading')).toBeNull());
-    await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByTestId('org-dancer-row')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Skip for now/ })).toBeNull();
-    expect(visited.some((v) => v.startsWith('/finish-profile')), 'a complete profile is never gated').toBe(false);
-    noDanglingCopy();
+    expect(await screen.findByTestId('p3-landed')).toBeTruthy();
+    expect(location()).toBe('/account/p3');
+    expect(screen.queryByTestId('org-page-home')).toBeNull();
+    expect(visited.some((v) => v.startsWith('/finish-profile'))).toBe(false);
   });
 
   it('/account/dancer: gated the same way', async () => {
@@ -253,12 +249,12 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
 
   it('returnTo round-trips: finishing lands on the page they wanted', async () => {
     const backend = makeBackend(state());
-    mount(backend, '/account/o');
+    mount(backend, '/account/dancer');
     if (!gated) {
-      expect(await screen.findByTestId('org-page-home')).toBeTruthy();
+      expect(await screen.findByTestId('dancer-home')).toBeTruthy();
       return;
     }
-    await expectGated('/account/o');
+    await expectGated('/account/dancer');
     if (!fillable) {
       // No row, or archived: nothing to fill in. The way forward is named and on screen; no Skip, no loop back.
       expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === NO_PROFILE_CONTACT_URL)).toBe(true);
@@ -266,8 +262,8 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
       return;
     }
     await finishTheForm();
-    await waitFor(() => expect(location()).toBe('/account/o'));
-    expect(await screen.findByTestId('org-page-home')).toBeTruthy();
+    await waitFor(() => expect(location()).toBe('/account/dancer'));
+    expect(await screen.findByTestId('dancer-home')).toBeTruthy();
     expect(backend.calls.some((c) => c.name === 'save_my_dancer_profile_v1')).toBe(true);
   });
 
@@ -321,38 +317,33 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
 describe('the gate: entries and edges', () => {
   const stub = ROW_SHAPES[1].row!;
 
-  it('an organiser-intent sign-up lands on the gate, then continues to organiser onboarding', async () => {
-    // AuthCallback navigates to landingPathAfterAuth(); a non-dancer role means "set up an organiser".
+  it('an organiser-intent sign-up lands on /account/o, which now redirects straight to /account/p3', async () => {
+    // AuthCallback navigates to landingPathAfterAuth(); sign-in landing is D3's job, so the string stays.
     const landing = landingPathAfterAuth({ organiserSelfServe: true, role: 'organiser', isSignup: true });
     expect(landing).toBe('/account/o');
     mount(makeBackend({ row: { ...stub }, organisers: 0, requests: [] }), landing);
-    await expectGated('/account/o');
-    await finishTheForm();
-    await waitFor(() => expect(location()).toBe('/account/o'));
-    // The organiser onboarding (claim / request / create), with nothing about the dancer profile.
-    expect(await screen.findByTestId('org-page-home')).toBeTruthy();
-    expect(screen.queryByTestId('org-dancer-row')).toBeNull();
+    expect(await screen.findByTestId('p3-landed')).toBeTruthy();
+    expect(location()).toBe('/account/p3');
   });
 
-  it('a sign-in of an unfinished organiser: the chooser\'s organiser button lands on the gate', async () => {
-    // Sign-in goes to /account/continue; an organiser with an unfinished dancer profile has two
-    // sides there (accountSidesRouting.test.ts), and the organiser one opens /account/o.
+  it('a sign-in of an unfinished organiser: the chooser\'s organiser button goes on to /account/p3', async () => {
     expect(landingPathAfterAuth({ organiserSelfServe: true, role: null, isSignup: false })).toBe('/account/continue');
     mount(makeBackend({ row: { ...stub }, organisers: 1, requests: [] }), '/account/o');
-    await expectGated('/account/o');
+    expect(await screen.findByTestId('p3-landed')).toBeTruthy();
+    expect(location()).toBe('/account/p3');
   });
 
-  it('a deep organiser link keeps its whole address through the gate', async () => {
-    const deep = '/account/o/events/new?o=org-0';
-    mount(makeBackend({ row: { ...stub }, organisers: 1, requests: [] }), deep);
-    await expectGated(deep);
+  it('a deep organiser link keeps its whole address through the redirect', async () => {
+    mount(makeBackend({ row: { ...stub }, organisers: 1, requests: [] }), '/account/o/events/new?o=org-0');
+    expect(await screen.findByTestId('p3-landed')).toBeTruthy();
+    expect(location()).toMatch(/^\/account\/p3\/.*o=org-0/);
   });
 
-  it('an old /account?from=email link is gated too, and goes on to the organiser area after', async () => {
+  it('an old /account?from=email link is gated too, and goes on to the organiser area (P3) after', async () => {
     mount(makeBackend({ row: { ...stub }, organisers: 0, requests: [] }), '/account?from=email');
     await expectGated('/account?from=email');
     await finishTheForm();
-    expect(await screen.findByTestId('org-page-home')).toBeTruthy();
+    expect(await screen.findByTestId('p3-landed')).toBeTruthy();
   });
 
   it('a plain /finish-profile visit (the rating card) keeps Skip for now', async () => {

@@ -74,21 +74,8 @@ test.describe('dashboard switch 390x844', () => {
     await expect(page.getByTestId('profile-switcher-sheet')).toHaveCount(0);
   });
 
-  test('organiser area sheet', async ({ page }) => {
-    await fake(page, { organiser: true, picked: [] });
-    // The R1 organiser shell (P3 off, as this gate step runs); the R4 header is walked in dashboard-switch-r4-p3.spec.ts.
-    await page.goto('/account/o');
-    const btn = page.getByTestId('profile-switcher-button');
-    await expect(btn).toBeVisible();
-    await btn.click();
-    await expect(page.getByTestId('profile-switcher-sheet')).toBeVisible();
-    // + Add a profile is in the organiser sheet only with the flag on.
-    await expect(page.getByTestId('profile-switcher-add')).toHaveCount(ON ? 1 : 0);
-    await expect(page.getByTestId('profile-switcher-sign-out')).toHaveCount(ON ? 0 : 1);
-    await expect(page.getByTestId('profile-switcher-your-areas')).toBeVisible();
-    await shot(page, 'organiser-r1-sheet');
-    await expectNoHorizontalScroll(page);
-  });
+  // 'organiser area sheet' removed in D1: it opened /account/o with P3 off, which now redirects to /account/p3.
+  // The organiser header and sheet are walked in dashboard-switch-r4-p3.spec.ts.
 
   test('Account settings foot: Sign out', async ({ page }) => {
     await fake(page, { organiser: false, picked: [] });

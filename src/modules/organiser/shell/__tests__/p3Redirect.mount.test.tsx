@@ -7,9 +7,8 @@ import type { ReactNode } from 'react';
 import type { AccountGateStatus } from '@/lib/accountGate';
 
 // Brief p3-landing-r2 item 2: MOUNT OrganiserRoutes (not just the pure r1AreaRedirect) and prove the
-// wiring -- /account/o/events/:id -> /account/p3/events/:id while P3 is live; ?legacy=1 keeps the old
-// area and sticks for the tab; the redirect runs BEFORE AuthGuard (a signed-out visitor is never asked
-// to sign in to R1 first); flag OFF = no redirect, R1 exactly as before.
+// wiring -- /account/o/events/:id -> /account/p3/events/:id while P3 is live; ?legacy=1 is dropped; the redirect runs BEFORE AuthGuard (a signed-out visitor is never asked
+// to sign in to R1 first).
 
 const state = vi.hoisted(() => ({
   gate: 'complete' as AccountGateStatus,
@@ -63,13 +62,10 @@ async function mount(at: string, flags: typeof ON, gate: AccountGateStatus = 'co
 const where = async () => (await screen.findByTestId('where')).textContent;
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-11-01T12:00:00Z')); // inside the legacy window (to 7 Dec)
   window.sessionStorage.clear();
 });
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
 });
 
 describe('OrganiserRoutes mounted: /account/o/* while P3 is live', () => {
@@ -100,74 +96,21 @@ describe('OrganiserRoutes mounted: /account/o/* while P3 is live', () => {
   });
 });
 
-describe('old area kept: /account/o/series/:id opens that event in R1 (F-03), never R1 Home', () => {
-  // A probe on R1's event URL shows where R1's own `series/:seriesId` route sent the person.
-  const mountProbe = async (at: string, f: typeof ON) => {
-    state.flags = f;
-    state.gate = 'complete';
-    vi.resetModules();
-    const { default: OrganiserRoutes } = await import('../OrganiserRoutes');
-    return render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[at]}>
-          <Routes>
-            <Route path="/account/o/events/:seriesId" element={<Where />} />
-            <Route path="/account/o/*" element={<OrganiserRoutes />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  };
+describe('?legacy=1 is a plain redirect (the window closed 2026-12-08)', () => {
+  it('drops the key and opens the P3 screen; nothing is stored', async () => {
+    await mount('/account/o/events/ev-1?legacy=1', ON);
+    expect(await where()).toBe('/account/p3/events/ev-1');
+  });
+});
+
+describe('flags no longer gate the redirect (decision S1: the old Home is gone)', () => {
   it.each([
-    ['/account/o/series/ev-1?legacy=1', ON, '/account/o/events/ev-1?legacy=1'],
-    ['/account/o/series/ev-1?o=org-2', OFF, '/account/o/events/ev-1?o=org-2'],
-  ] as const)('%s -> %s', async (from, f, to) => {
-    await mountProbe(from, f);
-    expect(await where()).toBe(to);
-  });
-});
-
-describe('?legacy=1 keeps the old area and persists per tab', () => {
-  it('stays in R1, then a later R1 link without ?legacy stays too (same tab)', async () => {
-    await mount('/account/o/events/ev-1?legacy=1', ON);
-    expect(screen.getByTestId('auth-guard')).toBeTruthy();
-    expect(screen.queryByTestId('where')).toBeNull();
-    expect(window.sessionStorage.getItem('organiser.legacyArea')).toBe('1');
-    cleanup();
-    await mount('/account/o/team', ON);
-    expect(screen.getByTestId('auth-guard')).toBeTruthy();
-    expect(screen.queryByTestId('where')).toBeNull();
-  });
-
-  it('a new tab (empty sessionStorage) is redirected again', async () => {
-    await mount('/account/o/events/ev-1?legacy=1', ON);
-    cleanup();
-    window.sessionStorage.clear();
-    await mount('/account/o/events/ev-1', ON);
-    expect(await where()).toBe('/account/p3/events/ev-1');
-  });
-
-  it('after the window closes (8 Dec, London) ?legacy=1 is ignored', async () => {
-    vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
-    await mount('/account/o/events/ev-1?legacy=1', ON);
-    expect(await where()).toBe('/account/p3/events/ev-1');
-  });
-});
-
-describe('flag OFF: no redirect, R1 exactly as before', () => {
-  it.each(['/account/o/events/ev-1', '/account/o', '/account/o/team'])('%s stays in R1', async (from) => {
+    ['/account/o/events/ev-1', '/account/p3/events/ev-1'],
+    ['/account/o', '/account/p3'],
+    ['/account/o/team', '/account/p3/you/team'],
+  ])('%s -> %s with P3 off', async (from, to) => {
     await mount(from, OFF);
-    expect(screen.getByTestId('auth-guard')).toBeTruthy();
-    expect(screen.queryByTestId('where')).toBeNull();
-  });
-
-  it('OFF never writes the legacy key', async () => {
-    await mount('/account/o?legacy=1', OFF);
-    expect(window.sessionStorage.getItem('organiser.legacyArea')).toBeNull();
-  });
-
-  it('P3 on but self-serve OFF (P3 not mounted): no redirect', async () => {
-    await mount('/account/o/events/ev-1', { organiserP3: true, organiserSelfServe: false });
-    expect(screen.getByTestId('auth-guard')).toBeTruthy();
+    expect(await where()).toBe(to);
+    expect(screen.queryByTestId('auth-guard')).toBeNull();
   });
 });
