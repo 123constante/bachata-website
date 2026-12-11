@@ -88,8 +88,8 @@ function EmptyHome({ pageId, role }: { pageId: string | null; role: string | nul
 }
 
 /** Board R4HomeBefore's "N things waiting for you": events that need something (the To do facts) and join requests. */
-const SHORT_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const SHORT_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SHORT_DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
+const SHORT_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));
 /** "Fri 11 Dec" from an ISO date; the text itself when it is not ISO. */
 function shortInviteDay(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

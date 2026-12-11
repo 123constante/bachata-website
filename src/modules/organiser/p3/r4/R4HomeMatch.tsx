@@ -29,8 +29,8 @@ const ST = {
   half: { button: 'Finish setting up' },
 } as const;
 
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
 /** "Fri 11 Dec" from an ISO date (the mockup's row sub-line); falls back to the given text if the date is not ISO. */
 const shortDay = (iso: string, fallback: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
@@ -115,7 +115,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   } else if (draftRow && focusNight) {
     const noCover = !draftRow.cover;
     card = {
-      kicker: `${kickerWhen} · ${focusNight.name}`, title: 'Put it live to sell tickets', sub: noCover ? 'Add a cover photo first.' : 'Dancers can’t see it yet.',
+      kicker: `${kickerWhen} · ${focusNight.name}`, title: 'Put it live to sell tickets', sub: noCover ? 'Add a cover photo first.' : 'Dancers can\u2019t see it yet.',
       button: { label: noCover ? 'Add a cover photo' : 'Put it live', testKind: 'live', disabled: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)) },
     };
   } else if (m.face === 'tonight') {
@@ -132,7 +132,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
       button: { label: b.kind === 'share' ? 'Share your next event' : 'Add your next event', testKind: b.kind, disabled: b.disabled, go: () => (b.kind === 'share' ? void doShare(focusNight ?? undefined) : navigate(P3_PATHS.createFor(orgId))) },
     };
   } else if (m.face === 'saleoff') {
-    card = { kicker: null, title: m.card.title ?? '', sub: 'People can’t buy tickets for your events yet.', button: { label: b.label, testKind: b.kind, disabled: false, go: goStripe } };
+    card = { kicker: null, title: m.card.title ?? '', sub: 'People can\u2019t buy tickets for your events yet.', button: { label: b.label, testKind: b.kind, disabled: false, go: goStripe } };
   } else if (m.face === 'none') {
     card = { kicker: null, title: m.card.title ?? '', sub: m.card.sub, button: { label: b.label.replace('night', 'event'), testKind: b.kind, disabled: false, go: () => navigate(P3_PATHS.createFor(orgId)) } };
   } else {
