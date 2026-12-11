@@ -1,0 +1,9 @@
+# BRIEF city-home 1b-fix3 (push onto the existing branch claude/city-home-1b, PR #3017)
+
+Size: 2 files, about 10 lines (app/cloudflarePurge.ts, app/cloudflarePurge.test.ts). Fix only this.
+Review r3 of head 52ad23401 = BLOCK on ONE finding, plus one nit.
+F1: react-router builds the data URL with `url.searchParams.set("_routes", ...)`, and URLSearchParams percent-encodes "/". The browser therefore fetches `/_root.data?_routes=routes%2Findex`, not `?_routes=routes/index`. Cloudflare purge-by-URL matches the cache key exactly, so the literal-slash URL at app/cloudflarePurge.ts:~321 never matches.
+Fix: in the `if (purgeRoot)` block build the exact URL with `new URLSearchParams({ _routes: "routes/index" })` (gives `routes%2Findex`) -> `${CF_SITE_ORIGIN}/_root.data?${qs}`; keep the existing literal-slash URL too (harmless). Keep the prefix `${CF_SITE_HOST}/_root.data` and all other URLs unchanged. Never a prefix equal to the bare host or `${CF_SITE_HOST}/`.
+F2 (nit): fix the stale comment at app/cloudflarePurge.ts:~243-246 (it says exact URLs only, never a prefix, warms "/" once; now: exact URLs plus the `/_root.data` prefix, and "/" is warmed only with HOME_ON_ROOT on).
+Tests (app/cloudflarePurge.test.ts): london purge urls must contain `https://www.bachatacalendar.co.uk/_root.data?_routes=routes%2Findex` (build the expectation from a literal string, not from URLSearchParams, so the test cannot drift with the code); update the ROOT const / chunk-size expectations as needed. Prove the new assertion FAILS on head 52ad23401 first and say so in the PR body.
+Run: `npx vitest run app/cloudflarePurge.test.ts app/routes/api.revalidate.stateChange.test.ts app/cityCanonical.test.ts`, `npx tsc --noEmit -p .`. Update PR body "Verified on real data" honestly (NOT verified: live Cloudflare cache key). Touch nothing else.
