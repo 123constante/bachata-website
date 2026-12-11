@@ -13,6 +13,7 @@ import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
 import type { DaySession } from '../model';
 import { P3_PATHS } from '../shell/paths';
 import { RetryButton, StateCard } from './parts';
+import { FinishedPopup } from './FinishedPopup';
 import { StatusSheet, type Send } from './StatusSheet';
 import { RepeatSheet } from './RepeatSheet';
 import { previewRepeat } from '../data/repeat';
@@ -412,6 +413,7 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
     );
   }
   if (ws.data.series.lifecycle_status === 'archived') {
+    if (flags.organiserMatchFinishedPopup) return <FinishedPopup />;
     return (
       <StateCard title="This event has finished" testId="p3-event-archived">
         <p><span className={`p3-tag p3-tag-${archivedStatus().key}`} data-testid="p3-status">{archivedStatus().label}</span></p>

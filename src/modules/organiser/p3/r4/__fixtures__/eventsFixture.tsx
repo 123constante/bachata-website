@@ -11,6 +11,7 @@ import { R4Shell } from '../R4Shell';
 import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
+import { FinishedPopup } from '../../screens/FinishedPopup';
 
 /**
  * Test page for the flag-on My events (flag organiserMatchFixtures, route /account/p3/fixture/events?case=<case>).
@@ -18,7 +19,7 @@ import { R4EventsMatch } from '../R4EventsMatch';
  * cache that never fetches. The page needs organiserLookEvents, organiserMatchMyEvents and organiserMatchFixtures on.
  * The fixture's today is 2026-12-11.
  */
-export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty'] as const;
+export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty', 'offcal'] as const;
 export type EventsFixtureCase = (typeof EVENTS_FIXTURE_CASES)[number];
 
 const TODAY = '2026-12-11';
@@ -45,6 +46,8 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   one: [series('fx-ws', 'Winter social', 'live', ['2026-12-19']), PAST],
   draftevent: [bfOld('draft'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   'home-empty': [],
+  // The frame's Fridays series reads Finished (ended) and still shows one coming date, Sat 19 Dec (spec offcal).
+  offcal: [{ ...series('fx-bf', 'Bachata Fridays', 'ended', ['2026-12-19']), name: 'Bachata Fridays' }, series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), PAST],
 };
 
 export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, userId?: string): QueryClient {
@@ -58,10 +61,14 @@ export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, user
   return qc;
 }
 
-function Body(): ReactNode {
+function Page(): ReactNode {
   const c = useEventChoice();
   const redirect = useNoPageRedirect();
   return <R4EventsMatch c={c} redirect={redirect} confirmation={null} />;
+}
+
+function Body({ popup }: { popup: boolean }): ReactNode {
+  return popup ? <FinishedPopup /> : <Page />;
 }
 
 export default function EventsFixture() {
@@ -76,8 +83,8 @@ export default function EventsFixture() {
     <UNSAFE_LocationContext.Provider value={null as never}>
       <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
         <QueryClientProvider client={qc}>
-          <MemoryRouter initialEntries={[P3_PATHS.events]}>
-            <Routes><Route element={<R4Shell />}><Route path="*" element={<Body />} /></Route></Routes>
+          <MemoryRouter initialEntries={[name === 'offcal' ? P3_PATHS.event('fx-bf') : P3_PATHS.events]}>
+            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:id`} element={<Body popup />} /><Route path="*" element={<Body popup={false} />} /></Route></Routes>
           </MemoryRouter>
         </QueryClientProvider>
       </UNSAFE_RouteContext.Provider>
