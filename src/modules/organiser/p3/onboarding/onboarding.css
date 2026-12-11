@@ -192,8 +192,8 @@ textarea.p3-ob-inp { min-height: 120px; padding: 12px 18px; resize: none; line-h
 
 /* organiserReviewMatch (flag OFF by default): Review screen matches its frozen mockup at 390x844. Look only. */
 @container ob (min-height: 701px) {
-  .p3-ob[data-rm="on"] .p3-ob-back svg { width: 13px; height: 13px; stroke-width: 2.6; }
-  .p3-ob[data-rm="on"] .p3-ob-row > svg { width: 12px; height: 12px; stroke-width: 2.2; transform: translateX(2.5px); color: var(--mut); }
+  .p3-ob[data-rm="on"] .p3-ob-back svg { width: 13px; height: 13px; stroke-width: 3; transform: translateY(1px); }
+  .p3-ob[data-rm="on"] .p3-ob-row > svg { width: 12px; height: 12px; stroke-width: 2.6; transform: translate(2.5px, 0.5px); color: var(--mut); }
   .p3-ob[data-rm="on"] .p3-ob-row { gap: 12px; min-height: 48px; padding: 4px; font-size: 17px; line-height: normal; }
   .p3-ob[data-rm="on"] .p3-ob-row-txt { gap: 2px; }
   .p3-ob[data-rm="on"] .p3-ob-row-txt span { font-size: 14px; line-height: normal; color: var(--mut); }
@@ -206,7 +206,7 @@ textarea.p3-ob-inp { min-height: 120px; padding: 12px 18px; resize: none; line-h
   .p3-ob[data-rm="on"] .p3-ob-btn-sm { min-height: 44px; font-size: 14px; padding: 0 14px; }
 }
 /* "Show all" sheet is portalled outside .p3-ob (and the ob container): same row values, no container query. */
-.p3-ob-layer[data-rm="on"] .p3-ob-row > svg { width: 12px; height: 12px; stroke-width: 2.2; transform: translateX(2.5px); color: var(--mut); }
+.p3-ob-layer[data-rm="on"] .p3-ob-row > svg { width: 12px; height: 12px; stroke-width: 2.6; transform: translate(2.5px, 0.5px); color: var(--mut); }
 .p3-ob-layer[data-rm="on"] .p3-ob-row { gap: 12px; min-height: 48px; padding: 4px; font-size: 17px; line-height: normal; }
 .p3-ob-layer[data-rm="on"] .p3-ob-row-txt { gap: 2px; }
 .p3-ob-layer[data-rm="on"] .p3-ob-row-txt span { font-size: 14px; line-height: normal; color: var(--mut); }
