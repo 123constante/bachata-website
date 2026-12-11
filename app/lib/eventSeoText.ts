@@ -1,11 +1,12 @@
 // Pure SEO text builders for the event page (title + description tag).
 // No React, Supabase or DOM imports: plain strings in, strings out.
-// Not wired into any route yet (slice W1b does that).
+// SERVER ONLY: called from the /event loader. Never call from client code --
+// nameHolds uses a regex lookbehind, a SyntaxError on Safari < 16.4.
 
 const BRAND = "Bachata Calendar";
 const MAX_TITLE = 60;
 const DESC_MAX = 155;
-const DESC_CUT = 153;
+const DESC_CUT = 152;
 
 const clean = (v: string | null | undefined): string =>
   (v ?? "").replace(/\s+/g, " ").trim();
@@ -44,7 +45,8 @@ export function buildEventSeoTitle(input: {
       (b) => b && !nameHolds(name, b),
     );
   } else {
-    const keepArea = !!area && !nameHolds(name, area);
+    const keepArea =
+      !!area && area.toLowerCase() !== city.toLowerCase() && !nameHolds(name, area);
     const keepCity = !!city && (keepArea || !nameHolds(name, city));
     bits = [keepArea ? area : "", keepCity ? city : ""].filter(Boolean);
   }
@@ -67,7 +69,8 @@ export function cleanSeoDescription(raw: string | null | undefined): string {
   let cut = s.slice(0, DESC_CUT);
   const sp = cut.lastIndexOf(" ");
   if (sp > 0) cut = cut.slice(0, sp);
-  cut = cut.replace(/[\s,;:\-\u2013\u2014]+$/u, "");
+  if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
+  cut = cut.replace(/[\s,;:.\-\u2013\u2014]+$/u, "");
   return `${cut}...`;
 }
 
@@ -84,4 +87,22 @@ export function buildEventFallbackDescription(input: {
   const head = venue ? `${name} at ${venue}` : name;
   const where = [head, ...rest].join(", ");
   return `${where}. Dates, line-up and tickets on ${BRAND}.`;
+}
+
+/** What the loader ships for <title> and <meta name="description">. */
+export function buildEventSeoHead(input: {
+  name?: string | null;
+  type?: string | null;
+  description?: string | null;
+  venue?: string | null;
+  area?: string | null;
+  city?: string | null;
+  country?: string | null;
+  countryCode?: string | null;
+}): { seoTitle: string; seoDescription: string } {
+  const seoTitle = buildEventSeoTitle(input);
+  const seoDescription =
+    cleanSeoDescription(input.description) ||
+    cleanSeoDescription(buildEventFallbackDescription(input));
+  return { seoTitle, seoDescription };
 }

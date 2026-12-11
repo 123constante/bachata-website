@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEventFallbackDescription,
+  buildEventSeoHead,
   buildEventSeoTitle,
   cleanSeoDescription,
 } from "./eventSeoText";
@@ -212,5 +213,31 @@ describe("buildEventFallbackDescription", () => {
     const out = buildEventFallbackDescription(input);
     expect(out).toBe(expected);
     expect(out).not.toMatch(/undefined|null|,,/);
+  });
+});
+
+describe("W1b nits", () => {
+  it("a single unbroken word is at most 155 chars", () => {
+    expect(cleanSeoDescription("x".repeat(300)).length).toBeLessThanOrEqual(155);
+  });
+  it("never ends in more than three dots after a cut", () => {
+    const out = cleanSeoDescription("a".repeat(148) + "\u2026 " + "b".repeat(30));
+    expect(out.endsWith("...")).toBe(true);
+    expect(out.endsWith("....")).toBe(false);
+  });
+  it.each([151, 152])("does not split a surrogate pair at the cut (%i)", (n) => {
+    const out = cleanSeoDescription("a".repeat(n) + "\u{20000}" + "b".repeat(30));
+    expect(/[\uD800-\uDBFF]\.\.\.$/.test(out)).toBe(false);
+  });
+  it("area equal to city is not repeated", () => {
+    expect(buildEventSeoTitle({ name: "Night", type: "party", area: "london", city: "London" })).toBe(
+      "Night | London | Bachata Calendar",
+    );
+  });
+  it("buildEventSeoHead: stored description cleaned, else capped fallback", () => {
+    expect(buildEventSeoHead({ name: "N", description: "Hi **there**", city: "London" }).seoDescription).toBe("Hi there");
+    const f = buildEventSeoHead({ name: "N", venue: "V", area: "Soho", city: "London", description: null });
+    expect(f.seoDescription).toBe("N at V, Soho, London. Dates, line-up and tickets on Bachata Calendar.");
+    expect(buildEventSeoHead({ name: "N".repeat(300), description: "" }).seoDescription.length).toBeLessThanOrEqual(155);
   });
 });
