@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
-import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { saveAboutYou } from './claimLinkApi';
 import {
   ABOUT_YOU_FAILED_MESSAGE, ABOUT_YOU_MESSAGES, buildAboutYouArgs, validateAboutYou,
@@ -86,7 +86,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <button type="button" className={BTN} disabled={saving} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
       <button type="button" className={GHOST} onClick={onBack} data-testid="about-you-back">Back</button>
       <button type="button" className={GHOST} onClick={onSkip} data-testid="about-you-skip">Skip</button>
-      <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="about-you-later">Save and finish later</Link>
+      <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="about-you-later">Save and finish later</Link>
     </div>
   );
 }

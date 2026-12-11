@@ -278,7 +278,11 @@
     "src/components/account/profiles/ProfileSwitcherR4.tsx",
     "src/components/account/profiles/SwitchSheetV2.tsx",
     "src/components/account/profiles/__tests__/organiserLinkSwap.test.tsx",
-    "src/lib/__tests__/p3Landing.matrix.test.ts"
+    "src/lib/__tests__/p3Landing.matrix.test.ts",
+    "src/components/account/profiles/__tests__/organiserLinkSwapD3b.test.ts",
+    "src/modules/organiser/claim-link/AboutYouScreen.tsx",
+    "src/modules/organiser/claim-link/ClaimLinkPage.tsx",
+    "src/modules/organiser/self-signup/SelfSignupPage.tsx"
   ],
   "seamNotes": {
     "src/lib/featureFlags.ts": "ticket back door removal (2026-12-10): deletes the dead partyBox flag line; nothing else in the file changes",
@@ -521,7 +525,11 @@
     "src/components/account/profiles/ProfileSwitcherR4.tsx": "bloat job 1 D3 (website#3019, owner Build this: Pro 2026-12-11): organiser links point straight at ORGANISER_AREA_HOME_PATH; link-target swap only, no other change",
     "src/components/account/profiles/SwitchSheetV2.tsx": "bloat job 1 D3 (website#3019, owner Build this: Pro 2026-12-11): organiser links point straight at ORGANISER_AREA_HOME_PATH; link-target swap only, no other change",
     "src/components/account/profiles/__tests__/organiserLinkSwap.test.tsx": "bloat job 1 D3 (website#3019, owner Build this: Pro 2026-12-11): organiser links point straight at ORGANISER_AREA_HOME_PATH; link-target swap only, no other change",
-    "src/lib/__tests__/p3Landing.matrix.test.ts": "bloat job 1 D3 (website#3019, owner Build this: Pro 2026-12-11): organiser links point straight at ORGANISER_AREA_HOME_PATH; link-target swap only, no other change"
+    "src/lib/__tests__/p3Landing.matrix.test.ts": "bloat job 1 D3 (website#3019, owner Build this: Pro 2026-12-11): organiser links point straight at ORGANISER_AREA_HOME_PATH; link-target swap only, no other change",
+    "src/components/account/profiles/__tests__/organiserLinkSwapD3b.test.ts": "bloat job 1 D3b: organiser link target swap only",
+    "src/modules/organiser/claim-link/AboutYouScreen.tsx": "bloat job 1 D3b: organiser link target swap only",
+    "src/modules/organiser/claim-link/ClaimLinkPage.tsx": "bloat job 1 D3b: organiser link target swap only",
+    "src/modules/organiser/self-signup/SelfSignupPage.tsx": "bloat job 1 D3b: organiser link target swap only"
   },
   "protected": [
     "src/pages/Account.tsx",
