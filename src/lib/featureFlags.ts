@@ -11,6 +11,10 @@
 export const flags = {
   // Create page picker (2+ organiser pages) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchCreatePicker: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE_PICKER === 'true',
+  // Organiser Home (organiserHomeV2 ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  // Test page /account/p3/fixture/home?case=<case>: the flag-on Home with each mockup case's data, for pixel diffs. OFF = no such route.
+  organiserMatchFixtures: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FIXTURES === 'true',
+  organiserMatchHome: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_HOME === 'true',
   organiserReviewMatch: import.meta.env.VITE_ENABLE_ORGANISER_REVIEW_MATCH === 'true',
   teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',

@@ -1,12 +1,12 @@
 import { Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useParams, useSearchParams, type Params } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams, type Params } from 'react-router-dom';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
 import { P3PushedSurface, P3YouSurface } from '../you/surface';
 import { youGetPaidRoute } from './youTickets';
-import { P3_PATHS } from './paths';
+import { P3_BASE, P3_PATHS } from './paths';
 import { P3RouteBoundary, type P3RouteBack, type P3RouteFrame } from './P3RouteBoundary';
 
 // Organiser Round 4 is the only organiser UI: white + orange shell and screens, lazy so none lands in the app's first load.
@@ -25,6 +25,8 @@ const R4EditorGate = lazyWithRetry(() => import('../v2/EditorGate').then((m) => 
 const TicketList = lazyWithRetry(() => import('../tickets3/TicketList').then((m) => ({ default: m.TicketList })));
 const TicketEditor = lazyWithRetry(() => import('../tickets3/TicketEditor').then((m) => ({ default: m.TicketEditor })));
 const TicketsV2 = lazyWithRetry(() => import('../v2/TicketsV2').then((m) => ({ default: m.TicketsV2 })));
+// Flag organiserMatchFixtures: test page for the flag-on Home, one case per ?case=. Not in the build's route table when off.
+const HomeFixture = lazyWithRetry(() => import('../r4/__fixtures__/homeFixture'));
 const inSuspense = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>;
 
 // The You hub and the R1 screens it pushes: lazy, as in OrganiserRoutes. Static imports here put
@@ -103,6 +105,8 @@ function P3Shell() {
 
 export default function P3Routes() {
   useNoindexMeta(true);
+  const { pathname } = useLocation();
+  if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/home`) return inSuspense(<HomeFixture />);
   return (
     <AuthGuard>
       <Routes>
