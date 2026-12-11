@@ -228,6 +228,34 @@ describe("/api/revalidate stateChange: hard-delete event-<id> only", () => {
     expect(purged).not.toContain("/london-bachata-guide");
   });
 
+  // city-home 1b: a London write also purges + warms the www root "/"; other cities do not.
+  it.each([
+    ["London", "london-gb", true],
+    ["non-London city", "berlin-de", false],
+  ])("%s: Cloudflare root \"/\" purge+warm is %s", async (_n, citySlug, expectRoot) => {
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "tok");
+    vi.stubEnv("CLOUDFLARE_ZONE_ID", ZONE);
+    vi.stubEnv("VERCEL_ENV", "production");
+    const fetchSpy = vi.fn(async (_u: RequestInfo | URL, _i?: RequestInit) => new Response('{"success":true}'));
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.useFakeTimers();
+    try {
+      await call(liveBody({ stateChange: true, citySlug }));
+      const task = waitUntil.mock.calls[0][0] as Promise<unknown>;
+      await vi.runAllTimersAsync();
+      await task;
+    } finally {
+      vi.useRealTimers();
+    }
+    const purged = fetchSpy.mock.calls
+      .filter(([u]) => String(u).includes("/purge_cache"))
+      .map(([, init]) => String((init as RequestInit).body))
+      .join("\n");
+    const warmed = fetchSpy.mock.calls.map(([u]) => String(u)).filter((u) => !u.includes("/purge_cache"));
+    expect(purged.includes(`"${O}/"`)).toBe(expectRoot);
+    expect(warmed.includes(`${O}/`)).toBe(expectRoot);
+  });
+
   // `/event/<slug>.data` row: purged AND warmed, canonical URL, no query.
   it.each([
     ["cancelled", "bachateame-saturdays", "bachateame-saturdays"],

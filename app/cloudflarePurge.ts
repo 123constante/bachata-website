@@ -237,6 +237,13 @@ export async function planCloudflarePurge(
   const addCity = (slug: string) => {
     pages.add(`/city/${slug}`);
     warm.add(`/city/${slug}`);
+    // city-home 1b: with HOME_ON_ROOT on, www "/" serves the London home, so a
+    // London purge must drop and re-warm "/" too. Switch-independent: with the
+    // switch off "/" is a 307, so the extra purge is harmless.
+    if (slug === "london-gb") {
+      pages.add("/");
+      warm.add("/");
+    }
   };
 
   for (const tag of tags) {

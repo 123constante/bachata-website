@@ -171,8 +171,8 @@ describe("planCloudflarePurge", () => {
     {
       name: "cancelled event (no city: today's emit sends none)",
       tags: purgeTagsFor("event", EV),
-      urls: [...page(`/event/${EV}`), ...page("/event/bachateame-saturdays"), ...page("/city/london-gb"), ...SEO],
-      warm: [`${O}/event/bachateame-saturdays`, `${O}/event/bachateame-saturdays.data`, `${O}/city/london-gb`],
+      urls: [...page(`/event/${EV}`), ...page("/event/bachateame-saturdays"), ...page("/city/london-gb"), ...page("/"), ...SEO],
+      warm: [`${O}/event/bachateame-saturdays`, `${O}/event/bachateame-saturdays.data`, `${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "event in a non-SEO city",
@@ -186,21 +186,21 @@ describe("planCloudflarePurge", () => {
       urls: [
         ...page(`/festival/${FEST}`), ...page("/festival/summer-fest"),
         ...page(`/event/${FEST}`), ...page("/event/summer-fest"),
-        ...page("/festivals"), ...page("/city/london-gb"), ...SEO,
+        ...page("/festivals"), ...page("/city/london-gb"), ...page("/"), ...SEO,
       ],
-      warm: [`${O}/festival/summer-fest`, `${O}/event/summer-fest`, `${O}/event/summer-fest.data`, `${O}/festivals`, `${O}/city/london-gb`],
+      warm: [`${O}/festival/summer-fest`, `${O}/event/summer-fest`, `${O}/event/summer-fest.data`, `${O}/festivals`, `${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "city tag only",
       tags: ["city-london-gb"],
-      urls: page("/city/london-gb"),
-      warm: [`${O}/city/london-gb`],
+      urls: [...page("/city/london-gb"), ...page("/")],
+      warm: [`${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "home feed (all active cities)",
       tags: ["home-feed"],
-      urls: page("/city/london-gb"),
-      warm: [`${O}/city/london-gb`],
+      urls: [...page("/city/london-gb"), ...page("/")],
+      warm: [`${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "dancer (the person page /people carries the tag too)",
@@ -283,7 +283,7 @@ describe("planCloudflarePurge", () => {
 
   it("falls back to london-gb when the active-city lookup fails", async () => {
     const plan = await planCloudflarePurge(["home-feed"], resolver({ activeCitySlugs: async () => { throw new Error("x"); } }), { log: () => {} });
-    expect(plan.urls).toEqual(page("/city/london-gb"));
+    expect(plan.urls).toEqual([...page("/city/london-gb"), ...page("/")]);
   });
 
   it("refuses ids and slugs that are not uuid/slug shaped (no URL injection from explicit tags)", async () => {
@@ -343,12 +343,12 @@ describe("runCloudflarePurge", () => {
 
   it(`chunks more than ${CF_MAX_URLS_PER_CALL} URLs`, async () => {
     const h = harness(ok);
-    // festival in London (4 entity pages + /festivals + city + 12 SEO) plus two
-    // explicit extra cities = 20 pages = 40 URLs
+    // festival in London (4 entity pages + /festivals + city + root + 12 SEO) plus two
+    // explicit extra cities = 21 pages = 42 URLs
     const r = await runCloudflarePurge([...purgeTagsFor("festival", FEST, "london-gb"), "city-berlin-de", "city-paris-fr"], h.deps);
-    expect(r.plan?.urls.length).toBe(40);
+    expect(r.plan?.urls.length).toBe(42);
     const files = apiCalls(h.calls).filter((c) => c.body?.files).map((c) => (c.body!.files as string[]).length);
-    expect(files).toEqual([30, 10, 30, 10]);
+    expect(files).toEqual([30, 12, 30, 12]);
     expect(files.every((n) => n <= CF_MAX_URLS_PER_CALL)).toBe(true);
   });
 
