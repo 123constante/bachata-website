@@ -14,6 +14,7 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { ListingSection } from '@/lib/featureFlags';
 import type { PageCity } from '@/lib/pageCity';
+import { londonVenueRows } from '@/services/venuePublicService';
 import { listingSourceUrl } from '@/components/listingSourceUrl';
 
 // Through ComingSoonGate, not the form's own module: see the re-export there.
@@ -34,12 +35,13 @@ function emptyCityNoteText(cityName: string): string {
 // renders this note, so they ride its chunk. Moved 2026-10-27, /app bundle trim.
 
 /**
- * A city-wide list (venues) cut to the page city by its city_name. London is
- * returned untouched -- the London page is byte-identical to before, its
- * three off-city venues included under "Elsewhere".
+ * A city-wide list (venues) cut to the page city by its city_name. London
+ * keeps London rows and rows with no city (londonVenueRows); off-city venues
+ * are dropped (owner decision 2026-12-11, overriding the 2026-10 rule that
+ * kept the London page byte-identical with an "Elsewhere" group).
  */
 export function rowsForCity<T extends { city_name?: string | null }>(rows: readonly T[], city: PageCity): readonly T[] {
-  if (city.isLondon) return rows;
+  if (city.isLondon) return londonVenueRows(rows);
   const want = city.name.toLowerCase();
   return rows.filter((r) => (r.city_name ?? '').trim().toLowerCase() === want);
 }

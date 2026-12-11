@@ -1,5 +1,5 @@
 import { fetchDirectoryOrganisers } from "@/lib/organiserDirectoryList";
-import { fetchPublicVenuesList } from "@/services/venuePublicService";
+import { fetchPublicVenuesList, londonVenueRows } from "@/services/venuePublicService";
 import type { PeopleRow } from "./peopleListRows";
 
 const MAX_ROWS = 200;
@@ -18,12 +18,11 @@ export async function loadOrganiserRows(): Promise<PeopleRow[]> {
   }
 }
 
-// Same read as src/pages/Venues.tsx; London view is the page's untouched list
-// (rowsForCity returns every row for London). Never throws.
+// Same read as src/pages/Venues.tsx, cut to London like the page (rowsForCity). Never throws.
 export async function loadVenueRows(): Promise<PeopleRow[]> {
   try {
     const venues = await fetchPublicVenuesList();
-    return venues.slice(0, MAX_ROWS).map((v) => ({
+    return londonVenueRows(venues).slice(0, MAX_ROWS).map((v) => ({
       name: v.name,
       href: `/venue-entity/${v.slug ?? v.id}`,
     }));

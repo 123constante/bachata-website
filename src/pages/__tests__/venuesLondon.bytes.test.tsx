@@ -32,7 +32,7 @@ const FIXTURE = [
   v('b', 'London', { postcode: 'N1 9GU', nearest_station: null, address: null, day_pattern: ['Friday'], next_event_iso: null }),
   v('c', 'Budapest', { postcode: null, nearest_station: null, upcoming_event_count: 0, next_event_iso: null }),
 ];
-vi.mock('@/services/venuePublicService', () => ({ fetchPublicVenuesList: async () => FIXTURE }));
+vi.mock('@/services/venuePublicService', async (orig) => ({ ...(await orig<typeof import('@/services/venuePublicService')>()), fetchPublicVenuesList: async () => FIXTURE }));
 
 import Venues from '@/pages/Venues';
 
@@ -70,7 +70,8 @@ describe('London venues page is byte-identical', () => {
     const html = await renderAt(at, pattern);
     if (process.env.UPDATE_VENUES_GOLDEN === '1' && at === '/venues' && city === 'london-gb') writeFileSync(GOLDEN, html);
     expect(html).toBe(readFileSync(GOLDEN, 'utf8'));
-    // The off-city venue (Budapest) is still listed for London, under Elsewhere.
-    expect(html).toContain('Elsewhere');
+    // Owner decision 2026-12-11: the off-city venue (Budapest) is no longer listed for London.
+    expect(html).not.toContain('Elsewhere');
+    expect(html).not.toContain('Budapest');
   });
 });
