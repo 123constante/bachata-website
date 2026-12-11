@@ -4,3 +4,5 @@
 - Client `.data`: react-router strips ".data"/"_routes" before loaders; local dev (both on) `/city/london-gb.data` -> SingleFetchRedirect "/" 301, Playwright 390x844 one hop to "/", no loop. NOT checked on a Vercel deploy with the switch on.
 - Owner-visible step after switch ON: `curl -IL https://www.bachatacalendar.co.uk/city/london-gb?utm_source=x` must show 301 -> /?utm_source=x then 200, and `curl -IL .../` 200 with no hop.
 - PR NOT opened by the worker (gh pr/gh api not allowed in this run); branch claude/city-home-2 is pushed, PR body passes both label checks.
+- Rollback = `LONDON_301=false` only. Sitemap, canonical and cache purge read raw `HOME_ON_ROOT` by design (review F4); they are not moved to the LONDON_301 rule.
+- Rollback = `LONDON_301=false` only. Sitemap, canonical and cache purge read raw `HOME_ON_ROOT` by design (review F4); they are not moved to the LONDON_301 rule.

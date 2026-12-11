@@ -22,6 +22,8 @@ import HomeRoute, { headers as homeHeaders, loader as homeLoader, meta as homeMe
 // tagged-ISR route, edge-cached and purged via the home-feed tag), with zero
 // reliance on the client.
 //
+// While HOME_ON_ROOT and LONDON_301 are both off this is a 307 to /city/london-gb. With either on, "/" renders the home itself (no redirect) and, with both on, /city/london-gb 301s back here (app/routes/home.tsx).
+//
 // 307 (temporary) so it is not hard-cached by browsers — keeps future geo /
 // last-city root routing possible without fighting a cached permanent redirect.
 //

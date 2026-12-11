@@ -67,6 +67,24 @@ describe("LONDON_301 switch matrix", () => {
     expect(await serve(from)).toEqual({ status: 301, location: to });
   });
 
+  it("both on: the 301 reloads the document (redirectDocument) and carries no cache tag", async () => {
+    set(true, true);
+    const { loader } = await import("./home");
+    const request = new Request("https://www.bachatacalendar.co.uk/city/london-gb?utm_source=x");
+    let thrown: unknown;
+    try {
+      await (loader as (a: unknown) => Promise<unknown>)({ request, params: { slug: "london-gb" } });
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(Response);
+    const res = thrown as Response;
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("/?utm_source=x");
+    expect(res.headers.get("X-Remix-Reload-Document")).toBe("true");
+    expect(res.headers.get("Vercel-Cache-Tag")).toBeNull();
+  });
+
   it.each(["/city/london-gb/parties", "/city/london-gb/map", "/city/bristol-gb", "/city/london-gbx"])(
     "both on: %s untouched (no redirect)",
     async (p) => {

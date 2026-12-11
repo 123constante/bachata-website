@@ -24,7 +24,7 @@ import { stampHome } from "../cacheTags";
 import { cacheHeaders, taggedData, throwDetailNotFound } from "../detailLoader";
 import { isRealCitySlug } from "@/lib/cityValidity";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
-import { data, redirect } from "react-router";
+import { data, redirectDocument } from "react-router";
 import { isSsrLoaderTimeoutError, withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/home";
@@ -107,7 +107,7 @@ async function fetchHomeDay(
 // forgiven): /city/london-gb/parties etc. and other cities are untouched. "/"
 // reaches this loader too (routes/index.tsx), but its path is "/", so never here.
 // A client .data fetch sees the same path: React Router strips ".data" and
-// "_routes" from request.url before loaders run. Plain redirect, no cache tag --
+// "_routes" from request.url before loaders run. redirectDocument (301, no cache tag; a client .data request reloads the document so a stale tab cannot loop) --
 // same as the event/festival 301s.
 function london301(request: Request | undefined): void {
   if (!request || !london301Enabled() || !homeOnRootEnabled()) return;
@@ -116,7 +116,7 @@ function london301(request: Request | undefined): void {
   if (path !== `/city/${HOME_ROOT_CITY_SLUG}`) return;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
   if (parseEventHost(host).kind !== "none") return;
-  throw redirect(`/${url.search}`, 301);
+  throw redirectDocument(`/${url.search}`, 301);
 }
 
 // Framework route for /city/:slug (the homepage) -- on-demand SSR + tagged ISR

@@ -203,7 +203,7 @@ export const AnimatedRoutes = () => {
                 which owns the ComingSoonGate + noindex-when-locked meta. */}
             {/* /venue-entity/:id is a framework route (app/routes/venue-entity.tsx),
                 which owns the ComingSoonGate + noindex-when-locked meta. */}
-            {/* /cities is a vercel.json redirect to /city/london-gb (S2d-2); the page is gone. */}
+            {/* /cities is a vercel.json redirect to / (which is the London home, or 307s to /city/london-gb while HOME_ON_ROOT is off); the page is gone. */}
 
             {/* Phase 8 preview routes removed -- winning variants (bento palette
                 Vibe F, compact density, strong-button treatment, RaffleBlock B,

@@ -4,6 +4,7 @@ import { buildCityPath } from './cityPath';
 
 afterEach(() => {
   delete process.env.HOME_ON_ROOT;
+  delete process.env.LONDON_301;
 });
 
 describe('buildCityPath, server branch (HOME_ON_ROOT env)', () => {
@@ -19,5 +20,11 @@ describe('buildCityPath, server branch (HOME_ON_ROOT env)', () => {
     expect(buildCityPath(slug, seg)).toBe(off);
     process.env.HOME_ON_ROOT = 'true';
     expect(buildCityPath(slug, seg)).toBe(on);
+  });
+
+  it('LONDON_301 alone (rollback state, HOME_ON_ROOT off) still links London to /', () => {
+    delete process.env.HOME_ON_ROOT;
+    process.env.LONDON_301 = 'true';
+    expect(buildCityPath('london-gb')).toBe('/');
   });
 });
