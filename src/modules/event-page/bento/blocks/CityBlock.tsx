@@ -1,3 +1,4 @@
+import { buildCityPath } from '@/lib/cityPath';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid';
 import { useCityCountryCode } from '@/modules/event-page/hooks/useCityCountryCode';
@@ -30,7 +31,7 @@ export const CityBlock = ({ cityId, cityName }: CityBlockProps) => {
   const displayName = (cityName ?? '').trim().toUpperCase() || 'CITY';
 
   return (
-    <BentoTile title={BLOCK_TITLES.city} color={BLOCK_COLORS.city} href="/city/london-gb">
+    <BentoTile title={BLOCK_TITLES.city} color={BLOCK_COLORS.city} href={buildCityPath('london-gb')}>
       <div className="flex flex-1 flex-col items-center justify-center gap-[6px]">
         {hasFlag && (
           <img
