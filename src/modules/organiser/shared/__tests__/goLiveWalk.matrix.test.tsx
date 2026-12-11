@@ -17,7 +17,6 @@ import {
 } from '../goLiveKeys';
 import { goLiveFixHref, goLiveLabel, parseGoLiveCheck, type GoLiveCheck } from '../goLiveCheck';
 import { goLiveList, leftCount } from '../../events/lifecycleModel';
-import { goLiveGaps } from '../../home/onboarding/golive/goLiveModel';
 import { homeJobs } from '../../jobs/homeJobs';
 import type { HomeOrganiser } from '../selfServeApi';
 import { ROLE_FIELDS, type Role } from '@/modules/areas/shared/fieldRegistry';
@@ -93,15 +92,6 @@ describe.each(SHAPES)('Go live list x %s (findings 4, 5)', (_name, c) => {
 
   it('the event screen and Home count the same rows', () => {
     expect(leftCount(goLiveList(c, 's1'))).toBe(goLiveLeft(c));
-  });
-
-  it('the Go live flow says every gap in words, role gaps from the one map', () => {
-    const gaps = goLiveGaps(c, 's1', 'org-1');
-    for (const g of gaps) expect(g.text).not.toBe(UNKNOWN_ITEM_LABEL);
-    const roleTexts = gaps.filter((g) => g.key.startsWith('teacher::') || g.key.startsWith('dj::')).map((g) => g.text);
-    const expected = c.profileRuleApplies ? (['teacher', 'dj'] as Role[]).flatMap((r) => c.profileMissing.filter((p) => p.area === r)
-      .flatMap((p) => p.fields.map((f) => ROLE_GO_LIVE_KEYS[r].find((k) => k.key === f)!.todo))) : [];
-    expect(roleTexts).toEqual(expected);
   });
 
   it("Home's to-do row for the draft quotes the Go live list's count (finding 4)", () => {

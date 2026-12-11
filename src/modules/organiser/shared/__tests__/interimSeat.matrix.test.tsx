@@ -14,7 +14,6 @@ vi.mock('../../p3/tickets/GetPaid', () => ({ GetPaidRow: () => <a data-testid="g
 
 import { parseOwnership, parseSeatKind } from '../ownership';
 import { INTERIM_LABEL, LINK_COPIED, SHARE_JOIN_LINE, SHARE_JOIN_LINK, TICKETS_INTERIM_LINE, ownRowLabel, teamAddOffer, ticketsRow } from '../teamRules';
-import { ShareJoinLink, publicPageUrl } from '../../team/ShareJoinLink';
 import { YouTicketsRow } from '../../p3/shell/youTickets';
 
 afterEach(() => { cleanup(); rpc.mockReset(); vi.unstubAllGlobals(); });
@@ -57,25 +56,6 @@ describe.each(SHAPES)('seat_kind $seat', ({ seat, interim }) => {
     render(<YouTicketsRow seatKind={s} />);
     expect(!!screen.queryByTestId('get-paid-row')).toBe(!interim);
     expect(!!screen.queryByText(TICKETS_INTERIM_LINE)).toBe(interim);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-});
-
-describe('Share a join link', () => {
-  it('sends nothing until pressed; the line names Ask to join, which the page has', () => {
-    const write = vi.fn(); vi.stubGlobal('navigator', { clipboard: { writeText: write } });
-    render(<ShareJoinLink organiserId="o1" organiserName="Org" announce={vi.fn()} />);
-    expect(screen.getByText(SHARE_JOIN_LINE).textContent).toContain('Ask to join');
-    expect(screen.getByRole('button', { name: new RegExp(SHARE_JOIN_LINK) })).toBeTruthy();
-    expect(write).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
-  });
-  it('copies the public page URL and confirms', async () => {
-    const write = vi.fn().mockResolvedValue(undefined); vi.stubGlobal('navigator', { clipboard: { writeText: write } });
-    const announce = vi.fn();
-    render(<ShareJoinLink organiserId="o1" organiserName="Org" announce={announce} />);
-    fireEvent.click(screen.getByTestId('team-share-join-link'));
-    await waitFor(() => expect(announce).toHaveBeenCalledWith(LINK_COPIED));
-    expect(write).toHaveBeenCalledWith(publicPageUrl(window.location.origin, 'o1'));
     expect(rpc).not.toHaveBeenCalled();
   });
 });

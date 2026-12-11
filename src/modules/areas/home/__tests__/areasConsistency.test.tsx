@@ -26,7 +26,6 @@ import { AccountAreasRow } from '../AccountAreasRow';
 import { SwitcherAreas } from '../SwitcherAreas';
 import { parseProfileProgress, requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 import { ProgressBar } from '@/modules/organiser/wizard/LevelTrack';
-import { profileTodoSub } from '@/modules/organiser/home/ProfileButton';
 import {
   AREA_HREF, COMPLETE_WORDS, accountAreasWords, OPEN_OR_ADD_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
 } from '../areaStatus';
@@ -137,7 +136,6 @@ describe('one status mapping: Your areas row == Switch profile entry', () => {
     const line = screen.queryByTestId('wizard-required-left')?.textContent ?? null;
     if (c === 'n-left') {
       expect(line).toBe(want);
-      expect(profileTodoSub(progress.requiredLeft).startsWith(want)).toBe(true);
     } else {
       expect(line).toBeNull();
     }

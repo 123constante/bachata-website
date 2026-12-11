@@ -107,7 +107,6 @@ describe('F-33 every P3 write hook calls it', () => {
 const ROOTS = ['src/modules/organiser'];
 const EXEMPT: Record<string, string> = {
   'src/modules/organiser/shared/selfServeApi.ts': 'transport: defines the senders',
-  'src/modules/organiser/flows/change/bulkApi.ts': 'transport: defines runBulkCommand (its caller Pick.tsx invalidates)',
   'src/modules/organiser/p3/data/repeat.ts': 'dry run (previewRepeat): the server rolls the write back',
 };
 // A call through a sender, or a direct rpc on a command RPC by its quoted name (a comment naming it does not count).
@@ -129,7 +128,6 @@ describe('F-33 completeness: every file that sends a command invalidates the pub
       'src/modules/organiser/p3/data/dates.ts',
       'src/modules/organiser/shared/runCommands.ts',
       'src/modules/organiser/shared/useOwnerCommand.ts',
-      'src/modules/organiser/flows/change/Pick.tsx',
       ...Object.keys(EXEMPT),
     ]));
   });

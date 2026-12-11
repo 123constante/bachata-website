@@ -81,12 +81,6 @@ describe('B1: stored ids travel with the tree, so a Save keeps every per-date se
     expect(copy).toContain('If this session was changed on any date, past ones included, only the Bachata Calendar team can remove it.');
     expect(M.CHANGED_SESSION_REMOVE).toMatch(/those dates/);
   });
-  it('the Differs card says a session changed on a date is removed by the team, not here', async () => {
-    const src = (await import('node:fs')).readFileSync('src/modules/organiser/events/ProgrammeSeries.tsx', 'utf8');
-    expect(src).not.toMatch(/takes its date changes with it/);
-    expect(src).toMatch(/CHANGED_SESSION_REMOVE/);
-    expect(M.CHANGED_SESSION_REMOVE).toMatch(/only[\s\S]*Bachata Calendar team/);
-  });
 });
 
 describe('B2: a role never rewrites the profile type (every stored person x every offered role)', () => {
@@ -150,21 +144,6 @@ describe('S2: empty stored sections go back as stored', () => {
   });
 });
 
-describe('S3: one level renderer on every screen', () => {
-  it.each(LEVEL_KEYS)('%s reads the word only, never a code (S-FEEDBACK 3)', async (key) => {
-    const { LevelText } = await import('@/modules/organiser/shared/components/LevelText');
-    const { container } = render(<LevelText level={key} />);
-    expect(container.textContent).toBe(LEVEL_LABEL[key]);
-    expect(container.textContent).not.toMatch(/^(B|IM|IN|AD|OL)\b/);
-    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
-  });
-  it.each(['events/ProgrammeSeries.tsx', 'events/ProgrammeSheet.tsx', 'dates/DateSheet.tsx'])('%s renders levels only through LevelText', (file) => {
-    const src = readFileSync(`src/modules/organiser/${file}`, 'utf8');
-    expect(src).toMatch(/<LevelText /);
-    expect(src).not.toMatch(/LEVEL_LABEL\[|levelShort\(|levelWord\(/);
-  });
-});
-
 describe('S4: the cast empty state gives the reason when the programme cannot be edited', () => {
   const OFFS: [string, Parameters<typeof M.programmeOff>[0]][] = [
     ['festival', { format: 'festival', lifecycle: 'live', canEdit: true, gate: true }],
@@ -201,8 +180,7 @@ describe('N5: the organisers empty state fits the viewer', () => {
 
 describe('S5: no raw Unicode punctuation in the SW1 sources', () => {
   it.each([
-    'events/programmeSeriesModel.ts', 'events/programmeSeriesApi.ts', 'events/ProgrammeSeries.tsx', 'events/ProgrammeSheet.tsx',
-    'events/Details.tsx', 'events/organisersModel.ts', 'events/SeriesOrganisers.tsx', 'shared/components/LevelText.tsx',
+    'events/programmeSeriesModel.ts', 'events/programmeSeriesApi.ts', 'events/organisersModel.ts', 'events/SeriesOrganisers.tsx',
   ])('%s', (file) => {
     const src = readFileSync(`src/modules/organiser/${file}`, 'utf8');
     expect(src.match(/[–—·…‘’“”]/g) ?? []).toEqual([]);

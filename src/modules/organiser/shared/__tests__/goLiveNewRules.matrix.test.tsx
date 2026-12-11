@@ -15,7 +15,6 @@ vi.mock('@/components/account/profiles/signOutToHome', () => ({ SIGN_OUT_FAILED:
 
 import { fetchGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '../goLiveCheck';
 import { GO_LIVE_NOT_READY, goLiveLeft, goLiveReasonText, goLiveReasons, profileCounts, showsProfileRow } from '../goLiveKeys';
-import { goLiveGaps } from '../../home/onboarding/golive/goLiveModel';
 import { goLiveList } from '../../events/lifecycleModel';
 import { profileQuestionsLeft } from '../../home/onboarding/golive/profileLeft';
 import { SettingsBody } from '../../p3/onboarding/SettingsSheet';
@@ -30,7 +29,6 @@ const base = (applies: boolean, eventGaps: boolean, profileGaps: boolean, ready:
 });
 const SURFACES = {
   showsProfileRow, goLiveLeft, goLiveReasons, goLiveReasonText,
-  goLiveGaps: (c: GoLiveCheck) => goLiveGaps(c, 's1', 'o1'),
   goLiveList: (c: GoLiveCheck) => goLiveList(c, 's1'),
 };
 const MATRIX = [true, false].flatMap((applies) => [true, false].flatMap((ev) => [true, false].flatMap((pr) => [true, false].map((ready) => ({ applies, ev, pr, ready })))));
@@ -57,7 +55,6 @@ describe('newRules true: profile gaps never count', () => {
       expect(showsProfileRow(c)).toBe(false);
       expect(goLiveLeft(c)).toBe(ev ? 2 : 0);
       expect(goLiveReasons(c)).toEqual(goLiveReasons(base(false, ev, pr, ready)));
-      expect(goLiveGaps(c, 's1', 'o1').every((g) => g.key.startsWith('event:'))).toBe(true);
       expect(goLiveList(c, 's1').profile).toBeNull();
     });
   }

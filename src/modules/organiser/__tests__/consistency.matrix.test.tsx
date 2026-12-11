@@ -62,7 +62,6 @@ describe('the past-date refusal is one sentence everywhere (eventState.ts:75)', 
 
 describe('each warning has exactly one owner screen (D14 copy, imported once)', () => {
   const ROWS = [
-    { name: 'WARN_DATE', owner: 'flows/cancel/Confirm.tsx' },
     { name: 'handOverWarning', owner: 'flows/handover/Confirm.tsx' },
     { name: 'WARN_END', owner: 'flows/event/EndStep.tsx' },
   ];
@@ -97,21 +96,15 @@ describe('everything is live (D4): no review machinery in the module', () => {
 });
 
 describe('INT3: one name for a rule date taken off: "Take this date off" on Change, its confirm and the date page', () => {
-  const FILES = ['flows/change/WhatChanges.tsx', 'flows/change/TakeOff.tsx', 'dates/index.tsx', 'dates/DateSheet.tsx'];
   it('no screen calls it a break week', () => {
     const hits = ALL.flatMap(({ file, src }) =>
       copyOf(src).filter((s) => /break this week|this week off|is a break/i.test(s)).map((s) => `${file}: ${s.trim()}`));
     expect(hits).toEqual([]);
   });
-  it.each(FILES)('%s reads the shared TAKE_OFF words, not its own spelling', (file) => {
-    const src = ALL.find((f) => f.file === file)!.src;
-    expect(src).toMatch(/\bTAKE_OFF\b/);
-    expect(copyOf(src).filter((s) => /^take (this date|it) off$/i.test(s.trim()))).toEqual([]);
-  });
 });
 
 describe('INT3: Go live (P-SERIES) follows ONE A1 gate', () => {
-  const USERS = ['events/lifecycleModel.ts', 'flows/new/model.ts'];
+  const USERS = ['events/lifecycleModel.ts'];
   it('only shared/a1Gate.ts defines A1_APPLIED', () => {
     expect(ALL.filter(({ src }) => /\bA1_APPLIED\s*[:=]/.test(stripComments(src))).map((f) => f.file)).toEqual(['shared/a1Gate.ts']);
   });
@@ -124,7 +117,7 @@ describe('the add-a-page screen is "Add a page" everywhere (orchestrator naming 
   it('no screen says "Add an organiser" or "Add another organiser"', () => {
     expect(ALL.filter(({ src }) => /Add (an|another) organiser/.test(src)).map((f) => f.file)).toEqual([]);
   });
-  it.each(['home/index.tsx', 'more/index.tsx', 'switch/index.tsx'])('%s names it "Add a page"', (file) => {
+  it.each(['more/index.tsx', 'switch/index.tsx'])('%s names it "Add a page"', (file) => {
     expect(readFileSync(join(ROOT, file), 'utf8')).toContain('Add a page');
   });
 });
@@ -156,10 +149,9 @@ describe('G1: one status word per lifecycle_status: My events chip == One event 
   it('the cancelled word is one export: the date page tag and the One event row read it', async () => {
     const { dateTag, CANCELLED_WORD } = await import('@/modules/organiser/shared/eventState');
     expect(dateTag('live', 'cancelled').label).toBe(CANCELLED_WORD);
-    expect(readFileSync(join(ROOT, 'events/EditorRows.tsx'), 'utf8')).toMatch(/\bCANCELLED_WORD\b/);
   });
   // The status-chip sites: none spells a status word itself (the words live in shared/eventState.ts).
-  const CHIP_FILES = ['jobs/homeJobs.ts', 'page/index.tsx', 'switch/index.tsx', 'flows/add/WhichEvent.tsx', 'events/EditorRows.tsx'];
+  const CHIP_FILES = ['jobs/homeJobs.ts', 'page/index.tsx', 'switch/index.tsx'];
   it.each(CHIP_FILES)('%s spells no status word inline', (file) => {
     const words = copyOf(readFileSync(join(ROOT, file), 'utf8')).map((s) => s.trim())
       .filter((s) => /^(Live|Draft|Paused|Ended|Archived|In review|Changes needed|Cancelled)$/.test(s));
@@ -220,18 +212,6 @@ describe('G1: a cancelled-only event says Cancelled on My events and One event, 
   it('a cancelled date beside a scheduled one is not cancelled-only: the cover problem still shows', async () => {
     const { seriesChip } = await import('@/modules/organiser/jobs/homeJobs');
     expect(seriesChip(g1Series('live', G1_TODAY, { upcoming_count: 1, cancelled_upcoming_count: 1, default_cover_image_url: null }), G1_TODAY).label).toBe('Needs a flyer');
-  });
-});
-
-describe('G1: a long event name wraps to two lines on My events and on Home, never cut to one (B-S7)', () => {
-  const TITLES = [
-    { screen: 'My events row', file: 'events/EventList.tsx', el: /<span[^>]*>\{series\.name\}<\/span>/ },
-    { screen: 'Home job title', file: 'home/index.tsx', el: /<span data-testid="home-job-title"[^>]*>/ },
-  ];
-  it.each(TITLES)('$screen: line-clamp-2, not truncate', ({ file, el }) => {
-    const tag = el.exec(readFileSync(join(ROOT, file), 'utf8'))?.[0] ?? '';
-    expect(tag).toMatch(/\bline-clamp-2\b/);
-    expect(tag).not.toMatch(/\btruncate\b/);
   });
 });
 
@@ -302,10 +282,5 @@ describe('G2: one conflict view, one conflict detector, no raw punctuation on On
     const own = ALL.filter(({ file }) => file !== 'shared/selfServeErrors.ts')
       .filter(({ src }) => /\/\^?version_conflict\/i?\.test\(/.test(stripComments(src))).map(({ file }) => file);
     expect(own).toEqual([]);
-    expect(code('flows/new/useNewSend.ts')).toMatch(/\bisVersionConflict\b/);
-    expect(code('flows/fix/CoverFlow.tsx')).toMatch(/\bisVersionConflict\b/);
-  });
-  it('events/DatesTakenOff.tsx has no raw Unicode punctuation (B-N8)', () => {
-    expect(readFileSync(join(ROOT, 'events/DatesTakenOff.tsx'), 'utf8').match(/[\u2014\u2026\u2018\u2019\u201C\u201D]/g) ?? []).toEqual([]);
   });
 });

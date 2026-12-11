@@ -18,7 +18,6 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-10-08' }));
 
-import NewFlow from '../../../flows/new/NewFlow';
 import Done from '../../../flows/Done';
 import { GO_BACK_LABEL, returnToSeriesId } from '../../../flows/doneState';
 import { OrgSurfaceProvider } from '../../../shell/surface';
@@ -49,50 +48,11 @@ function Where() {
   return <output data-testid="where">{pathname + search}</output>;
 }
 
-function mountCover() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={qc}>
-      <OrgSurfaceProvider value={P3_SURFACE}>
-        <MemoryRouter initialEntries={[P3_PATHS.newCover('s1')]}>
-          <Routes>
-            <Route path={`${P3_BASE}/new/:seriesId/cover`} element={<NewFlow />} />
-            <Route path={P3_PATHS.youDone} element={<Done />} />
-            <Route path="*" element={<span data-testid="elsewhere" />} />
-          </Routes>
-          <Where />
-        </MemoryRouter>
-      </OrgSurfaceProvider>
-    </QueryClientProvider>,
-  );
-}
-
 async function tapGoLive() {
   const live = (await screen.findByTestId('org-new-live')) as HTMLButtonElement;
   await waitFor(() => expect(live.disabled).toBe(false));
   fireEvent.click(live);
 }
-
-describe('P3 New event: the Cover step’s exits', () => {
-  it('Go live with profile questions left goes to P3’s Review for the page and sends nothing (S1)', async () => {
-    profileLeft = true;
-    mountCover();
-    await tapGoLive();
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(p3StartReview('org1')));
-    expect(rpc.mock.calls.filter(([fn]) => fn === 'series_command_p5')).toHaveLength(0);
-  });
-
-  it('Go live with nothing left ends on P3 Done: "Back to <event name>" to the event first, "Back to You" second', async () => {
-    mountCover();
-    await tapGoLive();
-    await screen.findByTestId('org-done');
-    expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.youDone);
-    await waitFor(() => expect(screen.getByTestId('org-done-back').textContent).toBe('Back to Friday Party'));
-    expect(screen.getByTestId('org-done-home').textContent).toBe('Back to You');
-    fireEvent.click(screen.getByTestId('org-done-back'));
-    expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.event('s1'));
-  });
-});
 
 describe('returnToSeriesId: which returnTo names an event (Done says its name, else "Go back")', () => {
   it.each([

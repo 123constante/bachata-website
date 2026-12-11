@@ -7,7 +7,7 @@
  * check_organiser_onboarding_gate_v1() proves the SERVER doors carry the gate
  * line; it cannot see which RPCs the Website calls. On 2026-10-30 it reported
  * 6 gated and 0 violations while the Website wrote events through a seventh,
- * ungated door (admin_bulk_occurrence_command_p5, flows/change/bulkApi.ts).
+ * ungated door (admin_bulk_occurrence_command_p5).
  * This check is the Website-side net for that class.
  *
  * Part A, static (always runs; no network):

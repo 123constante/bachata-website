@@ -19,8 +19,6 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const a1 = vi.hoisted(() => ({ on: true }));
 vi.mock('@/modules/organiser/shared/a1Gate', () => ({ get A1_APPLIED() { return a1.on; } }));
 
-import OneEvent from '../events/OneEvent';
-import Details from '../events/Details';
 import Done from '@/modules/organiser/flows/Done';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { NO_COMING, PUT_IT_BACK } from '@/modules/organiser/shared/copy';
@@ -71,14 +69,6 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
-
-const routes = (
-  <>
-    <Route path="/account/o/events/:seriesId" element={<OneEvent />} />
-    <Route path="/account/o/events/:seriesId/details" element={<Details />} />
-    <Route path="/account/o/done" element={<Done />} />
-  </>
-);
 
 // ---- 1. PAR-B B1 + S7: every Go live reason names what to do -------------------------------
 
@@ -136,88 +126,6 @@ describe('2. Stop repeating line (PAR-A S2)', () => {
   });
 });
 
-// ---- 3. PAR-B S4: Stop repeating with no coming date ----------------------------------------
-
-describe('3. Stop repeating with 0 coming dates (PAR-B S4, decision 5)', () => {
-  it('eventActions: stop is off with NO_COMING when nothing is coming; on otherwise', () => {
-    const s = { lifecycle_status: 'live', format: 'recurring', recurrence_rule: WEEKLY_FRIDAY };
-    const actions = steps.eventActions as (s: unknown, full?: boolean, coming?: number) => ReturnType<typeof steps.eventActions>;
-    expect(actions(s, false, 0).stop).toEqual({ reason: NO_COMING });
-    expect(actions(s, false, 3).stop).toEqual({ reason: null });
-  });
-
-  it('One event shows the row off with NO_COMING and an Add a date link', async () => {
-    world.occs[A] = [];
-    mount(ORG_PATHS.event(A), routes);
-    const row = await screen.findByTestId('org-event-stop');
-    expect(row.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByTestId('org-event-stop-reason').textContent).toBe(NO_COMING);
-    expect(screen.getByTestId('org-event-stop-add-date').getAttribute('href')).toBe(ORG_PATHS.addEvent(A));
-  });
-
-  it('?do=stop with nothing coming is refused with NO_COMING and an Add a date link', async () => {
-    world.occs[A] = [];
-    mount(eventStepPath(A, 'stop'), routes);
-    expect((await screen.findByTestId('event-step-refused')).textContent).toBe(NO_COMING);
-    expect(screen.getByTestId('event-step-add-date').getAttribute('href')).toBe(ORG_PATHS.addEvent(A));
-    expect(screen.queryByTestId('event-step-send')).toBeNull();
-  });
-});
-
-// ---- 4. PAR-B N5: a ?do= that does not apply says why -----------------------------------------
-
-describe('4. A step that does not apply says why (PAR-B N5)', () => {
-  it('?do=weekly on a weekly event: "It already repeats weekly."', async () => {
-    mount(eventStepPath(A, 'weekly'), routes);
-    expect((await screen.findByTestId('event-step-refused')).textContent).toBe('It already repeats weekly.');
-  });
-  it('?do=stop on a one-off: "It does not repeat."', async () => {
-    wsOver[A] = { format: 'one_off', recurrence_rule: null };
-    mount(eventStepPath(A, 'stop'), routes);
-    expect((await screen.findByTestId('event-step-refused')).textContent).toBe('It does not repeat.');
-  });
-});
-
-// ---- 5. PAR-B N6: the event name on its own line ---------------------------------------------
-
-describe('5. Step heading (PAR-B N6)', () => {
-  it('the event name renders in its own element, the heading is the action', async () => {
-    mount(eventStepPath(A, 'stop'), routes);
-    const name = await screen.findByTestId('event-step-name');
-    expect(name.textContent).toBe('Friday Social');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Stop repeating');
-  });
-});
-
-// ---- 6. PAR-B N7: "1 week" ------------------------------------------------------------------
-
-describe('6. Make it weekly counts (PAR-B N7)', () => {
-  it('a one-week choice says "1 week", never "1 weeks"', async () => {
-    wsOver[A] = { recurrence_rule: null };
-    // 29 coming dates on other days leave room for exactly one more.
-    // day(1) is a Wednesday: keep every other weekday, so the new Wednesday rule has room for one.
-    world.occs[A] = comingRun(45).filter((_o, i) => i % 7 !== 0).slice(0, 29);
-    mount(eventStepPath(A, 'weekly'), routes);
-    fireEvent.click(await screen.findByTestId('event-day-3'));
-    const ends = await screen.findAllByTestId('event-weekly-until');
-    const texts = ends.map((e) => e.textContent ?? '');
-    expect(texts.some((t) => /^1 week,/.test(t))).toBe(true);
-    expect(texts.filter((t) => /^1 weeks/.test(t))).toEqual([]);
-  });
-});
-
-// ---- 8. PAR-B S5: one name, Put it back (dates taken off) ---------------------------------
-
-describe('8. Dates taken off say Put it back (PAR-B S5)', () => {
-  it('the button reads PUT_IT_BACK and its aria-label names the date', async () => {
-    wsOver[A] = { removed_dates: [day(24)] };
-    mount(ORG_PATHS.event(A), routes);
-    const btn = await screen.findByTestId('org-taken-off-put-back');
-    expect(btn.textContent).toBe(PUT_IT_BACK);
-    expect(btn.getAttribute('aria-label')).toMatch(/^Put it back: /);
-  });
-});
-
 // ---- 12. PAR-B N9: off rows are focusable and described; Discard is destructive ------------
 
 function renderDone(seriesId: string) {
@@ -231,26 +139,3 @@ function renderDone(seriesId: string) {
   );
 }
 const describedBy = (el: HTMLElement) => document.getElementById(el.getAttribute('aria-describedby') ?? '');
-
-describe('12. Focusable off rows and a destructive Discard (PAR-B N9)', () => {
-  it('Go live (off) is focusable and described by its reason', async () => {
-    a1.on = false;
-    onTestFinished(() => { a1.on = true; });
-    mount(ORG_PATHS.event(DRAFT), routes);
-    const go = await screen.findByTestId('org-life-golive');
-    expect(go.getAttribute('aria-disabled')).toBe('true');
-    expect((go as HTMLButtonElement).disabled).toBe(false);
-    expect(describedBy(go)).toBe(screen.getByTestId('org-life-golive-reason'));
-  });
-  it('Done: See it live (off) is focusable and described by its reason', async () => {
-    renderDone(DRAFT);
-    const see = await screen.findByTestId('org-done-live');
-    expect(see.getAttribute('tabindex')).toBe('0');
-    expect(describedBy(see)).toBe(screen.getByTestId('org-done-live-reason'));
-  });
-  it('the Discard confirm is styled destructive', async () => {
-    mount(ORG_PATHS.event(DRAFT), routes);
-    fireEvent.click(await screen.findByTestId('org-life-discard'));
-    expect((await screen.findByTestId('org-life-discard-confirm')).className).toContain('bg-[var(--danger)]');
-  });
-});
