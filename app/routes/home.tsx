@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { homeOnRootEnabled, homeOnRootOnClient } from "@/lib/homeOnRoot";
 import { createServerQueryClient } from "@/App";
 import { getCalendarEvents, getMapEvents, type CalendarEventRow } from "@/integrations/supabase/eventRpcs";
 import { soonestLiveStatusChangeMs, type MapEvent } from "@/modules/home-map/mapTypes";
@@ -382,6 +383,8 @@ export const meta: Route.MetaFunction = ({ data, params }) =>
       // Slug from loader data first: "/" (HOME_ON_ROOT, routes/index.tsx) has no
       // :slug param. /city/:slug output is unchanged (data.citySlug === slug).
       entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
+      // meta runs on the server (env) and on the client (root loader's answer).
+      homeOnRoot: typeof document === "undefined" ? homeOnRootEnabled() : homeOnRootOnClient(),
     }),
   );
 
