@@ -12,9 +12,11 @@ const run = (host: string) =>
 describe("root loader HOME_ON_ROOT", () => {
   beforeEach(() => {
     delete process.env.HOME_ON_ROOT;
+    delete process.env.LONDON_301;
   });
   afterEach(() => {
     delete process.env.HOME_ON_ROOT;
+    delete process.env.LONDON_301;
   });
 
   it("flag on + www / apex / preview host = homeOnRoot true", () => {
@@ -33,5 +35,11 @@ describe("root loader HOME_ON_ROOT", () => {
     for (const h of ["www.bachatacalendar.co.uk", "lounge.bachatacalendar.co.uk"]) {
       expect(run(h)).toBeNull();
     }
+  });
+
+  it("LONDON_301 on, HOME_ON_ROOT off (rollback) = homeOnRoot true on www, so the clientLoader never 307s", () => {
+    process.env.LONDON_301 = "true";
+    expect(run("www.bachatacalendar.co.uk")).toEqual({ homeOnRoot: true });
+    expect(run("lounge.bachatacalendar.co.uk")).toBeNull();
   });
 });

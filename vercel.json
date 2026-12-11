@@ -152,7 +152,7 @@
     },
     {
       "source": "/cities",
-      "destination": "/city/london-gb",
+      "destination": "/",
       "permanent": true
     },
     {
