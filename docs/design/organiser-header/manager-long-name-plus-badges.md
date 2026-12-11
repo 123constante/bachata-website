@@ -1,0 +1,50 @@
+# Spec: organiser-header2/manager-long-name-plus-badges (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pbg @ 1,656,388,390: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- div.bgi @ 1,656,388,390: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- div.scrim @ 1,656,388,390: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- div.scr @ 1,656,388,842: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- div.top @ 1,656,388,290: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- button.pen.ph "" @ 333,890,44,44: font 18px/normal w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.55); border 1px solid rgba(255, 255, 255, 0.333); radius 50%; pad 1px 6px; display flex; align center
+- div.who @ 1,946,388,446.8: font 16px/normal w400 ls normal; color rgb(236, 236, 241); pad 0px 16px; display block; align center
+- div.chips @ 17,946,356,74: font 16px/normal w400 ls normal; color rgb(236, 236, 241); gap 8px; display flex; align center
+- span.meta "Organiser � London" @ 51.5,961,152.5,14: font 11px/normal w700 ls 1.76px; color rgb(231, 190, 110); display block; align center; transform uppercase
+- button.pen "" @ 212.1,946,44,44: font 18px/normal w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.55); border 1px solid rgba(255, 255, 255, 0.333); radius 50%; pad 1px 6px; display flex; align center
+- span.chip "Full profile" @ 264.1,958,74.4,20: font 11px/normal w700 ls normal; color rgb(246, 241, 234); bg rgba(231, 190, 110, 0.16); border 1px solid rgba(231, 190, 110, 0.35); radius 100px; pad 2px 8px; display block; align center
+- span.chip.m " Managed" @ 152.6,998,84.7,22: font 12px/normal w700 ls normal; color rgb(231, 190, 110); border 1px solid rgba(231, 190, 110, 0.5); radius 100px; pad 2px 8px; display block; align center
+- div.row @ 17,1026,356,208: font 16px/normal w400 ls normal; color rgb(236, 236, 241); margin 6px 0px 8px; gap 4px; display flex; align center
+- h1.long "The Original Bachata Sensual Dance Company of London & Surro" @ 17,1026,308,208: font 34px/34.68px w600 ls normal; color rgb(246, 241, 234); display block; align center
+- button.pen "" @ 329,1108,44,44: font 18px/normal w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.55); border 1px solid rgba(255, 255, 255, 0.333); radius 50%; pad 1px 6px; display flex; align center
+- p.bio.clamp "Weekly bachata socials with a beginners class first, friendl" @ 17,1242,356,58.8: font 14px/19.6px w500 ls normal; color rgb(201, 191, 178); display flow-root; align center
+- button.more "more" @ 166.7,1300.8,56.6,44: font 13px/normal w700 ls normal; color rgb(231, 190, 110); pad 0px 12px; display inline-block; align center
+- button.pen.ab "" @ 173,1348.8,44,44: font 18px/normal w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.55); border 1px solid rgba(255, 255, 255, 0.333); radius 50%; pad 1px 6px; margin 4px 156px 0px; display flex; align center
+- div.stats @ 13,1392.8,364,73: font 16px/normal w400 ls normal; color rgb(236, 236, 241); border 1px solid rgba(255, 255, 255, 0.12); pad 12px 4px; margin 0px 12px; display flex; align start
+- div @ 47.3,1405.8,47.1,47: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align center
+- b "48" @ 47.3,1405.8,47.1,27: font 24px/normal w600 ls normal; color rgb(231, 190, 110); display block; align center
+- small "Nights" @ 47.3,1437.8,47.1,14: font 11px/normal w400 ls 0.88px; color rgb(201, 191, 178); display inline; align center; transform uppercase
+- div @ 154.9,1405.8,68.1,47: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align center
+- b "3" @ 154.9,1405.8,68.1,27: font 24px/normal w600 ls normal; color rgb(231, 190, 110); display block; align center
+- small "Upcoming" @ 154.9,1437.8,68.1,14: font 11px/normal w400 ls 0.88px; color rgb(201, 191, 178); display inline; align center; transform uppercase
+- div @ 283.5,1405.8,59.2,47: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align center
+- b "2019" @ 283.5,1405.8,59.2,27: font 24px/normal w600 ls normal; color rgb(231, 190, 110); display block; align center
+- small "Since" @ 294.4,1437.8,37.4,14: font 11px/normal w400 ls 0.88px; color rgb(201, 191, 178); display inline; align center; transform uppercase
+- div.body @ 1,1465.8,388,998.9: font 16px/normal w400 ls normal; color rgb(236, 236, 241); pad 18px 12px 40px; gap 12px; display flex; align start
+- section.sec @ 13,1483.8,364,195.3: font 16px/normal w400 ls normal; color rgb(236, 236, 241); bg rgb(23, 19, 26); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; pad 14px 12px; display block; align start
+- h2 "Next events" @ 26,1498.8,338,25.3: font 22px/25.3px w600 ls normal; color rgb(236, 236, 241); margin 0px 0px 8px; display block; align start
+- div.ev @ 26,1532.1,338,60: font 16px/normal w400 ls normal; color rgb(236, 236, 241); bg rgba(255, 255, 255, 0.07); radius 14px; pad 8px 12px; margin 0px 0px 6px; gap 12px; display flex; align start
+- span.d "19 Dec" @ 42,1551.1,66.6,22: font 20px/normal w700 ls normal; color rgb(231, 190, 110); display block; align start
+- span @ 120.6,1542.6,150.9,39: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- b "Friday Social" @ 120.6,1542.6,150.9,19: font 15px/normal w700 ls normal; color rgb(236, 236, 241); display block; align start
+- small "Doors 20:00 � Sala Equis" @ 120.6,1564.6,150.9,16: font 13px/normal w400 ls normal; color rgb(201, 191, 178); display inline; align start
+- div.ev @ 26,1598.1,338,60: font 16px/normal w400 ls normal; color rgb(236, 236, 241); bg rgba(255, 255, 255, 0.07); radius 14px; pad 8px 12px; margin 0px 0px 6px; gap 12px; display flex; align start
+- span.d "27 Dec" @ 42,1617.1,67.4,22: font 20px/normal w700 ls normal; color rgb(231, 190, 110); display block; align start
+- span @ 121.4,1608.6,182.1,39: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
+- b "Christmas Bachata Night" @ 121.4,1608.6,182.1,19: font 15px/normal w700 ls normal; color rgb(236, 236, 241); display block; align start
+- small "Doors 21:00 � The Loft" @ 121.4,1630.6,135.9,16: font 13px/normal w400 ls normal; color rgb(201, 191, 178); display inline; align start
+- section.sec @ 13,1691.1,364,105.3: font 16px/normal w400 ls normal; color rgb(236, 236, 241); bg rgb(23, 19, 26); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; pad 14px 12px; display block; align start
+- h2 "About" @ 26,1706.1,338,25.3: font 22px/25.3px w600 ls normal; color rgb(236, 236, 241); margin 0px 0px 8px; display block; align start
+- p "Example text. Weekly bachata socials with a beginners class " @ 26,1739.4,338,42: font 14px/21px w400 ls normal; color rgb(201, 191, 178); display block; align start
+- section.sec @ 13,1808.4,364,84.3: font 16px/normal w400 ls normal; color rgb(236, 236, 241); bg rgb(23, 19, 26); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; pad 14px 12px; display block; align start
+- h2 "Find them" @ 26,1823.4,338,25.3: font 22px/25.3px w600 ls normal; color rgb(236, 236, 241); margin 0px 0px 8px; display block; align start
+- p "instagram.com/example � example.co.uk" @ 26,1856.7,338,21: font 14px/21px w400 ls normal; color rgb(201, 191, 178); display block; align start
+- div @ 13,1904.7,364,520: font 16px/normal w400 ls normal; color rgb(236, 236, 241); display block; align start
