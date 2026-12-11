@@ -1,0 +1,215 @@
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ORGANISER_HOME_KEY, type OrganiserHome } from '../../shared/selfServeApi';
+import { flags } from '@/lib/featureFlags';
+import { L } from '../model';
+import type { P3Row } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
+import { organiserOfSeries } from '../tickets/data';
+import { P3_PATHS } from '../shell/paths';
+import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
+import { useP3RefLink } from '../data/useP3RefLink';
+import { HomeNotices, RemovedToast } from './r4Notices';
+import type { EventChoice } from './EventChoice';
+import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
+import { DeleteDraftSheet } from './DeleteDraftSheet';
+import './r4EventsMatch.css';
+
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const parts = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return null;
+  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
+};
+
+interface Night { date: string; occ: string | null }
+interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
+
+function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string }) {
+  const p = parts(n.date);
+  if (!p) return null;
+  return (
+    <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className="r4me-tile" data-testid="r4me-tile" data-date={n.date}>
+      {p.dow.slice(0, 3)}<b>{p.day}</b>{p.mon}
+      {name && <span className="r4me-tile-name">{name}</span>}
+    </Link>
+  );
+}
+
+/** Organiser My events, flag organiserMatchMyEvents (needs organiserLookEvents): the frozen mockup's chips, date tiles and party rows. Same rows and handlers as R4EventsV2. */
+export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null }) {
+  const navigate = useNavigate();
+  const home = useP3Home();
+  const refLink = useP3RefLink(c.page?.id ?? null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [showPast, setShowPast] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const [asking, setAsking] = useState<R4EventRow | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const onlyDrafts = flags.organiserDraftV2 && params.get('show') === 'drafts';
+  const rows = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
+  const m = useMemo(() => r4EventsOf(rows, c.today), [rows, c.today]);
+  const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
+  const pageId = c.page?.id;
+
+  // Owner test, as R4EventsV2: owner of any page that lists the row, else the selected page alone.
+  const qc = useContext(QueryClientContext);
+  const ownedIds = useMemo(() => {
+    const h = qc?.getQueriesData<OrganiserHome>({ queryKey: ORGANISER_HOME_KEY }).map(([, d]) => d).find((d) => d?.organisers.some((o) => o.id === pageId));
+    const pages = h?.organisers ?? (c.page ? [c.page] : []);
+    return new Set(pages.filter((o) => o.role === 'owner').flatMap((o) => o.series.map((x) => x.id)));
+    // c.rows: a fresh home read re-reads the cache
+  }, [qc, pageId, c.page, c.rows]);
+  useEffect(() => { setAsking(null); setDeleted(false); setChosen(null); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
+
+  if (redirect.to) return <Navigate to={redirect.to} replace />;
+  if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4me-skel" /></div>;
+
+  const coming = [...m.week, ...m.later].filter((r) => (onlyDrafts ? r.draft : true));
+  const nightsOf = (row: P3Row): Night[] => {
+    const raw = organiserOfSeries(home.data, row.id)?.series.next_dates;
+    const list = raw
+      ? raw.filter((d) => d.lifecycle_status !== 'cancelled' && d.occurrence_date >= c.today).map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null }))
+      : row.next && row.next.status !== 'cancelled' ? [{ date: row.next.date, occ: null }] : [];
+    return list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  };
+  const groups: Group[] = coming.flatMap((r) => {
+    const row = byId.get(r.id);
+    return row ? [{ row, r, nights: nightsOf(row) }] : [];
+  });
+  // 2+ dates = a regular series (chip, "Edit every <weekday>"); anything else is a one-off party.
+  const isSeries = (g: Group) => g.nights.length > 1 || g.row.upcoming > 1;
+  const series = groups.filter(isSeries);
+  const parties = groups.filter((g) => !isSeries(g));
+  const cur = series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
+  const lone = !cur && parties.length === 1 ? parties[0] : null;
+  const head = cur ?? lone;
+  const weekday = (g: Group) => { const p = g.nights[0] ? parts(g.nights[0].date) : null; return p ? p.dow : null; };
+
+  const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
+  const share = async (g: Group) => {
+    const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
+    if (!link) return;
+    setSaid(null);
+    const when = g.nights[0] ? shortDay(g.nights[0].date) : '';
+    const out = await shareText(g.r.name, captionOf(g.r.name, when, link), link);
+    setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
+  };
+  const canShare = (g: Group) => !!g.row.publicEventRef;
+  const showAll = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('show'); return n; });
+  const addNew = () => navigate(P3_PATHS.createFor(pageId));
+
+  const pastRows = onlyDrafts ? m.past.filter((r) => r.draft) : m.past;
+  const empty = m.empty;
+  const face = empty ? 'empty' : groups.length === 0 ? 'none-coming' : 'coming';
+
+  const Pill = ({ g }: { g: Group }) => <span className={g.r.draft ? 'r4me-pill r4me-pill-draft' : 'r4me-pill'} data-testid="r4-event-pill" data-tone={g.r.pill.tone}>{g.r.draft ? 'Draft' : g.r.pill.word}</span>;
+  const Top = ({ g }: { g: Group }) => (
+    <>
+      <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
+      {g.r.draft ? (
+        <button type="button" className="r4me-main" onClick={() => navigate(P3_PATHS.event(g.row.id))} data-testid="r4me-live">Put it live</button>
+      ) : (
+        <button type="button" className="r4me-ghost" disabled={!canShare(g)} onClick={() => void share(g)} data-testid="r4me-share">Share</button>
+      )}
+      {said && <p className="r4me-note" role="status">{said}</p>}
+      {draftDel && <button type="button" className="r4me-del" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete draft</button>}
+    </>
+  );
+
+  return (
+    <div className="r4me" data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
+      <RemovedToast />
+      <HomeNotices confirmation={confirmation} />
+      {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="r4me-done" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
+      {c.error && <p role="alert" className="r4me-note" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="r4me-link">Try again</button></p>}
+      {onlyDrafts && (
+        <div data-testid="r4-drafts-filter">
+          <p className="r4me-note" data-testid={coming.length + pastRows.length ? 'r4-drafts-only' : 'r4-drafts-none'}>{coming.length + pastRows.length ? 'Showing drafts only' : 'No drafts left.'}</p>
+          <button type="button" className="r4me-ghost" onClick={showAll} data-testid="r4-drafts-show-all">Show all events</button>
+        </div>
+      )}
+      <h1 className={face === 'empty' ? 'r4me-title r4me-big' : 'r4me-title'}>{face === 'empty' ? 'My events' : <strong>My events</strong>}</h1>
+
+      {face === 'empty' && <p className="r4me-why" data-testid="r4-events-empty">No events yet.</p>}
+      {face === 'none-coming' && <p className="r4me-why" data-testid="r4-events-none-coming">Nothing coming up. Open a past party to run it again.</p>}
+
+      {series.length > 1 && (
+        <div className="r4me-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
+          {series.map((g) => (
+            <button key={g.row.id} type="button" className={g === cur ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
+              {weekday(g) ? `${weekday(g)}s` : g.r.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {head && (
+        <section data-testid="r4-events-week" aria-label={head.r.name}>
+          <Top g={head} />
+          {cur && (
+            <>
+              <Link to={P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
+              <p className="r4me-h"><b>Or one event</b></p>
+              <div className="r4me-dates" data-testid="r4me-dates">{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
+            </>
+          )}
+          {lone && lone.nights[0] && (
+            <Link to={P3_PATHS.event(lone.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={lone.row.id}>
+              <span><b>{(() => { const p = parts(lone.nights[0].date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : ''; })()}</b></span><i aria-hidden="true">&rsaquo;</i>
+            </Link>
+          )}
+        </section>
+      )}
+
+      {cur && parties.length > 0 && (
+        <section data-testid="r4-events-later" aria-label="Next party">
+          <p className="r4me-h"><b>Next party</b></p>
+          <div className="r4me-dates">{parties.map((g) => (g.nights[0] ? <Tile key={g.row.id} n={g.nights[0]} seriesId={g.row.id} name={g.r.name} /> : null))}</div>
+        </section>
+      )}
+      {!head && parties.length > 1 && (
+        <section data-testid="r4-events-later" aria-label="Next party">
+          <p className="r4me-h"><b>Next party</b></p>
+          <div className="r4me-dates">{parties.map((g) => (g.nights[0] ? <Tile key={g.row.id} n={g.nights[0]} seriesId={g.row.id} name={g.r.name} /> : <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-tile" data-testid="r4-event-row"><span className="r4me-tile-name">{g.r.name}</span></Link>))}</div>
+        </section>
+      )}
+      {/* A coming event with no dated night yet is still reachable. */}
+      {groups.filter((g) => g.nights.length === 0 && g !== head && !(parties.length > 1 && !head)).map((g) => (
+        <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={g.row.id}>
+          <span><b>{g.r.name}</b> &middot; {g.r.draft ? 'Draft' : g.r.pill.word}</span><i aria-hidden="true">&rsaquo;</i>
+        </Link>
+      ))}
+
+      {pastRows.length > 0 && (
+        <section aria-label="Past parties">
+          <button type="button" className="r4me-row" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)} data-testid="r4-events-past-toggle">
+            <span><b>Past parties</b></span><i aria-hidden="true" className={showPast ? 'r4me-open' : undefined}>&rsaquo;</i>
+          </button>
+          {showPast && (
+            <div data-testid="r4-events-past">
+              {pastRows.map((r) => (
+                <Link key={r.id} to={P3_PATHS.event(r.id)} className="r4me-row" data-testid="r4-event-row" data-id={r.id}>
+                  <span><b>{r.name}</b>{r.when ? <> &middot; {r.when}</> : null}</span><i aria-hidden="true">&rsaquo;</i>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {(face === 'empty' || face === 'none-coming') && (
+        <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
+      )}
+      {asking && (
+        <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} onClose={() => setAsking(null)}
+          onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
+      )}
+    </div>
+  );
+}
