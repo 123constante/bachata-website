@@ -84,17 +84,7 @@ export interface PublicVenueListItem {
   postcode: string | null;
 }
 
-/**
- * The London cut of a city-wide venue list: keeps a row whose city_name is
- * London (any case/spacing) or empty. Pure; fetchPublicVenuesList stays
- * uncut because the map and the organiser venue picker read it too.
- */
-export function londonVenueRows<T extends { city_name?: string | null }>(rows: readonly T[]): T[] {
-  return rows.filter((r) => {
-    const c = (r.city_name ?? '').trim().toLowerCase();
-    return c === '' || c === 'london';
-  });
-}
+export { londonVenueRows } from '@/lib/londonVenueRows';
 
 export async function fetchPublicVenuesList(): Promise<PublicVenueListItem[]> {
   const { data, error } = await supabase.rpc('get_public_venues_list_v4' as never);

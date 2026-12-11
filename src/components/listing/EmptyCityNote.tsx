@@ -14,7 +14,7 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { ListingSection } from '@/lib/featureFlags';
 import type { PageCity } from '@/lib/pageCity';
-import { londonVenueRows } from '@/services/venuePublicService';
+import { londonVenueRows } from '@/lib/londonVenueRows';
 import { listingSourceUrl } from '@/components/listingSourceUrl';
 
 // Through ComingSoonGate, not the form's own module: see the re-export there.
