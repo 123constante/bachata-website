@@ -94,11 +94,12 @@
 
 /* organiserMatchCreatePicker (flag OFF by default): the which-page picker matches its frozen mockup at 390x844. Look only.
  * Scoped to [data-mcp="on"], which only the flag-on picker renders. */
+.p3-theme main[data-mcp="on"], .p3-theme [data-mcp="on"] .p3-start-tile, .p3-theme [data-mcp="on"] .p3-mcp-back { font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .p3-theme main[data-mcp="on"] { background: #fff; padding: 10px 16px 20px; color: #1d0a03; }
 .p3-theme [data-mcp="on"] .p3-mcp-nav { display: flex; height: 40px; }
 .p3-theme [data-mcp="on"] .p3-mcp-back { display: flex; align-items: center; min-height: 40px; font-size: 15px; font-weight: 600; color: rgb(185, 72, 26); text-decoration: none; }
 .p3-theme [data-mcp="on"] .p3-start { padding: 0; }
-.p3-theme [data-mcp="on"] .p3-start-title { font-family: Inter, system-ui, sans-serif; font-size: 23px; font-weight: 700; line-height: 1.35; letter-spacing: normal; }
+.p3-theme [data-mcp="on"] .p3-start-title { font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 23px; font-weight: 700; line-height: 1.35; letter-spacing: normal; }
 .p3-theme [data-mcp="on"] .p3-start-tile { line-height: 1.35; }
 .p3-theme [data-mcp="on"] .p3-start-note { line-height: 1.35; }
 .p3-theme.p3-frame.r4-look:has([data-mcp="on"]) { padding-bottom: 0; background: #fff; }
