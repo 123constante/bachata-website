@@ -376,17 +376,22 @@ export async function loader(args: Route.LoaderArgs) {
   }
 }
 
-export const meta: Route.MetaFunction = ({ data, params }) =>
-  seoInputToMeta(
+export const meta: Route.MetaFunction = ({ data, params, matches }) => {
+  // The root loader's answer, when the root match exists: right on both server
+  // and client, even on a client navigation before Root has recorded the flag.
+  const rootMatch = (matches as Array<{ id?: string; data?: unknown }> | undefined)?.find((m) => m?.id === "root");
+  const rootSays = rootMatch ? (rootMatch.data as { homeOnRoot?: boolean } | undefined)?.homeOnRoot === true : undefined;
+  return seoInputToMeta(
     buildSeoForRoute("home", {
       cityDisplay: data?.cityDisplay,
       // Slug from loader data first: "/" (HOME_ON_ROOT, routes/index.tsx) has no
       // :slug param. /city/:slug output is unchanged (data.citySlug === slug).
       entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
       // meta runs on the server (env) and on the client (root loader's answer).
-      homeOnRoot: typeof document === "undefined" ? homeOnRootEnabled() : homeOnRootOnClient(),
+      homeOnRoot: rootSays ?? (typeof document === "undefined" ? homeOnRootEnabled() : homeOnRootOnClient()),
     }),
   );
+};
 
 // Edge-cache the SSR response (s-maxage/SWR) + forward the loader's Vercel-Cache-Tag
 // so a content edit can purge it on demand. Mirrors the detail routes (event.tsx).
