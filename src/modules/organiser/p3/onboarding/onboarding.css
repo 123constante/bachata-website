@@ -199,6 +199,7 @@ textarea.p3-ob-inp { min-height: 120px; padding: 12px 18px; resize: none; line-h
   .p3-ob[data-rm="on"] .p3-ob-row-txt span { font-size: 14px; line-height: normal; color: var(--mut); }
   .p3-ob[data-rm="on"] .p3-ob-card-list { border-radius: 24px; border: 1px solid var(--line); padding: 4px 12px; }
   .p3-ob[data-rm="on"] .p3-ob-foot { padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 8px; border-top: 1px solid var(--line); line-height: normal; }
+  .p3-ob[data-rm="on"] .p3-ob-foot .p3-ob-why { line-height: normal; }
   .p3-ob[data-rm="on"] .p3-ob-t { margin: 4px 0 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--gold-fg); }
   .p3-ob[data-rm="on"] .p3-ob-m { font-size: 14px; line-height: 1.4; color: var(--mut); }
   .p3-ob[data-rm="on"] .p3-ob-btn { min-height: 52px; padding: 0 18px; font-size: 17px; font-weight: 700; }
