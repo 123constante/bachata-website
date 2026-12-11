@@ -2,7 +2,7 @@ import { Suspense, useEffect, useId, useState, type CSSProperties, type ReactNod
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Plus, X } from 'lucide-react';
-import { ACCOUNT_SETTINGS_LABEL, ACCOUNT_SETTINGS_PATH, APP_ACCOUNT_SETTINGS_PATH, ORGANISER_HOME_PATH, switcherItems, type SwitcherWhere } from '@/lib/accountRouting';
+import { ACCOUNT_SETTINGS_LABEL, ACCOUNT_SETTINGS_PATH, APP_ACCOUNT_SETTINGS_PATH, ORGANISER_AREA_HOME_PATH, switcherItems, type SwitcherWhere } from '@/lib/accountRouting';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { SideAvatar, sideKind, sideTitle } from './SideAvatar';
@@ -150,7 +150,7 @@ export function ProfileSwitcherR4({ where }: { where: SwitcherWhere }) {
               )}
               {adding && (
                 <div style={card} data-testid="profile-switcher-add-sheet">
-                  <Link to={ORGANISER_HOME_PATH} onClick={close} className={row} data-testid="profile-switcher-add-organiser">
+                  <Link to={ORGANISER_AREA_HOME_PATH} onClick={close} className={row} data-testid="profile-switcher-add-organiser">
                     <span className="min-w-0 flex-1 font-medium">{ADD_ORGANISER_LABEL}</span>
                     {chevron}
                   </Link>

@@ -1,4 +1,4 @@
-import { APP_ACCOUNT_SETTINGS_PATH } from '@/lib/accountRouting';
+import { APP_ACCOUNT_SETTINGS_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { buildCityPath } from '@/lib/cityPath';
 import { hrefFor } from '@/lib/searchEntities';
 import { SITE_ORIGIN } from '@/lib/seo';
@@ -39,7 +39,7 @@ export type OptionsRow = {
 const PAGE_PATH = '/app/page';
 /** "Your areas" (add a role): D129 moved it here so a one-profile dancer can still reach it. */
 export const AREAS_PATH = '/account/areas';
-export const ORGANISER_AREA_PATH = '/account/o';
+export const ORGANISER_AREA_PATH = ORGANISER_AREA_HOME_PATH;
 export const ACCOUNT_SETTINGS_PATH = APP_ACCOUNT_SETTINGS_PATH; // from=app: settings shows Back to Options (M4)
 /** The site home (the events feed). The ONE way back to the site from Options (audit L9). */
 export const SITE_HOME_PATH = buildCityPath(null);

@@ -2,7 +2,7 @@ import { Suspense, useEffect, useId, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Check, Plus } from 'lucide-react';
-import { ACCOUNT_SETTINGS_PATH, APP_ACCOUNT_SETTINGS_PATH, ORGANISER_HOME_PATH, switcherItems, type SwitcherWhere } from '@/lib/accountRouting';
+import { ACCOUNT_SETTINGS_PATH, APP_ACCOUNT_SETTINGS_PATH, ORGANISER_AREA_HOME_PATH, switcherItems, type SwitcherWhere } from '@/lib/accountRouting';
 import { ACCOUNT_SETTINGS_LABEL } from '@/modules/dancer-app/copy/sharedCopy';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -148,7 +148,7 @@ function ClassicProfileSwitcher({ where }: { where: SwitcherWhere }) {
             )}
             {adding && (
               <div data-testid="profile-switcher-add-sheet">
-                <Link to={ORGANISER_HOME_PATH} onClick={close} className={`${row} font-semibold`} data-testid="profile-switcher-add-organiser">
+                <Link to={ORGANISER_AREA_HOME_PATH} onClick={close} className={`${row} font-semibold`} data-testid="profile-switcher-add-organiser">
                   {ADD_ORGANISER_LABEL}
                 </Link>
                 <a
