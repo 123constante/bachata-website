@@ -15,6 +15,7 @@ const rpc = async (fn: string) => {
   h.calls.push(fn);
   if (fn === 'get_my_going_v1') return { data: { upcoming: [], past: [] }, error: null };
   if (fn === 'get_party_card_v1') return { data: h.card, error: null };
+  if (fn === 'get_party_chat_sync_v1') return { data: null, error: { message: 'Could not find the function public.get_party_chat_sync_v1', code: 'PGRST202' } };
   if (fn === 'get_party_chat_v1') return { data: { ok: true, chat: { id: 'chat1', city_name: 'London', party_date: null, closes_at: null, state: 'open' }, messages: [], has_more: false }, error: null };
   return { data: { ok: true }, error: null };
 };
