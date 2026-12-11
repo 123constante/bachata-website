@@ -4,7 +4,10 @@
 import { orderMissing, type ProfileField } from './profileFields';
 
 export type WinScreen =
-  | 'loading' | 'error' | 'won' | 'claim' | 'pick' | 'honest' | 'share' | 'qr' | 'none' | 'cancel' | 'other';
+  | 'loading' | 'error' | 'won' | 'claim' | 'pick' | 'honest' | 'share' | 'qr' | 'none' | 'cancel' | 'other' | 'ended';
+
+/** Switch: 60-day win expiry on the winner page (default OFF). Off = today's page. */
+export const winExpiryOn = (): boolean => import.meta.env.VITE_ENABLE_RAFFLE_WIN_EXPIRY === 'true';
 
 export type OpenNight = {
   occurrenceId: string; title: string; startLocal: string;
@@ -14,7 +17,7 @@ export type OpenNight = {
 };
 
 export type ClaimResult =
-  | { kind: 'ok'; winId: string; state: string; qrToken: string | null; night: OpenNight | null; nights: OpenNight[]; firstName: string | null }
+  | { kind: 'ok'; winId: string; state: string; qrToken: string | null; night: OpenNight | null; nights: OpenNight[]; firstName: string | null; daysLeft: number | null }
   | { kind: 'refused'; reason: string }
   | { kind: 'error' };
 
@@ -42,13 +45,26 @@ export function parseClaim(data: unknown): ClaimResult {
   const nights = Array.isArray(data.open_nights)
     ? data.open_nights.map(parseNight).filter((n): n is OpenNight => n !== null)
     : [];
-  return { kind: 'ok', winId, state: str(win.state) ?? '', qrToken: str(win.qr_token), night: parseNight(win.night), nights, firstName: str(data.first_name) };
+  const dl = win.days_left;
+  const daysLeft = typeof dl === 'number' && Number.isInteger(dl) && dl >= 0 ? dl : null; // absent until admin A3
+  return { kind: 'ok', winId, state: str(win.state) ?? '', qrToken: str(win.qr_token), night: parseNight(win.night), nights, firstName: str(data.first_name), daysLeft };
+}
+
+/** Days-left pill text + tone (mockup raffle-reminders 2026-12-11). `long`: the won screen wording. */
+export function daysLeftLabel(n: number, long = false): { text: string; warn: boolean } {
+  if (n <= 0) return { text: 'Last day: pick a night today', warn: true };
+  const warn = n <= 3;
+  const base = n === 1 ? '1 day left' : `${n} days left`;
+  return { text: long && !warn ? `${base} to pick a night` : base, warn };
 }
 
 /** claim result -> first screen. `fromAuth`: the person just came back from sign-in. */
 export function screenForClaim(r: ClaimResult, opts: { fromAuth: boolean }): WinScreen {
   if (r.kind === 'error') return 'error';
-  if (r.kind === 'refused') return r.reason === 'bound_to_other_account' ? 'other' : 'cancel'; // link_not_found, link_expired, unknown
+  if (r.kind === 'refused') {
+    if (r.reason === 'link_expired' && winExpiryOn()) return 'ended';
+    return r.reason === 'bound_to_other_account' ? 'other' : 'cancel'; // link_not_found, link_expired (switch off), unknown
+  }
   if (r.state === 'locked' && r.qrToken) return 'qr';
   if (r.nights.length === 0) return 'none';
   return opts.fromAuth ? 'pick' : 'won';
@@ -80,6 +96,7 @@ export function parseLock(data: unknown): LockOutcome {
     const names = Array.isArray(data.missing) ? data.missing : [];
     return { kind: 'profile', missing: orderMissing(names) }; // unknown names ignored
   }
+  if (reason === 'link_expired') return { kind: 'screen', screen: winExpiryOn() ? 'ended' : 'cancel' };
   if (reason === 'not_found') return { kind: 'screen', screen: 'cancel' };
   if (reason === 'not_claimable') return { kind: 'screen', screen: 'cancel' };
   if (reason === 'honesty_required') return { kind: 'back-to-pick', line: LOCK_LINES[reason], reason, dropNight: false };

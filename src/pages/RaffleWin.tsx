@@ -80,6 +80,7 @@ export default function RaffleWin() {
   const [busy, setBusy] = useState(false);
   const [afterLock, setAfterLock] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
+  const [daysLeft, setDaysLeft] = useState<number | null>(null);
   const [missing, setMissing] = useState<ProfileField[]>([]);
   const [isNew, setIsNew] = useState(false);
   const [initial, setInitial] = useState<Partial<ProfileValues>>({});
@@ -111,7 +112,7 @@ export default function RaffleWin() {
       r = res.error ? ({ kind: 'error' } as const) : parseClaim(res.data);
     } catch { r = { kind: 'error' } as const; }
     clearFromAuth();
-    if (r.kind === 'ok') { setWinId(r.winId); setNights(r.nights); setFirstName(r.firstName); setSelection(null); setBanner(null); setTicked(false); }
+    if (r.kind === 'ok') { setWinId(r.winId); setNights(r.nights); setFirstName(r.firstName); setDaysLeft(r.daysLeft); setSelection(null); setBanner(null); setTicked(false); }
     const next = screenForClaim(r, { fromAuth });
     if (next === 'qr') { navigate('/app/home', { replace: true }); return; }
     setAfterLock(false);
@@ -156,7 +157,7 @@ export default function RaffleWin() {
     const next = screenForClaim(r, { fromAuth: true });
     if (next === 'qr') { navigate('/app/home', { replace: true }); return; }
     if (next !== 'pick') { setAfterLock(false); setStep(next); return; }
-    setNights(r.nights); setFirstName(r.firstName);
+    setNights(r.nights); setFirstName(r.firstName); setDaysLeft(r.daysLeft);
     const fresh = night ? r.nights.find((n) => n.occurrenceId === night.occurrenceId) : undefined;
     if (fresh) { setNight(fresh); setTicked(false); setStep('honest'); return; }
     if (flags.raffleWinFixes && night) {
@@ -254,7 +255,7 @@ export default function RaffleWin() {
   if (step === 'loading') {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
   } else if (step === 'claim') body = <GateScreen token={token} />;
-  else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} />;
+  else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;
   else if (step === 'pick') {
     body = <PickScreen nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
   } else if (step === 'profile' && user) {
@@ -276,8 +277,8 @@ export default function RaffleWin() {
   } else if (step === 'share' && night) {
     const link = posterText({ firstName, night, poolCount: dancers, origin: window.location.origin }).link;
     body = <ShareStep night={night} dancersInDraw={dancers} link={link} firstName={firstName} onDone={() => navigate('/app/home', { replace: true })} />;
-  } else if (step === 'none') body = <StatusScreen kind="none" onAction={() => void claim()} />;
-  else if (step === 'other' || step === 'cancel') body = <StatusScreen kind={step} />;
+  } else if (step === 'none') body = <StatusScreen kind="none" daysLeft={daysLeft} onAction={() => void claim()} />;
+  else if (step === 'other' || step === 'cancel' || step === 'ended') body = <StatusScreen kind={step} />;
   else body = <StatusScreen kind="error" afterLock={afterLock} onAction={() => void claim()} />;
 
   return (<><meta name="robots" content="noindex,nofollow" />{body}</>);
