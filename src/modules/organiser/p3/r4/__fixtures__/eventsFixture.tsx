@@ -46,8 +46,8 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   one: [series('fx-ws', 'Winter social', 'live', ['2026-12-19']), PAST],
   draftevent: [bfOld('draft'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   'home-empty': [],
-  // The frame's Fridays series reads Finished (ended) and still shows one coming date, Sat 19 Dec (spec offcal).
-  offcal: [{ ...series('fx-bf', 'Bachata Fridays', 'ended', ['2026-12-19']), name: 'Bachata Fridays' }, series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), PAST],
+  // The frame's Fridays series reads Finished (ended): a past date only. Christmas Social is the one coming party (spec offcal).
+  offcal: [{ ...series('fx-bf', 'Bachata Fridays', 'ended', PAST_FRIDAYS), upcoming_count: 0 }, series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
 };
 
 export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, userId?: string): QueryClient {

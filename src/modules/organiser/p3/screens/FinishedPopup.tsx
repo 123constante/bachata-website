@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { P3_PATHS } from '../shell/paths';
-import { R4Events } from '../r4/R4Events';
+import { R4EventsMatch } from '../r4/R4EventsMatch';
+import { useEventChoice } from '../r4/EventChoice';
+import { useNoPageRedirect } from '../r4/r4Notices';
 import { Sheet } from './Sheet';
 
 /**
@@ -15,7 +17,7 @@ const SHEET_CSS = `
 .p3-theme .p3-sheet:has(> [data-testid="p3-finished-popup"]) { max-width: none; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; gap: 10px; font-family: "Inter Variable", system-ui, sans-serif; }
 .p3-theme .p3-sheet:has(> [data-testid="p3-finished-popup"]) .p3-sheet-head { min-height: 40px; }
 .p3-theme .p3-sheet:has(> [data-testid="p3-finished-popup"]) h3 { font-size: 19px; line-height: 25.65px; font-weight: 700; color: #1d0a03; }
-.p3-theme .p3-sheet:has(> [data-testid="p3-finished-popup"]) .p3-sheet-head .p3-link { font-size: 19px; font-weight: 600; color: #b9481a; min-height: 40px; min-width: 44px; padding: 0; }
+.p3-theme .p3-sheet:has(> [data-testid="p3-finished-popup"]) .p3-sheet-head .p3-link { text-decoration: none; outline: none; font-size: 19px; font-weight: 600; color: #b9481a; min-height: 40px; min-width: 44px; padding: 0; }
 `;
 const BODY: CSSProperties = { fontSize: 15, lineHeight: '20.25px', color: '#1d0a03', margin: '15px 0' };
 const MAIN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: '100%', minHeight: 52, background: '#1d0a03', color: '#fff', border: 0, borderRadius: 14, marginTop: 10, fontFamily: 'inherit', fontSize: 15, cursor: 'pointer', textDecoration: 'none', fontWeight: 700 };
@@ -26,10 +28,13 @@ export const FINISHED_POPUP_TEXT = 'This event has finished and is no longer on 
 /** My events (the real one) under a sheet. Close, OK and See your events all leave for My events. */
 export function FinishedPopup() {
   const nav = useNavigate();
+  const { id } = useParams();
+  const c = useEventChoice();
+  const redirect = useNoPageRedirect();
   const leave = () => nav(P3_PATHS.events, { replace: true });
   return (
     <>
-      <div aria-hidden="true" data-testid="p3-finished-behind"><R4Events /></div>
+      <div aria-hidden="true" data-testid="p3-finished-behind"><R4EventsMatch c={c} redirect={redirect} confirmation={null} showEndedChip={id} /></div>
       <style>{SHEET_CSS}</style>
       <Sheet title="This event has finished" onClose={leave}>
         <div data-testid="p3-finished-popup" style={{ display: 'contents' }}>

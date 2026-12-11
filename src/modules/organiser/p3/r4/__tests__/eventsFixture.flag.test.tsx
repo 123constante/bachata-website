@@ -48,6 +48,30 @@ describe('organiserMatchFixtures: My events', () => {
       for (const t of TEXT[c]) await waitFor(() => expect(screen.getAllByText(t, { exact: false }).length).toBeGreaterThan(0));
     });
   }
+  it('offcal: the page behind is the frame (two chips, Fridays pressed, Finished, no share/edit-all/dates, Christmas Social tile)', async () => {
+    f.organiserMatchFixtures = true;
+    at('/account/p3/fixture/events?case=offcal');
+    await screen.findByTestId('p3-finished-popup');
+    const chips = screen.getAllByTestId('r4me-chip');
+    expect(chips.map((x) => x.textContent)).toEqual(['Fridays', 'Sundays']);
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(chips[1].getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('r4-event-pill').textContent).toBe('Finished');
+    expect(screen.queryByTestId('r4me-share')).toBeNull();
+    expect(screen.queryByTestId('r4me-edit-all')).toBeNull();
+    expect(screen.queryByTestId('r4me-dates')).toBeNull();
+    expect(screen.queryByText('Or one event')).toBeNull();
+    const tiles = screen.getAllByTestId('r4me-tile');
+    expect(tiles).toHaveLength(1);
+    expect(tiles[0].textContent).toContain('Sat19Dec');
+    expect(tiles[0].textContent).toContain('Christmas Social');
+  });
+  it('flag-off popup path: an ended series is never a chip in plain My events', async () => {
+    f.organiserMatchFixtures = true;
+    at('/account/p3/fixture/events?case=usual');
+    await screen.findByTestId('r4-events');
+    expect(screen.getAllByTestId('r4me-chip').map((x) => x.textContent)).toEqual(['Fridays', 'Sundays']);
+  });
   it('offcal: the pop-up over My events; Close/OK leave it', async () => {
     f.organiserMatchFixtures = true;
     const { unmount } = at('/account/p3/fixture/events?case=offcal');
