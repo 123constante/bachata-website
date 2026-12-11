@@ -5,6 +5,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { SITE_ORIGIN } from '@/lib/seo';
+import { eventPageUrl } from '@/lib/seo/eventHref';
 import { useEventPage } from '@/modules/event-page/useEventPage';
 import { useRecordEventView } from '@/modules/event-page/useRecordEventView';
 import { useEventGuestList } from '@/modules/event-page/hooks/useEventGuestList';
@@ -74,6 +75,8 @@ type BentoPageProps = {
   occurrenceId: string | null;
   /** SEO slug for canonical URLs. When null, falls back to eventId. */
   eventSlug?: string | null;
+  /** Set only when served at its short address; makes the page's own URL the subdomain origin. */
+  subdomainLabel?: string | null;
 };
 
 // Copy for the three non-ready states, surfaced through the shared pink-cover
@@ -190,7 +193,8 @@ const TileShimmer = () => (
   <div className="min-h-[24px] flex-1 animate-pulse rounded-md bg-white/20" />
 );
 
-export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug }: BentoPageProps) => {
+export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
+  const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
 
   // Phase 6D -- drives whether the bento grid reserves a slot for the raffle
@@ -643,7 +647,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const jsonLdOffers = snapshot
     ? buildJsonLdOffers(
         offersLive,
-        `${SITE_ORIGIN}/event/${resolvedEventSlug ?? eventId}`,
+        pageUrl,
         pageModel.actions.ticketUrl,
         snapshot.event.tickets ?? [],
         ticketingLiveFor.offers,
@@ -657,7 +661,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         // slug rides in via props from the dehydrated snapshot). Reading
         // window.location.pathname on the client but the UUID on the
         // server made this serialized JSON-LD differ across hydration.
-        url: `${SITE_ORIGIN}/event/${resolvedEventSlug ?? eventId}`,
+        url: pageUrl,
         // JSON-LD startDate/endDate feed Google as REAL instants, so
         // convert the stored wall clock through the event tz. Emitting
         // the naive stamp made every BST event read 1h late.
@@ -736,6 +740,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           eventType: state === 'ready' ? pageModel.identity.eventType : undefined,
           isLoading: state !== 'ready',
         })}
+      canonicalUrl={pageUrl}
       // No emoji -- title-only hero (the first GlobalLayout consumer to do
       // this). titleOrange is gated on state === 'ready' so the loading
       // window shows an empty hero rather than the 'Event' fallback that

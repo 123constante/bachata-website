@@ -31,6 +31,8 @@ const BackToMe = lazy(() => import('@/components/account/BackToMe'));
 
 interface GlobalLayoutProps {
   breadcrumbs?: BreadcrumbItemType[];
+  /** Absolute address of this page for the breadcrumb JSON-LD last item (default: www origin + path). */
+  canonicalUrl?: string;
   hero?: HeroProps;
   headerActions?: ReactNode;
   backHref?: string;
@@ -121,6 +123,7 @@ const FIT_CONTENT_CSS = '.route-shell:has(> [data-fit-content]){min-height:0}';
 
 const GlobalLayout = ({
   breadcrumbs = DEFAULT_BREADCRUMBS,
+  canonicalUrl,
   hero,
   headerActions,
   backHref,
@@ -188,7 +191,7 @@ const GlobalLayout = ({
         {showBackToMe ? (
           <Suspense fallback={chevron}><BackToMe fallback={chevron} /></Suspense>
         ) : chevron}
-        <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} />
+        <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} currentUrl={canonicalUrl} />
       </div>
       {headerActions && (
         <div className="flex items-center gap-2 shrink-0 pointer-events-auto">{headerActions}</div>
