@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ORGANISER_HOME_PATH, profileSides, signInLanding, type SidesFacts } from '@/lib/accountRouting';
-import { P3_START_PATH, continueAsLanding, organiserHomeHandoff } from '@/lib/auth-otp-routing';
+import { continueAsLanding, organiserHomeHandoff } from '@/lib/auth-otp-routing';
 import { legacyAccountPath } from '@/modules/organiser/shell/legacyPaths';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import {
-  LEGACY_UNTIL,
   isOrganiserAreaPath,
-  legacyAreaHref,
   organiserAreaHome,
   r1AreaRedirect,
   r1ToP3Path,
@@ -16,7 +14,7 @@ import {
 
 // Brief p3-landing (FLIP-READINESS F-01..F-06; owner decision 1, option (c), 2026-10-31): while P3
 // is live every organiser door opens P3; /account/o/* redirects to the P3 screen doing the same job,
-// with ?legacy=1 honoured before LEGACY_UNTIL. With the flag OFF every answer is byte-identical to
+// with ?legacy=1 dropped. With the flag OFF every answer is byte-identical to
 // before. Entry point x flag (off / on) x person type -> where the person lands.
 
 const OFF: OrganiserAreaFlags = { organiserP3: false, organiserSelfServe: true };
@@ -24,8 +22,6 @@ const ON: OrganiserAreaFlags = { organiserP3: true, organiserSelfServe: true };
 const P3_ONLY: OrganiserAreaFlags = { organiserP3: true, organiserSelfServe: false };
 const R1 = '/account/o';
 const P3 = '/account/p3';
-const TODAY = '2026-11-01';
-const AFTER = LEGACY_UNTIL;
 
 const page = (id: string) => ({ id, name: `Page ${id}`, avatar_url: null });
 type Person = { name: string; organisers: SidesFacts['organisers']; dancer: SidesFacts['dancer'] };
@@ -136,31 +132,24 @@ describe('/account/o/* -> P3 (F-02, F-03): every R1 path x flag', () => {
     const [pathname, search = ''] = url.split('#')[0].split('?');
     const hash = url.includes('#') ? `#${url.split('#')[1]}` : '';
     const loc = { pathname, search: search ? `?${search}` : '', hash };
-    expect(r1AreaRedirect(OFF, loc, TODAY, false)).toBeNull();
-    expect(r1AreaRedirect(P3_ONLY, loc, TODAY, false)).toBeNull();
-    expect(r1AreaRedirect(ON, loc, TODAY, false)).toBe(on);
+    expect(r1AreaRedirect(OFF, loc)).toBeNull();
+    expect(r1AreaRedirect(P3_ONLY, loc)).toBeNull();
+    expect(r1AreaRedirect(ON, loc)).toBe(on);
   });
   it('the profile wizard stays in R1 (P3 profile-lock link target, F-06)', () => {
-    expect(r1AreaRedirect(ON, { pathname: '/account/o/complete', search: '', hash: '' }, TODAY, false)).toBeNull();
+    expect(r1AreaRedirect(ON, { pathname: '/account/o/complete', search: '', hash: '' })).toBeNull();
   });
   it('not an R1 path -> null', () => expect(r1ToP3Path('/account/other', '', '')).toBeNull());
 });
 
-describe('?legacy=1: honoured before LEGACY_UNTIL only', () => {
+describe('?legacy=1 on an old link: dropped from the P3 URL', () => {
   const at = (search: string) => ({ pathname: '/account/o/events/s1', search, hash: '' });
   it.each([
-    ['?legacy=1', TODAY, false, null],
-    ['', TODAY, true, null], // chosen earlier in this tab
-    ['?legacy=1', AFTER, false, `${P3}/events/s1`],
-    ['', AFTER, true, `${P3}/events/s1`],
-    ['?legacy=0', TODAY, false, `${P3}/events/s1`],
-    ['?legacy=1&o=a', AFTER, false, `${P3}/events/s1?o=a`], // legacy dropped from the P3 URL
-  ] as const)('%s on %s sticky=%s -> %s', (search, today, sticky, want) => {
-    expect(r1AreaRedirect(ON, at(search), today, sticky)).toBe(want);
-  });
-  it('the dated fallback link exists only while the window is open', () => {
-    expect(legacyAreaHref('2026-11-07')).toBe(`${R1}?legacy=1`);
-    expect(legacyAreaHref(AFTER)).toBeNull();
+    ['?legacy=1', `${P3}/events/s1`],
+    ['?legacy=0', `${P3}/events/s1`],
+    ['?legacy=1&o=a', `${P3}/events/s1?o=a`],
+  ] as const)('%s -> %s', (search, want) => {
+    expect(r1AreaRedirect(ON, at(search))).toBe(want);
   });
 });
 
@@ -168,7 +157,7 @@ describe('old /account links (LegacyAccountRedirect) -> R1 -> P3: flag x target'
   const chain = (f: OrganiserAreaFlags, target: Parameters<typeof legacyAccountPath>[0], params: Parameters<typeof legacyAccountPath>[1], search = '') => {
     const r1 = legacyAccountPath(target, params, search, '');
     const [pathname, q = ''] = r1.split('?');
-    return r1AreaRedirect(f, { pathname, search: q ? `?${q}` : '', hash: '' }, TODAY, false) ?? r1;
+    return r1AreaRedirect(f, { pathname, search: q ? `?${q}` : '', hash: '' }) ?? r1;
   };
   it.each([
     ['home', {}, '?o=a', `${R1}?o=a`, `${P3}?o=a`],
@@ -230,7 +219,7 @@ describe('door constants and the claim landing: flag x person', () => {
       // The dancer app's Options row stays /account/o (dancer-area isolation: this PR touches no dancer-app file);
       // while P3 is live OrganiserRoutes redirects it to P3 Home -- one more hop through the lazy chunk.
       expect(m.options.ORGANISER_AREA_PATH).toBe(R1);
-      expect(r1AreaRedirect(f, { pathname: m.options.ORGANISER_AREA_PATH, search: '', hash: '' }, TODAY, false) ?? R1).toBe(base);
+      expect(r1AreaRedirect(f, { pathname: m.options.ORGANISER_AREA_PATH, search: '', hash: '' }) ?? R1).toBe(base);
       expect(m.areas.AREA_HREF.organiser).toBe(base);
     });
     it(`claimed-by-me sign-in lands on the area Home, toast only elsewhere | P3 ${label}`, async () => {
@@ -244,24 +233,13 @@ describe('door constants and the claim landing: flag x person', () => {
   }
 });
 
-// Handover item 2 (r2 confirm): organiserHomeHandoff keeps its `organiserCount === 0` guard. While P3 is
-// live the only way to RENDER R1 Home is ?legacy=1 (r1AreaRedirect -> null); then a page holder stays in the
-// old area they asked for, and a person with no page still goes to P3's Welcome (R1 has nothing for them).
-// A home read not in yet / failed stays put (R1's own loading / retry), as before.
-describe('?legacy=1 into R1 Home while P3 is live: the handoff guard', () => {
-  const r1Home = (count: number | null | undefined) => {
-    const toP3 = r1AreaRedirect(ON, { pathname: R1, search: '?legacy=1', hash: '' }, TODAY, false);
-    if (toP3) return toP3;
-    return organiserHomeHandoff(true, count) ?? R1;
-  };
-  it.each([
-    [0, P3_START_PATH],
-    [1, R1],
-    [2, R1],
-    [undefined, R1],
-    [null, R1],
-  ] as const)('%s page(s) -> %s', (count, want) => expect(r1Home(count)).toBe(want));
-  it('without ?legacy=1 nobody reaches R1 Home: every count goes to P3 Home first', () => {
-    for (const n of [0, 1, 2]) expect(r1AreaRedirect(ON, { pathname: R1, search: '', hash: '' }, TODAY, false) ?? organiserHomeHandoff(true, n)).toBe(P3);
+// organiserHomeHandoff keeps its `organiserCount === 0` guard. R1 Home no longer renders while P3 is
+// live (the ?legacy=1 window closed), so every count goes to P3 Home first.
+describe('R1 Home while P3 is live: nobody reaches it', () => {
+  it('every count goes to P3 Home first', () => {
+    for (const n of [0, 1, 2]) expect(r1AreaRedirect(ON, { pathname: R1, search: '', hash: '' }) ?? organiserHomeHandoff(true, n)).toBe(P3);
+  });
+  it('?legacy=1 on R1 Home is also a plain redirect', () => {
+    expect(r1AreaRedirect(ON, { pathname: R1, search: '?legacy=1', hash: '' })).toBe(P3);
   });
 });

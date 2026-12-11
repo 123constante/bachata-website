@@ -36,7 +36,7 @@ const TABLE: [string, string[]][] = [
 const UNCOVERED = [
   'src/modules/organiser/p3/screens/AllDatesScreen.tsx', // P3 All dates: no walk shoots it
   'src/modules/organiser/p3/screens/DateFieldSheets.tsx', // only a static-markup geometry spec
-  'src/modules/organiser/dates/DateSheet.tsx', // legacy dates: organiser-date.spec takes no picture
+  'src/modules/organiser/dates/DateSheet.tsx', // legacy dates: no spec takes a picture (the old-area specs were dropped)
   'src/pages/Parties.tsx',
   'src/index.css',
   'public/favicon.ico',

@@ -4,7 +4,7 @@
  *  - /auth already signed in with returnTo = an event subdomain URL: flag on, a full-page
  *    assign back to the event; an unsafe URL or flag off: today's in-app navigate.
  *  - /account for an organiser: flag on, ONE navigation straight to the final area (P3 home
- *    while P3 is live); flag off, the old /account/o hop. ?legacy=1 still reaches R1.
+ *    while P3 is live); flag off, the old /account/o hop. ?legacy=1 is dropped.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -40,8 +40,6 @@ vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <div /> }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
 
 import Auth, { eventExit } from '@/pages/Auth';
-import { legacyWindowOpen } from '@/lib/organiserAreaHome';
-import { londonTodayKey } from '@/lib/londonDate';
 import { AccountScreen } from '@/pages/Account';
 
 const LUX = 'https://bachataluxlounge.bachatacalendar.co.uk/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64';
@@ -178,23 +176,12 @@ describe('/account organiser landing', () => {
     expect(navs.length).toBe(count);
   });
 
-  // The old area is honoured only until LEGACY_UNTIL; after that P3 wins, as OrganiserRoutes decides.
-  const legacyTo = (q = '') => (legacyWindowOpen(londonTodayKey()) ? `/account/o${q}` : '/account/p3');
-
-  it('flag on, an old organiser link with ?legacy=1 reaches R1 home in one navigation', async () => {
+  it('flag on, an old organiser link with ?legacy=1 reaches P3 home in one navigation (the window closed)', async () => {
     over.v = { ...P3_LIVE, signinHint: true };
     h.backend = makeBackend({ row: ROW_SHAPES[1].row, organisers: 1, requests: [] }) as Backend;
     renderAccount('/account?o=org1&legacy=1');
-    const open = legacyWindowOpen(londonTodayKey());
-    expect((await screen.findByTestId('landed')).textContent).toBe(open ? '/account/o?o=org1&legacy=1' : '/account/p3?o=org1');
+    expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3?o=org1');
     expect(navs.length).toBe(1);
   });
 
-  it('flag on, a tab that chose the old area (sticky) still gets R1 home', async () => {
-    over.v = { ...P3_LIVE, signinHint: true };
-    window.sessionStorage.setItem('organiser.legacyArea', '1');
-    h.backend = makeBackend({ row: ROW_SHAPES[1].row, organisers: 1, requests: [] }) as Backend;
-    renderAccount('/account');
-    expect((await screen.findByTestId('landed')).textContent).toBe(legacyTo());
-  });
 });

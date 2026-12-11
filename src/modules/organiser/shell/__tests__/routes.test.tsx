@@ -16,7 +16,6 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: '
 // Not about the gate (gate.matrix.test.tsx is): the account is complete.
 vi.mock('@/lib/accountGate', () => ({ useAccountGate: () => ({ status: 'complete', dancerProfileId: 'p1', deletion: null }) }));
 
-import OrganiserRoutes from '../OrganiserRoutes';
 import { OrganiserShell } from '..';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -29,94 +28,6 @@ afterAll(() => {
   vi.useRealTimers();
 });
 afterEach(cleanup);
-
-// The first visit to each folder pays its cold lazy import (real chunks, not mocks).
-const COLD = { timeout: 10_000 };
-
-function at(path: string) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/account/o/*" element={<OrganiserRoutes />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
-
-describe('main screens stay mounted on the new paths', () => {
-  it.each([
-    ['/account/o', 'org-page-home'],
-    ['/account/o/switch', 'org-page-switch'],
-    // /account/o/done (no router state goes Home) is pinned once, in the Change block below.
-    ['/account/o/events', 'org-page-events'],
-    ['/account/o/new/what', 'org-new-what'],
-    // The name step needs its ?format= (without one it goes back to new/what).
-    ['/account/o/new/name?format=recurring', 'org-new-name-step'],
-    ['/account/o/new/s1/venue', 'org-new-venue'],
-    // The date and cover steps share the step shell (org-new-step); each is pinned by its own control.
-    ['/account/o/new/s1/date', 'org-new-step'],
-    ['/account/o/new/s1/cover', 'org-new-cover-input'],
-    ['/account/o/events/s1', 'org-page-event'],
-    ['/account/o/events/s1/details', 'org-page-details'],
-    ['/account/o/change/s1/o1/lineup', 'org-page-date'],
-    ['/account/o/team', 'org-page-team'],
-    ['/account/o/team/add', 'org-page-team-add'],
-    ['/account/o/team/u2', 'org-page-team-person'],
-    ['/account/o/handover', 'org-page-handover'],
-    ['/account/o/handover/u2', 'org-page-handover-confirm'],
-    ['/account/o/page', 'org-page-page'],
-    ['/account/o/more', 'org-page-more'],
-    ['/account/o/more/help', 'org-page-help'],
-    ['/account/o/cover/s1', 'org-page-cover'],
-  ])('%s renders %s, with no tab bar', async (path, page) => {
-    at(path);
-    expect(await screen.findByTestId(page, {}, COLD)).toBeTruthy();
-    expect(screen.queryByTestId('org-tabbar')).toBeNull();
-  });
-
-  it('sends unknown paths to Home', async () => {
-    at('/account/o/nope');
-    expect(await screen.findByTestId('org-page-home', {}, COLD)).toBeTruthy();
-  });
-});
-
-describe('Add a date and Cancel a date (S3) own their six paths', () => {
-  it.each([
-    ['/account/o/add', 'add-loading'],
-    ['/account/o/add/s1', 'add-loading'],
-    ['/account/o/add/s1/2026-10-27', 'add-loading'],
-    ['/account/o/cancel', 'cancel-loading'],
-    ['/account/o/cancel/s1', 'cancel-loading'],
-    ['/account/o/cancel/s1/o1', 'cancel-loading'],
-  ])('%s renders the flow (reads pending: %s), not a placeholder', async (path, loading) => {
-    at(path);
-    expect(await screen.findByTestId(loading, {}, COLD)).toBeTruthy();
-    expect(screen.queryByTestId('org-placeholder')).toBeNull();
-  });
-});
-
-describe('Change a date (S2) owns its six paths', () => {
-  it.each([
-    '/account/o/change',
-    '/account/o/change/s1',
-    '/account/o/change/s1/o1',
-    '/account/o/change/s1/o1/time',
-    '/account/o/change/s1/o1/venue',
-  ])('%s renders the flow (reads pending: loading), not a placeholder', async (path) => {
-    at(path);
-    expect(await screen.findByTestId('change-loading', {}, COLD)).toBeTruthy();
-    expect(screen.queryByTestId('org-placeholder')).toBeNull();
-    expect(screen.queryByTestId('org-page-date')).toBeNull();
-  });
-
-  it('/account/o/done is the shared Done screen (a visit with no state goes Home)', async () => {
-    at('/account/o/done');
-    expect(await screen.findByTestId('org-page-home', {}, COLD)).toBeTruthy();
-    expect(screen.queryByTestId('org-placeholder')).toBeNull();
-  });
-});
 
 describe('every R1 route has landed (no placeholder left)', () => {
   it('OrganiserRoutes points no route at ./placeholders', () => {

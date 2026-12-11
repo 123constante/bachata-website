@@ -2,8 +2,8 @@
  * Where "the organiser area" is (FLIP-READINESS F-01..F-03, owner decision 1, option (c), recorded
  * 2026-10-31): while P3 is live (organiserP3 AND organiserSelfServe, the pair AnimatedRoutes mounts
  * /account/p3/* on) every organiser door opens P3's Home; else R1's Home, exactly as before.
- * R1's own URLs (/account/o/*) redirect to the P3 screen that does the same job, except while the
- * person chose the old area with `?legacy=1` before LEGACY_UNTIL, so nobody is trapped.
+ * R1's own URLs (/account/o/*) redirect to the P3 screen that does the same job (the profile
+ * wizard, /account/o/complete, stays).
  *
  * LAZY ONLY (organiser shell, P3 You, Continue as, the join Done screen, the public claim card):
  * never import this from a first-load module. The first-load doors (Options, Your areas, the dancer
@@ -32,16 +32,8 @@ export const isOrganiserAreaPath = (path: string): boolean => {
   return p === P3_HOME || p.startsWith(`${P3_HOME}/`) || p === R1_HOME || p.startsWith(`${R1_HOME}/`);
 };
 
-/** Last London day (exclusive) the old area is honoured with `?legacy=1`: honoured to 7 Dec 2026 inclusive. */
-export const LEGACY_UNTIL = '2026-12-08';
+/** Old links carry `?legacy=1`; the redirect drops the key. */
 export const LEGACY_QUERY = 'legacy';
-export const LEGACY_UNTIL_LABEL = '7 December';
-
-/** `today` = a London YYYY-MM-DD key. */
-export const legacyWindowOpen = (today: string): boolean => today < LEGACY_UNTIL;
-
-/** The dated fallback link (P3 You hub) -- null once the window has closed. */
-export const legacyAreaHref = (today: string): string | null => (legacyWindowOpen(today) ? `${R1_HOME}?${LEGACY_QUERY}=1` : null);
 
 // review r1 F2: a malformed escape (%E0) must not throw during render; encode it as typed instead.
 const seg = (s: string): string => {
@@ -96,28 +88,13 @@ export const r1ToP3Path = (pathname: string, search: string, hash: string): stri
 };
 
 /**
- * Old R1-only URL shapes R1 itself no longer routes (F-03 / A-gate-J3): `/account/o/series/<id>` is
- * that event's page, `/account/o/events/<id>`, query and hash kept (`legacy` too: the person asked for
- * the old area). null = not one of them. Read by OrganiserRoutes while R1 renders.
- */
-export const r1LegacyPath = (pathname: string, search: string, hash: string): string | null => {
-  const m = pathname.match(/^\/account\/o\/series\/([^/]+)\/?$/);
-  return m ? `${R1_HOME}/events/${seg(m[1])}${search}${hash}` : null;
-};
-
-/**
- * The /account/o/* decision (read by modules/organiser/shell/OrganiserRoutes): the P3 path to
- * redirect to, or null = R1 renders (P3 off, the profile wizard, or the old area chosen with
- * `?legacy=1` -- or earlier this tab, `stickyLegacy` -- while the window is open).
+ * The /account/o/* decision (read by modules/organiser/shell/OrganiserRoutes and the sign-in
+ * landing): the P3 path to redirect to, or null = nothing to redirect (P3 off, or the profile wizard).
  */
 export const r1AreaRedirect = (
   f: OrganiserAreaFlags,
   loc: { pathname: string; search: string; hash: string },
-  today: string,
-  stickyLegacy: boolean,
 ): string | null => {
   if (!p3AreaLive(f)) return null;
-  const asked = new URLSearchParams(loc.search).get(LEGACY_QUERY) === '1';
-  if (legacyWindowOpen(today) && (asked || stickyLegacy)) return null;
   return r1ToP3Path(loc.pathname, loc.search, loc.hash);
 };

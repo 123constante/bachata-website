@@ -80,14 +80,14 @@ describe('old /account URLs land on the new paths (legacyAccountPath)', () => {
   });
 });
 
-describe("main's own organiser URLs land on their R1 paths (moduleLegacyPath)", () => {
+describe("main's own organiser URLs land on their P3 screens (OrganiserRoutes redirect)", () => {
   it.each([
-    ['/account/o/events/new', '/account/o/new/what'],
-    ['/account/o/events/new?organiser=org-1#x', '/account/o/new/what?organiser=org-1#x'],
-    ['/account/o/events/s1/dates/o1', '/account/o/change/s1/o1'],
-    ['/account/o/events/s1/dates/o1?from=home', '/account/o/change/s1/o1?from=home'],
-    ['/account/o/profile', '/account/o/page'],
-    ['/account/o/profile?o=org-2', '/account/o/page?o=org-2'],
+    ['/account/o/events/new', '/account/p3/create'],
+    ['/account/o/events/new?organiser=org-1#x', '/account/p3/create?organiser=org-1#x'],
+    ['/account/o/events/s1/dates/o1', '/account/p3/events/s1'],
+    ['/account/o/events/s1/dates/o1?from=home', '/account/p3/events/s1?from=home'],
+    ['/account/o/profile', '/account/p3/you/page'],
+    ['/account/o/profile?o=org-2', '/account/p3/you/page?o=org-2'],
   ])('%s -> %s (replace)', async (from, to) => {
     const router = createMemoryRouter([{ path: '/account/o/*', element: <OrganiserRoutes /> }], { initialEntries: [from] });
     render(
