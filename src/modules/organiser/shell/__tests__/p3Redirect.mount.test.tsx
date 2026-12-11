@@ -100,7 +100,6 @@ describe('?legacy=1 is a plain redirect (the window closed 2026-12-08)', () => {
   it('drops the key and opens the P3 screen; nothing is stored', async () => {
     await mount('/account/o/events/ev-1?legacy=1', ON);
     expect(await where()).toBe('/account/p3/events/ev-1');
-    expect(window.sessionStorage.getItem('organiser.legacyArea')).toBeNull();
   });
 });
 

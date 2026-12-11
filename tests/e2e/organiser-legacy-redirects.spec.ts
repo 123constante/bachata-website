@@ -37,3 +37,9 @@ test('the redirect replaces history: Back does not return to the old URL', async
   await page.goBack();
   await expect(page).not.toHaveURL(/\/account\/o$/);
 });
+
+test('signed out, /account/o/events goes to sign-in and the return path leads to the P3 address', async ({ page }) => {
+  await openOrganiser(page, '/account/o/events', { signedOut: true });
+  await expect(page).toHaveURL(/\/auth\?.*returnTo=%2Faccount%2Fp3%2Fevents/, { timeout: 30_000 });
+  await expect(page.getByTestId('org-shell')).toHaveCount(0);
+});
