@@ -5,13 +5,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   fl: {} as Record<string, boolean>,
   rpc: vi.fn(), upsert: vi.fn(), status: vi.fn(), early: vi.fn(), manage: vi.fn(), stripe: vi.fn(), onboard: vi.fn(),
   log: [] as string[],
   wsFail: false,
+  navs: [] as string[],
 }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const actual = await orig<{ flags: Record<string, unknown> }>();
@@ -56,10 +58,15 @@ const wsPayload = (id: string) => wsRaw(
 /** Test-only links that move the SAME mounted router (no remount of the tree). */
 function Go() {
   const nav = useNavigate();
+  const loc = useLocation();
+  // P401: every move of the router, in order (a late move from an unmounted form shows up here)
+  useEffect(() => { h.navs.push(loc.pathname); }, [loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <button type="button" data-testid="go-t1" onClick={() => nav(`${LIST}/t1`)}>t1</button>
       <button type="button" data-testid="go-s2-new" onClick={() => nav(`${P3_BASE}/events/s2/tickets/new`)}>s2</button>
+      <button type="button" data-testid="go-list" onClick={() => nav(LIST)}>list</button>
+      <button type="button" data-testid="go-s1-new" onClick={() => nav(`${LIST}/new`)}>s1 new</button>
     </>
   );
 }
@@ -118,6 +125,7 @@ beforeEach(() => {
   window.localStorage.clear();
   h.log = [];
   h.wsFail = false;
+  h.navs = [];
   h.fl = { organiserP3: true, ticketEditorV3: true, ticketEarlyBird: false };
   h.rpc.mockReset().mockImplementation(async (fn: string, args?: { p_series_id?: string }) => {
     if (fn === 'admin_event_workspace_p5') return h.wsFail ? { data: null, error: { message: 'network' } } : { data: wsPayload(args?.p_series_id ?? 's1'), error: null };
@@ -254,5 +262,146 @@ describe('P398 ticket editor page: the new-ticket carry sits above the event gat
     await save();
     await waitFor(() => expect(h.upsert).toHaveBeenCalledTimes(2));
     expect(h.upsert.mock.calls[1][0]).toMatchObject({ id: 't1', name: 'General plus' });
+  });
+});
+
+/** P401: leave the editor for the ticket list on the SAME router (the form unmounts), then open s1 New ticket again. */
+async function leaveAndReopen() {
+  fireEvent.click(screen.getByTestId('go-list'));
+  await screen.findByTestId('list');
+  fireEvent.click(screen.getByTestId('go-s1-new'));
+  await screen.findByTestId('t-save');
+}
+/** The first upsert is held open; release(v) ends it with ANY answer (a refusal too). */
+function holdUpsertAny() {
+  let release: (v: unknown) => void = () => {};
+  h.upsert.mockImplementationOnce(() => { h.log.push('upsert'); return new Promise((r) => { release = r; }); });
+  return (v: unknown) => act(async () => { release(v); });
+}
+/** Lets late promise work (a forgotten navigation) land before counting. */
+const settle = async () => { for (let i = 0; i < 5; i += 1) await act(async () => { await Promise.resolve(); }); };
+const listVisits = () => h.navs.filter((x) => x === LIST).length;
+const saveBtn = () => screen.getByTestId('t-save') as HTMLButtonElement;
+
+describe('P401 ticket editor: the new-ticket carry outlives leaving the page (halfMadeGateRemount)', () => {
+  it('g. leave mid-save and open New ticket again: Save busy, no second row, ONE move to the list', async () => {
+    const release = holdUpsert();
+    await openNew('Late bird', '12');
+    await save();
+    expect(upserts()).toBe(1);
+    await leaveAndReopen();
+    expect(saveBtn().disabled).toBe(true);
+    expect(saveBtn().getAttribute('aria-busy')).toBe('true');
+    expect(input('t-name').value).toBe('Late bird');
+    await act(async () => { fireEvent.click(saveBtn()); });
+    expect(upserts()).toBe(1);
+    h.navs = [];
+    await release({ ok: true, id: 'new1' });
+    await screen.findByTestId('list');
+    await settle();
+    expect(upserts()).toBe(1);
+    expect(listVisits()).toBe(1);
+  });
+
+  it('h. leave mid-save, the save FAILS: the reopened form shows not saved, keeps input, next Save closes first', async () => {
+    h.status.mockImplementation(async (id: string, s: string) => { h.log.push(`${s}-fail:${id}`); throw new Error('network'); });
+    const release = holdUpsert();
+    await openNew('Late bird', '12');
+    await save();
+    await leaveAndReopen();
+    expect(saveBtn().disabled).toBe(true);
+    await release({ ok: true, id: 'new1' });
+    await waitFor(() => expect(saveBtn().disabled).toBe(false));
+    expect(saveBtn().getAttribute('aria-busy')).toBe('false');
+    expect((await screen.findByTestId('t-err')).textContent).toBe(V2.ticketSheet.notSaved);
+    expect(input('t-name').value).toBe('Late bird');
+    expect(input('t-price').value).toBe('12');
+    expect(h.log).toEqual(['upsert', 'on_sale-fail:new1', 'closed-fail:new1']);
+    h.status.mockImplementation(async (id: string, s: string) => { h.log.push(`${s}:${id}`); return { ok: true }; });
+    await save();
+    await waitFor(() => expect(upserts()).toBe(2));
+    const closedAt = h.log.indexOf('closed:new1');
+    expect(closedAt).toBeGreaterThan(-1);
+    expect(closedAt).toBeLessThan(h.log.lastIndexOf('upsert'));
+  });
+
+  for (const [shell, [show, retry]] of Object.entries(shells)) {
+    it(`i. the carried save fails while the ${shell} error shell is up: after Retry the not-saved text shows at once`, async () => {
+      h.status.mockImplementation(async (id: string, s: string) => { h.log.push(`${s}-fail:${id}`); throw new Error('network'); });
+      const release = holdUpsert();
+      await openNew('Late bird', '12');
+      await save();
+      await show();
+      await release({ ok: true, id: 'new1' });
+      expect(h.log).toEqual(['upsert', 'on_sale-fail:new1', 'closed-fail:new1']);
+      await retry();
+      expect(screen.getByTestId('t-err').textContent).toBe(V2.ticketSheet.notSaved);
+      expect(input('t-name').value).toBe('Late bird');
+      expect(input('t-price').value).toBe('12');
+    });
+
+    it(`j. the carried save ends on invalid_sales_window while the ${shell} error shell is up: after Retry the not-saved text shows`, async () => {
+      const release = holdUpsertAny();
+      await openNew('Late bird', '12');
+      await save();
+      await show();
+      await release({ ok: false, reason: 'invalid_sales_window' });
+      await retry();
+      expect(screen.getByTestId('t-err').textContent).toBe(V2.ticketSheet.notSaved);
+      expect(input('t-name').value).toBe('Late bird');
+      expect(input('t-price').value).toBe('12');
+      expect(upserts()).toBe(1);
+    });
+  }
+
+  it('m. a saved id from an EARLIER visit is dropped: New ticket again, a new name, Save writes that name', async () => {
+    await savedIdCarried();
+    await leaveAndReopen();
+    type('t-name', 'Second try');
+    h.early.mockImplementation(async () => { h.log.push('early'); return { ok: true }; });
+    await save();
+    await waitFor(() => expect(upserts()).toBe(2));
+    expect(h.upsert.mock.calls[1][0]).toMatchObject({ id: null, seriesId: 's1', name: 'Second try' });
+  });
+
+  it('k. an existing ticket never takes a carry: not busy beside a running New save, nor after its own save and a shell', async () => {
+    const releaseNew = holdUpsert();
+    await openNew('Late bird', '12');
+    await save();
+    fireEvent.click(screen.getByTestId('go-t1'));
+    expect((await screen.findByTestId('tix3-title')).textContent).toBe('Edit ticket');
+    await waitFor(() => expect(screen.getByTestId('t-sold').textContent).toBe('0 sold across all dates'));
+    expect(saveBtn().disabled).toBe(false);
+    await releaseNew({ ok: true, id: 'new1' });
+    await settle();
+    if (!screen.queryByTestId('t-save')) fireEvent.click(screen.getByTestId('go-t1'));
+    await waitFor(() => expect(screen.getByTestId('t-sold').textContent).toBe('0 sold across all dates'));
+    // t1's OWN save runs while the ticket shell replaces its form: the form after Retry starts free, as before P398
+    const releaseT1 = holdUpsert();
+    type('t-name', 'General plus');
+    await save();
+    await ticketShellShows();
+    await retryTicketShell();
+    expect(saveBtn().disabled).toBe(false);
+    expect(saveBtn().getAttribute('aria-busy')).toBe('false');
+    await releaseT1({ ok: true, id: 't1' });
+    await settle();
+  });
+
+  it('l. a tap that lands on the waiting form before it paints busy makes no second upsert', async () => {
+    const release = holdUpsert();
+    await openNew('Late bird', '12');
+    await save();
+    await eventCardShows();
+    await retryEventCard();
+    // the button's own handler, as a quick second tap that the phone delivers before the disabled state is drawn
+    const btn = saveBtn();
+    const propsKey = Object.keys(btn).find((k) => k.startsWith('__reactProps$')) as string;
+    const props = (btn as unknown as Record<string, { onClick: () => void }>)[propsKey];
+    await act(async () => { props.onClick(); });
+    expect(upserts()).toBe(1);
+    await release({ ok: true, id: 'new1' });
+    await screen.findByTestId('list');
+    expect(upserts()).toBe(1);
   });
 });
