@@ -100,7 +100,10 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   // The card: one of the Stripe set-up cards, the draft card, or the V2 face re-worded for the mockup.
   const st = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role: page?.role ?? null, loaded: stripe.query.isSuccess, hasNight: true, row: stripe.query.data });
   const stripeRow = (stripe.query.data ?? {}) as { details_submitted?: unknown };
-  const stripeCard = (m.face === 'selling' || m.face === 'saleoff') && !focusNight?.draft && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : null;
+  const faceOk = (m.face === 'selling' || m.face === 'saleoff') && !focusNight?.draft;
+  // Connected but payouts off: r4StripeCardOf only says so behind organiserGuardsB, so this screen builds that card itself.
+  const payoutsOff = faceOk && flags.stripeNudgeV2 && canPayouts && stripe.query.isSuccess && stripeStateOf(stripe.query.data) === 'connected' && (stripe.query.data as { payouts_enabled?: unknown } | null)?.payouts_enabled === false;
+  const stripeCard = faceOk && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : payoutsOff ? ({ kind: 'more', title: '', body: null, pct: null, button: '' } as const) : null;
   const needsMore = stripeCard?.kind === 'more' && stripeRow.details_submitted !== true;
   const draftRow = m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
   const kickerWhen = focusNight ? (focusNight.date === today ? 'Tonight' : shortDate(focusNight.date, today)) : '';
@@ -153,7 +156,10 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   if (orgId && stripe.query.isPending) return <div className="r4mh" data-testid="r4-home-skeleton" aria-busy="true"><div className="r4mh-card r4mh-skel" /></div>;
 
   const draftsHome = home.data ? { ...home.data, organisers: home.data.organisers.map((o) => ({ ...o, series: o.series ?? [] })) } : page ? { organisers: [{ ...page, series: page.series ?? [] }] } : undefined;
-  const drafts = draftsOf(rows, draftsHome);
+  // The draft the top card is about is not a row, but it still counts in the total.
+  const focusDraftId = draftRow ? draftRow.id : null;
+  const draftsAll = draftsOf(focusDraftId ? rows.filter((r) => r.id !== focusDraftId) : rows, draftsHome);
+  const drafts = { shown: draftsAll.shown, total: draftsAll.total + (focusDraftId ? 1 : 0) };
   const left = progress.data && !progress.data.publishReady ? progress.data.requiredLeft : 0;
   return (
     <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
@@ -183,6 +189,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
               </div>
             ))}
           </div>
+          {drafts.shown.some((x) => x.owner === false) && <p className="r4mh-note" data-testid="r4-drafts-note">Only the owner can delete a draft.</p>}
           {drafts.total > 3 && <button type="button" className="r4mh-all" onClick={() => navigate(`${P3_PATHS.events}?show=drafts`)} data-testid="r4-drafts-all">See all drafts ({drafts.total})</button>}
         </section>
       )}

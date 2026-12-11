@@ -22,7 +22,7 @@ const TEXT: Record<string, string[]> = {
   after: ['Send the next one to your group chats', '9 came in. 12 tickets sold.', 'Share your next event'],
   salesoff: ['Turn on ticket sales', 'Sales off'],
   draftnight: ['Put it live to sell tickets', 'Dancers can’t see it yet.', 'Put it live', 'Drafts', 'Spring salsa social', 'Not live yet · Sat 12 Dec', 'Untitled event', 'Bachata workshop', 'See all drafts (4)', '2 things waiting for you'],
-  draftphoto: ['Put it live to sell tickets', 'Add a cover photo first.', 'Add a cover photo'],
+  draftphoto: ['Put it live to sell tickets', 'Add a cover photo first.', 'Add a cover photo', 'Drafts', 'Spring salsa social', 'Not live yet · Sat 12 Dec', 'Untitled event', 'Only the owner can delete a draft.', 'Next 3 events'],
   sthalf: ['Nearly there: 1 of 3 done', 'Finish setting up'],
   stcheck: ['Stripe is checking your details', 'This can take a few minutes.', 'Check again'],
   stmore: ['Stripe needs more from you', 'Tickets still sell. Give Stripe what it asks for.', 'Open Stripe'],
@@ -40,6 +40,22 @@ describe('organiserMatchFixtures', () => {
     at('/account/p3/fixture/home?case=tonight');
     expect(await screen.findByText('Scan tickets at the door')).toBeTruthy();
     expect(await screen.findByText('9 of 12 are in.')).toBeTruthy();
+  });
+  it('draftphoto: exactly two draft rows, no Delete, no "See all", focus draft not a row', async () => {
+    f.organiserMatchFixtures = true;
+    at('/account/p3/fixture/home?case=draftphoto');
+    await screen.findByTestId('r4-drafts');
+    expect(screen.getAllByTestId('r4-draft-row').length).toBe(2);
+    expect(screen.queryAllByTestId('r4-delete-draft').length).toBe(0);
+    expect(screen.queryByTestId('r4-drafts-all')).toBeNull();
+    expect(screen.getByTestId('r4-drafts-box').textContent).not.toContain('Bachata Fridays');
+  });
+  it('draftnight: owner sees Delete and no manager note', async () => {
+    f.organiserMatchFixtures = true;
+    at('/account/p3/fixture/home?case=draftnight');
+    await screen.findByTestId('r4-drafts');
+    expect(screen.getAllByTestId('r4-draft-row').length).toBe(3);
+    expect(screen.queryByTestId('r4-drafts-note')).toBeNull();
   });
   for (const c of HOME_FIXTURE_CASES) {
     it(`case ${c} renders its spec text`, async () => {

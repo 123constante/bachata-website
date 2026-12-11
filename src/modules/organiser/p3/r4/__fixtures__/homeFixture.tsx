@@ -51,7 +51,7 @@ const SPECS: Record<HomeFixtureCase, Spec> = {
   after: { clock: 'after', stripe: ON, role: 'owner', series: LIVE, last: { seriesId: 'fx-bf', name: 'Bachata Fridays', cameIn: 9, sold: 12 }, sold: SOLD },
   salesoff: { clock: 'before', stripe: null, role: 'owner', series: LIVE, last: null, sold: {} },
   draftnight: { clock: 'night', stripe: ON, role: 'owner', series: [...DRAFTS('https://example.invalid/c.jpg'), ...LIVE_AFTER_TONIGHT], last: null, sold: SOLD },
-  draftphoto: { clock: 'night', stripe: ON, role: 'manager', series: [...DRAFTS(null).slice(0, 2), ...LIVE_AFTER_TONIGHT], last: null, sold: SOLD },
+  draftphoto: { clock: 'night', stripe: ON, role: 'manager', series: [...DRAFTS(null).slice(0, 3), ...LIVE_AFTER_TONIGHT], last: null, sold: SOLD },
   sthalf: { clock: 'before', stripe: { charges_enabled: false, details_submitted: false }, role: 'owner', series: LIVE, last: null, sold: {} },
   stcheck: { clock: 'before', stripe: { charges_enabled: false, details_submitted: true }, role: 'owner', series: LIVE, last: null, sold: {} },
   stmore: { clock: 'before', stripe: { charges_enabled: true, details_submitted: false, payouts_enabled: false }, role: 'owner', series: LIVE, last: null, sold: SOLD },
