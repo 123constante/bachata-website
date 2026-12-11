@@ -2,6 +2,7 @@ Brief-version: 2
 Size: 4 files, 60 lines
 # Raffle PR A2 (Website): delete-account line + clear the "joined" mark, branch claude/raffle-a2-website
 Never run `gh api`. Read this brief with `git fetch origin brief/raffle-a2-website && git show FETCH_HEAD:docs/briefs/BRIEF-raffle-a2-website.md`.
+Design: owner-approved mockup https://claude.ai/artifact/MMT2mbN8P5U1DnM9eQwjra (S11 Delete account screen; text is exact, layout unchanged).
 Context: admin PR A1 (merged) takes a deleted account out of the raffle. Two Website changes follow. No switch needed (text + a storage clear; owner approved the exact text).
 1. src/pages/AccountSettings.tsx, the "What happens" list (about line 493, beside "Sign in within 30 days to undo it: your account comes back as it was."): add ONE new `<li>` right after it, same classes as its siblings, exact text: You leave the raffle. A free entry you have not used is cancelled. You can join again. (Use plain ASCII punctuation as written; no entities needed.)
 2. src/lib/raffleSession.ts: add and export `clearRafflePoolJoined(): void` next to markRafflePoolJoined. It removes `rafflePoolJoinedKey` from BOTH localStorage and sessionStorage, each in its own try/catch (storage can throw), no-op when window is undefined.
