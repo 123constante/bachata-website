@@ -35,6 +35,7 @@ const DANCER = "99999999-8888-4777-8666-555555555555";
 const VENUE = "12121212-3434-4565-8787-909090909090";
 const O = "https://www.bachatacalendar.co.uk";
 const H = "www.bachatacalendar.co.uk";
+const ROOT = [`${O}/`, `${O}/_root.data`];
 const ZONE = "7f75e3fa3ea1ca8429ecdcac2468bf6d";
 
 const SLUGS: Record<string, string> = {
@@ -171,7 +172,7 @@ describe("planCloudflarePurge", () => {
     {
       name: "cancelled event (no city: today's emit sends none)",
       tags: purgeTagsFor("event", EV),
-      urls: [...page(`/event/${EV}`), ...page("/event/bachateame-saturdays"), ...page("/city/london-gb"), ...page("/"), ...SEO],
+      urls: [...page(`/event/${EV}`), ...page("/event/bachateame-saturdays"), ...page("/city/london-gb"), ...ROOT, ...SEO],
       warm: [`${O}/event/bachateame-saturdays`, `${O}/event/bachateame-saturdays.data`, `${O}/city/london-gb`, `${O}/`],
     },
     {
@@ -186,20 +187,20 @@ describe("planCloudflarePurge", () => {
       urls: [
         ...page(`/festival/${FEST}`), ...page("/festival/summer-fest"),
         ...page(`/event/${FEST}`), ...page("/event/summer-fest"),
-        ...page("/festivals"), ...page("/city/london-gb"), ...page("/"), ...SEO,
+        ...page("/festivals"), ...page("/city/london-gb"), ...ROOT, ...SEO,
       ],
       warm: [`${O}/festival/summer-fest`, `${O}/event/summer-fest`, `${O}/event/summer-fest.data`, `${O}/festivals`, `${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "city tag only",
       tags: ["city-london-gb"],
-      urls: [...page("/city/london-gb"), ...page("/")],
+      urls: [...page("/city/london-gb"), ...ROOT],
       warm: [`${O}/city/london-gb`, `${O}/`],
     },
     {
       name: "home feed (all active cities)",
       tags: ["home-feed"],
-      urls: [...page("/city/london-gb"), ...page("/")],
+      urls: [...page("/city/london-gb"), ...ROOT],
       warm: [`${O}/city/london-gb`, `${O}/`],
     },
     {
@@ -249,7 +250,7 @@ describe("planCloudflarePurge", () => {
     expect(plan.urls.sort()).toEqual([...urls].sort());
     expect(plan.warm.sort()).toEqual([...warm].sort());
     expect(plan.prefixes.sort()).toEqual(
-      urls.filter((u) => !u.endsWith(".data")).map((u) => u.replace("https://", "")).sort(),
+      urls.filter((u) => !u.endsWith(".data") && !ROOT.includes(u)).map((u) => u.replace("https://", "")).sort(),
     );
   });
 
@@ -283,7 +284,23 @@ describe("planCloudflarePurge", () => {
 
   it("falls back to london-gb when the active-city lookup fails", async () => {
     const plan = await planCloudflarePurge(["home-feed"], resolver({ activeCitySlugs: async () => { throw new Error("x"); } }), { log: () => {} });
-    expect(plan.urls).toEqual([...page("/city/london-gb"), ...page("/")]);
+    expect(plan.urls).toEqual([...page("/city/london-gb"), ...ROOT]);
+  });
+
+  it("London purges the root URLs exactly and NEVER a bare-host prefix (it would match every www URL)", async () => {
+    const plan = await planCloudflarePurge(["city-london-gb"], resolver(), { log: () => {} });
+    expect(plan.urls).toEqual(expect.arrayContaining([`${O}/`, `${O}/_root.data`]));
+    expect(plan.prefixes).not.toContain(`${H}/`);
+    expect(plan.prefixes).not.toContain(H);
+    expect(plan.prefixes).toEqual([`${H}/city/london-gb`]);
+    expect(plan.warm).toContain(`${O}/`);
+  });
+
+  it("other cities never add the root", async () => {
+    const plan = await planCloudflarePurge(["city-berlin-de"], resolver(), { log: () => {} });
+    expect(plan.urls).not.toContain(`${O}/`);
+    expect(plan.urls).not.toContain(`${O}/_root.data`);
+    expect(plan.warm).toEqual([`${O}/city/berlin-de`]);
   });
 
   it("refuses ids and slugs that are not uuid/slug shaped (no URL injection from explicit tags)", async () => {
