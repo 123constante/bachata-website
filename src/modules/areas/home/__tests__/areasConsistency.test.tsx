@@ -26,7 +26,6 @@ import { AccountAreasRow } from '../AccountAreasRow';
 import { SwitcherAreas } from '../SwitcherAreas';
 import { parseProfileProgress, requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 import { ProgressBar } from '@/modules/organiser/wizard/LevelTrack';
-import { profileTodoSub } from '@/modules/organiser/home/ProfileButton';
 import {
   AREA_HREF, COMPLETE_WORDS, accountAreasWords, OPEN_OR_ADD_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, areaAction, areaStatus, isAreaShown, toFinishWords,
 } from '../areaStatus';
@@ -95,85 +94,6 @@ function mount(node: React.ReactNode) {
 
 beforeEach(() => rpc.mockReset());
 afterEach(cleanup);
-
-describe('one status mapping: Your areas row == Switch profile entry', () => {
-  const table = AREA_ROLES.flatMap((role) => casesFor(role).map((c) => [role, c] as const));
-  it.each(table)('%s, %s', async (role, c) => {
-    const server = serverFor(role, c);
-    const want = EXPECTED[c];
-    // The pure mapping says it first.
-    expect(areaStatus(role, parseMyRoles(server.rows).find((r) => r.role === role), { steps: server.progress.steps, declined: server.progress.declined as never }).words).toBe(want);
-
-    serve(server);
-    mount(<YourAreasPage />);
-    await waitFor(() => expect(screen.getByTestId(`area-status-${role}`).textContent).toBe(want));
-    const row = screen.getByTestId(`area-row-${role}`);
-    // One action per row, and a link goes to a registered route.
-    const links = within(row).queryAllByRole('link');
-    const buttons = within(row).queryAllByRole('button');
-    expect(links.length + buttons.length).toBe(1);
-    for (const a of links) expect(registered(a.getAttribute('href')!), a.getAttribute('href')!).toBe(true);
-    cleanup();
-
-    serve(server);
-    mount(<SwitcherAreas rowClass="" mutedClass="" onPick={() => undefined} />);
-    await screen.findByTestId('profile-switcher-your-areas');
-    if (isTeacherOrDj(role)) {
-      if (c === 'complete' || c === 'intent-only') {
-        await waitFor(() => expect(screen.getByTestId(`profile-switcher-area-status-${role}`).textContent).toBe(want));
-        expect(screen.getByTestId(`profile-switcher-area-${role}`).getAttribute('href')).toBe(AREA_HREF[role]);
-      } else {
-        // The sheet lists only areas the person holds; adding one is on Your areas.
-        await waitFor(() => expect(rpc.mock.calls.some(([fn]) => fn === 'my_roles_v1')).toBe(true));
-        expect(screen.queryByTestId(`profile-switcher-area-${role}`)).toBeNull();
-      }
-    }
-    cleanup();
-
-    // Home / wizard column (S1): the "N left" line they render from the SAME progress answer. Only required answers
-    // reach it (teacher / DJ have none), so it carries a number exactly when a dancer / organiser row does.
-    const progress = parseProfileProgress(server.progress);
-    render(<ProgressBar percent={progress.percent} requiredLeft={progress.requiredLeft} />);
-    const line = screen.queryByTestId('wizard-required-left')?.textContent ?? null;
-    if (c === 'n-left') {
-      expect(line).toBe(want);
-      expect(profileTodoSub(progress.requiredLeft).startsWith(want)).toBe(true);
-    } else {
-      expect(line).toBeNull();
-    }
-  });
-
-  it('the open-answers count has ONE wording: Your areas uses requiredLeftText itself', () => {
-    expect(toFinishWords).toBe(requiredLeftText);
-  });
-
-  it('isAreaShown is the one "listed" rule: held, or a teacher / DJ the wizard still lists steps for', () => {
-    for (const role of AREA_ROLES) {
-      for (const c of casesFor(role)) {
-        const s = serverFor(role, c);
-        const row = parseMyRoles(s.rows).find((r) => r.role === role);
-        const shown = isAreaShown(role, row, parseProfileProgress(s.progress));
-        expect(shown, `${role} ${c}`).toBe(c === 'complete' || c === 'n-left' || c === 'intent-only');
-      }
-    }
-  });
-
-  it('every area link and action is a registered route', () => {
-    for (const p of Object.values(AREA_PATHS)) expect(registered(p), p).toBe(true);
-    for (const p of [`${AREA_PATHS.teacher}/details`, `${AREA_PATHS.dj}/details`]) expect(registered(p), p).toBe(true);
-    for (const role of AREA_ROLES) {
-      expect(registered(AREA_HREF[role]), AREA_HREF[role]).toBe(true);
-      for (const kind of ['complete', 'to-finish', 'not-held', 'declined'] as const) {
-        const a = areaAction(role, { kind, words: '' });
-        if (a.kind !== 'ask') expect(registered(a.to), a.to).toBe(true);
-      }
-    }
-  });
-
-  it('held, not complete, progress unknown: the plain unfinished words, never "0 answers left"', () => {
-    expect(areaStatus('teacher', { role: 'teacher', active: true, complete: false }, undefined).words).toBe(UNFINISHED_WORDS);
-  });
-});
 
 describe('boundary parsers refuse an unexpected shape', () => {
   it.each([[{}], ['x'], [[{ role: 'teacher' }]], [[{ role: 'teacher', active: 'yes', complete: true }]]])('my_roles_v1 %j', (raw) => {

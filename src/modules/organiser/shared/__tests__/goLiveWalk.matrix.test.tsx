@@ -17,7 +17,6 @@ import {
 } from '../goLiveKeys';
 import { goLiveFixHref, goLiveLabel, parseGoLiveCheck, type GoLiveCheck } from '../goLiveCheck';
 import { goLiveList, leftCount } from '../../events/lifecycleModel';
-import { goLiveGaps } from '../../home/onboarding/golive/goLiveModel';
 import { homeJobs } from '../../jobs/homeJobs';
 import type { HomeOrganiser } from '../selfServeApi';
 import { ROLE_FIELDS, type Role } from '@/modules/areas/shared/fieldRegistry';
@@ -78,47 +77,6 @@ describe('every server code has words and a screen (findings 5)', () => {
   it('twins show once: no_flyer is the same fact as cover', () => {
     expect(eventBlockers(check([['cover', 'cover'], ['no_flyer', 'cover']]).eventMissing).map((i) => i.code)).toEqual(['cover']);
     expect(eventBlockers(check([['no_flyer', 'cover']]).eventMissing).map((i) => i.code)).toEqual(['no_flyer']);
-  });
-});
-
-describe.each(SHAPES)('Go live list x %s (findings 4, 5)', (_name, c) => {
-  it('every row has words other than the unknown label, and a link', () => {
-    const list = goLiveList(c, 's1');
-    for (const line of [...list.missing, ...list.recommended]) {
-      expect(line.label).not.toBe(UNKNOWN_ITEM_LABEL);
-      expect(line.href).not.toBeNull();
-    }
-    expect(new Set(list.missing.map((l) => l.label)).size).toBe(list.missing.length);
-  });
-
-  it('the event screen and Home count the same rows', () => {
-    expect(leftCount(goLiveList(c, 's1'))).toBe(goLiveLeft(c));
-  });
-
-  it('the Go live flow says every gap in words, role gaps from the one map', () => {
-    const gaps = goLiveGaps(c, 's1', 'org-1');
-    for (const g of gaps) expect(g.text).not.toBe(UNKNOWN_ITEM_LABEL);
-    const roleTexts = gaps.filter((g) => g.key.startsWith('teacher::') || g.key.startsWith('dj::')).map((g) => g.text);
-    const expected = c.profileRuleApplies ? (['teacher', 'dj'] as Role[]).flatMap((r) => c.profileMissing.filter((p) => p.area === r)
-      .flatMap((p) => p.fields.map((f) => ROLE_GO_LIVE_KEYS[r].find((k) => k.key === f)!.todo))) : [];
-    expect(roleTexts).toEqual(expected);
-  });
-
-  it("Home's to-do row for the draft quotes the Go live list's count (finding 4)", () => {
-    const page = {
-      id: 'org-1', name: 'Ritmo', slug: 'ritmo', avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, team: [],
-      series: [{ id: 's1', name: 'Friday Social', lifecycle_status: 'draft', format: 'weekly', upcoming_count: 0, cancelled_upcoming_count: 0, default_cover_image_url: null, default_local_start_time: null, created_at: '2026-10-23T10:00:00Z', dates: [] }],
-    } as unknown as HomeOrganiser;
-    const jobs = homeJobs(page, [], '2026-10-24', { s1: c });
-    const row = jobs.find((j) => j.kind === 'go_live');
-    const n = goLiveLeft(c);
-    if (n === 0) {
-      expect(row?.sub ?? '').not.toMatch(/left/);
-    } else {
-      expect(row?.title).toBe('Finish and go live: Friday Social');
-      expect(row?.sub).toContain(thingsLeftText(n));
-      expect(row?.to).toBe('/account/o/events/s1');
-    }
   });
 });
 

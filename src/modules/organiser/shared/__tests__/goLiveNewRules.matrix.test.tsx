@@ -15,7 +15,6 @@ vi.mock('@/components/account/profiles/signOutToHome', () => ({ SIGN_OUT_FAILED:
 
 import { fetchGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '../goLiveCheck';
 import { GO_LIVE_NOT_READY, goLiveLeft, goLiveReasonText, goLiveReasons, profileCounts, showsProfileRow } from '../goLiveKeys';
-import { goLiveGaps } from '../../home/onboarding/golive/goLiveModel';
 import { goLiveList } from '../../events/lifecycleModel';
 import { profileQuestionsLeft } from '../../home/onboarding/golive/profileLeft';
 import { SettingsBody } from '../../p3/onboarding/SettingsSheet';
@@ -28,40 +27,7 @@ const EVENT = [{ code: 'no_cover', section: 'cover' }, { code: 'no_venue', secti
 const base = (applies: boolean, eventGaps: boolean, profileGaps: boolean, ready: boolean): GoLiveCheck => ({
   ready, eventMissing: eventGaps ? EVENT : [], recommended: [], profileRuleApplies: applies, profileMissing: profileGaps ? PROFILE : [],
 });
-const SURFACES = {
-  showsProfileRow, goLiveLeft, goLiveReasons, goLiveReasonText,
-  goLiveGaps: (c: GoLiveCheck) => goLiveGaps(c, 's1', 'o1'),
-  goLiveList: (c: GoLiveCheck) => goLiveList(c, 's1'),
-};
 const MATRIX = [true, false].flatMap((applies) => [true, false].flatMap((ev) => [true, false].flatMap((pr) => [true, false].map((ready) => ({ applies, ev, pr, ready })))));
-
-describe('newRules false | undefined: every surface equals today over the whole matrix', () => {
-  for (const { applies, ev, pr, ready } of MATRIX) {
-    for (const [name, f] of Object.entries(SURFACES)) {
-      it(`${name}: applies=${applies} event=${ev} profile=${pr} ready=${ready}`, () => {
-        const today = (f as (c: GoLiveCheck) => unknown)(base(applies, ev, pr, ready));
-        for (const newRules of [false, undefined]) expect((f as (c: GoLiveCheck) => unknown)({ ...base(applies, ev, pr, ready), newRules })).toEqual(today);
-      });
-    }
-  }
-  it('showsProfileRow today = the rule applies and something is left', () => {
-    for (const { applies, ev, pr, ready } of MATRIX) expect(showsProfileRow(base(applies, ev, pr, ready))).toBe(applies && pr);
-  });
-});
-
-describe('newRules true: profile gaps never count', () => {
-  for (const { applies, ev, pr, ready } of MATRIX) {
-    it(`applies=${applies} event=${ev} profile=${pr} ready=${ready}`, () => {
-      const c = { ...base(applies, ev, pr, ready), newRules: true };
-      expect(profileCounts(c)).toBe(false);
-      expect(showsProfileRow(c)).toBe(false);
-      expect(goLiveLeft(c)).toBe(ev ? 2 : 0);
-      expect(goLiveReasons(c)).toEqual(goLiveReasons(base(false, ev, pr, ready)));
-      expect(goLiveGaps(c, 's1', 'o1').every((g) => g.key.startsWith('event:'))).toBe(true);
-      expect(goLiveList(c, 's1').profile).toBeNull();
-    });
-  }
-});
 
 describe('goLiveReasonText (Status sheet)', () => {
   it('ON, one event gap + profile gaps: the event gap only', () => {

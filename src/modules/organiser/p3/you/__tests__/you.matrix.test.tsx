@@ -28,7 +28,6 @@ import { P3_BASE, P3_PATHS, acceptedInviteLanding } from '../../shell/paths';
 import { ORG_PATHS } from '../../../shell/paths';
 import { ADD_ROLE_REASON, ROLE_LABEL, TEAM_CAP, TEAM_FULL_REASON } from '@/modules/organiser/shared/teamModel';
 import { INVITE_REQUIRED_COPY } from '@/modules/organiser/shared/selfServeErrors';
-import { NO_PROFILE_NOTE } from '../../../team/PublicToggle';
 import { YOU, YOU_ROWS, youRows } from '../youRows';
 import { graceStatusFrom, onboardingLeft, toFinish } from '../../onboarding/graceModel';
 import { NO_OWNER_REASON, NO_PAGE, NO_PAGE_ADD, TEAM_REASONS } from '@/modules/organiser/shared/teamRules';

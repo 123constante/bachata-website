@@ -28,23 +28,3 @@ export function legacyAccountPath(
   } else path = ORG_PATHS.home;
   return `${path}${tail(query, hash)}`;
 }
-
-/**
- * main's own organiser URLs (before R1) -> their R1 paths, query and hash kept:
- * /events/new -> /new/what; /events/:s/dates/:o -> /change/:s/:o; /profile -> /page.
- */
-export type ModuleLegacyTarget = 'newEvent' | 'date' | 'profile';
-
-export function moduleLegacyPath(
-  target: ModuleLegacyTarget,
-  params: { seriesId?: string; occurrenceId?: string },
-  search: string,
-  hash: string,
-): string {
-  let path: string;
-  if (target === 'newEvent') path = ORG_PATHS.newWhat;
-  else if (target === 'profile') path = ORG_PATHS.page;
-  else if (params.seriesId && params.occurrenceId) path = ORG_PATHS.changeDate(params.seriesId, params.occurrenceId);
-  else path = ORG_PATHS.change;
-  return `${path}${tail(new URLSearchParams(search), hash)}`;
-}

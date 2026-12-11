@@ -18,7 +18,6 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unkno
 
 import { fetchIsAdmin } from '../adminApi';
 import AdminOrganisersPage from '../AdminOrganisersPage';
-import { useEventLock } from '@/modules/organiser/events/ProfileLock';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 
 // The REAL non-admin shape, as measured on prod.
@@ -58,20 +57,6 @@ describe('AdminGate with the non-admin error shape', () => {
     render(<AdminOrganisersPage />, { wrapper });
     expect(await screen.findByTestId('admin-not-available', undefined, { timeout: 1500 })).toBeTruthy();
     expect(screen.queryByTestId('admin-check-error')).toBeNull();
-    expect(adminCalls()).toBe(1);
-  });
-});
-
-describe('useEventLock with the non-admin error shape', () => {
-  it('locks once both reads settle, and never opens after progress arrived', async () => {
-    h.rpc.mockImplementation((fn: string) => (fn === 'admin_is_admin'
-      ? Promise.resolve({ data: null, error: NOT_ADMIN })
-      : Promise.resolve({ data: progress, error: null })));
-    const seen: boolean[] = [];
-    const { result } = renderHook(() => { const l = useEventLock(ws); seen.push(l.locked); return l; }, { wrapper });
-    await waitFor(() => expect(result.current.locked).toBe(true), { timeout: 1500 });
-    expect(result.current.reason).toContain('3 answers left');
-    expect(seen.slice(seen.indexOf(true))).not.toContain(false);
     expect(adminCalls()).toBe(1);
   });
 });

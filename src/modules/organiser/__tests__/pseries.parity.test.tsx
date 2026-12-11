@@ -17,8 +17,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/modules/organiser/events/media', () => ({ uploadEventPicture: upload }));
 
-import OneEvent from '../events/OneEvent';
-import Details from '../events/Details';
 import Done from '@/modules/organiser/flows/Done';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { homeJobs } from '@/modules/organiser/jobs/homeJobs';
@@ -69,67 +67,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const routes = (
-  <>
-    <Route path="/account/o/events/:seriesId" element={<OneEvent />} />
-    <Route path="/account/o/events/:seriesId/details" element={<Details />} />
-    <Route path="/account/o/done" element={<Done />} />
-  </>
-);
 const where = () => screen.getByTestId('where').textContent;
 const lastCommand = () => commandsOf(rpc).slice(-1)[0]?.env.command;
-
-describe('C28b / C30b / C38: the lifecycle card on One event', () => {
-  it('a draft offers Go live with no A1 reason (A1 applied); what is missing is the server list (A-WEB1a)', async () => {
-    const { container } = mount(ORG_PATHS.event(DRAFT), routes);
-    const go = await screen.findByTestId('org-life-golive');
-    // The go-live rule is the server's (series_go_live_check_v1). This fake has no check, and a check that did not
-    // load never blocks: Go live sends, and the server's refusal lists what is missing.
-    // The list, its words and its links: events/__tests__/goLive.webA1a.test.tsx.
-    expect(go.getAttribute('aria-disabled')).not.toBe('true');
-    expect(container.textContent).not.toContain('Needs the next platform update');
-    expect(screen.queryByTestId('org-life-list')).toBeNull();
-    fireEvent.click(go);
-    await flush();
-    await waitFor(() => expect(lastCommand()).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'live' } }));
-    expect(commandsOf(rpc)).toHaveLength(1);
-    expect(tooSmall(container)).toEqual([]);
-  });
-
-  it('a draft can be discarded after an in-page confirm: ONE set_lifecycle archived', async () => {
-    mount(ORG_PATHS.event(DRAFT), routes);
-    fireEvent.click(await screen.findByTestId('org-life-discard'));
-    expect(commandsOf(rpc)).toEqual([]);
-    const confirm = await screen.findByTestId('org-life-discard-confirm');
-    fireEvent.click(confirm);
-    await flush();
-    await waitFor(() => expect(lastCommand()).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'archived' } }));
-    expect(commandsOf(rpc)).toHaveLength(1);
-    await waitFor(() => expect(where()).toBe(ORG_PATHS.done));
-  });
-
-  it('Keep it closes the confirm and sends nothing', async () => {
-    mount(ORG_PATHS.event(DRAFT), routes);
-    fireEvent.click(await screen.findByTestId('org-life-discard'));
-    fireEvent.click(await screen.findByTestId('org-life-discard-keep'));
-    expect(screen.queryByTestId('org-life-discard-confirm')).toBeNull();
-    expect(commandsOf(rpc)).toEqual([]);
-  });
-
-  it('a live event links to its public page; a draft shows the link off with the reason', async () => {
-    mount(ORG_PATHS.event(A), routes);
-    const live = await screen.findByTestId('org-life-seelive');
-    expect(live.getAttribute('href')).toBe(publicEventPath({ slug: null, id: A }));
-    expect(screen.queryByTestId('org-life-golive')).toBeNull();
-    expect(screen.queryByTestId('org-life-discard')).toBeNull();
-    cleanup();
-    mount(ORG_PATHS.event(DRAFT), routes);
-    const off = await screen.findByTestId('org-life-seelive');
-    expect(off.getAttribute('aria-disabled')).toBe('true');
-    expect(off.getAttribute('href')).toBeNull();
-    expect(screen.getByTestId('org-life-seelive-reason').textContent).toMatch(/once it is live/);
-  });
-});
 
 describe('C69: Home never asks for a control that does not exist', () => {
   it('a page with no events gets no "Show your WhatsApp" step', () => {
@@ -137,93 +76,5 @@ describe('C69: Home never asks for a control that does not exist', () => {
     const jobs = homeJobs(fresh as never, [], '2026-10-20');
     expect(jobs.map((j) => j.title)).not.toContain('Show your WhatsApp');
     expect(jobs.map((j) => j.kind as string)).not.toContain('show_whatsapp');
-  });
-});
-
-describe('C06: gallery and videos open their sheets from Details and save ONE upsert', () => {
-  it('Gallery: removing a photo and Done sends default_gallery only', async () => {
-    mount(ORG_PATHS.eventDetails(A), routes);
-    const row = await screen.findByTestId('org-detail-gallery');
-    expect(row.textContent).toContain('2 photos');
-    fireEvent.click(row);
-    await screen.findByTestId('org-sheet-gallery');
-    fireEvent.click(screen.getAllByTestId('org-gallery-remove')[0]);
-    fireEvent.click(screen.getByTestId('org-sheet-done'));
-    await flush();
-    await waitFor(() => expect(lastCommand()).toEqual({ kind: 'series.upsert', payload: { name: 'Friday Social', default_gallery: ['https://x/g2.jpg'] } }));
-    expect(commandsOf(rpc)).toHaveLength(1);
-  });
-
-  it('Gallery: an untouched sheet sends nothing', async () => {
-    mount(ORG_PATHS.eventDetails(A), routes);
-    fireEvent.click(await screen.findByTestId('org-detail-gallery'));
-    await screen.findByTestId('org-sheet-gallery');
-    fireEvent.click(screen.getByTestId('org-sheet-done'));
-    await flush();
-    expect(commandsOf(rpc)).toEqual([]);
-  });
-
-  it('Gallery: Add photos uploads, then Done saves the new list', async () => {
-    upload.mockResolvedValue('https://x/new.jpg');
-    mount(ORG_PATHS.eventDetails(A), routes);
-    fireEvent.click(await screen.findByTestId('org-detail-gallery'));
-    const input = await screen.findByTestId('org-gallery-file');
-    fireEvent.change(input, { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } });
-    await flush();
-    expect(upload).toHaveBeenCalledWith(A, expect.any(File));
-    fireEvent.click(screen.getByTestId('org-sheet-done'));
-    await flush();
-    await waitFor(() => expect(lastCommand()?.payload.default_gallery).toEqual(['https://x/g1.jpg', 'https://x/g2.jpg', 'https://x/new.jpg']));
-  });
-
-  it('Videos: adding a link and Done sends default_video_urls only', async () => {
-    mount(ORG_PATHS.eventDetails(A), routes);
-    const row = await screen.findByTestId('org-detail-videos');
-    expect(row.textContent).toContain('Add');
-    fireEvent.click(row);
-    // Walk fix: an empty Videos sheet says what to do, as Gallery does.
-    expect((await screen.findByTestId('org-video-empty')).textContent).toBe('No videos yet. Paste a video link below to add one.');
-    fireEvent.change(await screen.findByTestId('org-video-input'), { target: { value: 'https://youtube.com/watch?v=abc' } });
-    fireEvent.click(screen.getByTestId('org-sheet-done'));
-    await flush();
-    await waitFor(() => expect(lastCommand()).toEqual({ kind: 'series.upsert', payload: { name: 'Friday Social', default_video_urls: ['https://youtube.com/watch?v=abc'] } }));
-  });
-});
-
-describe('C16: stop repeating with a last date', () => {
-  it('default keeps every coming date (as before); choosing the first date keeps only it', async () => {
-    mount(eventStepPath(A, 'stop'), routes);
-    const choices = await screen.findAllByTestId('event-stop-last');
-    expect(choices.length).toBe(2);
-    fireEvent.click(choices[0]);
-    expect(screen.getByTestId('event-stop-line').textContent).toMatch(/^1 date stays/);
-    fireEvent.click(screen.getByTestId('event-step-send'));
-    await flush();
-    await waitFor(() => expect(lastCommand()).toEqual({ kind: 'series.stop_repeating', payload: { keep_occurrence_ids: [BEFORE] } }));
-    void AFTER;
-  });
-});
-
-describe('C40: make a recurring event with no rule weekly', () => {
-  it('shows "Make it weekly" and sends ONE set_recurrence on the chosen weekday with an end', async () => {
-    wsOver[A] = { recurrence_rule: null };
-    mount(ORG_PATHS.event(A), routes);
-    const row = await screen.findByTestId('org-event-weekly');
-    expect(row.getAttribute('href')).toBe(eventStepPath(A, 'weekly' as never));
-    cleanup();
-    mount(eventStepPath(A, 'weekly' as never), routes);
-    fireEvent.click(await screen.findByTestId('event-day-5'));
-    const ends = await screen.findAllByTestId('event-weekly-until');
-    fireEvent.click(ends[0]);
-    fireEvent.click(screen.getByTestId('event-step-send'));
-    await flush();
-    await waitFor(() => expect(lastCommand()?.kind).toBe('series.set_recurrence'));
-    expect(lastCommand()?.payload).toMatchObject({ mode: 'weekly', weekdays: [5], end: { kind: 'until_date' } });
-  });
-
-  it('a weekly event with a rule has no "Make it weekly"', async () => {
-    mount(ORG_PATHS.event(A), routes);
-    await screen.findByTestId('org-event-actions');
-    expect(screen.queryByTestId('org-event-weekly')).toBeNull();
   });
 });

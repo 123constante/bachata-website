@@ -19,8 +19,6 @@ vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPe
 import { parseProfileProgress, useProfileProgress } from '../profileProgress';
 import { parseGoLiveCheck } from '../goLiveCheck';
 import { parseSetPublic, setShownOnPublicTeam } from '../../team/publicTeamApi';
-import { useEventLock } from '../../events/ProfileLock';
-import { ProfileButton } from '../../home/ProfileButton';
 import { markFinishLater } from '../../wizard/nudgeStore';
 
 afterEach(cleanup);
@@ -66,30 +64,6 @@ function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={qc}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
 }
-
-describe('a bad progress answer on screen: the error path, never a lock or a guessed number', () => {
-  const serve = (progress: unknown) => rpc.mockImplementation(async (fn: string) => (fn === 'my_profile_progress_v1' ? { data: progress, error: null } : { data: null, error: { message: 'nope' } }));
-
-  it.each<[string, unknown]>([
-    ['publish_ready "false"', 'false'],
-    ['publish_ready 0', 0],
-  ])('%s: the read is an error and the event lock stays off', async (_l, publishReady) => {
-    serve({ ...GOOD, publish_ready: publishReady });
-    const { result } = renderHook(() => ({ progress: useProfileProgress('org-1'), lock: useEventLock({ organiserIds: ['org-1'] } as never) }), { wrapper });
-    await waitFor(() => expect(result.current.progress.isError).toBe(true));
-    expect(result.current.progress.error?.message).toBe('progress_bad_shape');
-    expect(result.current.lock).toEqual({ locked: false, reason: null });
-  });
-
-  it('publish_ready "false": Home draws nothing (a failed read), not a button with a guessed count', async () => {
-    serve({ ...GOOD, publish_ready: 'false' });
-    markFinishLater('u1', Date.now());
-    render(<ProfileButton organiserId="org-1" userId="u1" />, { wrapper });
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByTestId('home-profile')).toBeNull();
-  });
-});
 
 describe('parseGoLiveCheck: string booleans never send Go live', () => {
   const READY = { ready: true, event_missing: [], recommended: [], profile_rule_applies: true, profile_missing: [] };

@@ -13,7 +13,7 @@ vi.mock('@/lib/accountGate', () => ({ useAccountGate: () => ({ status: 'complete
 
 import OrganiserRoutes from '../OrganiserRoutes';
 import { LegacyAccountRedirect } from '../LegacyRedirect';
-import { legacyAccountPath, moduleLegacyPath } from '../legacyPaths';
+import { legacyAccountPath } from '../legacyPaths';
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -99,9 +99,4 @@ describe("main's own organiser URLs land on their P3 screens (OrganiserRoutes re
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('encodes the ids', () => {
-    expect(moduleLegacyPath('date', { seriesId: 'a b', occurrenceId: 'c/d' }, '', '')).toBe('/account/o/change/a%20b/c%2Fd');
-    expect(moduleLegacyPath('newEvent', {}, '?a=1', '')).toBe('/account/o/new/what?a=1');
-    expect(moduleLegacyPath('profile', {}, '', '#h')).toBe('/account/o/page#h');
-  });
 });
