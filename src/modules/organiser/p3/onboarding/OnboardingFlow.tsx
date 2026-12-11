@@ -1101,7 +1101,7 @@ function ReviewScreen({ status, seat, goLive, orgId, theme, dir, steps, refreshi
         </>
       )}
       {all && (
-        <ObSheet title={c.title} onClose={() => setAll(false)} theme={theme} testId="p3-ob-sheet-review">
+        <ObSheet title={c.title} onClose={() => setAll(false)} theme={theme} testId="p3-ob-sheet-review" rm>
           {rows.map(rowBtn)}
         </ObSheet>
       )}

@@ -81,7 +81,7 @@ export function ObShell({ screen, dir, percent, onBack, backLabel, onEscape, the
 }
 
 /** A picker sheet, portalled to body (overlay rule), scrolling inside. Focus moves in without scrolling the page. */
-export function ObSheet({ title, onClose, theme, children, testId }: { title: string; onClose: () => void; theme: 'light' | 'dark'; children: ReactNode; testId: string }) {
+export function ObSheet({ title, onClose, theme, children, testId, rm }: { title: string; onClose: () => void; theme: 'light' | 'dark'; children: ReactNode; testId: string; rm?: boolean }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
@@ -89,7 +89,7 @@ export function ObSheet({ title, onClose, theme, children, testId }: { title: st
     return () => back?.focus?.({ preventScroll: true });
   }, []);
   return createPortal(
-    <div className="p3-theme p3-ob-layer" data-theme={theme} data-kind="sheet" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="p3-theme p3-ob-layer" data-theme={theme} data-kind="sheet" data-rm={flags.organiserReviewMatch && rm ? 'on' : undefined} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="p3-ob-sheet" role="dialog" aria-modal="true" aria-label={title} data-testid={testId}>
         <div className="p3-ob-sheet-h">
           <h2>{title}</h2>
