@@ -76,6 +76,8 @@ describe('switch ON', () => {
   it('label text + tone per mockup', () => {
     expect(daysLeftLabel(50, true)).toEqual({ text: '50 days left to pick a night', warn: false });
     expect(daysLeftLabel(42)).toEqual({ text: '42 days left', warn: false });
+    expect(daysLeftLabel(8, true)).toEqual({ text: '8 days left to pick a night', warn: false });
+    expect(daysLeftLabel(7, true)).toEqual({ text: '7 days left', warn: true });
     expect(daysLeftLabel(3, true)).toEqual({ text: '3 days left', warn: true });
     expect(daysLeftLabel(1, true)).toEqual({ text: '1 day left', warn: true });
     expect(daysLeftLabel(0, true)).toEqual({ text: 'Last day: pick a night today', warn: true });
@@ -101,6 +103,19 @@ describe('switch ON', () => {
   it('none screen shows the short pill', () => {
     render(<MemoryRouter><StatusScreen kind="none" daysLeft={42} /></MemoryRouter>);
     expect(screen.getByTestId('win-days-left').textContent).toBe('42 days left');
+  });
+  it('none screen with days_left 0 says plain Last day', () => {
+    render(<MemoryRouter><StatusScreen kind="none" daysLeft={0} /></MemoryRouter>);
+    expect(screen.getByTestId('win-days-left').textContent).toBe('Last day');
+  });
+  it('page: back from sign-in, pick screen shows the pill; no days_left -> none', async () => {
+    page(ok({ days_left: 5 }), undefined, true);
+    expect((await screen.findByTestId('win-days-left')).textContent).toBe('5 days left');
+    expect(screen.getByRole('button', { name: /Friday Bachata/ })).toBeTruthy();
+    cleanup(); rpc.mockReset(); sessionStorage.clear();
+    page(ok({}), undefined, true);
+    expect(await screen.findByRole('button', { name: /Friday Bachata/ })).toBeTruthy();
+    expect(screen.queryByTestId('win-days-left')).toBeNull();
   });
   it('ended screen: mockup copy, See open nights -> /raffles, Message the organiser via WhatsApp', () => {
     render(<MemoryRouter><StatusScreen kind="ended" /></MemoryRouter>);

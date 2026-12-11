@@ -56,7 +56,7 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
   const dead = fix && kind === 'cancel';
   const c = dead ? DEAD_COPY : COPY[kind];
   const bad = kind !== 'none' && kind !== 'ended' && !dead;
-  const pill = kind === 'none' && typeof daysLeft === 'number' && winExpiryOn() ? daysLeftLabel(daysLeft) : null;
+  const pill = kind === 'none' && typeof daysLeft === 'number' && winExpiryOn() ? (daysLeft === 0 ? { text: 'Last day', warn: true } : daysLeftLabel(daysLeft)) : null;
   return (
     <main className="flex min-h-[100dvh] flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]" data-testid={`win-status-${kind}`}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5">

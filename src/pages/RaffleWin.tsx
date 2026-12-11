@@ -257,7 +257,7 @@ export default function RaffleWin() {
   } else if (step === 'claim') body = <GateScreen token={token} />;
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;
   else if (step === 'pick') {
-    body = <PickScreen nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
+    body = <PickScreen daysLeft={daysLeft} nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
   } else if (step === 'profile' && user) {
     body = (
       <ProfileSteps missing={missing} isNewAccount={isNew} userId={user.id} initial={initial}

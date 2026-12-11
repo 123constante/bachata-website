@@ -53,7 +53,7 @@ export function parseClaim(data: unknown): ClaimResult {
 /** Days-left pill text + tone (mockup raffle-reminders 2026-12-11). `long`: the won screen wording. */
 export function daysLeftLabel(n: number, long = false): { text: string; warn: boolean } {
   if (n <= 0) return { text: 'Last day: pick a night today', warn: true };
-  const warn = n <= 3;
+  const warn = n <= 7;
   const base = n === 1 ? '1 day left' : `${n} days left`;
   return { text: long && !warn ? `${base} to pick a night` : base, warn };
 }
