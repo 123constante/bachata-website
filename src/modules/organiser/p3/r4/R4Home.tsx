@@ -88,7 +88,16 @@ function EmptyHome({ pageId, role }: { pageId: string | null; role: string | nul
 }
 
 /** Board R4HomeBefore's "N things waiting for you": events that need something (the To do facts) and join requests. */
-export function WaitingList({ rows, pageId }: { rows: readonly P3Row[]; pageId: string }) {
+const SHORT_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SHORT_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Fri 11 Dec" from an ISO date; the text itself when it is not ISO. */
+function shortInviteDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${SHORT_DOW[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT_MON[d.getUTCMonth()]}`;
+}
+export function WaitingList({ rows, pageId, short = false }: { rows: readonly P3Row[]; pageId: string; short?: boolean }) {
   const home = useP3Home();
   const navigate = useNavigate();
   const requests = useQuery({
@@ -121,7 +130,13 @@ export function WaitingList({ rows, pageId }: { rows: readonly P3Row[]; pageId: 
   });
   const todoIds = useMemo(() => todoSeriesIdsOf(home.data, pageId), [home.data, pageId]);
   // HomeOrganiser.role is owner | manager: every Home viewer may answer a join request.
-  const m = r4WaitingOf({ rows, todoIds, requests: requests.data ?? null, editor: true, invites: flags.organiserClassInvites && !invites.isError ? invites.data ?? null : null, noTeachers: flags.organiserNoTeachersCard ? noTeachers.data ?? null : null });
+  // `short`: the Drafts block above lists every draft, so they are not counted here.
+  const m = r4WaitingOf({ rows: short ? rows.filter((r) => r.lifecycle !== 'draft') : rows, todoIds, requests: requests.data ?? null, editor: true, invites: flags.organiserClassInvites && !invites.isError ? invites.data ?? null : null, noTeachers: flags.organiserNoTeachersCard ? noTeachers.data ?? null : null });
+  // `short` (flag-on match Home only): the mockup's invite lines, curly apostrophe and short date. Flag off = r4WaitingOf's words untouched.
+  const items = short ? m.items.map((it) => {
+    const v = it.go === 'resend' ? (invites.data ?? []).find((x) => x.invite_id === it.id) : undefined;
+    return v ? { ...it, title: `${v.display_name} hasn\u2019t joined yet`, detail: `Teaching ${v.class_title} at ${v.event_name} on ${shortInviteDay(v.next_date)}.${v.status === 'expired' ? ' Their link has expired.' : ''}` } : it;
+  }) : m.items;
   const go = (it: R4WaitItem) => {
     if (it.go === 'resend') { setResendError(null); resend.mutate(it.id); return; }
     if (it.go === 'teachers') {
@@ -135,13 +150,13 @@ export function WaitingList({ rows, pageId }: { rows: readonly P3Row[]; pageId: 
     else if (it.go === 'photo') navigate(P3_PATHS.eventDetails(it.id));
     else navigate(P3_PATHS.event(it.id));
   };
-  if (m.items.length === 0 && !requests.isError) return null;
+  if (items.length === 0 && !requests.isError) return null;
   return (
-    <section className="r4-section" aria-labelledby={m.items.length > 0 ? 'r4-wait-h' : undefined} data-testid="r4-waiting">
-      {m.items.length > 0 && <h2 id="r4-wait-h" className="r4-label r4-h2" data-testid="r4-waiting-heading">{m.heading}</h2>}
-      {m.items.length > 0 && (
+    <section className="r4-section" aria-labelledby={items.length > 0 ? 'r4-wait-h' : undefined} data-testid="r4-waiting">
+      {items.length > 0 && <h2 id="r4-wait-h" className="r4-label r4-h2" data-testid="r4-waiting-heading">{m.heading}</h2>}
+      {items.length > 0 && (
         <div className="r4-card r4-list">
-          {m.items.map((it) => (
+          {items.map((it) => (
             <div key={it.key} className="r4-order" data-testid="r4-wait-item" data-go={it.go}>
               <div className="r4-grow">
                 <div className="r4-row-t">{it.title}</div>
@@ -328,7 +343,7 @@ export function R4Home() {
 
   if (r.to) return <Navigate to={r.to} replace />;
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-home-loading" aria-busy="true"><div className="r4-skel" /><div className="r4-skel" /></div>;
-  if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} waiting={c.page ? <WaitingList rows={rows} pageId={c.page.id} /> : null} />;
+  if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} waiting={c.page ? <WaitingList rows={rows} pageId={c.page.id} short /> : null} />;
   if (flags.organiserHomeV2) return <R4HomeV2 c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} />;
   if (!c.error && c.page && rows.length === 0) return <EmptyHome pageId={c.page.id} role={c.page.role ?? null} />;
 

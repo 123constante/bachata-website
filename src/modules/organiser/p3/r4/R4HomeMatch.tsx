@@ -17,7 +17,8 @@ import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
 import { r4StripeCardOf } from './r4StripeCardModel';
-import { DraftsBox } from './DraftsBox';
+import { DeleteDraftSheet } from './DeleteDraftSheet';
+import { draftsOf, type V2Draft } from './r4HomeV2Model';
 import './r4HomeMatch.css';
 
 /** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
@@ -43,6 +44,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; waiting: ReactNode }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
+  const [asking, setAsking] = useState<V2Draft | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const { today, page } = c;
   const rows = gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows;
@@ -98,7 +100,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   // The card: one of the Stripe set-up cards, the draft card, or the V2 face re-worded for the mockup.
   const st = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role: page?.role ?? null, loaded: stripe.query.isSuccess, hasNight: true, row: stripe.query.data });
   const stripeRow = (stripe.query.data ?? {}) as { details_submitted?: unknown };
-  const stripeCard = m.face === 'selling' && !focusNight?.draft && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : null;
+  const stripeCard = (m.face === 'selling' || m.face === 'saleoff') && !focusNight?.draft && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : null;
   const needsMore = stripeCard?.kind === 'more' && stripeRow.details_submitted !== true;
   const draftRow = m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
   const kickerWhen = focusNight ? (focusNight.date === today ? 'Tonight' : shortDate(focusNight.date, today)) : '';
@@ -150,6 +152,8 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   }
   if (orgId && stripe.query.isPending) return <div className="r4mh" data-testid="r4-home-skeleton" aria-busy="true"><div className="r4mh-card r4mh-skel" /></div>;
 
+  const draftsHome = home.data ? { ...home.data, organisers: home.data.organisers.map((o) => ({ ...o, series: o.series ?? [] })) } : page ? { organisers: [{ ...page, series: page.series ?? [] }] } : undefined;
+  const drafts = draftsOf(rows, draftsHome);
   const left = progress.data && !progress.data.publishReady ? progress.data.requiredLeft : 0;
   return (
     <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
@@ -165,7 +169,24 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
         {b.reason && !stripeCard && !draftRow && <span className="r4mh-sub" data-testid="r4-home-reason">{b.reason}</span>}
         {said && <span className="r4mh-sub" role="status">{said}</span>}
       </section>
-      {flags.organiserDraftV2 && <div className="r4mh-drafts"><DraftsBox rows={rows} home={home.data ?? (page ? { organisers: [page] } : undefined)} today={today} pageId={orgId} onDeleted={(id) => setGone((g) => new Set(g).add(id))} /></div>}
+      {drafts.total > 0 && (
+        <section aria-label="Drafts" data-testid="r4-drafts">
+          <b className="r4mh-label">Drafts</b>
+          <div className="r4mh-list" data-testid="r4-drafts-box">
+            {drafts.shown.map((x) => (
+              <div key={x.seriesId} className="r4mh-row" data-testid="r4-draft-row">
+                <Link to={P3_PATHS.event(x.seriesId)} className="r4mh-open">
+                  <b className="r4mh-name">{x.name || 'Untitled event'}</b>
+                  <span className="r4mh-meta">Not live yet{x.date ? <> &middot; {shortDay(x.date, x.date)}</> : null}</span>
+                </Link>
+                {x.owner === true && <button type="button" className="r4mh-del" aria-label={`Delete draft ${x.name || 'Untitled event'}`} onClick={() => setAsking(x)} data-testid="r4-delete-draft">Delete</button>}
+              </div>
+            ))}
+          </div>
+          {drafts.total > 3 && <button type="button" className="r4mh-all" onClick={() => navigate(`${P3_PATHS.events}?show=drafts`)} data-testid="r4-drafts-all">See all drafts ({drafts.total})</button>}
+        </section>
+      )}
+      {asking && <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)} onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); }} />}
       <b className="r4mh-label" id="r4mh-list-h">Next 3 events</b>
       {m.rows.length === 0 ? (
         <p className="r4mh-note" data-testid="r4v2-empty">{m.empty === V2_COPY.empty || m.empty === null ? 'No events yet.' : 'No events coming up.'}</p>

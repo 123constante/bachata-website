@@ -44,3 +44,5 @@
 .r4mh-tile-l { display: block; }
 .r4mh-tile-go { color: #b9481a; }
 .r4mh-new { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4mh-del { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid #b3261e; border-radius: 12px; background: #fff; color: #b3261e; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4mh-all { display: block; width: 100%; min-height: 48px; margin: -4px 0 14px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font-size: 15px; font-weight: 600; cursor: pointer; }

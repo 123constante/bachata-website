@@ -29,7 +29,7 @@ const ORG = 'fx-org';
 const dt = (id: string, date: string) => ({ occurrence_id: id, occurrence_date: date, lifecycle_status: 'scheduled', materialised_start_utc: `${date}T20:00:00`, has_own_changes: false });
 const series = (id: string, name: string, lifecycle: string, dates: Array<[string, string]>, cover: string | null = 'https://example.invalid/c.jpg') => ({
   id, name, slug: id, format: 'social', category: 'social', lifecycle_status: lifecycle, default_local_start_time: '20:00', default_cover_image_url: cover,
-  created_at: '2026-12-01T10:00:00Z', upcoming_count: dates.length, cancelled_upcoming_count: 0, next_dates: dates.map(([i, d]) => dt(i, d)), latest_decision: null,
+  created_at: '2026-12-01T10:00:00Z', default_venue_name: 'The Studio', upcoming_count: dates.length, cancelled_upcoming_count: 0, next_dates: dates.map(([i, d]) => dt(i, d)), latest_decision: null,
 });
 
 type Stripe = { charges_enabled?: boolean; details_submitted?: boolean; payouts_enabled?: boolean } | null;
@@ -60,7 +60,7 @@ const SPECS: Record<HomeFixtureCase, Spec> = {
 
 const INVITES: WaitingInvite[] = [
   { invite_id: 'fx-i1', display_name: 'Marco', series_id: 'fx-bf', event_name: 'Bachata Fridays', class_title: 'Beginners class', next_date: '2026-12-11', last_sent_at: null, status: 'open' },
-  { invite_id: 'fx-i2', display_name: 'James', series_id: 'fx-bf', event_name: 'Bachata Fridays', class_title: 'Improvers class', next_date: '2026-12-11', last_sent_at: null, status: 'open' },
+  { invite_id: 'fx-i2', display_name: 'James', series_id: 'fx-bf', event_name: 'Bachata Fridays', class_title: 'Improvers class', next_date: '2026-12-11', last_sent_at: null, status: 'expired' },
 ];
 
 /** The cache for one case. No signed-in user: the keys carry `undefined` where the hooks put the user id. */
@@ -83,7 +83,7 @@ export function homeFixtureClient(spec: Spec, userId?: string): QueryClient {
 
 function Body({ spec }: { spec: Spec }): ReactNode {
   const c = useEventChoice();
-  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} waiting={c.page ? <WaitingList rows={c.rows} pageId={c.page.id} /> : null} />;
+  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} waiting={c.page ? <WaitingList rows={c.rows} pageId={c.page.id} short /> : null} />;
 }
 
 export default function HomeFixture() {
