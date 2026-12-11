@@ -28,6 +28,15 @@ const ST = {
   half: { button: 'Finish setting up' },
 } as const;
 
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** "Fri 11 Dec" from an ISO date (the mockup's row sub-line); falls back to the given text if the date is not ISO. */
+const shortDay = (iso: string, fallback: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return fallback;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+};
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): the frozen mockup's card, lists and tile. Same model and handlers as R4HomeV2. */
@@ -168,7 +177,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
               <div key={r.key} className="r4mh-row" data-testid="r4v2-row">
                 <Link to={P3_PATHS.event(r.seriesId)} className="r4mh-open">
                   <b className="r4mh-name">{r.name}</b>
-                  <span className="r4mh-meta">{r.day}{r.tag ? <> &middot; <span className="r4mh-tag">{r.tag}</span></> : r.sold ? <> &middot; {r.sold}</> : null}</span>
+                  <span className="r4mh-meta">{shortDay(r.date, r.day)}{r.tag ? <> &middot; <span className="r4mh-tag">{r.tag}</span></> : r.sold ? <> &middot; {r.sold}</> : null}</span>
                 </Link>
                 <button type="button" className="r4mh-share" disabled={!n?.link} onClick={() => void doShare(n)} data-testid="r4mh-share" aria-label={`Share ${r.name}`}>Share</button>
               </div>

@@ -119,7 +119,7 @@ export function R4Shell() {
   const tab = r4TabOf(pathname);
   const [picker, setPicker] = useState(false);
   const bare = flags.organiserMatchCreatePicker && picker;
-  // Flag organiserMatchHome: the Home tab draws its own title, no grey exit bar (the mockup frames have none).
+  // Flag organiserMatchHome: the Home tab draws its own title, no grey exit bar and no page-switch header (the mockup frames have none).
   const matchHome = flags.organiserMatchHome && flags.organiserHomeV2 && tab === 'home' && pathname === P3_PATHS.home;
   const youTabs = flags.organiserLookYou;
   const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
@@ -136,7 +136,7 @@ export function R4Shell() {
         )}
         {pushed ? <Outlet /> : (
           <>
-            <R4Header />
+            {!matchHome && <R4Header />}
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}

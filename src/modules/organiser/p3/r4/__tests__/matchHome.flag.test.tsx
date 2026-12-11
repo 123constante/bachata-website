@@ -65,7 +65,8 @@ describe('organiserMatchHome', () => {
     stripe.row = { charges_enabled: true };
     door.mockResolvedValue({ result: 'ok', totalCount: 4, inCount: 0 });
     match(choice([row('a', '2026-12-14')]));
-    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/4 sold/));
+    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/^Ev aMon 14 Dec \u00b7 4 soldShare$/));
+    expect(document.querySelectorAll('.r4mh-list').length).toBe(1);
     fireEvent.click(screen.getByTestId('r4mh-share'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0][0]).toBe('Ev a');
