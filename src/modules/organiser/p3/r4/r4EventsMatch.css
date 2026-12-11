@@ -1,5 +1,5 @@
 /* Organiser My events, flag organiserMatchMyEvents. Values copied from docs/design/match/my-events/*.md (390x844). Light only. */
-.r4me { font-family: "Inter Variable", system-ui, sans-serif; color: #1d0a03; background: #fff; padding: 12px 0 20px; margin: -24px 0 -24px; font-size: 15px; line-height: 1.35; }
+.r4me { font-family: "Inter Variable", system-ui, sans-serif; color: #1d0a03; background: #fff; padding: 12px 0 20px; margin: -14px 0 -24px; font-size: 15px; line-height: 1.35; }
 .r4me, .r4me * { font-family: "Inter Variable", system-ui, sans-serif; letter-spacing: normal; box-sizing: border-box; }
 .r4me-skel { min-height: 160px; border-radius: 16px; background: #f4eee8; }
 .r4me-title { margin: 2px 0 14px; text-align: center; font-size: 23px; line-height: 1.35; font-weight: 700; }
