@@ -276,3 +276,18 @@ describe('page with the switch ON (mobile)', () => {
     hero.querySelectorAll('[data-eip-pencil]').forEach((b) => expect(pic().contains(b)).toBe(false));
   });
 });
+
+describe('mockup match: the two causes found in the tuning round', () => {
+  it('the blurred backdrop is not capped by the global img max-width (right edge stays covered)', () => {
+    const { container } = render(<OrganiserHeroM avatarUrl={LOGO} name="X" initials="X" meta={null} marks={null} bio={null} />);
+    const blur = container.querySelector('[data-testid="org-photo-hero-pic"] img') as HTMLImageElement;
+    expect(blur.style.width).toBe('calc(100% + 80px)');
+    expect(blur.style.maxWidth).toBe('none');
+  });
+  it('the chips row uses normal line height (spec 14px row, not 16px: the 2px drop)', () => {
+    const { container } = render(<OrganiserHeroM avatarUrl={LOGO} name="X" initials="X" meta={<span>Organiser</span>} marks={null} bio={null} />);
+    const row = screen.getByText('Organiser').parentElement as HTMLElement;
+    expect(row.style.lineHeight).toBe('normal');
+    expect(container).toBeTruthy();
+  });
+});

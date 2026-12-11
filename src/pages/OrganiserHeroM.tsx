@@ -124,7 +124,7 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
         )}
         {mode === 'contain' && src && (
           <>
-            <img src={src} alt="" style={{ position: 'absolute', inset: -40, width: 'calc(100% + 80px)', height: 'calc(100% + 80px)', objectFit: 'cover', filter: 'blur(30px) brightness(.5) saturate(1.2)' }} />
+            <img src={src} alt="" style={{ position: 'absolute', inset: -40, maxWidth: 'none', width: 'calc(100% + 80px)', height: 'calc(100% + 80px)', objectFit: 'cover', filter: 'blur(30px) brightness(.5) saturate(1.2)' }} />
             <img src={src} alt="" onLoad={onLoad} onError={onError} data-testid="org-photo-hero-fg" style={{ position: 'absolute', left: 24, right: 24, top: '17.95%', height: '51.28%', width: 'calc(100% - 48px)', objectFit: 'contain', filter: 'drop-shadow(0 8px 24px #0009)' }} />
           </>
         )}
@@ -138,7 +138,7 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
       </div>
 
       <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '0 16px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center', lineHeight: 'normal' }}>
           {meta}
           {marks}
         </div>
@@ -162,6 +162,6 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
 }
 
 /** The spec's meta-line text style, for the page to wrap its meta line in. */
-export const heroMetaStyle: CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: GOLD };
+export const heroMetaStyle: CSSProperties = { lineHeight: 'normal', fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: GOLD };
 /** The spec's bio paragraph style. */
 export const heroBioStyle: CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.4, color: MUTED, fontWeight: 500, whiteSpace: 'pre-line' };
