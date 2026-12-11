@@ -56,6 +56,7 @@ import { OrganiserStatsStrip } from '@/modules/profile/OrganiserStatsStrip';
 import { OrganiserGetInTouch, buildContactRows } from '@/modules/profile/OrganiserGetInTouch';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { OrganiserTeamSection } from '@/modules/profile/OrganiserTeamSection';
+import OrganiserHeroM, { heroBioStyle, heroMetaStyle } from '@/pages/OrganiserHeroM';
 import { optimizedImageUrl, cssUrl, srcWidthFor } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
 import { type EventRowProps } from '@/components/events/EventRow';
@@ -542,6 +543,8 @@ const OrganiserProfile = () => {
   const mailboxProven = useMemo(() => isMailboxProvenToken(session?.access_token), [session?.access_token]);
 
   const isMobile = useIsMobile();
+  // Mobile photo header (flag organiserPhotoHeader, default off): replaces only the mobile hero block.
+  const photoHero = flags.organiserPhotoHeader && isMobile !== false;
   // Set by the lazy owner layer (null for everyone else): pencils + drafted values.
   const [eip, setEip] = useState<EipBridge | null>(null);
   // Owner layer only: the name's box hugs its widest line so the Name pencil sits right beside the text.
@@ -1012,7 +1015,8 @@ const OrganiserProfile = () => {
         {eip?.slot('card')}
 
         {/* HERO */}
-        <header className="relative overflow-hidden" style={{ background: heroBg(...DEFAULT_HERO_RGB) }}>
+        <header className="relative overflow-hidden" style={{ background: photoHero ? D.black : heroBg(...DEFAULT_HERO_RGB) }}>
+          {!photoHero && <>
           {/* Sampled-colour layer, faded in only once useAverageColor has a real
               answer -- this is what keeps a future CORS fix (see the comment on
               useAverageColor) a crossfade instead of a pop; today it never
@@ -1045,13 +1049,35 @@ const OrganiserProfile = () => {
               />
             ))}
           </div>
+          </>}
 
           {/* No top-right "Edit profile" button (owner decision, 2026-10-12): the
               owner layer's pencils edit each item in place, and a wholly blank
               profile's empty state below carries the About pencil. */}
 
+          {photoHero && (
+            <OrganiserHeroM
+              avatarUrl={ep.avatar_url ?? null}
+              name={ep.name}
+              initials={initials(ep.name)}
+              meta={<>{metaLine && !eip && <span style={heroMetaStyle}>{metaLine}</span>}{eip?.slot('meta')}</>}
+              marks={<>{fullProfile && <FullProfileMark />}{facts.showBadge && <ManagedBadge size="sm" />}</>}
+              nameRef={nameRef}
+              nameClassName={eip?.mark('name')}
+              nameSlot={eip?.slot('name')}
+              bio={heroShown ? (
+                <p className={cn(!hero.fallback && eip?.mark('bio'))} data-testid="hero-bio" style={heroBioStyle}>
+                  {heroShown}
+                  {heroMore}
+                </p>
+              ) : null}
+              aboutSlot={eip?.slot(ep.bio ? 'about' : 'about-empty')}
+              photoSlot={eip?.slot('photo')}
+            />
+          )}
+
           {/* Mobile */}
-          {(isMobile !== false) && <div style={{ position: 'relative', minHeight: 320, height: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, paddingLeft: 24, paddingRight: 24, textAlign: 'center' }}>
+          {(isMobile !== false) && !photoHero && <div style={{ position: 'relative', minHeight: 320, height: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, paddingLeft: 24, paddingRight: 24, textAlign: 'center' }}>
             <div style={{ position: 'relative', flexShrink: 0 }}>
               <AvatarCircle avatarUrl={ep.avatar_url ?? null} name={ep.name} sizePx={104} fontSize={40} />
               {eip?.slot('photo')}

@@ -146,6 +146,9 @@ export const flags = {
   // S2.2: a P3 New event becomes a server draft once it has a name and a live page (serverDraft.ts). OFF = the
   // draft stays in the browser until Save, exactly as before. VITE_ENABLE_ORGANISER_DRAFT_V2=true.
   organiserDraftV2:    import.meta.env.VITE_ENABLE_ORGANISER_DRAFT_V2 === 'true',
+  // Public organiser page, mobile: a full-width photo header from the logo (brief organiser-photo-header).
+  // OFF = today's round-avatar hero, unchanged. Turn on with VITE_ENABLE_ORGANISER_PHOTO_HEADER=true.
+  organiserPhotoHeader: import.meta.env.VITE_ENABLE_ORGANISER_PHOTO_HEADER === 'true',
   // Event links point at https://<name>.bachatacalendar.co.uk (brief D2b, src/lib/seo/eventHref.ts).
   // OFF = today's /event/<slug> links. Turn on with VITE_ENABLE_EVENT_SUBDOMAIN_LINKS=true (Vercel env).
   eventSubdomainLinks: import.meta.env.VITE_ENABLE_EVENT_SUBDOMAIN_LINKS === 'true',
