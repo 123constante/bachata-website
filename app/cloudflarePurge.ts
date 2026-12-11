@@ -246,7 +246,8 @@ export async function planCloudflarePurge(
     // `/_root.data` (exact URLs only, never a prefix) and warms "/" once.
     if (slug === "london-gb") {
       purgeRoot = true;
-      warm.add("/");
+      // Warm "/" only with the switch on: off, it follows the 307 and double-requests the city page.
+      if (process.env.HOME_ON_ROOT === "true") warm.add("/");
     }
   };
 
@@ -313,7 +314,13 @@ export async function planCloudflarePurge(
     urls.push(`${CF_SITE_ORIGIN}${p}`, `${CF_SITE_ORIGIN}${p}.data`);
     prefixes.push(`${CF_SITE_HOST}${p}`);
   }
-  if (purgeRoot) urls.push(`${CF_SITE_ORIGIN}/`, `${CF_SITE_ORIGIN}/_root.data`);
+  if (purgeRoot) {
+    // A client-side visit to "/" fetches `/_root.data?_routes=routes/index` and Cloudflare keys on the
+    // query string, so the plain URL never matches it. The prefix matches /_root.data* only; NEVER
+    // a prefix equal to `${CF_SITE_HOST}/` or the bare host (it would match every www URL).
+    urls.push(`${CF_SITE_ORIGIN}/`, `${CF_SITE_ORIGIN}/_root.data`, `${CF_SITE_ORIGIN}/_root.data?_routes=routes/index`);
+    prefixes.push(`${CF_SITE_HOST}/_root.data`);
+  }
   for (const u of subdomainUrls) {
     urls.push(u);
     prefixes.push(u.replace(/^https:\/\//, ""));

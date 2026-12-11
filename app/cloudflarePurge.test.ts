@@ -1,4 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+
+afterEach(() => vi.unstubAllEnvs());
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import routes from "./routes";
@@ -35,7 +37,7 @@ const DANCER = "99999999-8888-4777-8666-555555555555";
 const VENUE = "12121212-3434-4565-8787-909090909090";
 const O = "https://www.bachatacalendar.co.uk";
 const H = "www.bachatacalendar.co.uk";
-const ROOT = [`${O}/`, `${O}/_root.data`];
+const ROOT = [`${O}/`, `${O}/_root.data`, `${O}/_root.data?_routes=routes/index`];
 const ZONE = "7f75e3fa3ea1ca8429ecdcac2468bf6d";
 
 const SLUGS: Record<string, string> = {
@@ -246,11 +248,15 @@ describe("planCloudflarePurge", () => {
       warm: [],
     },
   ])("$name", async ({ tags, urls, warm }) => {
+    vi.stubEnv("HOME_ON_ROOT", "true");
     const plan = await planCloudflarePurge(tags, resolver(), { log: () => {} });
     expect(plan.urls.sort()).toEqual([...urls].sort());
     expect(plan.warm.sort()).toEqual([...warm].sort());
     expect(plan.prefixes.sort()).toEqual(
-      urls.filter((u) => !u.endsWith(".data") && !ROOT.includes(u)).map((u) => u.replace("https://", "")).sort(),
+      [
+        ...urls.filter((u) => !u.endsWith(".data") && !ROOT.includes(u)).map((u) => u.replace("https://", "")),
+        ...(urls.includes(`${O}/`) ? [`${H}/_root.data`] : []),
+      ].sort(),
     );
   });
 
@@ -289,11 +295,21 @@ describe("planCloudflarePurge", () => {
 
   it("London purges the root URLs exactly and NEVER a bare-host prefix (it would match every www URL)", async () => {
     const plan = await planCloudflarePurge(["city-london-gb"], resolver(), { log: () => {} });
-    expect(plan.urls).toEqual(expect.arrayContaining([`${O}/`, `${O}/_root.data`]));
+    expect(plan.urls).toEqual(expect.arrayContaining(ROOT));
     expect(plan.prefixes).not.toContain(`${H}/`);
     expect(plan.prefixes).not.toContain(H);
-    expect(plan.prefixes).toEqual([`${H}/city/london-gb`]);
-    expect(plan.warm).toContain(`${O}/`);
+    expect(plan.prefixes).toContain(`${H}/_root.data`);
+    expect(plan.prefixes.sort()).toEqual([`${H}/_root.data`, `${H}/city/london-gb`]);
+  });
+
+  it("warms / only with HOME_ON_ROOT on; the exact / URL is purged either way", async () => {
+    vi.stubEnv("HOME_ON_ROOT", "true");
+    const on = await planCloudflarePurge(["city-london-gb"], resolver(), { log: () => {} });
+    expect(on.warm).toContain(`${O}/`);
+    vi.stubEnv("HOME_ON_ROOT", "false");
+    const off = await planCloudflarePurge(["city-london-gb"], resolver(), { log: () => {} });
+    expect(off.warm).not.toContain(`${O}/`);
+    expect(off.urls).toContain(`${O}/`);
   });
 
   it("other cities never add the root", async () => {
@@ -361,11 +377,11 @@ describe("runCloudflarePurge", () => {
   it(`chunks more than ${CF_MAX_URLS_PER_CALL} URLs`, async () => {
     const h = harness(ok);
     // festival in London (4 entity pages + /festivals + city + root + 12 SEO) plus two
-    // explicit extra cities = 21 pages = 42 URLs
+    // explicit extra cities = 21 pages = 42 URLs + 1 extra root data URL
     const r = await runCloudflarePurge([...purgeTagsFor("festival", FEST, "london-gb"), "city-berlin-de", "city-paris-fr"], h.deps);
-    expect(r.plan?.urls.length).toBe(42);
+    expect(r.plan?.urls.length).toBe(43);
     const files = apiCalls(h.calls).filter((c) => c.body?.files).map((c) => (c.body!.files as string[]).length);
-    expect(files).toEqual([30, 12, 30, 12]);
+    expect(files).toEqual([30, 13, 30, 13]);
     expect(files.every((n) => n <= CF_MAX_URLS_PER_CALL)).toBe(true);
   });
 

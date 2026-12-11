@@ -236,6 +236,7 @@ describe("/api/revalidate stateChange: hard-delete event-<id> only", () => {
     vi.stubEnv("CLOUDFLARE_API_TOKEN", "tok");
     vi.stubEnv("CLOUDFLARE_ZONE_ID", ZONE);
     vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("HOME_ON_ROOT", "true");
     const fetchSpy = vi.fn(async (_u: RequestInfo | URL, _i?: RequestInit) => new Response('{"success":true}'));
     vi.stubGlobal("fetch", fetchSpy);
     vi.useFakeTimers();
