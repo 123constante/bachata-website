@@ -75,6 +75,19 @@ describe("routes/index loader with HOME_ON_ROOT", () => {
     expect(homeLoader).not.toHaveBeenCalled();
   });
 
+  it("off: the 307 keeps the query string", async () => {
+    const { loader } = await import("./index");
+    const host = "www.bachatacalendar.co.uk";
+    try {
+      await (loader as Loader)({ request: new Request(`https://${host}/?utm_source=x&a=1`, { headers: { host } }) });
+      throw new Error("expected redirect");
+    } catch (e) {
+      const r = e as Response;
+      expect(r.status).toBe(307);
+      expect(r.headers.get("location")).toBe("/city/london-gb?utm_source=x&a=1");
+    }
+  });
+
   it("on: '/' on www, apex and previews is the home loader with slug london-gb, no redirect", async () => {
     process.env.HOME_ON_ROOT = "true";
     for (const h of WWW_HOSTS) {

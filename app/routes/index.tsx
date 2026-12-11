@@ -83,7 +83,8 @@ export async function loader(args: { request: Request; context?: unknown }) {
       typeof homeLoader
     >[0]);
   }
-  throw redirect("/city/london-gb", 307);
+  // Keep the query string (utm_*, etc.): the old vercel.json rule did.
+  throw redirect(`/city/london-gb${url.search}`, 307);
 }
 
 // Client-side navigation to "/": on www (header logo, Link to="/") the server
@@ -93,7 +94,7 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
   if (parseEventHost(window.location.host).kind !== "none") return serverLoader();
   // Switch on (root loader said so): "/" is the home page -- fetch it, no redirect.
   if (homeOnRootOnClient()) return serverLoader();
-  throw redirect("/city/london-gb");
+  throw redirect(`/city/london-gb${window.location.search}`);
 }
 
 export function headers(args: { loaderHeaders: Headers }) {

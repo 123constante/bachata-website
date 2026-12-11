@@ -76,3 +76,9 @@ HOME_ON_ROOT (default off): "/" on www / apex / *.vercel.app serves the London h
 
 https://claude.ai/code/session_01WoGkiAaerMnv1WqfFRkmyH
 ```
+
+## 1a-fix (review of 9f187db)
+
+- Done: `app/root.homeOnRootLoader.test.ts` pins the real root loader (flag on + www/apex/preview = true; event sub-address = null; flag off = null). Mutants run first: dropping the event-host check fails the event-host test; returning null fails the www test.
+- Done: "/" 307 now keeps the query string (`/?utm_source=x` -> `/city/london-gb?utm_source=x`), server loader and clientLoader; test added in `index.homeOnRoot.test.tsx` (fails against the old redirect).
+- Not verified: no live run; Cloudflare rule "Root to London (307)" still answers www "/" until it is off. tsc: 0 errors in app/root.tsx and app/routes/index.tsx. PR #3014 body not edited (gh pr edit unavailable here): owner to add the above to the Verified on real data block.
