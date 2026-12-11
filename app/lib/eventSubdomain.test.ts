@@ -488,13 +488,13 @@ describe("host routes: / and /<night> served inside the app (brief #2157)", () =
 });
 
 describe("host routes: client-side navigation (clientLoader)", () => {
-  type CL = (a: { serverLoader: () => Promise<unknown> }) => Promise<unknown>;
+  type CL = (a: { request: Request; serverLoader: () => Promise<unknown> }) => Promise<unknown>;
   const SERVER = { from: "server" };
-  const run = async (mod: string, host: string) => {
+  const run = async (mod: string, host: string, path = "/") => {
     vi.stubGlobal("window", { location: { host } });
     const cl = (await import(mod)).clientLoader as CL;
     try {
-      return { data: await cl({ serverLoader: async () => SERVER }) };
+      return { data: await cl({ request: new Request(`https://${host}${path}`), serverLoader: async () => SERVER }) };
     } catch (e) {
       return { thrown: e as Response };
     } finally {
@@ -505,6 +505,18 @@ describe("host routes: client-side navigation (clientLoader)", () => {
   it("'/' on www redirects to the city page (never a blank page)", async () => {
     const r = await run("./../routes/index", "www.bachatacalendar.co.uk");
     expect(r.thrown?.headers.get("location")).toBe("/city/london-gb");
+  });
+  it("'/?utm=x' on www keeps the query of the TARGET request, not window.location", async () => {
+    vi.stubGlobal("window", { location: { host: "www.bachatacalendar.co.uk", search: "?from=old-page" } });
+    const cl = (await import("./../routes/index")).clientLoader as CL;
+    try {
+      await cl({ request: new Request("https://www.bachatacalendar.co.uk/?utm=x"), serverLoader: async () => SERVER });
+      throw new Error("no redirect");
+    } catch (e) {
+      expect((e as Response).headers.get("location")).toBe("/city/london-gb?utm=x");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("'/' on an event host fetches the event page from the server", async () => {
     expect((await run("./../routes/index", "lounge.bachatacalendar.co.uk")).data).toBe(SERVER);

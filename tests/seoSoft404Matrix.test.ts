@@ -102,6 +102,21 @@ async function simulate(url: string): Promise<Result> {
     }
   }
 
+  // "/" has no vercel.json rule any more: the index route's loader answers it
+  // (switch off = 307 to the city page, query kept).
+  if (u.pathname === '/') {
+    const idx = await import('../app/routes/index');
+    try {
+      await idx.loader({ request, params: {} } as never);
+      return finalise(200, {}, null);
+    } catch (thrown) {
+      if (thrown instanceof Response) {
+        return { status: thrown.status, location: thrown.headers.get('Location'), robots: null, cacheControl: null, canonical: null };
+      }
+      throw thrown;
+    }
+  }
+
   const event = matchPath('/event/:id', u.pathname);
   if (event) {
     const mod = await import('../app/routes/event');
@@ -156,6 +171,7 @@ const ROWS: Row[] = [
   { name: 'legacy /<x>/dancers -> /dancers', url: '/london-gb/dancers', expect: { status: 308, location: '/dancers' } },
   { name: 'legacy /experience -> /festivals', url: '/experience', expect: { status: 308, location: '/festivals' } },
   { name: 'bare / -> /city/london-gb (temporary)', url: '/', expect: { status: 307, location: '/city/london-gb' } },
+  { name: 'bare /?utm_source=x keeps the query', url: '/?utm_source=x', expect: { status: 307, location: '/city/london-gb?utm_source=x' } },
   // Client-rendered pages on the catchall stay 200.
   { name: 'client page /teachers', url: '/teachers', expect: SHELL_200 },
   { name: 'client page /auth/callback', url: '/auth/callback', expect: SHELL_200 },

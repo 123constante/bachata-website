@@ -90,11 +90,18 @@ export async function loader(args: { request: Request; context?: unknown }) {
 // Client-side navigation to "/": on www (header logo, Link to="/") the server
 // loader would 307 to the city page, so redirect here too (a null would render
 // a blank page). On an event host, fetch the event page from the server.
-export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<unknown> }) {
+export async function clientLoader({
+  request,
+  serverLoader,
+}: {
+  request: Request;
+  serverLoader: () => Promise<unknown>;
+}) {
   if (parseEventHost(window.location.host).kind !== "none") return serverLoader();
   // Switch on (root loader said so): "/" is the home page -- fetch it, no redirect.
   if (homeOnRootOnClient()) return serverLoader();
-  throw redirect(`/city/london-gb${window.location.search}`);
+  // Search comes from the TARGET request: window.location is still the page being left.
+  throw redirect(`/city/london-gb${new URL(request.url).search}`);
 }
 
 export function headers(args: { loaderHeaders: Headers }) {

@@ -133,14 +133,14 @@ describe("routes/index clientLoader with HOME_ON_ROOT", () => {
   it("on (root loader said so): '/' on www fetches the home page, no redirect", async () => {
     const { clientLoader } = await import("./index");
     noteHomeOnRoot(true);
-    expect(await clientLoader({ serverLoader: async () => SERVER })).toBe(SERVER);
+    expect(await clientLoader({ request: new Request("https://www.bachatacalendar.co.uk/"), serverLoader: async () => SERVER })).toBe(SERVER);
   });
   it("off: '/' on www still redirects to the city page", async () => {
     const { clientLoader } = await import("./index");
     noteHomeOnRoot(false);
     let thrown: Response | undefined;
     try {
-      await clientLoader({ serverLoader: async () => SERVER });
+      await clientLoader({ request: new Request("https://www.bachatacalendar.co.uk/"), serverLoader: async () => SERVER });
     } catch (e) {
       thrown = e as Response;
     }
