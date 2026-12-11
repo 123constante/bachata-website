@@ -491,6 +491,7 @@ export function Delete() {
         <ul className="list-disc space-y-[4px] pl-[20px] text-[14px] text-[var(--fg)]">
           <li>Your profile is hidden from everyone straight away, and you are signed out on every device.</li>
           <li>Sign in within 30 days to undo it: your account comes back as it was.</li>
+          <li>You leave the raffle. A free entry you have not used is cancelled. You can join again.</li>
           <li>
             After that it stays hidden. For a full erase of your data, ask us at{" "}
             <EmailText email={ACCOUNT_CONTACT_EMAIL} className="font-semibold" />.
