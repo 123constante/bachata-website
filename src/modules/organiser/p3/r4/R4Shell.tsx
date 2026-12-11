@@ -126,7 +126,7 @@ export function R4Shell() {
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
   const pushed = isPushed(pathname) && !pathname.startsWith(R4_PATHS.team) && pathname !== P3_PATHS.compare;
   return (
-    <div className="p3-theme p3-frame r4-look" data-theme="light" data-testid="r4-shell">
+    <div className={matchHome ? 'p3-theme p3-frame r4-look r4-mh' : 'p3-theme p3-frame r4-look'} data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
         {!bare && !matchHome && (

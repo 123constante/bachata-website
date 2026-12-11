@@ -14,6 +14,7 @@
   background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 16px; line-height: 1.5;
   font-variant-numeric: tabular-nums; min-height: 100dvh; padding-bottom: 64px;
 }
+.p3-theme.p3-frame.r4-look.r4-mh { font-variant-numeric: normal; }
 .r4-look :focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
 .r4-exit { height: 44px; padding: 0 8px; display: flex; align-items: center; background: #FFFFFF; }
 .r4-exit-link { height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: #464646; text-decoration: none; }
