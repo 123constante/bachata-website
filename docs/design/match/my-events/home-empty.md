@@ -1,0 +1,23 @@
+# Spec: new-night/home-empty (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.scroll @ 0,0,390,707: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- div.big "My events" @ 16,34,358,31: font 23px/31.05px w700 ls normal; color rgb(29, 10, 3); margin 24px 0px 16px; display block; align center
+- p.why "No events yet." @ 16,81,358,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align center
+- div.foot @ 0,707,390,73: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 10px 16px; display block; align start
+- button.main "+ New event" @ 16,718,358,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
+- nav.tabs @ 0,780,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); display grid; align start
+- button "Home" @ 0,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 38.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- path @ 41.3,794.9,15,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 42.9,800.7,11.7,8.3: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 47.1,804.1,3.3,5: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "Events" @ 97.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); gap 4px; display flex; align center
+- svg @ 136.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display block; align center
+- rect @ 138.8,796.6,15,13.3: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- button "Tickets" @ 195,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 233.8,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- path @ 236.3,796.6,15,11.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- button "You" @ 292.5,781,97.5,63: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- svg @ 331.3,792.4,20,20: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- circle @ 337.9,795.7,6.7,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- path @ 334.6,803.2,13.3,6.7: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
