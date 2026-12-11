@@ -34,9 +34,6 @@
       "occurrence_command_p5",
       "organiser_set_occurrence_programme_v1"
     ],
-    "src/modules/organiser/flows/change/bulkApi.ts": [
-      "admin_bulk_occurrence_command_p5"
-    ],
     "src/modules/organiser/p3/tickets/promo/promoApi.ts": ["ticket_promo_create_v1", "ticket_promo_update_v1"],
     "src/modules/organiser/tickets/ticketsApi.ts": [
       "ticket_type_upsert_v1",

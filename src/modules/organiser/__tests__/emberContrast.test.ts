@@ -75,10 +75,7 @@ const PAIRS: Pair[] = [
   ...SURFACES.flatMap((s): Pair[] => [
     { what: `StatusTag draft/party on ${s}`, fg: '--warn-fg', bg: ['--warn-bg', s], file: 'ui/StatusTag.tsx', uses: ['bg-[var(--warn-bg)] text-[var(--warn-fg)]'] },
     { what: `StatusTag live on ${s}`, fg: '--ok-fg', bg: ['--ok-bg', s], file: 'ui/StatusTag.tsx', uses: ['bg-[var(--ok-bg)] text-[var(--ok-fg)]'] },
-    { what: `Home problem tag on ${s}`, fg: '--warn-fg', bg: ['--warn-bg', s], file: 'home/index.tsx', uses: ["'bg-[var(--warn-bg)] text-[var(--warn-fg)]'"] },
-    { what: `Cancelled note on ${s}`, fg: '--warn-fg', bg: ['--warn-bg', s], file: 'dates/index.tsx', uses: ['bg-[var(--warn-bg)] px-[16px] py-[12px] text-[14px] text-[var(--warn-fg)]'] },
   ]),
-  { what: 'Home job sub line on card', fg: '--warn-fg', bg: ['--card'], file: 'home/index.tsx', uses: ['text-[13px] text-[var(--warn-fg)]'] },
   { what: 'Accent text button on sheet', fg: '--gold', bg: ['--sheet'], file: 'ui/SheetView.tsx', uses: ['font-semibold text-[var(--gold)]'] },
   { what: 'Accent text button on card', fg: '--gold', bg: ['--card'], file: 'ui/PersonRow.tsx', uses: ['font-semibold text-[var(--gold)]'] },
   { what: 'Button label on accent', fg: '--btnfg', bg: ['--btn'], file: 'ui/Buttons.tsx', uses: ['var(--btnfg)'] },

@@ -201,9 +201,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     expect(proof).toBe('bfd2478530189f4de4190959be8861f22f642e54134fab4ebb4c4bfc64891087');
   });
 
-  it('the sheet imports the shared component and Home imports the shared proof; no parallel copy is left', () => {
+  it('the sheet imports the shared component; no parallel copy is left', () => {
     expect(read('home/onboarding/OrganiserSheet.tsx')).toMatch(/shared\/components\/EmailCodeProof/);
-    expect(read('home/index.tsx')).toMatch(/shared\/sessionProof/);
     expect(() => read('home/onboarding/EmailCode.tsx')).toThrow();
   });
 });

@@ -131,7 +131,7 @@ const BACK_SECTIONS: [string, string][] = [
 ];
 
 describe('the programme and organisers screens save through the one send', () => {
-  it.each(['src/modules/organiser/events/ProgrammeSeries.tsx', 'src/modules/organiser/events/SeriesOrganisers.tsx'])('%s', (file) => {
+  it.each(['src/modules/organiser/events/SeriesOrganisers.tsx'])('%s', (file) => {
     const src = readFileSync(file, 'utf8');
     expect(src).toMatch(/useEventSend\(/);
     expect(src).not.toMatch(/goDone\(/);

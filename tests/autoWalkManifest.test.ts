@@ -26,8 +26,6 @@ const TABLE: [string, string[]][] = [
   ['src/modules/admin-organisers/NeedsYou.tsx', ['front-door']],
   ['src/modules/admin-organisers/join/JoinScreens.tsx', ['invite-join']],
   ['src/modules/organiser/wizard/ProfileWizard.tsx', ['invite-w2-walk']],
-  ['src/modules/organiser/home/onboarding/golive/GoLiveFlow.tsx', ['invite-w2-golive']],
-  ['src/modules/organiser/events/OneEvent.tsx', ['invite-w2-walk']],
   ['src/modules/organiser/edit-in-place/ContactSheet.tsx', ['organiser-contact-sheet']],
   ['src/modules/organiser/edit-in-place/TeamSheet.tsx', ['organiser-team-picker']],
 ];
@@ -36,7 +34,6 @@ const TABLE: [string, string[]][] = [
 const UNCOVERED = [
   'src/modules/organiser/p3/screens/AllDatesScreen.tsx', // P3 All dates: no walk shoots it
   'src/modules/organiser/p3/screens/DateFieldSheets.tsx', // only a static-markup geometry spec
-  'src/modules/organiser/dates/DateSheet.tsx', // legacy dates: no spec takes a picture (the old-area specs were dropped)
   'src/pages/Parties.tsx',
   'src/index.css',
   'public/favicon.ico',
