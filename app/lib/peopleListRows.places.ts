@@ -1,5 +1,6 @@
 import { fetchDirectoryOrganisers } from "@/lib/organiserDirectoryList";
-import { fetchPublicVenuesList, londonVenueRows } from "@/services/venuePublicService";
+import { fetchPublicVenuesList } from "@/services/venuePublicService";
+import { londonVenueRows } from "@/lib/londonVenueRows";
 import type { PeopleRow } from "./peopleListRows";
 
 const MAX_ROWS = 200;
