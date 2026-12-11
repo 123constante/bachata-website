@@ -1,14 +1,6 @@
 {
   "redirects": [
     {
-      "source": "/",
-      "destination": "/city/london-gb",
-      "permanent": false,
-      "has": [
-        { "type": "host", "value": "(?:www\\.)?bachatacalendar\\.co\\.uk|.*\\.vercel\\.app" }
-      ]
-    },
-    {
       "source": "/:slug([a-z-]+-[a-z]{2})/dancers",
       "destination": "/dancers",
       "permanent": true

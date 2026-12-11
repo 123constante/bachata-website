@@ -294,6 +294,7 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
   return taggedData(
     {
       dehydratedState: dehydrate(qc),
+      citySlug,
       cityDisplay: cityDisplayFromSlug(citySlug),
       seoEventLinks,
       todayKey,
@@ -363,6 +364,7 @@ export async function loader(args: Route.LoaderArgs) {
     return data(
       {
         dehydratedState: dehydrate(createServerQueryClient()),
+        citySlug,
         cityDisplay: cityDisplayFromSlug(citySlug),
         seoEventLinks: [] as Array<{ href: string; name: string }>,
         todayKey: londonDateKey(new Date(nowMs)),
@@ -377,7 +379,9 @@ export const meta: Route.MetaFunction = ({ data, params }) =>
   seoInputToMeta(
     buildSeoForRoute("home", {
       cityDisplay: data?.cityDisplay,
-      entitySlug: params.slug ? params.slug.toLowerCase() : undefined,
+      // Slug from loader data first: "/" (HOME_ON_ROOT, routes/index.tsx) has no
+      // :slug param. /city/:slug output is unchanged (data.citySlug === slug).
+      entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
     }),
   );
 
@@ -397,7 +401,7 @@ export default function HomeRoute({ loaderData, params }: Route.ComponentProps) 
     <HydrationBoundary state={loaderData.dehydratedState}>
       {/* key by slug so /city/a → /city/b fully remounts (matches today's
           location.pathname-keyed <Routes>). */}
-      <InitialVisiblePageTransition key={params.slug}>
+      <InitialVisiblePageTransition key={loaderData.citySlug ?? params.slug}>
         <Index todayKey={loaderData.todayKey} serverNowMs={loaderData.nowMs} />
         {/* Loader-data-driven so server and client render byte-identically
             (zero hydration-mismatch surface). sr-only: invisible, but a real

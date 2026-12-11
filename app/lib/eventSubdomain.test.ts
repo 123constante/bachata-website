@@ -413,6 +413,9 @@ describe("host routes: / and /<night> served inside the app (brief #2157)", () =
     vi.resetAllMocks();
     delete process.env.EVENT_SUBDOMAIN_LINKS;
     delete process.env.EVENT_SUBDOMAIN_TEST_LABELS;
+    // The '/' -> 307 expectations below are the HOME_ON_ROOT OFF state (switch ON:
+    // app/routes/index.homeOnRoot.test.tsx).
+    delete process.env.HOME_ON_ROOT;
     resolveMock.mockImplementation(async (ref: string) => (ref === "lounge" ? { id: "22222222-2222-2222-2222-222222222222", slug: "lounge" } : null));
     snapshotMock.mockImplementation(async (_n: string, a: { p_target: { occurrence_id?: string } }) => ({
       data: { event: { name: "Lounge" }, occurrences: OCCS, seenOcc: a.p_target.occurrence_id ?? null },
