@@ -150,6 +150,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const done = useRef(new Set<StepKey>(resume ? ['create'] : []));
   const version = useRef<number | null>(null);
   const coverUrl = useRef<string | null>(null);
+  /** P423: the File behind `coverUrl`, whether a cover command went (the server may hold it), and the clears landed. */
+  const coverFile = useRef<File | null>(null);
+  const coverSent = useRef(false);
+  const coverClears = useRef(0);
   const cityId = useRef<string | null | undefined>(undefined);
   // review 1: one save at a time (F4), the Go live a retry repeats (F3), the version to read again after a failure (F6)
   const inFlight = useRef(false);
@@ -248,6 +252,28 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const q = new URLSearchParams(loc.search);
     q.set(LANDED_PARAM, seriesId);
     go(`${loc.pathname}?${q.toString()}`, { replace: true });
+  };
+
+  /** P423: a photo changed or removed after it uploaded is forgotten, so the old one is never saved. */
+  const dropStaleCover = () => {
+    if (!coverFile.current || coverFile.current === cover) return;
+    coverFile.current = null;
+    coverUrl.current = null;
+    done.current.delete('cover');
+    setCoverUploaded(false);
+  };
+  useEffect(dropStaleCover, [cover]);
+
+  /** P423: a photo removed after its cover command went is cleared on the server too. */
+  const clearRemovedCover = async () => {
+    if (!coverSent.current || cover) return;
+    if (stale.current) { await reread(); stale.current = false; }
+    const cmd = upsertCommand({ name: draft.name.trim(), default_cover_image_url: null });
+    const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`uncover|${coverClears.current}|${JSON.stringify(cmd)}`)));
+    coverSent.current = false;
+    coverClears.current += 1;
+    if (typeof res?.new_version === 'number') version.current = res.new_version;
+    else await reread();
   };
 
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */
@@ -363,6 +389,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     // S2.6 S2: a queued sync starts as the one in flight settles, so wait until none is left (one write, never two at one version)
     while (syncing.current) await syncing.current;
     if (!organiser || inFlight.current) return;
+    dropStaleCover();
     const hasCover = !!cover || !!coverUrl.current;
     const base = { organiserId: organiser.id, today, hasCover, goLive };
     const probe = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null });
@@ -374,6 +401,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           if (draftBlock(draft, today)) return;
           try { await syncFields(); } catch { stale.current = true; }
         }
+        try { await clearRemovedCover(); } catch { stale.current = true; }
         forgetStoredDraft();
         go(P3_PATHS.event(seriesId), { replace: true, state: { p3Toast: RESULT_COPY.finishThere } });
       }
@@ -403,6 +431,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         tookOver.current = true;
         try { window.sessionStorage.removeItem(EARLY_STORE_KEY); } catch { /* storage off */ }
       }
+      await clearRemovedCover();
       for (const step of plan) {
         if (done.current.has(step.key)) continue;
         at = step.key;
@@ -411,10 +440,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           setState({ s: 'busy', at });
           if (!coverUrl.current && cover) {
             coverUrl.current = await uploadEventPicture(seriesId, cover);
+            coverFile.current = cover;
             setCoverUploaded(true);
           }
           if (coverUrl.current) {
             const cmd = coverCommand(draft, coverUrl.current);
+            coverSent.current = true;
             const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`cover|${JSON.stringify(cmd)}`)));
             if (typeof res?.new_version === 'number') version.current = res.new_version;
             else await reread();
@@ -661,13 +692,5 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
   };
 
-  /** A new photo picked before the create: the next save uploads it instead of the old one. */
-  const forgetCover = () => {
-    if (created()) return;
-    coverUrl.current = null;
-    done.current.delete('cover');
-    setCoverUploaded(false);
-  };
-
-  return { state, run, retry, discard, forgetCover, coverUploaded, early, retryEarly };
+  return { state, run, retry, discard, coverUploaded, early, retryEarly };
 }

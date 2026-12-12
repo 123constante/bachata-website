@@ -199,9 +199,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     if (!file) return;
     const problem = checkFlyerFile(file);
     if (problem) { setCoverError(FLYER_PROBLEM_COPY[problem]); return; }
-    setCoverError(null); save.forgetCover(); setCover(file);
+    setCoverError(null); setCover(file);
   };
-  const removeCover = () => { setCoverError(null); save.forgetCover(); setCover(null); };
+  const removeCover = () => { setCoverError(null); setCover(null); };
 
   if (save.state.s === 'partial' || save.state.s === 'discarding' || save.state.s === 'discardFailed') {
     const st = save.state;
