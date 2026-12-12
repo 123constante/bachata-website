@@ -1,7 +1,7 @@
 import type { SeriesLevel } from '@/hooks/useSeriesLevelRating';
 import { cn } from '@/lib/utils';
 
-// Dancer-rated series level on /search (search_public_v6, flags.searchV6).
+// Dancer-rated series level on /search (search_public_v6).
 // The labels mirror LEVEL_OPTIONS in the rating hook, but are declared here on
 // purpose: a VALUE import of the hook makes it a module shared by /search and
 // /event/:id, which splits it into its own chunk and adds a first-load request

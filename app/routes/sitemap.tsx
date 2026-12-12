@@ -236,7 +236,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
 
     const [events, venueUrls, dancerRows, organiserUrls, teacherIds, activeCities] = await Promise.all([
       fetchEvents(),
-      flags.venueDetail ? fetchVenues() : Promise.resolve([] as UrlRow[]),
+      fetchVenues(),
       fetchDancerProfiles(),
       flags.organiserDetail ? fetchOrganiserProfiles() : Promise.resolve([] as UrlRow[]),
       flags.teacherDetail ? fetchTeacherProfileIds() : Promise.resolve(new Set<string>()),

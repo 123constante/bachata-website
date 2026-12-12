@@ -43,57 +43,53 @@ link "Rate the dancing level" href=/event/past1#level-rating"
 exports[`directory + attendance at '390x844' > /dancers: empty > signed in, with plans 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-text "No dancers yet. Be the first to join!"
-button "Create Your Profile""
+group "Show"
+  button "All" [pressed=true]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+text "No dancers on the wall yet. Check back soon, or look at ."
+link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: empty > signed out 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-text "No dancers yet. Be the first to join!"
-button "Create Your Profile""
+group "Show"
+  button "All" [pressed=true]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+text "No dancers on the wall yet. Check back soon, or look at ."
+link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: mixed shapes > signed in, with plans 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-link "Ana Lopez ,Teacher,DJ" href=/dancers/d1
-  img
-  heading "Ana Lopez" level=3
-  text ", Teacher, DJ"
-link "F Fay" href=/dancers/d2
-  text "F"
-  heading "Fay" level=3
-link "EG Eli Gomez ,Teacher" href=/dancers/d3
-  text "EG"
-  heading "Eli Gomez" level=3
-  text ", Teacher"
-link "D Dancer" href=/dancers/d5
-  text "D"
-  heading "Dancer" level=3"
+group "Show"
+  button "All" [pressed=true]
+  button "Dancers" [pressed=false]
+  button "DJs" [pressed=false]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
+link "Fay ,Dancer" href=/dancers/d2
+link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
+link "Dancer ,Dancer" href=/dancers/d5"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: mixed shapes > signed out 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-link "Ana Lopez ,Teacher,DJ" href=/dancers/d1
-  img
-  heading "Ana Lopez" level=3
-  text ", Teacher, DJ"
-link "F Fay" href=/dancers/d2
-  text "F"
-  heading "Fay" level=3
-link "EG Eli Gomez ,Teacher" href=/dancers/d3
-  text "EG"
-  heading "Eli Gomez" level=3
-  text ", Teacher"
-link "D Dancer" href=/dancers/d5
-  text "D"
-  heading "Dancer" level=3"
+group "Show"
+  button "All" [pressed=true]
+  button "Dancers" [pressed=false]
+  button "DJs" [pressed=false]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
+link "Fay ,Dancer" href=/dancers/d2
+link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
+link "Dancer ,Dancer" href=/dancers/d5"
 `;
 
 exports[`directory + attendance at 'desktop' > /account/attendance: cancelled night > renders 1`] = `
@@ -139,55 +135,51 @@ link "Rate the dancing level" href=/event/past1#level-rating"
 exports[`directory + attendance at 'desktop' > /dancers: empty > signed in, with plans 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-text "No dancers yet. Be the first to join!"
-button "Create Your Profile""
+group "Show"
+  button "All" [pressed=true]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+text "No dancers on the wall yet. Check back soon, or look at ."
+link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: empty > signed out 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-text "No dancers yet. Be the first to join!"
-button "Create Your Profile""
+group "Show"
+  button "All" [pressed=true]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+text "No dancers on the wall yet. Check back soon, or look at ."
+link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: mixed shapes > signed in, with plans 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-link "Ana Lopez ,Teacher,DJ" href=/dancers/d1
-  img
-  heading "Ana Lopez" level=3
-  text ", Teacher, DJ"
-link "F Fay" href=/dancers/d2
-  text "F"
-  heading "Fay" level=3
-link "EG Eli Gomez ,Teacher" href=/dancers/d3
-  text "EG"
-  heading "Eli Gomez" level=3
-  text ", Teacher"
-link "D Dancer" href=/dancers/d5
-  text "D"
-  heading "Dancer" level=3"
+group "Show"
+  button "All" [pressed=true]
+  button "Dancers" [pressed=false]
+  button "DJs" [pressed=false]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
+link "Fay ,Dancer" href=/dancers/d2
+link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
+link "Dancer ,Dancer" href=/dancers/d5"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: mixed shapes > signed out 1`] = `
 "heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
-heading "BrowseDancers" level=2
-link "Ana Lopez ,Teacher,DJ" href=/dancers/d1
-  img
-  heading "Ana Lopez" level=3
-  text ", Teacher, DJ"
-link "F Fay" href=/dancers/d2
-  text "F"
-  heading "Fay" level=3
-link "EG Eli Gomez ,Teacher" href=/dancers/d3
-  text "EG"
-  heading "Eli Gomez" level=3
-  text ", Teacher"
-link "D Dancer" href=/dancers/d5
-  text "D"
-  heading "Dancer" level=3"
+group "Show"
+  button "All" [pressed=true]
+  button "Dancers" [pressed=false]
+  button "DJs" [pressed=false]
+  button "Teachers" [pressed=false]
+  link "Organisers" href=/organisers
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
+link "Fay ,Dancer" href=/dancers/d2
+link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
+link "Dancer ,Dancer" href=/dancers/d5"
 `;

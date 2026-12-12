@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * search_public_v6 level filter (flags.searchV6). Covers: the flag-off path is
- * the unchanged v5 call/envelope, the v6 mapping (derived_level /
+ * search_public_v6 level filter. Covers: the v6 mapping (derived_level /
  * level_vote_count / unrated_event_count), chip -> p_level wiring, the
  * singular/plural unrated line, and the unrated null case. RPCs are mocked at
  * the client; the DB contract is proved in the admin repo (PR #616).
@@ -11,7 +10,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testin
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-const flagState = vi.hoisted(() => ({ searchV5: true, searchV6: false }));
+const flagState = vi.hoisted(() => ({ searchV5: true, searchV7: false }));
 const rpc = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/featureFlags', () => ({ flags: flagState }));
@@ -41,40 +40,15 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 beforeEach(() => {
   flagState.searchV5 = true;
-  flagState.searchV6 = false;
+  flagState.searchV7 = false;
   rpc.mockReset();
   rpc.mockResolvedValue({ data: envelope(), error: null });
 });
 afterEach(cleanup);
 
-describe('flag OFF: unchanged v5 behaviour', () => {
-  it('useSearchResults calls search_public_v5 with exactly the v5 args and returns the v5 envelope', async () => {
-    const { result } = renderHook(() => useSearchResults('bachata', 'london', { levels: ['mostly_beginners'] }), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(rpc).toHaveBeenCalledTimes(1);
-    const [fn, args] = rpc.mock.calls[0];
-    expect(fn).toBe('search_public_v5');
-    expect(Object.keys(args).sort()).toEqual([
-      'p_category', 'p_city_slug', 'p_date_from', 'p_date_to', 'p_event_type', 'p_format',
-      'p_include_past', 'p_query', 'p_section_limit', 'p_styles',
-    ]);
-    expect(result.current.data).toStrictEqual(envelope());
-    expect('unrated_event_count' in (result.current.data ?? {})).toBe(false);
-  });
 
-  it('searchPublicV3 calls v5 with the four original args and adds no level fields', async () => {
-    const rows = await searchPublicV3('bachata', 'london', 12, false, ['mostly_beginners']);
-    expect(rpc).toHaveBeenCalledWith('search_public_v5', {
-      p_query: 'bachata', p_city_slug: 'london', p_section_limit: 12, p_include_past: false,
-    });
-    expect(rows[0]).not.toHaveProperty('derivedLevel');
-    expect(rows[0]).not.toHaveProperty('levelVoteCount');
-  });
-});
 
-describe('flag ON: v6 mapping', () => {
-  beforeEach(() => { flagState.searchV6 = true; });
-
+describe('v6 mapping', () => {
   it('useSearchResults calls search_public_v6, passes p_level and maps the level keys', async () => {
     rpc.mockResolvedValue({
       data: envelope({

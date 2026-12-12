@@ -88,7 +88,6 @@ vi.mock('@/lib/featureFlags', () => ({
   flags: {
     teachersDirectory: true,
     organisersDirectory: true,
-    venueDetail: true,
     organiserDetail: true,
     teacherDetail: true,
   },

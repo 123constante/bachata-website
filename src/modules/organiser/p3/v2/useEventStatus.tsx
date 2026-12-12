@@ -19,7 +19,7 @@ import './eventStatus.css';
 /** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
 export interface StatusResult { ok: boolean; error: string | null; ended?: boolean }
 
-export const STATUS_LINK = {
+const STATUS_LINK = {
   weekly: (name: string) => `Not running ${name} any more? End it here.`,
   other: 'Pause or end it',
   removed: 'Removed from your events.',

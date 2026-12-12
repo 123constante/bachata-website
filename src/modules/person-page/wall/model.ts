@@ -1,4 +1,4 @@
-// Pure model for the face wall (/djs and /dancers behind flags.peopleWall). No second copy of
+// Pure model for the face wall (/djs and /dancers). No second copy of
 // the role vocabulary, its order, the names or the links: all of it comes from badges.ts
 // (roleTagsFor / nameFor / hrefForRole / linkRoleFor) and the existing list models.
 import { djTile, type DjListRow } from '@/components/dj/djListModel';

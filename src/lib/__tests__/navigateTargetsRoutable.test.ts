@@ -29,8 +29,6 @@ const SRC = path.resolve(__dirname, '../..');
 // The two sign-in files (AuthCallback, AuthGuard) are
 // deliberately absent, so they can never be added back by accident.
 const KNOWN_UNROUTABLE = new Set([
-  'src/pages/Dancers.tsx -> /create-dancers-profile',
-  'src/pages/Dancers.tsx -> /photographers',
 ]);
 
 const SIGN_IN_FILES = [

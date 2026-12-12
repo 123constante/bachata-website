@@ -41,8 +41,7 @@ export const config = {
     // buildVenueJsonLd (LocalBusiness + BreadcrumbList) where middleware emitted
     // NO JSON-LD, and normalizeOgImage (the /api/og/card?kind=image letterbox)
     // renders the real venue photo where middleware's fetchVenueMeta fell back to
-    // the generic og-image.jpg. VITE_ENABLE_VENUE_DETAIL is on in prod, so the
-    // route serves real content, not the coming-soon gate (verified on preview).
+    // the generic og-image.jpg. The route serves real content (verified on preview).
     // /djs + /dancers were retired next (Phase 5, 2026-07-06): both are ungated
     // and their SSR loaders now normalize og:image via normalizeOgImage (same
     // /api/og/card?kind=image src as middleware's fetchDjMeta/fetchDancerMeta —

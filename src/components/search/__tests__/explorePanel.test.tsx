@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 type Ev = { id: string; name: string; poster_url: string | null; city_slug: string; event_type: string; start_time: string; category: string; derived_level: string | null; is_ended?: boolean };
 
 const h = vi.hoisted(() => ({
-  flags: { navV2: false, searchExplore: true, searchV5: true, searchV6: false, searchV7: false },
+  flags: { navV2: false, searchExplore: true, searchV5: true, searchV7: false },
   mobile: true,
   db: { events: [] as Ev[], fail: false, failResultsOnly: false },
   rpc: vi.fn(),
@@ -155,15 +155,15 @@ describe('exploreFilters (pure)', () => {
 describe('useSearchResults explore option', () => {
   const wrap = (c: QueryClient) => ({ children }: { children: ReactNode }) => <QueryClientProvider client={c}>{children}</QueryClientProvider>;
 
-  it('flag-off path: key and RPC unchanged, empty query does not run', async () => {
+  it('plain path: v6 key and RPC, empty query does not run', async () => {
     const c = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderHook(() => useSearchResults('', 'london-gb'), { wrapper: wrap(c) });
     renderHook(() => useSearchResults('salsa', 'london-gb'), { wrapper: wrap(c) });
     await waitFor(() => expect(h.rpc).toHaveBeenCalledTimes(1));
-    expect(h.rpc.mock.calls[0][0]).toBe('search_public_v5');
+    expect(h.rpc.mock.calls[0][0]).toBe('search_public_v6');
     expect(c.getQueryCache().getAll().map((q) => q.queryKey)).toEqual([
-      ['search-results', '', 'london-gb', false, null, null, null, null, null, null, true],
-      ['search-results', 'salsa', 'london-gb', false, null, null, null, null, null, null, true],
+      ['search-results', '', 'london-gb', false, null, null, null, null, null, null, true, 'v6', null],
+      ['search-results', 'salsa', 'london-gb', false, null, null, null, null, null, null, true, 'v6', null],
     ]);
   });
 
