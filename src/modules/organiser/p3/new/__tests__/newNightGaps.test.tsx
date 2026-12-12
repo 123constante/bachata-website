@@ -16,21 +16,26 @@ vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' })
 const upload = vi.hoisted(() => vi.fn());
 vi.mock('../../../events/media', () => ({ uploadEventPicture: upload }));
 vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 'c1' }));
-vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
+const left = vi.hoisted(() => ({ on: false }));
+vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => left.on }));
 
 import CreateFlow from '../CreateFlow';
 import { blankCreate, DRAFT_STORE_KEY } from '../model';
 import { gaps } from '../SheetGaps';
 import { setHeldCover } from '../sheetsD';
-import { P3_BASE, P3_PATHS } from '../../shell/paths';
+import { P3_BASE, P3_PATHS, p3StartReview } from '../../shell/paths';
+import { commandErrorMessage } from '../../../shared/selfServeErrors';
+import { notSavedLine, RESULT_COPY } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
 let sent: string[] = [];
 let cmds: { kind: string; payload: Record<string, unknown> }[] = [];
 let refuse = false;
 let offline = false;
+let hold: Promise<void> | null = null;
+let failFrom: string | null = null;
 beforeEach(() => {
-  sw.on = true; sent = []; cmds = []; refuse = false; offline = false;
+  sw.on = true; left.on = false; hold = null; failFrom = null; sent = []; cmds = []; refuse = false; offline = false;
   try { window.sessionStorage.clear(); } catch { /* none */ }
   rpc.mockReset(); upload.mockReset(); upload.mockResolvedValue('https://img/x.jpg'); setHeldCover(null, 'x');
   rpc.mockImplementation(async (fn: string, args: { p_series_id?: string; p_envelope?: { command: { kind: string; payload: Record<string, unknown> } } }) => {
@@ -42,6 +47,8 @@ beforeEach(() => {
     sent.push(fn);
     if (args.p_envelope) cmds.push(args.p_envelope.command);
     if (offline) throw new TypeError('Failed to fetch');
+    if (hold && args.p_envelope?.command.kind === 'series.set_lifecycle') await hold;
+    if (failFrom && args.p_envelope?.command.kind === failFrom) return { data: null, error: { code: 'P0001', message: 'permission_denied: daily edit cap reached' } };
     return refuse ? { data: null, error: { code: 'P0001', message: 'permission_denied: daily edit cap reached' } } : { data: { ok: true, new_version: 1 }, error: null };
   });
 });
@@ -137,7 +144,86 @@ describe('Go live checklist (organiserMatchCreate)', () => {
     await screen.findByTestId('p3-new-night');
     fireEvent.click(screen.getByTestId('nn-golive'));
     await screen.findByTestId('nn-golive-error', undefined, { timeout: 4000 });
-    expect(screen.getByTestId('nn-golive-text').textContent).toMatch(/\S/);
+    const words = commandErrorMessage({ code: 'P0001', message: 'permission_denied: daily edit cap reached' });
+    expect(words).toMatch(/\S/);
+    expect(screen.getByTestId('nn-golive-text').textContent).toContain(words);
+    expect((screen.getByTestId('nn-golive') as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
+  });
+  it('flag off: the wizard shows, not the one-page night', async () => {
+    sw.on = false;
+    store({ ...FULL });
+    at(FORM);
+    await waitFor(() => expect(screen.queryByTestId('p3-new-form') ?? screen.queryByTestId('p3-new-steps')).toBeTruthy(), { timeout: 3000 }).catch(() => undefined);
+    expect(screen.queryByTestId('p3-new-night')).toBeNull();
+    expect(screen.queryByTestId('nn-golive')).toBeNull();
+  });
+  it('busy: Go live and every sheet opener are disabled, an open sheet closes, one set_lifecycle only', async () => {
+    const sid = store({ ...FULL });
+    setHeldCover(FLYER, sid);
+    let release: () => void = () => undefined;
+    hold = new Promise<void>((res) => { release = res; });
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-name'));
+    await screen.findByTestId('nns-sheet-name');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await waitFor(() => expect((screen.getByTestId('nn-golive') as HTMLButtonElement).disabled).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByTestId('nns-sheet-name')).toBeNull());
+    for (const id of ['nn-name', 'nn-date', 'nn-add']) expect((screen.getByTestId(id) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('nn-name'));
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    expect(screen.queryByTestId('nns-sheet-name')).toBeNull();
+    release();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toContain(P3_PATHS.event(sid)), { timeout: 4000 });
+    expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(1);
+  });
+  it('details: the wizard card with the questions link', async () => {
+    left.on = true;
+    const sid = store({ ...FULL });
+    setHeldCover(FLYER, sid);
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await screen.findByTestId('p3-new-details', undefined, { timeout: 4000 });
+    expect(screen.getByText(RESULT_COPY.detailsTitle)).toBeTruthy();
+    expect(screen.getByText(RESULT_COPY.detailsBody('Winter Social'))).toBeTruthy();
+    expect(screen.getByTestId('p3-new-details-go').getAttribute('href')).toBe(p3StartReview('org1'));
+    expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(0);
+  });
+  it('live block with no gaps: the sentence shows, nothing is sent', async () => {
+    store({ ...FULL, firstDate: '2026-10-01' });
+    setHeldCover(FLYER, (JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}') as { seriesId: string }).seriesId);
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    const msg = await screen.findByTestId('nn-golive-block');
+    expect(msg.getAttribute('role')).toBe('alert');
+    expect(msg.textContent).toContain('Pick a first date from today on.');
+    expect(screen.queryByTestId('nns-sheet-gaps')).toBeNull();
+    await new Promise((x) => setTimeout(x, 300));
+    expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(0);
+    expect(screen.getByTestId('where').textContent).not.toContain(P3_PATHS.event(''));
+  });
+  it('live block: a venue with no city says so', async () => {
+    const sid = store({ ...FULL, venue: { ...FULL.venue, cityName: null } });
+    setHeldCover(FLYER, sid);
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    expect((await screen.findByTestId('nn-golive-block')).textContent).toContain('a city for the venue');
+    expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(0);
+  });
+  it('partial: not-saved line, server words and the wizard body', async () => {
+    const sid = store({ ...FULL });
+    setHeldCover(FLYER, sid);
+    failFrom = 'series.set_lifecycle';
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await screen.findByTestId('nn-golive-left', undefined, { timeout: 4000 });
+    expect(screen.getByTestId('nn-golive-left').textContent).toBe(notSavedLine(['live'], '2026-11-02'));
+    expect(screen.getByTestId('nn-golive-text').textContent).toContain(commandErrorMessage({ code: 'P0001', message: 'permission_denied: daily edit cap reached' }));
+    expect(screen.getByText(RESULT_COPY.partBody)).toBeTruthy();
   });
 });

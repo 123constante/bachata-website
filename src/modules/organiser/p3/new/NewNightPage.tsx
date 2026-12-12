@@ -6,9 +6,9 @@ import type { HomeOrganiser } from '../../shared/selfServeApi';
 import { fullDate } from '../../shared/dateWords';
 import { NoSignalBanner } from '../../ui/StateKit';
 import { P3Link, RetryButton, StateCard } from '../screens/parts';
-import { P3_PATHS } from '../shell/paths';
+import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
-import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, type CreateDraft, type CreateKind, type KindInfo } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
 import { LANDED_PARAM, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
 import { storedDraft } from './CreateStepsV2.parts';
@@ -49,11 +49,15 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [boot] = useState(() => bootNight(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [tried, setTried] = useState(false);
   const cover = heldCover(live.seriesId);
   const save = useCreateSave({
     draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
     onCreated: () => setLive((x) => ({ ...x, created: true })),
   });
+  const busy = save.state.s === 'busy';
+  // While a save runs nothing can open a sheet, and an open one closes: what is typed now would be dropped by the running save.
+  useEffect(() => { if (busy) setSheet(null); }, [busy]);
   useEffect(() => {
     if (boot.open) return;
     try {
@@ -76,11 +80,18 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const refused = save.early.s === 'refused';
   const saved = live.created && !refused && save.state.s !== 'failed' && save.state.s !== 'partial';
   const hasCover = !!cover || save.coverUploaded;
-  const busy = save.state.s === 'busy';
   const failed = save.state.s === 'failed' ? save.state : null;
   const partial = save.state.s === 'partial' ? save.state : null;
-  const goLive = () => { if (gaps(live, hasCover).length) setSheet('gaps'); else void save.run(true); };
-  const open = (id: SheetId) => () => setSheet(id);
+  const details = save.state.s === 'details';
+  // Gaps empty but the plan is still blocked (past first date, venue without a city, a session without times...): say why, send nothing.
+  const block = tried && !gaps(live, hasCover).length ? liveBlock(live, today, hasCover) : null;
+  const goLive = () => {
+    if (busy) return;
+    setTried(true);
+    if (gaps(live, hasCover).length) setSheet('gaps');
+    else if (!liveBlock(live, today, hasCover)) void save.run(true);
+  };
+  const open = (id: SheetId) => () => { if (!busy) setSheet(id); };
 
   return (
     <div className="nn-root" data-testid="p3-new-night">
@@ -91,14 +102,25 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <span className="nn-tag">Draft</span>
         </div>
         <div className="nn-head">
-          <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
-          <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} data-testid="nn-name">{name || 'Name your event'}</button>
+          <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
+          <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
         </div>
-        <button type="button" className="nn-add" onClick={open('session')} data-testid="nn-add">+ Add a class or party</button>
-        {(failed || partial) && (
+        <button type="button" className="nn-add" onClick={open('session')} disabled={busy} data-testid="nn-add">+ Add a class or party</button>
+        {block && <p className="nn-refused" role="alert" data-testid="nn-golive-block">{block}</p>}
+        {details && (
+          <div data-testid="nn-golive-details" className="nn-refused">
+            <StateCard title={RESULT_COPY.detailsTitle} testId="p3-new-details">
+              <p>{RESULT_COPY.detailsBody(live.name)}</p>
+              <P3Link to={p3StartReview(organiser.id)} testId="p3-new-details-go">Answer the questions</P3Link>
+            </StateCard>
+          </div>
+        )}
+        {(failed || (partial && partial.message)) && (
           <div data-testid="nn-golive-failed" className="nn-refused" role="alert">
             <StateCard title={failed ? RESULT_COPY.nothingSaved : RESULT_COPY.partTitle} testId="nn-golive-error">
-              <p data-testid="nn-golive-text">{(failed ?? partial)?.message} What you typed is still here.</p>
+              {partial && <p data-testid="nn-golive-left">{notSavedLine(partial.left, today)}</p>}
+              <p data-testid="nn-golive-text">{(failed ?? partial)?.message}{failed ? ' What you typed is still here.' : ''}</p>
+              {partial && <p>{RESULT_COPY.partBody}</p>}
               <RetryButton onClick={() => void save.retry()} />
             </StateCard>
           </div>
@@ -116,15 +138,15 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         )}
         <div className="nn-chips">
           {CHIPS.map((c) => (
-            <button key={c.id} type="button" className={c.id === 'video' || c.id === 'words' ? 'nn-chip nn-chip2' : 'nn-chip nn-chip3'} onClick={open(c.id)}>{c.label}</button>
+            <button key={c.id} type="button" className={c.id === 'video' || c.id === 'words' ? 'nn-chip nn-chip2' : 'nn-chip nn-chip3'} onClick={open(c.id)} disabled={busy}>{c.label}</button>
           ))}
         </div>
         <div className="nn-tiles">
           <div className="nn-tile"><b>0</b>Guests</div>
           <div className="nn-tile"><b>0</b>In the raffle</div>
         </div>
-        <button type="button" className="nn-row" onClick={open('name')}><span className="nn-rt"><span className="nn-rl">Name</span><span className="nn-rv">{name || NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
-        <button type="button" className="nn-row" onClick={open('date')}><span className="nn-rt"><span className="nn-rl">Date</span><span className="nn-rv">{dates.length ? fullDate(dates[0], today) : NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
+        <button type="button" className="nn-row" onClick={open('name')} disabled={busy}><span className="nn-rt"><span className="nn-rl">Name</span><span className="nn-rv">{name || NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
+        <button type="button" className="nn-row" onClick={open('date')} disabled={busy}><span className="nn-rt"><span className="nn-rl">Date</span><span className="nn-rv">{dates.length ? fullDate(dates[0], today) : NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
         <div className="nn-row" data-testid="nn-row-music"><span className="nn-rt"><span className="nn-rl">Music</span><span className="nn-rv">{NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
       </div>
