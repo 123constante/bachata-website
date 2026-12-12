@@ -28,6 +28,7 @@ const TicketsV2 = lazyWithRetry(() => import('../v2/TicketsV2').then((m) => ({ d
 // Flag organiserMatchFixtures: test page for the flag-on Home, one case per ?case=. Not in the build's route table when off.
 const HomeFixture = lazyWithRetry(() => import('../r4/__fixtures__/homeFixture'));
 const EventsFixture = lazyWithRetry(() => import('../r4/__fixtures__/eventsFixture'));
+const EventFixture = lazyWithRetry(() => import('../r4/__fixtures__/eventFixture'));
 const inSuspense = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>;
 
 // The You hub and the R1 screens it pushes: lazy, as in OrganiserRoutes. Static imports here put
@@ -109,6 +110,7 @@ export default function P3Routes() {
   const { pathname } = useLocation();
   if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/home`) return inSuspense(<HomeFixture />);
   if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/events`) return inSuspense(<EventsFixture />);
+  if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/event`) return inSuspense(<EventFixture />);
   return (
     <AuthGuard>
       <Routes>

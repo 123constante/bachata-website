@@ -126,6 +126,8 @@ export function R4Shell() {
   const matchHome = flags.organiserMatchHome && flags.organiserHomeV2 && tab === 'home' && pathname === P3_PATHS.home;
   // Flag organiserMatchMyEvents (needs organiserLookEvents): the Events tab draws its own title, no exit bar and no page-switch header.
   const matchEvents = flags.organiserMatchMyEvents && flags.organiserLookEvents && pathname === P3_PATHS.events;
+  // Flag organiserMatchEventPage: the single event page (/events/:id, not its dates or door) has its own "My events" link and bottom buttons: no exit bar, no tabs.
+  const matchEvent = flags.organiserMatchEventPage && new RegExp(`^${P3_PATHS.events}/[^/]+/?$`).test(pathname);
   const youTabs = flags.organiserLookYou;
   const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
@@ -135,7 +137,7 @@ export function R4Shell() {
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
         {flags.organiserMatchStates && !online && <div className="r4-nosignal" data-testid="r4-nosignal"><NoSignalBanner /></div>}
-        {!bare && !matchHome && !matchEvents && (
+        {!bare && !matchHome && !matchEvents && !matchEvent && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>
@@ -146,7 +148,7 @@ export function R4Shell() {
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
-        {!bare && (
+        {!bare && !matchEvent && (
         <nav className={(youTabs || matchHome || matchEvents) ? ((matchHome || matchEvents) ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (
             <Link key={t} to={t === 'you' ? R4_PATHS_YOU.you : R4_PATHS[t as R4Tab]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
