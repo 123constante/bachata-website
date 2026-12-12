@@ -1,5 +1,5 @@
 /* Nights poster card W1 (mockup idea B, spec docs/design/nights-poster n1..n4 on brief/nights-poster). Scoped to the poster look; tokens from theme/gigPoster.css. Explicit px only. */
-.dancer-app[data-look="poster"] .ppc{--pp-gold:#eda823;position:relative;margin:18px 12px 0;border:2px solid var(--b-ink);border-radius:4px;padding:8px 9px 8px;background:var(--b-stub);box-shadow:4px 4px 0 var(--b-ink);transform:rotate(-.6deg);color:var(--b-ink);font-family:"Bricolage Grotesque",sans-serif;font-size:16px}
+.dancer-app[data-look="poster"] .ppc{--pp-gold:#eda823;position:relative;margin:18px 2px 0;border:2px solid var(--b-ink);border-radius:4px;padding:8px 9px 8px;background:var(--b-stub);box-shadow:4px 4px 0 var(--b-ink);transform:rotate(-.6deg);color:var(--b-ink);font-family:"Bricolage Grotesque",sans-serif;font-size:16px}
 .dancer-app[data-look="poster"] .ppc,.dancer-app[data-look="poster"] .ppc *,.dancer-app[data-look="poster"] .ppc ::after{box-sizing:border-box}
 .dancer-app[data-look="poster"] .ppc button{font:inherit;color:inherit;cursor:pointer;margin:0}
 .dancer-app[data-look="poster"] .ppc .mono{font:800 10px/1.3 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
