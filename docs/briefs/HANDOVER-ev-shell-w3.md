@@ -21,3 +21,5 @@ Brief: docs/briefs/ev-shell-w3.md (sha 1b66ea0). Branch claude/ev-shell-w3 from 
 - Pixel values are copied from the brief, not measured.
 
 tsc: `npx tsc --noEmit -p tsconfig.app.json`: 0 errors in r4/ files (other errors are missing generated `+types`, pre-existing).
+
+PR: not opened (this worker may use plain git only; gh pr and gh api are refused). Needs owner: open the PR from claude/ev-shell-w3 with the Verified on real data and Phone QA blocks (NOT verified: browser walk, prod shape survey, CI jobs not run locally beyond vitest r4, tsc, check:mojibake).
