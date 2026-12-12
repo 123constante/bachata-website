@@ -21,7 +21,7 @@ import './posterNights.css';
 
 import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
-import { PARTY_WEEK_ENABLED } from './partyWeekApi';
+import { NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
 import { RateList } from './rateListLazy';
 
@@ -148,7 +148,7 @@ const NightsView = ({ going }: { going: NightsGoing }) => {
 
   return (
     <div data-testid="dancer-screen-nights" className="grid gap-[12px]">
-      <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>
+      {!NIGHTS_POSTER_CARD_ENABLED() && <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>}
       {PARTY_WEEK_ENABLED() ? (
         <Suspense fallback={null}>
           <PartyWeekPicker where="nights" ticketDates={ticketDates} />

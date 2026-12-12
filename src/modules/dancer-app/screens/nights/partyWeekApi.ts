@@ -4,6 +4,9 @@ import { PARTY_CHAT_ENABLED } from './partyChatFlag';
 /** Flag VITE_ENABLE_PARTY_WEEK (default OFF) AND the party chat flag. Read at call time so tests can flip it. */
 export const PARTY_WEEK_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true' && PARTY_CHAT_ENABLED();
 
+/** Flag VITE_ENABLE_NIGHTS_POSTER_CARD (default OFF) AND the party week flag: the poster card replaces the picker markup. Read at call time. */
+export const NIGHTS_POSTER_CARD_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_NIGHTS_POSTER_CARD === 'true' && PARTY_WEEK_ENABLED();
+
 /** Flag VITE_ENABLE_DANCER_RATE_AND_GROUP (default OFF): the group box with count, seven blocks and confetti. Read at call time. */
 export const DANCER_GROUP_BOX_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_DANCER_RATE_AND_GROUP === 'true';
 

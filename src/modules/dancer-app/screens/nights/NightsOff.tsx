@@ -7,7 +7,7 @@ import { NIGHTS_OFF_LINE } from './nightsDates';
 import { PARTY_CHAT_ENABLED } from './partyChatFlag';
 import { PartyChatCard } from './partyChatCardLazy';
 import { PartyWeekPicker } from './partyWeekPickerLazy';
-import { PARTY_WEEK_ENABLED } from './partyWeekApi';
+import { NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
 import { RateList } from './rateListLazy';
 
@@ -18,7 +18,7 @@ import { RateList } from './rateListLazy';
  */
 export const NightsOff = () => (
   <div data-testid="dancer-screen-nights" className="nights-poster-off grid gap-[12px]">
-    <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>
+    {!NIGHTS_POSTER_CARD_ENABLED() && <ScreenTitle className="nights-poster-ptitle">Nights</ScreenTitle>}
     {PARTY_WEEK_ENABLED() ? (
       <Suspense fallback={null}>
         <PartyWeekPicker where="nights" />
