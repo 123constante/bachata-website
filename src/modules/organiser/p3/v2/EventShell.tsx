@@ -87,7 +87,16 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const pageHref = pub.href ? (occ ? `${pub.href}${pub.href.includes('?') ? '&' : '?'}${occ}` : pub.href) : null;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   // Every view shares the whole event: never a single night, even when sheetLink carries one.
-  const link = every ? (pub.href ? `${origin}${pub.href}` : '') : sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
+  const everyLink = (() => {
+    const base = sheetLink ?? (pub.href ? `${origin}${pub.href}` : '');
+    if (!base) return '';
+    try {
+      const u = new URL(base, origin || 'http://localhost');
+      u.searchParams.delete('occurrenceId');
+      return /^https?:/i.test(base) ? u.toString() : `${u.pathname}${u.search}${u.hash}`;
+    } catch { return base; }
+  })();
+  const link = every ? everyLink : sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
   const shareText = night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
 
   return (

@@ -29,6 +29,7 @@ const ws = (format: string, dates: unknown[], series: Record<string, unknown> = 
   ({ series: { id: 's1', format, name: 'Fridays', lifecycle_status: 'live', slug: 'fridays', ...series }, dates }) as unknown as EventWorkspace;
 const weekly = [date('a', '2026-12-04'), date('b', '2026-12-11'), date('c', '2026-12-18', { lifecycle_status: 'cancelled' })];
 function Where() { const l = useLocation(); return <output data-testid="where">{l.search}</output>; }
+import { EventShell } from '../EventShell';
 const at = (w: EventWorkspace, url = '/e') => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><EditorV2 ws={w} /><Where /></MemoryRouter></QueryClientProvider>);
 afterEach(() => { cleanup(); hoisted.on = false; });
 
@@ -108,6 +109,14 @@ describe('flag on', () => {
     expect(screen.getByTestId('evs-share-link').textContent).not.toContain('occurrenceId');
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share the event');
   });
+  it('Every view keeps ref from sheetLink and drops occurrenceId', () => {
+    const w = ws('recurring', weekly);
+    render(<MemoryRouter initialEntries={['/e?tab=every']}><EventShell ws={w} weekly every picked={null} coming={[]} day="Friday" onPick={() => {}} sheetLink="https://x.test/event/1?ref=abc&occurrenceId=x" /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId('evs-share'));
+    const t = screen.getByTestId('evs-share-link').textContent ?? '';
+    expect(t).toContain('ref=abc');
+    expect(t).not.toContain('occurrenceId');
+  });
   it('date line is an h1; Link copied clears when the sheet closes', async () => {
     hoisted.on = true;
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
@@ -154,6 +163,8 @@ describe('frame css', () => {
   });
   it('page padding and specificity', () => {
     expect(css).toContain('.p3-frame .ev2.ev2-page.evs-page {');
-    expect(css).toContain('calc(120px + env(safe-area-inset-bottom))');
+    expect(css).toContain('padding: 10px 16px 16px; gap: 0; }');
+    expect(css).not.toContain('.evs-page:has(.evs-why)');
+    expect(css).toContain('.p3-frame:has(.evs-why) { --tabbar-h: 120px; }');
   });
 });

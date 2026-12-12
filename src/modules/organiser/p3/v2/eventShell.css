@@ -1,8 +1,7 @@
-.p3-frame .ev2.ev2-page.evs-page { background: #fff; color: #1d0a03; font: 15px/1.35 'Inter Variable', sans-serif; padding: 10px 16px calc(120px + env(safe-area-inset-bottom)); gap: 0; }
-.p3-frame .ev2.ev2-page.evs-page:has(.evs-why) { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+.p3-frame .ev2.ev2-page.evs-page { background: #fff; color: #1d0a03; font: 15px/1.35 'Inter Variable', sans-serif; padding: 10px 16px 16px; gap: 0; }
 .p3-frame:has(.evs-page) .r4-exit, .p3-frame:has(.evs-page) .r4-tabs { display: none; }
 .p3-frame:has(.evs-page) { --tabbar-h: 73px; }
-.p3-frame:has(.evs-why) { --tabbar-h: 112px; }
+.p3-frame:has(.evs-why) { --tabbar-h: 120px; }
 .p3-frame:has(.evs-page) .v2-toast { bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); }
 .evs-page .evs-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .evs-page .evs-back { display: inline-flex; align-items: center; min-height: 40px; color: #b9481a; font-weight: 600; text-decoration: none; }
