@@ -250,9 +250,45 @@ describe('page with the switch ON (mobile)', () => {
     await renderPage();
     const hero = screen.getByTestId('org-photo-hero');
     await waitFor(() => expect(!!hero.querySelector('[data-testid="full-profile-mark"]')).toBe(full));
-    await waitFor(() => expect(!!hero.querySelector('[data-testid="managed-badge"]')).toBe(managed));
+    // Phone hero never draws the Managed badge (brief organiser-page-look).
+    expect(hero.querySelector('[data-testid="managed-badge"]')).toBeNull();
     if (full) expect(hero.querySelector('[data-testid="full-profile-mark"]')!.textContent).toBe('Full profile');
-    if (managed) expect(hero.querySelector('[data-testid="managed-badge"]')!.textContent).toMatch(/Managed/);
+  });
+
+  it.each([
+    ['both', {}, 'London \u00b7 Promoter'],
+    ['city only', { organisation_category: null }, 'London'],
+    ['category only', { cities: null, organisation_category: 'Promoter' }, 'Promoter'],
+  ])('white line for a visitor: %s', async (_n, over, text) => {
+    await renderPage({ organisation_category: 'Promoter', ...over });
+    expect(screen.getByTestId('org-photo-hero-line').textContent).toBe(text);
+    expect(screen.queryByText(/organiser\b.*\u00b7/i)).toBeNull();
+  });
+
+  it('no city and no category: no white line', async () => {
+    await renderPage({ cities: null, organisation_category: null });
+    expect(screen.queryByTestId('org-photo-hero-line')).toBeNull();
+  });
+
+  it('empty bio (fallback): white line, no bio paragraph', async () => {
+    await renderPage({ bio: null, organisation_category: 'Promoter' });
+    expect(screen.getByTestId('org-photo-hero-line').textContent).toBe('London \u00b7 Promoter');
+    expect(screen.queryByTestId('hero-bio')).toBeNull();
+  });
+
+  it('the page article carries org-look when the flag is on, not when off', async () => {
+    const { container, unmount } = await renderPage();
+    expect(container.querySelector('article.org-look')).toBeTruthy();
+    unmount();
+    feeds.photoHeader = false;
+    const again = await renderPage();
+    expect(again.container.querySelector('article.org-look')).toBeNull();
+  });
+
+  it('owner view: no white line', async () => {
+    await renderPage({ organisation_category: 'Promoter' }, 'owner');
+    await waitFor(() => expect(document.querySelector('[data-eip-pencil="avatar_url"]')).toBeTruthy(), { timeout: 3000 });
+    expect(screen.queryByTestId('org-photo-hero-line')).toBeNull();
   });
 
   it('visitor sees no pencils', async () => {

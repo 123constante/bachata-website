@@ -55,13 +55,15 @@ type Props = {
   nameRef?: Ref<HTMLHeadingElement>;
   nameClassName?: string;
   nameSlot?: ReactNode;
+  /** The white `City · Category` line under the name (visitors only), or null. */
+  line?: string | null;
   /** The bio paragraph (with its own More button), or null for no bio. */
   bio: ReactNode;
   aboutSlot?: ReactNode;
   photoSlot?: ReactNode;
 };
 
-export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks, nameRef, nameClassName, nameSlot, bio, aboutSlot, photoSlot }: Props) {
+export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks, nameRef, nameClassName, nameSlot, line, bio, aboutSlot, photoSlot }: Props) {
   const picRef = useRef<HTMLDivElement | null>(null);
   // Default to the whole-logo layout until the image reports its size: the box
   // is the same either way, so the switch never moves anything.
@@ -137,7 +139,7 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
         {photoSlot && <div style={{ position: 'absolute', right: 22, bottom: 22, width: 24, height: 24, zIndex: 3 }}>{photoSlot}</div>}
       </div>
 
-      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '0 16px' }}>
+      <div data-testid="org-photo-hero-text" style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '0 16px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center', lineHeight: 'normal' }}>
           {meta}
           {marks}
@@ -148,12 +150,13 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
             ref={nameRef}
             className={nameClassName}
             data-testid="org-photo-hero-name"
-            style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: long ? 34 : 40, lineHeight: long ? 1.02 : 1, color: INK, textShadow: '0 2px 16px #000b', overflowWrap: 'anywhere', textWrap: 'balance', minWidth: 0 } as CSSProperties}
+            style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: long ? 34 : 40, lineHeight: long ? 1.02 : 1, color: INK, overflowWrap: 'anywhere', textWrap: 'balance', minWidth: 0 } as CSSProperties}
           >
             {name}
           </h1>
           {nameSlot}
         </div>
+        {line ? <p data-testid="org-photo-hero-line" style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: INK }}>{line}</p> : null}
         {bio}
         {aboutSlot}
       </div>
@@ -164,4 +167,4 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
 /** The spec's meta-line text style, for the page to wrap its meta line in. */
 export const heroMetaStyle: CSSProperties = { lineHeight: 'normal', fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: GOLD };
 /** The spec's bio paragraph style. */
-export const heroBioStyle: CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.4, color: MUTED, fontWeight: 500, whiteSpace: 'pre-line' };
+export const heroBioStyle: CSSProperties = { margin: 0, textAlign: 'center', fontSize: 14, lineHeight: 1.4, color: MUTED, fontWeight: 500, whiteSpace: 'pre-line' };

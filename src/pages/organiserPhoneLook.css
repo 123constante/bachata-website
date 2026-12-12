@@ -1,0 +1,65 @@
+/* Organiser page on phones (brief organiser-page-look, spec docs/design/organiser-look/spec.md).
+   Everything is inside the phone media query, so 768px and wider is untouched.
+   Hung off .org-look, set on the page's <article> from flag organiserPhotoHeader. */
+@media (max-width: 767px) {
+  /* Brown page: the header/photo stays #0C0A0D, everything below is #2a1611. */
+  *:has(.org-look),
+  body:has(.org-look) *:has([data-testid='report-problem']),
+  body:has(.org-look) [data-testid='report-problem'] {
+    background-color: #2a1611 !important;
+  }
+  .org-look { background-color: #2a1611 !important; }
+  .org-look > header { background-color: #0c0a0d !important; }
+  /* The two brand-tint layers under the header. */
+  .org-look > div[aria-hidden='true'] { display: none; }
+
+  /* No divider lines between sections. */
+  .org-look [data-testid='org-stats'],
+  .org-look [data-testid='org-get-in-touch'],
+  .org-look [data-testid='org-team'],
+  .org-look [data-testid='org-team-own-empty'],
+  .org-look [data-testid^='org-feed-error-'] { border-bottom-color: transparent !important; }
+  .org-look [data-testid='org-lower-rule'] { display: none; }
+
+  /* Sections: margin 0, 28px top and bottom. */
+  .org-look [data-testid='org-get-in-touch'],
+  .org-look [data-testid='org-team'],
+  .org-look #upcoming,
+  .org-look #past {
+    margin: 0 !important;
+    padding-top: 28px !important;
+    padding-bottom: 28px !important;
+  }
+  .org-look [data-testid='public-claim-card'] {
+    margin: 10px 14px !important;
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  /* One shared title style. */
+  .org-look .org-title {
+    font: 800 13px Manrope, system-ui, sans-serif !important;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #e7be6e !important;
+    text-align: center;
+    margin: 4px 0 16px !important;
+    line-height: normal !important;
+  }
+
+  /* Hero text box fades from transparent to the brown. */
+  .org-look [data-testid='org-photo-hero-text'] {
+    background-image: linear-gradient(180deg, transparent 0%, #2a1611 100%);
+    padding-bottom: 18px !important;
+  }
+  .org-look [data-testid='org-photo-hero'] { background: #0c0a0d; }
+  .org-look [data-testid='org-photo-hero-name'] {
+    text-shadow: none !important;
+    background-image: linear-gradient(110deg, #f4d89a, #e7be6e 30%, #fbefc4 50%, #d2a350 70%, #f4d89a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    padding-bottom: 6px;
+    margin-bottom: -6px;
+  }
+}
