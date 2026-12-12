@@ -11,6 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { HomeNotices, RemovedToast } from './r4Notices';
+import { FinishedBlock, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords } from './MatchStates';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
@@ -53,6 +54,10 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const [asking, setAsking] = useState<R4EventRow | null>(null);
   const [deleted, setDeleted] = useState(false);
+  // flag organiserMatchEventPage: Paused / Live again / Finished / Removed blocks
+  const evp = flags.organiserMatchEventPage;
+  const carried = useCarriedWords(evp);
+  const [liveAgain, setLiveAgain] = useState<ReadonlySet<string>>(() => new Set());
   const [params, setParams] = useSearchParams();
   const onlyDrafts = flags.organiserDraftV2 && params.get('show') === 'drafts';
   const rows = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
@@ -79,8 +84,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
-  if ((redirect.loading || c.loading) && flags.organiserMatchStates) return <><RemovedToast /><KitLoading layout="list" onRetry={c.retry} testId="r4-events-loading" /></>;
-  if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4me-skel" /></div>;
+  if ((redirect.loading || c.loading) && flags.organiserMatchStates) return <>{!evp && <RemovedToast />}<KitLoading layout="list" onRetry={c.retry} testId="r4-events-loading" /></>;
+  if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true">{!evp && <RemovedToast />}<div className="r4me-skel" /></div>;
 
   if (flags.organiserMatchStates && c.error && c.rows.length === 0) return <KitScreen testId="r4-events"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
 
@@ -120,6 +125,16 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const fin = !!cur && endedG.length > 0 && cur.row.id === showEndedChip && !cur.r.draft && cur.r.pill.word === 'Finished';
   const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? (g.row.id === showEndedChip ? g.nights[g.nights.length - 1] : undefined); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
+  // Paused / finished blocks (flag organiserMatchEventPage). Only an owner or manager page gets the restart button (the server refuses others).
+  const canRestart = c.page?.role === 'owner' || c.page?.role === 'manager';
+  const finId = evp ? carried.finished : null;
+  const finName = finId ? (byId.get(finId)?.name ?? m.past.find((r) => r.id === finId)?.name ?? endedSeriesSource?.name ?? null) : null;
+  const finHere = !!finId && !!head && head.row.id === finId;
+
+  // A restart that just succeeded reads as live before the refreshed home read lands.
+  const isPaused = (g: Group) => evp && g.row.lifecycle === 'paused' && !liveAgain.has(g.row.id);
+  const liveHead = evp && !!head && liveAgain.has(head.row.id) && !finHere;
+  const markLive = (id: string) => setLiveAgain((s) => new Set(s).add(id));
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
@@ -140,15 +155,23 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const plain = flags.organiserMatchDrafts && !onlyDrafts && !endedSeriesSource && groups.length > 0 && m.past.length === 0 && groups.every((g) => g.r.draft && g.nights.length === 0);
   const face = empty ? 'empty' : groups.length === 0 ? 'none-coming' : 'coming';
 
-  const Pill = ({ g }: { g: Group }) => <span className={g.r.draft ? 'r4me-pill r4me-pill-draft' : 'r4me-pill'} data-testid="r4-event-pill" data-tone={g.r.pill.tone}>{g.r.draft ? 'Draft' : g.r.pill.word}</span>;
+  const Pill = ({ g }: { g: Group }) => {
+    const paused = isPaused(g);
+    const live = evp && liveAgain.has(g.row.id);
+    const cn = g.r.draft ? 'r4me-pill r4me-pill-draft' : paused ? 'r4me-pill r4me-pill-paused' : 'r4me-pill';
+    return <span className={cn} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
+  };
   const Top = ({ g }: { g: Group }) => (
     <>
       <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
-      {fin && g === cur ? null : g.r.draft ? (
+      {fin && g === cur ? null : isPaused(g) ? (
+        <PausedBlock id={g.row.id} name={g.r.name} oneOff={!isSeries(g)} canRestart={canRestart} onLive={() => markLive(g.row.id)} />
+      ) : g.r.draft ? (
         <button type="button" className="r4me-main" onClick={() => navigate(P3_PATHS.event(g.row.id))} data-testid="r4me-live">Put it live</button>
       ) : (
         <button type="button" className="r4me-ghost" disabled={!canShare(g)} onClick={() => void share(g)} data-testid="r4me-share">Share</button>
       )}
+      {liveHead && g === head && <LiveAgainLine />}
       {said && <p className="r4me-note" role="status">{said}</p>}
       {draftDel && <button type="button" className="r4me-del" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete draft</button>}
     </>
@@ -162,7 +185,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const cls = dlook ? 'r4me r4me-dlook' : 'r4me';
   const notices = (
     <>
-      <RemovedToast />
+      {!evp && <RemovedToast />}
       <HomeNotices confirmation={confirmation} />
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="r4me-done" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
       {c.error && <p role="alert" className="r4me-note" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="r4me-link">Try again</button></p>}
@@ -218,12 +241,18 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
         </div>
       )}
 
-      {head && (
+      {evp && carried.removed && <RemovedBlock text={carried.removed} />}
+      {finId && finName && (
+        <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => setShowPast(true)}
+          onLive={() => { markLive(finId); carried.clearFinished(); }} />
+      )}
+
+      {head && !(finHere && finName) && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
           <Top g={head} />
           {cur && !fin && (
             <>
-              <Link to={P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
+              <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
               <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
             </>
