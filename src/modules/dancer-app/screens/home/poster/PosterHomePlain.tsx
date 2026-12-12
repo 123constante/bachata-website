@@ -91,7 +91,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     top = <div className="load" role="status" data-testid="poster-plain-loading">Loading&hellip;</div>;
   } else if (ticketNight) {
     planned = true;
-    const key = ticketNight.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
+    const key = ticketNight.eventDate && ISO_DAY.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
     const kick = key ? `${dateParts(key).fullWeekday} \u00B7 ${inDaysLabel(key, todayKey)}` : null;
     top = oneCard ? <PosterStubs tickets={tickets} todayKey={todayKey} /> : (
       <>
