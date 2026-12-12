@@ -17,3 +17,9 @@ Left / not verified:
 - Test (`oneEventLock.test.tsx`): weekly draft, create held pending, One event then Done, then resolve: kind stays weekly, reason shows, no `one_off` sent. It failed on the unfixed code first.
 - `r4EventsMatch.css`: removed `min-height: 100dvh` from `.r4me.r4me-plain` (the `:has` rule paints the frame white).
 - Not verified: no 390x844 browser walk.
+
+## Fix 5 (PR 3065)
+
+- `useCreateSave.ts`: `noteServerFormat` now returns an undo that puts the previous note back (or forgets it). Both create paths (early create, Save's create step) keep it and call it where `isRolledBack(e)` already undoes the keys. A lost reply (not rolled back) keeps the note.
+- Tests (`oneEventLock.test.tsx`): early create refused P0001, and Save's create refused P0001 with the early switch off: One event stays enabled and commits `one_date`. Both failed on the unfixed code first.
+- Not verified: no 390x844 browser walk.

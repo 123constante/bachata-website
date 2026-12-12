@@ -115,7 +115,13 @@ export const HIDE_GAP_MS = 10_000;
  * never on the draft's kind. Unknown (a reload) reads as the draft's own kind via `heldFormat`.
  */
 const serverFormats = new Map<string, string>();
-export const noteServerFormat = (seriesId: string, format: unknown) => { if (typeof format === 'string') serverFormats.set(seriesId, format); };
+/** Notes the format; the returned function puts the previous note back (a create the server refused leaves no row). */
+export const noteServerFormat = (seriesId: string, format: unknown): (() => void) => {
+  const had = serverFormats.has(seriesId);
+  const prev = serverFormats.get(seriesId);
+  if (typeof format === 'string') serverFormats.set(seriesId, format);
+  return () => { if (had && prev !== undefined) serverFormats.set(seriesId, prev); else serverFormats.delete(seriesId); };
+};
 export const forgetServerFormat = (seriesId: string) => { serverFormats.delete(seriesId); };
 /** A format has been noted for this row (sent, or about to be): a repeating one locks even before the create's reply. */
 export const hasNotedFormat = (seriesId: string): boolean => serverFormats.has(seriesId);
@@ -428,8 +434,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         const key = keyFor(`${step.key}|${JSON.stringify(step.command)}`);
         if (step.key === 'create') {
           const cp = createPayload(draft, { cityId: cityId.current ?? null });
-          if (cp.format === 'recurring') noteServerFormat(seriesId, 'recurring');
-          undoKeys = noteCreateKeys(Object.keys(cp));
+          const undoFormat = cp.format === 'recurring' ? noteServerFormat(seriesId, 'recurring') : null;
+          const undoCreateKeys = noteCreateKeys(Object.keys(cp));
+          undoKeys = () => { undoCreateKeys(); undoFormat?.(); };
         }
         const res = await runSeriesCommand(envelope(seriesId, step.key === 'create' ? null : version.current, step.command, key));
         if (step.key === 'create') landed();
@@ -496,7 +503,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const cmd = createSeriesCommand(payload, organiser.id);
       const key = keyFor(`create|${JSON.stringify(cmd)}`);
       // a repeating format may land even when the reply is lost, so it counts as held from the send (fix 4)
-      if (payload.format === 'recurring') noteServerFormat(seriesId, 'recurring');
+      const undoFormat = payload.format === 'recurring' ? noteServerFormat(seriesId, 'recurring') : null;
       // S2.7 A2: `answered` = the create's own reply came; else the row may hold an earlier create, so the next send always goes
       // S2.10 G1: a lost reply keeps every key a create carried (this one and earlier ones), never only this payload's
       const sentFields = (answered = true) => {
@@ -530,7 +537,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           } catch { /* no row: nothing was saved */ }
         }
         // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
-        if (isRolledBack(e)) undoKeys();
+        if (isRolledBack(e)) { undoKeys(); undoFormat?.(); }
         // offline: the next change to the name tries again by itself; a server refusal waits for Try again
         earlyBlocked.current = !isOffline(e);
         // F-15: an onboarding refusal opens the shared gate sheet (the typing kept), never this card

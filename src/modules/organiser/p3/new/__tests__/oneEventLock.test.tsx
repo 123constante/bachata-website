@@ -122,6 +122,40 @@ describe('Done while the early create is on the wire', () => {
   });
 });
 
+describe('a refused create leaves One event open (fix 5)', () => {
+  const refuse = () => st.rpc.mockImplementation(async (fn: string) => (fn === 'series_command_p5' ? { data: null, error: { code: 'P0001', message: 'quota' } } : { data: null, error: { message: 'no' } }));
+  const organiser = { id: 'org1', lifecycle_status: 'live', role: 'owner' } as never;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+  let api: ReturnType<typeof useCreateSave>;
+  function Both({ earlyOn }: { earlyOn: boolean }) {
+    const [d, setD] = useState<CreateDraft>({ ...blankCreate('weekly', 'sid'), firstDate: '2026-11-06', name: 'Salsa', repeat: { ...blankCreate('weekly').repeat, weekdays: [2, 5] } });
+    last = d;
+    api = useCreateSave({ draft: d, cover: null, organiser, today: '2026-11-02', earlyOn });
+    return <NewNightSheets sheet={'date' as SheetId} draft={d} commit={(f) => setD(f)} close={() => undefined} today="2026-11-02" />;
+  }
+  it('early create refused with P0001: One event stays enabled and commits one_date', async () => {
+    vi.useFakeTimers();
+    refuse();
+    render(<Both earlyOn />, { wrapper });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(formatsSent()).toContain('recurring');
+    expect(chip('One event').disabled).toBe(false);
+    fireEvent.click(chip('One event'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('one_date');
+  });
+  it("Save's create step refused with P0001 (early switch off): One event stays enabled", async () => {
+    refuse();
+    render(<Both earlyOn={false} />, { wrapper });
+    await act(async () => { await api.run(false); });
+    expect(formatsSent()).toContain('recurring');
+    expect(chip('One event').disabled).toBe(false);
+    fireEvent.click(chip('One event'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('one_date');
+  });
+});
+
 describe('plain Drafts list is white', () => {
   const row = (id: string) => ({ id, name: 'D', lifecycle: 'draft', kind: 'oneoff', place: null, upcoming: 0, status: { key: 'hidden', past: false, label: 'Draft' }, next: null, nextTime: 'No time yet', nextStart: null });
   const mount = (rows: unknown[]) => {
