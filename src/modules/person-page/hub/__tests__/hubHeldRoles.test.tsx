@@ -77,7 +77,7 @@ afterEach(() => { cleanup(); setFlags(false); });
 
 describe.each([false, true])('teacher pages open=%s: hub chips === wall tile chips', (open) => {
   it.each(SHAPES)('$name', (s) => {
-    setFlags(true, open);
+    setFlags(true);
     const m = model(s, open);
     const t = tile(s, open);
     // Same labels, same order, same roles.
