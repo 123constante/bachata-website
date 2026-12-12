@@ -121,6 +121,16 @@ describe('P399 N7: the closing flush remembers the keys it carries before it sen
     expect(set.mock.calls.filter(([k]) => k === EARLY_STORE_KEY)).toHaveLength(0);
   });
 
+  it('(e) a refused send still keeps its keys, and another series reads none of them', async () => {
+    const first = await createLanded(DRAFT);
+    rpc.mockImplementation(async () => ({ data: null, error: { code: 'P0001', message: 'name_required' } }));
+    first.rerender({ draft: { ...DRAFT, description: 'Bring shoes' } });
+    first.unmount();
+    await pause(50);
+    expect(storedKeys()).toContain('default_description');
+    expect(readEarlyResume('other')).toBeNull();
+  });
+
   it('(d) default_city_id is never sent as null, on the closing flush or after a reopen', async () => {
     const withVenue = { ...DRAFT, venue: VENUE };
     const first = await createLanded(withVenue);
