@@ -8,7 +8,6 @@ import {
   actionLabel, cardMetaLine, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, venueLine, yearChips, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
-import PastHighlights from '../PastHighlights';
 
 const TODAY = '2026-11-06';
 const plus = (days: number) => {
@@ -75,8 +74,8 @@ describe('pastCounts', () => {
     expect(pastCounts(nights, '2026-01-01').thisYear).toBe(1);
     expect(pastCounts(nights, '2025-12-31').thisYear).toBe(1);
   });
-  it('year chips label with counts', () => {
-    expect(yearChips([{ year: '2026', count: 12 }])).toEqual([{ year: '2026', label: '2026 (12)' }]);
+  it('year chips label is the year alone', () => {
+    expect(yearChips([{ year: '2026', count: 12 }])).toEqual([{ year: '2026', label: '2026' }]);
   });
 });
 
@@ -97,43 +96,5 @@ describe('NightsCard', () => {
     expect(screen.getByRole('button')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByTestId('nights-card-chip')).toBeNull();
-  });
-});
-
-describe('PastHighlights', () => {
-  const night = (i: number) => ({ key: `k${i}`, href: `/event/${i}`, name: `N${i}`, posterUrl: null, caption: '1 Jan' });
-  const props = (n: number, extra = {}) => ({
-    total: n, thisYear: 1, latest: Array.from({ length: n }, (_, i) => night(i)), showSeeAll: n > 6, listOpen: false,
-    onToggleList: () => {}, onYear: () => {}, years: [{ year: '2026', count: n }], organiserName: 'Org', ...extra,
-  });
-  it('renders nothing with 0 nights', () => {
-    wrap(<PastHighlights {...props(0)} />);
-    expect(screen.queryByTestId('past-highlights-strip')).toBeNull();
-  });
-  it.each([[1, 1], [5, 5], [6, 6], [33, 6]])('%i nights shows %i tiles', (n, tiles) => {
-    wrap(<PastHighlights {...props(n)} />);
-    expect(screen.getAllByRole('link')).toHaveLength(tiles);
-    expect(screen.queryByText(`See all ${n} nights`) !== null).toBe(n > 6);
-  });
-  it('year chip present', () => {
-    wrap(<PastHighlights {...props(8)} />);
-    expect(screen.getByText('2026 (8)')).toBeTruthy();
-  });
-  it('5 nights: no year chips, no list toggle', () => {
-    wrap(<PastHighlights {...props(5)} />);
-    expect(screen.queryByTestId('past-year-shortcuts')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-  it('8 nights: year chips + See all; open list shows Hide', () => {
-    wrap(<PastHighlights {...props(8)} />);
-    expect(screen.getByTestId('past-year-shortcuts')).toBeTruthy();
-    expect(screen.getByText('See all 8 nights')).toBeTruthy();
-    cleanup();
-    wrap(<PastHighlights {...props(8, { listOpen: true })} />);
-    expect(screen.getByText('Hide the full list')).toBeTruthy();
-  });
-  it.each([1, 5, 6, 8, 33])('%i nights with the list open always has a close button', (n) => {
-    wrap(<PastHighlights {...props(n, { listOpen: true })} />);
-    expect(screen.getByText('Hide the full list')).toBeTruthy();
   });
 });

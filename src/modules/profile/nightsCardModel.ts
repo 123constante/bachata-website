@@ -112,9 +112,9 @@ export const pastCounts = (nights: PastNight[], todayKey: string): PastCounts =>
   };
 };
 
-/** One chip per year, in the order given (newest first), e.g. "2026 (12)". */
+/** One chip per year, in the order given (newest first). The label is the year alone: the count lives in "N events hosted". */
 export const yearChips = (years: { year: string; count: number }[]): { year: string; label: string }[] =>
-  years.map((y) => ({ year: y.year, label: `${y.year} (${y.count})` }));
+  years.map((y) => ({ year: y.year, label: y.year }));
 
 /** Initials for the no-flyer fallback; falls back to the organiser's, then "?". */
 export const fallbackInitials = (name: string | null | undefined, organiserName?: string | null): string => {
@@ -156,3 +156,37 @@ export const seriesTicketVenue = (dates: { location: string | null | undefined }
 /** Weekday text for a ticket: the time follows the weekday on singles only. */
 export const ticketWeekdayLine = (weekday: string, time: string | null | undefined): string =>
   time ? `${weekday} \u00b7 ${time}` : weekday;
+
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export type PastMonthGroup<T> = { monthKey: string; year: string; label: string; rows: T[] };
+
+/**
+ * Past rows (already newest first) grouped by the wall-clock month of their own key
+ * (YYYY-MM-DD, i.e. formatWallClockLocal of displayStart) -- string slicing only, never
+ * new Date(), so a midnight-London event stays in its own month. Order of first appearance;
+ * a row with no usable date goes in one last "Date to be announced" group (monthKey "").
+ */
+export const groupPastByMonth = <T extends { dateKey: string | null }>(rows: T[]): PastMonthGroup<T>[] => {
+  const groups: PastMonthGroup<T>[] = [];
+  const undated: T[] = [];
+  for (const r of rows) {
+    const k = r.dateKey;
+    if (!k || !/^\d{4}-\d{2}-\d{2}$/.test(k) || Number(k.slice(5, 7)) < 1 || Number(k.slice(5, 7)) > 12) { undated.push(r); continue; }
+    const monthKey = k.slice(0, 7);
+    let g = groups.find((x) => x.monthKey === monthKey);
+    if (!g) {
+      g = { monthKey, year: k.slice(0, 4), label: `${MONTHS_LONG[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`, rows: [] };
+      groups.push(g);
+    }
+    g.rows.push(r);
+  }
+  if (undated.length) groups.push({ monthKey: '', year: '', label: 'Date to be announced', rows: undated });
+  return groups;
+};
+
+/** Stub / full-list date text "6 Dec" from the wall-clock key; null for a missing/bad key. */
+export const shortDateLabel = (dateKey: string | null | undefined): string | null => {
+  const p = ticketDateParts(dateKey);
+  return p ? `${p.day} ${p.month}` : null;
+};

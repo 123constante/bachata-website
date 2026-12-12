@@ -1321,13 +1321,14 @@ const OrganiserProfile = () => {
             )}
             <PastHighlights
               total={pastStrip.total}
-              thisYear={pastStrip.thisYear}
               latest={pastEvents.slice(0, 6).map((e, i) => ({
                 key: stableRowKey(e.occurrenceId, e.id, i),
                 href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
                 name: e.name,
                 posterUrl: e.poster_url,
-                caption: formatWallClockLocal(e.displayStart, 'd MMM') ?? 'TBA',
+                weekday: formatWallClockLocal(e.displayStart, 'EEEE'),
+                dateLabel: formatWallClockLocal(e.displayStart, 'd MMM'),
+                venue: e.location?.trim() || null,
               }))}
               showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
