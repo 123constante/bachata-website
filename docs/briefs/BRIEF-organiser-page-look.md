@@ -15,7 +15,6 @@ Scratchpad `INVENTORY.md` (not committed): each item below, spec line next to li
 ## What main lacks
 - extends: the phone photo header with the gold name and white city line -- src/pages/OrganiserHeroM.tsx
 - extends: the public page's article, section spacing and section titles -- src/pages/OrganiserProfile.tsx
-- no phone-only stylesheet exists for this page (styles are inline)
 
 ## Changes
 1. `src/pages/OrganiserHeroM.tsx` + its caller: name in the gold gradient (no text shadow). Directly under the name one white line `City &middot; Category` (that order; one value if the other is missing; none if both). Today's gold eyebrow line and the "Managed by the organiser" badge are not drawn. The `FullProfileMark` stays where it is when true. The organiser's own view (`eip`) keeps its city/category chips and pencils and gets NO white line.
