@@ -91,7 +91,7 @@ export const SIZE = {
 } as const;
 
 /**
- * The person hub (/people/:id behind flags.personHub): same base and accents as the wall (S12 mockup),
+ * The person hub (/people/:id): same base and accents as the wall (S12 mockup),
  * explicit px for the same reason as SIZE. Tap targets (back, next event, role cards) are all >= 44px.
  */
 export const HUB = {

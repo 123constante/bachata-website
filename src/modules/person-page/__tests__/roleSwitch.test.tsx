@@ -4,7 +4,6 @@
  * role shapes x the page it sits on x the teacher flag. The same fact reads the same on the wall,
  * the hub and the switcher: labels, links and colours come from the ONE mapping (roleTagsFor,
  * CHIP), never a second copy. A role with no page never gets a pill; one role = no pills;
- * flags.personHub OFF = today's Also row, unchanged.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,9 +36,8 @@ vi.mock('../usePersonRoles', () => ({
 
 import { AlsoRoles } from '../AlsoRoles';
 
-const setHub = (on: boolean) => { (flags as { personHub: boolean }).personHub = on; };
 const setTeacher = (on: boolean) => { (flags as { teacherDetail: boolean }).teacherDetail = on; };
-afterEach(() => { cleanup(); setHub(false); setTeacher(false); h.roles = []; h.name = 'Marta Silva'; h.answered = true; h.gone = false; });
+afterEach(() => { cleanup(); setTeacher(false); h.roles = []; h.name = 'Marta Silva'; h.answered = true; h.gone = false; });
 
 const b = (roles: PersonRole[]): PersonBadge => ({ id: 'p1', roles, djName: 'DJ Roger', djHasUpcoming: false, nextGigDate: null });
 // The S0 prod shapes (same set as the Also bar's table).
@@ -143,19 +141,11 @@ describe('the rendered bar', () => {
   });
 });
 
-describe('AlsoRoles behind flags.personHub', () => {
+describe('AlsoRoles', () => {
   const show = (current: PersonRole) =>
     render(<MemoryRouter><div data-testid="host"><AlsoRoles current={current} id="p1" slug="marta" className="pb-2" /></div></MemoryRouter>);
 
-  it('OFF: today\'s Also row, no switcher', () => {
-    h.roles = ['dj', 'dancer'];
-    show('dancer');
-    expect(screen.getByTestId('also-bar').textContent).toBe('DJ \u00b7 Roger');
-    expect(screen.queryByTestId('role-switch')).toBeNull();
-  });
-
-  it('ON: the switcher replaces the Also row (dancer page gets it through AlsoRoles, no dancer file edited)', () => {
-    setHub(true);
+  it('the switcher replaces the Also row (dancer page gets it through AlsoRoles, no dancer file edited)', () => {
     h.roles = ['dj', 'dancer'];
     show('dancer');
     expect(screen.queryByTestId('also-bar')).toBeNull();
@@ -164,8 +154,7 @@ describe('AlsoRoles behind flags.personHub', () => {
     expect(screen.getAllByTestId('role-pill').map((p) => p.getAttribute('href'))).toEqual(['/djs/marta', '/dancers/marta']);
   });
 
-  it('ON: the bar fades in and out (soft seam onto the page under it), bled to the page edge', () => {
-    setHub(true);
+  it('the bar fades in and out (soft seam onto the page under it), bled to the page edge', () => {
     h.roles = ['dj', 'dancer'];
     show('dancer');
     const bar = screen.getByTestId('role-switch');
@@ -179,24 +168,21 @@ describe('AlsoRoles behind flags.personHub', () => {
     expect(bar.className).toContain('-mx-4');
   });
 
-  it('ON: nothing until the person read answers (SSR and first paint match)', () => {
-    setHub(true);
+  it('nothing until the person read answers (SSR and first paint match)', () => {
     h.roles = ['dj', 'dancer'];
     h.answered = false;
     show('dancer');
     expect(screen.getByTestId('host').innerHTML).toBe('');
   });
 
-  it('ON: the person read says no public person (the hub would 404): no bar, no Back link into a 404', () => {
-    setHub(true);
+  it('the person read says no public person (the hub would 404): no bar, no Back link into a 404', () => {
     h.roles = ['dj', 'dancer'];
     h.gone = true;
     show('dancer');
     expect(screen.getByTestId('host').innerHTML).toBe('');
   });
 
-  it('ON: a teacher role never gets a pill while the teacher pages are closed', () => {
-    setHub(true);
+  it('a teacher role never gets a pill while the teacher pages are closed', () => {
     h.roles = ['teacher', 'dancer'];
     show('dancer');
     expect(screen.getByTestId('role-switch-back')).toBeTruthy();

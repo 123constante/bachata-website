@@ -9,7 +9,7 @@ import { DjTurntable, type DjGig } from './DjTiles';
 import { datesView, gigRows, kicker, listenLinks, nameSize, noDates, seeMoreLabel, TURNTABLE } from './djRoleModel';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 
-// W2-C DJ page, owner pick D-C "Vinyl kept, centred", on the hub's warm ground (flags.personHub ON).
+// W2-C DJ page, owner pick D-C "Vinyl kept, centred", on the hub's warm ground.
 // Order (owner): hero, upcoming dates (max 3 + "See N more dates"), About, Photos, Listen & book.
 // Explicit px throughout: the phone html font-size is ~13.5px, so rem sizes render small.
 

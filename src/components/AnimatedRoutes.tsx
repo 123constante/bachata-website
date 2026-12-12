@@ -104,11 +104,6 @@ const RouteFallback = () => (
   </div>
 );
 
-/** The teachers directory's one gate, shared by /teachers and /city/:slug/teachers. */
-const teachersGate = (page: ReactNode) => (
-  <ComingSoonGate enabled={flags.teachersDirectory} title="Teachers" section="teachers_directory">{page}</ComingSoonGate>
-);
-
 /** Redirect bare slash to /city/<slug> so the city is always visible in the URL. */
 const CityRedirect = () => {
   const stored = typeof window !== 'undefined' ? localStorage.getItem('activeCitySlug') : null;
@@ -181,8 +176,8 @@ export const AnimatedRoutes = () => {
                 and sets noindex,nofollow on the document head. */}
             {/* One directory per ACTIVE city; bare /teachers sends the visitor
                 to their own city (else London). Both behind the same gate. */}
-            <Route path="/teachers" element={teachersGate(<TeachersCityRedirect />)} />
-            <Route path="/city/:slug/teachers" element={teachersGate(<PageTransition><Teachers /></PageTransition>)} />
+            <Route path="/teachers" element={<TeachersCityRedirect />} />
+            <Route path="/city/:slug/teachers" element={<PageTransition><Teachers /></PageTransition>} />
             {/* /teachers/:id is a framework route (app/routes/teachers.tsx),
                 which owns the ComingSoonGate + noindex-when-locked meta. */}
             <Route path="/all-profiles" element={<Navigate to="/dancers" replace />} />

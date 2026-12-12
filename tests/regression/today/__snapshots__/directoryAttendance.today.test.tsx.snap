@@ -71,10 +71,10 @@ group "Show"
   button "DJs" [pressed=false]
   button "Teachers" [pressed=false]
   link "Organisers" href=/organisers
-link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
-link "Fay ,Dancer" href=/dancers/d2
-link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
-link "Dancer ,Dancer" href=/dancers/d5"
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/people/d1
+link "Fay ,Dancer" href=/people/d2
+link "Eli Gomez ,Teacher,Dancer" href=/people/d3
+link "Dancer ,Dancer" href=/people/d5"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: mixed shapes > signed out 1`] = `
@@ -86,10 +86,10 @@ group "Show"
   button "DJs" [pressed=false]
   button "Teachers" [pressed=false]
   link "Organisers" href=/organisers
-link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
-link "Fay ,Dancer" href=/dancers/d2
-link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
-link "Dancer ,Dancer" href=/dancers/d5"
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/people/d1
+link "Fay ,Dancer" href=/people/d2
+link "Eli Gomez ,Teacher,Dancer" href=/people/d3
+link "Dancer ,Dancer" href=/people/d5"
 `;
 
 exports[`directory + attendance at 'desktop' > /account/attendance: cancelled night > renders 1`] = `
@@ -163,10 +163,10 @@ group "Show"
   button "DJs" [pressed=false]
   button "Teachers" [pressed=false]
   link "Organisers" href=/organisers
-link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
-link "Fay ,Dancer" href=/dancers/d2
-link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
-link "Dancer ,Dancer" href=/dancers/d5"
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/people/d1
+link "Fay ,Dancer" href=/people/d2
+link "Eli Gomez ,Teacher,Dancer" href=/people/d3
+link "Dancer ,Dancer" href=/people/d5"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: mixed shapes > signed out 1`] = `
@@ -178,8 +178,8 @@ group "Show"
   button "DJs" [pressed=false]
   button "Teachers" [pressed=false]
   link "Organisers" href=/organisers
-link "Ana Lopez ,Teacher,DJ,Dancer" href=/dancers/d1
-link "Fay ,Dancer" href=/dancers/d2
-link "Eli Gomez ,Teacher,Dancer" href=/dancers/d3
-link "Dancer ,Dancer" href=/dancers/d5"
+link "Ana Lopez ,Teacher,DJ,Dancer" href=/people/d1
+link "Fay ,Dancer" href=/people/d2
+link "Eli Gomez ,Teacher,Dancer" href=/people/d3
+link "Dancer ,Dancer" href=/people/d5"
 `;

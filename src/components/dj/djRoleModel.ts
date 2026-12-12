@@ -1,4 +1,4 @@
-// W2-C DJ page, owner pick D-C "Vinyl kept, centred" (behind flags.personHub). Pure rules, so the
+// W2-C DJ page, owner pick D-C "Vinyl kept, centred". Pure rules, so the
 // table-driven tests cover every shape: the name size steps, the dates shown first, the empty state.
 import { splitInstagramWebsite } from './djContacts';
 import { instagramUrl, normalizeUrl, parseDateParts } from './djFormat';

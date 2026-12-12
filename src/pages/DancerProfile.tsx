@@ -107,7 +107,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
   const { id: routeParam } = useParams<{ id: string }>();
   const resolved = useEntitySlugOrId(routeParam, 'dancer_profiles');
   const id = resolved.id ?? undefined;
-  // flags.personHub: the role bar shows "Back to <name>"; while it is on screen the public page
+  // the role bar shows "Back to <name>"; while it is on screen the public page
   // drops its own Back (one Back, never two). Null with the flag OFF, embedded, or off the public page.
   // flags.personWorlds (not embedded) renders the frame's role tabs instead: no bar, so no bar read.
   const roleBar = useDancerRoleBar(id, resolved.slug, embedded || !publicPage || flags.personWorlds);
@@ -271,9 +271,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     return (
       <GlobalLayout showSubheader={false} backHref="/dancers" gradientPalette="dancer">
         <div className={`container max-w-xl mx-auto px-4 pt-3${embedded ? '' : ' pb-24'}`}>
-          {flags.personHub
-            ? roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />
-            : <AlsoRoles current="dancer" id={id} slug={resolved.slug} className="pb-2" />}
+          {roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />}
           <PublicDancerPageV2
             model={buildPublicDancerPage(dancerView, publicPage.extras)}
             extrasOk={publicPage.extrasOk}

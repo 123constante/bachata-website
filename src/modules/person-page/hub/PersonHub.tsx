@@ -42,7 +42,7 @@ function wallBadgeOf(qc: QueryClient, id: string): PersonBadge | null {
 }
 
 /**
- * /people/:id with flags.personHub ON. No read of its own: the dancer and DJ rows are the loader's
+ * /people/:id. No read of its own: the dancer and DJ rows are the loader's
  * (dehydrated under the same keys as /dancers/:id and /djs/:id), the gig list is the DJ page's own
  * timeline read, fetched after mount like there (so server and first client render match).
  */

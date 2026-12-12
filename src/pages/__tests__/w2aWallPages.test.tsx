@@ -90,14 +90,14 @@ describe('the face wall', () => {
     mount(<DJs />); await wait();
     expect(screen.queryByTestId('dj-tile')).toBeNull();
     const [t] = screen.getAllByTestId('wall-tile');
-    expect(t.getAttribute('href')).toBe('/djs/j1');
+    expect(t.getAttribute('href')).toBe('/people/j1');
     expect(screen.getByTestId('tile-name').textContent).toBe('El Rugido');
   });
 
   it('/dancers: only Dancer-role people, same links', async () => {
     mount(<Dancers />); await wait();
     expect(screen.queryByTestId('dancer-tile')).toBeNull();
-    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/dancers/d1', '/dancers/d2']);
+    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/people/d1', '/people/d2']);
   });
 
   it('/dancers with the badges read failed: everyone shows, never "No dancers yet"', async () => {

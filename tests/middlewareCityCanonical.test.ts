@@ -188,17 +188,6 @@ describe('the rest of the city rule is unchanged', () => {
 // page. A bot must read the self canonical and the teachers card -- never
 // /teachers, which client-redirects back to /city/<slug>/teachers.
 describe('/city/:slug/teachers is served as ITSELF', () => {
-  const FLAG = 'VITE_ENABLE_TEACHERS_DIRECTORY';
-  let prior: string | undefined;
-  beforeEach(() => {
-    prior = process.env[FLAG];
-    delete process.env[FLAG];
-  });
-  afterEach(() => {
-    if (prior === undefined) delete process.env[FLAG];
-    else process.env[FLAG] = prior;
-  });
-
   it('gives Googlebot the self canonical, NOT /teachers', async () => {
     const { body } = await get('/city/london-gb/teachers', GOOGLEBOT);
     expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
@@ -218,17 +207,7 @@ describe('/city/:slug/teachers is served as ITSELF', () => {
     expect(titleOf(body)).toBe('Bachata Teachers in London');
   });
 
-  it('is noindex while the flag is OFF (env unset), on a short cache', async () => {
-    const res = await middleware(
-      new Request('https://www.bachatacalendar.co.uk/city/london-gb/teachers', { headers: { 'user-agent': GOOGLEBOT } }),
-    );
-    expect(res.headers.get('x-robots-tag')).toBe('noindex');
-    expect(res.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=300');
-    expect(await res.text()).toContain('<meta name="robots" content="noindex" />');
-  });
-
-  it('is indexable once the flag is ON', async () => {
-    process.env[FLAG] = 'true';
+  it('is indexable (no robots tag)', async () => {
     const { body, robots } = await get('/city/london-gb/teachers', GOOGLEBOT);
     expect(robots).toBeNull();
     expect(body).not.toContain('name="robots"');

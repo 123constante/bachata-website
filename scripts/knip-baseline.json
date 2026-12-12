@@ -255,7 +255,6 @@
   "exports|src/modules/organiser/events/eventsApi.ts|fromEvents.fetchEventWorkspace",
   "exports|src/modules/organiser/events/eventsApi.ts|fromEvents.listedSeries",
   "exports|src/modules/organiser/events/eventsApi.ts|fromEvents.useNextDateProgramme",
-  "exports|src/modules/organiser/events/eventsApi.ts|fromEvents.useOrganiserHome",
   "exports|src/modules/organiser/events/lifecycleModel.ts|life.GO_LIVE_READY",
   "exports|src/modules/organiser/events/lifecycleModel.ts|life.OPTIONAL_HEADING",
   "exports|src/modules/organiser/events/lifecycleModel.ts|life.READY_HEADING",

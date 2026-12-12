@@ -1,4 +1,4 @@
-// Pure model for the person hub (/people/:id behind flags.personHub). No second copy of the
+// Pure model for the person hub (/people/:id). No second copy of the
 // role vocabulary, its order, the names or the links: all of it comes from badges.ts
 // (roleTagsFor / nameFor / hrefForRole / linkRoleFor / leadRole) and the wall model.
 import {

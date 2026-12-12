@@ -56,7 +56,6 @@ const ROW = {
   languages: null, achievements: null, upcoming_events: [],
 };
 
-const setHub = (on: boolean) => { (flags as { personHub: boolean }).personHub = on; };
 const mount = (row: Record<string, unknown>) => {
   h.rpc.mockResolvedValue({ data: row, error: null });
   return render(
@@ -68,8 +67,8 @@ const mount = (row: Record<string, unknown>) => {
   );
 };
 
-beforeEach(() => { installJsdomPolyfills(); h.rpc.mockReset(); h.gigs = []; setHub(true); });
-afterEach(() => { cleanup(); setHub(false); });
+beforeEach(() => { installJsdomPolyfills(); h.rpc.mockReset(); h.gigs = []; });
+afterEach(() => { cleanup(); });
 
 const labels = (page: HTMLElement) => [...page.querySelectorAll('h2')].map((e) => e.textContent);
 
@@ -121,7 +120,7 @@ it('djRoleFields: one boundary for the whole page', () => {
 
 // Colour seam (walk 2026-10-22): the page's soft bottom fade landed on the layout's graphite default
 // (rgb(14,18,21)) below Share. The flag-ON page stands on the warm `wall` ground, which IS WALL.page.
-describe('flag ON: warm to the footer', () => {
+describe('flag warm to the footer', () => {
   it('the wall ground is the wall colour', () => expect(PAGE_GROUNDS.wall.base).toBe(WALL.page));
   it('the layout ground under the page is the wall, and <body> is painted warm', async () => {
     mount(ROW);

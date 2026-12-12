@@ -1,4 +1,4 @@
-// W2-C: the role page's Back row + role switcher (owner pick N-A, behind flags.personHub).
+// W2-C: the role page's Back row + role switcher (owner pick N-A,).
 // Pure, so the table-driven tests cover every shape. Roles, labels and links all come from the
 // ONE people mapping (badges.ts roleTagsFor -> ROLE_LABEL / hrefForRole), the same one the wall
 // and the hub read: no second copy of either.
