@@ -35,3 +35,23 @@
 .dancer-app[data-look="poster"] .stubs.ghost .stub .q{border-right-color:var(--b-dim)}
 .dancer-app[data-look="poster"] .stubs.ghost .qph{width:124px;height:124px;background:repeating-linear-gradient(45deg,var(--b-tint) 0 6px,transparent 6px 12px);border:2px dashed var(--b-dim)}
 .dancer-app[data-look="poster"] .stubs.ghost .bar0{height:12px;background:var(--b-tint);border-radius:2px;margin-top:6px}
+.dancer-app[data-look="poster"] .stub.one .q{width:132px}
+.dancer-app[data-look="poster"] .stub.one .q svg,.dancer-app[data-look="poster"] .fan .stub.one .q svg{width:110px;height:110px}
+.dancer-app[data-look="poster"] .fan .stub.one .q{width:132px}
+.dancer-app[data-look="poster"] .stub.one .t{justify-content:flex-start;gap:0}
+.dancer-app[data-look="poster"] .stub.one .of{font:800 12px/1 "JetBrains Mono",monospace;letter-spacing:.1em;color:var(--b-red);text-transform:uppercase;margin-bottom:6px}
+.dancer-app[data-look="poster"] .stub.one .ev{font-weight:800;font-size:20px;line-height:1.05;letter-spacing:-.01em;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dancer-app[data-look="poster"] .stub.one .dt{font-family:Fraunces,serif;font-style:italic;font-weight:600;font-size:15px;color:var(--b-mute);margin-bottom:6px}
+.dancer-app[data-look="poster"] .stub.one .dt b{font:800 12px "JetBrains Mono",monospace;letter-spacing:.1em;color:var(--b-red);text-transform:uppercase;font-style:normal}
+.dancer-app[data-look="poster"] .stub.one .tt{font-size:15px;margin:0 0 8px}
+.dancer-app[data-look="poster"] .stub.one .code{font:800 24px/1 "JetBrains Mono",monospace;letter-spacing:.08em;margin-top:4px;white-space:nowrap;flex:none}
+.dancer-app[data-look="poster"] .stub.one .vnote{margin-top:6px}
+.dancer-app[data-look="poster"] .stubs.one .booked{font-size:13px;color:var(--b-mute);margin:12px 2px 0}
+.dancer-app[data-look="poster"] .stubs.ghost.one .bar0{margin:0 0 8px;height:14px}
+.dancer-app[data-look="poster"] .stubs.ghost.one .qph{width:110px;height:110px;background:var(--b-tint);border:0}
+.dancer-app[data-look="poster"] .stubs.ghost.one .stub .q{width:132px}
+.dancer-app[data-look="poster"] .stub.one{border-radius:6px;box-shadow:4px 4px 0 var(--b-ink)}
+.dancer-app[data-look="poster"] .stub.one .t{padding:10px 12px}
+.dancer-app[data-look="poster"] .stubs.ghost.one .stub{border-style:solid;border-color:var(--b-ink);box-shadow:4px 4px 0 var(--b-ink);color:var(--b-ink)}
+.dancer-app[data-look="poster"] .stubs.ghost.one .stub .q{border-right-color:var(--b-ink)}
+.dancer-app[data-look="poster"] .stubs.ghost.one .qph{background:#e3dac8}
