@@ -3,10 +3,11 @@ import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServe
 import { goLiveRefusal, isGoLiveRefusal, useGoLiveCheck, withCheckSwitch, type GoLiveCheck } from '../../shared/goLiveCheck';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import type { EventWorkspace, TodaySession } from '../../events/eventModel';
+import { flags } from '@/lib/featureFlags';
 import { L } from '../model';
 import type { P3Status } from '../model';
 import {
-  ONE_TAP, STATUS_COPY, cancelPlan, endCommand, endPlan, keepable, lastNight, removeCommand, statusRows, stopCommand,
+  ONE_TAP, STATUS_COPY, cancelPlan, endCommand, endPlan, goingWarning, keepable, lastNight, removeBlocked, removeCommand, removePlan, REMOVE_STAYS_SUB, statusRows, stopCommand,
   type StatusMove, type StatusRow,
 } from '../data/eventPage';
 import { CancelEventSheet, type SendOnce } from './CancelEventSheet';
@@ -70,6 +71,8 @@ export function StatusSheet({ ws, today, status, send, sendOnce, onDone, onClose
   const [error, setError] = useState<string | null>(null);
   const gated = useGatedCopy();
   const [answer, setAnswer] = useState<TodaySession | null>(null);
+  /** Remove refused by the server in words the sheet owns (keep-past on). */
+  const [blocked, setBlocked] = useState<string | null>(null);
   const keep = keepable(ws, today);
   const [kept, setKept] = useState<Set<string>>(() => new Set(keep.map((k) => k.id)));
   const version = ws.series.version;
@@ -128,7 +131,7 @@ export function StatusSheet({ ws, today, status, send, sendOnce, onDone, onClose
         </div>
         {plan.going.length > 0 && (
           <p className="p3-warn" data-testid="p3-end-going">
-            {`These dates coming up will go (${plan.going.length}): ${plan.going.slice(0, 4).join(', ')}${plan.going.length > 4 ? ` and ${plan.going.length - 4} more` : ''}.`}
+            {goingWarning(plan.going)}
           </p>
         )}
         {err}
@@ -183,6 +186,66 @@ export function StatusSheet({ ws, today, status, send, sendOnce, onDone, onClose
   const cancelAt = step === 'cancel' ? cancelPlan(ws, today) : null;
   if (cancelAt) {
     return <CancelEventSheet name={ws.series.name.trim() || L.noName} plan={cancelAt} send={sendOnce} onDone={onDone} onClose={onClose} />;
+  }
+
+  if (step === 'remove' && flags.organiserKeepPast) {
+    const name = ws.series.name.trim() || L.noName;
+    if (blocked) {
+      return (
+        <Sheet title={`Remove ${name}?`} onClose={onClose}>
+          <p className="p3-warn" role="alert" data-testid="p3-remove-blocked">{blocked}</p>
+          <div className="p3-stack-s">
+            <button type="button" className="p3-btn p3-btn-line" onClick={onClose}>Keep it</button>
+          </div>
+        </Sheet>
+      );
+    }
+    const rp = removePlan(ws, today, answer);
+    const pick = (a: TodaySession) => setAnswer(a);
+    const confirm = async () => {
+      if (!rp.command) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const v = await send([rp.command], version);
+        onDone({ text: rp.stays ? 'Moved to Finished.' : 'Removed from your events.', undo: null, removed: true, version: v });
+      } catch (e) {
+        const msg = e && typeof e === 'object' ? (e as { message?: unknown }).message : null;
+        const words = typeof msg === 'string' ? removeBlocked(msg, today) : null;
+        if (words) setBlocked(words); else setError(gated(e, commandErrorMessage));
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <Sheet title={`Remove ${name}?`} onClose={onClose}>
+        {rp.stays && (
+          <div className="p3-card p3-inset">
+            <span className="p3-row-s">Stays on your page</span>
+            <strong>{rp.staysText}</strong>
+          </div>
+        )}
+        {rp.tonight && (
+          <fieldset aria-label="Did tonight happen?" style={{ border: 0, margin: 0, padding: 0 }}>
+            <p className="p3-note">Did tonight happen?</p>
+            <div className="p3-row-s" style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="p3-btn p3-btn-line" aria-pressed={answer === 'ran'} onClick={() => pick('ran')}>{answer === 'ran' ? '\u2713 ' : ''}Yes, it ran</button>
+              <button type="button" className="p3-btn p3-btn-line" aria-pressed={answer === 'not_running'} onClick={() => pick('not_running')}>{answer === 'not_running' ? '\u2713 ' : ''}No</button>
+            </div>
+          </fieldset>
+        )}
+        {rp.stays && rp.going.length > 0 && <p className="p3-warn">{goingWarning(rp.going)}</p>}
+        {rp.stays ? <p className="p3-note">{REMOVE_STAYS_SUB}</p>
+          : !(rp.tonight && !answer) && <p className="p3-note">{STATUS_COPY.removeSub}</p>}
+        {err}
+        <div className="p3-stack-s">
+          <button type="button" className="p3-btn p3-btn-danger" disabled={busy || !rp.command} data-testid="p3-remove-confirm" onClick={() => void confirm()}>
+            Yes, remove it
+          </button>
+          <button type="button" className="p3-btn p3-btn-line" onClick={onClose}>Keep it</button>
+        </div>
+      </Sheet>
+    );
   }
 
   if (step === 'remove') {

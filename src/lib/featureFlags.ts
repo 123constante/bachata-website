@@ -9,6 +9,8 @@
 // work isn't blocked.
 
 export const flags = {
+  // Remove event on the organiser screen keeps past dates (series.remove: ends or archives, server decides). OFF = today's Remove (archive).
+  organiserKeepPast: import.meta.env.VITE_ENABLE_ORGANISER_KEEP_PAST === 'true',
   // Create page picker (2+ organiser pages) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchCreatePicker: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE_PICKER === 'true',
   // Start screens "no organiser page" and "Ask the team" match their frozen mockup at 390x844 (needs organiserMatchCreatePicker too). Look only. OFF = today's screens.
