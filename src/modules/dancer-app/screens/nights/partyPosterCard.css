@@ -26,7 +26,7 @@
 .dancer-app[data-look="poster"] .ppc .btn{flex:1;display:flex;min-height:44px;align-items:center;justify-content:center;background:var(--b-red);color:#fff;font-size:15px;border-radius:8px;border:2px solid var(--b-ink);box-shadow:3px 3px 0 var(--b-ink);padding:0 12px;transform:rotate(-1deg)}
 .dancer-app[data-look="poster"] .ppc .btn.ghost{background:var(--b-stub);color:var(--b-ink);transform:rotate(1deg)}
 .dancer-app[data-look="poster"] .ppc .btn.sm{flex:0 0 auto}
-.dancer-app[data-look="poster"] .ppc .lnk{display:inline-block;min-height:44px;margin:0 0 0 10px;padding:0;background:none;border:0;text-decoration:underline;font:700 13px Inter,sans-serif;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .ppc .lnk{display:inline-block;min-height:44px;margin:0 0 0 10px;padding:1px 6px;background:none;border:0;text-decoration:underline;font:700 13px Inter,sans-serif;color:var(--b-ink)}
 .dancer-app[data-look="poster"] .ppc .cities{display:grid;gap:8px;margin-top:8px}
 .dancer-app[data-look="poster"] .ppc .cities .msg.sm{margin:0}
 .dancer-app[data-look="poster"] .ppc .cities .btn{flex:none}
