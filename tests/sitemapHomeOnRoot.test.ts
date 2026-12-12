@@ -13,7 +13,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase: { from: () => emptyQuery, rpc: () => Promise.resolve({ data: [], error: null }) },
 }));
 vi.mock('@/lib/featureFlags', () => ({
-  flags: { teachersDirectory: true, organisersDirectory: true, organiserDetail: true, teacherDetail: true },
+  flags: { organisersDirectory: true, organiserDetail: true, teacherDetail: true },
 }));
 
 const ROOT = '<loc>https://www.bachatacalendar.co.uk/</loc>';

@@ -240,7 +240,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       fetchDancerProfiles(),
       flags.organiserDetail ? fetchOrganiserProfiles() : Promise.resolve([] as UrlRow[]),
       flags.teacherDetail ? fetchTeacherProfileIds() : Promise.resolve(new Set<string>()),
-      flags.teachersDirectory ? fetchActiveCities() : Promise.resolve([] as CityRow[]),
+      fetchActiveCities(),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
