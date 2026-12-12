@@ -82,7 +82,7 @@ const mount = () => {
   );
 };
 const joins = () => h.calls.filter((c) => c.fn === 'register_party_interest_v1');
-const TONIGHT = "Tonight’s group chat";
+const TONIGHT = "Tonight\u2019s group chat";
 
 beforeEach(() => {
   h.calls = []; h.week = [wk()]; h.join = [{ ok: true }]; h.cities = [[LON, MAN]]; h.home = LON; h.going = true;
@@ -183,7 +183,7 @@ describe('picker wiring, switch on', () => {
     fireEvent.click(screen.getByTestId(`poster-day-${DATES[2]}`));
     fireEvent.click(screen.getByTestId('poster-join'));
     expect((await screen.findByTestId('party-week-error')).textContent).toBe('Could not join. Try again.');
-    expect(screen.getByRole('heading', { name: "Monday’s group chat" })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Monday\u2019s group chat" })).toBeTruthy();
   });
 
   it('week moved: the night-passed message and back to the default night', async () => {
