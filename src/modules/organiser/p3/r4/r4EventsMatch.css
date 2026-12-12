@@ -73,6 +73,7 @@
 .r4me .r4me-liveagain { margin: 15px 0; font-size: 15px; line-height: 1.35; }
 .r4me .r4me-liveagain b { font-weight: 700; }
 .r4me .r4me-fin, .r4me .r4me-removed { background: #e6f4ea; color: #17713a; }
+.r4me .r4me-removed { white-space: pre-line; }
 .r4me .r4me-finpill { display: inline-block; padding: 4px 10px; border-radius: 99px; background: #e8e2dc; color: #1d0a03; font-size: 12px; line-height: 1.35; font-weight: 700; }
 .r4me .r4me-fintitle { margin: 8px 0 0; font-size: 22px; line-height: 1.35; font-weight: 900; color: #17713a; }
 .r4me .r4me-bout { display: block; width: 100%; height: 48px; margin: 12px 0 10px; border: 2px solid #b9481a; border-radius: 14px; background: transparent; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }
