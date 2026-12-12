@@ -14,6 +14,8 @@ import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
 import { FinishedPopup } from '../../screens/FinishedPopup';
+import { StartScreen, type StartGate } from '../../new/StartGate';
+import '../../new/create.css'; // StartScreen's styles; in the app CreateFlow imports them
 
 /**
  * Test page for the flag-on My events (flag organiserMatchFixtures, route /account/p3/fixture/events?case=<case>).
@@ -21,7 +23,7 @@ import { FinishedPopup } from '../../screens/FinishedPopup';
  * cache that never fetches. The page needs organiserLookEvents, organiserMatchMyEvents and organiserMatchFixtures on.
  * The fixture's today is 2026-12-11.
  */
-export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty', 'offcal'] as const;
+export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty', 'offcal', 'nopage-locked-none', 'nopage-locked-locked'] as const;
 export type EventsFixtureCase = (typeof EVENTS_FIXTURE_CASES)[number];
 
 const TODAY = '2026-12-11';
@@ -50,6 +52,8 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   'home-empty': [],
   // The frame's Fridays series is ARCHIVED, so Home does not return it (prod: archived series are never in organiser_home_v1);
   // its chip comes from the workspace read EventPage already holds (seeded below). Christmas Social is the one coming party (spec offcal).
+  'nopage-locked-none': [],
+  'nopage-locked-locked': [],
   offcal: [series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
 };
 
@@ -77,6 +81,16 @@ function Page(): ReactNode {
   return <R4EventsMatch c={c} redirect={redirect} confirmation={null} />;
 }
 
+// The two start screens (flag organiserMatchStart): the real StartScreen at the create route, which the shell treats as a pushed screen.
+const START_GATES: Partial<Record<EventsFixtureCase, Exclude<StartGate, { s: 'go' }>>> = {
+  'nopage-locked-none': { s: 'none' },
+  'nopage-locked-locked': { s: 'blocked', page: { id: ORG, name: 'Latin Nights London', lifecycle_status: 'paused' } },
+};
+
+function Start({ gate }: { gate: Exclude<StartGate, { s: 'go' }> }): ReactNode {
+  return <StartScreen gate={gate} organisers={[]} kind={null} />;
+}
+
 function Body({ popup }: { popup: boolean }): ReactNode {
   return popup ? <FinishedPopup /> : <Page />;
 }
@@ -86,6 +100,7 @@ export default function EventsFixture() {
   const userId = useAuth().user?.id;
   const name = params.get('case') as EventsFixtureCase | null;
   const rows = name && (EVENTS_FIXTURE_CASES as readonly string[]).includes(name) ? SPECS[name] : null;
+  const startGate = name ? START_GATES[name] : undefined;
   const qc = useMemo(() => (rows ? eventsFixtureClient(rows, userId) : null), [rows, userId]);
   if (!rows || !qc) return <p data-testid="events-fixture-unknown">Unknown case. Use ?case={EVENTS_FIXTURE_CASES.join(' | ')}</p>;
   return (
@@ -93,8 +108,8 @@ export default function EventsFixture() {
     <UNSAFE_LocationContext.Provider value={null as never}>
       <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
         <QueryClientProvider client={qc}>
-          <MemoryRouter initialEntries={[name === 'offcal' ? P3_PATHS.event('fx-bf') : P3_PATHS.events]}>
-            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:seriesId`} element={<Body popup />} /><Route path="*" element={<Body popup={false} />} /></Route></Routes>
+          <MemoryRouter initialEntries={[name === 'offcal' ? P3_PATHS.event('fx-bf') : startGate ? P3_PATHS.create : P3_PATHS.events]}>
+            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:seriesId`} element={<Body popup />} />{startGate && <Route path={P3_PATHS.create} element={<Start gate={startGate} />} />}<Route path="*" element={<Body popup={false} />} /></Route></Routes>
           </MemoryRouter>
         </QueryClientProvider>
       </UNSAFE_RouteContext.Provider>
