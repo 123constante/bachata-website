@@ -62,9 +62,14 @@ export function shortDay(key: string): string {
 
 export interface StatusDate { date: string; cancelled: boolean }
 
-/** The next two coming dates (after today) that are not cancelled, soonest first. Fewer dates, fewer entries. */
-export function nextTwoDates(dates: readonly StatusDate[], today: string): Array<{ key: string; label: string }> {
-  const keys = Array.from(new Set(dates.filter((d) => !d.cancelled && d.date > today).map((d) => d.date))).sort();
+/**
+ * The soonest two coming dates (today included) that are not cancelled, soonest first. Fewer dates, fewer entries.
+ * `ruleDay` (0-6, Sunday first): offer only dates on the series rule weekday, as the end command refuses any other.
+ */
+export function comingTwoDates(dates: readonly StatusDate[], today: string, ruleDay?: number): Array<{ key: string; label: string }> {
+  const keys = Array.from(new Set(dates
+    .filter((d) => !d.cancelled && d.date >= today && (ruleDay === undefined || weekdayOfKey(d.date) === ruleDay))
+    .map((d) => d.date))).sort();
   return keys.slice(0, 2).map((key) => ({ key, label: shortDay(key) }));
 }
 

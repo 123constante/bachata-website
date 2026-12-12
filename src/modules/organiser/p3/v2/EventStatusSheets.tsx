@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
-  EVS, blockedNextStep, blockedSoldLine, endParts, nextTwoDates, refusalKind, soldCount, soldReady,
+  EVS, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
+import { WEEKDAY_NAMES } from '../../shared/dateWords';
 import './eventStatus.css';
 
 /** Props every status sheet shares. A sheet never closes itself on confirm: the parent does, after a saved change. */
@@ -14,12 +15,6 @@ export interface EventStatusCommon {
   error?: string | null;
   busy?: boolean;
   onClose: () => void;
-}
-
-/** The day before a YYYY-MM-DD key. */
-function dayBefore(key: string): string {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
 function Alert({ error }: { error?: string | null }) {
@@ -63,8 +58,9 @@ export function EndSheet(p: EndSheetProps) {
   const [last, setLast] = useState<string | null>(null);
   const [answer, setAnswer] = useState<TonightAnswer | null>(null);
   const parts = endParts({ weekly: p.weekly, tonight: p.tonight, paused: p.paused, last, answer });
-  // The frames offer tonight as a last night (Fri 11 Dec, Fri 18 Dec on Fri 11 Dec): coming = today onward, so look after the day before.
-  const next = nextTwoDates(p.dates, dayBefore(p.today));
+  // Coming = today onward; only dates on the series rule weekday (the end command refuses any other).
+  const ruleDay = WEEKDAY_NAMES.indexOf(p.weekday);
+  const next = comingTwoDates(p.dates, p.today, ruleDay < 0 ? undefined : ruleDay);
   return (
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>
