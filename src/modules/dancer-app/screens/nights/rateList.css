@@ -34,7 +34,7 @@
 .dancer-app[data-look="poster"] .rp .rp-answers button{min-height:56px;display:grid;place-items:center;text-align:center;font:700 14px/1.1 Inter,sans-serif;border-radius:8px;border:2px solid #e6edf7;background:#e6edf7;color:#1f3a5f;padding:2px}
 .dancer-app[data-look="poster"] .rp .rp-answers button.rp-on{background:#f2b33d;border-color:#f2b33d;color:#151311}
 .dancer-app[data-look="poster"] .rp .rp-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
-.dancer-app[data-look="poster"] .rp .rp-skip{font:600 14px Inter,sans-serif;color:#fff;min-height:44px;min-width:44px;background:none;border:0;padding:0}
+.dancer-app[data-look="poster"] .rp .rp-skip{font:600 14px Inter,sans-serif;color:#fff;min-height:44px;min-width:44px;background:none;border:0;padding:0;text-align:left}
 .dancer-app[data-look="poster"] .rp .rp-count{font:600 13px Inter,sans-serif;color:#c9d6ea}
 .dancer-app[data-look="poster"] .rp .rp-msg{margin:8px 0 0;font-size:14px;color:#fff}
 .dancer-app[data-look="poster"] .rp .rp-msg.rl-bad{color:#fff;font-weight:700}
