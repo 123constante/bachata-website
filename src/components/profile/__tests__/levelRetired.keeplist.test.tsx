@@ -12,7 +12,6 @@ vi.mock('@/lib/levelRetiredFlag', () => ({
   },
 }));
 vi.mock('@/components/profile/ProfileEventTimeline', () => ({ default: () => null }));
-vi.mock('@/lib/embeddedProfile', () => ({ useEmbeddedProfile: () => false }));
 
 import { DancerProfileGrid } from '../DancerProfileGrid';
 import { ExperiencePicker } from '../ExperiencePicker';

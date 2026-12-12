@@ -28,7 +28,6 @@ const TAP = { minHeight: 44 } as const;
 
 export type DancerPageM1Props = {
   model: PublicDancerPageModel;
-  embedded?: boolean;
   back?: boolean;
   /** The existing Share / Going / Contact / Join sections, built by the page (logic untouched). */
   slots?: { share?: ReactNode; sections?: ReactNode };
@@ -71,7 +70,7 @@ const Bio = ({ text }: { text: string }) => {
   );
 };
 
-export function DancerPageM1({ model, embedded = false, back = true, slots }: DancerPageM1Props) {
+export function DancerPageM1({ model, back = true, slots }: DancerPageM1Props) {
   const p = model.practice;
   const looking = model.stamp !== null && p !== null;
   const exp = model.experience;
@@ -90,18 +89,15 @@ export function DancerPageM1({ model, embedded = false, back = true, slots }: Da
 
   return (
     <div data-profile="dancer" data-testid="dancer-page-v2" data-look="m1" className="relative z-10 mx-auto w-full px-3 pb-6" style={{ maxWidth: 480, background: GROUND, color: INK, isolation: 'isolate' }}>
-      {!embedded && back && (
+      {back && (
         <div className="flex items-center" style={TAP}>
           <Link to="/dancers" className="inline-flex items-center gap-2 text-[15px] font-bold" style={{ ...TAP, color: LINK }} data-testid="dancer-back">
             <ArrowLeft className="w-4 h-4" aria-hidden /> Back
           </Link>
         </div>
       )}
-      {embedded && <div style={{ height: 8 }} />}
 
       <header className="text-center" data-testid="dancer-portrait">
-        {!embedded && (
-          <>
             <div className="relative mx-auto" style={{ width: PHOTO_PX, height: PHOTO_PX }} data-testid={model.avatarUrl ? undefined : 'dancer-portrait-placeholder'}>
               <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center" style={{ background: GREEN }}>
                 <PersonAvatar photoUrl={model.avatarUrl ? optimizedImageUrl(model.avatarUrl, srcWidthFor(PHOTO_PX * 2)) : null} name={model.name} size={PHOTO_PX} loading="eager" alt={model.name} />
@@ -109,8 +105,6 @@ export function DancerPageM1({ model, embedded = false, back = true, slots }: Da
               <NationalityFlag code={model.nationalityCode} size={FLAG_BASIS_PX} placement="corner" />
             </div>
             <h1 className="mt-2 text-[22px] font-extrabold leading-tight break-words" style={{ color: INK }} data-testid="dancer-name">{model.name}</h1>
-          </>
-        )}
         <p className="mt-0.5 text-[14px]" style={{ color: LABEL }} data-testid="dancer-role-line">{sub.join(' \u00b7 ')}</p>
       </header>
 

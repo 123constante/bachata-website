@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 /**
- * S2b2: PublicDancerPageV2 `embedded` (the Dancing tab of /people/:id). One component, one
- * prop: the photo/name block goes (the person page shows the name once); everything else stays.
- * The standalone output (no prop) is pinned by a snapshot taken BEFORE the prop existed.
+ * PublicDancerPageV2 standalone output: pinned by a snapshot taken before the (now deleted) `embedded` prop existed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -21,10 +19,10 @@ const row = {
 };
 const model = () =>
   buildPublicDancerPage(mapDancerPublicProfile(row as never), { bio: null, languages: ['en', 'es'], whatsapp: null });
-const show = (embedded?: boolean) =>
+const show = () =>
   render(
     <MemoryRouter>
-      <PublicDancerPageV2 model={model()} profileId="id-x" pathname="/dancers/x" {...(embedded === undefined ? {} : { embedded })} />
+      <PublicDancerPageV2 model={model()} profileId="id-x" pathname="/dancers/x" />
     </MemoryRouter>,
   );
 const q = (id: string) => screen.queryByTestId(id);
@@ -36,7 +34,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('PublicDancerPageV2 embedded', () => {
-  it('standalone (no prop) keeps the photo, the h1 name, the DANCER label and the back link', () => {
+  it('standalone keeps the photo, the h1 name, the DANCER label and the back link', () => {
     show();
     expect(q('dancer-name')?.tagName).toBe('H1');
     expect(q('dancer-portrait')?.textContent).toContain('DANCER');
@@ -49,42 +47,8 @@ describe('PublicDancerPageV2 embedded', () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 
-  it('embedded: no h1, no name, no portrait photo, no DANCER label, no back link', () => {
-    const { container } = show(true);
-    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
-    expect(q('dancer-name')).toBeNull();
-    expect(container.textContent).not.toContain('Ricky Q');
-    expect(container.querySelector('img')).toBeNull();
-    expect(q('dancer-portrait')?.textContent ?? '').not.toContain('DANCER');
-    expect(q('dancer-back')).toBeNull();
-  });
-
-  it('embedded keeps the rest: role line, stats, languages, actions, share, achievements, join', () => {
-    show(true);
-    expect(q('dancer-role-line')).not.toBeNull();
-    expect(q('dancer-facts')).not.toBeNull();
-    expect(q('dancer-languages')).not.toBeNull();
-    expect(q('dancer-connect')).not.toBeNull();
-    expect(q('dancer-share')).not.toBeNull();
-    expect(q('dancer-highlights')).not.toBeNull();
-    expect(q('dancer-join')).not.toBeNull();
-  });
-
-  it.each([
-    { name: 'standalone', embedded: undefined, line: 'Leader \u00b7 London' },
-    { name: 'embedded (the person page already shows the city)', embedded: true, line: 'Leader' },
-  ])('role line, $name', ({ embedded, line }) => {
-    show(embedded);
-    expect(q('dancer-role-line')?.textContent).toBe(line);
-  });
-
-  it('embedded with NO_EXTRAS and a thin record still renders without the header block', () => {
-    render(
-      <MemoryRouter>
-        <PublicDancerPageV2 model={buildPublicDancerPage(mapDancerPublicProfile({ ...row, dancing_role_details: null, instagram: null } as never), NO_EXTRAS)} profileId="id-x" pathname="/dancers/x" embedded />
-      </MemoryRouter>,
-    );
-    expect(q('dancer-name')).toBeNull();
-    expect(q('dancer-page-v2')).not.toBeNull();
+  it('role line carries the role and the city', () => {
+    show();
+    expect(q('dancer-role-line')?.textContent).toBe('Leader \u00b7 London');
   });
 });

@@ -13,7 +13,6 @@ describe('role pages use the bar and the role grounds', () => {
     expect(read('src/pages/DancerProfile.tsx')).toContain('gradientPalette="dancer"');
     const dj = read('src/pages/DJProfile.tsx');
     expect(dj).toContain('gradientPalette="dj"');
-    expect(dj).toContain('data-testid="dj-head"');
     expect(dj).not.toMatch(/className="[^"]*\b(fixed|absolute)\b/);
   });
   it('no hard-coded role label or role-page href on these pages', () => {

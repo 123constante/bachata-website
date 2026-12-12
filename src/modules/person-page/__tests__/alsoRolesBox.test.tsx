@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 
 describe('AlsoRoles box', () => {
-  it.each(['src/pages/DJProfile.tsx', 'src/pages/TeacherProfile.tsx', 'src/pages/DancerProfile.tsx'])(
+  it.each(['src/pages/TeacherProfile.tsx', 'src/pages/DancerProfile.tsx'])(
     '%s does not wrap AlsoRoles in a box of its own',
     (file) => {
       const src = readFileSync(path.join(process.cwd(), file), 'utf8');

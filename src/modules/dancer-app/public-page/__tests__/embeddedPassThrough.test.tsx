@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 /**
- * /dancers/:id page (src/pages/DancerProfile.tsx) passes `embedded` to v2: the Dancing tab of
- * /people/:id. Without the prop the page is today's (pb-24 under it, Back, h1). With it, v2 is
- * embedded and the wrapper drops pb-24 (the person page's own "Open full dancer page" link sits
- * right under the tab). Same seeding pattern as page.test.tsx.
+ * /dancers/:id page (src/pages/DancerProfile.tsx): pb-24 under v2, Back, one h1. Same seeding pattern as page.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -25,7 +22,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 
 import DancerProfile from '@/pages/DancerProfile';
 
-const mount = (embedded: boolean | undefined) => {
+const mount = () => {
   const rec = SHAPES['complete + all extras'];
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   qc.setQueryData(['entity-resolve', 'dancer_profiles', 'id', 'full'], { id: rec.id, slug: 'full' });
@@ -37,7 +34,7 @@ const mount = (embedded: boolean | undefined) => {
         <Routes>
           <Route
             path="/dancers/:id"
-            element={embedded === undefined ? <DancerProfile publicPage={page} /> : <DancerProfile publicPage={page} embedded={embedded} />}
+            element={<DancerProfile publicPage={page} />}
           />
         </Routes>
       </MemoryRouter>
@@ -53,16 +50,12 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-describe('DancerProfile embedded pass-through', () => {
-  it.each([
-    { name: 'no prop (today)', embedded: undefined, h1: 1, back: true, pb24: true },
-    { name: 'embedded={false}', embedded: false, h1: 1, back: true, pb24: true },
-    { name: 'embedded', embedded: true, h1: 0, back: false, pb24: false },
-  ])('$name', async ({ embedded, h1, back, pb24 }) => {
-    mount(embedded);
+describe('DancerProfile page wrapper', () => {
+  it('one h1, Back, pb-24', async () => {
+    mount();
     await settle();
-    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(h1);
-    expect(screen.queryByTestId('dancer-back') !== null).toBe(back);
-    expect(wrapperOf().classList.contains('pb-24')).toBe(pb24);
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByTestId('dancer-back')).not.toBeNull();
+    expect(wrapperOf().classList.contains('pb-24')).toBe(true);
   });
 });
