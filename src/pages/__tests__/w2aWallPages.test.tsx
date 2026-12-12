@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 /**
- * flags.peopleWall at PAGE level. OFF (the default): /djs and /dancers render the old tiles
- * (the existing w1PeopleListsPage tests run unchanged and stay the byte-for-byte guard).
- * ON: the same reads feed the wall.
+ * The face wall at PAGE level: the same reads feed the wall on /djs and /dancers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -56,10 +54,8 @@ vi.mock('@/integrations/supabase/client', () => {
 
 import Dancers from '@/pages/Dancers';
 import DJs from '@/pages/DJs';
-import { flags } from '@/lib/featureFlags';
 import { SEAM, WALL, WALL_FADE } from '@/modules/person-page/wall/tokens';
 
-const setWall = (on: boolean) => { (flags as { peopleWall: boolean }).peopleWall = on; };
 const mount = (el: ReactNode) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -86,23 +82,11 @@ beforeEach(() => {
   h.nav = [];
   h.djs = [DJ('j1', 'DJ El Rugido')];
 });
-afterEach(() => { cleanup(); setWall(false); });
+afterEach(() => { cleanup(); });
 
-describe('flags.peopleWall', () => {
-  it('defaults OFF', () => { expect((flags as { peopleWall: boolean }).peopleWall).toBe(false); });
+describe('the face wall', () => {
 
-  it('OFF: old tiles, no wall', async () => {
-    mount(<DJs />); await wait();
-    expect(screen.getAllByTestId('dj-tile')).toHaveLength(1);
-    expect(screen.queryByTestId('wall-root')).toBeNull();
-    cleanup();
-    mount(<Dancers />); await wait();
-    expect(screen.getAllByTestId('dancer-tile')).toHaveLength(2);
-    expect(screen.queryByTestId('wall-root')).toBeNull();
-  });
-
-  it('ON /djs: the wall shows the same DJs, linked the same way', async () => {
-    setWall(true);
+  it('/djs: the wall shows the same DJs, linked the same way', async () => {
     mount(<DJs />); await wait();
     expect(screen.queryByTestId('dj-tile')).toBeNull();
     const [t] = screen.getAllByTestId('wall-tile');
@@ -110,27 +94,23 @@ describe('flags.peopleWall', () => {
     expect(screen.getByTestId('tile-name').textContent).toBe('El Rugido');
   });
 
-  it('ON /dancers: only Dancer-role people, same links', async () => {
-    setWall(true);
+  it('/dancers: only Dancer-role people, same links', async () => {
     mount(<Dancers />); await wait();
     expect(screen.queryByTestId('dancer-tile')).toBeNull();
     expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/dancers/d1', '/dancers/d2']);
   });
 
-  it('ON /dancers with the badges read failed: everyone shows, never "No dancers yet"', async () => {
-    setWall(true); h.badgesError = true;
+  it('/dancers with the badges read failed: everyone shows, never "No dancers yet"', async () => {
+    h.badgesError = true;
     mount(<Dancers />); await wait();
     expect(screen.queryByText(/No dancers yet/)).toBeNull();
     expect(screen.getAllByTestId('wall-tile')).toHaveLength(3);
   });
 
-  // Layout pass (owner, 2026-10-21): with the flag ON the page reads hero -> pills -> wall. Today's
+  // Layout pass (owner, 2026-10-21): the page reads hero -> pills -> wall. Today's
   // hero (and on /dancers its own cards) stays; no wall header line, no Join row.
   const HERO = { dancers: /Meet Dancers/, djs: /Bachata DJs Discover the DJs behind the music/ } as const;
-  it.each([
-    ['dancers', true], ['djs', true], ['dancers', false], ['djs', false],
-  ] as const)('/%s flag ON=%s: page order and pieces', async (page, on) => {
-    setWall(on);
+  it.each(['dancers', 'djs'] as const)('/%s: page order and pieces', async (page) => {
     mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
     const hero = screen.getByTestId('hero');
     expect(hero.textContent).toMatch(HERO[page]);
@@ -138,11 +118,6 @@ describe('flags.peopleWall', () => {
     expect(screen.queryByText(/behind the nights/)).toBeNull();
     expect(screen.queryByTestId('wall-join-row')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Join the wall' })).toBeNull();
-    if (!on) {
-      expect(screen.queryByTestId('wall-root')).toBeNull();
-      expect(screen.getAllByTestId(page === 'dancers' ? 'dancer-tile' : 'dj-tile').length).toBeGreaterThan(0);
-      return;
-    }
     const pills = screen.getByTestId('wall-pills');
     const grid = screen.getByTestId('wall-grid');
     expect(before(hero, pills) && before(pills, grid)).toBe(true);
@@ -156,15 +131,11 @@ describe('flags.peopleWall', () => {
     expect(isRoutable(org.getAttribute('href') ?? '')).toBe(true);
   });
 
-  // The hero cards on /dancers: ON they open REAL routes; OFF they keep today's targets (both unrouted,
-  // a separate follow-up, not fixed here).
+  // The hero cards on /dancers open REAL routes.
   it.each([
-    ['Create a Profile', true, '/auth?mode=signup&userType=dancer'],
-    ['Book a Photoshoot', true, '/videographers'],
-    ['Create a Profile', false, '/create-dancers-profile'],
-    ['Book a Photoshoot', false, '/photographers'],
-  ] as const)('/dancers hero card "%s", flag ON=%s -> %s', async (card, on, target) => {
-    setWall(on);
+    ['Create a Profile', '/auth?mode=signup&userType=dancer'],
+    ['Book a Photoshoot', '/videographers'],
+  ] as const)('/dancers hero card "%s" -> %s', async (card, target) => {
     mount(<Dancers />); await wait();
     // The card is a motion.div: call the onClick React holds for it (a synthetic click through
     // framer-motion's tap gesture never returns under jsdom).
@@ -172,26 +143,15 @@ describe('flags.peopleWall', () => {
     const key = Object.keys(el).find((k) => k.startsWith('__reactProps$')) as string;
     (el as unknown as Record<string, { onClick: () => void }>)[key].onClick();
     expect(h.nav).toEqual([target]);
-    expect(isRoutable(target)).toBe(on);
+    expect(isRoutable(target)).toBe(true);
   });
 
-  // Flag OFF: the whole rendered page equals the snapshot taken from origin/main's pages (written in a
-  // main worktree, see docs/handover/w2a-wall.md), so OFF stays byte-for-byte today's page.
-  it.each(['dancers', 'djs'] as const)('/%s flag OFF: markup identical to main', async (page) => {
-    setWall(false);
-    const { container } = mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
-    expect(container.innerHTML).toMatchSnapshot();
-  });
 
   // Seam fix (owner, 2026-10-22: "soft fade"): with the flag ON the wall's own background fades in
   // from clear over SEAM.height above the pills and back out at the bottom, so neither the hero nor
   // the section below meets the warm base at a hard line. No layout box is added.
-  it.each([
-    ['dancers', true], ['djs', true], ['dancers', false], ['djs', false],
-  ] as const)('/%s flag ON=%s: soft seam between hero and pills, from the tokens', async (page, on) => {
-    setWall(on);
+  it.each(['dancers', 'djs'] as const)('/%s: soft seam between hero and pills, from the tokens', async (page) => {
     mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
-    if (!on) { expect(document.querySelectorAll('[data-seam]').length).toBe(0); return; }
     await screen.findByTestId('wall-root');
     const seams = document.querySelectorAll('[data-seam]');
     expect(seams.length).toBe(1);
@@ -217,7 +177,6 @@ describe('flags.peopleWall', () => {
   // Kept LAST: under jsdom, mounting /dancers (framer-motion) after a pill click in an earlier test
   // never returns, so the click tests run after every other mount.
   it.each(['dancers', 'djs'] as const)('/%s ON, teacher pages closed: Teachers pill = coming soon, zero tiles', async (page) => {
-    setWall(true);
     mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
     fireEvent.click(screen.getByRole('button', { name: 'Teachers' }));
     expect(screen.getByTestId('wall-teachers-soon').textContent).toMatch(/Teacher pages are coming soon\./);

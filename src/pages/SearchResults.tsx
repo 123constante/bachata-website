@@ -188,9 +188,8 @@ const SearchResults = () => {
   const allCities = cityOverride === ALL_CITIES;
   const city = useMemo(() => resolvePageCity(allCities ? null : (cityOverride ?? citySlug)), [allCities, cityOverride, citySlug]);
   useSeo(buildSeoForRoute('search', { cityDisplay: city.name }));
-  // Dancer-rated level (search_public_v6). Ignored entirely while the flag is off.
-  const levelsOn = flags.searchV6 || flags.searchV7;
-  const levels = levelsOn ? parseLevelParam(params.get('level')) : [];
+  // Dancer-rated level (search_public_v6).
+  const levels = parseLevelParam(params.get('level'));
 
   const { data, isLoading, error } = useSearchResults(query, citySlug, {
     includePast: time === 'all',
@@ -203,7 +202,7 @@ const SearchResults = () => {
     dateFrom: from || null,
     dateTo: to || null,
     citySlugOverride: cityOverride,
-    ...(levelsOn ? { levels } : {}),
+    levels,
   });
   const { badges: peopleBadges } = usePeopleBadges(useMemo(() => (data?.people ?? []).map((p) => p.id), [data]));
 
@@ -280,7 +279,7 @@ const SearchResults = () => {
             </div>
           )}
 
-          {levelsOn && query && (facet === 'all' || facet === 'events') && (
+          {query && (facet === 'all' || facet === 'events') && (
             <div className="mt-3">
               <LevelFilterChips
                 selected={levels}
@@ -375,7 +374,7 @@ const SearchResults = () => {
                 <SectionHeader icon={<Calendar className="h-4 w-4 text-primary" />} title="Events" count={data.events.length} />
                 <SectionGrid>
                   {data.events.map((e) => (
-                    <ResultCard key={e.id} to={hrefFor('event', e.id)} image={resolveEventImage(e.poster_url, null)} title={e.name} subtitle={eventResultSubtitle(e) ?? undefined} fallbackIcon={<Calendar className="h-8 w-8" />} kind="event" id={e.id} trackRef={trackImpression(e.id)} query={query} badge={levelsOn ? <LevelBadge level={e.derived_level} /> : undefined} />
+                    <ResultCard key={e.id} to={hrefFor('event', e.id)} image={resolveEventImage(e.poster_url, null)} title={e.name} subtitle={eventResultSubtitle(e) ?? undefined} fallbackIcon={<Calendar className="h-8 w-8" />} kind="event" id={e.id} trackRef={trackImpression(e.id)} query={query} badge={<LevelBadge level={e.derived_level} />} />
                   ))}
                 </SectionGrid>
               </section>

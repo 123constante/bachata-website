@@ -17,7 +17,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 vi.mock('@/lib/publicDancerNames', () => ({ withPublicNames: async (rows: unknown[]) => rows }));
 vi.mock('@/lib/featureFlags', () => ({
-  flags: { teachersDirectory: false, organisersDirectory: false, venueDetail: false, organiserDetail: false, teacherDetail: false },
+  flags: { teachersDirectory: false, organisersDirectory: false, organiserDetail: false, teacherDetail: false },
 }));
 
 import { isThinDancerProfile } from '@/lib/seo/thinDancerProfile';

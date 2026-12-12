@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  flags: { teachersDirectory: true, organisersDirectory: false, venueDetail: false, organiserDetail: false, teacherDetail: false },
+  flags: { teachersDirectory: true, organisersDirectory: false, organiserDetail: false, teacherDetail: false },
   cities: [
     { slug: 'london-gb', name: 'London', is_active: true },
     { slug: 'manchester-gb', name: 'Manchester', is_active: true },

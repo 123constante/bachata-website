@@ -36,8 +36,8 @@ export interface SearchResult {
   eventType: string | null;
   startTime: string | null;
   href: string;
-  // search_public_v6 only (flags.searchV6): dancer-rated series level, null
-  // until the series has enough ratings. Absent on every v4/v5 result.
+  // search_public_v6 and up: dancer-rated series level, null
+  // until the series has enough ratings.
   derivedLevel?: string | null;
   levelVoteCount?: number;
   // People only (teacher / dj / dancer): ISO alpha-2 or null -- the flag on the photo.
@@ -132,11 +132,8 @@ export async function searchPublicV3(
 ): Promise<SearchResult[]> {
   const term = query.trim();
   if (!term) return [];
-  // v6 is a strict superset of v5's envelope, so it wins over searchV5 when on.
-  // `levels` is only ever sent to v6; with searchV6 off the call is unchanged.
   // v7 is v6 with one `people` key in place of teachers/djs/dancers (same args).
-  const v6 = flags.searchV6 || flags.searchV7;
-  const fn = flags.searchV7 ? 'search_public_v7' : flags.searchV6 ? 'search_public_v6' : flags.searchV5 ? 'search_public_v5' : 'search_public_v4';
+  const fn = flags.searchV7 ? 'search_public_v7' : 'search_public_v6';
   // Global festivals are fetched separately so a festival in ANOTHER city still
   // surfaces in search (mirrors prior v3/v4 behaviour). They come from the
   // P5-native shared festivals-list seam (module-cached, so the per-keystroke
@@ -177,7 +174,7 @@ export async function searchPublicV3(
         p_city_slug: citySlug ?? null,
         p_section_limit: sectionLimit,
         p_include_past: includePast,
-        ...(v6 ? { p_level: levels && levels.length ? levels : null } : {}),
+        p_level: levels && levels.length ? levels : null,
       } as never),
     ),
     fetchPublicFestivalsList(),
@@ -249,9 +246,8 @@ export async function searchPublicV3(
       eventType: e.event_type,
       startTime: e.start_time,
       href: e.event_type === 'festival' ? `/festival/${e.id}` : hrefFor('event', e.id),
-      ...(v6
-        ? { derivedLevel: e.derived_level ?? null, levelVoteCount: e.level_vote_count ?? 0 }
-        : {}),
+      derivedLevel: e.derived_level ?? null,
+      levelVoteCount: e.level_vote_count ?? 0,
     })),
     ...globalFests,
     ...(payload.venues ?? []).map((v): SearchResult => ({
