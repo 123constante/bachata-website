@@ -191,7 +191,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
       onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
   );
-  const cls = dlook ? 'r4me r4me-dlook' : 'r4me';
+  const cls = `${dlook ? 'r4me r4me-dlook' : 'r4me'}${evp ? ' r4me-evp' : ''}`;
   const notices = (
     <>
       {!evp && <RemovedToast />}
@@ -244,7 +244,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       {series.length > 1 && (
         <div className="r4me-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
           {series.map((g) => (
-            <button key={g.row.id} type="button" className={g === cur && !finShown ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur && !finShown} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
+            <button key={g.row.id} type="button" className={g === cur ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
               {weekday(g) ? `${weekday(g)}s` : g.r.name}
             </button>
           ))}
