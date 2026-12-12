@@ -129,7 +129,7 @@ export function FlyerSheet({ draft, close }: SheetProps) {
 }
 
 /** Video: upload (50 MB cap) or a YouTube / Vimeo link. Every Add, Remove and upload is written at once. */
-export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBusy?: (busy: boolean) => void }) {
+export function VideoSheet({ draft, commit, close, onBusy, closeRef }: SheetProps & { onBusy?: (busy: boolean) => void; closeRef?: { current: (() => void) | null } }) {
   const [list, setList] = useState<string[]>(draft.videoUrls ?? []);
   const [link, setLink] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -147,6 +147,7 @@ export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBu
     return true;
   };
   const remove = (u: string) => {
+    tried.current = '';
     setList((l) => l.filter((x) => x !== u));
     commit((c: CreateDraft) => ({ ...c, videoUrls: (c.videoUrls ?? []).filter((x) => x !== u) }));
   };
@@ -155,6 +156,8 @@ export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBu
     if (t && tried.current !== t) { tried.current = t; add(); return; }
     close();
   };
+  if (closeRef) closeRef.current = closeSheet;
+  useEffect(() => () => { if (closeRef) closeRef.current = null; }, [closeRef]);
   const upload = async (f: File | undefined) => {
     if (!f) return;
     if (!f.type.startsWith('video/')) { setErr('Choose a video file.'); return; }
