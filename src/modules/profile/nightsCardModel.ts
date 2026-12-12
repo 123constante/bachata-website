@@ -125,3 +125,34 @@ export const fallbackInitials = (name: string | null | undefined, organiserName?
   }
   return '?';
 };
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export type TicketDateParts = { day: string; month: string; weekday: string };
+
+/**
+ * Ticket stub parts from the page's wall-clock key (YYYY-MM-DD, i.e. formatWallClockLocal of
+ * displayStart). Pure calendar arithmetic via Date.UTC -- never new Date(string) -- so a
+ * midnight-London event keeps its own day. Day has no leading zero. Null for a missing/bad key.
+ */
+export const ticketDateParts = (dateKey: string | null | undefined): TicketDateParts | null => {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return {
+    day: String(d),
+    month: MONTHS_SHORT[m - 1],
+    weekday: WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()],
+  };
+};
+
+/** Ticket venue line: the venue name only, no city. Null (no line, no gap) when there is none. */
+export const ticketVenue = (location: string | null | undefined): string | null => location?.trim() || null;
+
+/** A series shows its first date's venue (decision 3). */
+export const seriesTicketVenue = (dates: { location: string | null | undefined }[]): string | null =>
+  dates.length ? ticketVenue(dates[0].location) : null;
+
+/** Weekday text for a ticket: the time follows the weekday on singles only. */
+export const ticketWeekdayLine = (weekday: string, time: string | null | undefined): string =>
+  time ? `${weekday} \u00b7 ${time}` : weekday;
