@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * W2-C DJ page (owner pick D-C, behind flags.personHub), table-driven: the name steps 36/30/26 and
+ * W2-C DJ page (owner pick D-C), table-driven: the name steps 36/30/26 and
  * wraps (never clipped), dates come first (max 3 + "See N more dates"), the no-dates card says what
  * the visitor can do (Instagram button ONLY with an Instagram link), and flag OFF keeps today's page.
  */
@@ -114,7 +114,6 @@ const ROW = {
 };
 const appearance = (i: number) => ({ event_id: `e${i}`, event_name: `Night ${i}`, event_start_time: `2099-10-${String(10 + i).padStart(2, '0')}T21:00:00`, event_location: 'Camden' });
 
-const setHub = (on: boolean) => { (flags as { personHub: boolean }).personHub = on; };
 const mount = (row: Record<string, unknown> = ROW) => {
   h.rpc.mockResolvedValue({ data: row, error: null });
   return render(
@@ -127,19 +126,10 @@ const mount = (row: Record<string, unknown> = ROW) => {
 };
 
 beforeEach(() => { installJsdomPolyfills(); h.rpc.mockReset(); h.gigs = []; h.fetched = true; h.failed = false; });
-afterEach(() => { cleanup(); setHub(false); document.body.style.background = ''; document.documentElement.style.background = ''; });
+afterEach(() => { cleanup(); document.body.style.background = ''; document.documentElement.style.background = ''; });
 
-describe('DJProfile behind flags.personHub', () => {
-  it('OFF: today\'s page (classic hero, Back + Share head, Also row), no W2-C page', async () => {
-    mount();
-    await screen.findByTestId('dj-head');
-    expect(screen.getByTestId('also-stub')).toBeTruthy();
-    expect(screen.queryByTestId('dj-role-page')).toBeNull();
-    expect(screen.queryByTestId('switch-stub')).toBeNull();
-  });
-
-  it('ON: switcher on top, hero, then dates before About, Photos, Listen & book', async () => {
-    setHub(true);
+describe('DJProfile role page', () => {
+  it('switcher on top, hero, then dates before About, Photos, Listen & book', async () => {
     h.gigs = Array.from({ length: 6 }, (_, i) => appearance(i));
     mount({ ...ROW, gallery_urls: ['https://x/a.jpg'], soundcloud: 'soundcloud.com/r', instagram: 'https://instagram.com/r' });
     const page = await screen.findByTestId('dj-role-page');
@@ -158,8 +148,7 @@ describe('DJProfile behind flags.personHub', () => {
   it.each([
     ['DJ Roger', '36px'],
     ['DJ Carlos De La Cruz Fernandez-Montenegro', '26px'],
-  ])('ON: %s wraps at %s, no overflow-hidden clip on the hero or the name', async (name, px) => {
-    setHub(true);
+  ])('%s wraps at %s, no overflow-hidden clip on the hero or the name', async (name, px) => {
     mount({ ...ROW, dj_name: name, display_name: name });
     const h1 = await screen.findByTestId('dj-name');
     expect(h1.textContent).toBe(name);
@@ -175,7 +164,6 @@ describe('DJProfile behind flags.personHub', () => {
     ['with Instagram', 'https://instagram.com/r', 'Open Instagram'],
     ['without Instagram', null, 'See the calendar'],
   ])('ON, no dates, %s', async (_n, ig, action) => {
-    setHub(true);
     mount({ ...ROW, instagram: ig });
     const card = await screen.findByTestId('dj-no-dates');
     expect(card.textContent).toContain('No dates booked right now.');
@@ -183,8 +171,7 @@ describe('DJProfile behind flags.personHub', () => {
     expect(screen.queryByText('Open Instagram') !== null).toBe(!!ig);
   });
 
-  it('ON: before the dates read answers, a placeholder, never a false "No dates"', async () => {
-    setHub(true);
+  it('before the dates read answers, a placeholder, never a false "No dates"', async () => {
     h.fetched = false;
     mount({ ...ROW, instagram: 'https://instagram.com/r' });
     await screen.findByTestId('dj-role-page');
@@ -192,24 +179,21 @@ describe('DJProfile behind flags.personHub', () => {
     expect(screen.queryByTestId('dj-no-dates')).toBeNull();
   });
 
-  it('ON: the dates read failed: says so, never a false "No dates"', async () => {
-    setHub(true);
+  it('the dates read failed: says so, never a false "No dates"', async () => {
     h.failed = true;
     mount({ ...ROW, instagram: 'https://instagram.com/r' });
     expect((await screen.findByTestId('dj-dates-failed')).textContent).toMatch(/could not load/);
     expect(screen.queryByTestId('dj-no-dates')).toBeNull();
   });
 
-  it('ON: two rows for one event (two sets) render as two rows, no key clash', async () => {
-    setHub(true);
+  it('two rows for one event (two sets) render as two rows, no key clash', async () => {
     h.gigs = [appearance(1), appearance(1)];
     mount();
     await screen.findByTestId('dj-role-page');
     expect(screen.getAllByTestId('dj-date')).toHaveLength(2);
   });
 
-  it('ON: the turntable keyframes ship with the page, off for reduced motion', async () => {
-    setHub(true);
+  it('the turntable keyframes ship with the page, off for reduced motion', async () => {
     mount();
     const page = await screen.findByTestId('dj-role-page');
     const css = [...page.querySelectorAll('style')].map((x) => x.textContent).join('');
@@ -218,8 +202,7 @@ describe('DJProfile behind flags.personHub', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce/);
   });
 
-  it('ON: until the switcher has an answer, a Back to DJs link (never no way back)', async () => {
-    setHub(true);
+  it('until the switcher has an answer, a Back to DJs link (never no way back)', async () => {
     mount();
     const back = await screen.findByTestId('dj-back');
     expect(back.getAttribute('href')).toBe('/djs');
