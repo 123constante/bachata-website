@@ -15,8 +15,7 @@
     "organiser_raffle_audience_set_v1",
     "organiser_set_night_no_door_v1",
     "ticket_early_bird_set_v1",
-    "organiser_class_invite_create_v1",
-    "admin_bulk_occurrence_command_p5"
+    "organiser_class_invite_create_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
