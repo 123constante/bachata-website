@@ -16,8 +16,15 @@ export interface GuestProps {
   toast: (text: string) => void;
 }
 
-const useGuestRead = (occurrenceId: string) =>
+export const useGuestRead = (occurrenceId: string) =>
   useQuery({ queryKey: [GL_KEY, occurrenceId, 'names', '', PAGE], queryFn: () => readNight(occurrenceId, 'names', '', PAGE) });
+
+/** Same hide rules as GuestRow: flag off, or the night is not ours. */
+export function guestHidden(d: ReturnType<typeof useGuestRead>['data']): boolean {
+  if (!flags.organiserGuestListLive) return true;
+  const refused = d && !d.ok ? (d as { reason: string }).reason : '';
+  return refused === 'night_not_found' || refused === 'not_on_team';
+}
 
 /** Guest list row (N-35): one line, pill "On · n names" / "Off", opens the sheet. Hidden when the flag is off or the night is not ours. */
 export function GuestRow(p: GuestProps) {
@@ -41,7 +48,7 @@ export function GuestRow(p: GuestProps) {
 }
 
 /** SH-GUEST: switch, names with their extra count, the link and Copy link. Stays open on every toggle. */
-function GuestSheet({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
+export function GuestSheet({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
   const q = useGuestRead(occurrenceId);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
