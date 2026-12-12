@@ -28,3 +28,6 @@ Assert: with an empty bio the header shows city and category exactly once; with 
 ## Verify
 `npm run test:unit` for the touched files, `npx tsc --noEmit -p tsconfig.app.json` (or the config the CI uses), `npm run check:mojibake`.
 PR body from the repo template, with "Verified on real data" and "Phone QA" sections; state what was not verified.
+
+## Design
+Owner-picked mockup (Look B): https://claude.ai/artifact/7AEWqkpL7VZvjQT25ZfJgy
