@@ -42,7 +42,7 @@ afterEach(cleanup);
 
 const SID = '11111111-1111-4111-8111-111111111111';
 const org = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
-const draft = { ...blankCreate('weekly', SID), name: 'Friday Bachata', firstDate: '2026-11-06', sessions: [] };
+const draft = { ...blankCreate('other_dates', SID), name: 'Friday Bachata', firstDate: '2026-11-06', extraDates: ['2026-11-13'], sessions: [] };
 const a = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
 const b = new File(['b'], 'b.jpg', { type: 'image/jpeg' });
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -52,7 +52,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 const covers = () => sent.map((e) => e.command.payload).filter((p) => p && 'default_cover_image_url' in p).map((p) => p.default_cover_image_url);
 const isCover = (e: Env) => !!e.command.payload && 'default_cover_image_url' in e.command.payload;
-const isRepeat = (e: Env) => e.command.kind === 'series.set_recurrence';
+const isLater = (e: Env) => e.command.kind !== 'series.upsert';
 
 async function failThen(failing: (e: Env) => boolean, next: File | null) {
   fail = failing;
@@ -67,7 +67,7 @@ const retry = (hook: Awaited<ReturnType<typeof failThen>>) => act(async () => { 
 
 describe('P423: the photo after a partial save', () => {
   it('changed after the photo saved and a later step failed: the new one is saved', async () => {
-    const hook = await failThen(isRepeat, b);
+    const hook = await failThen(isLater, b);
     expect(hook.result.current.coverUploaded).toBe(false);
     await retry(hook);
     expect(covers()).toEqual(['https://img.example/a.jpg', 'https://img.example/b.jpg']);
@@ -78,7 +78,7 @@ describe('P423: the photo after a partial save', () => {
     expect(covers()).toEqual(['https://img.example/a.jpg', 'https://img.example/b.jpg']);
   });
   it('removed after the photo saved: the server copy is cleared', async () => {
-    const hook = await failThen(isRepeat, null);
+    const hook = await failThen(isLater, null);
     await retry(hook);
     expect(covers()).toEqual(['https://img.example/a.jpg', null]);
   });
@@ -88,7 +88,7 @@ describe('P423: the photo after a partial save', () => {
     expect(covers()).toEqual(['https://img.example/a.jpg', null]);
   });
   it('the clear fails: Try again sends it again, once landed never again', async () => {
-    const hook = await failThen(isRepeat, null);
+    const hook = await failThen(isLater, null);
     fail = isCover;
     await retry(hook);
     expect(hook.result.current.state).toMatchObject({ s: 'partial' });
@@ -97,7 +97,7 @@ describe('P423: the photo after a partial save', () => {
     expect(covers()).toEqual(['https://img.example/a.jpg', null, null]);
   });
   it('kept: sent once', async () => {
-    const hook = await failThen(isRepeat, a);
+    const hook = await failThen(isLater, a);
     await retry(hook);
     expect(covers()).toEqual(['https://img.example/a.jpg']);
   });
