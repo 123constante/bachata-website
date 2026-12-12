@@ -108,6 +108,7 @@ const ROOTS = ['src/modules/organiser'];
 const EXEMPT: Record<string, string> = {
   'src/modules/organiser/shared/selfServeApi.ts': 'transport: defines the senders',
   'src/modules/organiser/p3/data/repeat.ts': 'dry run (previewRepeat): the server rolls the write back',
+  'src/modules/organiser/p3/r4/__fixtures__/eventFixture.tsx': 'test page: supabase.rpc is replaced while mounted, nothing is written',
 };
 // A call through a sender, or a direct rpc on a command RPC by its quoted name (a comment naming it does not count).
 const SENDS = /\b(runSeriesCommand|runOccurrenceCommand|saveOccurrenceProgramme|runBulkCommand)\(|['"](series_command_p5|occurrence_command_p5|admin_bulk_occurrence_command_p5)['"]/;
