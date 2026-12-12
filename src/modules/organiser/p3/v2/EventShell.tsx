@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { EventWorkspace, WorkspaceDate } from '../../events/eventModel';
+import type { EventWorkspace } from '../../events/eventModel';
+import type { WorkspaceDate } from '../../shared/seriesModel';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
