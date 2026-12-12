@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 import type { PersonRole } from '@/lib/searchEntities';
 import { contrastRatio } from '@/modules/dancer-app/theme/tokens';
+import { flags } from '@/lib/featureFlags';
 import { DancerRoleBar } from '../DancerRoleBar';
 import { NO_EXTRAS, type PublicPageV2Data } from '../model';
 import { EXTRAS, SHAPES, type ShapeKey } from './shapes';
@@ -74,6 +75,8 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   h.roles = [];
   h.answered = true;
+  // Production value. The person page still reads this switch until website#3092 removes it.
+  (flags as unknown as { personHub: boolean }).personHub = true;
 });
 afterEach(() => {
   cleanup();
