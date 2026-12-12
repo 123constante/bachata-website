@@ -169,7 +169,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     const cn = g.r.draft ? 'r4me-pill r4me-pill-draft' : paused ? 'r4me-pill r4me-pill-paused' : 'r4me-pill';
     return <span className={cn} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
   };
-  const Top = ({ g }: { g: Group }) => (
+  const top = (g: Group) => (
     <>
       <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
       {fin && g === cur ? null : isPaused(g) ? (
@@ -258,7 +258,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
 
       {head && !finShown && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
-          <Top g={head} />
+          {top(head)}
           {cur && !fin && !liveFromPast && (
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>

@@ -68,7 +68,7 @@ export function PausedBlock({ id, name, oneOff, canRestart, onLive, store }: { i
       <p className="r4me-btitle">{name} is paused</p>
       <p className="r4me-bline">{oneOff ? 'Dancers cannot see it or buy tickets.' : 'Dancers cannot see your coming dates or buy tickets.'}</p>
       {r.error && <p className="r4me-berr" role="alert" data-testid="r4me-restart-error">{r.error}</p>}
-      {canRestart && <button type="button" className="r4me-bmain" disabled={r.busy} onClick={() => void r.send()} data-testid="r4me-restart">Start it again</button>}
+      {canRestart && <button type="button" className="r4me-bmain" aria-busy={r.busy || undefined} onClick={() => void r.send()} data-testid="r4me-restart">Start it again</button>}
     </div>
   );
 }
