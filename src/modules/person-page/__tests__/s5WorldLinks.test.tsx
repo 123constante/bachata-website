@@ -3,7 +3,7 @@
  * People arc S5: the links that hand a person to someone else point at the world they belong in.
  * - Share copies the canonical URL of the world on screen (never /people, a ?query, a #tab or another role).
  * - A wall tile opens the person's strongest world (Teacher > DJ > Dancer, a role only when its page is
- *   open), the same rule as the /people/:id canonical, with flags.personWorlds ON; OFF, as before.
+ *   open), the same rule as the /people/:id canonical, with flags.personWorlds ON; OFF, as before. A tile with a badged open role opens the hub /people/:id.
  * - The tile's date line reads ", next gig Friday 23 October" to a screen reader, the same pause the chips use.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import { flags } from '@/lib/featureFlags';
 import { shareUrlFor } from '../frame';
 import { djWallPerson, dancerWallPerson } from '../wall/model';
 import { WallTile } from '../wall/WallTile';
-import { ROLE_PAGE_BASE, strongestRole, type PersonRole } from '../personRoles';
+import { strongestRole, type PersonRole } from '../personRoles';
 import { visibleRoles } from '@/lib/searchEntities';
 import type { PersonBadge } from '../badges';
 
@@ -42,7 +42,7 @@ const DJROW = (id: string) => ({ id, display_name: 'X', dj_name: 'X', first_name
 // The /people/:id canonical rule, computed the same way people.tsx does, is the oracle for the wall.
 const canonicalWorld = (id: string, roles: readonly PersonRole[], teacherPagesOpen: boolean) => {
   const r = strongestRole(visibleRoles(roles, teacherPagesOpen));
-  return r ? `${ROLE_PAGE_BASE[r]}/${id}` : null;
+  return r ? `/people/${id}` : null;
 };
 
 describe('wall tile href per roles combination (flags.personWorlds ON)', () => {
@@ -62,8 +62,8 @@ describe('wall tile href per roles combination (flags.personWorlds ON)', () => {
       }
     }
   }
-  it('a /djs row whose badge lags (no dj role) still opens the DJ world', () => {
-    expect(djWallPerson(DJROW('p'), 'P', B('p', ['dancer']), false).href).toBe('/djs/p');
+  it('a /djs row whose badge lags (no dj role) opens the hub', () => {
+    expect(djWallPerson(DJROW('p'), 'P', B('p', ['dancer']), false).href).toBe('/people/p');
   });
   it('no badge (the read failed): the list page', () => {
     expect(dancerWallPerson({ id: 'p', avatar_url: null }, 'P', null, undefined, false).href).toBe('/dancers/p');
@@ -71,11 +71,11 @@ describe('wall tile href per roles combination (flags.personWorlds ON)', () => {
   });
 });
 
-describe('wall tile href with flags.personWorlds OFF is unchanged: the list page', () => {
+describe('wall tile href with flags.personWorlds OFF: the hub for a badged person', () => {
   beforeEach(() => setWorlds(false));
   it.each<[PersonRole[]]>([[['dj', 'dancer']], [['teacher', 'dj', 'dancer']]])('%s', (roles) => {
-    expect(dancerWallPerson({ id: 'p', avatar_url: null }, 'P', null, B('p', roles), true).href).toBe('/dancers/p');
-    expect(djWallPerson(DJROW('p'), 'P', B('p', roles), true).href).toBe('/djs/p');
+    expect(dancerWallPerson({ id: 'p', avatar_url: null }, 'P', null, B('p', roles), true).href).toBe('/people/p');
+    expect(djWallPerson(DJROW('p'), 'P', B('p', roles), true).href).toBe('/people/p');
   });
 });
 
