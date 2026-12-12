@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { NewNightSheets } from '../newNightSheets';
 import { blankCreate, isUntouched, type CreateDraft } from '../model';
 import type { SheetId } from '../NewNightPage';
+import { createPayload } from '../model';
+import { upsertCommand } from '../../../shared/seriesCommands';
 
 afterEach(cleanup);
 
@@ -138,5 +140,43 @@ describe('sheet dialog names and type switch', () => {
     fireEvent.click(screen.getByText('Every week'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.sessions[0].title).toBe('My own party');
+  });
+});
+
+// What the field sync really sends after the early create: upsertCommand(createPayload(draft)), format included.
+const synced = () => upsertCommand(createPayload(last, { cityId: null })).payload;
+
+describe('One event switch after the server row exists', () => {
+  it('one date to weekly: the sync sends format recurring (a change the server takes)', () => {
+    go('date', { created: true, firstDate: '2026-11-06' });
+    expect(synced().format).toBe('one_off');
+    fireEvent.click(screen.getByText('Every week'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('weekly');
+    expect(synced().format).toBe('recurring');
+  });
+  it.each(['weekly', 'monthly', 'other_dates'] as const)('%s: the One event chip is off with a visible reason and no collapse is ever sent', (kind) => {
+    go('date', { ...blankCreate(kind, 'sid'), created: true, firstDate: '2026-11-06' });
+    const chip = screen.getByText('One event') as HTMLButtonElement;
+    expect(chip.disabled).toBe(true);
+    expect(screen.getByTestId('nns-locked').textContent).toMatch(/cannot go back to one date/);
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(writes).toBe(0);
+    expect(synced().format).toBe('recurring');
+  });
+  it('before the server row exists, a repeating draft can still go back to One event', () => {
+    go('date', { ...blankCreate('weekly', 'sid'), firstDate: '2026-11-06' });
+    const chip = screen.getByText('One event') as HTMLButtonElement;
+    expect(chip.disabled).toBe(false);
+    expect(screen.queryByTestId('nns-locked')).toBeNull();
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('one_date');
+    expect(synced().format).toBe('one_off');
+  });
+  it('a saved one-date event keeps all four chips on', () => {
+    go('date', { created: true, firstDate: '2026-11-06' });
+    for (const l of ['One event', 'Every week', 'Every month', 'Pick dates']) expect((screen.getByText(l) as HTMLButtonElement).disabled).toBe(false);
   });
 });

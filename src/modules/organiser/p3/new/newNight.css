@@ -20,7 +20,7 @@
 .nn-root .nn-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
 .nn-root .nn-tile { padding: 14px; font-size: 15px; font-weight: 700; color: rgb(107, 95, 87); border: 2px solid rgb(232, 226, 220); border-radius: 18px; text-align: center; }
 .nn-root .nn-tile b { display: block; font-size: 34px; font-weight: 800; line-height: 1.1; color: rgb(29, 10, 3); }
-.nn-root .nn-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; }
+.nn-root .nn-row { display: flex; border-bottom: 1px solid rgb(232, 226, 220); align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; }
 .nn-root .nn-rt { flex: 1; min-width: 0; }
 .nn-root .nn-rl { display: block; font-size: 12px; line-height: 16.2px; color: rgb(107, 95, 87); }
 .nn-root .nn-rv { font-size: 15px; font-weight: 600; }
