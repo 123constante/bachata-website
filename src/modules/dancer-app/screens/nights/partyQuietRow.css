@@ -1,5 +1,5 @@
 /* Home quiet chat row (Look D). Shape matches home/rateQuiet.css. Explicit px only. */
-.dancer-app[data-look="poster"] .pq{box-sizing:border-box;border-top:2px solid var(--b-ink);padding:10px 2px;margin:0;font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .pq{box-sizing:border-box;border-top:2px solid var(--b-ink);padding:10px 2px;margin:14px 16px 0;font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;color:var(--b-ink)}
 .dancer-app[data-look="poster"] .pq,.dancer-app[data-look="poster"] .pq *{box-sizing:border-box}
 .dancer-app[data-look="poster"] .pq-row{display:flex;align-items:center;gap:10px;min-height:44px}
 .dancer-app[data-look="poster"] .pq-text{flex:1;min-width:0}
