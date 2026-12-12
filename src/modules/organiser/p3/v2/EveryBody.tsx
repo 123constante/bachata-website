@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
@@ -86,6 +86,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const inRouter = useInRouterContext();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | null>(null);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
+  const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const venues = useVenueOptions();
@@ -207,7 +208,13 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   /** `keep`: the session sheet stays open until the save returns ok (new page), so typed input survives a failed save. */
   const progDone = (row: DraftSession, keep = false) => {
     if (!keep) setEditing(null);
-    const save2 = (t: PTree) => { void saveProg(t, label).then((ok) => { if (keep && ok) setEditing(null); }); };
+    if (keep && progBusy.current) return; // a second Done while the save is in flight sends nothing
+    const save2 = (t: PTree) => {
+      // An untouched session sends no command: just close the sheet.
+      if (keep && JSON.stringify(buildDays(t)) === JSON.stringify(buildDays(progTree))) { setProgProblem(null); setEditing(null); return; }
+      if (keep) progBusy.current = true;
+      void saveProg(t, label).then((ok) => { if (keep && ok) setEditing(null); }).finally(() => { progBusy.current = false; });
+    };
     const peopleOf = (it: PItem | null, list: DraftSession['people']): PItem['people'] => {
       const all = list ?? [];
       const kept = (it?.people ?? []).filter((p) => !all.some((q) => q.id === p.profileId && q.origin === 'stored' && q.removed));
@@ -226,7 +233,9 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const progRemove = (row: DraftSession, keep = false) => {
     if (!keep || !row.original) setEditing(null);
     if (!row.original) return;
-    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) { if (keep) setEditing(null); setSheet(null); } });
+    if (keep && progBusy.current) return; // a second Remove while a save is in flight sends nothing
+    if (keep) progBusy.current = true;
+    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) { if (keep) setEditing(null); setSheet(null); } }).finally(() => { progBusy.current = false; });
   };
   const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : cancelled ? 'Cancelled' : status === 'paused' ? 'Paused' : status === 'ended' ? 'Ended' : 'Live';
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand): WriteStep => ({ part: E.toastCancelled, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
