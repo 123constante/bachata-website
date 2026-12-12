@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DraftSession } from '../../../shared/programmeModel';
@@ -119,5 +120,20 @@ describe('session sheet', () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1' ? { data: null, error: { message: 'boom' } } : { data: [], error: null }));
     fireEvent.click(screen.getByText('Invite on WhatsApp'));
     expect(await screen.findByText("Couldn't make the link. Try again.")).toBeTruthy();
+  });
+  it('onboarding refusal opens the gate, keeps the typed name, shows no error line', async () => {
+    const stop = subscribeGate(() => {});
+    show(row(), invite(false));
+    rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1'
+      ? { data: null, error: { code: 'P0001', message: 'onboarding_incomplete', details: '{"organiser_id":"org1","missing":["photo"]}' } }
+      : { data: [], error: null }));
+    fireEvent.click(screen.getByText(OPEN));
+    fireEvent.change(screen.getByLabelText('Their name'), { target: { value: 'Bo' } });
+    fireEvent.click(screen.getByText('Invite on WhatsApp'));
+    await waitFor(() => expect(getGate()).toMatchObject({ organiserId: 'org1', missing: ['photo'] }));
+    expect(screen.queryByTestId('class-invite-error')).toBeNull();
+    expect((screen.getByLabelText('Their name') as HTMLInputElement).value).toBe('Bo');
+    closeGate();
+    stop();
   });
 });
