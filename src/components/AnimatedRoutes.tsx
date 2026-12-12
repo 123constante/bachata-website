@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { LegacyAccountRedirect } from "@/modules/organiser/shell/LegacyRedirect";
 import { AnimatePresence } from "framer-motion";

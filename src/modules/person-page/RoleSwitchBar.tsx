@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import { flags } from '@/lib/featureFlags';
 import { cn } from '@/lib/utils';
 import { usePeopleBadges } from './badges';
@@ -72,11 +71,10 @@ export function RoleSwitch({ current, id, slug, className, fade, fallback = null
   fade?: boolean;
   fallback?: ReactNode;
 }) {
-  const embedded = useEmbeddedProfile();
-  const { badges } = usePeopleBadges(embedded || !id ? [] : [id]);
-  const person = usePersonSnapshot(embedded ? undefined : id);
+  const { badges } = usePeopleBadges(!id ? [] : [id]);
+  const person = usePersonSnapshot(id);
   // No snapshot (or no visible role) = /people/:id would 404: never a Back link into it.
-  if (embedded || !id || !person.answered || !person.snapshot?.roles.length) return <>{fallback}</>;
+  if (!id || !person.answered || !person.snapshot?.roles.length) return <>{fallback}</>;
   const model = roleSwitchModel({
     badge: badges.get(id),
     current,

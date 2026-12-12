@@ -21,7 +21,6 @@ import { useCity } from '@/contexts/CityContext';
 import { AlsoRoles } from '@/modules/person-page/AlsoRoles';
 import { buildMailtoHref, buildTelHref } from '@/lib/contactValidation';
 import { flags } from '@/lib/featureFlags';
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { resolvePublicName } from '@/lib/publicName';
 import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
@@ -272,13 +271,12 @@ const TeacherProfile = () => {
   const { citySlug } = useCity();
   const classesPath = buildCityPath(citySlug, 'classes');
 
-  // People arc S4 (flags.personWorlds ON, not inside a /people/:id tab): every state in the one world
+  // People arc S4 (flags.personWorlds ON): every state in the one world
   // shell, PersonFrame (Back, Share, role tabs) and the teacher world. Flag OFF, everything below is
   // unchanged (AlsoRoles stays only there).
-  const embedded = useEmbeddedProfile();
   // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls through to
   // the existing not-found state below. Flag OFF: this block is skipped and the page is as before.
-  if (flags.personTemplate && !embedded && (isLoading || (teacher && id && !error))) {
+  if (flags.personTemplate && (isLoading || (teacher && id && !error))) {
     if (isLoading || !teacher || !id) {
       return (
         <PersonTemplateShell breadcrumbs={buildBreadcrumbs('teacher.detail', { entityName: undefined, isLoading: true })} backHref="/teachers">
@@ -288,7 +286,7 @@ const TeacherProfile = () => {
     }
     return <TeacherTemplatePage id={id} slug={resolved.slug} teacher={teacher} />;
   }
-  if (flags.personWorlds && !embedded) {
+  if (flags.personWorlds) {
     const name = teacher ? resolvePublicName({ id: teacher.id, first_name: teacher.first_name, surname: teacher.surname }) : null;
     const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: name ?? undefined, isLoading });
     if (isLoading) return <TeacherWorldLoading breadcrumbs={breadcrumbs} />;
@@ -400,7 +398,7 @@ const TeacherProfile = () => {
     >
       <div className="max-w-5xl mx-auto px-4 pb-24">
         <AlsoRoles current="teacher" id={id} slug={resolved.slug} className="pb-3" />
-        {embedded ? null : <AmbassadorBadge profileId={id} />}
+        <AmbassadorBadge profileId={id} />
         {/* ═══ Bento Grid ═══ */}
         <motion.div
           variants={containerVariants}

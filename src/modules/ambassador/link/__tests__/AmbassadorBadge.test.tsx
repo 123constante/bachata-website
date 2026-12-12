@@ -12,7 +12,6 @@ import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
-import { EmbeddedProfileContext } from '@/lib/embeddedProfile';
 import type { PersonSnapshot } from '@/modules/person-page/reads';
 
 const h = vi.hoisted(() => ({
@@ -209,28 +208,5 @@ describe('ambassadorBadge matrix', () => {
       expect(await screen.findByTestId('ambassador-badge')).toBeTruthy();
       cleanup();
     }
-  });
-  it.each(['DJ', 'Teacher'] as const)('%s page embedded in a /people tab does not repeat the header badge', async (page) => {
-    h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
-      if (fn === AMBASSADOR_RPC) return { data: true, error: null };
-      if (fn === 'get_public_dj_v1') return { data: djRow(String(args.p_dj_id)), error: null };
-      if (fn === 'get_public_teacher_detail_v1') return { data: [teacherRow(String(args.p_entity_id))], error: null };
-      return { data: null, error: null };
-    });
-    h.routeId = 'p-any';
-    const path = page === 'DJ' ? '/djs/:id' : '/teachers/:id';
-    const El = page === 'DJ' ? DJProfile : TeacherProfile;
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={[path.replace(':id', 'x')]}>
-          <EmbeddedProfileContext.Provider value={true}>
-            <Routes><Route path={path} element={<El />} /></Routes>
-          </EmbeddedProfileContext.Provider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(h.rpc.mock.calls.some(([fn]) => fn !== AMBASSADOR_RPC)).toBe(true));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByTestId('ambassador-badge')).toBeNull();
   });
 });

@@ -66,7 +66,6 @@ import Teachers from '@/pages/Teachers';
 import Dancers from '@/pages/Dancers';
 import Videographers from '@/pages/Videographers';
 import VendorDetail from '@/pages/VendorDetail';
-import { DjHero } from '@/components/dj/DjTiles';
 import { DancerProfileGrid } from '@/components/profile/DancerProfileGrid';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { PersonChip } from '@/modules/event-page/bento/blocks/schedule/PersonChip';
@@ -197,15 +196,6 @@ const SURFACES: Surface[] = [
       fixtures.rpc.get_public_vendor_detail_v1 = [{ id: 'v1', business_name: 'Shoe Shop', team: [{ dancer_id: ID, name: s.name, avatar_url: s.photo, nationality_code: s.code, city: null, role: null, is_leader: false }], product_categories: [], products: [], faq: [] }];
       withProviders(<VendorDetail />, '/vendors/v1', '/vendors/:id');
       await waitName(s.name.split(' ')[0]);
-    },
-  },
-  {
-    name: '/djs/:id hero (DjHero)',
-    read: 'get_public_dj_v1',
-    flagWithoutPhoto: true,
-    mount: async (s) => {
-      const row = { nationality: 'ES', nationality_code: s.code };
-      render(<MemoryRouter><DjHero name={s.name} photoUrl={s.photo} cityName={null} nationality={row.nationality} nationalityCode={row.nationality_code} bio={null} isLive={false} stats={{ gigs: null, upcoming: null, genres: null }} /></MemoryRouter>);
     },
   },
   {

@@ -17,7 +17,6 @@ import {
 } from "@/modules/profile/dancerPublicProfile";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
 import { useQuery } from "@tanstack/react-query";
-import { useEmbeddedProfile } from "@/lib/embeddedProfile";
 import { AlsoRoles } from "@/modules/person-page/AlsoRoles";
 import { flags } from "@/lib/featureFlags";
 import { useAuth } from "@/hooks/useAuth";
@@ -41,8 +40,6 @@ import type { PublicPageExtras } from '@/modules/dancer-app/public-page/model';
 type DancerProfileProps = {
   /** From the route loader: v2 when the dancer area is open, else null/absent = today's page. */
   publicPage?: PublicPageV2Data | null;
-  /** The Dancing tab of /people/:id: v2 renders embedded (no Back, photo, name). Absent = today's page. */
-  embedded?: boolean;
 };
 
 /**
@@ -101,16 +98,14 @@ function DancerTemplatePage({ id, slug, view, extras }: { id: string; slug?: str
   );
 }
 
-const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: DancerProfileProps = {}) => {
-  const embeddedCtx = useEmbeddedProfile();
-  const embedded = embeddedProp || embeddedCtx;
+const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   const { id: routeParam } = useParams<{ id: string }>();
   const resolved = useEntitySlugOrId(routeParam, 'dancer_profiles');
   const id = resolved.id ?? undefined;
   // the role bar shows "Back to <name>"; while it is on screen the public page
-  // drops its own Back (one Back, never two). Null with the flag OFF, embedded, or off the public page.
-  // flags.personWorlds (not embedded) renders the frame's role tabs instead: no bar, so no bar read.
-  const roleBar = useDancerRoleBar(id, resolved.slug, embedded || !publicPage || flags.personWorlds);
+  // drops its own Back (one Back, never two). Null with the flag OFF or off the public page.
+  // flags.personWorlds renders the frame's role tabs instead: no bar, so no bar read.
+  const roleBar = useDancerRoleBar(id, resolved.slug, !publicPage || flags.personWorlds);
   useCanonicalReplaceState({
     arrivedViaUuid: resolved.arrivedViaUuid,
     slug: resolved.slug,
@@ -156,8 +151,8 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     emitProfileView({ personId: viewedId, profileType: 'dancer', context: 'profile-page' });
   }, [viewedId]);
   // Person template (flags.personTemplate ON; wins over personWorlds and the publicPage branch). Missing/error
-  // falls through to the existing states. Embedded keeps today's page. OFF: skipped, nothing new is read.
-  if (flags.personTemplate && !embedded && (isLoading || resolved.isLoading || (dancer && dancerView && !error))) {
+  // falls through to the existing states. OFF: skipped, nothing new is read.
+  if (flags.personTemplate && (isLoading || resolved.isLoading || (dancer && dancerView && !error))) {
     if (isLoading || resolved.isLoading || !dancerView || !id) {
       return (
         <PersonTemplateShell breadcrumbs={buildBreadcrumbs('dancer.detail', { entityName: undefined, isLoading: true })} backHref="/dancers">
@@ -167,9 +162,9 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     }
     return <DancerTemplatePage id={id} slug={resolved.slug} view={dancerView} extras={publicPage?.extras ?? null} />;
   }
-  // People arc S2b (flags.personWorlds, not embedded): every state in the one world shell, so the
-  // frame sits where the DJ world's does. OFF (and embedded) = the states below, unchanged.
-  const worlds = flags.personWorlds && !embedded;
+  // People arc S2b (flags.personWorlds): every state in the one world shell, so the
+  // frame sits where the DJ world's does. OFF = the states below, unchanged.
+  const worlds = flags.personWorlds;
   const worldCrumbs = worlds
     ? buildBreadcrumbs('dancer.detail', { entityName: dancerView?.displayName ?? undefined, isLoading: isLoading || resolved.isLoading })
     : [];
@@ -236,8 +231,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     );
   }
 
-  // People arc S2 (flags.personWorlds): the shared frame + the dancer world. The Dancing tab of
-  // /people/:id (embedded) keeps today's page. OFF = everything below, unchanged.
+  // People arc S2 (flags.personWorlds): the shared frame + the dancer world. OFF = everything below, unchanged.
   if (worlds) {
     const extras = publicPage?.extras ?? NO_EXTRAS;
     const worldModel = buildPublicDancerPage(dancerView, extras);
@@ -270,7 +264,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
   if (publicPage) {
     return (
       <GlobalLayout showSubheader={false} backHref="/dancers" gradientPalette="dancer">
-        <div className={`container max-w-xl mx-auto px-4 pt-3${embedded ? '' : ' pb-24'}`}>
+        <div className={`container max-w-xl mx-auto px-4 pt-3 pb-24`}>
           {roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />}
           <PublicDancerPageV2
             model={buildPublicDancerPage(dancerView, publicPage.extras)}

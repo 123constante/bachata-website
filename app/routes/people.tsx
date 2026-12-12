@@ -2,7 +2,6 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createServerQueryClient } from "@/App";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN, type SeoInput } from "@/lib/seo";
 import PersonPage from "@/modules/person-page/PersonPage";
-import { flags } from "@/lib/featureFlags";
 import { DEGRADED_EDGE_TTL_SECONDS, loadPublicPageV2 } from "@/modules/dancer-app/public-page/loadPublicPage";
 import { loadPersonSnapshot } from "@/modules/person-page/reads";
 import { ROLE_PAGE_BASE, strongestRole } from "@/modules/person-page/personRoles";
@@ -37,7 +36,7 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
 
   // Public page v2 for the Dancing tab, exactly as app/routes/dancers.tsx loads it (same
   // deadline; never rejects): the tab then matches /dancers/:id. page null (flag closed or
-  // read failed) = the classic embedded grid.
+  // read failed) = the classic grid.
   const publicPageLoad = loadPublicPageV2(ref.id as string);
 
   const person = await loadPersonSnapshot(qc, ref.id as string);

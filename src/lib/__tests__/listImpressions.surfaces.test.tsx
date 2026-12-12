@@ -11,7 +11,6 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
 vi.mock('@/lib/viewerSession', () => ({ getViewerSession: () => 'sess-1' }));
 
 import VenueWhatsOnList from '@/components/venue/VenueWhatsOnList';
-import { DjUpcoming } from '@/components/dj/DjTiles';
 import { useListImpressions } from '@/lib/listImpressions';
 import { TeacherWorld } from '@/modules/person-page/worlds/teacher/TeacherWorld';
 import { teacherWorldView } from '@/modules/person-page/worlds/teacher/model';
@@ -60,13 +59,6 @@ describe('rendered surfaces send one batched call', () => {
     expectOneBatch('venue', ['v1', 'v2']);
   });
 
-  it('profile (DJ upcoming)', async () => {
-    const g = (n: string) => ({ eventId: n, name: n, startTime: '2026-11-01T20:00:00', location: null });
-    const { unmount } = render(<MemoryRouter><DjUpcoming gigs={[g('d1'), g('d2')]} /></MemoryRouter>);
-    await seeAllThenLeave(unmount);
-    expectOneBatch('profile', ['d1', 'd2']);
-  });
-
   it('profile (teacher world, Next classes)', async () => {
     const today = londonTodayKey();
     const row = {
@@ -98,7 +90,6 @@ describe('every surface is wired (static table)', () => {
     ['tonight', 'src/pages/Tonight.tsx', /useListImpressions\('tonight'\)[\s\S]*ref=\{trackImpression\(/],
     ['festivals', 'src/pages/FestivalHub.tsx', /useListImpressions\('festivals'\)[\s\S]*ref=\{trackImpression\(/],
     ['venue', 'src/components/venue/VenueWhatsOnList.tsx', /useListImpressions\('venue'\)[\s\S]*ref=\{track\(/],
-    ['profile', 'src/components/dj/DjTiles.tsx', /useListImpressions\('profile'\)[\s\S]*ref=\{track\(/],
     ['profile', 'src/modules/person-page/worlds/teacher/TeacherWorld.tsx', /useListImpressions\('profile'\)[\s\S]*ref=\{track\(c\.eventId\)\}/],
   ];
   it.each(rows)('%s', (_surface, file, re) => {
