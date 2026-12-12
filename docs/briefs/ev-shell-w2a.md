@@ -1,11 +1,17 @@
 # New event page, part 2a: the status sheets (no commands)
 
 Repo `123constante/bachata-website`, base `main` (at or after b72915611).
-Size: 5 files, under 400 lines. Read this brief with `git fetch origin brief/ev-shell-w2a && git show FETCH_HEAD:docs/briefs/ev-shell-w2a.md`. Never run `gh api`.
+Size: 5 files, 400 lines
+Design: owner-approved frozen mockup `night-timeline.html`, cases ev-end, ev-end-tonight, ev-pause-ask, ev-remove-ask, ev-remove-sold, ev-cancelall, ev-one-end. The CSS below is extracted from it.
+
+Read this brief with `git fetch origin brief/ev-shell-w2a && git show FETCH_HEAD:docs/briefs/ev-shell-w2a.md`. Never run `gh api`.
 
 Presentational sheets plus a pure model. Nothing renders them yet; part 2b wires them in behind the `organiserMatchEventPage` flag. No command is built or sent here.
 
 All paths are under `src/modules/organiser/p3`. Px only, never rem. Font `'Inter Variable'`. HTML entities in JSX.
+
+## First: INVENTORY.md
+Before writing code, write `INVENTORY.md` (scratch file, do not commit): every state and option these sheets meet, from the admin app, the current Website (`v2/StatusSheets.tsx`, `v2/EndCard.tsx`, `data/eventPage.ts`) and the public page, with file:line and any GAPs. End with a coverage count (items covered of items listed) and paste that count in the PR body.
 
 ## Files
 1. `v2/eventStatusModel.ts` (new): the words, the next-two-dates list, which parts each sheet shows.
