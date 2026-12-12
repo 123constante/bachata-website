@@ -42,7 +42,7 @@ afterEach(cleanup);
 
 const SID = '11111111-1111-4111-8111-111111111111';
 const org = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
-const draft = { ...blankCreate('weekly', SID), name: 'Friday Bachata', firstDate: '2026-11-06' };
+const draft = { ...blankCreate('weekly', SID), name: 'Friday Bachata', firstDate: '2026-11-06', sessions: [] };
 const a = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
 const b = new File(['b'], 'b.jpg', { type: 'image/jpeg' });
 const wrapper = ({ children }: { children: ReactNode }) => (
