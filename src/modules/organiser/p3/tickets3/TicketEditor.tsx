@@ -19,9 +19,11 @@ import { EarlyBirds, type Bird } from '../v2/EarlyBirds';
 import { dayOf, perDateRows, type ListDate } from './ticketListModel';
 import type { NightSold } from '../../tickets/ticketsApi';
 import { londonTodayKey } from '@/lib/londonDate';
-import { closeHalfMade, formOfType, halfMadeIdOf, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type Out, type TicketForm } from '../v2/TicketSheetV2';
+import { causeOf, closeHalfMade, formOfType, halfMadeIdOf, sameInstantOrNull, sameSoldShape, savedLine, writeTicket, type Out, type TicketForm } from '../v2/TicketSheetV2';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useGatedCopy } from '../onboarding/gate';
+import { GATE_LATE } from '../tickets/gateCopy';
 import './ticketList.css';
 
 // Promo codes ride in their own chunk (same as the v1 Tickets sheet): nothing added to the editor's first load.
@@ -255,6 +257,9 @@ export function TicketEditorForm(p: EditorFormProps) {
   const inFlight = useRef(false);
   // P401: a save that ends after its form left the page never moves the organiser
   const mounted = useRef(true);
+  const gated = useGatedCopy();
+  // null from the gate = its sheet answers; off screen there is no sheet, so the kept error says what to do
+  const gatedWords = (e: unknown, words: string) => gated(e, () => words) ?? (mounted.current ? '' : GATE_LATE);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     const c = p.carry;
@@ -393,7 +398,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     const out = (savedId.current
       ? { ok: true as const, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold: p.sold, salesOpenAt: sendOpen, salesCloseAt: sendClose })
-        .catch((e: unknown): Out => ({ ok: false, error: typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved, wrote: true, createdId: halfMadeIdOf(e) }))) as Out;
+        .catch((e: unknown): Out => ({ ok: false, error: gatedWords(causeOf(e), typeof navigator !== 'undefined' && navigator.onLine === false ? OFFLINE_KEPT : T.notSaved), wrote: true, createdId: halfMadeIdOf(e) }))) as Out;
     if (out.ok === false) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { halfMade.current = out.createdId; await closeHalfMade(halfMade); }
@@ -406,8 +411,8 @@ export function TicketEditorForm(p: EditorFormProps) {
     const cmd = row ? earlyCommand(early, row) : null;
     if (cmd) {
       let refusal: string | null = null;
-      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch { refusal = earlyReasonMessage(null); }
-      if (refusal) {
+      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch (e) { refusal = gatedWords(e, earlyReasonMessage(null)); }
+      if (refusal !== null) {
         if (!p.type) { savedId.current = id; savedDraft.current = out.draft === true; }
         fail(refusal);
         return;

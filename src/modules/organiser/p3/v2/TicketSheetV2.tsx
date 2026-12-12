@@ -10,6 +10,7 @@ import { fetchEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
 import { useTicketDraft } from './useTicketDraft';
+import { useGatedCopy } from '../onboarding/gate';
 import { EarlyBirds, formOfStored, wantedOf, type Bird } from './EarlyBirds';
 
 const T = V2.ticketSheet;
@@ -71,6 +72,8 @@ export class HalfMadeTicketError extends Error {
 }
 /** The id of the half-made row a thrown save left behind, if any. */
 export const halfMadeIdOf = (e: unknown): string | undefined => (e instanceof HalfMadeTicketError ? e.createdId : undefined);
+/** The server's own error behind a thrown save (what the onboarding gate reads). */
+export const causeOf = (e: unknown): unknown => (e instanceof HalfMadeTicketError ? e.cause : e);
 /**
  * Close the half-made row held in ref. true = nothing left open (no id, closed, or refused for good: a refusal is
  * permanent, so the ref is cleared). false = the close threw: the id stays so the next Save tries again first.
@@ -229,6 +232,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const [qty, setQty] = useState(d0 ? d0.qty : String(first.qty));
   const [birds, setBirds] = useState<Bird[]>(d0 ? (d0.birds as Bird[]) : first.birds);
   const [err, setErr] = useState('');
+  const gated = useGatedCopy();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   // Early bird count tier (flag ticketEarlyBird): not with date early birds, not on a free ticket.
@@ -309,7 +313,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
     const out: Out = savedId.current
       ? { ok: true, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold })
-        .catch((e: unknown): Out => ({ ok: false, error: T.notSaved, wrote: true, createdId: halfMadeIdOf(e) }));
+        .catch((e: unknown): Out => ({ ok: false, error: gated(causeOf(e), () => T.notSaved) ?? '', wrote: true, createdId: halfMadeIdOf(e) }));
     if ('error' in out) {
       // a write may have landed before the failure: put the old ticket back, best effort
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
@@ -324,8 +328,9 @@ export function TicketSheetV2(p: TicketSheetProps) {
     const cmd = row ? earlyCommand(early, row) : null;
     if (cmd) {
       let refusal: string | null = null;
-      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch { refusal = earlyReasonMessage(null); }
-      if (refusal) {
+      // '' = refused by the onboarding gate: still not saved, its sheet is the answer
+      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch (e) { refusal = gated(e, () => earlyReasonMessage(null)) ?? ''; }
+      if (refusal !== null) {
         if (!type) { savedId.current = id; savedDraft.current = out.draft === true; }
         setErr(refusal); p.onFail(refusal);
         return;
