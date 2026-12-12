@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { mins, timeWord } from '../model/time';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { addRoleFor, typeLabel } from '../../dates/dateModel';
@@ -126,7 +126,7 @@ export function timelineRows(sessions: readonly SessForm[]): Slot[] {
 }
 
 /** The sessions of the night as blocks beside their start times. Tap one to open it; `disabled` blocks that. */
-export function NightTimeline({ sessions, onOpen, disabled = false }: { sessions: readonly SessForm[]; onOpen: (index: number) => void; disabled?: boolean }) {
+export function NightTimeline({ sessions, onOpen, disabled = false, person }: { sessions: readonly SessForm[]; onOpen: (index: number) => void; disabled?: boolean; /** Draws one person under a block (face and tag); absent = the plain name pill. */ person?: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode }) {
   const rows = timelineRows(sessions);
   if (!rows.length) return null;
   const ordered = rows.flatMap((r) => r.items);
@@ -151,7 +151,7 @@ export function NightTimeline({ sessions, onOpen, disabled = false }: { sessions
                     <b>{sessionName(s)}</b>
                     {line && <small>{line}</small>}
                   </button>
-                  {(s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => <i key={p.profileId} className="nnt-pill">{p.name}</i>)}</span>}
+                  {(s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => (person ? <span key={p.profileId}>{person(p, s)}</span> : <i key={p.profileId} className="nnt-pill">{p.name}</i>))}</span>}
                 </div>
               );
             })}
