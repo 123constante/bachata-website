@@ -27,3 +27,15 @@
 
 /* The quiet link on the event page (replaces the End card, flag organiserMatchEventPage) */
 .evs-page .evs-quiet { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; background: none; border: 0; color: #b3261e; font-family: 'Inter Variable', sans-serif; font-weight: 600; font-size: 14px; line-height: 18.9px; margin-top: 10px; cursor: pointer; box-sizing: border-box; }
+
+/* Hardening (W5c): the shared v2/look sheet rules can load after the rules above and win on order, which drew the sentence and "Last night"
+   small and unstyled and the title low. Four classes + the body wrapper beat them without !important. All 'Inter Variable'. */
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-head { height: 40px; margin: 0; padding: 0; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-close-word { font: 600 19px/25.65px 'Inter Variable', sans-serif; color: #b9481a; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-p { font: 400 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; margin: 15px 0; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-label { font: 700 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; margin: 14px 0 8px; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-p.evs-red { color: #b3261e; font-weight: 700; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-choice { height: 48px; border: 2px solid #b9481a; font: 600 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-main { min-height: 52px; background: #1d0a03; color: #fff; font: 700 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-main.evs-red-bg { background: #b3261e; }

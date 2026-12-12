@@ -84,12 +84,18 @@ describe('EndSheet', () => {
     const onConfirm = vi.fn();
     const { rerender } = end({ onConfirm });
     expect(screen.queryByText('Did tonight happen?')).toBeNull();
-    fireEvent.click(screen.getByText('Fri 25 Dec'));
+    fireEvent.click(screen.getByText('Fri 11 Dec'));
     rerender(<EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday" error="Nope" busy
       onConfirm={onConfirm} onPause={vi.fn()} onCancelAll={vi.fn()} onRemove={vi.fn()} />);
     expect(screen.getByRole('alert').textContent).toBe('Nope');
     expect(confirm().disabled).toBe(true);
-    expect(screen.getByText('Fri 25 Dec').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Fri 11 Dec').getAttribute('aria-pressed')).toBe('true');
+  });
+  it('the end sheet offers tonight as a last night (frame ev-end-tonight: Fri 11 Dec, Fri 18 Dec on Fri 11 Dec)', () => {
+    const fri = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].map((date) => ({ date, cancelled: false }));
+    end({ dates: fri, today: '2026-12-11', tonight: true });
+    const choices = Array.from(document.querySelectorAll('[data-testid="evs-last"] button')).map((b) => b.textContent);
+    expect(choices).toEqual(['No more', 'Fri 11 Dec', 'Fri 18 Dec']);
   });
   it('links call back', () => {
     const f = { onPause: vi.fn(), onCancelAll: vi.fn(), onRemove: vi.fn() };

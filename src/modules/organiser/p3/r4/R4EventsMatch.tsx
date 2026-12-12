@@ -106,7 +106,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   // Greyed past tiles never count: only dates from today on.
   const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1;
   // Only the Finished pop-up background (flag organiserMatchFinishedPopup) shows an ended series, as the first chip.
-  const showEndedChip = endedSeriesSource?.id;
+  // The Finished block (carried.finished, flag organiserMatchEventPage) keeps the ended series as the first chip too, so Fridays / Sundays stay.
+  const showEndedChip = endedSeriesSource?.id ?? (evp ? carried.finished ?? undefined : undefined);
   const endedRow = showEndedChip ? byId.get(showEndedChip) : undefined;
   const endedR = showEndedChip ? m.past.find((r) => r.id === showEndedChip) : undefined;
   // Home leaves archived series out: build the chip from the loaded series instead (name + Finished pill + last date for the weekday).
