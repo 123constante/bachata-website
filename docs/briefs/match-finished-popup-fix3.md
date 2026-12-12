@@ -3,6 +3,7 @@ Brief-version: 2
 Branch: claude/match-finished-popup
 Lane: normal, Sonnet. Repo 123constante/bachata-website. Continuation of branch claude/match-finished-popup (PR #3038 open): push to the same branch, no new PR.
 Size: 4 files, about 80 lines
+Design: frozen mockup, spec docs/design/match/finished-popup/offcal.md (owner "build this" 2026-12-11); the look must not change.
 
 ## Goal
 Independent review docs/review/3038-r2.md (branch claude/review-3038-r1) found: the pop-up only opens for an ARCHIVED series (EventPage.tsx about line 416, `ws.data.series.lifecycle_status === 'archived'`), but R4EventsMatch looks the ended series up in the Home rows (organiser_home_v1), and Home leaves archived series out (prod: 666 archived series, none returned). So on every real finished event the page behind the pop-up is still plain My events (no Fridays chip, no Finished pill). The fixture hides this because it makes the series `'ended'`, which Home does return. Fix it on the FRONT END ONLY (no admin change, no stored data): build the ended chip from the series the event page has already loaded (the `useEventWorkspace(seriesId)` data that EventPage uses; it is cached, so no new request). Flag organiserMatchFinishedPopup only; flag off unchanged.
