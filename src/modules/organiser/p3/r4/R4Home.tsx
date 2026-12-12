@@ -24,6 +24,7 @@ import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
 import { R4HomeV2 } from './R4HomeV2';
 import { R4HomeMatch } from './R4HomeMatch';
+import { KitLoading } from '../../ui/StateKit';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
 import { moneyQuietOf, nightMoneyOf, R4_MONEY_COPY } from './r4MoneyModel';
 import { FAIL_COPY, InviteReadySheet, classTeachersWeek, classTeachersWeekKey, classesWithoutTeachers, noTeachersKey, fetchWaitingInvites, inviteMessage, joinLink, resendClassInvite, waitingInvitesKey } from '../v2/ClassInvites';
@@ -342,6 +343,7 @@ export function R4Home() {
   const m = r4HomeOf({ clock, next, door, last, money });
 
   if (r.to) return <Navigate to={r.to} replace />;
+  if ((r.loading || c.loading) && flags.organiserMatchStates && flags.organiserHomeV2 && flags.organiserMatchHome) return <KitLoading layout="form" onRetry={c.retry} testId="r4-home-loading" />;
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-home-loading" aria-busy="true"><div className="r4-skel" /><div className="r4-skel" /></div>;
   if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} waiting={c.page ? <WaitingList rows={rows} pageId={c.page.id} short /> : null} />;
   if (flags.organiserHomeV2) return <R4HomeV2 c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} />;

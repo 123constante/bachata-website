@@ -19,6 +19,7 @@ import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model'
 import { r4StripeCardOf } from './r4StripeCardModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
 import { draftsOf, type V2Draft } from './r4HomeV2Model';
+import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import './r4HomeMatch.css';
 
 /** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
@@ -142,6 +143,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
     };
   }
 
+  if (c.error && rows.length === 0 && flags.organiserMatchStates) return <KitScreen testId="r4-home"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
   if (c.error && rows.length === 0) {
     return (
       <div className="r4mh" data-testid="r4-home" data-face="error" data-v2="1" data-mh="1">
@@ -153,6 +155,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
       </div>
     );
   }
+  if (orgId && stripe.query.isPending && flags.organiserMatchStates) return <KitLoading layout="form" onRetry={() => void stripe.query.refetch()} testId="r4-home-skeleton" />;
   if (orgId && stripe.query.isPending) return <div className="r4mh" data-testid="r4-home-skeleton" aria-busy="true"><div className="r4mh-card r4mh-skel" /></div>;
 
   const draftsHome = home.data ? { ...home.data, organisers: home.data.organisers.map((o) => ({ ...o, series: o.series ?? [] })) } : page ? { organisers: [{ ...page, series: page.series ?? [] }] } : undefined;
