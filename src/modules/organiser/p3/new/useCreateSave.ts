@@ -238,6 +238,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const sig = JSON.stringify(cmd);
     if (fieldsSent.current === sig) return;
     if (stale.current) { await reread(); stale.current = false; }
+    // closeFlushKeysBeforeSend (P399 N7): the keys go in before the send, as a closing page (keepalive) never reaches the code
+    // after its await; a key sent, or possibly sent, may be on the server, so one emptied later is cleared (as a lost reply)
+    earlyKeys.current = [...new Set([...earlyKeys.current, ...Object.keys(payload)])];
+    rememberEarly();
     // one key per send: a lost reply replays it; a send the server answered (landed or refused) is never reused,
     // so a value typed, undone and typed again is written again (code review)
     let res: Awaited<ReturnType<typeof runSeriesCommand>>;
