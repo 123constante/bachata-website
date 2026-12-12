@@ -401,7 +401,13 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           if (draftBlock(draft, today)) return;
           try { await syncFields(); } catch { stale.current = true; }
         }
-        try { await clearRemovedCover(); } catch { stale.current = true; }
+        // P425: a removed flyer that would not clear is said, never left on the draft in silence
+        try { await clearRemovedCover(); } catch (e) {
+          stale.current = true;
+          lastPartial.current = { message: commandErrorMessage(e), left: ['cover'] };
+          setState({ s: 'partial', ...lastPartial.current });
+          return;
+        }
         forgetStoredDraft();
         go(P3_PATHS.event(seriesId), { replace: true, state: { p3Toast: RESULT_COPY.finishThere } });
       }

@@ -96,6 +96,19 @@ describe('P423: the photo after a partial save', () => {
     await retry(hook);
     expect(covers()).toEqual(['https://img.example/a.jpg', null, null]);
   });
+  it('P425: only the clear left and it fails: said, then Try again sends it', async () => {
+    fail = isLater;
+    const hook = renderHook((p) => useCreateSave({ ...p, organiser: org as never, today: '2026-11-02' }), { wrapper, initialProps: { draft, cover: a as File | null } });
+    await act(async () => { await hook.result.current.run(false); });
+    fail = isCover;
+    // a blocked draft has nothing else to send, so the clear is the only write
+    hook.rerender({ draft: { ...draft, firstDate: '' }, cover: null });
+    await act(async () => { await hook.result.current.retry(); });
+    expect(hook.result.current.state).toMatchObject({ s: 'partial', left: ['cover'] });
+    fail = () => false;
+    await act(async () => { await hook.result.current.retry(); });
+    expect(covers()).toEqual(['https://img.example/a.jpg', null, null]);
+  });
   it('kept: sent once', async () => {
     const hook = await failThen(isLater, a);
     await retry(hook);
