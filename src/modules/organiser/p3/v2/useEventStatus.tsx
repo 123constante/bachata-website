@@ -42,6 +42,8 @@ interface Props {
   onEnd?: (last: string, answer: TonightAnswer | null) => Promise<StatusResult>;
   /** Weekly Cancel all: the existing EveryBody.cancelEventDo. */
   onCancelAll?: (reason: string) => Promise<StatusResult>;
+  /** Weekly: how many coming nights Cancel all would cancel (same rows as EveryBody.cancelEventDo). */
+  cancellable?: number;
   sold?: { state: 'loading' | 'error' | 'ready'; count: number; retry: () => void };
   onOpenTickets?: () => void;
 }
@@ -80,9 +82,10 @@ export function EventStatus(p: Props) {
   const retrySold = () => { soldRaw?.retry(); void reasons.refetch(); };
 
   const close = () => { setOpen(null); setError(null); };
-  const done = async (to: string, state?: Record<string, unknown>) => {
-    await qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY, refetchType: 'none' });
+  const done = (to: string, state?: Record<string, unknown>) => {
+    // Leave first: the workspace refetch (started by useV2Save) must never render the archived pop-up on this page.
     navigate(to, state ? { state } : undefined);
+    void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY, refetchType: 'none' });
   };
   const run = async (go: () => Promise<StatusResult>, after: (r: StatusResult) => Promise<void> | void) => {
     setError(null);
@@ -126,7 +129,7 @@ export function EventStatus(p: Props) {
       {open === 'end' && (
         <EndSheet name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} error={error} busy={busy}
           onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
-          onCancelAll={() => { setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
+          onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
       )}
       {open === 'pause' && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
       {open === 'cancelall' && (

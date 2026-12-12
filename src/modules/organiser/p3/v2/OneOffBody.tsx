@@ -93,10 +93,10 @@ export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWork
         </div></div>
       </div>
       {isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-      {!isDraftEvent(ws) && life === 'Live' && flags.organiserMatchEventPage && (
+      {!isDraftEvent(ws) && life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage && (
         <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={onOpenTickets} />
       )}
-      {!isDraftEvent(ws) && !(life === 'Live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
+      {!isDraftEvent(ws) && !(life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
         onLive={() => void setLife('live', E.toastLive)} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'end' && (

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -25,6 +27,14 @@ vi.mock('../../tickets/data', () => ({
   useSeriesTypes: () => ({ data: [], isSuccess: true, isError: false, refetch: () => {} }),
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
+const gateWs = vi.hoisted(() => ({ data: null as unknown, bump: () => {} }));
+vi.mock('../../../shared/runCommands', async (orig) => {
+  const m = (await orig()) as object;
+  const React = await import('react');
+  return { ...m, useEventWorkspace: () => { const [, set] = React.useState(0); gateWs.bump = () => set((n) => n + 1); return { data: gateWs.data, isPending: false, isError: false, error: null, refetch: () => {} }; } };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+import { WorkspaceGate } from '../../screens/EventPage';
 import { P3_PATHS } from '../../shell/paths';
 import { EveryBody } from '../EveryBody';
 import { OneOffBody } from '../OneOffBody';
@@ -178,6 +188,52 @@ describe('commands', () => {
     tap('evs-link'); tap('evs-confirm');
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd(1).kind).toBe('series.end_run');
+  });
+});
+
+describe('weekly with nothing coming to cancel', () => {
+  it('Cancel every <day> instead shows the words, opens no cancel-all sheet, sends nothing', () => {
+    mountEvery(mk('recurring', 'live', [date('p', '2026-11-05'), date('q', '2026-11-12')]));
+    tap('evs-link'); tap('evs-cancelall-instead');
+    expect(screen.getByTestId('evs-error').textContent).toBe('No coming Thursdays to cancel.');
+    expect(screen.queryByTestId('evs-sold-retry')).toBeNull();
+    expect(screen.getByTestId('evs-cancelall-instead')).toBeTruthy();
+    expect(saveNow).not.toHaveBeenCalled();
+  });
+  it('with a coming night left it still opens the cancel-all sheet', () => {
+    mountEvery(mk('recurring', 'live', [date('p', '2026-11-05'), date('a', '2026-11-26', 'cancelled'), date('b', '2026-12-03')]));
+    tap('evs-link'); tap('evs-cancelall-instead');
+    expect(screen.queryByTestId('evs-cancelall-instead')).toBeNull();
+    expect(screen.queryByText('No coming Thursdays to cancel.')).toBeNull();
+  });
+});
+
+describe('one-off link test is strict', () => {
+  it('pending_review and null show no link', () => {
+    for (const life of ['pending_review', null]) {
+      mountOne(mk('one_off', life as string));
+      expect(screen.queryByTestId('evs-link'), String(life)).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+describe('no archived pop-up flash after remove', () => {
+  it('through the real WorkspaceGate, even when the refetch lands archived', async () => {
+    const live = mk('recurring', 'live');
+    gateWs.data = live;
+    const seen: string[] = [];
+    const obs = new MutationObserver(() => { for (const id of ['p3-event-archived', 'p3-finished-popup']) if (document.querySelector(`[data-testid="${id}"]`)) seen.push(id); if (document.body.textContent?.includes('This event has finished')) seen.push('finished-words'); });
+    obs.observe(document.body, { subtree: true, childList: true, characterData: true });
+    let leave = () => {};
+    const Host = () => { const [gone, setGone] = useState(false); leave = () => setGone(true); return gone ? <p data-testid="events-page" /> : <WorkspaceGate>{(ws) => <EveryBody ws={ws} day="Thursday" saveNow={saveNow as never} onOpenTickets={h.tickets} />}</WorkspaceGate>; };
+    h.navigate.mockImplementation(() => { leave(); });
+    saveNow.mockImplementation(async (): Promise<Res> => { setTimeout(() => { gateWs.data = { ...live, series: { ...live.series, lifecycle_status: 'archived' } }; gateWs.bump(); }, 0); return { ok: true, error: null }; });
+    render(<MemoryRouter initialEntries={['/events/s1']}><Routes><Route path="/events/:seriesId" element={<QueryClientProvider client={client()}><Host /></QueryClientProvider>} /></Routes></MemoryRouter>);
+    tap('evs-link'); tap('evs-remove-instead'); tap('evs-confirm');
+    await waitFor(() => expect(screen.getByTestId('events-page')).toBeTruthy());
+    obs.disconnect();
+    expect(seen).toEqual([]);
   });
 });
 

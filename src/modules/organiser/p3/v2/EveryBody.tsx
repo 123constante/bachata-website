@@ -101,6 +101,8 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const venue = venues.data?.find((v) => v.id === s.default_venue_id);
   const label = savedLabel('usual', day);
   const comingNights = upcomingOf(ws.dates ?? [], londonTodayKey());
+  /** The nights Cancel every <day> cancels; the status link reads the same rows. */
+  const cancellableNights = comingNights.filter((x) => x.lifecycle_status !== 'cancelled');
   const allNightsCancelled = comingNights.length > 0 && comingNights.every((x) => x.lifecycle_status === 'cancelled');
   const cancelled = s.lifecycle_status === 'cancelled' || allNightsCancelled;
   const firstCancelled = allNightsCancelled ? comingNights[0] : null;
@@ -222,7 +224,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   /** Cancel the event: one occurrence.cancel per coming night that is not already cancelled; one save, no Undo. */
   const cancelEventDo = async (reason: string): Promise<StatusResult> => {
     setStatusError(null);
-    const steps = comingNights.filter((x) => x.lifecycle_status !== 'cancelled').map((x) => nightStep(x, cancelCommand(reason)));
+    const steps = cancellableNights.map((x) => nightStep(x, cancelCommand(reason)));
     const r = await saveNow(steps, [], E.toastCancelled, { noUndo: true });
     if (r.ok) setSheet(null); else setStatusError(r.error ?? 'Not saved. Try again.');
     return r;
@@ -300,7 +302,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       {goLiveFixOn() && inRouter && <FixParamOpener open={(t) => { openLocalFix(t); }} />}
       {draft && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
       {!draft && newStatus && s.lifecycle_status === 'live' && !cancelled && (
-        <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo}
+        <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo} cancellable={cancellableNights.length}
           sold={{ state: soldState, count: soldCount, retry: retrySold }} onOpenTickets={onOpenTickets} />
       )}
       {!draft && !(newStatus && s.lifecycle_status === 'live' && !cancelled) && <EndCard status={life} endDate={ws.endedOn ? fullDate(ws.endedOn, londonTodayKey()) : null} reason={cancelled ? (reasonQ.data?.cancellationReason ?? null) : null}
