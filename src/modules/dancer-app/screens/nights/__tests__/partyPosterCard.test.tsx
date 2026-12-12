@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import PartyPosterCard from '../PartyPosterCard';
-import type { PosterCityPick } from '../PartyPosterCard';
+import type { PosterCityPick } from '../partyCardParts';
 import { joinedLine, parsePartyWeek } from '../partyWeekApi';
 import type { PartyDay } from '../partyWeekApi';
 

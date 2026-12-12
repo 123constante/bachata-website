@@ -1,10 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { dateParts } from './nightsDates';
-import type { PartyDay } from './partyWeekApi';
-import type { PosterCityPick } from './PartyPosterCard';
+import { OPENS_AT, moreToOpen, type PartyDay } from './partyWeekApi';
+import { CityList, DayStrip, listNames, type PosterCityPick } from './partyCardParts';
 import './partyQuietRow.css';
-
-const OPENS_AT = 7;
 
 type Props = {
   day: PartyDay;
@@ -21,8 +19,6 @@ type Props = {
   cityPick?: PosterCityPick;
 };
 
-const listNames = (n: string[]): string => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`);
-
 /** Home chat row (Look D): left text, one control on the right. Same data and handlers as PartyPosterCard. */
 const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLeave, onToggleMore, onPickDay, cityPick }: Props) => {
   const nav = useNavigate();
@@ -32,8 +28,7 @@ const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLe
   const open = day.state === 'open';
   const closed = day.state === 'left' || day.state === 'closed';
   const inNight = day.state === 'in' || open;
-  const joined = day.joined;
-  const left = joined !== null && joined >= 3 && joined < OPENS_AT ? OPENS_AT - joined : null;
+  const left = moreToOpen(day.joined);
 
   let title: React.ReactNode;
   let line: React.ReactNode;
@@ -83,38 +78,8 @@ const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLe
           <button type="button" className="pq-btn" onClick={() => nav(`/app/party-chat/${day.chatId}`)} data-testid="party-open-chat">Open the chat</button>
         )}
       </div>
-      {more && (
-        <div className="pq-days" role="group" aria-label="Pick a night">
-          {days.map((d) => {
-            const p = dateParts(d.date);
-            const mine = d.state === 'in' || d.state === 'open';
-            const cls = ['pq-day', d.date === day.date ? 'sel' : '', mine ? 'in' : ''].filter(Boolean).join(' ');
-            return (
-              <button key={d.date} type="button" className={cls} aria-label={`${p.fullWeekday} ${p.day}${mine ? ", you're in" : ''}`} aria-pressed={d.date === day.date} disabled={busy} onClick={() => onPickDay(d.date)} data-testid={`poster-day-${d.date}`}>
-                {p.weekday}
-                <b>{p.day}</b>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {showCityPick && cityPick && (
-        <div className="pq-cities" data-testid="poster-city-pick">
-          <p className="pq-small">Join your city&rsquo;s group.</p>
-          {cityPick.cities === null && !cityPick.error && (
-            <button type="button" className="pq-cbtn" disabled data-testid="party-join-loading">Join the group</button>
-          )}
-          {cityPick.error && (
-            <>
-              <p className="pq-err">Could not load cities. Try again</p>
-              <button type="button" className="pq-cbtn" disabled={cityPick.retrying} onClick={cityPick.onRetry} data-testid="party-cities-retry">Try again</button>
-            </>
-          )}
-          {!cityPick.error && cityPick.cities?.map((c) => (
-            <button key={c.id} type="button" className="pq-cbtn" disabled={busy} onClick={() => cityPick.onPick(c.id)} data-testid="party-city-row">{c.name}</button>
-          ))}
-        </div>
-      )}
+      {more && <DayStrip days={days} selected={day.date} busy={busy} onPick={onPickDay} wrapClass="pq-days" dayClass="pq-day" />}
+      {showCityPick && cityPick && <CityList pick={cityPick} busy={busy} cls={{ wrap: 'pq-cities', note: 'pq-small', error: 'pq-err', button: 'pq-cbtn' }} />}
     </section>
   );
 };

@@ -4,16 +4,15 @@ import { doorCodeText } from '@/modules/tickets/myTicketsModel';
 import { ticketQrShown, ticketStatusAt, ticketStatusLine, type TicketStatus } from '@/modules/tickets/ticketCardStatus';
 import { ticketDoorCode } from '@/modules/organiser/p3/door/doorFlags';
 import type { CardTicket } from '../../tickets/model';
-import { dateParts } from '../../nights/nightsDates';
+import { ISO_DAY, dateParts } from '../../nights/nightsDates';
 import './posterStubs.css';
 
 /** "Home ticket is one card": ON only when exactly 'true'. A function so tests can stub env. */
 export const HOME_ONE_CARD_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_HOME_ONE_CARD === 'true';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** "Sun 20 Dec", or null when the date is missing or not a real day (never "Invalid"). */
 const shortDay = (d: string | null | undefined): string | null => {
-  if (!d || !DAY.test(d)) return null;
+  if (!d || !ISO_DAY.test(d)) return null;
   const p = dateParts(d);
   return p.weekday && p.month && Number.isFinite(p.day) ? `${p.weekday} ${p.day} ${p.month}` : null;
 };
