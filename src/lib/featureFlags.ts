@@ -13,6 +13,8 @@ export const flags = {
   organiserMatchCreatePicker: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE_PICKER === 'true',
   // Organiser My events (/account/p3/events, organiserLookEvents ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchMyEvents: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_MY_EVENTS === 'true',
+  // An archived (finished) event opens My events dimmed behind a bottom pop-up, as its frozen mockup (offcal). Look only. OFF = today's "This event has finished" card.
+  organiserMatchFinishedPopup: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FINISHED_POPUP === 'true',
   // Organiser Home (organiserHomeV2 ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   // Test page /account/p3/fixture/home?case=<case>: the flag-on Home with each mockup case's data, for pixel diffs. OFF = no such route.
   organiserMatchFixtures: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FIXTURES === 'true',

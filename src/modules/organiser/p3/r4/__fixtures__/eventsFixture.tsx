@@ -6,11 +6,14 @@ import type { HomeOrganiser, OrganiserHome } from '@/modules/organiser/shared/se
 import { organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { onboardingStatusKey } from '../../onboarding/statusQuery';
 import { shareCodeKey } from '../../data/analyticsV2';
+import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
+import type { EventWorkspace } from '../../../events/eventModel';
 import { P3_PATHS } from '../../shell/paths';
 import { R4Shell } from '../R4Shell';
 import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
+import { FinishedPopup } from '../../screens/FinishedPopup';
 
 /**
  * Test page for the flag-on My events (flag organiserMatchFixtures, route /account/p3/fixture/events?case=<case>).
@@ -18,7 +21,7 @@ import { R4EventsMatch } from '../R4EventsMatch';
  * cache that never fetches. The page needs organiserLookEvents, organiserMatchMyEvents and organiserMatchFixtures on.
  * The fixture's today is 2026-12-11.
  */
-export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty'] as const;
+export const EVENTS_FIXTURE_CASES = ['usual', 'rooms', 'gap', 'one', 'draftevent', 'home-empty', 'offcal'] as const;
 export type EventsFixtureCase = (typeof EVENTS_FIXTURE_CASES)[number];
 
 const TODAY = '2026-12-11';
@@ -45,23 +48,37 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   one: [series('fx-ws', 'Winter social', 'live', ['2026-12-19']), PAST],
   draftevent: [bfOld('draft'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   'home-empty': [],
+  // The frame's Fridays series is ARCHIVED, so Home does not return it (prod: archived series are never in organiser_home_v1);
+  // its chip comes from the workspace read EventPage already holds (seeded below). Christmas Social is the one coming party (spec offcal).
+  offcal: [series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
 };
+
+export const EVENTS_FIXTURE_SPECS = SPECS;
 
 export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, userId?: string): QueryClient {
   const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false } } });
   const org = { id: ORG, name: 'Bachata Fridays', slug: 'bachata-fridays', avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: rows } as unknown as HomeOrganiser;
   const home: OrganiserHome = { today: TODAY, organisers: [org] };
   qc.setQueryData(organiserHomeQueryKey(userId), home);
+  // The archived Fridays series' workspace read (what useEventWorkspace returns for the pop-up route); not in the Home rows above.
+  qc.setQueryData(eventWorkspaceQueryKey('fx-bf'), {
+    series: { id: 'fx-bf', name: 'Bachata Fridays', lifecycle_status: 'archived' },
+    dates: PAST_FRIDAYS.map((d, i) => ({ id: `fx-bf-${i}`, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false })),
+  } as unknown as EventWorkspace);
   qc.setQueryData(shareCodeKey(userId, ORG), { code: null, disabled: true });
   // A fully set-up organiser: no Settings bar (GraceBanner) above the page, as in the mockup.
   qc.setQueryData(onboardingStatusKey(userId), { complete: true, is_admin: false, person: { missing: [] }, organisers: [{ id: ORG, name: 'Bachata Fridays', complete: true, missing: [] }], new_rules: true });
   return qc;
 }
 
-function Body(): ReactNode {
+function Page(): ReactNode {
   const c = useEventChoice();
   const redirect = useNoPageRedirect();
   return <R4EventsMatch c={c} redirect={redirect} confirmation={null} />;
+}
+
+function Body({ popup }: { popup: boolean }): ReactNode {
+  return popup ? <FinishedPopup /> : <Page />;
 }
 
 export default function EventsFixture() {
@@ -76,8 +93,8 @@ export default function EventsFixture() {
     <UNSAFE_LocationContext.Provider value={null as never}>
       <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
         <QueryClientProvider client={qc}>
-          <MemoryRouter initialEntries={[P3_PATHS.events]}>
-            <Routes><Route element={<R4Shell />}><Route path="*" element={<Body />} /></Route></Routes>
+          <MemoryRouter initialEntries={[name === 'offcal' ? P3_PATHS.event('fx-bf') : P3_PATHS.events]}>
+            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:seriesId`} element={<Body popup />} /><Route path="*" element={<Body popup={false} />} /></Route></Routes>
           </MemoryRouter>
         </QueryClientProvider>
       </UNSAFE_RouteContext.Provider>

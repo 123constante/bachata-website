@@ -39,8 +39,10 @@ function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string
   );
 }
 
+/** endedSeriesSource (only the Finished pop-up background passes it): the series the event page loaded, shown as the selected chip, name + pill only. Used when Home does not list it (an archived series). */
+export interface EndedSeriesSource { id: string; name: string; lastDate: string | null }
 /** Organiser My events, flag organiserMatchMyEvents (needs organiserLookEvents): the frozen mockup's chips, date tiles and party rows. Same rows and handlers as R4EventsV2. */
-export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null }) {
+export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null; endedSeriesSource?: EndedSeriesSource }) {
   const navigate = useNavigate();
   const home = useP3Home();
   const refLink = useP3RefLink(c.page?.id ?? null);
@@ -93,12 +95,26 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   // 2+ dates = a regular series (chip, "Edit every <weekday>"); anything else is a one-off party.
   // Greyed past tiles never count: only dates from today on.
   const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1;
-  const series = groups.filter(isSeries);
+  // Only the Finished pop-up background (flag organiserMatchFinishedPopup) shows an ended series, as the first chip.
+  const showEndedChip = endedSeriesSource?.id;
+  const endedRow = showEndedChip ? byId.get(showEndedChip) : undefined;
+  const endedR = showEndedChip ? m.past.find((r) => r.id === showEndedChip) : undefined;
+  // Home leaves archived series out: build the chip from the loaded series instead (name + Finished pill + last date for the weekday).
+  const loaded: Group | null = endedSeriesSource && !endedRow
+    ? {
+        row: { id: endedSeriesSource.id, name: endedSeriesSource.name, publicEventRef: '', upcoming: 0, next: null } as unknown as P3Row,
+        r: { id: endedSeriesSource.id, name: endedSeriesSource.name, when: null, extra: null, pill: { word: 'Finished', tone: 'grey' }, draft: false },
+        nights: endedSeriesSource.lastDate ? [{ date: endedSeriesSource.lastDate, occ: null, old: true }] : [],
+      }
+    : null;
+  const endedG: Group[] = endedRow && endedR ? [{ row: endedRow, r: endedR, nights: nightsOf(endedRow) }] : loaded ? [loaded] : [];
+  const series = [...endedG, ...groups.filter(isSeries)];
   const parties = groups.filter((g) => !isSeries(g));
   const cur = series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
   const lone = !cur && parties.length === 1 ? parties[0] : null;
   const head = cur ?? lone;
-  const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
+  const fin = !!cur && endedG.length > 0 && cur.row.id === showEndedChip && !cur.r.draft && cur.r.pill.word === 'Finished';
+  const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? (g.row.id === showEndedChip ? g.nights[g.nights.length - 1] : undefined); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {
@@ -122,7 +138,7 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
   const Top = ({ g }: { g: Group }) => (
     <>
       <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
-      {g.r.draft ? (
+      {fin && g === cur ? null : g.r.draft ? (
         <button type="button" className="r4me-main" onClick={() => navigate(P3_PATHS.event(g.row.id))} data-testid="r4me-live">Put it live</button>
       ) : (
         <button type="button" className="r4me-ghost" disabled={!canShare(g)} onClick={() => void share(g)} data-testid="r4me-share">Share</button>
@@ -162,7 +178,7 @@ export function R4EventsMatch({ c, redirect, confirmation }: { c: EventChoice; r
       {head && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
           <Top g={head} />
-          {cur && (
+          {cur && !fin && (
             <>
               <Link to={P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
