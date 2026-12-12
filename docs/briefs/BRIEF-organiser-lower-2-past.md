@@ -13,7 +13,7 @@ Slice 1 (ticket card) is already on this branch; fetch and rebase first.
 Write `INVENTORY.md` in the scratchpad (not committed): every element, state and tap of the matching mockup cases (spec files) next to the live component and lines it replaces, file:line cited, GAPs listed. Paste the table in the PR body under `## Inventory`. End with `coverage: covered N of M, GAP K`. A GAP you cannot close: STOP and say so.
 
 ## What main lacks
-- Live `PastHighlights.tsx`: 84px tiles captioned "d MMM", count 4x ("N nights hosted", this year, "2026 (41)", "See all N nights"), per-year accordion with an 8-row limit. Mockup: 2-column torn stubs (flyer or initials, WEEKDAY, date, venue; no name), the count once as big gold "N events hosted", year chips + "See all events" in one row, full list = month groups newest first, year chip jumps to that year.
+- Live `PastHighlights.tsx`: 84px tiles captioned "d MMM", count 4x ("N nights hosted", this year, "2026 (41)", "See all N nights"), per-year accordion with an 8-row limit. Mockup: 2-column torn stubs (flyer or initials, WEEKDAY, date, venue; no name), the count once as big gold "N events hosted", year chips + "See all events" in one row, full list = month groups newest first, year chip jumps to that year. -- src/modules/profile/PastHighlights.tsx
 
 ## Prototype checklist
 - [ ] "N events hosted" appears ONCE on the page (big gold); no "this year" duplicate, no "2026 (41)", no "See all N"
