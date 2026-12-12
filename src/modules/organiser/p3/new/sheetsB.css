@@ -1,0 +1,29 @@
+/* organiserMatchCreate part B: Name, When and Description sheets. Every rule is under .nns-root. */
+.nns-root { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.35; color: rgb(29, 10, 3); }
+.nns-root *, .nns-root *::before, .nns-root *::after { box-sizing: border-box; }
+.nns-root button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+.nns-root .nns-scrim { position: absolute; inset: 0; background: rgba(20, 8, 0, 0.45); }
+.nns-root .nns-sheet { position: relative; width: 100%; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border-radius: 22px 22px 0 0; }
+.nns-root .nns-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 19px; font-weight: 700; }
+.nns-root .nns-link { display: flex; align-items: center; min-height: 44px; font-size: 19px; font-weight: 600; color: rgb(185, 72, 26); }
+.nns-root .nns-input { display: block; width: 100%; min-height: 80px; margin: 3px 0 0; padding: 12px; font: inherit; font-size: 27px; font-weight: 800; text-align: center; color: rgb(29, 10, 3); background: #fff; border: 1px solid rgb(185, 173, 162); border-radius: 12px; }
+.nns-root .nns-date { font-size: 24px; }
+.nns-root .nns-why { margin: 0; font-size: 13px; color: rgb(107, 95, 87); }
+.nns-root .nns-bad { margin: 0; font-size: 13px; font-weight: 600; color: rgb(180, 35, 24); }
+.nns-root .nns-main { display: block; width: 100%; height: 52px; font-size: 15px; font-weight: 700; text-align: center; color: #fff; background: rgb(29, 10, 3); border-radius: 14px; }
+.nns-root .nns-main:disabled { opacity: 0.4; cursor: default; }
+.nns-root .nns-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.nns-root .nns-chip { min-height: 44px; padding: 8px 13px; font-size: 14px; font-weight: 600; border: 1px solid rgb(232, 226, 220); border-radius: 99px; }
+.nns-root .nns-chip[aria-pressed="true"] { color: #fff; background: rgb(29, 10, 3); border-color: rgb(29, 10, 3); }
+.nns-root label { display: block; font-size: 12px; color: rgb(107, 95, 87); }
+.nns-root .nns-full { position: relative; width: 100%; height: 100%; max-height: none; gap: 0; padding: 0; border-radius: 0; overflow: hidden; }
+.nns-root .nns-fhead { display: grid; grid-template-columns: 64px 1fr auto; column-gap: 8px; align-items: center; height: 57px; padding: 0 12px 0 0; font-size: 18px; text-align: center; }
+.nns-root .nns-fhead b { font-weight: 900; }
+.nns-root .nns-x { height: 56px; font-size: 22px; font-weight: 700; text-align: center; }
+.nns-root .nns-done { height: 56px; min-width: 44px; font-size: 15px; font-weight: 700; color: rgb(185, 72, 26); text-align: center; }
+.nns-root .nns-ai { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px 0; }
+.nns-root .nns-ai button { height: 48px; font-size: 15px; font-weight: 700; text-align: center; background: rgb(251, 234, 223); border-radius: 14px; }
+.nns-root .nns-ai button:disabled { opacity: 0.5; cursor: default; }
+.nns-root .nns-msg { padding: 6px 16px 0; font-size: 13px; color: rgb(107, 95, 87); min-height: 24px; }
+.nns-root .nns-words { flex: 1; width: 100%; padding: 14px 16px; font: inherit; font-size: 16px; line-height: 24px; font-weight: 500; color: rgb(29, 10, 3); background: #fff; border: 0; border-radius: 0; resize: none; outline: none; }
+.nns-root .nns-links { padding: 6px 16px; font-size: 13px; color: rgb(23, 113, 58); }

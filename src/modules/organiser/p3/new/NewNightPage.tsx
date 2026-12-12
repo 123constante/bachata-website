@@ -8,9 +8,11 @@ import { NoSignalBanner } from '../../ui/StateKit';
 import { P3Link, RetryButton, StateCard } from '../screens/parts';
 import { P3_PATHS } from '../shell/paths';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
-import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, type CreateDraft, type KindInfo } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, type CreateDraft, type CreateKind, type KindInfo } from './model';
 import { LANDED_PARAM, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
+import { storedDraft } from './CreateStepsV2.parts';
+import { NewNightSheets } from './newNightSheets';
 import './newNight.css';
 
 /** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
@@ -23,22 +25,40 @@ const CHIPS: { id: SheetId; label: string }[] = [
 
 const NONE = 'None yet';
 
+/** The route kind this page opened a draft under, kept only when the When sheet changed the draft's kind (so a reload finds it). */
+const ROUTE_KEY = `${DRAFT_STORE_KEY}:route`;
+const routeKindOf = (seriesId: string): string | null => {
+  try { const r = JSON.parse(window.sessionStorage.getItem(ROUTE_KEY) ?? 'null') as { seriesId?: string; kind?: string } | null; return r?.seriesId === seriesId ? r.kind ?? null : null; } catch { return null; }
+};
+/**
+ * Same as bootDraft, plus: an unsent draft whose kind the When sheet changed stays the draft of its route kind.
+ * Another new event's stored draft has no marker for its id, so it is never taken over under the wrong kind.
+ */
+function bootNight(kind: CreateKind, landedId: string | null, earlyOn: boolean) {
+  const stored = storedDraft();
+  if (stored && !stored.created && stored.kind !== kind && routeKindOf(stored.seriesId) === kind) return { draft: stored, open: null, resume: undefined };
+  return bootDraft(kind, landedId, earlyOn);
+}
+
 /** Flag organiserMatchCreate: the one-page draft event (part A, shell only). Same draft and save as CreateStepsV2. */
 export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const today = useLondonToday();
   const [params, setParams] = useSearchParams();
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
+  const [boot] = useState(() => bootNight(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
   const [cover] = useState<File | null>(null);
-  const [, setSheet] = useState<SheetId | null>(null);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
   const save = useCreateSave({
     draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
     onCreated: () => setLive((x) => ({ ...x, created: true })),
   });
   useEffect(() => {
     if (boot.open) return;
-    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live)); } catch { /* storage off */ }
-  }, [live, boot.open]);
+    try {
+      window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live));
+      if (live.kind !== kind.kind) window.sessionStorage.setItem(ROUTE_KEY, JSON.stringify({ seriesId: live.seriesId, kind: kind.kind }));
+    } catch { /* storage off */ }
+  }, [live, boot.open, kind.kind]);
 
   // Once the early save has made the server row, the link carries its sid (REPLACE, no new history entry), so a reload keeps the name.
   const heldSid = flags.organiserMatchCreate && live.created && !boot.open ? live.seriesId : null;
@@ -94,6 +114,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={open('gaps')} data-testid="nn-golive">Go live</button></div>
+      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => setSheet(null)} today={today} />
     </div>
   );
 }
