@@ -21,7 +21,8 @@ import { NightHub } from './NightHub';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
-import { OneOffBody } from './OneOffBody';
+import { OneOffBody, OneOffRows } from './OneOffBody';
+import { EventStatus } from './useEventStatus';
 import { useSeriesTypes, useSummary } from '../tickets/data';
 import { publicEventRefOf } from '../data/home';
 import { useP3RefLink } from '../data/useP3RefLink';
@@ -185,7 +186,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       )}
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && shell && (
-          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}>{hubEl}</NightBody>
+          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
+            after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
+            {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} />}
+          </NightBody>
         )}
         {!every && picked && !shell && (
           <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />

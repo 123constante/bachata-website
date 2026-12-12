@@ -42,10 +42,12 @@ const formOf = (r: DraftSession): SessForm => ({
  * The night page body (flag organiserMatchEventPage): the night's classes and parties as a timeline, an add button,
  * the Venue / Tickets / Flyer / Video / Description chips, then the cancel night area. Reads and saves exactly as WhenSheet and NightCard do.
  */
-export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children }: {
+export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children, after }: {
   ws: EventWorkspace; date: WorkspaceDate; busy?: boolean; soldCount?: number;
   /** The night hub (NightHub), drawn between the chips and the quiet lines. */
-  children?: ReactNode; onChangeLink?: () => void;
+  children?: ReactNode;
+  /** Drawn below the cancel area (a one-off's Pause or end it). */
+  after?: ReactNode; onChangeLink?: () => void;
   onSave: OnSave; onBack: (step: WriteStep, before: Record<string, unknown> | null, label: string) => unknown;
   onOpenTickets?: () => void;
   onCancelNight: (reason: string) => Promise<CancelResult>; onBringBack: () => Promise<CancelResult>;
@@ -229,6 +231,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       <NightCancelArea cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
         nightReason={dt?.cancellationReason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
         onCancelNight={onCancelNight} onBringBack={onBringBack} />
+      {after}
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
