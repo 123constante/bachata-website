@@ -126,6 +126,7 @@ export default function NightsCard(p: NightsCardProps) {
     minHeight: 92, border: '1px solid rgba(231,190,110,0.26)', borderRadius: 14, position: 'relative' as const,
     background: 'linear-gradient(180deg,rgba(246,241,234,0.075),rgba(246,241,234,0.03))',
     WebkitMask: NOTCH_MASK, mask: NOTCH_MASK,
+    fontVariantNumeric: 'lining-nums',
   };
   const ticket = series ? (
     <button type="button" ref={p.impressionRef} onClick={p.onClick} className={cls} style={style}>

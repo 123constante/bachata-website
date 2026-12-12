@@ -35,6 +35,10 @@ describe('NightsCard ticket matrix', () => {
     expect(screen.getByTestId('nights-card-action').textContent).toContain('See dates');
     expect(screen.getByTestId('nights-card-weekday').textContent).toBe('Saturday');
   });
+  it('series ticket button carries inline lining-nums (buttons reset font-variant-numeric)', () => {
+    wrap({ onClick: () => {}, dateCount: 3, actionLabel: 'See all 3 dates' });
+    expect(screen.getByRole('button').style.fontVariantNumeric).toBe('lining-nums');
+  });
   it.each([[true, 'true'], [false, 'false']])('soonest=%s -> filled stub flag %s', (soonest, flag) => {
     wrap({ isSoonest: soonest });
     expect(screen.getByTestId('nights-card-stub').dataset.soonest).toBe(flag);
