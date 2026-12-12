@@ -42,9 +42,11 @@ function Line({ id, label, value, onOpen }: { id: string; label: string; value: 
 type OneOffSheet = 'name' | 'music' | 'orgs' | 'pause' | 'end' | null;
 
 /** The ONE copy of the one-off save code: OneOffBody (flag off) and OneOffRows (flag on) both use it. */
-function useOneOffSave(ws: EventWorkspace, saveNow: OnSave) {
+function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
   const s = ws.series;
   const [sheet, setSheet] = useState<OneOffSheet>(null);
+  const [error, setError] = useState<string | null>(null);
+  const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : s.lifecycle_status === 'cancelled' ? 'Cancelled' : s.lifecycle_status === 'paused' ? 'Paused' : s.lifecycle_status === 'ended' ? 'Ended' : 'Live';
   const orgIds = ws.organiserIds ?? [];
   const pages = useQuery({ queryKey: ['org-organiser-pages', ...orgIds], queryFn: () => fetchOrganiserPages(orgIds), enabled: orgIds.length > 0 });
   const label = savedLabel('oneOff', '');
@@ -61,14 +63,37 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave) {
     const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label);
     if (r.ok) setSheet(null);
   };
+  const setLife = async (to: 'paused' | 'live', toast: string) => {
+    const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
+    const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], toast);
+    if (r.ok) setSheet(null); else setError(r.error);
+  };
+  // End on a one-off: before stays { to } (no resume). A one-off has no saved repeat rule, so Undo is set_lifecycle back.
+  const endDo = async () => {
+    setError(null);
+    const step: WriteStep = { part: E.toastEnded, target: 'series', id: s.id, version: s.version, command: endRunCommand(null), order: 1 };
+    const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], E.toastEnded);
+    if (r.ok) setSheet(null); else setError(r.error);
+  };
   const sheets = (
     <>
+      {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
+      {sheet === 'end' && (
+        <V2Sheet open title={E.endTitle} onClose={() => setSheet(null)}>
+          <div className="grp">
+            <p className="txt">{O.endText}</p>
+            {error && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
+            <button type="button" className="btn dan solid" data-testid="status-do" disabled={busy} onClick={() => void endDo()}>{E.endRow}</button>
+            <button type="button" className="btn sec" data-testid="status-keep" onClick={() => setSheet(null)}>{E.keepIt(life)}</button>
+          </div>
+        </V2Sheet>
+      )}
       {sheet === 'name' && <NameSheet current={name} day="" onSave={async (v) => { await send(E.name, { name: v }, {}); }} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={async (m) => { await send(E.music, { default_music_styles: m }, { default_music_styles: ws.musicStyles ?? [] }); }} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
     </>
   );
-  return { sheet, setSheet, name, music, orgs, sheets };
+  return { sheet, setSheet, error, setError, life, setLife, name, music, orgs, sheets };
 }
 
 /** A fact row of the new event page (frozen mockup): label over value, chevron, hairline under. Styles in nightBody.css. */
@@ -84,6 +109,7 @@ export function FactRow({ id, label, value, onOpen }: { id: string; label: strin
 /** One-off rows on the new event page (flag organiserMatchEventPage): Name, Date, Music, Organisers. */
 export function OneOffRows({ ws, date, saveNow }: { ws: EventWorkspace; date: WorkspaceDate; saveNow: OnSave }) {
   const o = useOneOffSave(ws, saveNow);
+  const off = !isDraftEvent(ws) && ws.series.lifecycle_status !== 'live';
   const [whenOpen, setWhenOpen] = useState(false);
   return (
     <div className="nb-facts" data-testid="nb-facts">
@@ -91,6 +117,9 @@ export function OneOffRows({ ws, date, saveNow }: { ws: EventWorkspace; date: Wo
       <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={() => setWhenOpen(true)} />
       <FactRow id="music" label={E.music} value={o.music} onOpen={() => o.setSheet('music')} />
       <FactRow id="organisers" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
+      {off && <EndCard oneOff status={o.life} endDate={null} reason={null}
+        onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
+      {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}
       {o.sheets}
       {whenOpen && <WhenSheet date={date} laterDates={ws.dates} eventName={ws.series.name ?? undefined} oneOff today={londonTodayKey()} onSave={saveNow} onClose={() => setWhenOpen(false)} />}
     </div>
@@ -103,9 +132,7 @@ export function OneOffRows({ ws, date, saveNow }: { ws: EventWorkspace; date: Wo
  */
 export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWorkspace; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void }) {
   const s = ws.series;
-  const { sheet, setSheet, name, music, orgs, sheets } = useOneOffSave(ws, saveNow);
-  const [error, setError] = useState<string | null>(null);
-  const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : s.lifecycle_status === 'cancelled' ? 'Cancelled' : s.lifecycle_status === 'paused' ? 'Paused' : s.lifecycle_status === 'ended' ? 'Ended' : 'Live';
+  const { setSheet, setError, life, setLife, name, music, orgs, sheets } = useOneOffSave(ws, saveNow, busy);
 
   // Go-live blocker taps: only the sheets this body owns; the rest (where/about/flyer/dates/prog live on NightHub) use the old fix screen.
   const openFix = (t: V2FixTarget): boolean => {
@@ -113,19 +140,6 @@ export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWork
     if (t === 'tickets') { onOpenTickets?.(); return true; }
     return false;
   };
-  const setLife = async (to: 'paused' | 'live', toast: string) => {
-    const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
-    const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], toast);
-    if (r.ok) setSheet(null); else setError(r.error);
-  };
-  // End on a one-off: before stays { to } (no resume). A one-off has no saved repeat rule, so Undo is set_lifecycle back.
-  const endDo = async () => {
-    setError(null);
-    const step: WriteStep = { part: E.toastEnded, target: 'series', id: s.id, version: s.version, command: endRunCommand(null), order: 1 };
-    const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], E.toastEnded);
-    if (r.ok) setSheet(null); else setError(r.error);
-  };
-
   return (
     <>
       <div className="grp" data-testid="oneoff-event">
@@ -143,17 +157,6 @@ export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWork
       )}
       {!isDraftEvent(ws) && !(life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
         onLive={() => void setLife('live', E.toastLive)} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
-      {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
-      {sheet === 'end' && (
-        <V2Sheet open title={E.endTitle} onClose={() => setSheet(null)}>
-          <div className="grp">
-            <p className="txt">{O.endText}</p>
-            {error && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
-            <button type="button" className="btn dan solid" data-testid="status-do" disabled={busy} onClick={() => void endDo()}>{E.endRow}</button>
-            <button type="button" className="btn sec" data-testid="status-keep" onClick={() => setSheet(null)}>{E.keepIt(life)}</button>
-          </div>
-        </V2Sheet>
-      )}
       {sheets}
     </>
   );
