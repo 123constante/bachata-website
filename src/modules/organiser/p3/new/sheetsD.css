@@ -3,7 +3,10 @@
 .nns-root .nnd-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; padding: 16px; background: rgb(251, 234, 223); border: 2px solid rgb(185, 72, 26); border-radius: 20px; }
 .nns-root .nnd-tag { padding: 3px 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgb(185, 72, 26); border-radius: 99px; }
 .nns-root .nnd-hero b { font-size: 22px; font-weight: 700; }
-.nns-root .nnd-ticks { margin: 0; padding-left: 18px; font-size: 15px; font-weight: 600; }
+.nns-root .nnd-ticks { margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
+.nns-root .nnd-ticks li::before { content: "\2713\00a0"; color: rgb(23, 113, 58); }
+.nns-root .nnd-pics > .nnd-add:only-child { grid-column: span 2; }
+.nns-root .nnd-in::placeholder { color: rgb(117, 117, 117); opacity: 1; }
 .nns-root .nnd-go { display: block; width: 100%; height: 56px; font-size: 17px; font-weight: 800; text-align: center; color: #fff; background: rgb(185, 72, 26); border-radius: 14px; }
 .nns-root .nnd-rows { display: flex; flex-direction: column; }
 .nns-root .nnd-rows button { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 15px; font-weight: 600; border-bottom: 1px solid rgb(232, 226, 220); }

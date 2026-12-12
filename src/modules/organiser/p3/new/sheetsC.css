@@ -7,5 +7,10 @@
 .nns-root .nnc-people { font-size: 15px; color: rgb(29, 10, 3); }
 .nns-root .nnc-sq { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .nns-root .nnc-sq button { min-height: 76px; padding: 6px; font-size: 17px; font-weight: 800; text-align: center; border: 2px solid rgb(232, 226, 220); border-radius: 18px; }
-.nns-root .nnc-back { min-height: 44px; font-size: 15px; }
+.nns-root .nns-link.nnc-back { height: 40px; min-height: 40px; font-size: 15px; }
+.nns-root .nnc-in::placeholder { color: rgb(117, 117, 117); opacity: 1; }
+.nns-root .nnc-people { gap: 0; }
+.nns-root .nnc-people .flab { font-size: 12px; font-weight: 400; color: rgb(107, 95, 87); }
+.nns-root .nnc-people .chipsw:has(> .hint:only-child) { display: none; }
+.nns-root .nnc-people button[aria-label$=" add"] { height: 48px; min-height: 48px !important; margin-top: 8px; padding: 0 !important; border: 1px dashed rgb(217, 183, 163) !important; border-radius: 16px !important; background: transparent !important; color: rgb(185, 72, 26) !important; font-size: 15px !important; font-weight: 700; text-align: center !important; }
 .nns-root .nnc-find { display: flex; flex-direction: column; gap: 10px; }
