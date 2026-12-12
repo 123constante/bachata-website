@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOwnerCommand } from '../../shared/useOwnerCommand';
-import { lifecycleCommand } from '../../shared/seriesCommands';
+import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
+import { lifecycleCommand, newIdempotencyKey } from '../../shared/seriesCommands';
 import { selfServeErrorCopy } from '../../shared/selfServeErrors';
 
 /*
@@ -27,25 +29,40 @@ export function useCarriedWords(on: boolean): { finished: string | null; removed
   return { finished, removed, clearFinished: () => setFinished(null) };
 }
 
-/** The same command the event page sends for "live again" (set_lifecycle to live). Refreshes the home read on success. */
-function useRestart(seriesId: string, onDone: () => void) {
-  const cmd = useOwnerCommand(seriesId);
-  const [error, setError] = useState<string | null>(null);
-  const send = async () => {
-    if (cmd.isPending) return;
-    setError(null);
-    try {
-      await cmd.mutateAsync({ targetId: seriesId, version: null, command: lifecycleCommand('live') });
-      onDone();
-    } catch (e) {
-      setError(selfServeErrorCopy(e).message);
-    }
-  };
-  return { send, busy: cmd.isPending, error };
+/** One idempotency key and one error per series, held in R4EventsMatch so they survive the blocks remounting (Top is defined in its render body). */
+export interface RestartStore { keyFor: (id: string) => string; done: (id: string) => void; errors: Record<string, string>; setError: (id: string, msg: string | null) => void }
+export function useRestartStore(): RestartStore {
+  const keys = useRef(new Map<string, string>());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  return useMemo(() => ({
+    keyFor: (id) => { let k = keys.current.get(id); if (!k) { k = newIdempotencyKey(); keys.current.set(id, k); } return k; },
+    done: (id) => { keys.current.delete(id); },
+    errors,
+    setError: (id, msg) => setErrors((e) => { if (msg === null) { if (!(id in e)) return e; const n = { ...e }; delete n[id]; return n; } return { ...e, [id]: msg }; }),
+  }), [errors]);
 }
 
-export function PausedBlock({ id, name, oneOff, canRestart, onLive }: { id: string; name: string; oneOff: boolean; canRestart: boolean; onLive: () => void }) {
-  const r = useRestart(id, onLive);
+/** The same command the event page sends for "live again" (set_lifecycle to live). The key is kept until a success, so a retry after a lost reply replays instead of being refused. Any failure reloads the home read. */
+function useRestart(seriesId: string, onDone: () => void, store: RestartStore) {
+  const cmd = useOwnerCommand(seriesId);
+  const qc = useQueryClient();
+  const send = async () => {
+    if (cmd.isPending) return;
+    store.setError(seriesId, null);
+    try {
+      await cmd.mutateAsync({ targetId: seriesId, version: null, command: lifecycleCommand('live'), idempotencyKey: store.keyFor(seriesId) });
+      store.done(seriesId);
+      onDone();
+    } catch (e) {
+      store.setError(seriesId, selfServeErrorCopy(e).message);
+      void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+    }
+  };
+  return { send, busy: cmd.isPending, error: store.errors[seriesId] ?? null };
+}
+
+export function PausedBlock({ id, name, oneOff, canRestart, onLive, store }: { id: string; name: string; oneOff: boolean; canRestart: boolean; onLive: () => void; store: RestartStore }) {
+  const r = useRestart(id, onLive, store);
   return (
     <div className="r4me-block r4me-paused" data-testid="r4me-paused">
       <p className="r4me-btitle">{name} is paused</p>
@@ -60,8 +77,8 @@ export function LiveAgainLine() {
   return <p className="r4me-liveagain" role="status" data-testid="r4me-live-again"><b>Event is live again</b></p>;
 }
 
-export function FinishedBlock({ id, name, canRestart, onLive, onAdd, onPast }: { id: string; name: string; canRestart: boolean; onLive: () => void; onAdd: () => void; onPast: () => void }) {
-  const r = useRestart(id, onLive);
+export function FinishedBlock({ id, name, canRestart, onLive, onAdd, onPast, store }: { id: string; name: string; canRestart: boolean; onLive: () => void; onAdd: () => void; onPast: () => void; store: RestartStore }) {
+  const r = useRestart(id, onLive, store);
   return (
     <div className="r4me-block r4me-fin" data-testid="r4me-finished">
       <span className="r4me-finpill">Finished</span>

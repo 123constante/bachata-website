@@ -23,3 +23,11 @@ Brief: docs/briefs/ev-shell-w3.md (sha 1b66ea0). Branch claude/ev-shell-w3 from 
 tsc: `npx tsc --noEmit -p tsconfig.app.json`: 0 errors in r4/ files (other errors are missing generated `+types`, pre-existing).
 
 PR: not opened (this worker may use plain git only; gh pr and gh api are refused). Needs owner: open the PR from claude/ev-shell-w3 with the Verified on real data and Phone QA blocks (NOT verified: browser walk, prod shape survey, CI jobs not run locally beyond vitest r4, tsc, check:mojibake).
+
+## Fix round (dt_d73b982972df)
+- Restart key kept per series in R4EventsMatch (useRestartStore) until success; any failure invalidates ORGANISER_HOME_KEY; error words survive Top remount.
+- RemovedBlock shown in plain drafts view and error screen.
+- Finished tap now draws the revived series (name, Live pill, line) before and after the home read, incl. one coming date.
+- Finished block stands alone; another chip hides it.
+- tsc run on 5a9e027: 0 errors in branch files. p3 vitest: 338 files pass. check:mojibake ok.
+- Not verified: 390x844 browser walk, prod data shape survey, CI jobs.
