@@ -14,6 +14,8 @@ export const flags = {
   // Start screens "no organiser page" and "Ask the team" match their frozen mockup at 390x844 (needs organiserMatchCreatePicker too). Look only. OFF = today's screens.
   organiserMatchStart: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_START === 'true',
   // Loading, slow signal, no signal, error and not-yours look the same everywhere (states-kit mockup); part A mounts them on the event page gate. Look only. OFF = today's screens.
+  // New event is one page with bottom sheets (frozen mockup, 390x844); part A is the page shell only. OFF = today's create.
+  organiserMatchCreate: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE === 'true',
   organiserMatchStates: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_STATES === 'true',
   // Organiser My events (/account/p3/events, organiserLookEvents ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchMyEvents: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_MY_EVENTS === 'true',
