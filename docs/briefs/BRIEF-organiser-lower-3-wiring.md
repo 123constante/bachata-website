@@ -9,8 +9,11 @@ Prototype rule: any tap that leaves the prototype (old page, today screen) = not
 Real-data rule: cite shape counts from docs/design/organiser-lower-fable/FEATURE.md data section; tests are table-driven over shapes Big (20 dates, series + singles), Few (1-3), No flyers, Nothing upcoming, Brand new (see FEATURE grid). Typed input: none in this section.
 Slices 1 and 2 are already on this branch; fetch and rebase first.
 
+## Inventory first (before any code)
+Write `INVENTORY.md` in the scratchpad (not committed): every element, state and tap of the matching mockup cases (spec files) next to the live component and lines it replaces, file:line cited, GAPs listed. Paste the table in the PR body under `## Inventory`. End with `coverage: covered N of M, GAP K`. A GAP you cannot close: STOP and say so.
+
 ## What main lacks
-`OrganiserProfile.tsx` shows 3 plain cards (UPCOMING_VISIBLE=3 at ~line 309/1245), no month dividers, "Next nights" wording, old past block with per-year accordion (~1290-1340), old series dates sheet look.
+- `OrganiserProfile.tsx` shows 3 plain cards (UPCOMING_VISIBLE=3 at ~line 309/1245), no month dividers, "Next nights" wording, old past block with per-year accordion (~1290-1340), old series dates sheet look.
 
 ## Prototype checklist
 - [ ] "Next events" heading + month divider "December 2026" (16px w600 gold) before each month's tickets (spec-big.md)
