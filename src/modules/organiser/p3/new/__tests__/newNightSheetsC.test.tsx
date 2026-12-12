@@ -39,16 +39,46 @@ describe('Session sheet', () => {
     type('nns-sess-start', '19:00');
     type('nns-sess-end', '20:00');
     fireEvent.click(screen.getByText('Beginner'));
+    fireEvent.click(screen.getByText('Improver'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.sessions).toHaveLength(1);
-    expect(last.sessions[0]).toMatchObject({ type: 'masterclass', title: 'Salsa footwork', start: '19:00', end: '20:00', levels: ['beginner'] });
+    expect(last.sessions[0]).toMatchObject({ type: 'masterclass', title: 'Salsa footwork', start: '19:00', end: '20:00', levels: ['improver'] });
     expect(screen.queryByTestId('nns-sheet-session')).toBeNull();
   });
-  it('an empty end is allowed', () => {
+  it.each([
+    ['start with no end', 'Keep', '21:00', '', 'Add the end time.'],
+    ['23:00 to 23:02', 'Keep', '23:00', '23:02', null],
+    ['07:00 to 05:30', 'Keep', '07:00', '05:30', null],
+    ['a name with <', 'a<b', '19:00', '20:00', null],
+  ])('%s: reason shown, draft unchanged, typed values kept', (_n, title, st, en, msg) => {
     go('session', { sessions: [] });
-    type('nns-sess-start', '21:00');
+    type('nns-sess-title', title);
+    type('nns-sess-start', st);
+    if (en) type('nns-sess-end', en);
     fireEvent.click(screen.getByTestId('nns-done'));
-    expect(last.sessions[0]).toMatchObject({ start: '21:00', end: '' });
+    const why = screen.queryByTestId('nns-sess-problem') ?? screen.queryByTestId('nns-sess-bad');
+    expect(why?.textContent).toBeTruthy();
+    if (msg) expect(why?.textContent).toBe(msg);
+    expect(writes).toBe(0);
+    expect(last.sessions).toHaveLength(0);
+    expect((screen.getByTestId('nns-sess-title') as HTMLInputElement).value).toBe(title);
+    expect((screen.getByTestId('nns-sess-start') as HTMLInputElement).value).toBe(st);
+    expect((screen.getByTestId('nns-sess-end') as HTMLInputElement).value).toBe(en);
+  });
+  it('a titled untimed session survives Add it', () => {
+    const titled = { type: 'class', title: 'Open floor', start: '', end: '', levels: [], roomId: null };
+    go('session', { sessions: [titled] });
+    type('nns-sess-start', '19:00');
+    type('nns-sess-end', '20:00');
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.sessions.map((s) => s.title)).toEqual(['Open floor', 'Class']);
+  });
+  it('level takes one pick', () => {
+    go('session');
+    fireEvent.click(screen.getByText('Beginner'));
+    fireEvent.click(screen.getByText('Improver'));
+    expect(screen.getByText('Beginner').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByText('Improver').getAttribute('aria-pressed')).toBe('true');
   });
   it('no start: says so, writes nothing, keeps what was typed', () => {
     go('session', { sessions: [] });
@@ -85,6 +115,7 @@ describe('Session sheet', () => {
     const kept = { type: 'party', title: 'Late', start: '22:00', end: '', levels: [], roomId: null };
     go('session', { sessions: [{ type: 'class', title: 'Class', start: '', end: '', levels: [], roomId: null }, kept] });
     type('nns-sess-start', '19:00');
+    type('nns-sess-end', '20:00');
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.sessions.map((s) => s.start)).toEqual(['22:00', '19:00']);
   });

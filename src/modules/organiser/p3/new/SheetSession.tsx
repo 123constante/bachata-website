@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { addRoleFor, typeLabel } from '../../dates/dateModel';
-import { emptyForm, type SessForm } from '../data/sessions';
+import { emptyForm, everyAdd, type SessForm } from '../data/sessions';
+import { parseTree } from '../../events/programmeSeriesModel';
 import { PeopleGroup } from '../v2/PeopleGroup';
 import { V2 } from '../v2/copy';
 import { flags } from '@/lib/featureFlags';
@@ -10,9 +11,8 @@ import type { SheetProps } from './sheetsNameDate';
 import './sheetsC.css';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
-const isTeaching = (type: string | null) => addRoleFor(type) === 'teaching';
-/** A session nobody has touched: no times, no people. Adding a real one replaces these, so the page is not left with a blank row. */
-const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length;
+/** A session nobody has touched: every field empty or default. Adding a real one replaces these, so the page is not left with a blank row; one with ANY content stays. */
+const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length && (!s.type || s.type === 'class');
 /** Only a start AND an end that disagree are a problem; an empty end is allowed here (go-live still asks for it). */
 export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
 
@@ -20,18 +20,23 @@ export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start 
 export function SheetSession({ draft, commit, close }: SheetProps) {
   const [s, setS] = useState<SessForm>(() => ({ ...emptyForm('class'), title: '' }));
   const [tried, setTried] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const people = s.people ?? [];
   const full = people.length >= PEOPLE_PER_SESSION_MAX;
   const teachersOn = flags.organiserPeoplePicker && flags.organiserP3;
-  const set = (patch: Partial<SessForm>) => setS((x) => ({ ...x, ...patch }));
-  const toggle = (l: string) => set({ levels: s.levels.includes(l) ? s.levels.filter((x) => x !== l) : [...s.levels, l] });
+  const role = addRoleFor(s.type);
+  const set = (patch: Partial<SessForm>) => { setProblem(null); setS((x) => ({ ...x, ...patch })); };
+  const toggle = (l: string) => set({ levels: s.levels.includes(l) ? [] : [l] });
   const noStart = tried && !s.start;
   const bad = endsBeforeStart(s);
-  const pickType = (t: string) => set({ type: t, levels: levelsApplyTo(t) ? s.levels : [], ...(isTeaching(t) ? {} : { people: [] }) });
+  const pickType = (t: string) => set({ type: t, levels: levelsApplyTo(t) ? s.levels : [], people: people.filter((p) => p.role === addRoleFor(t)) });
   const done = () => {
     if (!s.start) { setTried(true); return; }
     if (bad) return;
+    if (!s.end) { setProblem('Add the end time.'); return; }
     const row: SessForm = { ...s, title: s.title.trim() || TYPE_LABEL[s.type ?? ''] || '', levels: levelsApplyTo(s.type) ? s.levels : [] };
+    const why = everyAdd(parseTree(null), row).problem;
+    if (why) { setProblem(why); return; }
     commit((d) => ({ ...d, sessions: [...d.sessions.filter((x) => !untouched(x)), row] }));
     close();
   };
@@ -58,6 +63,7 @@ export function SheetSession({ draft, commit, close }: SheetProps) {
       </div>
       {noStart && <p className="nns-bad" role="alert" data-testid="nns-sess-nostart">Add the start time.</p>}
       {bad && <p className="nns-bad" role="alert" data-testid="nns-sess-bad">{V2.session.endsBefore}</p>}
+      {problem && <p className="nns-bad" role="alert" data-testid="nns-sess-problem">{problem}</p>}
       {levelsApplyTo(s.type) && (
         <div className="nnc-grp">
           <span className="nnc-lab">Level</span>
@@ -66,15 +72,15 @@ export function SheetSession({ draft, commit, close }: SheetProps) {
           </div>
         </div>
       )}
-      {teachersOn && isTeaching(s.type) && (
+      {teachersOn && role && (
         <div className="nnc-grp nnc-people" data-testid="nns-sess-people">
           <PeopleGroup
-            label="Teachers"
+            label={role === 'djing' ? 'DJs' : 'Teachers'}
             people={people.map((p) => ({ id: p.profileId, name: p.name, canRemove: true }))}
-            role={full ? null : 'teaching'}
+            role={full ? null : role}
             hint={full ? `Up to ${PEOPLE_PER_SESSION_MAX} people on a session.` : undefined}
             onIds={new Set(people.map((p) => p.profileId))}
-            onAdd={(p) => set({ people: [...people, { profileId: p.id, name: p.name, role: 'teaching' }] })}
+            onAdd={(p) => set({ people: [...people, { profileId: p.id, name: p.name, role: role ?? 'teaching' }] })}
             onRemove={(id) => set({ people: people.filter((p) => p.profileId !== id) })}
           />
         </div>
