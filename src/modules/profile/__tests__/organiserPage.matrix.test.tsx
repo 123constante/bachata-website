@@ -204,7 +204,7 @@ function noCopyWithoutControl() {
   const tryAgainLines = document.querySelectorAll('[data-testid^="org-feed-error-"], [data-testid="org-contact-error"]');
   for (const line of Array.from(tryAgainLines)) expect(line.querySelector('button'), `${line.getAttribute('data-testid')} has its retry`).toBeTruthy();
   if (/Complete your profile/.test(t)) expect(buttons).toContain('Complete your profile');
-  if (/Browse upcoming nights/.test(t)) expect(screen.getByRole('link', { name: 'Browse upcoming nights' })).toBeTruthy();
+  if (/Browse events/.test(t)) expect(screen.getByRole('link', { name: 'Browse events' })).toBeTruthy();
   // A "Next night" stat that is a button scrolls to the Next nights list: the list must be there.
   const nextBtn = document.querySelector('button[data-stat="next_night"]');
   if (nextBtn) expect(document.getElementById('upcoming')).toBeTruthy();
@@ -214,7 +214,7 @@ function noCopyWithoutControl() {
     expect(f.getAttribute('aria-label') ?? '').toMatch(/couldn\u2019t load/i);
   }
 }
-const ORDER = ['Get in touch', 'Team', 'Next nights', 'Recently hosted', 'Past nights'];
+const ORDER = ['Get in touch', 'Team', 'Next events', 'Recently hosted', 'Past events'];
 
 function visitorOrOwnerInvariants(owner: boolean) {
   if (!owner) return visitorInvariants();
@@ -250,22 +250,22 @@ function visitorInvariants() {
   expect([...seen].sort((a, b) => a - b)).toEqual(seen);
 }
 
-interface Row { name: string; shape: Shape; stats: string[]; dashes?: string[]; upcomingHeading: boolean; pastHeading: 'Past nights' | 'Recently hosted' | null; noDates: boolean; team: string[]; errors: string[] }
+interface Row { name: string; shape: Shape; stats: string[]; dashes?: string[]; upcomingHeading: boolean; pastHeading: 'Past events' | 'Recently hosted' | null; noDates: boolean; team: string[]; errors: string[] }
 const ROWS: Row[] = [
-  { name: 'large ticketed, 120 weekly upcoming + 30 past', shape: shape({ upcoming: 120, past: 30, team: 3, bio: true, website: true, email: true }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past nights', noDates: false, team: ['Ana', 'Ben', 'Cleo'], errors: [] },
-  { name: 'weekly class, 4 upcoming + 10 past', shape: shape({ upcoming: 4, past: 10, team: 2 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past nights', noDates: false, team: ['Ana', 'Ben'], errors: [] },
+  { name: 'large ticketed, 120 weekly upcoming + 30 past', shape: shape({ upcoming: 120, past: 30, team: 3, bio: true, website: true, email: true }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: ['Ana', 'Ben', 'Cleo'], errors: [] },
+  { name: 'weekly class, 4 upcoming + 10 past', shape: shape({ upcoming: 4, past: 10, team: 2 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: ['Ana', 'Ben'], errors: [] },
   { name: 'brand new, 1 upcoming, nothing else', shape: shape({ upcoming: 1, past: 0 }), stats: ['next_night'], upcomingHeading: true, pastHeading: null, noDates: false, team: ['Ana'], errors: [] },
   { name: 'past-only, 6 past', shape: shape({ upcoming: 0, past: 6 }), stats: ['nights_hosted'], upcomingHeading: false, pastHeading: 'Recently hosted', noDates: true, team: ['Ana'], errors: [] },
   { name: 'past-only, 2 past (under the hosted threshold)', shape: shape({ upcoming: 0, past: 2, foundedYear: 2019 }), stats: ['running_since'], upcomingHeading: false, pastHeading: 'Recently hosted', noDates: true, team: ['Ana'], errors: [] },
   { name: 'no nights, no founded year: no strip at all', shape: shape({ upcoming: 0, past: 0 }), stats: [], upcomingHeading: false, pastHeading: null, noDates: true, team: ['Ana'], errors: [] },
   { name: 'no nights, founded year set', shape: shape({ upcoming: 0, past: 0, foundedYear: 2019 }), stats: ['running_since'], upcomingHeading: false, pastHeading: null, noDates: true, team: ['Ana'], errors: [] },
-  { name: 'no team', shape: shape({ upcoming: 4, past: 10, team: 0 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past nights', noDates: false, team: [], errors: [] },
+  { name: 'no team', shape: shape({ upcoming: 4, past: 10, team: 0 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: [], errors: [] },
   // Fix round 1 (MED-3): one failed feed no longer discards every stat. These three rows
   // pinned `stats: []` / founded-year-only before; the stats the working feed alone can
   // prove still show, the failed feed's own stat is a marked dash.
   { name: 'past feed fails', shape: shape({ upcoming: 4, past: 10, feeds: { past: 'error' } }), stats: ['next_night', 'nights_hosted'], dashes: ['nights_hosted'], upcomingHeading: true, pastHeading: null, noDates: false, team: ['Ana'], errors: ['past'] },
-  { name: 'upcoming feed fails', shape: shape({ upcoming: 4, past: 10, foundedYear: 2019, feeds: { future: 'error' } }), stats: ['next_night', 'nights_hosted', 'running_since'], dashes: ['next_night'], upcomingHeading: false, pastHeading: 'Past nights', noDates: false, team: ['Ana'], errors: ['upcoming'] },
-  { name: 'team read fails', shape: shape({ upcoming: 4, past: 10, feeds: { team: 'error' } }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past nights', noDates: false, team: [], errors: ['team'] },
+  { name: 'upcoming feed fails', shape: shape({ upcoming: 4, past: 10, foundedYear: 2019, feeds: { future: 'error' } }), stats: ['next_night', 'nights_hosted', 'running_since'], dashes: ['next_night'], upcomingHeading: false, pastHeading: 'Past events', noDates: false, team: ['Ana'], errors: ['upcoming'] },
+  { name: 'team read fails', shape: shape({ upcoming: 4, past: 10, feeds: { team: 'error' } }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: [], errors: ['team'] },
   { name: 'every feed fails', shape: shape({ upcoming: 4, past: 10, feeds: { events: 'error', future: 'error', past: 'error', team: 'error', contact: 'error' } }), stats: ['next_night', 'nights_hosted'], dashes: ['next_night', 'nights_hosted'], upcomingHeading: false, pastHeading: null, noDates: false, team: [], errors: ['upcoming', 'past', 'team'] },
 ];
 
@@ -283,16 +283,16 @@ describe('organiser page P1: every section x every shape (visitor)', () => {
     expect(!!screen.queryByTestId('org-stats')).toBe(row.stats.length > 0);
 
     // Nights area.
-    expect(h2s().includes('Next nights')).toBe(row.upcomingHeading);
-    expect(h2s().includes('Past nights')).toBe(row.pastHeading === 'Past nights');
+    // Empty shapes keep the heading over the dashed empty ticket (lower-fable).
+    expect(h2s().includes('Next events')).toBe(row.upcomingHeading || row.noDates);
+    expect(h2s().includes('Past events')).toBe(row.pastHeading === 'Past events');
     expect(h2s().includes('Recently hosted')).toBe(row.pastHeading === 'Recently hosted');
     expect(/No dates announced yet/.test(text())).toBe(row.noDates);
-    if (row.noDates) expect(screen.getByRole('link', { name: 'Browse upcoming nights' })).toBeTruthy();
+    if (row.noDates) expect(screen.getByRole('link', { name: 'Browse events' })).toBeTruthy();
     if (row.shape.upcoming >= 100) {
       // The server caps the upcoming feed at 20 (get_organiser_nights_v2): a 100+ organiser shows the capped wording, not a count.
-      expect(text()).toContain('next 20 dates');
-      expect(text()).toContain('Showing the next 20 nights');
-      expect(document.querySelectorAll('#upcoming a, #upcoming [role="button"]').length).toBeLessThanOrEqual(3 + 1);
+      expect(text()).toContain('Showing the next 20 events');
+      expect(document.querySelectorAll('#upcoming a, #upcoming [role="button"]').length).toBeLessThanOrEqual(4 + 1);
     }
 
     // S3 Team: names, each links to its own page, each with its nationality flag, no role labels.
@@ -477,7 +477,7 @@ describe('fix 1 (MED-3): stats per feed, busy and past-only organisers', () => {
     await renderPage();
     expect(statKeys()).toEqual(['next_night', 'nights_hosted']);
     expect(failedStats()).toEqual(['next_night']);
-    expect(h2s()).toContain('Past nights');
+    expect(h2s()).toContain('Past events');
     expect(/No dates announced yet/.test(text())).toBe(false);
   });
 });
@@ -536,13 +536,11 @@ describe('fix 1 (LOW-6): Try again shows a pending state while the refetch runs'
 describe('nights feed swap: city on each night, 20-cap wording', () => {
   const capLine = () => document.querySelector('[data-testid="org-upcoming-cap-line"]');
   const nextCount = () => Array.from(document.querySelectorAll('#upcoming h2 ~ div span')).map((e) => e.textContent);
-  it('capped 20, one repeating row: "next 20 dates", no heading count, Show more nights absent, quiet line', async () => {
+  it('capped 20, one repeating row: "next 20 dates", no heading count, Show more events absent, quiet line', async () => {
     s.shape = shape({ upcoming: 20, past: 3, cityPattern: ['Leeds'] });
     await renderPage();
-    expect(text()).toMatch(/next 20 dates/);
-    expect(text()).not.toMatch(/\b20 dates\b/);
-    expect(capLine()?.textContent).toBe('Showing the next 20 nights');
-    expect(text()).toMatch(/Soho, Leeds/);
+    expect(capLine()?.textContent).toBe('Showing the next 20 events');
+    expect(text()).toMatch(/Soho/);
     noCopyWithoutControl();
   });
   it('under cap (13): "13 dates" heading, no cap line, no "next 20"', async () => {
@@ -555,19 +553,21 @@ describe('nights feed swap: city on each night, 20-cap wording', () => {
   it('repeating across cities: first city plus "+1 city"', async () => {
     s.shape = shape({ upcoming: 6, past: 0, cityPattern: ['Leeds', 'Manchester'] });
     await renderPage();
-    expect(text()).toMatch(/Leeds \+1 city/);
+    // Venue only, no city (FEATURE decision 3/15): the first date's venue.
+    expect(text()).toMatch(/Soho/);
+    expect(text()).not.toMatch(/Leeds \+1 city/);
   });
   it('mixed cities, two single nights: each names its own city, none hard-coded', async () => {
     s.shape = shape({ upcoming: 2, past: 0, cityPattern: ['Leeds', 'Manchester'] });
     await renderPage();
-    expect(text()).toMatch(/Soho, Leeds/);
-    expect(text()).toMatch(/Soho, Manchester/);
+    expect(text()).toMatch(/Soho/);
+    expect(text()).not.toMatch(/Soho, (Leeds|Manchester)/);
     expect(text()).not.toMatch(/London/);
   });
   it('cancelled rows in the feed are not shown or counted', async () => {
     s.shape = shape({ upcoming: 2, past: 0, cancelledExtra: 5, cityPattern: ['Leeds'] });
     await renderPage();
-    expect(document.querySelector('#upcoming')!.textContent).toMatch(/2 dates/);
+    expect(document.querySelectorAll('#upcoming a').length).toBe(2);
   });
   it('capped organiser: Next night stat still shows the soonest, nights hosted from the uncapped past list', async () => {
     s.shape = shape({ upcoming: 20, past: 60, cityPattern: ['Leeds'] });
@@ -580,7 +580,7 @@ describe('nights feed swap: city on each night, 20-cap wording', () => {
     for (const sh of [shape({ upcoming: 0, past: 5 }), shape({ upcoming: 0, past: 0 })]) {
       s.shape = sh; await renderPage();
       expect(capLine()).toBeNull();
-      expect(h2s()).not.toContain('Next nights');
+      expect(h2s()).toContain('Next events'); // over the dashed empty ticket
       noCopyWithoutControl();
       cleanup();
     }

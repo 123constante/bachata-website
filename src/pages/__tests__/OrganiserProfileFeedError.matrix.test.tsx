@@ -151,7 +151,7 @@ describe('public organiser page: a failed feed is an error state, never an empty
       expect(document.getElementById('upcoming')).toBeNull();
     } else {
       expect(errLine('upcoming')).toBeNull();
-      expect(!!document.getElementById('upcoming')).toBe(c.upcoming === 'data');
+      expect(!!document.getElementById('upcoming')).toBe(c.upcoming === 'data' || (c.upcoming === 'empty' && c.past !== 'error'));
     }
     // Past list vs its error line -- independent of upcoming.
     if (c.past === 'error') {

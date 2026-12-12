@@ -62,8 +62,9 @@ import { useListImpressions } from '@/lib/listImpressions';
 import { type EventRowProps } from '@/components/events/EventRow';
 import NightsCard from '@/modules/profile/NightsCard';
 import PastHighlights from '@/modules/profile/PastHighlights';
-import { countdownChip, venueCityLine, seriesCityLabel, upcomingWording, cardMetaLine, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
-import SeriesDatesSheet from '@/components/events/SeriesDatesSheet';
+import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
+import PastFullList from '@/modules/profile/PastFullList';
+import { countdownChip, venueCityLine, seriesCityLabel, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
 import { groupByEventId, stableRowKey } from '@/lib/eventListGrouping';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -284,9 +285,18 @@ const FullProfileMark = () => (
 
 /** The empty states' one way out: what is on elsewhere. */
 const BrowseNightsLink = () => (
-  <Link to="/parties" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 18px', borderRadius: 100, background: 'rgba(246,241,234,0.1)', border: '1px solid rgba(246,241,234,0.2)', color: D.cream, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-    Browse upcoming nights
+  <Link to="/parties" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 48, padding: '1px 6px', borderRadius: 12, background: 'linear-gradient(160deg,#F4D89A,#D2A350)', color: '#1a1208', fontSize: 15, fontWeight: 800, textDecoration: 'none' }}>
+    Browse events
   </Link>
+);
+
+/** Month divider above the first ticket of each month: italic serif, gold rules fading out either side. */
+const MonthDivider = ({ label }: { label: string }) => (
+  <div data-testid="upcoming-month" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 7px', fontFamily: SERIF, fontStyle: 'italic', fontSize: 16, lineHeight: 1, fontWeight: 600, color: '#F4D89A' }}>
+    <span aria-hidden="true" style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,rgba(231,190,110,0),rgba(231,190,110,0.45))' }} />
+    <span>{label}</span>
+    <span aria-hidden="true" style={{ flex: 1, height: 1, background: 'linear-gradient(270deg,rgba(231,190,110,0),rgba(231,190,110,0.45))' }} />
+  </div>
 );
 
 /**
@@ -304,11 +314,8 @@ const FeedErrorLine = ({ feed, what, onRetry, retrying }: { feed: 'upcoming' | '
   </section>
 );
 
-// 44px past rows make a busy year very tall; show the latest few per year.
-const PAST_ROWS_PER_YEAR = 8;
-// Rows / years shown before the "Show all" toggles.
-const UPCOMING_VISIBLE = 3;
-const PAST_YEARS_VISIBLE = 3;
+// Tickets shown before "Show more events" (a series is one ticket).
+const UPCOMING_VISIBLE = 4;
 
 // Scrolls a section's top into view without touching the URL hash (a hash
 // link adds a history entry and cannot target a section that renders late).
@@ -372,7 +379,7 @@ const buildNightsCardProps = (
   const key = formatWallClockLocal(event.displayStart, 'yyyy-MM-dd');
   const chip = countdownChip(key, todayKey);
   const name = series?.name ?? event.name;
-  const venue = series ? venueCityLine(series.location, series.cityLabel) : venueCityLine(event.location, event.cityName ?? event.city);
+  const venue = ticketVenue(series ? series.location : event.location);
   const { day, mon } = dateParts(event.displayStart);
   return {
     href: event.occurrenceId ? `/event/${event.id}?occurrenceId=${event.occurrenceId}` : `/event/${event.id}`,
@@ -384,8 +391,10 @@ const buildNightsCardProps = (
     month: mon,
     chipText: chip?.text ?? null,
     chipSoon: chip?.soon ?? false,
-    metaLine: cardMetaLine(venue, series ? null : eventTime(event.displayStart)),
-    actionLabel: series?.tag ? `See ${series.tag}` : nightsActionLabel(series ? 'series' : 'single', series?.dateCount ?? 1),
+    metaLine: venue,
+    time: series ? null : eventTime(event.displayStart),
+    dateCount: series?.dateCount,
+    actionLabel: nightsActionLabel('single', 1),
     initials: fallbackInitials(name, organiserName),
     fallbackIndex,
   };
@@ -551,11 +560,9 @@ const OrganiserProfile = () => {
   const nameRef = useHugText(!!eip);
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [openSeriesEventId, setOpenSeriesEventId] = useState<string | null>(null);
-  const [showAllPastYears, setShowAllPastYears] = useState(false);
   const [pastListOpen, setPastListOpen] = useState(false);
-  const [openPastYears, setOpenPastYears] = useState<Set<string>>(() => new Set());
+  const [activePastYear, setActivePastYear] = useState<string | null>(null);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const [expandedPastYears, setExpandedPastYears] = useState<Set<string>>(() => new Set());
   const { data: entity, isLoading: entityLoadingRaw, error, refetch: refetchEntity, isFetching: entityFetching } = useQuery({
     queryKey: organiserEntityQueryKey(id),
     queryFn: () => fetchOrganiserEntity(id as string),
@@ -817,6 +824,7 @@ const OrganiserProfile = () => {
     });
   }, [upcomingEvents]);
 
+  // Tickets, not dates: a series is one ticket, so the button hides at 4 or fewer tickets.
   const visibleItems = showAllUpcoming ? upcomingListItems : upcomingListItems.slice(0, UPCOMING_VISIBLE);
   // "dates" counts individual occurrences, not list rows -- a collapsed
   // series row counts for all of its dates, not just 1, so this matches what
@@ -847,15 +855,10 @@ const OrganiserProfile = () => {
     return groups;
   }, [pastEvents]);
 
-  // Only the most recent 3 years mount by default -- a decade-old organiser's
-  // full history is fetched (for the "since <year>" stat) but doesn't need to
-  // render 500+ DOM rows on a mobile-first page just because they're collapsed.
   const pastStrip = pastCounts(
     pastEvents.map((e) => ({ dateKey: formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') })),
     todayKey,
   );
-  const visiblePastYears = showAllPastYears ? pastByYear : pastByYear.slice(0, PAST_YEARS_VISIBLE);
-  const hiddenPastYears = pastByYear.slice(visiblePastYears.length);
 
   // --- Loading ---
   if (isLoading) {
@@ -999,7 +1002,7 @@ const OrganiserProfile = () => {
     if (!navigator.clipboard?.writeText) { failed(); return; }
     navigator.clipboard.writeText(value).then(() => toast({ title: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} copied` }), failed);
   };
-  const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 16, lineHeight: 1.3, margin: 0, color: D.cream };
+  const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 27, lineHeight: '27px', margin: '12px 0 4px', textAlign: 'center', color: D.cream };
   const sectionCount: React.CSSProperties = { fontSize: 12, color: 'rgba(246,241,234,0.6)', fontWeight: 600 };
   const moreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px', background: 'none', border: 'none', color: D.gold, fontSize: 13, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.04em' };
   const heroMore = hero.truncated ? (
@@ -1232,41 +1235,46 @@ const OrganiserProfile = () => {
             </div>
           </section>
         )}
-        {/* NEXT NIGHTS */}
+        {/* NEXT EVENTS (lower-fable ticket wall) */}
         {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
           <section id="upcoming" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
-            {/* Wraps at 360px: the owner's Create event link goes under the count rather than off the screen. */}
-            <div style={{ display: 'flex', alignItems: eip ? 'center' : 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-              <h2 style={sectionH2}>Next nights</h2>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginLeft: 'auto' }}>
-                {wording.headingCount && <span style={sectionCount}>{wording.headingCount}</span>}
-                {eip?.slot('create-event')}
-              </div>
-            </div>
+            <h2 style={sectionH2}>Next events</h2>
+            {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
             <div id="next-nights-list">
-            <div className="flex flex-col gap-2">
-              {visibleItems.map((item, i) =>
-                item.kind === 'single' ? (
-                  <NightsCard key={stableRowKey(item.event.occurrenceId, item.event.id, i)} impressionRef={trackImpression(item.event.id)} {...buildNightsCardProps(item.event, todayKey, i, ep.name)} />
-                ) : (
-                  <NightsCard
-                    key={item.eventId}
-                    impressionRef={trackImpression(item.eventId)}
-                    {...buildNightsCardProps(item.dates[0], todayKey, i, ep.name, {
-                      name: item.name,
-                      posterUrl: item.posterUrl,
-                      location: item.location,
-                      cityLabel: item.cityLabel,
-                      dateCount: item.dates.length,
-                      tag: wording.seriesTag ?? undefined,
-                      onClick: () => setOpenSeriesEventId(item.eventId),
-                    })}
-                  />
-                ),
-              )}
-            </div>
+              {visibleItems.map((item, i) => {
+                const first = item.kind === 'single' ? item.event : item.dates[0];
+                const monthKey = (formatWallClockLocal(first.displayStart, 'yyyy-MM-dd') ?? '').slice(0, 7);
+                const prev = i > 0 ? visibleItems[i - 1] : null;
+                const prevFirst = prev ? (prev.kind === 'single' ? prev.event : prev.dates[0]) : null;
+                const prevMonthKey = prevFirst ? (formatWallClockLocal(prevFirst.displayStart, 'yyyy-MM-dd') ?? '').slice(0, 7) : null;
+                const divider = !prev || monthKey !== prevMonthKey ? monthDividerLabel(formatWallClockLocal(first.displayStart, 'yyyy-MM-dd')) : null;
+                const soonest = i === 0;
+                return (
+                  <div key={item.kind === 'single' ? stableRowKey(item.event.occurrenceId, item.event.id, i) : item.eventId}>
+                    {divider && <MonthDivider label={divider} />}
+                    <div style={{ marginBottom: 8 }}>
+                      {item.kind === 'single' ? (
+                        <NightsCard impressionRef={trackImpression(item.event.id)} isSoonest={soonest} {...buildNightsCardProps(item.event, todayKey, i, ep.name)} />
+                      ) : (
+                        <NightsCard
+                          impressionRef={trackImpression(item.eventId)}
+                          isSoonest={soonest}
+                          {...buildNightsCardProps(item.dates[0], todayKey, i, ep.name, {
+                            name: item.name,
+                            posterUrl: item.posterUrl,
+                            location: item.location,
+                            cityLabel: item.cityLabel,
+                            dateCount: item.dates.length,
+                            onClick: () => setOpenSeriesEventId(item.eventId),
+                          })}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             {upcomingListItems.length > UPCOMING_VISIBLE && (
               <button onClick={() => { if (showAllUpcoming) scrollBackIfAbove('upcoming'); setShowAllUpcoming((v) => !v); }} aria-expanded={showAllUpcoming} style={moreBtn}>
@@ -1274,31 +1282,20 @@ const OrganiserProfile = () => {
               </button>
             )}
             {wording.capLine && (
-              <p data-testid="org-upcoming-cap-line" style={{ textAlign: 'center', fontSize: 12, opacity: 0.6, margin: '10px 0 0' }}>{wording.capLine}</p>
+              <p data-testid="org-upcoming-cap-line" style={{ textAlign: 'center', fontSize: 12, opacity: 0.6, margin: '8px 0 0' }}>{wording.capLine}</p>
             )}
           </section>
         )}
 
-        {/* Nothing upcoming, no nights at all: one quiet line and a way out. */}
-        {emptyKind === 'none' && (
-          <section className="px-5 md:px-12 py-3" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }} data-testid="org-public-empty" data-kind={emptyKind}>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <p style={{ margin: 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>{NO_DATES_ANNOUNCED}.</p>
+        {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
+        {(emptyKind === 'none' || emptyKind === 'past-only') && (
+          <section id="upcoming" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+            <h2 style={sectionH2}>Next events</h2>
+            <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
+              <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
+              {emptyKind === 'none' && <small style={{ display: 'block', fontSize: 12.5, color: 'rgba(246,241,234,0.72)', margin: '-4px 0 10px' }}>Events show here once the organiser publishes one.</small>}
               <BrowseNightsLink />
-              {eip?.slot('create-first-event')}
-            </div>
-          </section>
-        )}
-
-        {/* Nothing upcoming but nights in the past: the quiet line, whether or not
-            the past list below has rows to show (fix round 1, review L4: it used
-            to render only inside that list). */}
-        {emptyKind === 'past-only' && pastEvents.length === 0 && (
-          <section className="px-5 md:px-12 py-3" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }} data-testid="org-public-empty" data-kind={emptyKind}>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <p style={{ margin: 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>{NO_DATES_ANNOUNCED}.</p>
-              <BrowseNightsLink />
-              {eip?.slot('create-another-event')}
+              {eip && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 10 }}>{eip.slot(emptyKind === 'none' ? 'create-first-event' : 'create-another-event')}</div>}
             </div>
           </section>
         )}
@@ -1307,18 +1304,9 @@ const OrganiserProfile = () => {
         {pastFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
         {pastEvents.length > 0 && (
           <section id="past" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16">
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-              <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past nights'}</h2>
-              {/* The highlights strip prints "N nights hosted"; the header count shows only when there is no strip. */}
-              {pastStrip.total === 0 && <span style={sectionCount}>{pastEvents.length} hosted</span>}
-            </div>
-            {emptyKind === 'past-only' && (
-              <div data-testid="org-public-empty" data-kind={emptyKind} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '-4px 0 8px' }}>
-                <p style={{ margin: 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>{NO_DATES_ANNOUNCED}.</p>
-                <BrowseNightsLink />
-                {eip?.slot('create-another-event')}
-              </div>
-            )}
+            <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
+            {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
+            {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
             <PastHighlights
               total={pastStrip.total}
               latest={pastEvents.slice(0, 6).map((e, i) => ({
@@ -1327,71 +1315,34 @@ const OrganiserProfile = () => {
                 name: e.name,
                 posterUrl: e.poster_url,
                 weekday: formatWallClockLocal(e.displayStart, 'EEEE'),
-                dateLabel: formatWallClockLocal(e.displayStart, 'd MMM'),
+                dateLabel: shortDateLabel(formatWallClockLocal(e.displayStart, 'yyyy-MM-dd')),
                 venue: e.location?.trim() || null,
               }))}
               showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
-              onToggleList={() => setPastListOpen((v) => !v)}
+              onToggleList={() => { if (pastListOpen) scrollBackIfAbove('past'); setPastListOpen((v) => !v); }}
               years={pastByYear.map((g) => ({ year: g.year, count: g.events.length }))}
+              activeYear={activePastYear ?? pastByYear[0]?.year ?? null}
               onYear={(year) => {
                 setPastListOpen(true);
-                const idx = pastByYear.findIndex((g) => g.year === year);
-                if (idx >= PAST_YEARS_VISIBLE) setShowAllPastYears(true);
-                setOpenPastYears((prev) => new Set(prev).add(year));
-                setTimeout(() => scrollToId(`past-${year}`), 50);
+                setActivePastYear(year);
+                // First month header of that year (the list is newest first).
+                setTimeout(() => document.querySelector(`[id^="past-${year}-"]`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }), 50);
               }}
               organiserName={ep.name}
             />
             {pastListOpen && (
-            <div className="flex max-w-3xl flex-col gap-2">
-              {visiblePastYears.map((group, gi) => { const shown = expandedPastYears.has(group.year) ? group.events : group.events.slice(0, PAST_ROWS_PER_YEAR); return (
-                <details key={group.year} id={`past-${group.year}`} open={gi === 0 || openPastYears.has(group.year)} className="scroll-mt-16 rounded-2xl border" style={{ borderColor: 'rgba(246,241,234,0.08)', padding: '0 12px' }}>
-                  <summary
-                    className="flex min-h-[44px] cursor-pointer list-none items-center justify-between"
-                    style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' as const, color: 'rgba(246,241,234,0.7)' }}
-                  >
-                    <span>{group.year} &middot; {group.events.length} {group.events.length === 1 ? 'night' : 'nights'}</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={D.gold} strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                  </summary>
-                  <div className="flex flex-col pb-1">
-                    {shown.map((e, i) => {
-                      const href = e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`;
-                      const label = formatWallClockLocal(e.displayStart, 'EEEE d MMM') ?? 'TBA';
-                      return (
-                        <Link
-                          key={stableRowKey(e.occurrenceId, e.id, i)}
-                          to={href}
-                          className="flex min-h-[44px] items-center gap-2 no-underline"
-                          style={{ borderBottom: i < shown.length - 1 ? '1px solid rgba(246,241,234,0.05)' : undefined }}
-                        >
-                          <span
-                            className="h-7 w-7 flex-shrink-0 rounded-md"
-                            style={{ background: e.poster_url ? undefined : PAST_GRADS[i % PAST_GRADS.length], backgroundImage: cssUrl(e.poster_url, srcWidthFor(28)), backgroundSize: 'cover', backgroundPosition: 'center' }}
-                          />
-                          <span className="flex-shrink-0 whitespace-nowrap text-sm" style={{ width: 132, color: D.cream }}>{label}</span>
-                          <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'rgba(246,241,234,0.75)' }}>{e.name}</span>
-                        </Link>
-                      );
-                    })}
-                    {group.events.length > PAST_ROWS_PER_YEAR && (
-                      <button
-                        onClick={() => { if (expandedPastYears.has(group.year)) scrollBackIfAbove(`past-${group.year}`); setExpandedPastYears((prev) => { const next = new Set(prev); if (next.has(group.year)) next.delete(group.year); else next.add(group.year); return next; }); }}
-                        aria-expanded={expandedPastYears.has(group.year)}
-                        style={{ ...moreBtn, fontSize: 12 }}
-                      >
-                        {expandedPastYears.has(group.year) ? 'Show fewer' : `Show all ${group.events.length} nights in ${group.year}`}
-                      </button>
-                    )}
-                  </div>
-                </details>
-              ); })}
-            </div>
-            )}
-            {pastListOpen && pastByYear.length > PAST_YEARS_VISIBLE && (
-              <button onClick={() => { if (showAllPastYears) scrollBackIfAbove('past'); setShowAllPastYears((v) => !v); }} aria-expanded={showAllPastYears} style={moreBtn}>
-                {showAllPastYears ? 'Show fewer years' : `Show earlier years (${hiddenPastYears.length})`}
-              </button>
+              <PastFullList
+                rows={pastEvents.map((e, i) => ({
+                  key: stableRowKey(e.occurrenceId, e.id, i),
+                  href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
+                  name: e.name,
+                  dateKey: formatWallClockLocal(e.displayStart, 'yyyy-MM-dd'),
+                  weekday: formatWallClockLocal(e.displayStart, 'EEEE'),
+                  dateLabel: shortDateLabel(formatWallClockLocal(e.displayStart, 'yyyy-MM-dd')),
+                  venue: e.location?.trim() || null,
+                }))}
+              />
             )}
           </section>
         )}
@@ -1409,7 +1360,22 @@ const OrganiserProfile = () => {
         open={!!openSeries}
         onOpenChange={(o) => { if (!o) setOpenSeriesEventId(null); }}
         seriesName={openSeries?.name ?? ''}
-        dates={(openSeries?.dates ?? []).map((e, i) => buildEventRowProps(e, todayKey, i))}
+        posterUrl={openSeries?.posterUrl ?? null}
+        initials={fallbackInitials(openSeries?.name, ep.name)}
+        venue={openSeries ? seriesTicketVenue(openSeries.dates) : null}
+        dates={(openSeries?.dates ?? []).map((e, i): SeriesSheetDate => {
+          const key = formatWallClockLocal(e.displayStart, 'yyyy-MM-dd');
+          const chip = countdownChip(key, todayKey);
+          const sameYear = (key ?? '').slice(0, 4) === todayKey.slice(0, 4);
+          return {
+            key: stableRowKey(e.occurrenceId, e.id, i),
+            href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
+            weekday: formatWallClockLocal(e.displayStart, 'EEEE') ?? '',
+            dateLabel: formatWallClockLocal(e.displayStart, sameYear ? 'd MMMM' : 'd MMMM yyyy') ?? 'TBA',
+            chipText: chip?.text ?? null,
+            chipSoon: chip?.soon ?? false,
+          };
+        })}
       />
     </GlobalLayout>
   );

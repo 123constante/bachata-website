@@ -292,7 +292,7 @@ describe('Create event: only the owner or a manager, on both events shapes', () 
     h.events = r.shape === 'upcoming nights' ? UPCOMING : r.shape === 'past nights only' ? PAST : [];
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'Ritmo Latino' });
-    if (r.shape === 'upcoming nights') await screen.findByRole('heading', { name: 'Next nights' });
+    if (r.shape === 'upcoming nights') await screen.findByRole('heading', { name: 'Next events' });
     else await screen.findByTestId('org-public-empty');
     if (r.layer) {
       const link = await screen.findByTestId('eip-create-event');
@@ -302,13 +302,12 @@ describe('Create event: only the owner or a manager, on both events shapes', () 
       expect(link.textContent).toBe({ 'upcoming nights': 'Create event', 'no nights': 'Create your first event', 'past nights only': 'Create an event' }[r.shape]);
       expect(screen.getAllByTestId('eip-create-event')).toHaveLength(1);
       if (r.shape === 'upcoming nights') {
-        // Beside the date count, in the heading row.
-        const row = screen.getByRole('heading', { name: 'Next nights' }).parentElement!;
+        // Under the heading, in the Next events section.
+        const row = screen.getByRole('heading', { name: 'Next events' }).parentElement!;
         expect(row.contains(link)).toBe(true);
-        expect(row.textContent).toContain('1 date');
       } else {
-        // Beside "Browse upcoming nights".
-        expect(link.parentElement!.textContent).toContain('Browse upcoming nights');
+        // Beside "Browse events".
+        expect(link.closest('[data-testid="org-public-empty"]')!.textContent).toContain('Browse events');
       }
     } else {
       await new Promise((res) => setTimeout(res, 50));

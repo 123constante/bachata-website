@@ -74,8 +74,8 @@ export const upcomingWording = (totalDates: number, rowCount: number) => {
     headingCount: capped ? null : `${totalDates} ${totalDates === 1 ? 'date' : 'dates'}`,
     // Tag on a single repeating row that holds every returned date.
     seriesTag: capped && oneRowHoldsAll ? `next ${UPCOMING_CAP} dates` : null,
-    showMoreLabel: capped ? 'Show more nights' : `Show all ${totalDates} dates`,
-    capLine: capped ? `Showing the next ${UPCOMING_CAP} nights` : null,
+    showMoreLabel: 'Show more events',
+    capLine: capped ? `Showing the next ${UPCOMING_CAP} events` : null,
   };
 };
 
@@ -189,4 +189,11 @@ export const groupPastByMonth = <T extends { dateKey: string | null }>(rows: T[]
 export const shortDateLabel = (dateKey: string | null | undefined): string | null => {
   const p = ticketDateParts(dateKey);
   return p ? `${p.day} ${p.month}` : null;
+};
+
+/** Month divider text ("December 2026") from the wall-clock key; null for a missing/bad key. String slicing only. */
+export const monthDividerLabel = (dateKey: string | null | undefined): string | null => {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+  const m = Number(dateKey.slice(5, 7));
+  return m >= 1 && m <= 12 ? `${MONTHS_LONG[m - 1]} ${dateKey.slice(0, 4)}` : null;
 };

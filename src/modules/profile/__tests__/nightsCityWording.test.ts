@@ -15,9 +15,9 @@ describe('city + cap wording (one shared mapping)', () => {
     expect(seriesCityLabel([null])).toBeNull();
   });
   it('upcomingWording', () => {
-    expect(upcomingWording(13, 1)).toMatchObject({ capped: false, headingCount: '13 dates', capLine: null, seriesTag: null, showMoreLabel: 'Show all 13 dates' });
+    expect(upcomingWording(13, 1)).toMatchObject({ capped: false, headingCount: '13 dates', capLine: null, seriesTag: null, showMoreLabel: 'Show more events' });
     expect(upcomingWording(1, 1).headingCount).toBe('1 date');
-    expect(upcomingWording(20, 1)).toMatchObject({ capped: true, headingCount: null, seriesTag: 'next 20 dates', showMoreLabel: 'Show more nights', capLine: 'Showing the next 20 nights' });
+    expect(upcomingWording(20, 1)).toMatchObject({ capped: true, headingCount: null, seriesTag: 'next 20 dates', showMoreLabel: 'Show more events', capLine: 'Showing the next 20 events' });
     expect(upcomingWording(20, 5).seriesTag).toBeNull();
   });
 });
