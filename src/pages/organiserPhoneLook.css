@@ -117,5 +117,5 @@
     text-align: center;
   }
   .org-look [data-testid='org-feed-error-team'] { margin-bottom: 20px !important; }
-  .org-look [data-testid='org-feed-error-team'] .org-title { margin: 16px 0 20px !important; }
+  .org-look [data-testid='org-feed-error-team'] .org-title { margin: 28px 0 8px !important; }
 }
