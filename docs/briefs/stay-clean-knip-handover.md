@@ -59,3 +59,12 @@ False positives found and fixed in `knip.json` / guard env: 5 gated `list.*` rou
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiCrVAApeLZ65T5LsEe
+
+## Fix round 1 (review 3088-r1 blocker)
+
+- `knip.json` entries are now explicit: `api`, `middleware.ts`, top-level `scripts/*`, `scripts/{ci,e2e}`, `__tests__`, the 7 hooks a hook config runs (not `session-lock.mjs`), `bin/*`, spec/test files and the named test harness files. `tests/e2e-attic/**` is ignored (no runner collects it). No `files` findings: every run file is an entry.
+- Baseline rewritten: 573 keys = exports 410, types 95, duplicates 37, dependencies 16, unlisted 10, devDependencies 4, unresolved 1, files 0.
+- `check-knip.mjs` uses `npx.cmd` plus `shell` on win32.
+- Proof (throwaway `export const zzProbeUnused`): `scripts/lib/is-money.mjs` FAIL, `scripts/lib/rpc-retry.mjs` FAIL, `src/lib/londonDate.ts` FAIL; removed, PASS. `scripts/hooks/session-lock.mjs` and `scripts/lib/entry-point.mjs` are NOT caught: `await import()` counts as whole-module use (documented in ci-guard-notes).
+- Green: `--self-test` 16/16, check-script-conventions, prove-entry-point-dispatch, check-workflow-artifact-policy, check:mojibake.
+- Not verified: tsc (no TS touched); Windows run (no Windows here); PR body not edited (plain git only), proof lives here.

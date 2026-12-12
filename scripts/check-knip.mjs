@@ -132,9 +132,9 @@ export function parseBaseline(text) {
 
 function defaultRunKnip() {
   const res = spawnSync(
-    'npx',
+    process.platform === 'win32' ? 'npx.cmd' : 'npx',
     ['--yes', `knip@${KNIP_VERSION}`, '--reporter', 'json', '--no-exit-code'],
-    { cwd: ROOT, env: { ...process.env, ...KNIP_ENV }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+    { cwd: ROOT, shell: process.platform === 'win32', env: { ...process.env, ...KNIP_ENV }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   );
   return { status: res.status, error: res.error, stdout: res.stdout || '', stderr: res.stderr || '' };
 }

@@ -3,9 +3,16 @@
   "entry": [
     "api/**/*.{ts,js,mjs}",
     "middleware.ts",
-    "scripts/**/*.{mjs,js,cjs,ts}",
-    "bin/**/*.{mjs,js,cjs}",
-    "tests/**/*.{ts,tsx,mjs,js}"
+    "scripts/*.{mjs,js,cjs,ts}",
+    "scripts/{ci,e2e}/**/*.{mjs,js,cjs,ts}",
+    "scripts/**/__tests__/**/*.{mjs,js,cjs,ts}",
+    "scripts/hooks/{arc-checkpoint,ctx-gate-cloud,pre-exec-guard,push-or-block,review-stamp,session-boot,session-lock-block}.mjs",
+    "bin/*.{mjs,js,cjs}",
+    "tests/**/*.{test,spec}.{ts,tsx,mjs,js}",
+    "tests/setup-env.ts",
+    "tests/e2e/harness/gateHarness.tsx",
+    "tests/e2e/helpers/mockSupabaseServer.ts",
+    "tests/harness/going-p3/*.{ts,tsx,mjs}"
   ],
   "project": [
     "app/**/*.{ts,tsx}",
@@ -19,7 +26,8 @@
     "vite.*.ts"
   ],
   "ignore": [
-    "supabase/functions/**"
+    "supabase/functions/**",
+    "tests/e2e-attic/**"
   ],
   "ignoreUnresolved": [
     "^\\./\\+types/"
