@@ -58,7 +58,7 @@ const mount = (where: 'home' | 'nights' = 'home') => {
     </QueryClientProvider>,
   );
 };
-const RQ = '’';
+const RQ = '\u2019';
 const quiet = () => document.querySelector('.pq');
 const q = (sel: string) => quiet()?.querySelector(sel)?.textContent ?? null;
 
@@ -75,12 +75,12 @@ const IN = (joined?: number): D => ({ state: 'in', city_id: 'c-lon', city_name: 
 describe('state table (tonight)', () => {
   it.each([
     ['not joined', {}, 'Meet dancers tonight', 'Join the group chat. It opens when 7 dancers are in.', 'Count me in'],
-    ['in, joined null', IN(), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 0', IN(0), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 2', IN(2), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 3', IN(3), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '4 more to open'],
-    ['in, joined 6', IN(6), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '1 more to open'],
-    ['in, joined 7', IN(7), `✓ You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
+    ['in, joined null', IN(), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
+    ['in, joined 0', IN(0), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
+    ['in, joined 2', IN(2), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
+    ['in, joined 3', IN(3), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '4 more to open'],
+    ['in, joined 6', IN(6), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '1 more to open'],
+    ['in, joined 7', IN(7), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
     ['open', { state: 'open', chat_id: 'ch1', city_id: 'c-lon', city_name: 'London' }, `Tonight${RQ}s chat is open`, 'Chat is open!', 'Open the chat'],
     ['closed', { state: 'closed' }, `Tonight${RQ}s chat`, `This night${RQ}s chat has closed for you.`, null],
     ['left', { state: 'left' }, `Tonight${RQ}s chat`, `This night${RQ}s chat has closed for you.`, null],
@@ -127,7 +127,7 @@ describe('another day uses the weekday', () => {
     expect(q('h4')).toBe(`Meet dancers tonight`);
     fireEvent.click(screen.getByTestId('poster-more'));
     fireEvent.click(screen.getByTestId('poster-day-2026-12-13'));
-    await waitFor(() => expect(q('h4')).toBe(`✓ You${RQ}re in Sunday${RQ}s chat`));
+    await waitFor(() => expect(q('h4')).toBe(`\u2713 You${RQ}re in Sunday${RQ}s chat`));
     expect(quiet()?.querySelector('.pq-pill')?.textContent).toBe('2 more to open');
   });
 });
