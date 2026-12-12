@@ -1,5 +1,6 @@
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { weekdayOfKey } from '@/lib/londonDate';
+import { ownerWeeklyRule } from '../../shared/eventState';
 
 /**
  * Part 2a of the new event page: the words, the next-two-dates list and which parts each status sheet shows.
@@ -58,6 +59,15 @@ export function weekdayName(key: string): string {
 export function shortDay(key: string): string {
   const [, m, d] = key.split('-').map(Number);
   return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
+}
+
+/**
+ * The one weekday (0-6, Sunday first) a weekly series ends on: the rule's weekday, else the shown day's weekday, else Sunday.
+ * The end sheet and the end command both read this, so the sheet never offers a date the command refuses.
+ */
+export function seriesRuleDay(series: { format: string | null; recurrence_rule: unknown }, day: string): number {
+  const w = ownerWeeklyRule(series)?.weekdays[0];
+  return typeof w === 'number' ? w : Math.max(0, WEEKDAY_NAMES.indexOf(day));
 }
 
 export interface StatusDate { date: string; cancelled: boolean }

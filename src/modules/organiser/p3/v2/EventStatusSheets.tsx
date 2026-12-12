@@ -48,6 +48,8 @@ export interface EndSheetProps extends EventStatusCommon {
   today: string;
   /** Weekday word for the quiet link, e.g. Friday. */
   weekday: string;
+  /** The series rule weekday (0-6) from seriesRuleDay: the only weekday offered as a last night. */
+  ruleDay: number;
   onConfirm: (pick: { last: string | null; answer: TonightAnswer | null }) => void;
   onPause: () => void;
   onCancelAll: () => void;
@@ -59,8 +61,7 @@ export function EndSheet(p: EndSheetProps) {
   const [answer, setAnswer] = useState<TonightAnswer | null>(null);
   const parts = endParts({ weekly: p.weekly, tonight: p.tonight, paused: p.paused, last, answer });
   // Coming = today onward; only dates on the series rule weekday (the end command refuses any other).
-  const ruleDay = WEEKDAY_NAMES.indexOf(p.weekday);
-  const next = comingTwoDates(p.dates, p.today, ruleDay < 0 ? undefined : ruleDay);
+  const next = comingTwoDates(p.dates, p.today, p.ruleDay);
   return (
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>
