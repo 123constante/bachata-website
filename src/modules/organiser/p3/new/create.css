@@ -105,7 +105,7 @@
 .p3-theme.p3-frame.r4-look:has([data-mcp="on"]) { padding-bottom: 0; background: #fff; }
 /* organiserMatchStart: the "no organiser page" and "Ask the team" screens (same [data-mcp="on"] scope). Look only. */
 /* letter-spacing: "Inter Variable" draws this text a little wider than the mockup's static Inter, which moved a line break. */
-.p3-theme [data-mcp="on"] .p3-start-why { font-size: 17px; line-height: 1.35; letter-spacing: -0.07px; }
+.p3-theme [data-mcp="on"] .p3-start-why { font-size: 17px; line-height: 1.35; letter-spacing: -0.15px; }
 .p3-theme [data-mcp="on"] .p3-start-main {
   box-sizing: border-box; height: 52px; min-height: 52px; padding: 0 16px; line-height: 52px; font-size: 15px; font-weight: 700; background: rgb(29, 10, 3); color: #fff; border-radius: 14px;
 }
