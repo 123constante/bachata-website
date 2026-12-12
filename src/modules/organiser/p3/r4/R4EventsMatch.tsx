@@ -171,7 +171,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
 
   if (plain) {
     return (
-      <div className={cls} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
+      <div className={`${cls} r4me-plain`} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
         {notices}
         <h1 className="r4me-title r4me-big">My events</h1>
         <div data-testid="r4-drafts-plain">

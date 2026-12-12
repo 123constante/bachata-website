@@ -57,3 +57,6 @@
 .r4me.r4me-dlook .r4me-dsheet { display: flex; flex-direction: column; gap: 10px; }
 .r4me .r4me-fspace { height: 73px; }
 .r4me.r4me-dlook .r4me-dyes:disabled { opacity: 0.6; }
+/* Plain drafts view only: the whole screen is white (the shell's #FDFDFD shows through below the last row otherwise) */
+.p3-theme.p3-frame.r4-look:has(.r4me-plain) { background: #fff; }
+.r4me.r4me-plain { min-height: 100dvh; }

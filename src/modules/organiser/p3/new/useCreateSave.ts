@@ -14,7 +14,7 @@ import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
-import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, draftBlock, savePlan, type CreateDraft, type StepKey } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, draftBlock, kindInfo, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
 /**
@@ -109,6 +109,16 @@ export const SYNC_EVERY_MS = 60_000;
 /** S2.7 N3: the least gap between a send and a hidden-tab or page-hide send. */
 export const HIDE_GAP_MS = 10_000;
 
+/**
+ * The format the SERVER holds for a draft row: what its create (or last landed sync) actually sent, by series id.
+ * The server refuses a repeating row turned into `one_off` (format_needs_collapse), so the When sheet locks on this,
+ * never on the draft's kind. Unknown (a reload) reads as the draft's own kind via `heldFormat`.
+ */
+const serverFormats = new Map<string, string>();
+export const noteServerFormat = (seriesId: string, format: unknown) => { if (typeof format === 'string') serverFormats.set(seriesId, format); };
+export const forgetServerFormat = (seriesId: string) => { serverFormats.delete(seriesId); };
+export const heldFormat = (d: { seriesId: string; kind: CreateKind }): string | null => serverFormats.get(d.seriesId) ?? kindInfo(d.kind)?.format ?? null;
+
 export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null }: {
   draft: CreateDraft; cover: File | null; organiser: HomeOrganiser | null; today: string;
   /** S2.2: the switch organiserDraftV2. OFF = nothing is sent before Save. */
@@ -119,6 +129,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   onCreated?: () => void;
 }) {
   const navigate = useNavigate();
+  // the latest draft, for a timer that fires after the render it was set in (the early create must not send a stale format)
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const location = useLocation();
   // S2.12 F2: the link as it is now (a create reply may land after Next moved the step)
   const locNow = useRef(location);
@@ -242,6 +255,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const cmd = upsertCommand(payload);
     const sig = JSON.stringify(cmd);
     if (fieldsSent.current === sig) return;
+    // a repeating format may land even when the reply is lost, so it counts as held from the send
+    if (payload.format === 'recurring') noteServerFormat(seriesId, 'recurring');
     if (stale.current) { await reread(); stale.current = false; }
     // closeFlushKeysBeforeSend (P399 N7): the keys go in before the send, as a closing page (keepalive) never reaches the code
     // after its await; a key sent, or possibly sent, may be on the server, so one emptied later is cleared (as a lost reply)
@@ -265,6 +280,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
     fieldsSeq.current += 1;
     fieldsSent.current = sig;
+    noteServerFormat(seriesId, payload.format);
     // a key sent once is held on the server: emptied later, it is cleared too
     earlyKeys.current = [...new Set([...earlyKeys.current, ...Object.keys(payload)])];
     rememberEarly();
@@ -465,15 +481,18 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
    */
   const earlyCreate = (): Promise<void> => {
     if (earlyPending.current) return earlyPending.current;
-    if (!organiser || inFlight.current || created() || !buildableKind(draft.kind)?.format) return Promise.resolve();
+    if (!organiser || inFlight.current || created() || !buildableKind(draftRef.current.kind)?.format) return Promise.resolve();
     const go1 = async () => {
       setEarly({ s: 'sending' });
-      const payload = createPayload(draft, { cityId: await draftCity() });
+      const cityId = await draftCity();
+      // read the draft AFTER the wait: a type changed meanwhile must not send the old format
+      const payload = createPayload(draftRef.current, { cityId });
       const cmd = createSeriesCommand(payload, organiser.id);
       const key = keyFor(`create|${JSON.stringify(cmd)}`);
       // S2.7 A2: `answered` = the create's own reply came; else the row may hold an earlier create, so the next send always goes
       // S2.10 G1: a lost reply keeps every key a create carried (this one and earlier ones), never only this payload's
       const sentFields = (answered = true) => {
+        noteServerFormat(seriesId, payload.format);
         earlyKeys.current = answered ? Object.keys(payload) : [...new Set([...earlyKeys.current, ...createSentKeys.current])];
         fieldsSent.current = answered ? JSON.stringify(upsertCommand(payload)) : null;
         rememberEarly();

@@ -1,0 +1,12 @@
+# Handover: new-night-b fix3 (PR 3065)
+
+Done (branch `claude/new-night-b2`, flag `organiserMatchCreate` stays off):
+- `useCreateSave.ts`: remembers the format the create / last landed sync sent, per series id (`noteServerFormat`, `heldFormat`). The early create reads the latest draft through a ref AFTER its city wait, so a type changed within 800 ms sends the current format.
+- `sheetsNameDate.tsx`: "One event" locks on the format the SERVER holds (`recurring`), not on `draft.kind`. A row still `one_off` is not locked. "Done" re-checks the lock; a refused kind reverts to the old kind and the reason line shows.
+- Plain Drafts list (`organiserMatchDrafts`, `plain`): class `r4me-plain` and `.p3-theme.p3-frame.r4-look:has(.r4me-plain) { background: #fff }`, `min-height: 100dvh`. No other view changes.
+- Tests: `p3/new/__tests__/oneEventLock.test.tsx` (4 of 5 fail on the old code, all pass now). `src/modules/organiser/p3/new` + `p3/r4` suites: 2734 pass. tsc: 0 errors in touched files. check:mojibake clean.
+
+Left / not verified:
+- No 390x844 browser walk of the white Drafts list (the `:has` background reaching below the last row is by CSS reading only).
+- PR body not updated from this worker (gh PR edit is not available here): owner should add the line "Plain Drafts list is white #FFFFFF" and run both check scripts.
+- After a reload the held format is unknown, so the lock falls back to the draft's own kind (conservative).

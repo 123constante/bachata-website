@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { heldFormat } from './useCreateSave';
 import { COPY, NAME_MAX, blankCreate, kindInfo, withFirstDate, type CreateDraft, type CreateKind } from './model';
 
 /** The When chips, in the mockup's order, and the draft kind each one writes. */
@@ -37,13 +38,16 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
   const active = (c: { kind: CreateKind }) => shape(kind) === shape(c.kind) && (shape(kind) !== 'repeat' || kind === c.kind);
   const past = date !== '' && date < today;
   const dirty = kind !== draft.kind || date !== draft.firstDate;
-  // The server refuses a repeating event turned back into one date (format_needs_collapse) and then refuses every later sync,
-  // and this site has no collapse command. So once the server row exists and the draft repeats, "One event" is off.
-  const locked = (c: { kind: CreateKind }) => draft.created === true && shape(draft.kind) !== 'date' && shape(c.kind) === 'date';
+  // The server refuses a repeating row turned into one_off (format_needs_collapse) and then refuses every later sync, and this
+  // site has no collapse command. So "One event" is off while the format the SERVER holds repeats (not the draft's kind: a row
+  // still one_off can go back and forth, and a tap made before the row existed is re-checked in done()).
+  const locked = (c: { kind: CreateKind }) => draft.created === true && heldFormat(draft) === 'recurring' && shape(c.kind) === 'date';
   const pick = (c: { kind: CreateKind }) => { if (!locked(c) && !active(c)) setKind(c.kind); };
   const done = () => {
     if (!dirty) { close(); return; }
     if (past) return;
+    // the row may have landed since the tap: a refused kind stays as it was and the reason line shows
+    if (kind !== draft.kind && locked({ kind })) { setKind(draft.kind); return; }
     commit((d) => {
       // Sessions still the old type's untouched blank ones become the new type's blank ones; sessions the person changed stay.
       const blank = blankCreate(kind, d.seriesId);
