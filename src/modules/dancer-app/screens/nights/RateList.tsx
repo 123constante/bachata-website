@@ -234,7 +234,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
         <button type="button" className="rl-btn rl-second" onClick={() => setReload((n) => n + 1)}>Try again</button>
       </div>
     );
-  else
+  else {
     panelShown = RATE_PANEL_ENABLED;
     body = (
       <>
@@ -287,6 +287,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
         )}
       </>
     );
+  }
 
   return (
     <section className={panelShown ? 'rl rl-panel' : 'rl'} data-testid="rate-list" aria-label="Rate events">
