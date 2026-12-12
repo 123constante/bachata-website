@@ -130,6 +130,12 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const ref = publicEventRefOf(ws.series);
   const shareLink = picked && ref && typeof window !== 'undefined'
     ? `${window.location.origin}/event/${encodeURIComponent(ref)}${weekly ? `?occurrenceId=${picked.id}` : ''}` : null;
+  // Same test NightCard uses for nightOnSale, or tickets already sold.
+  const onlineNight = ticketsSold > 0 || (typesQ.data ?? []).some((t) => t.status === 'on_sale' && (t.occurrenceId == null || (!!picked && t.occurrenceId === picked.id)));
+  const hubEl = picked ? (
+    <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} online={flags.organiserMatchEventPage ? onlineNight : undefined} onOpenSold={flags.organiserMatchEventPage ? goTickets : undefined} shareLink={shareLink} sheetLink={shareLink ? refLink(shareLink) : null} toast={say}
+      raffleNight={{ seriesId: ws.series.id, date: picked.occurrence_date, dayLabel: fullDate(picked.occurrence_date) } as unknown as RaffleNightRow} />
+  ) : null;
   const addDate = (date: string) => {
     const step: WriteStep = { part: V2.addADate, target: 'series', id: ws.series.id, version: ws.series.version, command: addDateCommand(date), order: 1 };
     return saveNow([step], [], V2.addDateSaved, { noUndo: true });
@@ -179,15 +185,12 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       )}
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && shell && (
-          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)} />
+          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}>{hubEl}</NightBody>
         )}
         {!every && picked && !shell && (
           <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />
         )}
-        {!every && picked && (
-          <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} shareLink={shareLink} sheetLink={shareLink ? refLink(shareLink) : null} toast={say}
-            raffleNight={{ seriesId: ws.series.id, date: picked.occurrence_date, dayLabel: fullDate(picked.occurrence_date) } as unknown as RaffleNightRow} />
-        )}
+        {!every && picked && !shell && hubEl}
         {(weekly || shell) && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}

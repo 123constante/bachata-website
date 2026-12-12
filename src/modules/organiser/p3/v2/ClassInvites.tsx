@@ -32,13 +32,13 @@ export const noTeachersKey = (organiserId: string) => ['classes-without-teachers
 export interface WeekClass extends NoTeacherClass { teachers: string[]; invite_pending: boolean }
 export const classTeachersWeekKey = (pageId: string) => ['class-teachers-week', pageId] as const;
 
-const classInvitesKey = (occurrenceId: string) => ['class-invites', occurrenceId] as const;
+export const classInvitesKey = (occurrenceId: string) => ['class-invites', occurrenceId] as const;
 export const waitingInvitesKey = (organiserId: string) => ['class-invites-waiting', organiserId] as const;
 const MAX_NAME = 80;
 const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
 export const FAIL_COPY = "Couldn't make the link. Try again.";
 
-async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
+export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
   const d = must(await rpc('organiser_class_invite_list_v1', { p_occurrence_id: occurrenceId }));
   return Array.isArray(d) ? (d as ClassInvite[]) : [];
 }

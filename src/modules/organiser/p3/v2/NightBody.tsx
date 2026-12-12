@@ -1,20 +1,26 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
-import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, fetchDateDetail, setNightNoDoor } from '../../shared/selfServeApi';
 import { fullDate } from '../../shared/dateWords';
 import { upsertCommand } from '../../shared/seriesCommands';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { londonTodayKey } from '@/lib/londonDate';
+import { parsePayment } from '@/lib/paymentMethods';
+import { flags } from '@/lib/featureFlags';
+import { useGatedCopy } from '../onboarding/gate';
+import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
 import { draftsOf, useDateProgramme, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
-import { fetchUnclaimedTeachers, unclaimedKey } from './ClassInvites';
+import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvites, unclaimedKey } from './ClassInvites';
+import { laterNights } from './forwardTeachers';
+import { NightPriceSheet } from './PriceSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
 import { NightCancelArea, type CancelResult } from './CancelNight';
 import { WhereSheet, savedLabel, venueListFor, type PickedCity } from './WhereSheet';
@@ -36,8 +42,10 @@ const formOf = (r: DraftSession): SessForm => ({
  * The night page body (flag organiserMatchEventPage): the night's classes and parties as a timeline, an add button,
  * the Venue / Tickets / Flyer / Video / Description chips, then the cancel night area. Reads and saves exactly as WhenSheet and NightCard do.
  */
-export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCancelNight, onBringBack, soldCount = 0 }: {
+export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children }: {
   ws: EventWorkspace; date: WorkspaceDate; busy?: boolean; soldCount?: number;
+  /** The night hub (NightHub), drawn between the chips and the quiet lines. */
+  children?: ReactNode; onChangeLink?: () => void;
   onSave: OnSave; onBack: (step: WriteStep, before: Record<string, unknown> | null, label: string) => unknown;
   onOpenTickets?: () => void;
   onCancelNight: (reason: string) => Promise<CancelResult>; onBringBack: () => Promise<CancelResult>;
@@ -46,7 +54,12 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
   const s = ws.series;
   const oneOff = s.format === 'one_off';
   const today = londonTodayKey();
-  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | null>(null);
+  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'price' | null>(null);
+  const gated = useGatedCopy();
+  const doneBusy = useRef(false);
+  const [noDoorOpt, setNoDoorOpt] = useState<boolean | null>(null);
+  const [noDoorPending, setNoDoorPending] = useState(false);
+  const [noDoorErr, setNoDoorErr] = useState(false);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const why = nightSessionsOff(date, today, false);
@@ -70,6 +83,19 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
   const ids = [...new Set(rows.flatMap((r) => (r.people ?? []).filter((p) => !p.removed && p.role === 'teaching').map((p) => p.id)))];
   const unclaimed = useQuery({ queryKey: unclaimedKey(date.id, ids), queryFn: () => fetchUnclaimedTeachers(date.id, ids), enabled: ids.length > 0 && !blocked });
   const notClaimed = new Set((unclaimed.data ?? []).map((u) => u.profile_id));
+  const sessions = rows.map(formOf);
+
+  // Invite tags: open invite -> "Invited", expired -> "Expired", else a teacher nobody has claimed -> "Not claimed".
+  const invites = useQuery({ queryKey: classInvitesKey(date.id), queryFn: () => listClassInvites(date.id), enabled: !blocked });
+  const tagFor = (s: SessForm, p: { profileId: string; name: string }): string | null => {
+    const r = rows[sessions.indexOf(s)];
+    const item = r?.original && typeof r.original.series_item_id === 'string' ? r.original.series_item_id : null;
+    const added = r?.original && typeof r.original.added_session_id === 'string' ? r.original.added_session_id : null;
+    const mineInv = invitesForClass(invites.data ?? [], { itemId: item, addedId: added }).filter((i) => i.display_name.trim().toLowerCase() === p.name.trim().toLowerCase());
+    if (mineInv.some((i) => i.status === 'open')) return 'Invited';
+    if (mineInv.length) return 'Expired';
+    return notClaimed.has(p.profileId) ? 'Not claimed' : null;
+  };
 
   const save = async (next: DraftSession[]): Promise<boolean> => {
     if (!prog.data) return false;
@@ -82,6 +108,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
   };
   // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
   const onDone = async (row: DraftSession) => {
+    if (doneBusy.current) return; // a second Done while the save is in flight sends nothing
+    doneBusy.current = true;
+    try { await onDoneNow(row); } finally { doneBusy.current = false; }
+  };
+  const onDoneNow = async (row: DraftSession) => {
     const was = editing?.row;
     const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
     if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
@@ -94,6 +125,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
 
   const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
+    const b = backToUsualStep(date, fact, await detailNow(), part);
+    return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
+  };
+  const back2 = (fact: 'price', part: string) => async () => {
     const b = backToUsualStep(date, fact, await detailNow(), part);
     return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
   };
@@ -136,20 +171,41 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
     await mustSave([step], [{ gallery: d.galleryOverride }], label);
   };
 
+  const nightTypes = useSeriesTypes(ws.organiserIds?.[0], s.id, false, flags.waysInV2);
+  const nightOnSale = (nightTypes.data ?? []).filter((t) => t.status === 'on_sale' && (t.occurrenceId == null || t.occurrenceId === date.id));
+  const priceViaTickets = flags.waysInV2 && nightOnSale.length === 0;
+  const doorTicked = parsePayment(s.payment_methods).includes('door');
+  const showNoDoor = flags.waysInV2 && !oneOff && doorTicked;
+  const noDoor = noDoorOpt ?? dt?.noDoor === true;
+  const flipNoDoor = async () => {
+    const next = !noDoor;
+    setNoDoorErr(false); setNoDoorOpt(next); setNoDoorPending(true);
+    try {
+      await setNightNoDoor(date.id, next);
+      await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id) });
+    } catch (e) {
+      const g = gated(e, () => 'x');
+      setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);
+    } finally { setNoDoorPending(false); }
+  };
+  const w = fullDate(date.occurrence_date).split(' ');
+  const cancelWord = `Cancel ${w[0].slice(0, 3)} ${w[1]} ${(w[2] ?? '').slice(0, 3)}`;
+
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
     <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} onClick={onOpen}>{label}</button>
   );
-  const sessions = rows.map(formOf);
   return (
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
-        person={(p) => (
-          <span className="nb-person" data-testid="nb-person">
-            <span className="nb-pill"><Avatar id={p.profileId} name={p.name} url={null} size={30} />{p.name}</span>
-            {notClaimed.has(p.profileId) && <small className="nb-tag">Not claimed</small>}
-          </span>
-        )} />
+        person={(p, sf) => {
+          const tag = tagFor(sf, p);
+          return (
+            <span className="nb-person" data-testid="nb-person">
+              <span className="nb-pill"><Avatar id={p.profileId} name={p.name} url={null} size={30} />{p.name}{tag && <small className="nb-tag" data-testid="nb-tag">{tag}</small>}</span>
+            </span>
+          );
+        }} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       <div className="nb-chips" data-testid="nb-chips">
@@ -159,15 +215,32 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
         <Chip id="video" label="Video" onOpen={() => setSheet('flyer')} />
         <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
       </div>
-      <NightCancelArea eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
+      {children}
+      <div className="nb-quiet" data-testid="nb-quiet">
+        <button type="button" className="nb-link" data-testid="nb-price" onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
+        {showNoDoor && (
+          <>
+            <button type="button" className="nb-link" role="switch" aria-checked={noDoor} disabled={busy || noDoorPending} data-testid="night-no-door" onClick={() => { void flipNoDoor(); }}>{V2.noDoor.label}</button>
+            {noDoor && <p className="nb-why" data-testid="night-no-door-on">{V2.noDoor.on(dateWords)}</p>}
+            {noDoorErr && <p className="nb-why" role="alert" data-testid="night-no-door-err">{V2.noDoor.failed}</p>}
+          </>
+        )}
+      </div>
+      <NightCancelArea cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
         nightReason={dt?.cancellationReason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
         onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
-          invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: false }}
+          invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
       {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
+      {sheet === 'price' && (
+        <NightPriceSheet ws={ws} date={date} detail={dt} weekly={!oneOff} long={fullDate(date.occurrence_date, today).replace(/ \d{4}$/, '')}
+          day={fullDate(date.occurrence_date).split(' ')[0]} dateWords={dateWords} oneOff={oneOff} changed={mine && ownedKeys(date, 'price').length > 0} onSave={onSave}
+          onBack={back2('price', V2.price)} onGoTickets={() => { setSheet(null); onOpenTickets?.(); }}
+          onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
+      )}
       {sheet === 'where' && (
         <WhereSheet current={venueId ?? null} mode="night" dateWords={dateWords} changed={own.where} onSave={saveVenue} onBack={back('where', V2.venue)} onClose={() => setSheet(null)} />
       )}
