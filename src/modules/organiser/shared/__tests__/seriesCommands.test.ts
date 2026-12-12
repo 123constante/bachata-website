@@ -154,8 +154,8 @@ describe('date commands', () => {
 
 describe('series.remove (keep past dates)', () => {
   const T = '2026-10-25';
-  const mk = (dates: Array<[string, string?]>, extra: { created_at?: string | null; hasMore?: boolean } = {}) => ({
-    series: { created_at: extra.created_at ?? null },
+  const mk = (dates: Array<[string, string?]>, extra: { created_at?: string | null; hasMore?: boolean; status?: string } = {}) => ({
+    series: { created_at: extra.created_at ?? null, lifecycle_status: extra.status ?? 'live' },
     hasMore: extra.hasMore === true,
     dates: dates.map(([d, s]) => ({ occurrence_date: d, lifecycle_status: s ?? 'scheduled' })),
   }) as unknown as EventWorkspace;
@@ -176,6 +176,9 @@ describe('series.remove (keep past dates)', () => {
     ['older dates not loaded', mk([['2026-10-01'], ['2026-10-08']], { hasMore: true }), null, { stays: true, text: 'last Thursday 8 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
     ['date before the series was created', mk([['2026-08-12'], ['2026-10-01']], { created_at: '2026-09-01T10:00:00Z' }), null, { stays: true, text: 'Thursday 1 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
     ['only dates before creation', mk([['2026-08-12']], { created_at: '2026-09-01T10:00:00Z' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['draft with past dates', mk([['2026-08-12']], { status: 'draft' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['pending_review with past dates', mk([['2026-08-12']], { status: 'pending_review' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['paused with past dates', mk([['2026-08-12']], { status: 'paused' }), null, { stays: true, text: 'Wednesday 12 August', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
   ];
   it.each(cases)('removePlan: %s', (_n, ws, answer, want) => {
     const p = removePlan(ws, T, answer);

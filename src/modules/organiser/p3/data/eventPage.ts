@@ -327,7 +327,9 @@ export interface RemovePlan {
 export function removePlan(ws: EventWorkspace, today: IsoDate, answer: TodaySession | null): RemovePlan {
   const tonight = tonightDate(ws, today) !== null;
   const born = ws.series.created_at ? londonDateKey(new Date(ws.series.created_at)) : null;
-  const kept = ws.dates
+  // The server can only END a live or paused event; a draft (or any other status) is archived and leaves the list.
+  const endable = ws.series.lifecycle_status === 'live' || ws.series.lifecycle_status === 'paused';
+  const kept = (endable ? ws.dates : [])
     .filter((d) => d.lifecycle_status !== 'cancelled')
     .map((d) => d.occurrence_date)
     .filter((d) => d < today || (d === today && answer === 'ran'))
