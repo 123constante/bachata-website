@@ -8,6 +8,8 @@ const REPEATS: { label: string; kind: CreateKind }[] = [
 ];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekdayName = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; };
+/** Why "One event" is off once a repeating event has been saved. */
+const COPY_LOCKED = 'A saved repeating event cannot go back to one date. Start a new event for that.';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface SheetProps { draft: CreateDraft; commit: (change: (d: CreateDraft) => CreateDraft) => void; close: () => void; today: string }
@@ -35,7 +37,10 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
   const active = (c: { kind: CreateKind }) => shape(kind) === shape(c.kind) && (shape(kind) !== 'repeat' || kind === c.kind);
   const past = date !== '' && date < today;
   const dirty = kind !== draft.kind || date !== draft.firstDate;
-  const pick = (c: { kind: CreateKind }) => { if (!active(c)) setKind(c.kind); };
+  // The server refuses a repeating event turned back into one date (format_needs_collapse) and then refuses every later sync,
+  // and this site has no collapse command. So once the server row exists and the draft repeats, "One event" is off.
+  const locked = (c: { kind: CreateKind }) => draft.created === true && shape(draft.kind) !== 'date' && shape(c.kind) === 'date';
+  const pick = (c: { kind: CreateKind }) => { if (!locked(c) && !active(c)) setKind(c.kind); };
   const done = () => {
     if (!dirty) { close(); return; }
     if (past) return;
@@ -53,8 +58,9 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
     <>
       <header className="nns-head"><b>When</b><button type="button" className="nns-link" onClick={close} data-testid="nns-close">Close</button></header>
       <div className="nns-chips">
-        {REPEATS.map((c) => <button key={c.label} type="button" className="nns-chip" aria-pressed={active(c)} onClick={() => pick(c)}>{c.label}</button>)}
+        {REPEATS.map((c) => <button key={c.label} type="button" className="nns-chip" aria-pressed={active(c)} disabled={locked(c)} onClick={() => pick(c)}>{c.label}</button>)}
       </div>
+      {REPEATS.some(locked) && <p className="nns-why" data-testid="nns-locked">{COPY_LOCKED}</p>}
       <label>{shape(kind) === 'repeat' || shape(kind) === 'dates' ? 'First date' : 'Date'}
         <input className="nns-input nns-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nns-date" />
       </label>

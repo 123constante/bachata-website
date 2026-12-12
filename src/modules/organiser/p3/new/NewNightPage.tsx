@@ -79,7 +79,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     <div className="nn-root" data-testid="p3-new-night">
       <div className="nn-scroll">
         <div className="nn-nav">
-          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span> My events</Link>
+          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>
