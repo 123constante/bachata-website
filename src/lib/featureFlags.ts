@@ -30,6 +30,8 @@ export const flags = {
   organiserReviewMatch: import.meta.env.VITE_ENABLE_ORGANISER_REVIEW_MATCH === 'true',
   // Onboarding step "Name your page" matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchPageName: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_PAGE_NAME === 'true',
+  // New event page, part 1 (organiser editor v2 frame: top row, date row, bottom buttons) matches the owner's drawing at 390x844. Look only. OFF = today's screen.
+  organiserMatchEventPage: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_EVENT_PAGE === 'true',
   teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',

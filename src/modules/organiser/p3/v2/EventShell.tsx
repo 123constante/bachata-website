@@ -1,0 +1,123 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { EventWorkspace, WorkspaceDate } from '../../events/eventModel';
+import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
+import { weekdayOfKey } from '@/lib/londonDate';
+import { P3_PATHS } from '../shell/paths';
+import { publicPageOf } from '../data/eventPage';
+import { V2 } from './copy';
+import { V2Sheet } from './V2Sheet';
+import './eventShell.css';
+
+export type Pill = { word: string; color: string; bg: string; nowrap?: boolean };
+const GREY = { color: '#1d0a03', bg: '#e8e2dc', nowrap: true } as const;
+const PAUSED = { color: '#fff', bg: '#b3261e' } as const;
+
+/** The status pill: the word and its colours, or null (no pill) for a status we do not know. */
+export function pillOf(lifecycle: string, cancelledNight: boolean): Pill | null {
+  if (cancelledNight) return { word: 'Cancelled', ...PAUSED };
+  switch (lifecycle) {
+    case 'live': return { word: 'Live', color: '#17713a', bg: '#e6f4ea' };
+    case 'paused': return { word: 'Paused', ...PAUSED };
+    case 'draft': return { word: 'Draft', ...GREY };
+    case 'ended': return { word: 'Finished', ...GREY };
+    case 'rejected': return { word: 'Not approved', ...GREY };
+    case 'pending_review': return { word: 'Being checked', ...GREY };
+    default: return null;
+  }
+}
+
+/** "Fri 11 Dec" from a YYYY-MM-DD key. */
+export function shortDate(key: string): string {
+  const [, m, d] = key.split('-').map(Number);
+  return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
+}
+
+function ShareBox({ open, link, onClose }: { open: boolean; link: string; onClose: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setMsg(V2.linkCopied); } catch { setMsg(V2.linkBlocked); }
+  };
+  const selectAll = (e: { currentTarget: HTMLElement }) => {
+    const sel = window.getSelection?.();
+    if (!sel) return;
+    const r = document.createRange();
+    r.selectNodeContents(e.currentTarget);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  };
+  return (
+    <V2Sheet open={open} title={V2.shareNight} onClose={onClose}>
+      <p className="txt">{V2.shareLine}</p>
+      <div className="box" data-testid="evs-share-link" onClick={selectAll}>{link}</div>
+      <button type="button" className="btn pri" data-testid="evs-share-copy" onClick={() => { void copy(); }}>{V2.copyLink}</button>
+      {msg && <p className="txt" role="status" data-testid="evs-share-msg">{msg}</p>}
+    </V2Sheet>
+  );
+}
+
+export interface EventShellProps {
+  ws: EventWorkspace;
+  weekly: boolean;
+  every: boolean;
+  picked: WorkspaceDate | null;
+  coming: WorkspaceDate[];
+  day: string;
+  onPick: (id: string) => void;
+  /** Link the Share sheet shows when there is one (may carry ?ref=). */
+  sheetLink: string | null;
+}
+
+/** New event page frame (flag organiserMatchEventPage): top row, date row, fixed bottom buttons. */
+export function EventShell({ ws, weekly, every, picked, coming, day, onPick, sheetLink }: EventShellProps) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const night = !every;
+  const pill = pillOf(ws.series.lifecycle_status, night && picked?.lifecycle_status === 'cancelled');
+  const name = ws.series.name ?? '';
+  const idx = picked ? coming.findIndex((d) => d.id === picked.id) : -1;
+  const showArrows = weekly && night && !!picked;
+  const prev = idx > 0 ? coming[idx - 1] : null;
+  const next = idx >= 0 && idx < coming.length - 1 ? coming[idx + 1] : null;
+  const line1 = every ? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
+  const line2 = every || picked ? name : '';
+
+  const pub = publicPageOf(ws);
+  const occ = weekly && night && picked ? `occurrenceId=${encodeURIComponent(picked.id)}` : '';
+  const pageHref = pub.href ? (occ ? `${pub.href}${pub.href.includes('?') ? '&' : '?'}${occ}` : pub.href) : null;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const link = sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
+  const shareText = night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
+
+  return (
+    <div className="evs">
+      <div className="evs-top">
+        <Link to={P3_PATHS.events} className="evs-back" data-testid="evs-back">&lsaquo; My events</Link>
+        {pill && (
+          <span className="evs-pill" data-testid="evs-pill" style={{ color: pill.color, background: pill.bg, whiteSpace: pill.nowrap ? 'nowrap' : undefined }}>{pill.word}</span>
+        )}
+      </div>
+      <div className="evs-date">
+        {showArrows && (
+          <button type="button" className="evs-arrow" aria-label="Earlier date" data-testid="evs-prev" disabled={!prev} onClick={() => prev && onPick(prev.id)}>&lsaquo;</button>
+        )}
+        <div className="evs-mid">
+          <div className="evs-l1" data-testid="evs-l1">{line1}</div>
+          {line2 && <div className="evs-l2" data-testid="evs-l2">{line2}</div>}
+        </div>
+        {showArrows && (
+          <button type="button" className="evs-arrow" aria-label="Later date" data-testid="evs-next" disabled={!next} onClick={() => next && onPick(next.id)}>&rsaquo;</button>
+        )}
+      </div>
+      <div className="evs-foot" data-testid="evs-foot">
+        <div className="evs-btns">
+          {pageHref
+            ? <a className="evs-btn evs-see" data-testid="evs-see" href={pageHref} target="_blank" rel="noopener noreferrer">See it as dancers see it</a>
+            : <button type="button" className="evs-btn evs-see" data-testid="evs-see" disabled>See it as dancers see it</button>}
+          <button type="button" className="evs-btn evs-share" data-testid="evs-share" disabled={!pageHref || !link} onClick={() => setShareOpen(true)}>{shareText}</button>
+        </div>
+        {!pageHref && <p className="evs-why" data-testid="evs-why">{pub.why}</p>}
+      </div>
+      <ShareBox open={shareOpen && !!link} link={link} onClose={() => setShareOpen(false)} />
+    </div>
+  );
+}
