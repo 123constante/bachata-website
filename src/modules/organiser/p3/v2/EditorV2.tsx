@@ -10,6 +10,7 @@ import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, upcomingOf } from './editorMod
 import { V2Toast, type V2ToastState } from './V2Toast';
 import { useSaveNow } from './saveNow';
 import { NightCard } from './NightCard';
+import { NightBody } from './NightBody';
 import { DatesSheet } from './DatesSheet';
 import { LinkSheet } from './PaySheets';
 import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, uncancelCommand, type OwnerCommand } from '../../shared/seriesCommands';
@@ -175,15 +176,18 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         </div>
       )}
       <div data-ev2-slot={every ? 'every' : 'night'}>
-        {!every && picked && (
+        {!every && picked && shell && (
+          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)} />
+        )}
+        {!every && picked && !shell && (
           <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />
         )}
         {!every && picked && (
           <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} shareLink={shareLink} sheetLink={shareLink ? refLink(shareLink) : null} toast={say}
             raffleNight={{ seriesId: ws.series.id, date: picked.occurrence_date, dayLabel: fullDate(picked.occurrence_date) } as unknown as RaffleNightRow} />
         )}
-        {weekly && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-        {!weekly && !every && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
+        {(weekly || shell) && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
+        {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
