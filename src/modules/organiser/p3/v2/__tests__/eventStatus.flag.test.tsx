@@ -38,6 +38,7 @@ import { WorkspaceGate } from '../../screens/EventPage';
 import { P3_PATHS } from '../../shell/paths';
 import { EveryBody } from '../EveryBody';
 import { OneOffBody } from '../OneOffBody';
+import { V2 } from '../copy';
 
 const RULE = { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } };
 const date = (id: string, d: string, life = 'scheduled') => ({ id, occurrence_date: d, lifecycle_status: life, version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: null });
@@ -144,6 +145,19 @@ describe('commands', () => {
     await waitFor(() => expect(screen.queryByTestId('evs-confirm')).toBeNull());
     expect(cmd().kind).not.toBe('series.end_run');
     expect(h.navigate).not.toHaveBeenCalled();
+  });
+  it('rule Thursday, shown day Saturday (added Saturdays): only Thursdays offered, a tap saves with no weekday error', async () => {
+    const ws = mk('recurring', 'live', [date('a', '2026-11-26'), date('s1', '2026-11-28'), date('b', '2026-12-03'), date('s2', '2026-12-05')]);
+    render(<QueryClientProvider client={client()}><EveryBody ws={ws} day="Saturday" saveNow={saveNow as never} onOpenTickets={h.tickets} /></QueryClientProvider>);
+    tap('evs-link');
+    const labels = Array.from(screen.getByTestId('evs-last').querySelectorAll('button')).map((b) => b.textContent);
+    expect(labels).toEqual(['No more', 'Thu 26 Nov', 'Thu 3 Dec']);
+    text('Thu 3 Dec');
+    tap('evs-confirm');
+    await waitFor(() => expect(screen.queryByTestId('evs-confirm')).toBeNull());
+    expect(screen.queryByText(V2.lastDateWeekday('Thursday'))).toBeNull();
+    expect(saveNow).toHaveBeenCalledTimes(1);
+    expect(cmd().kind).not.toBe('series.end_run');
   });
   it('cancel all: one save, occurrence.cancel with the No reason label, no undo', async () => {
     mountEvery(mk('recurring', 'live'));
