@@ -214,8 +214,6 @@ export function resolveEventImage(photoUrl: string[] | string | null | undefined
   return `${baseUrl}/storage/v1/object/public/events/${cleanCandidate}`;
 }
 
-type PhotoInput = string | string[] | null | undefined;
-
 /**
  * Resolve the hero image for an event page by trying, in order:
  * event cover image → organiser avatar → venue image.
@@ -235,38 +233,6 @@ export function resolveHeroImage(
 }
 
 const partnerDetailKeys = ['text', 'details', 'notes', 'value', 'description'];
-
-export function normalizePhotoValue(photoUrl: PhotoInput): string {
-  return getPhotoUrl(photoUrl) || '';
-}
-
-export function serializePhotoValue(photoUrl: PhotoInput): string[] | null {
-  if (!photoUrl) return null;
-
-  if (Array.isArray(photoUrl)) {
-    const cleaned = photoUrl.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
-    return cleaned.length ? cleaned : null;
-  }
-
-  if (typeof photoUrl !== 'string') return null;
-
-  const trimmed = photoUrl.trim();
-  if (!trimmed) return null;
-
-  if (trimmed.startsWith('[')) {
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed)) {
-        const cleaned = parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
-        return cleaned.length ? cleaned : null;
-      }
-    } catch {
-      // Fall through to wrapping trimmed value
-    }
-  }
-
-  return [trimmed];
-}
 
 export type PartnerDetailsValue = Record<string, unknown> | string | null | undefined;
 
