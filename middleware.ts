@@ -19,7 +19,6 @@ import {
   CLEAN_LISTINGS,
   cityCanonicalPath,
   citySelfCanonicalListing,
-  citySubpageNoindex,
   citySubpageSeo,
 } from './app/cityCanonical';
 
@@ -106,8 +105,7 @@ interface OgMeta {
   type: string;
   url: string;
   canonicalHref?: string;
-  // Set only for a self-canonical city subpage whose feature flag is OFF
-  // (citySubpageNoindex): emitted as <meta name="robots"> AND X-Robots-Tag.
+  // Emitted as <meta name="robots"> AND X-Robots-Tag when set.
   noindex?: boolean;
 }
 
@@ -326,7 +324,7 @@ export default async function middleware(request: Request): Promise<Response> {
     case 'teachers': {
       // Person template S1 (docs/person-page/ARC.md "SEO / sharing"): with the teacher page open, bots
       // get the real SSR page (app/routes/teachers.tsx meta()); OFF keeps the bot card below. Read per
-      // request with a STATIC key, like gateEnv below. The matcher entry stays until S5.
+      // request with a STATIC key. The matcher entry stays until S5.
       if (process.env.VITE_ENABLE_TEACHER_DETAIL === 'true') return next();
       const ref = await resolveRef('dancer_profiles', id);
       meta = ref ? await fetchTeacherMeta(ref.id, canonicalUrl) : null;
@@ -383,13 +381,6 @@ export default async function middleware(request: Request): Promise<Response> {
       meta = await fetchCityMeta(id, canonicalUrl, selfListing);
       if (meta) {
         meta.canonicalHref = `${SITE_URL}${cityCanonicalPath(segments)}`;
-        // Read per request, not at module load, so the env the deploy carries
-        // is the one that answers. Flag OFF -> the SPA shows a coming-soon gate
-        // here, so the card stays shareable but the URL is not indexed.
-        // A STATIC key, like every other env read in this file: an edge bundler
-        // may inline process.env.X while offering no full process.env object.
-        const gateEnv = { VITE_ENABLE_TEACHERS_DIRECTORY: process.env.VITE_ENABLE_TEACHERS_DIRECTORY };
-        if (citySubpageNoindex(selfListing, gateEnv)) meta.noindex = true;
       }
       break;
     }

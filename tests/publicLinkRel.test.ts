@@ -23,7 +23,6 @@ type Row = {
 };
 
 const ROWS: Row[] = [
-  { file: 'src/modules/person-page/PersonPage.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/dancer/DancerWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/dj/DjWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/teacher/TeacherWorld.tsx', userLinks: 1, exceptions: [] },

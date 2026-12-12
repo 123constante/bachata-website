@@ -64,13 +64,6 @@ interface SelfCanonicalSubpage {
    * (src/pages/Teachers.tsx, via resolveTeachersCity's active-city rows).
    */
   nameFrom: 'slug' | 'db';
-  /**
-   * The env var behind the SPA flag that gates this page, if any. While it is
-   * not exactly 'true' the SPA renders a coming-soon gate, so the edge answers
-   * noindex (citySubpageNoindex). Declared HERE so a new gated subpage cannot
-   * be added to the table and forgotten in a second hard-coded branch.
-   */
-  gateEnv?: string;
   build: (cityName: string) => CitySubpageSeo;
 }
 
@@ -90,7 +83,6 @@ const SELF_CANONICAL_SUBPAGES = new Map<string, SelfCanonicalSubpage>([
   // client-redirects back here. Pinned to buildSeoForRoute('teachers', ...).
   ['teachers', {
     nameFrom: 'db',
-    gateEnv: 'VITE_ENABLE_TEACHERS_DIRECTORY',
     build: (cityName) => ({
       title: `Bachata Teachers in ${cityName}`,
       description:
@@ -98,21 +90,6 @@ const SELF_CANONICAL_SUBPAGES = new Map<string, SelfCanonicalSubpage>([
     }),
   }],
 ]);
-
-/**
- * True when the edge must mark a self-canonical city subpage `noindex` because
- * the feature behind it is still OFF. The edge cannot see the SPA's build-time
- * flags, but Vercel hands the same project env to the middleware at runtime, so
- * it reads the env var the SPA's flag is built from (src/lib/featureFlags.ts,
- * same `=== 'true'` rule). `env` is a parameter so the spec can drive both states.
- */
-export function citySubpageNoindex(
-  listing: string | null | undefined,
-  env: Record<string, string | undefined>,
-): boolean {
-  const gateEnv = listing ? SELF_CANONICAL_SUBPAGES.get(listing)?.gateEnv : undefined;
-  return !!gateEnv && env[gateEnv] !== 'true';
-}
 
 export const CITY_SELF_CANONICAL = new Set(SELF_CANONICAL_SUBPAGES.keys());
 

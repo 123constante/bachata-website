@@ -7,8 +7,7 @@ import { ROLE_LABEL, ROLE_ORDER, visibleRoles, type PersonRole } from '@/lib/sea
 
 export { ROLE_LABEL, ROLE_ORDER, visibleRoles, type PersonRole };
 
-export const TAB_HASH: Record<PersonRole, string> = { teacher: 'teaching', dj: 'dj', dancer: 'dancing' };
-export const TAB_LABEL: Record<PersonRole, string> = { teacher: 'Teaching', dj: 'DJ', dancer: 'Dancing' };
+const TAB_HASH: Record<PersonRole, string> = { teacher: 'teaching', dj: 'dj', dancer: 'dancing' };
 export const ROLE_PAGE_BASE: Record<PersonRole, string> = { teacher: '/teachers', dj: '/djs', dancer: '/dancers' };
 
 export type RoleSignals = {

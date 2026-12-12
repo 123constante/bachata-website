@@ -66,7 +66,7 @@ vi.mock('@/integrations/supabase/client', () => {
   return { supabase: { from: (t: string) => builder(t), rpc } };
 });
 vi.mock('@/lib/featureFlags', () => ({
-  flags: { teachersDirectory: true, organisersDirectory: true, organiserDetail: true, teacherDetail: true },
+  flags: { organisersDirectory: true, organiserDetail: true, teacherDetail: true },
 }));
 
 import { fetchOrganiserDirectoryHiddenIds } from '@/lib/organiserDirectoryHiddenIds';

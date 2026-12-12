@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   fail: false,
   pending: false,
   ranges: [] as Array<[number, number]>,
-  flags: { communityPage: true, teachersDirectory: true, teacherDetail: true, organisersDirectory: true, peopleChips: false, enableProfileTracking: false } as Record<string, boolean>,
+  flags: { communityPage: true, teacherDetail: true, organisersDirectory: true, peopleChips: false, enableProfileTracking: false } as Record<string, boolean>,
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => ({
@@ -88,7 +88,7 @@ const mount = () => {
 beforeEach(() => {
   installJsdomPolyfills();
   Object.assign(h, { rows: PROD_SHAPES, orgs: ORGS, fail: false, pending: false, ranges: [] });
-  Object.assign(h.flags, { communityPage: true, teachersDirectory: true, teacherDetail: true, organisersDirectory: true });
+  Object.assign(h.flags, { communityPage: true, teacherDetail: true, organisersDirectory: true });
 });
 afterEach(cleanup);
 
@@ -123,7 +123,7 @@ describe('communityModel keep-list', () => {
     expect(organiserRows([o('a', PHOTO), o('a', PHOTO), o('b', null)] as never).map((p) => p.id)).toEqual(['a']);
   });
   it('a role with no people has no strip card', () => {
-    const cards = stripCards('/dancers', { teachers: true, organisers: true }, profileRows([row('dj', 'j', 'DJ')], { teacherPagesOpen: true }));
+    const cards = stripCards('/dancers', { organisers: true }, profileRows([row('dj', 'j', 'DJ')], { teacherPagesOpen: true }));
     expect(cards.map((c) => c.id)).toEqual(['djs']);
   });
 
@@ -146,9 +146,8 @@ describe('communityModel keep-list', () => {
   });
 
   it.each([
-    [{ teachers: true, organisers: true }, ['teachers', 'djs', 'organisers']],
-    [{ teachers: false, organisers: true }, ['djs', 'organisers']],
-    [{ teachers: true, organisers: false }, ['teachers', 'djs']],
+    [{ organisers: true }, ['teachers', 'djs', 'organisers']],
+    [{ organisers: false }, ['teachers', 'djs']],
   ])('strip cards for open=%o', (open, ids) => {
     const cards = stripCards('/dancers', open, [...kept, ...organiserRows(ORGS as never)]);
     expect(cards.map((c) => c.id)).toEqual(ids);
@@ -157,7 +156,7 @@ describe('communityModel keep-list', () => {
 
   it('card counts and faces come from loaded rows, max 4 faces with a photo', () => {
     const many = Array.from({ length: 6 }, (_, i) => row('dj', `j${i}`, `DJ ${i}`, i === 0 ? null : PHOTO));
-    const dj = stripCards('/dancers', { teachers: true, organisers: true }, profileRows(many, { teacherPagesOpen: true })).find((c) => c.id === 'djs')!;
+    const dj = stripCards('/dancers', { organisers: true }, profileRows(many, { teacherPagesOpen: true })).find((c) => c.id === 'djs')!;
     expect(dj.count).toBe(5);
     expect(dj.faces).toHaveLength(4);
     expect(dj.faces.every((f) => f.photo)).toBe(true);
@@ -212,7 +211,7 @@ describe('Meet the Community page situations', () => {
     expect(screen.getByText(long).classList.contains('cm-nm')).toBe(true);
   });
 
-  it('strip: Teachers first and gold, counts from loaded rows, closed directories hidden', async () => {
+  it('strip: Teachers first and gold, counts from loaded rows, closed organisers directory hidden', async () => {
     mount();
     await screen.findByTestId('community-grid');
     let cards = screen.getAllByTestId('community-strip-card');
@@ -221,11 +220,11 @@ describe('Meet the Community page situations', () => {
     expect(cards[0].textContent).not.toMatch(/\d+ (person|people)/);
     expect(cards[2].textContent).not.toMatch(/\d+ (person|people)/);
     cleanup();
-    Object.assign(h.flags, { teachersDirectory: false, organisersDirectory: false });
+    Object.assign(h.flags, { organisersDirectory: false });
     mount();
     await screen.findByTestId('community-grid');
     cards = screen.getAllByTestId('community-strip-card');
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/djs']);
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/teachers', '/djs']);
     expect(screen.queryAllByTestId('community-cell').some((c) => c.getAttribute('href')?.startsWith('/organisers'))).toBe(false);
   });
 

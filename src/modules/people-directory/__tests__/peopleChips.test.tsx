@@ -5,14 +5,13 @@ import { MemoryRouter } from 'react-router-dom';
 
 const mockFlags = vi.hoisted(() => ({
   peopleChips: true,
-  teachersDirectory: true,
   organisersDirectory: true,
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: mockFlags }));
 
 import { PeopleChips, peopleChipRows } from '../PeopleChips';
 
-const OPEN = { teachers: true, organisers: true };
+const OPEN = { organisers: true };
 
 const CASES: Array<[string, string]> = [
   ['/dancers', 'dancers'],
@@ -52,13 +51,11 @@ describe('peopleChipRows', () => {
     expect(peopleChipRows('/all-profiles', OPEN).some((r) => r.selected)).toBe(false);
   });
 
-  it('omits teachers and organisers when closed, includes them when open', () => {
-    const closed = peopleChipRows('/djs', { teachers: false, organisers: false }).map((r) => r.id);
-    expect(closed).not.toContain('teachers');
+  it('omits organisers when closed, includes it when open', () => {
+    const closed = peopleChipRows('/djs', { organisers: false }).map((r) => r.id);
     expect(closed).not.toContain('organisers');
-    expect(closed).toHaveLength(5);
+    expect(closed).toHaveLength(6);
     const open = peopleChipRows('/djs', OPEN).map((r) => r.id);
-    expect(open).toContain('teachers');
     expect(open).toContain('organisers');
   });
 });

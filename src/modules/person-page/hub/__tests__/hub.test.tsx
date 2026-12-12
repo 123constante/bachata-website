@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The person hub (flags.personHub). Table-driven over prod shapes; the same fact (name, chips and
+ * The person hub Table-driven over prod shapes; the same fact (name, chips and
  * order, link target, flag, city) must read the same on the hub, the wall tile and the old pages,
  * because all of them come from ONE mapping (badges.ts).
  */
@@ -87,27 +87,13 @@ const mount = (s: Shape) => {
     </QueryClientProvider>,
   );
 };
-const setHub = (on: boolean) => { (flags as { personHub: boolean }).personHub = on; };
 const setTeacher = (on: boolean) => { (flags as { teacherDetail: boolean }).teacherDetail = on; };
 
-beforeEach(() => { setHub(true); setTeacher(true); });
-afterEach(() => { cleanup(); setHub(false); setTeacher(false); });
+beforeEach(() => { setTeacher(true); });
+afterEach(() => { cleanup(); setTeacher(false); });
 
-describe('flags.personHub', () => {
-  it('defaults OFF (env unset)', async () => {
-    vi.resetModules();
-    const fresh = await import('@/lib/featureFlags');
-    expect(fresh.flags.personHub).toBe(false);
-  });
-
-  it('OFF: the tabbed page (tabs, no hub)', () => {
-    setHub(false);
-    mount({ name: 'x', roles: ['dj', 'dancer'], djName: 'Rugido' });
-    expect(screen.queryByTestId('person-hub')).toBeNull();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['DJ', 'Dancing']);
-  });
-
-  it('ON: the hub, no tabs', () => {
+describe('the person hub', () => {
+  it('the hub, no tabs', () => {
     mount({ name: 'x', roles: ['dj', 'dancer'], djName: 'Rugido' });
     expect(screen.getByTestId('person-hub')).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
@@ -234,7 +220,6 @@ describe('same fact, same reading: hub vs wall tile vs role pages (ONE mapping)'
     { name: 'no city', roles: ['dancer'], city: null },
   ];
   it.each(CASES)('$name', (s) => {
-    setHub(false);
     const m = model(s);
     const badge: PersonBadge = { id: 'p1', roles: s.roles, djName: s.djName ?? null, djHasUpcoming: !!s.gig, nextGigDate: s.gig ? '2099-10-20' : null };
     // Chips and their order: the same list the wall and the old pages' "Also" row use.
@@ -245,16 +230,15 @@ describe('same fact, same reading: hub vs wall tile vs role pages (ONE mapping)'
     expect(tile.tags.map((t) => t.label)).toEqual(m.tags.map((t) => t.label));
     expect(tile.lead).toBe(m.lead);
     expect(tile.flagCode).toBe(m.flagCode);
-    // Link target: flag OFF the tile opens the lead role page, which is the hub's card for that role.
-    expect(tile.href).toBe(m.cards.find((c) => c.role === m.lead)?.href);
+    // Link target: the tile opens the hub itself.
+    expect(tile.href).toBe('/people/p1');
     // Name: the tile drops the leading "DJ" (its chip says it); otherwise identical.
     expect(m.heading.replace(/^dj\s+/i, '')).toBe(tile.name.replace(/^dj\s+/i, ''));
     expect(m.city).toBe(s.city === undefined ? 'London' : s.city);
   });
 
-  it('wall tiles: flag ON -> /people/<id> only with a visible role; OFF -> the role page; no page -> no link', () => {
+  it('wall tiles: /people/<id> only with a visible role; no page -> no link', () => {
     const b = (roles: PersonRole[]): PersonBadge => ({ id: 'p1', roles, djName: null, djHasUpcoming: false, nextGigDate: null });
-    setHub(true);
     expect(tileHref('p1', '/djs/p1', b(['dj']), OPEN)).toBe('/people/p1');
     expect(tileHref('p1', null, b(['dj']), OPEN)).toBeNull();
     // Zero roles (every active dancer row is on /dancers): /people/:id would 404, so keep the role page.
@@ -263,9 +247,6 @@ describe('same fact, same reading: hub vs wall tile vs role pages (ONE mapping)'
     expect(tileHref('p1', '/dancers/p1', b(['teacher']), CLOSED)).toBe('/dancers/p1');
     // Badges read failed / no row: as today.
     expect(tileHref('p1', '/dancers/p1', undefined, OPEN)).toBe('/dancers/p1');
-    setHub(false);
-    expect(tileHref('p1', '/djs/p1', b(['dj']), OPEN)).toBe('/djs/p1');
-    expect(tileHref('p1', null, b(['dj']), OPEN)).toBeNull();
   });
 
   it('teacher closed: the hub never offers a card the tile could not link to', () => {

@@ -56,14 +56,12 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
         fallbackImage: DEFAULT_OG_IMAGE,
       }),
     },
-    // S7c, flags.personHub ON (the hub, with its DJ / teacher cards): a DJ or teacher write purges
-    // this page too, as /dancers/:id, and a partial snapshot (a role read failed, a card may be
-    // missing) is cached briefly, the /dancers/:id rule. Flag OFF: today's tag and TTL, as the brief
-    // pins -- although the flag-OFF tabbed page shows DJ / Teaching tabs too, so it keeps today's
-    // staleness: an owner call, docs/people-arc/s7c/HANDOVER.md.
-    stampDancer(ref.id, flags.personHub),
+    // S7c: the hub (with its DJ / teacher cards): a DJ or teacher write purges this page too, as
+    // /dancers/:id, and a partial snapshot (a role read failed, a card may be missing) is cached
+    // briefly, the /dancers/:id rule.
+    stampDancer(ref.id, true),
     // A failed flag / extras read is cached briefly, never for the full edge TTL.
-    personPageTtlBound(degraded, !(flags.personHub && person.partial), DEGRADED_EDGE_TTL_SECONDS),
+    personPageTtlBound(degraded, !person.partial, DEGRADED_EDGE_TTL_SECONDS),
   );
 });
 

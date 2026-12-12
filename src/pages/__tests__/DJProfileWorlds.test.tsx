@@ -3,7 +3,7 @@
  * People arc S3: /djs/:id over every prod DJ shape (survey 2026-10-23, 40 DJs: 23 with no upcoming
  * gig, 10 with one, 7 with 2+; 11 with past gigs; 28 with no DJ name, 5 with a "DJ " prefix; 5 with
  * no photo; 5 with no city; 2 with no name at all; longest name 20). Flag ON = PersonFrame + the DJ
- * world; flag OFF = today's page, unchanged (its own head, share and guestbook).
+ * world; flag OFF = the role page (no world).
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,7 +15,7 @@ import type { PersonRole } from '@/modules/person-page/personRoles';
 type Appearance = { event_id: string; event_name: string; event_start_time: string | null; event_location: string | null };
 const h = vi.hoisted(() => ({
   rpc: vi.fn(),
-  flags: { personWorlds: true, personHub: false } as Record<string, boolean>,
+  flags: { personWorlds: true } as Record<string, boolean>,
   app: { data: [] as Appearance[], isFetched: true, isError: false, refetch: vi.fn() },
   roles: { snapshot: null as { roles: PersonRole[] } | null, answered: true },
   auth: { user: null as null | { id: string; is_anonymous?: boolean }, authStatus: 'ready' as string },
@@ -299,15 +299,13 @@ describe('DJ world (flag ON): one shell for every state', () => {
   });
 });
 
-describe('flag OFF: today\'s page, unchanged', () => {
+describe('personWorlds OFF: the role page, not the world', () => {
   it.each(SHAPES)('$who', async (s) => {
     h.flags.personWorlds = false;
     h.rpc.mockResolvedValue({ data: { ...ROW, ...s.row, faq: null }, error: null });
     h.app.data = s.gigs;
     mount();
-    await screen.findByTestId('dj-head');
-    expect(screen.getByTestId('dj-back').getAttribute('href')).toBe('/djs');
-    expect(screen.getByTestId('dj-share')).toBeTruthy();
+    await screen.findByTestId('dj-role-page');
     expect(screen.queryByTestId('person-frame')).toBeNull();
     expect(screen.queryByTestId('dj-world')).toBeNull();
   });

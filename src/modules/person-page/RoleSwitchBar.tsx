@@ -59,7 +59,7 @@ export function RoleSwitchView({ model, className, fade = true }: { model: RoleS
 }
 
 /**
- * The bar on a role page (flags.personHub ON). Nothing in a /people/:id tab, and nothing until both
+ * The bar on a role page. Nothing in a /people/:id tab, and nothing until both
  * the badges read (roles) and the person read (name) have answered, so SSR and the first client render
  * match and the bar never shows a placeholder name. `fallback` shows meanwhile (so the DJ page's
  * "Back to DJs" becomes the bar once the reads answer), and when there is no hub to go back to.

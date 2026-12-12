@@ -34,7 +34,6 @@ export const flags = {
   organiserMatchPageName: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_PAGE_NAME === 'true',
   // New event page, part 1 (organiser editor v2 frame: top row, date row, bottom buttons) matches the owner's drawing at 390x844. Look only. OFF = today's screen.
   organiserMatchEventPage: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_EVENT_PAGE === 'true',
-  teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',
   organiserDetail:     import.meta.env.VITE_ENABLE_ORGANISER_DETAIL === 'true',
@@ -112,11 +111,7 @@ export const flags = {
   searchV7:            import.meta.env.VITE_ENABLE_SEARCH_V7 === 'true',
   // Phone search overlay opens the Explore filters + results page (search_public_v8). OFF = today's overlay. VITE_ENABLE_SEARCH_EXPLORE=true.
   searchExplore:       import.meta.env.VITE_ENABLE_SEARCH_EXPLORE === 'true',
-  // The person hub on /people/:id (src/modules/person-page/hub): face, name, facts, then one big
-  // card per role page; wall tiles open it. OFF = the tabbed /people/:id page and the wall links
-  // exactly as before. Turn on with VITE_ENABLE_PERSON_HUB=true (Vercel env) -- no code change.
-  personHub:           import.meta.env.VITE_ENABLE_PERSON_HUB === 'true',
-  // One person-page template (top + role tabs + role card + About) on every role page; wins over personWorlds and personHub.
+  // One person-page template (top + role tabs + role card + About) on every role page; wins over personWorlds.
   // OFF = every role page exactly as before. Arc: docs/person-page/ARC.md. VITE_ENABLE_PERSON_TEMPLATE=true.
   personTemplate:      import.meta.env.VITE_ENABLE_PERSON_TEMPLATE === 'true',
   // An Organiser card on the person hub for each organiser page the person is on the public team

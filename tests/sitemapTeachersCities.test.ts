@@ -2,12 +2,12 @@
 /**
  * The teachers directory is one page per ACTIVE city (/city/<slug>/teachers),
  * so the sitemap lists exactly those -- never the bare /teachers (a redirect)
- * and never an inactive city -- and nothing at all while the flag is off.
+ * and never an inactive city --.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  flags: { teachersDirectory: true, organisersDirectory: false, organiserDetail: false, teacherDetail: false },
+  flags: { organisersDirectory: false, organiserDetail: false, teacherDetail: false },
   cities: [
     { slug: 'london-gb', name: 'London', is_active: true },
     { slug: 'manchester-gb', name: 'Manchester', is_active: true },
@@ -40,14 +40,8 @@ async function teacherLocs(): Promise<string[]> {
 }
 
 describe('sitemap: teachers directory per active city', () => {
-  beforeEach(() => { h.flags.teachersDirectory = true; });
-
-  it('flag on: one URL per active city, no bare /teachers, no inactive city', async () => {
+  it('one URL per active city, no bare /teachers, no inactive city', async () => {
     expect(await teacherLocs()).toEqual(['/city/london-gb/teachers', '/city/manchester-gb/teachers']);
   });
 
-  it('flag off: no teachers directory URL at all', async () => {
-    h.flags.teachersDirectory = false;
-    expect(await teacherLocs()).toEqual([]);
-  });
 });

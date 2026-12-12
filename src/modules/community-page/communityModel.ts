@@ -152,7 +152,7 @@ const CARD_DEFS: Array<{ id: StripCard['id']; role: CommunityRole; blurb: string
 /** Teachers, DJs, Organisers; a closed directory has no card (peopleChipRows owns the open rules). */
 export function stripCards(
   pathname: string,
-  open: { teachers: boolean; organisers: boolean },
+  open: { organisers: boolean },
   people: readonly CommunityPerson[],
 ): StripCard[] {
   const chips = peopleChipRows(pathname, open);
