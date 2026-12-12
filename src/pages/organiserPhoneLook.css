@@ -1,7 +1,14 @@
 /* Organiser page on phones (brief organiser-page-look, spec docs/design/organiser-look/spec.md).
    Everything is inside the phone media query, so 768px and wider is untouched.
    Hung off .org-look, set on the page's <article> from flag organiserPhotoHeader. */
+/* Phone-only bits are hidden from 768px up. */
+.org-phone-only,
+.org-the,
+.org-c-arrow { display: none; }
 @media (max-width: 767px) {
+  .org-look .org-phone-only { display: block; }
+  .org-look .org-the { display: inline; }
+
   /* Brown page: the header/photo stays #0C0A0D, everything below is #2a1611. */
   *:has(.org-look),
   body:has(.org-look) *:has([data-testid='report-problem']),
@@ -62,4 +69,52 @@
     padding-bottom: 6px;
     margin-bottom: -6px;
   }
+
+  /* Team: centred wrapping row, 100px per person. */
+  .org-look .org-t-list {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px !important;
+  }
+  .org-look .org-t-item { width: 100px; flex: none; }
+
+  /* Contacts: one gold-edged card, rows split by a faint line. */
+  .org-look .org-c-list {
+    gap: 0 !important;
+    border: 1px solid rgba(231, 190, 110, 0.3);
+    border-radius: 14px;
+    padding: 2px 6px 2px 10px !important;
+    margin: 0 -2px !important;
+    max-width: none !important;
+    background: rgba(246, 241, 234, 0.035);
+  }
+  .org-look .org-c-row { padding: 8px 0 !important; }
+  .org-look .org-c-row + .org-c-row { border-top: 1px solid rgba(246, 241, 234, 0.08); }
+  .org-look .org-c-text { min-width: 0; }
+  .org-look .org-c-val {
+    font-weight: 600;
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .org-look .org-c-val-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .org-look .org-c-arrow { display: inline-flex; flex: none; }
+
+  /* Failed contacts / team line: centred. */
+  .org-look .org-err {
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+  .org-look [data-testid='org-feed-error-team'] { padding-bottom: 20px !important; }
 }

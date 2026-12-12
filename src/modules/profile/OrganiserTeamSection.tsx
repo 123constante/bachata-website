@@ -64,7 +64,8 @@ export function OrganiserTeamSection({ team, failed, ownEmptyHref = null, retryi
   if (failed && team.mode === 'empty') {
     return (
       <section className="px-5 md:px-12 py-3" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }} data-testid="org-feed-error-team" role="status">
-        <p style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>
+        <h2 className="org-title org-phone-only">The team</h2>
+        <p className="org-err" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>
           Couldn&rsquo;t load the team.
           <RetryButton onRetry={onRetry} pending={retrying} />
         </p>
@@ -83,13 +84,13 @@ export function OrganiserTeamSection({ team, failed, ownEmptyHref = null, retryi
   }
   return (
     <section data-testid="org-team" className="px-5 md:px-12 py-3" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
-      <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 16, lineHeight: 1.3, margin: '0 0 8px', color: CREAM }}>Team</h2>
-      <ul className="grid grid-cols-3 gap-3 lg:grid-cols-6" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      <h2 className="org-title" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 16, lineHeight: 1.3, margin: '0 0 8px', color: CREAM }}><span className="org-the">The </span>Team</h2>
+      <ul className="org-t-list grid grid-cols-3 gap-3 lg:grid-cols-6" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {team.people.map((p) => {
           const link = teamPersonLink(p, badges.get(p.personId), badgesState);
           const face = <Face p={p} nationalityCode={nationality.get(p.personId) ?? null} />;
           return (
-            <li key={p.personId} data-team-person={p.personId} className="min-w-0">
+            <li key={p.personId} data-team-person={p.personId} className="org-t-item min-w-0">
               {link ? (
                 <Link
                   to={link.href}

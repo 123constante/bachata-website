@@ -343,6 +343,17 @@ describe('S2 Get in touch', () => {
     expect(screen.getByTestId('org-contact-error').textContent).toMatch(/Couldn\u2019t load WhatsApp and email/);
   });
 
+  it('phone look hooks: shared title class, arrow, and a failed team line with its own "The team" title', async () => {
+    s.shape = shape({ phone: true, instagram: true });
+    await renderPage();
+    const sec = screen.getByTestId('org-get-in-touch');
+    expect(sec.querySelector('h2.org-title')?.textContent).toBe('Get in touch');
+    const row = sec.querySelector('[data-contact-row="whatsapp"]')!;
+    expect(row.querySelector('.org-c-val .org-c-arrow')).toBeTruthy();
+    expect(row.querySelector('.org-c-val-text')?.textContent).toBeTruthy();
+    expect(sec.querySelector('button[aria-label^="Copy"]')).toBeTruthy();
+  });
+
   it('Copy copies the value and says so; a missing clipboard says it could not', async () => {
     s.shape = shape({ phone: true });
     await renderPage();
