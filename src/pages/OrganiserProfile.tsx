@@ -913,11 +913,14 @@ const OrganiserProfile = () => {
 
   // ep, not entity: an owner's drafted City shows in place.
   const cityName = ep.cities?.name ?? ep.city ?? null;
-  const metaLine = [organisationCategory, cityName].filter(Boolean).join(' \u00b7 ');
 
   // The bio is shown once, in the header: 150 characters, More for the rest.
   const hero = heroBio(ep.bio, cityName, organisationCategory);
-  const heroShown = bioExpanded && hero.truncated ? (ep.bio ?? '').trim() : hero.text;
+  // Empty bio: the line under the name already says city and category, so the
+  // eyebrow above it stays empty (shown once). The owner's chips carry them, so
+  // the owner view skips the fallback line too.
+  const metaLine = hero.fallback ? '' : [organisationCategory, cityName].filter(Boolean).join(' \u00b7 ');
+  const heroShown = bioExpanded && hero.truncated ? (ep.bio ?? '').trim() : (hero.fallback && eip ? null : hero.text);
   // navigator.clipboard is undefined on plain-HTTP origins and some in-app
   // browsers; say so rather than letting the tap do nothing.
   const copyValue = (value: string, noun: string) => {
