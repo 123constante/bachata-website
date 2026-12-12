@@ -5,7 +5,7 @@ import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
 import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, runSeriesCommandKeepalive, type HomeOrganiser } from '../../shared/selfServeApi';
 import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
-import { commandErrorMessage, isOnboardingRefusal, isServerRefusal } from '../../shared/selfServeErrors';
+import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
 import { uploadEventPicture } from '../../events/media';
 import { setRaffleSeries } from '../events/raffle/raffleApi';
@@ -68,9 +68,13 @@ export const SENT_STORE_KEY = `${DRAFT_STORE_KEY}:sent`;
 export function readSentKeys(seriesId: string): string[] {
   try {
     const r = JSON.parse(window.sessionStorage.getItem(SENT_STORE_KEY) ?? 'null') as { seriesId?: unknown; keys?: unknown } | null;
-    return r && r.seriesId === seriesId && Array.isArray(r.keys) ? r.keys.filter((k): k is string => typeof k === 'string') : [];
+    // only keys a later send can clear: a name from an older deploy is dropped
+    return r && r.seriesId === seriesId && Array.isArray(r.keys) ? r.keys.filter((k): k is string => Object.keys(EMPTIED_VALUE).includes(k as string)) : [];
   } catch { return []; }
 }
+
+/** P415 N3: only a RAISE is known to have rolled back; another coded error (a 5xx around the commit) may have landed. */
+const isRolledBack = (e: unknown) => (e as { code?: unknown } | null | undefined)?.code === 'P0001';
 
 function writeSentKeys(seriesId: string, keys: string[]) {
   try {
@@ -190,7 +194,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const before = readSentKeys(seriesId);
     createSentKeys.current = [...new Set([...createSentKeys.current, ...sentKeys])];
     writeSentKeys(seriesId, [...new Set([...before, ...sentKeys])]);
-    return () => writeSentKeys(seriesId, before);
+    // P415 N5: this screen may be gone by now; a newer draft's entry is left alone
+    return () => { if (readSentKeys(seriesId).length) writeSentKeys(seriesId, before); };
   };
 
   const keyFor = (sig: string) => {
@@ -437,7 +442,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         } catch { /* no row: nothing was saved */ }
       }
       // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
-      if (at === 'create' && !created() && isServerRefusal(e)) undoKeys?.();
+      if (at === 'create' && !created() && isRolledBack(e)) undoKeys?.();
       // a refused create: nothing exists, the form stays as typed under the gate sheet
       if (!created()) setState(refused ? { s: 'idle' } : { s: 'failed', message });
       else {
@@ -498,7 +503,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           } catch { /* no row: nothing was saved */ }
         }
         // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
-        if (isServerRefusal(e)) undoKeys();
+        if (isRolledBack(e)) undoKeys();
         // offline: the next change to the name tries again by itself; a server refusal waits for Try again
         earlyBlocked.current = !isOffline(e);
         // F-15: an onboarding refusal opens the shared gate sheet (the typing kept), never this card

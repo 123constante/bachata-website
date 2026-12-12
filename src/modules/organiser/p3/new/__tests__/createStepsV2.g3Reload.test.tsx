@@ -15,7 +15,7 @@ vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async (i: { 
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import { blankCreate } from '../model';
-import { SENT_STORE_KEY, useCreateSave } from '../useCreateSave';
+import { readSentKeys, SENT_STORE_KEY, useCreateSave } from '../useCreateSave';
 import { runSeriesCommandKeepalive } from '../../../shared/selfServeApi';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
@@ -23,7 +23,7 @@ type Env = { target_id: string; idempotency_key: string; expected_version?: numb
 let landed = 0;
 let readFails = false;
 let sent: Env[] = [];
-let reply: (n: number) => { message: string } | 'lost' | null = () => null;
+let reply: (n: number) => { message: string; code?: string } | 'lost' | null = () => null;
 
 beforeEach(() => {
   landed = 0; readFails = false; sent = []; reply = () => null;
@@ -100,6 +100,54 @@ describe('S2.14 G3: a reload between a lost create and the emptying still clears
     await waitFor(() => expect(two.result.current.early).toMatchObject({ s: 'idle' }));
     await act(async () => { await two.result.current.run(false); });
     expect(upserts().at(-1)?.command.payload).not.toHaveProperty('default_description');
+  });
+});
+
+describe('P415: which stored keys a create may read, undo or keep', () => {
+  const REFUSED = { message: 'name_required' };
+  const store = (seriesId: string, keys: string[]) => window.sessionStorage.setItem(SENT_STORE_KEY, JSON.stringify({ seriesId, keys }));
+  const stored = () => JSON.parse(window.sessionStorage.getItem(SENT_STORE_KEY) ?? 'null') as { seriesId: string; keys: string[] } | null;
+  const saveOnce = async (draft: typeof first) => {
+    const h = mount(draft, false);
+    await act(async () => { await h.result.current.run(false); });
+    return h;
+  };
+
+  it('(N1) keys stored for another series are never sent as null on this one', async () => {
+    store('other', ['default_description']);
+    reply = (n) => (n === 1 ? 'lost' : null);
+    const h = mount({ ...first, description: '' }, true);
+    await waitFor(() => expect(h.result.current.early).toMatchObject({ s: 'idle' }), { timeout: 2000 });
+    await waitFor(() => expect(creates()).toHaveLength(1), { timeout: 2000 });
+    await act(async () => { await h.result.current.run(false); });
+    expect(upserts().length).toBeGreaterThan(0);
+    for (const u of upserts()) expect(u.command.payload).not.toHaveProperty('default_description');
+  });
+
+  it('(N2) a refused Save create puts the entry back as it was, not empty', async () => {
+    store(SID, ['default_ticket_url']);
+    reply = () => REFUSED;
+    await saveOnce(first);
+    expect(creates()).toHaveLength(1);
+    expect(stored()).toEqual({ seriesId: SID, keys: ['default_ticket_url'] });
+  });
+
+  it('(N3) a coded error that is not a RAISE keeps the keys: the row may have landed', async () => {
+    reply = () => ({ message: 'connection lost', code: 'PGRST003' });
+    readFails = true;
+    await saveOnce(first);
+    expect(stored()?.keys).toContain('default_description');
+  });
+
+  it('(N5) the undo leaves the entry of a newer draft alone', async () => {
+    reply = () => { store('newer', ['default_ticket_url']); return REFUSED; };
+    await saveOnce(first);
+    expect(stored()).toEqual({ seriesId: 'newer', keys: ['default_ticket_url'] });
+  });
+
+  it('(N6) a stored key no send can clear is dropped on read', () => {
+    store(SID, ['old_key', 'default_description']);
+    expect(readSentKeys(SID)).toEqual(['default_description']);
   });
 });
 
