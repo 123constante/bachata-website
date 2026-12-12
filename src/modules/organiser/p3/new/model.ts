@@ -81,6 +81,8 @@ export interface CreateDraft {
   ticketUrl: string;
   /** The event's description (default_description), up to DESCRIPTION_MAX letters. */
   description: string;
+  /** Video links (default_video_urls): YouTube, Vimeo or an uploaded file's URL. Absent = none. */
+  videoUrls?: string[];
   /** RAFFLE card: switched on at create. Absent = Off. Sent after the create lands, never as a series command. */
   raffle?: boolean;
   /** Kept only in storage: the create landed (review 1 F1), so this draft is opened, never created again. */
@@ -113,7 +115,7 @@ export function blankCreate(kind: CreateKind, seriesId: string = newSeriesId()):
 function createSig(d: CreateDraft): string {
   return JSON.stringify({
     k: d.kind, n: d.name.trim(), v: d.venue?.id ?? null, f: d.firstDate, r: draftSig(d.repeat), x: d.extraDates,
-    s: d.sessions, p: d.pay, pr: d.prices.map(toPass), t: d.ticketUrl.trim(), de: d.description.trim(), ra: !!d.raffle,
+    s: d.sessions, p: d.pay, pr: d.prices.map(toPass), t: d.ticketUrl.trim(), de: d.description.trim(), ra: !!d.raffle, vu: d.videoUrls ?? [],
   });
 }
 
@@ -368,6 +370,7 @@ export function createPayload(d: CreateDraft, input: Pick<PlanInput, 'cityId'>):
   if (!d.pay.includes('free') && d.prices.length) payload.default_passes = d.prices.map(toPass);
   if (d.ticketUrl.trim()) payload.default_ticket_url = d.ticketUrl.trim();
   if (d.description.trim()) payload.default_description = d.description.trim();
+  if (d.videoUrls?.length) payload.default_video_urls = d.videoUrls;
   return payload;
 }
 
@@ -473,6 +476,7 @@ export function parseStoredDraft(raw: string | null): CreateDraft | null {
       prices: Array.isArray(d.prices) ? d.prices : [],
       ticketUrl: typeof d.ticketUrl === 'string' ? d.ticketUrl : '',
       description: typeof d.description === 'string' ? d.description.slice(0, DESCRIPTION_MAX) : '',
+      ...(Array.isArray(d.videoUrls) && d.videoUrls.length ? { videoUrls: d.videoUrls.filter((x): x is string => typeof x === 'string') } : {}),
       ...(d.raffle === true ? { raffle: true } : {}),
       ...(d.created === true ? { created: true as const } : {}),
     };
