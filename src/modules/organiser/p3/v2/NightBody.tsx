@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
 import { fullDate } from '../../shared/dateWords';
 import { upsertCommand } from '../../shared/seriesCommands';
-import type { DateDetail, WorkspaceDate } from '../../shared/seriesModel';
+import type { WorkspaceDate } from '../../shared/seriesModel';
 import { buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -19,15 +20,12 @@ import { NightCancelArea, type CancelResult } from './CancelNight';
 import { WhereSheet, savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
-import { ownedKeys } from './NightCard';
+import { ownedKeys, backToUsualStep } from './NightCard';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
 import './nightBody.css';
 
-const BEFORE_OF: Record<string, (x: DateDetail) => unknown> = {
-  venue_id: (x) => x.venueOverride, description: (x) => x.descriptionOverride, cover_image_url: (x) => x.coverImageOverride,
-};
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
 const formOf = (r: DraftSession): SessForm => ({
   type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: null,
@@ -82,25 +80,22 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
     setProblem(r.ok ? null : r.error);
     return r.ok;
   };
-  const onDone = (row: DraftSession) => {
+  // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
+  const onDone = async (row: DraftSession) => {
     const was = editing?.row;
-    setEditing(null);
-    void save(was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row]);
+    const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
+    if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
+    if (await save(next)) setEditing(null);
   };
-  const onRemove = (row: DraftSession) => {
-    setEditing(null);
-    if (!row.original) return;
-    void save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)));
+  const onRemove = async (row: DraftSession) => {
+    if (!row.original) { setEditing(null); return; }
+    if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
 
   const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
-    const keys = ownedKeys(date, fact);
-    if (!keys.length) return undefined;
-    const d = await detailNow();
-    const before = Object.fromEntries(keys.map((k) => [k, BEFORE_OF[k]?.(d)]));
-    const step: WriteStep = { part, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: Object.fromEntries(keys.map((k) => [k, null])) }, order: 1 };
-    return onBack(step, before, V2.backToUsualFor(dateWords));
+    const b = backToUsualStep(date, fact, await detailNow(), part);
+    return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
   };
   const saveVenue = async (id: string, picked?: PickedCity) => {
     const d = await detailNow();
@@ -170,8 +165,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCan
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: false }}
-          onDone={onDone} onRemove={onRemove} onClose={() => setEditing(null)} />
+          onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
+      {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
       {sheet === 'where' && (
         <WhereSheet current={venueId ?? null} mode="night" dateWords={dateWords} changed={own.where} onSave={saveVenue} onBack={back('where', V2.venue)} onClose={() => setSheet(null)} />
       )}

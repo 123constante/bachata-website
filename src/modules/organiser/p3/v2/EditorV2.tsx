@@ -100,6 +100,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const openFix = (t: V2FixTarget): boolean => {
     if (t === 'dates') { setDatesOpen(true); return true; }
     if (t === 'tickets') { goTickets(); return true; }
+    // A one-off has no "every" tab; with the shell on, its other fixes use today's fix screen.
+    if (shell && !weekly) return false;
     if (t === 'where' || t === 'about' || t === 'flyer' || t === 'name' || t === 'orgs' || t === 'prog') {
       setParams((p) => { const n = new URLSearchParams(p); n.set('tab', 'every'); n.set(goLiveFixParam, t); return n; }, { replace: true, preventScrollReset: true });
       return true;

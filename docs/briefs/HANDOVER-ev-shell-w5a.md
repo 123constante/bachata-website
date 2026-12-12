@@ -20,3 +20,7 @@ Browser walk at 390x844 with prod-shaped data; PR body; W5c owns `r4/`, `StatusS
 
 tsc run on branch head: 0 errors in p3 files (`tsc -p tsconfig.app.json`; the only errors are missing generated `./+types/*` in `app/routes`, unrelated).
 organiser vitest: 521 files passed.
+
+## W5a fix (review r1 BLOCK)
+Done: back-to-usual uses NightCard.backToUsualStep (no half-override Undo); unchanged Done saves nothing; failed programme save keeps the sheet open with the failure shown above it; one-off draft fix taps fall back to the old fix screen with the flag on. Tests added in nightBody.flag.test.tsx.
+Still not built (not this job): person tags, one-off rows, going row, tiles, price per night.
