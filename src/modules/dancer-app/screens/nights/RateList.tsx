@@ -9,7 +9,8 @@ import { addDaysToKey, londonDayRangeUtc, londonTodayKey } from '@/lib/londonDat
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { useViewOnly } from '../../gate/viewOnly';
 import { DANCER_WELCOME } from '../../shell/routes';
-import { HELD_RATINGS_KEY, heldRatingsFor, holdRating } from './heldRatings';
+import { HELD_RATINGS_KEY, RATE_PANEL_ENABLED, heldRatingsFor, holdRating } from './heldRatings';
+import { RatePanel } from './RatePanel';
 import './rateList.css';
 
 export const MAX_WEEKS = 4;
@@ -210,6 +211,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
   if (hasPast) return <section className="rl" data-testid="rate-list">{intro}</section>;
 
   let body;
+  let panelShown = false;
   if (!profile.isFetched) body = <p className="rl-note" role="status">Loading&hellip;</p>;
   else if (profile.isError && !profile.data)
     body = (
@@ -232,58 +234,64 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
         <button type="button" className="rl-btn rl-second" onClick={() => setReload((n) => n + 1)}>Try again</button>
       </div>
     );
-  else
+  else {
+    panelShown = RATE_PANEL_ENABLED;
     body = (
       <>
         {rows.length === 0 && <p className="rl-note" data-testid="rate-empty">No events to rate that week.</p>}
-        <ul className="rl-list">
-          {rows.map((r) => {
-            const st = rowState[r.id];
-            const cur = mine[r.id];
-            return (
-              <li key={r.id} className="rl-row" data-testid="rate-row" data-series={r.id}>
-                <span className="rl-name">{r.name}</span>
-                <div role="radiogroup" aria-label={`Level at ${r.name}`} className="rl-levels">
-                  {LEVEL_OPTIONS.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={cur === value}
-                      data-level={value}
-                      data-testid={`rate-${r.id}-${value}`}
-                      disabled={st?.saving === true}
-                      onClick={() => void tap(r.id, value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {st?.msg === 'saved' && <p className="rl-msg">Rated. Tap another to change it.</p>}
-                {st?.msg === 'held' && (
-                  <p className="rl-msg" data-testid="rate-held">
-                    Finish your profile to rate. Your answer is saved and will be sent when you finish.{' '}
-                    <Link to={DANCER_WELCOME} className="rl-link">Finish my profile</Link>
-                  </p>
-                )}
-                {st?.msg === 'own' && <p className="rl-msg rl-bad" role="alert">You can&rsquo;t rate your own event.</p>}
-                {st?.msg === 'fail' && <p className="rl-msg rl-bad" role="alert">Couldn&rsquo;t save your answer. Please try again.</p>}
-              </li>
-            );
-          })}
-        </ul>
+        {RATE_PANEL_ENABLED ? (
+          <RatePanel rows={rows} mine={mine} rowState={rowState} tap={tap} weeks={weeks} showMore={showMore} more={more} />
+        ) : (
+          <ul className="rl-list">
+            {rows.map((r) => {
+              const st = rowState[r.id];
+              const cur = mine[r.id];
+              return (
+                <li key={r.id} className="rl-row" data-testid="rate-row" data-series={r.id}>
+                  <span className="rl-name">{r.name}</span>
+                  <div role="radiogroup" aria-label={`Level at ${r.name}`} className="rl-levels">
+                    {LEVEL_OPTIONS.map(({ value, label }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={cur === value}
+                        data-level={value}
+                        data-testid={`rate-${r.id}-${value}`}
+                        disabled={st?.saving === true}
+                        onClick={() => void tap(r.id, value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {st?.msg === 'saved' && <p className="rl-msg">Rated. Tap another to change it.</p>}
+                  {st?.msg === 'held' && (
+                    <p className="rl-msg" data-testid="rate-held">
+                      Finish your profile to rate. Your answer is saved and will be sent when you finish.{' '}
+                      <Link to={DANCER_WELCOME} className="rl-link">Finish my profile</Link>
+                    </p>
+                  )}
+                  {st?.msg === 'own' && <p className="rl-msg rl-bad" role="alert">You can&rsquo;t rate your own event.</p>}
+                  {st?.msg === 'fail' && <p className="rl-msg rl-bad" role="alert">Couldn&rsquo;t save your answer. Please try again.</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {more === 'failed' && <p className="rl-note rl-bad" role="alert">Couldn&rsquo;t load the events. Please try again.</p>}
-        {weeks < MAX_WEEKS && (
+        {!RATE_PANEL_ENABLED && weeks < MAX_WEEKS && (
           <button type="button" className="rl-btn rl-second" data-testid="rate-more" disabled={more === 'loading'} onClick={() => void showMore()}>
             {more === 'loading' ? <>Loading&hellip;</> : 'Show more events'}
           </button>
         )}
       </>
     );
+  }
 
   return (
-    <section className="rl" data-testid="rate-list" aria-label="Rate events">
-      {intro}
+    <section className={panelShown ? 'rl rl-panel' : 'rl'} data-testid="rate-list" aria-label="Rate events">
+      {!panelShown && intro}
       {body}
     </section>
   );

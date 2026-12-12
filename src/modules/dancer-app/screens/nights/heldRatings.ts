@@ -10,6 +10,9 @@ import { useViewOnly } from '../../gate/viewOnly';
 /** Switch for "keep ratings until the profile is finished" and the welcome redirect. Read at call time. */
 export const DANCER_RATE_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_DANCER_RATE_AND_GROUP === 'true';
 
+/** One question at a time, in one blue panel, instead of the full list. Off unless the build says so. */
+export const RATE_PANEL_ENABLED = import.meta.env.VITE_ENABLE_RATE_PANEL === 'true';
+
 export const HELD_RATINGS_KEY = 'dancer_app_held_ratings';
 const HELD_RATING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
