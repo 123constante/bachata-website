@@ -10,7 +10,7 @@ import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import { rowLine } from '../homeTicket';
-import PosterStubs, { stubStatusAt } from './PosterStubs';
+import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHome.css';
 
 /** doorDate without the year: the spec shows "Friday 27 November". */
@@ -108,6 +108,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
     const valid = statuses.flatMap((s, k) => (s === 'valid' ? [k + 1] : []));
     const finished = !anyValid && !cancelled && refunded.length === 0;
     const pct = profile.strength.pct;
+    const oneCard = HOME_ONE_CARD_ENABLED();
     const hints: string[] = [];
     if (refunded.length > 0 && valid.length > 0) {
       hints.push(`${refunded.length > 1 ? 'Tickets' : 'Ticket'} ${nums(refunded)} ${refunded.length > 1 ? 'were' : 'was'} refunded to your card. ${valid.length > 1 ? 'Tickets' : 'Ticket'} ${nums(valid)} still ${valid.length > 1 ? 'get' : 'gets'} you in.`);
@@ -115,8 +116,8 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
     if (cancelled) hints.push(CANCELLED_REFUND_LINE);
     body = (
       <>
-        <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />
-        <PosterStubs tickets={tickets} />
+        {oneCard ? (finished && <Hero kick="Last night out" name={null} date={null} />) : <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />}
+        <PosterStubs tickets={tickets} youreBooked={oneCard && anyValid} />
         {anyValid && PARTY_WEEK_ENABLED() && (
           <Suspense fallback={null}>
             <PartyWeekPicker

@@ -18,7 +18,7 @@ import type { HeroNight } from '../homeParts';
 import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import { DANCER_RATE_ENABLED } from '../../nights/heldRatings';
 import RateInvite from '../RateInvite';
-import PosterStubs, { stubStatusAt } from './PosterStubs';
+import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -85,13 +85,16 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   let top: ReactNode = null;
   let planned = false;
 
-  if (loading) {
+  const oneCard = HOME_ONE_CARD_ENABLED();
+  if (loading && oneCard) {
+    top = <div role="status" data-testid="poster-plain-loading"><PosterStubs tickets={[]} ghost /></div>;
+  } else if (loading) {
     top = <div className="load" role="status" data-testid="poster-plain-loading">Loading&hellip;</div>;
   } else if (ticketNight) {
     planned = true;
     const key = ticketNight.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
     const kick = key ? `${dateParts(key).fullWeekday} \u00B7 ${inDaysLabel(key, todayKey)}` : null;
-    top = (
+    top = oneCard ? <PosterStubs tickets={tickets} todayKey={todayKey} /> : (
       <>
         <div className="hero" data-testid="poster-plain-hero">
           {kick && <div className="kick">{kick}</div>}
