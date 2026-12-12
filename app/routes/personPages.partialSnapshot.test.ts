@@ -96,7 +96,6 @@ const rows = ROUTES.flatMap((r) =>
 
 beforeEach(() => {
   h.flags.personWorlds = true;
-  h.flags.personHub = true;
   h.djFails = false;
   h.teacherFails = false;
   h.rolesDeployed = true;

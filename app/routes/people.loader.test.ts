@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const snapshot = vi.hoisted(() => vi.fn());
 const pageLoad = vi.hoisted(() => vi.fn());
 const tagged = vi.hoisted(() => vi.fn((d: unknown, t: unknown, opts?: unknown) => ({ d, t, opts })));
-const flag = vi.hoisted(() => ({ personHub: false }));
 const notFound = vi.hoisted(() => vi.fn(() => { throw new Error("404"); }));
 
 vi.mock("@/App", () => ({ createServerQueryClient: () => ({}) }));
@@ -15,7 +14,6 @@ vi.mock("@/modules/dancer-app/public-page/loadPublicPage", () => ({
   loadPublicPageV2: pageLoad,
 }));
 vi.mock("../lib/ssrLoaderTimeout", () => ({ withSsrLoaderTimeout: (_n: string, f: unknown) => f }));
-vi.mock("@/lib/featureFlags", () => ({ flags: flag }));
 vi.mock("../detailLoader", () => ({
   resolveEntityInLoader: async () => ({ id: "p1", slug: "ana-g" }),
   throwDetailNotFound: notFound,
