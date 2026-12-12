@@ -24,3 +24,6 @@
 .evs-sheet .evs-choice[aria-pressed="true"] { background: #b9481a; color: #fff; }
 .evs-sheet .evs-quiet { width: 100%; min-height: 44px; background: none; border: 0; color: #b3261e; font-weight: 600; font-size: 14px; line-height: 18.9px; margin-top: 10px; }
 .evs-sheet .evs-main:disabled, .evs-sheet .evs-ghost:disabled { opacity: .4; cursor: default; }
+
+/* The quiet link on the event page (replaces the End card, flag organiserMatchEventPage) */
+.evs-page .evs-quiet { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; background: none; border: 0; color: #b3261e; font-family: 'Inter Variable', sans-serif; font-weight: 600; font-size: 14px; line-height: 18.9px; margin-top: 10px; cursor: pointer; box-sizing: border-box; }

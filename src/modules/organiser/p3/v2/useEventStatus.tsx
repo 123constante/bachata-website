@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import type { EventWorkspace } from '../../events/eventModel';
+import { endRunCommand } from '../../events/eventModel';
+import { useOrganiserHome } from '../../events/eventsApi';
+import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
+import { lifecycleCommand } from '../../shared/seriesCommands';
+import { londonTodayKey } from '@/lib/londonDate';
+import { removePlan } from '../data/eventPage';
+import { P3_PATHS } from '../shell/paths';
+import { useCancelReasons } from '../screens/CancelEventSheet';
+import type { WriteStep } from './editorModel';
+import type { OnSave } from './WhenSheet';
+import { CancelAllSheet, EndSheet, PauseSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
+import { weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
+import './eventStatus.css';
+
+/** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
+export interface StatusResult { ok: boolean; error: string | null; ended?: boolean }
+
+export const STATUS_LINK = {
+  weekly: (name: string) => `Not running ${name} any more? End it here.`,
+  other: 'Pause or end it',
+  removed: 'Removed from your events.',
+  failed: 'Not saved. Try again.',
+} as const;
+
+/** The refusals of series.remove that swap the sheet for Remove blocked. */
+const isBlocked = (m: string | null | undefined): boolean => !!m && (/series_has_sales/.test(m) || /ending it needs an admin/.test(m));
+
+type Open = 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
+
+interface Props {
+  ws: EventWorkspace;
+  weekly: boolean;
+  /** Weekday word, e.g. Thursday (weekly only). */
+  day?: string;
+  saveNow: OnSave;
+  busy?: boolean;
+  /** Weekly End: the existing EveryBody.endDo (last night or '', tonight's answer). */
+  onEnd?: (last: string, answer: TonightAnswer | null) => Promise<StatusResult>;
+  /** Weekly Cancel all: the existing EveryBody.cancelEventDo. */
+  onCancelAll?: (reason: string) => Promise<StatusResult>;
+  sold?: { state: 'loading' | 'error' | 'ready'; count: number; retry: () => void };
+  onOpenTickets?: () => void;
+}
+
+/**
+ * The quiet link that replaces the End card (flag organiserMatchEventPage, live series), the five status sheets and the
+ * commands behind them. Shows nothing to a contributor, or while the organiser list loads.
+ */
+export function EventStatus(p: Props) {
+  const { ws } = p;
+  const s = ws.series;
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const home = useOrganiserHome();
+  const reasons = useCancelReasons();
+  const [open, setOpen] = useState<Open>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<string>('');
+  const [working, setWorking] = useState(false);
+
+  const allowed = (home.data?.organisers ?? []).some((o) => (o.role === 'owner' || o.role === 'manager') && o.series.some((x) => x.id === s.id));
+  if (!allowed) return null;
+
+  const today = londonTodayKey();
+  const name = s.name ?? '';
+  const day = p.day ?? '';
+  const busy = !!p.busy || working;
+  const plan = removePlan(ws, today, null);
+  const dates = (ws.dates ?? []).map((d) => ({ date: d.occurrence_date, cancelled: d.lifecycle_status === 'cancelled' }));
+
+  const reasonLabel = (reasons.data ?? []).find((r) => /^no reason$/i.test(r.label))?.label ?? null;
+  const reasonsReady = !!reasonLabel;
+  const soldRaw = p.sold;
+  const sold: SoldState = !soldRaw || soldRaw.state === 'error' || reasons.isError || (reasons.data && !reasonsReady) ? { kind: 'failed' }
+    : soldRaw.state === 'loading' || !reasons.data ? { kind: 'loading' } : { kind: 'known', count: soldRaw.count };
+  const retrySold = () => { soldRaw?.retry(); void reasons.refetch(); };
+
+  const close = () => { setOpen(null); setError(null); };
+  const done = async (to: string, state?: Record<string, unknown>) => {
+    await qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY, refetchType: 'none' });
+    navigate(to, state ? { state } : undefined);
+  };
+  const run = async (go: () => Promise<StatusResult>, after: (r: StatusResult) => Promise<void> | void) => {
+    setError(null);
+    setWorking(true);
+    try {
+      const r = await go();
+      if (r.ok) await after(r);
+      else if (isBlocked(r.error) && open === 'remove') { setBlocked(r.error ?? ''); setOpen('blocked'); }
+      else setError(r.error ?? STATUS_LINK.failed);
+    } finally { setWorking(false); }
+  };
+  const step = (part: string, command: WriteStep['command']): WriteStep => ({ part, target: 'series', id: s.id, version: s.version, command, order: 1 });
+  const send = async (part: string, command: WriteStep['command']): Promise<StatusResult> => {
+    const r = await p.saveNow([step(part, command)], [], part, { noUndo: true });
+    return { ok: r.ok, error: r.error };
+  };
+
+  const pause = () => run(() => send('Paused', lifecycleCommand('paused')), () => done(P3_PATHS.events));
+  const end = (pick: { last: string | null; answer: TonightAnswer | null }) => run(
+    () => (p.weekly && p.onEnd ? p.onEnd(pick.last ?? '', pick.answer) : send('Ended', endRunCommand(pick.answer))),
+    (r) => {
+      if (p.weekly && pick.last && r.ended === false) { setOpen(null); return undefined; }
+      return done(P3_PATHS.events, { p3Finished: s.id });
+    },
+  );
+  const cancelAll = () => run(
+    () => (p.onCancelAll && reasonLabel ? p.onCancelAll(reasonLabel) : Promise.resolve({ ok: false, error: STATUS_LINK.failed })),
+    () => done(P3_PATHS.events),
+  );
+  const remove = (answer: TonightAnswer | null) => {
+    const rp = removePlan(ws, today, answer);
+    if (!rp.command) return undefined;
+    return run(() => send('Removed', rp.command as WriteStep['command']), () => done(P3_PATHS.events, rp.stays ? { p3Finished: s.id } : { p3Toast: STATUS_LINK.removed }));
+  };
+
+  return (
+    <>
+      <button type="button" className="evs-quiet" data-testid="evs-link" onClick={() => { setError(null); setOpen('end'); }}>
+        {p.weekly ? STATUS_LINK.weekly(name) : STATUS_LINK.other}
+      </button>
+      {open === 'end' && (
+        <EndSheet name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} error={error} busy={busy}
+          onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
+          onCancelAll={() => { setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
+      )}
+      {open === 'pause' && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
+      {open === 'cancelall' && (
+        <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={close} onRetrySold={retrySold}
+          onSeeBuyers={() => p.onOpenTickets?.()} onConfirm={() => void cancelAll()} />
+      )}
+      {open === 'remove' && <RemoveSheet name={name} stays={plan.stays} tonight={plan.tonight} error={error} busy={busy} onClose={close} onConfirm={(a) => void remove(a)} />}
+      {open === 'blocked' && (
+        <RemoveBlockedSheet name={name} message={blocked} today={today} soldCount={p.sold?.state === 'ready' ? p.sold.count : null} onClose={close}
+          onSeeBuyers={() => p.onOpenTickets?.()} />
+      )}
+    </>
+  );
+}
