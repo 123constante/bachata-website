@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerClose } from '@/components/ui/drawer';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
+import { NO_FLYER_STYLE } from '@/modules/profile/nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
@@ -40,12 +41,12 @@ export default function SeriesDatesSheet({ open, onOpenChange, seriesName, poste
             <span
               data-testid="series-sheet-poster"
               className="relative flex flex-shrink-0 items-center justify-center overflow-hidden"
-              style={{ width: 46, height: 60, borderRadius: 8, background: posterUrl ? '#0E0F13' : 'linear-gradient(135deg,#c42b7a,#7a1f6a)' }}
+              style={{ width: 46, height: 60, borderRadius: 8, ...(posterUrl ? { background: '#0E0F13' } : NO_FLYER_STYLE) }}
             >
               {posterUrl ? (
                 <img src={optimizedImageUrl(posterUrl, srcWidthFor(46))} alt="" className="absolute inset-0 h-full w-full object-cover" />
               ) : (
-                <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 17, color: 'rgba(251,239,196,0.88)' }}>{initials}</span>
+                <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 17 }}>{initials}</span>
               )}
             </span>
             <div className="min-w-0 flex-1">

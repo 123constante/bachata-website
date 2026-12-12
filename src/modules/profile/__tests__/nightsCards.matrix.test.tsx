@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  actionLabel, cardMetaLine, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, venueLine, yearChips, CHIP_MAX_CHARS,
+  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, venueLine, yearChips, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
 
@@ -39,18 +39,12 @@ describe('venue / meta / action', () => {
   it.each([
     ['The Forge', 'London', 'The Forge'], ['  ', 'Leeds', 'Leeds'], [null, ' Leeds ', 'Leeds'], [null, null, null], ['', '', null],
   ])('venueLine(%j,%j)', (l, c, want) => expect(venueLine(l, c)).toBe(want));
-  it.each([
-    ['Forge', '7:30pm', 'Forge \u00b7 7:30pm'], ['Forge', null, 'Forge'], [null, '7:30pm', '7:30pm'], [null, null, null],
-  ])('cardMetaLine(%j,%j)', (v, t, want) => expect(cardMetaLine(v, t)).toBe(want));
-  it('separator is U+00B7 at runtime', () => expect(cardMetaLine('A', 'B')).toContain('\u00b7'));
   it('model source is pure ASCII (separator written as an escape)', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/modules/profile/nightsCardModel.ts'));
     expect([...src].filter((byte) => byte > 0x7f)).toEqual([]);
   });
-  it('never prints undefined', () => expect(String(cardMetaLine(venueLine(undefined, undefined), null))).not.toMatch(/undefined/));
   it('action labels', () => {
-    expect(actionLabel('single', 1)).toBe('View event');
-    expect(actionLabel('series', 13)).toBe('See all 13 dates');
+    expect(actionLabel()).toBe('View event');
   });
   it('initials fall back', () => {
     expect(fallbackInitials('Salsa Night')).toBe('SN');

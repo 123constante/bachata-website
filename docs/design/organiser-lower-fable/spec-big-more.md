@@ -58,7 +58,7 @@
 - div.l1 @ 92,618,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
 - span.wd "Thursday � 21:00" @ 92,621,117.3,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
 - span.chip "in 3 weeks" @ 215.3,618,74.4,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
-- div.nm "New Years Eve Party" @ 92,642,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.nm "New Year's Eve Party" @ 92,642,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
 - div.vn "Casa Bachata" @ 92,665.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
 - div.act "View event :" @ 92,681.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
 - div.ps.p4 "NP" @ 309,617,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
@@ -84,7 +84,7 @@
 - div.l1 @ 92,880.1,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
 - span.wd "Saturday � 20:00" @ 92,883.1,118,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
 - span.chip "in 9 weeks" @ 216,880.1,74.4,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
-- div.nm "Valentines Ball" @ 92,904.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.nm "Valentine's Ball" @ 92,904.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
 - div.vn "The Dance Loft" @ 92,927.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
 - div.act "View event :" @ 92,943.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
 - div.ps.p3 "VB" @ 309,879.1,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left

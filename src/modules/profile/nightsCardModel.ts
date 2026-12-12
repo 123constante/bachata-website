@@ -16,6 +16,13 @@ export const daysBetweenKeys = (todayKey: string, dateKey: string): number => {
   return Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(ty, tm - 1, td)) / 86400000);
 };
 
+/** No-flyer look (spec div.ps.none): dark gradient, inset gold ring, gold initials. One source for ticket, stub and sheet. */
+export const NO_FLYER_STYLE = {
+  background: 'linear-gradient(160deg,#3a2430,#100b13)',
+  boxShadow: 'inset 0 0 0 1px rgba(231,190,110,0.3)',
+  color: '#E7BE6E',
+} as const;
+
 export type CountdownChip = { text: string; soon: boolean };
 
 /**
@@ -46,12 +53,6 @@ export const venueLine = (location: string | null | undefined, city: string | nu
   return v || null;
 };
 
-/** "Venue, City" -- the city is named on every night (never a hard-coded one). Either part may be missing. */
-export const venueCityLine = (location: string | null | undefined, cityName: string | null | undefined): string | null => {
-  const parts = [location?.trim(), cityName?.trim()].filter(Boolean) as string[];
-  return parts.length ? parts.join(', ') : null;
-};
-
 /** A repeating row spanning cities: first city plus "+1 city" / "+2 cities". Order of first appearance. */
 export const seriesCityLabel = (cityNames: (string | null | undefined)[]): string | null => {
   const seen: string[] = [];
@@ -65,28 +66,19 @@ export const seriesCityLabel = (cityNames: (string | null | undefined)[]): strin
 const UPCOMING_CAP = 20;
 
 /** One shared mapping for every piece of upcoming-count wording. */
-export const upcomingWording = (totalDates: number, rowCount: number) => {
+export const upcomingWording = (totalDates: number) => {
   const capped = totalDates >= UPCOMING_CAP;
-  const oneRowHoldsAll = rowCount === 1;
   return {
     capped,
     // Heading count: dropped when capped (it would claim "20 dates" is the whole truth).
     headingCount: capped ? null : `${totalDates} ${totalDates === 1 ? 'date' : 'dates'}`,
-    // Tag on a single repeating row that holds every returned date.
-    seriesTag: capped && oneRowHoldsAll ? `next ${UPCOMING_CAP} dates` : null,
     showMoreLabel: 'Show more events',
     capLine: capped ? `Showing the next ${UPCOMING_CAP} events` : null,
   };
 };
 
-/** Venue line plus the time. The time is for a single night only (callers pass null for a series). */
-export const cardMetaLine = (venue: string | null, time: string | null): string | null => {
-  const parts = [venue, time].filter(Boolean);
-  return parts.length ? parts.join(' \u00b7 ') : null;
-};
-
-export const actionLabel = (kind: 'single' | 'series', dateCount: number): string =>
-  kind === 'series' ? `See all ${dateCount} dates` : 'View event';
+/** The one action label on an upcoming ticket (a series shows "See dates" itself). */
+export const actionLabel = (): string => 'View event';
 
 export type PastNight = { dateKey: string | null; cancelled?: boolean };
 

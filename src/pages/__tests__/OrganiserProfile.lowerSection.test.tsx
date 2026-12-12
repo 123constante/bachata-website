@@ -28,7 +28,7 @@ describe('month dividers (wall-clock keys, never new Date)', () => {
 
 describe('events wording', () => {
   it.each([[20, 'Showing the next 20 events'], [13, null]])('%i dates', (n, line) => {
-    const w = upcomingWording(n, 5);
+    const w = upcomingWording(n);
     expect(w.capLine).toBe(line);
     expect(w.showMoreLabel).toBe('Show more events');
   });

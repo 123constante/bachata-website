@@ -1,18 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
-import { ticketWeekdayLine } from '@/modules/profile/nightsCardModel';
+import { NO_FLYER_STYLE, ticketWeekdayLine } from '@/modules/profile/nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
 const INK = '#1a1208';
 const GOLD_TEXT = 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)';
-const FALLBACKS = [
-  'linear-gradient(135deg,#c42b7a,#7a1f6a)',
-  'linear-gradient(135deg,#2e73b8,#1f3a6a)',
-  'linear-gradient(135deg,#1f8a6b,#0e5e47)',
-  'linear-gradient(135deg,#d0672a,#7a2a1a)',
-];
 // Perforation notches at the stub edge (65px), top and bottom.
 const NOTCH_MASK =
   'radial-gradient(circle 7px at 65px 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at 65px 100%,transparent 97%,#000) bottom/100% 51% no-repeat';
@@ -51,7 +45,6 @@ export interface NightsCardProps {
 
 /** Upcoming event ticket (lower-fable): gold date stub, perforation, details, small flyer right. */
 export default function NightsCard(p: NightsCardProps) {
-  const fallback = FALLBACKS[(p.fallbackIndex ?? 0) % FALLBACKS.length];
   const series = !!p.onClick;
   const soonest = !!p.isSoonest;
   const content = (
@@ -118,12 +111,12 @@ export default function NightsCard(p: NightsCardProps) {
         data-testid="nights-card-flyer"
         data-fallback={p.posterUrl ? 'false' : 'true'}
         className="relative flex flex-shrink-0 items-center justify-center overflow-hidden"
-        style={{ width: 58, margin: '8px 8px 8px 0', borderRadius: 9, background: p.posterUrl ? '#0E0F13' : fallback }}
+        style={{ width: 58, margin: '8px 8px 8px 0', borderRadius: 9, ...(p.posterUrl ? { background: '#0E0F13' } : NO_FLYER_STYLE) }}
       >
         {p.posterUrl ? (
           <img src={optimizedImageUrl(p.posterUrl, srcWidthFor(58))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
         ) : (
-          <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 20, color: 'rgba(251,239,196,0.88)' }}>
+          <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 20 }}>
             {p.initials}
           </span>
         )}

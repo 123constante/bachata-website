@@ -1,15 +1,10 @@
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
-import { fallbackInitials, yearChips } from './nightsCardModel';
+import { NO_FLYER_STYLE, fallbackInitials, yearChips } from './nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
-const GRADS = [
-  'linear-gradient(160deg,#311f2a,#100b13)',
-  'linear-gradient(160deg,#2a2233,#100b13)',
-  'linear-gradient(160deg,#33202b,#100b13)',
-  'linear-gradient(160deg,#2b2132,#100b13)',
-];
+const GOLD_TEXT = 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)';
 const STUB_MAX = 6;
 const MORE_BTN = { minHeight: 46, padding: '1px 6px', borderRadius: 12, border: '1px solid rgba(231,190,110,0.45)', background: 'none', color: GOLD, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' } as const;
 
@@ -45,9 +40,9 @@ export default function PastHighlights(p: PastHighlightsProps) {
   if (p.total === 0) return null;
   const chips = yearChips(p.years);
   return (
-    <div data-testid="past-highlights-strip" className="mb-3">
+    <div data-testid="past-highlights-strip">
       <div data-testid="past-hosted-count" className="flex items-baseline justify-center" style={{ gap: 8, marginBottom: 8 }}>
-        <b style={{ fontFamily: SERIF, fontSize: 46, lineHeight: '41.4px', fontWeight: 600, color: GOLD }}>{p.total}</b>
+        <b data-testid="past-hosted-number" style={{ fontFamily: SERIF, fontSize: 46, lineHeight: '41.4px', fontWeight: 600, background: GOLD_TEXT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{p.total}</b>
         <span style={{ fontFamily: SERIF, fontSize: 19, lineHeight: '19px', fontWeight: 600, fontStyle: 'italic', color: '#F6F1EA' }}>{p.total === 1 ? 'event' : 'events'} hosted</span>
       </div>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '8px 9px' }}>
@@ -60,11 +55,11 @@ export default function PastHighlights(p: PastHighlightsProps) {
             className="flex items-center no-underline"
             style={{ gap: 8, minHeight: 74, padding: '7px 13px 7px 7px', textAlign: 'left', border: '1px solid rgba(246,241,234,0.13)', borderRight: 0, borderRadius: '10px 0 0 10px', background: 'rgba(246,241,234,0.05)', color: '#F6F1EA', transform: `rotate(${i % 2 === 0 ? '-0.5deg' : '0.5deg'})` }}
           >
-            <span className="relative flex flex-shrink-0 items-center justify-center overflow-hidden" style={{ width: 44, height: 58, borderRadius: 6, background: n.posterUrl ? '#0E0F13' : GRADS[i % GRADS.length], filter: 'saturate(.6) brightness(.85)' }}>
+            <span className="relative flex flex-shrink-0 items-center justify-center overflow-hidden" style={{ width: 44, height: 58, borderRadius: 6, ...(n.posterUrl ? { background: '#0E0F13', filter: 'saturate(.6) brightness(.85)' } : NO_FLYER_STYLE) }}>
               {n.posterUrl ? (
                 <img src={optimizedImageUrl(n.posterUrl, srcWidthFor(44))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               ) : (
-                <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: 16, color: 'rgba(251,239,196,0.88)' }}>{fallbackInitials(n.name, p.organiserName)}</span>
+                <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: 16 }}>{fallbackInitials(n.name, p.organiserName)}</span>
               )}
             </span>
             <span className="block" style={{ minWidth: 0, flex: 1 }}>
@@ -77,9 +72,9 @@ export default function PastHighlights(p: PastHighlightsProps) {
       </div>
       {/* One row: year chips + the list toggle. An open list always keeps its close button. */}
       {(p.showSeeAll || p.listOpen) && (
-        <div className="flex" style={{ gap: 8, marginTop: 12 }}>
+        <div className="flex" style={{ gap: 8, marginTop: 12, minWidth: 0 }}>
           {chips.length > 0 && (
-            <div data-testid="past-year-shortcuts" className="flex" style={{ gap: 8 }}>
+            <div data-testid="past-year-shortcuts" className="flex" style={{ gap: 8, minWidth: 0, flexShrink: 1, overflowX: 'auto', scrollbarWidth: 'none' }}>
               {chips.map((c) => {
                 const on = p.listOpen && p.activeYear === c.year;
                 return (
@@ -88,7 +83,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
                     type="button"
                     onClick={() => p.onYear(c.year)}
                     aria-pressed={on}
-                    style={{ minHeight: 46, padding: '0 15px', borderRadius: 12, background: on ? GOLD : 'rgba(246,241,234,0.07)', border: `1px solid ${on ? GOLD : 'rgba(246,241,234,0.22)'}`, color: on ? '#1A1208' : '#F6F1EA', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+                    style={{ minHeight: 46, padding: '0 15px', borderRadius: 12, background: on ? GOLD : 'rgba(246,241,234,0.07)', border: `1px solid ${on ? GOLD : 'rgba(246,241,234,0.22)'}`, color: on ? '#1A1208' : '#F6F1EA', fontSize: 14, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
                   >
                     {c.label}
                   </button>
@@ -96,7 +91,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
               })}
             </div>
           )}
-          <button type="button" onClick={p.onToggleList} aria-expanded={p.listOpen} style={{ ...MORE_BTN, flex: 1, margin: 0 }}>
+          <button type="button" onClick={p.onToggleList} aria-expanded={p.listOpen} style={{ ...MORE_BTN, flex: '1 0 auto', margin: 0, whiteSpace: 'nowrap' }}>
             {p.listOpen ? 'Hide the full list' : 'See all events'}
           </button>
         </div>

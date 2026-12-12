@@ -40,7 +40,6 @@ import {
   type WallClock,
   asWallClockOrNull,
   formatWallClockLocal,
-  formatWallClockLocalIntl,
   wallClockExactDateKey,
 } from '@/lib/time/wallClock';
 import { useLondonToday } from '@/hooks/useLondonToday';
@@ -57,14 +56,13 @@ import { OrganiserGetInTouch, buildContactRows } from '@/modules/profile/Organis
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { OrganiserTeamSection } from '@/modules/profile/OrganiserTeamSection';
 import OrganiserHeroM, { heroBioStyle, heroMetaStyle } from '@/pages/OrganiserHeroM';
-import { optimizedImageUrl, cssUrl, srcWidthFor } from '@/lib/imageCdn';
+import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
-import { type EventRowProps } from '@/components/events/EventRow';
 import NightsCard from '@/modules/profile/NightsCard';
 import PastHighlights from '@/modules/profile/PastHighlights';
 import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
 import PastFullList from '@/modules/profile/PastFullList';
-import { countdownChip, venueCityLine, seriesCityLabel, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
+import { countdownChip, ticketDateParts, seriesCityLabel, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
 import { groupByEventId, stableRowKey } from '@/lib/eventListGrouping';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -130,13 +128,6 @@ const D = {
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const BODY  = "'Manrope', 'Inter Variable', system-ui, sans-serif";
 
-const PAST_GRADS = [
-  'linear-gradient(160deg,#311f2a,#100b13)',
-  'linear-gradient(160deg,#2a2233,#100b13)',
-  'linear-gradient(160deg,#33202b,#100b13)',
-  'linear-gradient(160deg,#2b2132,#100b13)',
-];
-
 // HERO_BG is now computed per-organiser inside the component using useAverageColor.
 // This placeholder is only used by the loading skeleton (before entity loads).
 const HERO_BG_DEFAULT =
@@ -169,6 +160,8 @@ const HERO_EQ_STYLE = `
 
 // --- Helpers ---
 
+const SEC_PAD: React.CSSProperties = { paddingLeft: 14, paddingRight: 14, paddingTop: 6, paddingBottom: 16 };
+
 const initials = (name: string | null | undefined): string => {
   if (!name) return '?';
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -181,44 +174,13 @@ const initials = (name: string | null | undefined): string => {
 // AS STORED via the wallClock formatters -- the old `new Date(raw).toLocale*`
 // rendered the time an hour late in BST (the live "8:00pm" bug for a stored
 // 19:00 on /organisers/cumbaye) and the date a day early west of UTC.
-const dateParts = (wc: WallClock | null | undefined): { day: string; mon: string } => {
-  const day = formatWallClockLocal(wc, 'dd');
-  const mon = formatWallClockLocal(wc, 'MMM');
-  if (!day || !mon) return { day: '--', mon: 'TBA' };
-  return { day, mon: mon.toUpperCase() };
-};
-
-// Both operands below are plain YYYY-MM-DD date keys, diffed via Date.UTC --
-// never `new Date(rawString)` on a datetime string, which is what caused the
-// BST off-by-one bug the comment above documents.
-const daysFromToday = (dateKey: string, todayKey: string): number => {
-  const [ty, tm, td] = todayKey.split('-').map(Number);
-  const [ey, em, ed] = dateKey.split('-').map(Number);
-  const t = Date.UTC(ty, tm - 1, td);
-  const e = Date.UTC(ey, em - 1, ed);
-  return Math.round((e - t) / 86400000);
-};
-
-const countdownLabel = (wc: WallClock | null | undefined, todayKey: string): string => {
-  const key = formatWallClockLocal(wc, 'yyyy-MM-dd');
-  if (!key) return '';
-  const diff = daysFromToday(key, todayKey);
-  if (diff < 0) return 'Past';
-  if (diff === 0) return 'Tonight';
-  if (diff === 1) return 'Tomorrow';
-  if (diff < 7) return `in ${diff} days`;
-  if (diff < 14) return 'next week';
-  return `in ${Math.round(diff / 7)} weeks`;
-};
-
 const eventTime = (wc: WallClock | null | undefined): string | null => {
   // A date-only value (the instance_date fallback) carries no time; and suppress
   // an exact-midnight placeholder, as the old `!raw.includes('T')` / 00:00 gates did.
   if (!wc || wallClockExactDateKey(wc) || formatWallClockLocal(wc, 'HH:mm') === '00:00') {
     return null;
   }
-  const s = formatWallClockLocalIntl(wc, { hour: 'numeric', minute: '2-digit', hour12: true });
-  return s ? s.replace(/\s/g, '').toLowerCase() : null;
+  return formatWallClockLocal(wc, 'HH:mm');
 };
 
 
@@ -331,43 +293,6 @@ const scrollBackIfAbove = (id: string) => {
   if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 };
 
-// Builds EventRow props for a single occurrence. EventRow itself stays
-// time-library-agnostic; all WallClock formatting happens here.
-//
-// A series summary row (one card standing in for a whole run of dates) also
-// goes through this: it needs the SERIES's name/poster rather than its first
-// date's, and a date-count meta line instead of a time, so those fields take
-// an override while the day/mon extraction and href fallback stay shared.
-const buildEventRowProps = (
-  event: OrgEvent,
-  todayKey: string,
-  fallbackIndex: number,
-  overrides?: {
-    chip?: string;
-    onClick?: () => void;
-    name?: string;
-    posterUrl?: string | null;
-    meta?: string;
-  },
-): EventRowProps => {
-  const { day, mon } = dateParts(event.displayStart);
-  const time = eventTime(event.displayStart);
-  const venue = venueCityLine(event.location, event.cityName ?? event.city) ?? '';
-  const meta = overrides?.meta ?? [countdownLabel(event.displayStart, todayKey), venue, time].filter(Boolean).join(' \u00b7 ');
-  const href = event.occurrenceId ? `/event/${event.id}?occurrenceId=${event.occurrenceId}` : `/event/${event.id}`;
-  return {
-    href,
-    name: overrides?.name ?? event.name,
-    posterUrl: overrides?.posterUrl ?? event.poster_url,
-    dateDay: day,
-    dateMon: mon,
-    meta,
-    fallbackIndex,
-    chip: overrides?.chip,
-    onClick: overrides?.onClick,
-  };
-};
-
 // Props for the Next nights card (design D4). A series passes `series` and gets no time.
 const buildNightsCardProps = (
   event: OrgEvent,
@@ -380,21 +305,21 @@ const buildNightsCardProps = (
   const chip = countdownChip(key, todayKey);
   const name = series?.name ?? event.name;
   const venue = ticketVenue(series ? series.location : event.location);
-  const { day, mon } = dateParts(event.displayStart);
+  const parts = ticketDateParts(key);
   return {
     href: event.occurrenceId ? `/event/${event.id}?occurrenceId=${event.occurrenceId}` : `/event/${event.id}`,
     onClick: series?.onClick,
     name,
     posterUrl: series ? series.posterUrl : event.poster_url,
     weekday: formatWallClockLocal(event.displayStart, 'EEEE') ?? '',
-    day,
-    month: mon,
+    day: parts?.day ?? '--',
+    month: parts?.month ?? 'TBA',
     chipText: chip?.text ?? null,
     chipSoon: chip?.soon ?? false,
     metaLine: venue,
     time: series ? null : eventTime(event.displayStart),
     dateCount: series?.dateCount,
-    actionLabel: nightsActionLabel('single', 1),
+    actionLabel: nightsActionLabel(),
     initials: fallbackInitials(name, organiserName),
     fallbackIndex,
   };
@@ -832,7 +757,7 @@ const OrganiserProfile = () => {
   const itemDateCount = (item: UpcomingListItem): number => (item.kind === 'series' ? item.dates.length : 1);
   const totalUpcomingDateCount = upcomingListItems.reduce((sum, item) => sum + itemDateCount(item), 0);
 
-  const wording = upcomingWording(totalUpcomingDateCount, upcomingListItems.length);
+  const wording = upcomingWording(totalUpcomingDateCount);
 
   const openSeries = upcomingListItems.find(
     (it): it is Extract<UpcomingListItem, { kind: 'series' }> =>
@@ -1004,6 +929,7 @@ const OrganiserProfile = () => {
   };
   const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 27, lineHeight: '27px', margin: '12px 0 4px', textAlign: 'center', color: D.cream };
   const sectionCount: React.CSSProperties = { fontSize: 12, color: 'rgba(246,241,234,0.6)', fontWeight: 600 };
+  const showMoreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 46, margin: '2px 0 0', padding: '1px 6px', background: 'none', border: '1px solid rgba(231,190,110,0.45)', borderRadius: 12, color: D.gold, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center' };
   const moreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px', background: 'none', border: 'none', color: D.gold, fontSize: 13, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.04em' };
   const heroMore = hero.truncated ? (
     <button type="button" onClick={() => setBioExpanded((v) => !v)} aria-expanded={bioExpanded} data-testid="hero-bio-more" style={{ ...moreBtn, display: 'inline-block', width: 'auto', minHeight: 44, padding: '10px 0 10px 8px', textAlign: 'left' }}>
@@ -1238,7 +1164,7 @@ const OrganiserProfile = () => {
         {/* NEXT EVENTS (lower-fable ticket wall) */}
         {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
-          <section id="upcoming" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="md:px-12 md:py-6 scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
             <h2 style={sectionH2}>Next events</h2>
             {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
@@ -1277,7 +1203,7 @@ const OrganiserProfile = () => {
               })}
             </div>
             {upcomingListItems.length > UPCOMING_VISIBLE && (
-              <button onClick={() => { if (showAllUpcoming) scrollBackIfAbove('upcoming'); setShowAllUpcoming((v) => !v); }} aria-expanded={showAllUpcoming} style={moreBtn}>
+              <button onClick={() => { if (showAllUpcoming) scrollBackIfAbove('upcoming'); setShowAllUpcoming((v) => !v); }} aria-expanded={showAllUpcoming} data-testid="org-upcoming-more" style={showMoreBtn}>
                 {showAllUpcoming ? 'Show fewer' : wording.showMoreLabel}
               </button>
             )}
@@ -1289,7 +1215,7 @@ const OrganiserProfile = () => {
 
         {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
         {(emptyKind === 'none' || emptyKind === 'past-only') && (
-          <section id="upcoming" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="md:px-12 md:py-6 scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
             <h2 style={sectionH2}>Next events</h2>
             <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
               <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
@@ -1303,7 +1229,7 @@ const OrganiserProfile = () => {
         {/* PAST EVENTS */}
         {pastFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
         {pastEvents.length > 0 && (
-          <section id="past" className="px-5 md:px-12 py-4 md:py-6 scroll-mt-16">
+          <section id="past" className="md:px-12 md:py-6 scroll-mt-16" style={SEC_PAD}>
             <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
             {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
             {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
@@ -1322,7 +1248,7 @@ const OrganiserProfile = () => {
               listOpen={pastListOpen}
               onToggleList={() => { if (pastListOpen) scrollBackIfAbove('past'); setPastListOpen((v) => !v); }}
               years={pastByYear.map((g) => ({ year: g.year, count: g.events.length }))}
-              activeYear={activePastYear ?? pastByYear[0]?.year ?? null}
+              activeYear={activePastYear}
               onYear={(year) => {
                 setPastListOpen(true);
                 setActivePastYear(year);
@@ -1333,7 +1259,7 @@ const OrganiserProfile = () => {
             />
             {pastListOpen && (
               <PastFullList
-                rows={pastEvents.map((e, i) => ({
+                rows={pastEvents.filter((e) => !activePastYear || (formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') ?? '').startsWith(activePastYear)).map((e, i) => ({
                   key: stableRowKey(e.occurrenceId, e.id, i),
                   href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
                   name: e.name,
