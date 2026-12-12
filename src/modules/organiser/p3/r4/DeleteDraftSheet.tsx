@@ -29,7 +29,7 @@ export function DeleteDraftSheet({ id, name, onDeleted, onClose, look = false }:
   };
   return (
     <Sheet title="Delete this draft?" onClose={onClose} locked={busy}>
-      <div data-testid="r4-delete-sheet">
+      <div data-testid="r4-delete-sheet" className={look ? 'r4me-dsheet' : undefined}>
         {fail
           ? <p style={{ ...BODY, color: '#b3261e' }} role="alert" data-testid="r4-delete-body">{fail.message}</p>
           : look ? null : <p style={BODY} data-testid="r4-delete-body">{deleteBodyOf(name)}</p>}

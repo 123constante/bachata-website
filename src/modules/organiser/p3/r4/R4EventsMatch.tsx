@@ -187,6 +187,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
             </div>
           ))}
         </div>
+        <div className="r4me-fspace" aria-hidden="true" />
         <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
         {sheet}
       </div>

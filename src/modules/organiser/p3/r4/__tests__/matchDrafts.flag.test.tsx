@@ -89,7 +89,9 @@ describe('delete sheet look', () => {
     fireEvent.click(screen.getByTestId('r4-delete-go'));
     await flush();
     expect(st.rpc).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(st.rpc.mock.calls[0])).toContain('d1');
     expect(screen.getAllByTestId('r4-event-row')).toHaveLength(1);
+    expect(screen.getByTestId('r4-event-row').getAttribute('data-id')).toBe('d2');
     expect(screen.getByTestId('r4-delete-done').textContent).toBe('Draft deleted.');
   });
   it('failure shows the message and Try again', async () => {
