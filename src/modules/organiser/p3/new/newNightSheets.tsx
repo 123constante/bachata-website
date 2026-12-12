@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { DESCRIPTION_MAX, type CreateDraft } from './model';
 import type { SheetId } from './NewNightPage';
 import { DateSheet, NameSheet, type SheetProps } from './sheetsNameDate';
+import { SheetSession } from './SheetSession';
+import { SheetPlace } from './SheetPlace';
 import './sheetsB.css';
 
 const LINK = /(https?:\/\/|www\.|instagram\.com\/)\S+/gi;
@@ -42,7 +44,7 @@ function WordsSheet({ draft, commit, close }: SheetProps) {
 
 const FULL: SheetId[] = ['words'];
 /** The dialog's accessible name is its visible title. */
-const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', words: 'Description' };
+const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', words: 'Description', session: 'Add a class or party', place: 'Find it by' };
 
 /** The sheet host. Parts C, D and E each add their own sheet below: one entry per id, one line each. */
 export function NewNightSheets({ sheet, draft, commit, close, today }: { sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string }) {
@@ -63,6 +65,8 @@ export function NewNightSheets({ sheet, draft, commit, close, today }: { sheet: 
       // part B: Description
       case 'words': return <WordsSheet {...p} />;
       // parts C, D, E add their sheets here
+      case 'session': return <SheetSession {...p} />;
+      case 'place': return <SheetPlace {...p} />;
       default: return null;
     }
   })();
