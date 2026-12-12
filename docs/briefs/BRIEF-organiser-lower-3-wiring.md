@@ -13,7 +13,7 @@ Slices 1 and 2 are already on this branch; fetch and rebase first.
 Write `INVENTORY.md` in the scratchpad (not committed): every element, state and tap of the matching mockup cases (spec files) next to the live component and lines it replaces, file:line cited, GAPs listed. Paste the table in the PR body under `## Inventory`. End with `coverage: covered N of M, GAP K`. A GAP you cannot close: STOP and say so.
 
 ## What main lacks
-- `OrganiserProfile.tsx` shows 3 plain cards (UPCOMING_VISIBLE=3 at ~line 309/1245), no month dividers, "Next nights" wording, old past block with per-year accordion (~1290-1340), old series dates sheet look. -- src/pages/OrganiserProfile.tsx
+- extends: `OrganiserProfile.tsx` shows 3 plain cards (UPCOMING_VISIBLE=3 at ~line 309/1245), no month dividers, "Next nights" wording, old past block with per-year accordion (~1290-1340), old series dates sheet look. -- src/pages/OrganiserProfile.tsx
 
 ## Prototype checklist
 - [ ] "Next events" heading + month divider "December 2026" (16px w600 gold) before each month's tickets (spec-big.md)
