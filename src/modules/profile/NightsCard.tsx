@@ -1,102 +1,148 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
+import { NO_FLYER_STYLE, ticketWeekdayLine } from '@/modules/profile/nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
-const FALLBACKS = [
-  'linear-gradient(135deg,#c42b7a,#7a1f6a)',
-  'linear-gradient(135deg,#7c3fd0,#3a2160)',
-  'linear-gradient(135deg,#2e73b8,#1f3a6a)',
-  'linear-gradient(135deg,#1f8a6b,#0e5e47)',
-];
+const INK = '#1a1208';
+const GOLD_TEXT = 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)';
+// Perforation notches at the stub edge (65px), top and bottom.
+const NOTCH_MASK =
+  'radial-gradient(circle 7px at 65px 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 7px at 65px 100%,transparent 97%,#000) bottom/100% 51% no-repeat';
+const BACK_LAYER = {
+  position: 'absolute' as const, height: 5, border: '1px solid rgba(231,190,110,0.26)', borderTop: 0,
+  borderRadius: '0 0 10px 10px', background: 'rgba(246,241,234,0.04)', pointerEvents: 'none' as const,
+};
 
 export interface NightsCardProps {
-  /** Single night: link target. Ignored when onClick is set. */
+  /** Single event: link target. Ignored when onClick is set. */
   href: string;
-  /** Series: opens the dates sheet (card renders as a button). */
+  /** Series: opens the dates sheet (ticket renders as a button, with a stacked back layer). */
   onClick?: () => void;
   name: string;
   posterUrl: string | null;
   /** Full weekday name, e.g. "Friday". */
   weekday: string;
+  /** Singles only: shown after the weekday. */
+  time?: string | null;
   day: string;
   month: string;
   /** Countdown chip text (<= 11 chars) or null for none. */
   chipText: string | null;
   chipSoon: boolean;
-  /** Venue name / city and time, or null for no line. */
+  /** Venue name only (no city), or null for no line. */
   metaLine: string | null;
   actionLabel: string;
+  /** Series: number of dates, shown as the "N dates" pill. */
+  dateCount?: number;
+  /** Only the soonest ticket gets the filled gold stub. */
+  isSoonest?: boolean;
   initials: string;
-  fallbackIndex?: number;
   impressionRef?: (el: Element | null) => void;
 }
 
-/** Next nights card (design D4): flyer left at 50% / 200px, details right, 44px action row. */
+/** Upcoming event ticket (lower-fable): gold date stub, perforation, details, small flyer right. */
 export default function NightsCard(p: NightsCardProps) {
-  const fallback = FALLBACKS[(p.fallbackIndex ?? 0) % FALLBACKS.length];
+  const series = !!p.onClick;
+  const soonest = !!p.isSoonest;
   const content = (
     <>
-      <div className="relative flex-shrink-0 overflow-hidden" style={{ width: '50%', height: 200, background: p.posterUrl ? '#0E0F13' : fallback }}>
-        {p.posterUrl ? (
-          <img src={optimizedImageUrl(p.posterUrl, srcWidthFor(190))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-        ) : (
-          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={{ fontFamily: SERIF, fontSize: 44, color: 'rgba(251,239,196,0.85)' }}>
-            {p.initials}
-          </span>
-        )}
-        {p.chipText && (
-          <span
-            data-testid="nights-card-chip"
-            data-soon={p.chipSoon ? 'true' : 'false'}
-            className="absolute whitespace-nowrap"
-            style={{
-              left: 8, bottom: 8, padding: '3px 8px', borderRadius: 100, fontSize: 11, fontWeight: 800, lineHeight: '14px',
-              background: p.chipSoon ? GOLD : 'rgba(10,11,14,0.88)',
-              color: p.chipSoon ? '#0A0B0E' : GOLD,
-              border: `1px solid ${GOLD}`,
-            }}
-          >
-            {p.chipText}
-          </span>
-        )}
+      <div
+        data-testid="nights-card-stub"
+        data-soonest={soonest ? 'true' : 'false'}
+        className="flex flex-shrink-0 flex-col items-center justify-center"
+        style={{
+          width: 65, gap: 3, borderRight: `1.5px dashed ${soonest ? 'rgba(26,18,8,0.55)' : 'rgba(231,190,110,0.5)'}`,
+          ...(soonest ? { background: 'linear-gradient(160deg,#F4D89A,#D2A350)', borderRadius: '13px 0 0 13px' } : {}),
+        }}
+      >
+        <b
+          style={{
+            fontFamily: SERIF, fontSize: 38, fontWeight: 600, lineHeight: 0.9,
+            ...(soonest ? { color: INK } : { background: GOLD_TEXT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }),
+          }}
+        >
+          {p.day}
+        </b>
+        <i style={{ fontSize: 10.5, fontWeight: 800, fontStyle: 'normal', lineHeight: 1, letterSpacing: '0.16em', textTransform: 'uppercase', color: soonest ? INK : GOLD }}>
+          {p.month}
+        </i>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col" style={{ padding: '12px 4px 0 12px', height: 200 }}>
-        <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: GOLD }}>{p.weekday}</div>
-        <div className="flex items-baseline" style={{ gap: 6, marginTop: 2 }}>
-          <span style={{ fontFamily: SERIF, fontSize: 38, fontWeight: 600, lineHeight: 1, color: '#F6F1EA' }}>{p.day}</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(246,241,234,0.75)' }}>{p.month}</span>
+      <div className="flex min-w-0 flex-1 flex-col" style={{ padding: '9px 8px 8px 12px' }}>
+        <div className="flex flex-wrap items-center" style={{ gap: 6 }}>
+          <span data-testid="nights-card-weekday" style={{ fontSize: 11, fontWeight: 800, lineHeight: '14px', letterSpacing: '0.1em', textTransform: 'uppercase', color: GOLD }}>
+            {ticketWeekdayLine(p.weekday, series ? null : p.time)}
+          </span>
+          {p.chipText && (
+            <span
+              data-testid="nights-card-chip"
+              data-soon={p.chipSoon ? 'true' : 'false'}
+              className="inline-block whitespace-nowrap"
+              style={{
+                padding: '2px 8px', borderRadius: 100, fontSize: 11, fontWeight: 800, lineHeight: '14px',
+                background: p.chipSoon ? GOLD : 'transparent', color: p.chipSoon ? '#0A0B0E' : GOLD, border: `1px solid ${GOLD}`,
+              }}
+            >
+              {p.chipText}
+            </span>
+          )}
         </div>
-        <div style={{ fontFamily: SERIF, fontSize: 17, fontWeight: 700, lineHeight: 1.2, marginTop: 6, color: '#F6F1EA', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere' }}>
+        <div dir="auto" data-testid="nights-card-name" style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.12, marginTop: 4, color: '#F6F1EA', overflowWrap: 'anywhere' }}>
           {p.name}
         </div>
         {p.metaLine && (
-          <div className="truncate" style={{ fontSize: 12, marginTop: 4, color: 'rgba(246,241,234,0.7)' }}>{p.metaLine}</div>
+          <div dir="auto" data-testid="nights-card-venue" style={{ fontSize: 12.5, lineHeight: 1.3, marginTop: 2, color: 'rgba(246,241,234,0.72)', overflowWrap: 'anywhere' }}>
+            {p.metaLine}
+          </div>
         )}
-        <div
-          data-testid="nights-card-action"
-          className="mt-auto flex items-center justify-between"
-          style={{ minHeight: 44, color: GOLD, fontSize: 13, fontWeight: 700 }}
-        >
-          <span>{p.actionLabel}</span>
-          <ChevronRight aria-hidden="true" style={{ width: 18, height: 18 }} />
+        <div data-testid="nights-card-action" className="flex items-center" style={{ marginTop: 'auto', paddingTop: 5, gap: 6, color: GOLD, fontSize: 12.5, fontWeight: 700, lineHeight: 1 }}>
+          {series && p.dateCount != null && (
+            <span data-testid="nights-card-dates" style={{ border: '1px solid rgba(231,190,110,0.6)', borderRadius: 6, padding: '3px 7px', background: 'rgba(231,190,110,0.12)' }}>
+              {p.dateCount} dates
+            </span>
+          )}
+          <span>{series && p.dateCount != null ? 'See dates' : p.actionLabel}</span>
+          <span aria-hidden="true" style={{ marginLeft: -4, fontSize: 16, lineHeight: 1 }}>&rsaquo;</span>
         </div>
+      </div>
+      <div
+        data-testid="nights-card-flyer"
+        data-fallback={p.posterUrl ? 'false' : 'true'}
+        className="relative flex flex-shrink-0 items-center justify-center overflow-hidden"
+        style={{ width: 58, margin: '8px 8px 8px 0', borderRadius: 9, ...(p.posterUrl ? { background: '#0E0F13' } : NO_FLYER_STYLE) }}
+      >
+        {p.posterUrl ? (
+          <img src={optimizedImageUrl(p.posterUrl, srcWidthFor(58))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 20 }}>
+            {p.initials}
+          </span>
+        )}
       </div>
     </>
   );
-  const cls = 'flex w-full overflow-hidden rounded-2xl border text-left no-underline transition-colors hover:bg-[rgba(246,241,234,0.05)]';
-  const style = { background: 'rgba(246,241,234,0.03)', borderColor: 'rgba(246,241,234,0.07)' };
-  if (p.onClick) {
-    return (
-      <button type="button" ref={p.impressionRef} onClick={p.onClick} className={cls} style={style}>
-        {content}
-      </button>
-    );
-  }
-  return (
+  const cls = 'flex w-full text-left no-underline';
+  const style = {
+    minHeight: 92, border: '1px solid rgba(231,190,110,0.26)', borderRadius: 14, position: 'relative' as const,
+    background: 'linear-gradient(180deg,rgba(246,241,234,0.075),rgba(246,241,234,0.03))',
+    WebkitMask: NOTCH_MASK, mask: NOTCH_MASK,
+    fontVariantNumeric: 'lining-nums',
+  };
+  const ticket = series ? (
+    <button type="button" ref={p.impressionRef} onClick={p.onClick} className={cls} style={style}>
+      {content}
+    </button>
+  ) : (
     <Link to={p.href} ref={p.impressionRef} className={cls} style={style}>
       {content}
     </Link>
+  );
+  if (!series) return ticket;
+  return (
+    <div data-testid="nights-card-stack" className="relative" style={{ marginBottom: 17 }}>
+      {ticket}
+      <span aria-hidden="true" style={{ ...BACK_LAYER, top: '100%', left: 9, right: 9 }} />
+      <span aria-hidden="true" style={{ ...BACK_LAYER, top: 'calc(100% + 5px)', left: 19, right: 19, opacity: 0.7 }} />
+    </div>
   );
 }
