@@ -284,10 +284,11 @@ export function missingForLive(d: CreateDraft, hasCover: boolean): string[] {
 }
 
 /** Why Go live is off, or null when it can go. */
-export function liveBlock(d: CreateDraft, today: string, hasCover: boolean, a1 = A1_APPLIED): string | null {
-  if (!a1) return COPY.draftOnly;
+export function liveBlock(d: CreateDraft, today: string, hasCover: boolean, a1 = A1_APPLIED, noDraftWords = false): string | null {
+  // noDraftWords: the one-page New event page saves by itself and has no Save draft button, so no words may point at one.
+  if (!a1) return noDraftWords ? COPY.draftOnly.split(' Save it as a draft')[0] : COPY.draftOnly;
   const missing = missingForLive(d, hasCover);
-  const tail = draftBlock(d, today) ? '' : ' Save draft works now.';
+  const tail = noDraftWords || draftBlock(d, today) ? '' : ' Save draft works now.';
   if (missing.length === 1 && missing[0] === 'a flyer') return `A flyer is needed to go live.${tail}`;
   if (missing.length) return `Go live needs ${list(missing)}.${tail}`;
   return draftBlock(d, today);

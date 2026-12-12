@@ -130,11 +130,14 @@ export function FlyerSheet({ draft, close }: SheetProps) {
 }
 
 /** Video: upload (50 MB cap) or a YouTube / Vimeo link. Edits a local list; Done writes default_video_urls. */
-export function VideoSheet({ draft, commit, close }: SheetProps) {
+export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBusy?: (busy: boolean) => void }) {
   const [list, setList] = useState<string[]>(draft.videoUrls ?? []);
   const [link, setLink] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Tell the host while an upload runs, so a background tap or Escape cannot close the sheet and lose it.
+  useEffect(() => { onBusy?.(busy); }, [busy, onBusy]);
+  useEffect(() => () => onBusy?.(false), [onBusy]);
   const dirty = JSON.stringify(list) !== JSON.stringify(draft.videoUrls ?? []);
   const done = () => { if (dirty) commit((d: CreateDraft) => ({ ...d, videoUrls: list })); close(); };
   const add = () => {
