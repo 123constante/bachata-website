@@ -1,6 +1,6 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
 import { useManagedTypes, useSeriesTypes, useStartOnboarding, useStripe, useSummary, useP3Home } from '../tickets/data';
@@ -117,11 +117,37 @@ export interface EditorFormProps {
 
 /** A new row made (halfMade) or saved (savedId, savedDraft) by an earlier failed save, for ONE series and ONE ticket. */
 // running: the new-ticket save still in flight (a form mounted during it starts busy); err: the last error text the form set
+// finished: set when the save succeeded (a form that waited on it goes back with this notice)
 type Carry = {
   halfMade: { current: string | null }; savedId: { current: string | null }; savedDraft: { current: boolean };
-  running: { current: Promise<void> | null }; err: { current: string };
+  running: { current: Promise<void> | null }; err: { current: string }; finished: { current: { notice?: string } | null };
 };
-const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' } });
+const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' }, finished: { current: null } });
+/** P401: the carries outlive the editor page itself (leaving the page unmounts it), keyed `seriesId|ticketId or new`.
+ *  One map per query client: the app has one; each test render that makes its own client starts empty. */
+const carryStores = new WeakMap<QueryClient, Map<string, { carry: Carry; at: number }>>();
+const carryStore = (qc: QueryClient) => {
+  let m = carryStores.get(qc);
+  if (!m) { m = new Map(); carryStores.set(qc, m); }
+  return m;
+};
+const CARRY_TTL_MS = 30 * 60 * 1000;
+/** One lookup per visit of the page. An entry from an earlier visit keeps its row and its running save, but never its
+ *  saved id: a reopened page always writes the typed ticket. An idle entry older than 30 minutes is replaced. */
+function carryOf(qc: QueryClient, key: string): Carry {
+  const store = carryStore(qc);
+  const hit = store.get(key);
+  if (hit && (hit.carry.running.current || Date.now() - hit.at < CARRY_TTL_MS)) {
+    hit.carry.savedId.current = null;
+    hit.carry.savedDraft.current = false;
+    return hit.carry;
+  }
+  const carry = freshCarry();
+  store.set(key, { carry, at: Date.now() });
+  return carry;
+}
+/** A saved ticket needs no carry: the next visit starts fresh. */
+const dropCarry = (qc: QueryClient, c: Carry | undefined) => { const m = carryStore(qc); for (const [k, v] of m) if (v.carry === c) m.delete(k); };
 /** P398: keep the form's error text on the carry (module level: the form never writes into its own props). */
 const keepErr = (c: Carry | undefined, text: string) => { if (c) c.err.current = text; };
 /** Runs one save job; with a carry, its promise is held there while it runs, so a form mounted meanwhile waits on it. */
@@ -221,18 +247,22 @@ export function TicketEditorForm(p: EditorFormProps) {
   const owner = canSetUpPayouts(p.role);
   const admin = useIsAdmin();
   const showAdmin = admin.isAdmin && !p.role && !admin.isPending;
-  const [err, setErrState] = useState('');
+  const [err, setErrState] = useState(p.carry?.err.current ?? '');
   // P398: every error text is also kept on the carry, so a form mounted after the error shell can show it
   const setErr = (text: string) => { keepErr(p.carry, text); setErrState(text); };
   // a form mounted while the carried save still runs starts busy, and shows that save's outcome when it settles
   const [busy, setBusy] = useState(() => !!p.carry?.running.current);
   const inFlight = useRef(false);
+  // P401: a save that ends after its form left the page never moves the organiser
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     const c = p.carry;
     const waiting = c?.running.current;
-    if (!c || !waiting) return;
+    if (!c || !waiting) { setBusy(false); return; }
     let live = true;
-    const done = () => { if (live) { setBusy(false); setErrState(c.err.current); } };
+    // the waiting form goes back when the save it waited on succeeded (once, only while still on screen)
+    const done = () => { if (live) { setBusy(false); setErrState(c.err.current); if (c.finished.current) p.onBack(c.finished.current.notice); } };
     void waiting.then(done, done);
     return () => { live = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -305,6 +335,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     // the carried save of an earlier mount still runs: never start a second one
     if (inFlight.current || p.carry?.running.current) return;
     inFlight.current = true; setBusy(true); setErr('');
+    if (p.carry) p.carry.finished.current = null;
     await runCarried(p.carry, job, () => { inFlight.current = false; setBusy(false); });
   };
   const restore = async (back: TicketForm, type: TicketType) => {
@@ -366,7 +397,7 @@ export function TicketEditorForm(p: EditorFormProps) {
     if (out.ok === false) {
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       if (!p.type && out.createdId) { halfMade.current = out.createdId; await closeHalfMade(halfMade); }
-      if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); refresh(); return; }
+      if ('reason' in out && out.reason === 'invalid_sales_window') { setSdOpen(true); setDateErr({ close: SD_CLOSE_BEFORE_OPEN }); keepErr(p.carry, T.notSaved); refresh(); return; }
       fail(out.error);
       return;
     }
@@ -383,8 +414,11 @@ export function TicketEditorForm(p: EditorFormProps) {
       }
     }
     draft.clear();
+    dropCarry(qc, p.carry);
     refresh();
-    p.onBack(out.changed || cmd ? (holdNew && out.draft ? PAY_NOTICE_HOLD : savedLine(out)) : undefined);
+    const notice = out.changed || cmd ? (holdNew && out.draft ? PAY_NOTICE_HOLD : savedLine(out)) : undefined;
+    if (p.carry) p.carry.finished.current = { notice };
+    if (mounted.current) p.onBack(notice);
   });
 
   const remove = () => run(async () => {
@@ -524,12 +558,13 @@ export function TicketEditorForm(p: EditorFormProps) {
 
 /** Route element for events/:seriesId/tickets/new and /:ticketId while switch ticketEditorV3 is on. */
 export function TicketEditor() {
-  // P394/P398: the new ticket's save refs live here, ABOVE the event and ticket error shells that unmount the form;
-  // a fresh set per series and ticket (route params, so the key never waits on a read)
+  // P394/P398: the new ticket's save refs are held here, ABOVE the event and ticket error shells that unmount the form;
+  // P401: they come from the module store, so they also outlive leaving the page (one lookup per visit and key)
+  const qc = useQueryClient();
   const { seriesId, ticketId } = useParams();
   const carryKey = `${seriesId ?? ''}|${ticketId ?? 'new'}`;
   const carried = useRef<{ key: string; carry: Carry } | null>(null);
-  if (carried.current?.key !== carryKey) carried.current = { key: carryKey, carry: freshCarry() };
+  if (carried.current?.key !== carryKey) carried.current = { key: carryKey, carry: carryOf(qc, carryKey) };
   const carry = carried.current.carry;
   return <WorkspaceGate>{(ws) => <Loaded ws={ws} carry={carry} />}</WorkspaceGate>;
 }
