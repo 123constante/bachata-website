@@ -10,6 +10,8 @@ Scope, at most 5 files and 400 lines: `v2/NightBody.tsx`, `v2/NightCard.tsx` (ex
 
 Size: 5 files, 300 lines
 
+Design: frozen mockup https://claude.ai/artifact/RCiJEsLajfcnwbQVVro6xJ (night-timeline.html v66, cases ev-night and ev-one-night). This job changes behaviour only; change no look.
+
 ## Fix
 1. BLOCKER. "Back to usual venue" builds an Undo from a copied, partial `BEFORE_OF` and sends `{venue_id, city_id: undefined}`. Export `backToUsualStep` from `NightCard.tsx`, call it from `NightBody`, delete the copy. Same behaviour as NightCard: a key with no reader means no Undo.
 2. Done on an unchanged class or party saves nothing (compare `buildPayload(next)` with `buildPayload(original)`).
