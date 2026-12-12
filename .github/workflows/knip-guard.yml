@@ -1,0 +1,58 @@
+name: Knip Guard
+
+# Stay-clean guard: a PR that adds an unused file, export, type or dependency
+# goes red. Today's findings are frozen in scripts/knip-baseline.json and do not
+# fail; keys gone from it pass. Logic, exit codes and the knip env live in
+# scripts/check-knip.mjs. To accept a real exception: run
+# `node scripts/check-knip.mjs --update` and say why in the PR.
+#
+# Uploads no artifacts.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knip-guard-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  knip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Upgrade npm to 11 (Node 22 ships with npm 10)
+        run: npm install -g npm@11
+
+      # Same node_modules cache key as unit-tests.yml, so a hit is shared.
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+
+      # Canary first: proves a new finding fails and an old one passes, no knip run.
+      - name: Prove the guard can fail
+        run: node scripts/check-knip.mjs --self-test
+
+      - name: Check for new unused code (knip)
+        run: node scripts/check-knip.mjs
