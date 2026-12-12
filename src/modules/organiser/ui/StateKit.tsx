@@ -125,7 +125,7 @@ export function KitScreen({
       <div className="org-nav">
         {back && (
           <button type="button" className="org-link" onClick={back.onClick}>
-            {'‹'} {back.label}
+            <span aria-hidden="true">&lsaquo;</span> {back.label}
           </button>
         )}
       </div>
