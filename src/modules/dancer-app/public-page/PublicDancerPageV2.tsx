@@ -34,7 +34,7 @@ export type PublicDancerPageV2Props = {
    */
   embedded?: boolean;
   /**
-   * false = the role bar above the page already shows "Back to <name>" (flags.personHub), so the
+   * false = the role bar above the page already shows "Back to <name>", so the
    * page's own Back is dropped: one Back on screen, never two. Default true (today's page).
    */
   back?: boolean;

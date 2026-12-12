@@ -29,7 +29,7 @@ export const PAGE_GROUNDS: Record<GroundPalette, PageGround> = {
   // load and /event sits on its budget.
   teacher: { base: '#15102A', wash: { background: '#15102A' } },
   // The people wall / hub warm ground (= person-page wall/tokens WALL.page, pinned by a test). The W2-C DJ
-  // page (flags.personHub) stands on it, so its soft bottom fade lands on warm, not graphite, before the footer.
+  // page stands on it, so its soft bottom fade lands on warm, not graphite, before the footer.
   wall: { base: '#1E1410', wash: { background: '#1E1410' } },
   // Person-page template Midnight ground (= person-page template tokens.ground, pinned by a test).
   person: { base: '#0B1426', wash: { background: '#0B1426' } },

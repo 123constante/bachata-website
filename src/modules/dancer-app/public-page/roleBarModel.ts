@@ -1,4 +1,4 @@
-// The W2-C role bar on the public dancer page (flags.personHub ON), blended into the teal ground.
+// The W2-C role bar on the public dancer page, blended into the teal ground.
 // Owner 2026-10-22: the bar must melt into the page at the sides AND the bottom (no visible box),
 // and the page shows ONE Back: the bar's "Back to <name>" replaces the page's own Back.
 //

@@ -279,7 +279,7 @@ const DJProfile = () => {
     return { upcoming: up, past: pastGigs, isLive: live };
   }, [appearances]);
 
-  // Person template (flags.personTemplate ON; wins over personWorlds and personHub). Missing/error falls
+  // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls
   // through to the existing not-found states. Flag OFF: skipped, the page is as before.
   if (flags.personTemplate && !embedded && (isLoading || (dj && id && !error))) {
     if (isLoading || !dj || !id) {

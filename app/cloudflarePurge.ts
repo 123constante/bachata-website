@@ -121,14 +121,13 @@ const COLLECTION_REASON =
 // cloudflarePurge.test.ts requires an entry for every tag a route stamps or a
 // write purges, and (S7c) a base path for every page a route stamps the tag on.
 //
-// People arc S7c: /dancers/:id (flags.personWorlds) and /people/:id (flags.personHub) serve the
+// People arc S7c: /dancers/:id (flags.personWorlds) and /people/:id serve the
 // person's DJ / Teaching tabs and stamp dj-<id> / teacher-<id>, and /people/:id stamps dancer-<id>.
 // So a person tag purges every page of that person that carries it. The paths are listed whatever
 // the flags (the rule is right the moment a flag flips). With a flag OFF the page does not carry the
 // tag, so Vercel is not purged for it: Cloudflare drops its copy and the warm re-fetches the same one
 // from Vercel -- no gain, no harm, one wasted warm render per such write. (/dancers with personWorlds
-// OFF does not serve the tabs, so its copy is not stale; /people with personHub OFF -- the tabbed
-// page -- does, and stays stale: an owner call, docs/people-arc/s7c/HANDOVER.md.)
+// OFF does not serve the tabs, so its copy is not stale.
 // A person with all three roles: 4 pages x (uuid + slug) x (page + .data) = 16 URLs, under
 // CF_MAX_URLS_PER_CALL (30), so still one call per pass.
 const PERSON_TABLE = "dancer_profiles" as const;
