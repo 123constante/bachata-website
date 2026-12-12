@@ -15,3 +15,5 @@ Flag off must keep today's DOM and words. The original brief is `docs/briefs/ev-
 Tests (flag on; each must fail on the current head): second tap after a network error sends the same key, also after a home re-render in between; error words survive a re-render; removed words show in the plain drafts view and the error screen; finished tap success shows name, Live pill and the line, before and after the home data changes; Finished block shows with no other series' name row.
 
 Run `npx tsc --noEmit -p tsconfig.app.json` (0 errors in your files) and the organiser tests; push to the same branch with `[worker-done <ticket>]` in the last commit subject.
+
+Design: owner-approved frozen mockup `night-timeline.html` (states paused, live again, finished, removed); spec values are in `docs/briefs/ev-shell-w3.md`.
