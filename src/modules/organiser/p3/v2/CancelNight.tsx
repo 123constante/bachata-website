@@ -64,7 +64,9 @@ function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
 }
 
 /** The button and line at the bottom of the facts (N-27..N-30). The whole event cancelled: a line only, never a button. */
-export function NightCancelArea({ eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, onCancelNight, onBringBack }: {
+export function NightCancelArea({ cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, onCancelNight, onBringBack }: {
+  /** Night page (flag organiserMatchEventPage): a full-width text button with this word instead of the red button. */
+  cancelLabel?: string;
   eventCancelled: boolean; eventReason?: string | null; nightCancelled: boolean; nightReason?: string | null;
   dateLong: string; soldCount?: number; busy?: boolean;
   onCancelNight: (reason: string) => Promise<CancelResult>; onBringBack: () => Promise<CancelResult>;
@@ -81,8 +83,10 @@ export function NightCancelArea({ eventCancelled, eventReason, nightCancelled, n
         </>
       ) : (
         <>
-          <button type="button" className="btn dan fcan" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{V2.cancelNight}</button>
-          <div className="why">{V2.dancersSeeCancelled}</div>
+          {cancelLabel
+            ? <button type="button" className="nb-cancel" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{cancelLabel}</button>
+            : <><button type="button" className="btn dan fcan" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{V2.cancelNight}</button>
+              <div className="why">{V2.dancersSeeCancelled}</div></>}
         </>
       )}
       {sheet === 'cancel' && <CancelNightSheet open dateLong={dateLong} soldCount={soldCount} busy={busy} onKeep={close}
