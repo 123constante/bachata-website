@@ -1,6 +1,6 @@
 # BRIEF organiser lower 7: match the mockup (PR #3041, screenshot comparison)
 
-Size: 5 source files, 80 lines plus tests.
+Size: 5 files, 150 lines.
 Brief-version: 2
 Branch: `claude/organiser-lower-ticket-wall` (same branch, same PR #3041; fetch and rebase first; do NOT open a new PR). No switch: look-only. Mockup FROZEN: `docs/design/organiser-lower-fable/lower-fable.html.md` CSS wins. HTML entities in JSX; explicit px. Files over 2 KB: edit via scripts/safe-edit.py.
 
