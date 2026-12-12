@@ -22,6 +22,7 @@ export function pillOf(lifecycle: string, cancelledNight: boolean): Pill | null 
     case 'paused': return { word: 'Paused', ...PAUSED };
     case 'draft': return { word: 'Draft', ...GREY };
     case 'ended': return { word: 'Finished', ...GREY };
+    case 'archived': return { word: V2.statusArchived, ...GREY };
     case 'rejected': return { word: 'Not approved', ...GREY };
     case 'pending_review': return { word: 'Being checked', ...GREY };
     default: return null;

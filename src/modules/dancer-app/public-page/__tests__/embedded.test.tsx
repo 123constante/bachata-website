@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
-import { buildPublicDancerPage, NO_EXTRAS } from '../model';
+import { buildPublicDancerPage } from '../model';
 import { PublicDancerPageV2 } from '../PublicDancerPageV2';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 

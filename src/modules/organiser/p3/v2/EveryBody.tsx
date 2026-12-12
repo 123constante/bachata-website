@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
@@ -44,6 +44,8 @@ import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from './StatusSheet
 import { cancelCommand, uncancelCommand } from '../../shared/seriesCommands';
 import { upcomingOf, organisersPayload } from './editorModel';
 import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
+import { formOf, nightPerson, teachingIds, useInviteTags } from './NightBody';
+import { EveryShell } from './EveryShell';
 
 const E = V2.every;
 
@@ -84,6 +86,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const inRouter = useInRouterContext();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | null>(null);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
+  const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const venues = useVenueOptions();
@@ -186,6 +189,10 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     key: it.key, original: it.raw as unknown as DraftSession['original'], type: it.type, title: it.title, start: it.start, end: it.end, levels: it.levels, removed: false,
     people: it.people.map((p) => ({ id: p.profileId, name: p.name, role: p.role, origin: 'stored' as const, removed: false })),
   }));
+  // New page (flag on): the usual programme as a timeline; tags come from the next coming night that is not cancelled (no night = no tags).
+  const sortedRows = [...progRows].sort((a, b) => a.start.localeCompare(b.start));
+  const tagOf = useInviteTags(cancellableNights[0]?.id ?? null, teachingIds(progRows), newStatus);
+  const shellSessions = sortedRows.map(formOf);
   const SECTION: Record<string, string> = { class: 'classes', masterclass: 'masterclass', party: 'party', performance: 'showcase' };
   /** Usual-week programme: one series.set_program with the whole programme; Undo puts the old days back. */
   const saveProg = async (next: PTree, label2: string): Promise<boolean> => {
@@ -198,8 +205,16 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     setProgProblem(r.ok ? null : r.error);
     return r.ok;
   };
-  const progDone = (row: DraftSession) => {
-    setEditing(null);
+  /** `keep`: the session sheet stays open until the save returns ok (new page), so typed input survives a failed save. */
+  const progDone = (row: DraftSession, keep = false) => {
+    if (!keep) setEditing(null);
+    if (keep && progBusy.current) return; // a second Done while the save is in flight sends nothing
+    const save2 = (t: PTree) => {
+      // An untouched session sends no command: just close the sheet.
+      if (keep && JSON.stringify(buildDays(t)) === JSON.stringify(buildDays(progTree))) { setProgProblem(null); setEditing(null); return; }
+      if (keep) progBusy.current = true;
+      void saveProg(t, label).then((ok) => { if (keep && ok) setEditing(null); }).finally(() => { progBusy.current = false; });
+    };
     const peopleOf = (it: PItem | null, list: DraftSession['people']): PItem['people'] => {
       const all = list ?? [];
       const kept = (it?.people ?? []).filter((p) => !all.some((q) => q.id === p.profileId && q.origin === 'stored' && q.removed));
@@ -209,16 +224,18 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     };
     const fields = (it: PItem) => ({ type: row.type, title: row.title, start: row.start, end: row.end, levels: sessionLevels({ type: row.type, levels: row.levels }), people: peopleOf(it, row.people) });
     const stored = allItems(progTree).find((i) => i.key === row.key);
-    if (stored) { void saveProg(updateItem(progTree, stored.key, fields(stored)), label); return; }
+    if (stored) { save2(updateItem(progTree, stored.key, fields(stored))); return; }
     const type = row.type ?? 'class';
     const added = addSession(progTree, SECTION[type] ?? 'party', type);
     const it = allItems(added.tree).find((i) => i.key === added.key)!;
-    void saveProg(updateItem(added.tree, added.key, fields(it)), label);
+    save2(updateItem(added.tree, added.key, fields(it)));
   };
-  const progRemove = (row: DraftSession) => {
-    setEditing(null);
+  const progRemove = (row: DraftSession, keep = false) => {
+    if (!keep || !row.original) setEditing(null);
     if (!row.original) return;
-    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) setSheet(null); });
+    if (keep && progBusy.current) return; // a second Remove while a save is in flight sends nothing
+    if (keep) progBusy.current = true;
+    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) { if (keep) setEditing(null); setSheet(null); } }).finally(() => { progBusy.current = false; });
   };
   const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : cancelled ? 'Cancelled' : status === 'paused' ? 'Paused' : status === 'ended' ? 'Ended' : 'Live';
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand): WriteStep => ({ part: E.toastCancelled, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
@@ -272,8 +289,32 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     await saveNow([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], lab);
   };
 
+  const weeklyWord = ws.endedOn ? repeats : `Weekly on ${day}`;
   return (
     <>
+      {newStatus && (
+        <EveryShell sessions={shellSessions} editing={!!editing} problem={progProblem}
+          person={(p, sf) => {
+            const raw = sortedRows[shellSessions.indexOf(sf)]?.original as { id?: unknown } | undefined;
+            return nightPerson(p, tagOf({ itemId: typeof raw?.id === 'string' ? raw.id : null, addedId: null }, p));
+          }}
+          onOpenSession={(i) => { setProgProblem(null); setEditing({ row: sortedRows[i] }); }}
+          onAdd={() => { setProgProblem(null); setEditing({ row: null }); }}
+          chips={[
+            { id: 'venue', label: 'Venue', onOpen: () => setSheet('where') },
+            { id: 'tickets', label: 'Tickets', onOpen: () => onOpenTickets?.() },
+            { id: 'flyer', label: 'Flyer', onOpen: () => setSheet('flyer') },
+            { id: 'video', label: 'Video', onOpen: () => setSheet('flyer') },
+            { id: 'about', label: 'Description', onOpen: () => setSheet('about') },
+          ]}
+          rows={[
+            { id: 'name', label: E.name, value: name, onOpen: () => setSheet('name') },
+            { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
+            { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
+            { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
+          ]} />
+      )}
+      {!newStatus && <>
       <div className="grp" data-testid="every-card">
         <div className="lab">{E.label(day)}</div>
         <div className="card">
@@ -300,6 +341,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
           <Line id="organisers" label={E.organisers} value={orgs} onOpen={() => setSheet('orgs')} />
         </div></div>
       </div>
+      </>}
       {goLiveFixOn() && inRouter && <FixParamOpener open={(t) => { openLocalFix(t); }} />}
       {draft && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
       {!draft && newStatus && s.lifecycle_status === 'live' && !cancelled && (
@@ -311,9 +353,9 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       {sheet === 'prog' && (
         <ProgSheet rows={progRows} oneOff={false} onOpenSession={(r) => setEditing({ row: r })} onClose={() => { setSheet(null); setEditing(null); }} />
       )}
-      {sheet === 'prog' && progProblem && <p className="err" role="alert" data-testid="prog-problem">{progProblem}</p>}
-      {sheet === 'prog' && editing && (
-        <SessionSheetV2 row={editing.row} count={progRows.length} ctx="usual" dayLabel={day} onDone={progDone} onRemove={progRemove} onClose={() => setEditing(null)} />
+      {sheet === 'prog' && progProblem && !newStatus && <p className="err" role="alert" data-testid="prog-problem">{progProblem}</p>}
+      {(sheet === 'prog' || newStatus) && editing && (
+        <SessionSheetV2 row={editing.row} count={progRows.length} ctx="usual" dayLabel={day} onDone={(r) => progDone(r, newStatus)} onRemove={(r) => progRemove(r, newStatus)} onClose={() => { if (newStatus) setProgProblem(null); setEditing(null); }} />
       )}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={statusError} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && <CancelEventSheetV2 soldCount={soldCount} soldState={soldState} onRetrySold={retrySold} error={statusError} onCancel={cancelEventDo} onClose={() => setSheet(null)} />}
