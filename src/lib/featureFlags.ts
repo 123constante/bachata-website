@@ -22,6 +22,8 @@ export const flags = {
   organiserMatchFixtures: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FIXTURES === 'true',
   organiserMatchHome: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_HOME === 'true',
   organiserReviewMatch: import.meta.env.VITE_ENABLE_ORGANISER_REVIEW_MATCH === 'true',
+  // Onboarding step "Name your page" matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  organiserMatchPageName: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_PAGE_NAME === 'true',
   teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',
