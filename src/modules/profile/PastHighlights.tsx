@@ -6,7 +6,7 @@ const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
 const GOLD_TEXT = 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)';
 const STUB_MAX = 6;
-const MORE_BTN = { minHeight: 46, padding: '1px 6px', borderRadius: 12, border: '1px solid rgba(231,190,110,0.45)', background: 'none', color: GOLD, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' } as const;
+const MORE_BTN = { minHeight: 46, padding: '1px 6px', borderRadius: 12, border: '1px solid rgba(231,190,110,0.45)', background: 'none', color: GOLD, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'system-ui, sans-serif' } as const;
 
 export interface PastHighlightNight {
   key: string;
@@ -59,7 +59,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
               {n.posterUrl ? (
                 <img src={optimizedImageUrl(n.posterUrl, srcWidthFor(44))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               ) : (
-                <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: 16 }}>{fallbackInitials(n.name, p.organiserName)}</span>
+                <span aria-hidden="true" style={{ fontFamily: 'Georgia, serif', fontSize: 16 }}>{fallbackInitials(n.name, p.organiserName)}</span>
               )}
             </span>
             <span className="block" style={{ minWidth: 0, flex: 1 }}>
@@ -83,7 +83,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
                     type="button"
                     onClick={() => p.onYear(c.year)}
                     aria-pressed={on}
-                    style={{ minHeight: 46, padding: '0 15px', borderRadius: 12, background: on ? GOLD : 'rgba(246,241,234,0.07)', border: `1px solid ${on ? GOLD : 'rgba(246,241,234,0.22)'}`, color: on ? '#1A1208' : '#F6F1EA', fontSize: 14, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
+                    style={{ minHeight: 46, padding: '0 15px', borderRadius: 12, background: on ? GOLD : 'rgba(246,241,234,0.07)', border: `1px solid ${on ? GOLD : 'rgba(246,241,234,0.22)'}`, color: on ? '#1A1208' : '#F6F1EA', fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
                   >
                     {c.label}
                   </button>

@@ -62,7 +62,7 @@ import NightsCard from '@/modules/profile/NightsCard';
 import PastHighlights from '@/modules/profile/PastHighlights';
 import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
 import PastFullList from '@/modules/profile/PastFullList';
-import { countdownChip, ticketDateParts, seriesCityLabel, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
+import { countdownChip, ticketDateParts, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
 import { groupByEventId, stableRowKey } from '@/lib/eventListGrouping';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -93,7 +93,6 @@ type UpcomingListItem =
       name: string;
       posterUrl: string | null;
       location: string | null;
-      cityLabel: string | null;
       dates: OrgEvent[];
     };
 
@@ -297,9 +296,8 @@ const scrollBackIfAbove = (id: string) => {
 const buildNightsCardProps = (
   event: OrgEvent,
   todayKey: string,
-  fallbackIndex: number,
   organiserName: string,
-  series?: { name: string; posterUrl: string | null; location: string | null; cityLabel: string | null; dateCount: number; tag?: string; onClick: () => void },
+  series?: { name: string; posterUrl: string | null; location: string | null; dateCount: number; onClick: () => void },
 ) => {
   const key = formatWallClockLocal(event.displayStart, 'yyyy-MM-dd');
   const chip = countdownChip(key, todayKey);
@@ -321,7 +319,6 @@ const buildNightsCardProps = (
     dateCount: series?.dateCount,
     actionLabel: nightsActionLabel(),
     initials: fallbackInitials(name, organiserName),
-    fallbackIndex,
   };
 };
 
@@ -743,7 +740,6 @@ const OrganiserProfile = () => {
         name: first.name,
         posterUrl: first.poster_url,
         location: first.location,
-        cityLabel: seriesCityLabel(g.dates.map((d) => d.cityName)),
         dates: g.dates,
       };
     });
@@ -773,7 +769,9 @@ const OrganiserProfile = () => {
     const byYear = new Map<string, OrgEvent[]>();
     const groups: { year: string; events: OrgEvent[] }[] = [];
     for (const e of pastEvents) {
-      const year = formatWallClockLocal(e.displayStart, 'yyyy') ?? 'Unknown';
+      // No date, no year chip and no list row: an "Unknown" chip would open an empty list.
+      const year = formatWallClockLocal(e.displayStart, 'yyyy');
+      if (!year) continue;
       if (!byYear.has(year)) { byYear.set(year, []); groups.push({ year, events: byYear.get(year)! }); }
       byYear.get(year)!.push(e);
     }
@@ -929,7 +927,7 @@ const OrganiserProfile = () => {
   };
   const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 27, lineHeight: '27px', margin: '12px 0 4px', textAlign: 'center', color: D.cream };
   const sectionCount: React.CSSProperties = { fontSize: 12, color: 'rgba(246,241,234,0.6)', fontWeight: 600 };
-  const showMoreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 46, margin: '2px 0 0', padding: '1px 6px', background: 'none', border: '1px solid rgba(231,190,110,0.45)', borderRadius: 12, color: D.gold, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center' };
+  const showMoreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 46, margin: '2px 0 0', padding: '1px 6px', background: 'none', border: '1px solid rgba(231,190,110,0.45)', borderRadius: 12, color: D.gold, fontFamily: 'system-ui, sans-serif', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center' };
   const moreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px', background: 'none', border: 'none', color: D.gold, fontSize: 13, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.04em' };
   const heroMore = hero.truncated ? (
     <button type="button" onClick={() => setBioExpanded((v) => !v)} aria-expanded={bioExpanded} data-testid="hero-bio-more" style={{ ...moreBtn, display: 'inline-block', width: 'auto', minHeight: 44, padding: '10px 0 10px 8px', textAlign: 'left' }}>
@@ -1164,7 +1162,7 @@ const OrganiserProfile = () => {
         {/* NEXT EVENTS (lower-fable ticket wall) */}
         {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
-          <section id="upcoming" className="md:px-12 md:py-6 scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
             <h2 style={sectionH2}>Next events</h2>
             {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
@@ -1182,16 +1180,15 @@ const OrganiserProfile = () => {
                     {divider && <MonthDivider label={divider} />}
                     <div style={{ marginBottom: 8 }}>
                       {item.kind === 'single' ? (
-                        <NightsCard impressionRef={trackImpression(item.event.id)} isSoonest={soonest} {...buildNightsCardProps(item.event, todayKey, i, ep.name)} />
+                        <NightsCard impressionRef={trackImpression(item.event.id)} isSoonest={soonest} {...buildNightsCardProps(item.event, todayKey, ep.name)} />
                       ) : (
                         <NightsCard
                           impressionRef={trackImpression(item.eventId)}
                           isSoonest={soonest}
-                          {...buildNightsCardProps(item.dates[0], todayKey, i, ep.name, {
+                          {...buildNightsCardProps(item.dates[0], todayKey, ep.name, {
                             name: item.name,
                             posterUrl: item.posterUrl,
                             location: item.location,
-                            cityLabel: item.cityLabel,
                             dateCount: item.dates.length,
                             onClick: () => setOpenSeriesEventId(item.eventId),
                           })}
@@ -1215,7 +1212,7 @@ const OrganiserProfile = () => {
 
         {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
         {(emptyKind === 'none' || emptyKind === 'past-only') && (
-          <section id="upcoming" className="md:px-12 md:py-6 scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
             <h2 style={sectionH2}>Next events</h2>
             <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
               <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
@@ -1229,7 +1226,7 @@ const OrganiserProfile = () => {
         {/* PAST EVENTS */}
         {pastFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
         {pastEvents.length > 0 && (
-          <section id="past" className="md:px-12 md:py-6 scroll-mt-16" style={SEC_PAD}>
+          <section id="past" className="scroll-mt-16" style={SEC_PAD}>
             <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
             {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
             {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
@@ -1246,9 +1243,9 @@ const OrganiserProfile = () => {
               }))}
               showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
-              onToggleList={() => { if (pastListOpen) scrollBackIfAbove('past'); setPastListOpen((v) => !v); }}
+              onToggleList={() => { if (pastListOpen) { scrollBackIfAbove('past'); setActivePastYear(null); } setPastListOpen((v) => !v); }}
               years={pastByYear.map((g) => ({ year: g.year, count: g.events.length }))}
-              activeYear={activePastYear}
+              activeYear={activePastYear ?? pastByYear[0]?.year ?? null}
               onYear={(year) => {
                 setPastListOpen(true);
                 setActivePastYear(year);
@@ -1259,7 +1256,8 @@ const OrganiserProfile = () => {
             />
             {pastListOpen && (
               <PastFullList
-                rows={pastEvents.filter((e) => !activePastYear || (formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') ?? '').startsWith(activePastYear)).map((e, i) => ({
+                // Year-filtered on purpose: the past fetch limit is 5000 rows, so one year at a time keeps the list light.
+                rows={pastEvents.filter((e) => (formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') ?? '').startsWith(activePastYear ?? pastByYear[0]?.year ?? '\u0000')).map((e, i) => ({
                   key: stableRowKey(e.occurrenceId, e.id, i),
                   href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
                   name: e.name,

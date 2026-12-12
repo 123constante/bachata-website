@@ -174,18 +174,41 @@ describe('past events (page level)', () => {
     expect(seeAll.parentElement?.style.minWidth).toBe('0px');
   });
 
-  it('year chip opens the list filtered to that year and lights; with no chip the list shows every year', async () => {
+  const pastIds = () => Array.from(document.querySelectorAll('[id^="past-"]')).map((e) => e.id);
+  const pressed = (y: string) => screen.getByRole('button', { name: y }).getAttribute('aria-pressed');
+
+  it('See all opens on the NEWEST year with its chip lit; a year chip switches the list to that year', async () => {
     s.past = newestFirst(pastIn([2026, 2025, 2024], 3));
     await renderPage();
     fireEvent.click(screen.getByRole('button', { name: /see all events/i }));
-    const all = document.querySelectorAll('[id^="past-"]');
-    expect(Array.from(all).some((e) => e.id.startsWith('past-2024-'))).toBe(true);
-    expect(screen.getByRole('button', { name: '2026' }).getAttribute('aria-pressed')).toBe('false');
+    expect(pressed('2026')).toBe('true');
+    expect(pressed('2025')).toBe('false');
+    expect(pastIds().length).toBeGreaterThan(0);
+    expect(pastIds().every((id) => id.startsWith('past-2026-'))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    expect(screen.getByRole('button', { name: '2025' }).getAttribute('aria-pressed')).toBe('true');
-    const ids = Array.from(document.querySelectorAll('[id^="past-"]')).map((e) => e.id);
-    expect(ids.length).toBeGreaterThan(0);
-    expect(ids.every((id) => !/^past-(2026|2024)-/.test(id))).toBe(true);
-    expect(ids.some((id) => id.startsWith('past-2025-'))).toBe(true);
+    expect(pressed('2025')).toBe('true');
+    expect(pastIds().length).toBeGreaterThan(0);
+    expect(pastIds().every((id) => id.startsWith('past-2025-'))).toBe(true);
+  });
+
+  it('hiding the list resets the year: tap 2025, hide, see all again => newest year lit', async () => {
+    s.past = newestFirst(pastIn([2026, 2025, 2024], 3));
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /see all events/i }));
+    fireEvent.click(screen.getByRole('button', { name: '2025' }));
+    fireEvent.click(screen.getByRole('button', { name: /hide the full list/i }));
+    fireEvent.click(screen.getByRole('button', { name: /see all events/i }));
+    expect(pressed('2026')).toBe('true');
+    expect(pressed('2025')).toBe('false');
+    expect(pastIds().every((id) => id.startsWith('past-2026-'))).toBe(true);
+  });
+
+  it('an event with no date makes no "Unknown" chip', async () => {
+    s.past = [...newestFirst(pastIn([2026, 2025], 3)), { ev: 'nodate', date: '', name: 'Undated night' }];
+    await renderPage();
+    const chips = Array.from(screen.getByTestId('past-year-shortcuts').querySelectorAll('button')).map((b) => b.textContent);
+    expect(chips).toEqual(['2026', '2025']);
+    fireEvent.click(screen.getByRole('button', { name: /see all events/i }));
+    expect(screen.queryByText(/unknown/i)).toBeNull();
   });
 });

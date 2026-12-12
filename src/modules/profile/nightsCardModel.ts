@@ -47,12 +47,6 @@ export const countdownChip = (dateKey: string | null | undefined, todayKey: stri
   return { text: `${month} ${dateKey.slice(0, 4)}`, soon };
 };
 
-/** Venue name, else city, else no line at all (null) -- never "undefined", never an empty gap. */
-export const venueLine = (location: string | null | undefined, city: string | null | undefined): string | null => {
-  const v = location?.trim() || city?.trim() || '';
-  return v || null;
-};
-
 /** A repeating row spanning cities: first city plus "+1 city" / "+2 cities". Order of first appearance. */
 export const seriesCityLabel = (cityNames: (string | null | undefined)[]): string | null => {
   const seen: string[] = [];
@@ -85,8 +79,6 @@ export type PastNight = { dateKey: string | null; cancelled?: boolean };
 export type PastCounts = {
   /** Nights hosted (cancelled excluded). */
   total: number;
-  /** Nights in the current London calendar year. */
-  thisYear: number;
   /** How many tiles the strip shows: min(6, total). */
   stripCount: number;
   /** "See all N nights" only when some night is not already in the strip. */
@@ -95,10 +87,8 @@ export type PastCounts = {
 
 export const pastCounts = (nights: PastNight[], todayKey: string): PastCounts => {
   const live = nights.filter((n) => !n.cancelled);
-  const year = todayKey.slice(0, 4);
   return {
     total: live.length,
-    thisYear: live.filter((n) => n.dateKey?.slice(0, 4) === year).length,
     stripCount: Math.min(PAST_STRIP_MAX, live.length),
     showSeeAll: live.length > PAST_STRIP_MAX,
   };

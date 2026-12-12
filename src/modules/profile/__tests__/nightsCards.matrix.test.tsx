@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, venueLine, yearChips, CHIP_MAX_CHARS,
+  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, yearChips, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
 
@@ -36,9 +36,6 @@ describe('countdownChip', () => {
 });
 
 describe('venue / meta / action', () => {
-  it.each([
-    ['The Forge', 'London', 'The Forge'], ['  ', 'Leeds', 'Leeds'], [null, ' Leeds ', 'Leeds'], [null, null, null], ['', '', null],
-  ])('venueLine(%j,%j)', (l, c, want) => expect(venueLine(l, c)).toBe(want));
   it('model source is pure ASCII (separator written as an escape)', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/modules/profile/nightsCardModel.ts'));
     expect([...src].filter((byte) => byte > 0x7f)).toEqual([]);
@@ -62,11 +59,6 @@ describe('pastCounts', () => {
     });
   it('cancelled are excluded', () => {
     expect(pastCounts([...mk(3), { dateKey: '2026-01-01', cancelled: true }], TODAY).total).toBe(3);
-  });
-  it('year boundary uses the London today key', () => {
-    const nights = [{ dateKey: '2025-12-31' }, { dateKey: '2026-01-01' }];
-    expect(pastCounts(nights, '2026-01-01').thisYear).toBe(1);
-    expect(pastCounts(nights, '2025-12-31').thisYear).toBe(1);
   });
   it('year chips label is the year alone', () => {
     expect(yearChips([{ year: '2026', count: 12 }])).toEqual([{ year: '2026', label: '2026' }]);

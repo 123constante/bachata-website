@@ -12,7 +12,6 @@ vi.mock('@/lib/viewerSession', () => ({ getViewerSession: () => 'sess-1' }));
 
 import VenueWhatsOnList from '@/components/venue/VenueWhatsOnList';
 import { DjUpcoming } from '@/components/dj/DjTiles';
-import EventRow from '@/components/events/EventRow';
 import { useListImpressions } from '@/lib/listImpressions';
 import { TeacherWorld } from '@/modules/person-page/worlds/teacher/TeacherWorld';
 import { teacherWorldView } from '@/modules/person-page/worlds/teacher/model';
@@ -83,21 +82,6 @@ describe('rendered surfaces send one batched call', () => {
     expectOneBatch('profile', ['t1', 't2']);
   });
 
-  it('organiser (shared EventRow with impressionRef)', async () => {
-    const Harness = () => {
-      const t = useListImpressions('organiser');
-      return (
-        <MemoryRouter>
-          {['o1', 'o2'].map((id) => (
-            <EventRow key={id} href={`/event/${id}`} name={id} posterUrl={null} dateDay="1" dateMon="NOV" meta="m" impressionRef={t(id)} />
-          ))}
-        </MemoryRouter>
-      );
-    };
-    const { unmount } = render(<Harness />);
-    await seeAllThenLeave(unmount);
-    expectOneBatch('organiser', ['o1', 'o2']);
-  });
 });
 
 // Heavy page-level surfaces cannot render in a unit test without mocking most of

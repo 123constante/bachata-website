@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import NightsCard, { type NightsCardProps } from '../NightsCard';
 
 const base: NightsCardProps = {
-  href: '/event/1', name: 'Winter Bachata Ball', posterUrl: null, weekday: 'Saturday', time: '8:00pm', day: '19', month: 'Dec',
+  href: '/event/1', name: 'Winter Bachata Ball', posterUrl: null, weekday: 'Saturday', time: '20:00', day: '19', month: 'Dec',
   chipText: 'next week', chipSoon: false, metaLine: 'The Dance Loft', actionLabel: 'View event', initials: 'WB',
 };
 const wrap = (p: Partial<NightsCardProps>) => render(<MemoryRouter><NightsCard {...base} {...p} /></MemoryRouter>);
@@ -15,7 +15,7 @@ describe('NightsCard ticket matrix', () => {
   it('single with time: link, weekday + time, View event, no dates pill', () => {
     wrap({});
     expect(screen.getByRole('link').getAttribute('href')).toBe('/event/1');
-    expect(screen.getByTestId('nights-card-weekday').textContent).toBe('Saturday · 8:00pm');
+    expect(screen.getByTestId('nights-card-weekday').textContent).toBe('Saturday \u00b7 20:00');
     expect(screen.getByTestId('nights-card-action').textContent).toBe('View event');
     expect(screen.queryByTestId('nights-card-dates')).toBeNull();
     expect(screen.queryByTestId('nights-card-stack')).toBeNull();

@@ -39,7 +39,6 @@ export interface NightsCardProps {
   /** Only the soonest ticket gets the filled gold stub. */
   isSoonest?: boolean;
   initials: string;
-  fallbackIndex?: number;
   impressionRef?: (el: Element | null) => void;
 }
 
