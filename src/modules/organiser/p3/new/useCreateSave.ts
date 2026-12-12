@@ -264,8 +264,12 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const sig = JSON.stringify(cmd);
     if (fieldsSent.current === sig) return;
     // a repeating format may land even when the reply is lost, so it counts as held from the send
-    if (payload.format === 'recurring') noteServerFormat(seriesId, 'recurring');
-    if (stale.current) { await reread(); stale.current = false; }
+    // fix 6: a read-back that throws, or a send the server refuses, gives the note back (nothing was sent / nothing landed)
+    const undoFormat = payload.format === 'recurring' ? noteServerFormat(seriesId, 'recurring') : null;
+    if (stale.current) {
+      try { await reread(); } catch (e) { undoFormat?.(); throw e; }
+      stale.current = false;
+    }
     // closeFlushKeysBeforeSend (P399 N7): the keys go in before the send, as a closing page (keepalive) never reaches the code
     // after its await; a key sent, or possibly sent, may be on the server, so one emptied later is cleared (as a lost reply)
     earlyKeys.current = [...new Set([...earlyKeys.current, ...Object.keys(payload)])];
@@ -279,6 +283,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const held = leaving ? heldToken() : null;
       res = await (held ? runSeriesCommandKeepalive(env, held) : runSeriesCommand(env));
     } catch (e) {
+      if (isRolledBack(e)) undoFormat?.();
       if (!isOffline(e)) fieldsSeq.current += 1;
       // S1: a lost reply may have landed, so the server's fields are unknown: the next send always goes
       // S2.7 A1: the stored copy says so too, so a reload then still sends

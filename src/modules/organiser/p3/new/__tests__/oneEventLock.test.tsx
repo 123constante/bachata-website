@@ -156,6 +156,60 @@ describe('a refused create leaves One event open (fix 5)', () => {
   });
 });
 
+describe('a refused or unsent fields sync leaves One event open (fix 6)', () => {
+  const organiser = { id: 'org1', lifecycle_status: 'live', role: 'owner' } as never;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+  function Both() {
+    const [d, setD] = useState<CreateDraft>({ ...blankCreate('one_date', 'sid'), firstDate: '2026-11-06', name: 'Salsa' });
+    last = d;
+    useCreateSave({ draft: d, cover: null, organiser, today: '2026-11-02', earlyOn: true });
+    return (
+      <>
+        <button type="button" data-testid="name" onClick={() => setD((x) => ({ ...x, name: 'Salsa 2' }))} />
+        <button type="button" data-testid="weekly" onClick={() => setD((x) => ({ ...x, kind: 'weekly', repeat: { ...blankCreate('weekly').repeat, weekdays: [2, 5] } }))} />
+        <NewNightSheets sheet={'date' as SheetId} draft={d} commit={(f) => setD(f)} close={() => undefined} today="2026-11-02" />
+      </>
+    );
+  }
+  const hide = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(61_000); }); };
+  const land = async () => {
+    vi.useFakeTimers();
+    render(<Both />, { wrapper });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(formatsSent()).toEqual(['one_off']);
+  };
+  const reply = (sync: () => unknown) => {
+    let n = 0;
+    st.rpc.mockImplementation(async (fn: string) => (fn === 'series_command_p5' ? (n++ === 0 ? { data: { ok: true, new_version: 1 }, error: null } : sync()) : { data: null, error: { message: 'no' } }));
+  };
+  it('after a one-event create, a refused sync (P0001) leaves One event enabled', async () => {
+    reply(() => ({ data: null, error: { code: 'P0001', message: 'quota' } }));
+    await land();
+    fireEvent.click(screen.getByTestId('weekly'));
+    await hide();
+    expect(formatsSent()).toContain('recurring');
+    expect(chip('One event').disabled).toBe(false);
+  });
+  it('a read-back that throws before the send leaves One event enabled', async () => {
+    reply(() => { throw new TypeError('Failed to fetch'); });
+    await land();
+    fireEvent.click(screen.getByTestId('name'));
+    await hide();
+    fireEvent.click(screen.getByTestId('weekly'));
+    await hide();
+    expect(formatsSent()).not.toContain('recurring');
+    expect(chip('One event').disabled).toBe(false);
+  });
+  it('a lost reply keeps One event locked', async () => {
+    reply(() => { throw new TypeError('Failed to fetch'); });
+    await land();
+    fireEvent.click(screen.getByTestId('weekly'));
+    await hide();
+    expect(formatsSent()).toContain('recurring');
+    expect(chip('One event').disabled).toBe(true);
+  });
+});
+
 describe('plain Drafts list is white', () => {
   const row = (id: string) => ({ id, name: 'D', lifecycle: 'draft', kind: 'oneoff', place: null, upcoming: 0, status: { key: 'hidden', past: false, label: 'Draft' }, next: null, nextTime: 'No time yet', nextStart: null });
   const mount = (rows: unknown[]) => {

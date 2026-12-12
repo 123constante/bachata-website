@@ -23,3 +23,10 @@ Left / not verified:
 - `useCreateSave.ts`: `noteServerFormat` now returns an undo that puts the previous note back (or forgets it). Both create paths (early create, Save's create step) keep it and call it where `isRolledBack(e)` already undoes the keys. A lost reply (not rolled back) keeps the note.
 - Tests (`oneEventLock.test.tsx`): early create refused P0001, and Save's create refused P0001 with the early switch off: One event stays enabled and commits `one_date`. Both failed on the unfixed code first.
 - Not verified: no 390x844 browser walk.
+
+## Fix 6 (PR 3065)
+
+- `useCreateSave.ts` `syncFields`: the `recurring` note taken before the send keeps its undo. It is called when the stale read-back throws (nothing was sent) and when the send fails with `isRolledBack(e)` (server refusal, e.g. P0001 / `version_conflict`). A lost reply (offline, not rolled back) keeps the note.
+- Other `noteServerFormat` calls before a send in `src/modules/organiser`: the early create and Save's create step (both already undone in fix 5), nothing else. The calls after a send (`syncFields` end, `sentFields`) are correct as they are.
+- Tests (`oneEventLock.test.tsx`): refused sync leaves One event enabled; a read-back that throws before the send leaves it enabled; a lost reply keeps it locked. The first two failed on the unfixed code first.
+- Not verified: no 390x844 browser walk.
