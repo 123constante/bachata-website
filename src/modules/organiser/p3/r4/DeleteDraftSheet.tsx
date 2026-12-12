@@ -12,7 +12,7 @@ const KEEP: CSSProperties = { display: 'block', width: '100%', minHeight: 48, ba
 export const deleteBodyOf = (name: string) => (name.trim() ? `${name} will be removed from your events.` : 'This draft will be removed from your events.');
 
 /** Confirm, running, failed. `onDeleted` runs once on success; Keep (or Close) never calls the server. */
-export function DeleteDraftSheet({ id, name, onDeleted, onClose }: { id: string; name: string; onDeleted: () => void; onClose: () => void }) {
+export function DeleteDraftSheet({ id, name, onDeleted, onClose, look = false }: { id: string; name: string; onDeleted: () => void; onClose: () => void; look?: boolean }) {
   const qc = useQueryClient();
   const sent = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -32,13 +32,13 @@ export function DeleteDraftSheet({ id, name, onDeleted, onClose }: { id: string;
       <div data-testid="r4-delete-sheet">
         {fail
           ? <p style={{ ...BODY, color: '#b3261e' }} role="alert" data-testid="r4-delete-body">{fail.message}</p>
-          : <p style={BODY} data-testid="r4-delete-body">{deleteBodyOf(name)}</p>}
+          : look ? null : <p style={BODY} data-testid="r4-delete-body">{deleteBodyOf(name)}</p>}
         {(!fail || fail.retry) && (
-          <button type="button" style={{ ...MAIN, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => void go()} data-testid="r4-delete-go">
-            {fail ? 'Try again' : 'Delete'}
+          <button type="button" className={look ? 'r4me-dyes' : undefined} style={look ? undefined : { ...MAIN, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => void go()} data-testid="r4-delete-go">
+            {fail ? 'Try again' : look ? 'Yes, delete it' : 'Delete'}
           </button>
         )}
-        <button type="button" style={KEEP} disabled={busy} onClick={onClose} data-testid="r4-delete-keep">Keep</button>
+        <button type="button" className={look ? 'r4me-dkeep' : undefined} style={look ? undefined : KEEP} disabled={busy} onClick={onClose} data-testid="r4-delete-keep">{look ? 'Keep it' : 'Keep'}</button>
       </div>
     </Sheet>
   );

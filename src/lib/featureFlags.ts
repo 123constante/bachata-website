@@ -15,6 +15,8 @@ export const flags = {
   organiserMatchStart: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_START === 'true',
   // Loading, slow signal, no signal, error and not-yours look the same everywhere (states-kit mockup); part A mounts them on the event page gate. Look only. OFF = today's screens.
   organiserMatchStates: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_STATES === 'true',
+  // My events (organiserMatchMyEvents): a plain list when every coming event is a dateless draft, and the new Delete sheet look. Look only. OFF = today's screen.
+  organiserMatchDrafts: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_DRAFTS === 'true',
   // Organiser My events (/account/p3/events, organiserLookEvents ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchMyEvents: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_MY_EVENTS === 'true',
   // An archived (finished) event opens My events dimmed behind a bottom pop-up, as its frozen mockup (offcal). Look only. OFF = today's "This event has finished" card.

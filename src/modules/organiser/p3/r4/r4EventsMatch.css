@@ -39,3 +39,19 @@
 .r4me-foot { position: fixed; left: 0; right: 0; bottom: 64px; padding: 10px 16px; border-top: 1px solid #e8e2dc; background: #fff; z-index: 20; }
 .r4me-new { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
 .r4me .p3-grace-bar { display: none; }
+/* Plain drafts list + Delete sheet look, flag organiserMatchDrafts. Values from the owner mockup (390x844). */
+.r4me .r4me-drow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid #e8e2dc; color: #1d0a03; text-decoration: none; }
+.r4me .r4me-dmain { flex: 1; min-width: 0; }
+.r4me .r4me-dmain b { display: block; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #1d0a03; overflow-wrap: anywhere; }
+.r4me .r4me-dmain small { display: block; font-size: 12px; line-height: 16.2px; font-weight: 400; color: #6b5f57; }
+.r4me .r4me-dtag { flex: none; padding: 4px 10px; border: 1.5px dashed #b9ada2; border-radius: 99px; background: #f7f4f1; color: #1d0a03; font-size: 12px; line-height: 16.2px; font-weight: 700; }
+.r4me .r4me-ddel { display: block; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0; border: 0; background: none; color: #b3261e; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.r4me.r4me-dlook .p3-scrim { background: rgba(20, 8, 0, 0.45); }
+.r4me.r4me-dlook .p3-sheet { background: #fff; color: #1d0a03; border-radius: 22px 22px 0 0; padding: 16px; gap: 10px; }
+.r4me.r4me-dlook .p3-sheet-head { min-height: 40px; height: 40px; }
+.r4me.r4me-dlook .p3-sheet h3 { font-size: 19px; line-height: 25.65px; font-weight: 700; color: #1d0a03; }
+.r4me.r4me-dlook .p3-sheet-head .p3-link { font-size: 19px; font-weight: 600; color: #b9481a; margin-left: auto; justify-content: flex-end; padding-right: 0; }
+.r4me.r4me-dlook .r4me-dyes, .r4me.r4me-dlook .r4me-dkeep { display: block; width: 100%; margin: 0; border-radius: 14px; text-align: center; cursor: pointer; }
+.r4me.r4me-dlook .r4me-dyes { min-height: 52px; background: #1d0a03; color: #fff; border: 0; font-size: 15px; font-weight: 700; }
+.r4me.r4me-dlook .r4me-dkeep { min-height: 48px; background: transparent; color: #1d0a03; border: 1.5px solid #e8e2dc; font-size: 15px; font-weight: 600; }
+.r4me.r4me-dlook .r4me-dyes:disabled { opacity: 0.6; }
