@@ -11,6 +11,7 @@ import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, type CreateDraft, type KindInfo } from './model';
 import { LANDED_PARAM, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
+import { NewNightSheets } from './newNightSheets';
 import './newNight.css';
 
 /** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
@@ -30,7 +31,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
   const [cover] = useState<File | null>(null);
-  const [, setSheet] = useState<SheetId | null>(null);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
   const save = useCreateSave({
     draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
     onCreated: () => setLive((x) => ({ ...x, created: true })),
@@ -94,6 +95,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={open('gaps')} data-testid="nn-golive">Go live</button></div>
+      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => setSheet(null)} today={today} />
     </div>
   );
 }
