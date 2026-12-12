@@ -23,12 +23,7 @@
     "series_remove_organiser_v1",
     "self_heal_occurrence_integrity_v1"
   ],
-  "expected_pending": [
-    {
-      "name": "admin_bulk_occurrence_command_p5",
-      "reason": "Several-dates change (flows/change/Pick.tsx). Gated by admin PR #1141; the lead removes this entry and adds the name to gated after the apply."
-    }
-  ],
+  "expected_pending": [],
   "wrappers": {
     "src/modules/organiser/events/festivalHeadliners.ts": [
       "series_festival_artists_set_v1"
@@ -219,7 +214,7 @@
     },
     {
       "name": "organiser_update_venue_facts_v1",
-      "reason": "Adds a photo to a venue; not an event edit."
+      "reason": "Edits a venue's own facts (the site sends only photo_url); a venue, not an event."
     }
   ]
 }

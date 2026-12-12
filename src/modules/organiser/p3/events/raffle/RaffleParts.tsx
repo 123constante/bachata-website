@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
+import { useGatedCopy } from '../../onboarding/gate';
 import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
 import { useQueryClient } from '@tanstack/react-query';
@@ -70,6 +71,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const [error, setError] = useState(false);
   const [audPending, setAudPending] = useState<RaffleAudience | null>(null);
   const [audError, setAudError] = useState(false);
+  const gated = useGatedCopy();
   if (q.isPending || q.isError || q.data.kind === 'refused') return null;
   const read = q.data.read;
   const on = pending ?? read.seriesEnabled;
@@ -102,8 +104,9 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       const r = await setRaffleAudience(seriesId, next);
       if (!r.ok) throw new Error('refused');
       await qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
-    } catch {
-      setAudError(true);
+    } catch (e) {
+      // null = the onboarding gate sheet is the answer, so no error line
+      setAudError(gated(e, () => '') !== null);
     } finally {
       setAudPending(null);
     }
