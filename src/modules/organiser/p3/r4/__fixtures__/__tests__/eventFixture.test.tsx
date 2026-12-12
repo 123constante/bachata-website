@@ -46,4 +46,12 @@ describe('event fixture page', () => {
     expect(screen.getByTestId('r4-back')).toBeTruthy();
     expect(document.querySelector('nav.r4-tabs')).not.toBeNull();
   });
+  it('ev-ended keeps the Fridays / Sundays chips beside the Finished block; ev-paused ends with Past parties', async () => {
+    at('ev-ended');
+    await screen.findByTestId('r4me-finished');
+    expect(screen.getAllByTestId('r4me-chip').map((b) => b.textContent)).toEqual(['Fridays', 'Sundays']);
+    cleanup();
+    at('ev-paused');
+    await screen.findByTestId('r4-events-past-toggle');
+  });
 });
