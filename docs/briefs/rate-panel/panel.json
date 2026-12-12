@@ -1,0 +1,13 @@
+{
+ "inventory": "Spec file. Worker writes INVENTORY.md first (every field, state and option from the admin app and the current Website, file:line cited, GAPs listed) and ends with a coverage count, see rate-panel.md.",
+ "note":"Frozen mockup Look 2A fixed, 390x844. Panel is full width of the screen (edge to edge, no side margin), sits 18px under the group-chat card. Values are exact CSS.",
+ "panel": {"selector": ".wrap.one.f", "css": "margin:18px 0 0;background:#1f3a5f;color:#fff;padding:14px 12px 16px;border-top:3px solid #f2b33d"},
+ "question": {"text": "What was the dancer level at <event>?", "css": "font:800 20px/1.15 'Bricolage Grotesque';margin:6px 0 8px;letter-spacing:-.02em;color:#fff", "eventName": "color:#f2b33d (the event name only; the question mark stays white)"},
+ "helper": {"text": "Helps other dancers pick events.", "css": "font:500 12px Inter;color:#c9d6ea;margin:-2px 0 8px"},
+ "answers": {"labels": ["Mostly beginners", "Mixed", "Advanced"], "values": ["mostly_beginners", "mixed", "strong"],
+   "grid": "display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px",
+   "button": "min-height:56px;display:grid;place-items:center;text-align:center;font:700 14px/1.1 Inter;border-radius:8px;border:2px solid #e6edf7;background:#e6edf7;color:#1f3a5f;padding:2px",
+   "tapped": "background:#f2b33d;border-color:#f2b33d;color:#151311"},
+ "bottomRow": {"css": "display:flex;justify-content:space-between;align-items:center;margin-top:10px", "skip": "font:600 14px Inter;color:#fff (text 'Skip', a button, min tap 44px high)", "count": "font:600 13px Inter;color:#c9d6ea (text 'n of N')"},
+ "doneLine": "NOT in the mockup. Same panel, question slot says 'All rated. Thanks.' (same question font), no answers."
+}
