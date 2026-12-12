@@ -60,3 +60,23 @@
 /* Plain drafts view only: the whole screen is white (the shell's #FDFDFD shows through below the last row otherwise) */
 .p3-theme.p3-frame.r4-look:has(.r4me-plain) { background: #fff; }
 .p3-theme.p3-frame.r4-look:has(.r4me-plain) .r4-main { background: #fff; }
+/* Paused, Live again, Finished, Removed blocks, flag organiserMatchEventPage. Values from docs/briefs/ev-shell-w3.md (390 wide). */
+.r4me .r4me-block { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; text-align: center; font-size: 15px; line-height: 1.35; font-weight: 600; }
+.r4me .r4me-block > :last-child { margin-bottom: 0; }
+.r4me .r4me-paused { background: #fbeadf; color: #1d0a03; }
+.r4me .r4me-btitle { margin: 0; font-size: 22px; line-height: 29.7px; font-weight: 900; }
+.r4me .r4me-bline { margin: 0; font-size: 13px; line-height: 17.55px; font-weight: 600; color: #6b5f57; }
+.r4me .r4me-berr { margin: 8px 0 0; font-size: 13px; line-height: 17.55px; font-weight: 600; color: #b3261e; }
+.r4me .r4me-bmain { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: #b9481a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .r4me-bmain:disabled, .r4me .r4me-bout:disabled { opacity: 0.6; cursor: default; }
+.r4me .r4me-pill-paused { background: #b3261e; color: #fff; }
+.r4me .r4me-liveagain { margin: 15px 0; font-size: 15px; line-height: 1.35; }
+.r4me .r4me-liveagain b { font-weight: 700; }
+.r4me .r4me-fin, .r4me .r4me-removed { background: #e6f4ea; color: #17713a; }
+.r4me .r4me-finpill { display: inline-block; padding: 4px 10px; border-radius: 99px; background: #e8e2dc; color: #1d0a03; font-size: 12px; line-height: 1.35; font-weight: 700; }
+.r4me .r4me-fintitle { margin: 8px 0 0; font-size: 22px; line-height: 1.35; font-weight: 900; color: #17713a; }
+.r4me .r4me-bout { display: block; width: 100%; height: 48px; margin: 12px 0 10px; border: 2px solid #b9481a; border-radius: 14px; background: transparent; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }
+.r4me .r4me-fin .r4me-berr { margin: 8px 0 0; }
+.r4me .r4me-badd { display: block; width: 100%; height: 52px; margin: 12px 0 0; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .r4me-bout + .r4me-badd, .r4me .r4me-berr + .r4me-badd { margin-top: 0; }
+.r4me .r4me-btext { display: block; width: 100%; height: 40px; border: 0; background: none; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }

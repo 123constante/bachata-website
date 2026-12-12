@@ -11,6 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { HomeNotices, RemovedToast } from './r4Notices';
+import { FinishedBlock, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useRestartStore } from './MatchStates';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
@@ -53,6 +54,11 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const [asking, setAsking] = useState<R4EventRow | null>(null);
   const [deleted, setDeleted] = useState(false);
+  // flag organiserMatchEventPage: Paused / Live again / Finished / Removed blocks
+  const evp = flags.organiserMatchEventPage;
+  const carried = useCarriedWords(evp);
+  const store = useRestartStore();
+  const [liveAgain, setLiveAgain] = useState<ReadonlySet<string>>(() => new Set());
   const [params, setParams] = useSearchParams();
   const onlyDrafts = flags.organiserDraftV2 && params.get('show') === 'drafts';
   const rows = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
@@ -79,10 +85,10 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
-  if ((redirect.loading || c.loading) && flags.organiserMatchStates) return <><RemovedToast /><KitLoading layout="list" onRetry={c.retry} testId="r4-events-loading" /></>;
-  if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4me-skel" /></div>;
+  if ((redirect.loading || c.loading) && flags.organiserMatchStates) return <>{!evp && <RemovedToast />}<KitLoading layout="list" onRetry={c.retry} testId="r4-events-loading" /></>;
+  if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true">{!evp && <RemovedToast />}<div className="r4me-skel" /></div>;
 
-  if (flags.organiserMatchStates && c.error && c.rows.length === 0) return <KitScreen testId="r4-events"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
+  if (flags.organiserMatchStates && c.error && c.rows.length === 0) return <KitScreen testId="r4-events">{evp && carried.removed && <RemovedBlock text={carried.removed} />}<StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
 
   const coming = [...m.week, ...m.later].filter((r) => (onlyDrafts ? r.draft : true));
   const nightsOf = (row: P3Row): Night[] => {
@@ -113,13 +119,30 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     : null;
   const endedG: Group[] = endedRow && endedR ? [{ row: endedRow, r: endedR, nights: nightsOf(endedRow) }] : loaded ? [loaded] : [];
   const series = [...endedG, ...groups.filter(isSeries)];
-  const parties = groups.filter((g) => !isSeries(g));
-  const cur = series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
+  // A finished series the owner just made live again sits in m.past until Home lists it: draw it from there (name, Live pill, line only).
+  const liveId = evp && chosen && liveAgain.has(chosen) ? chosen : null;
+  const liveListed = liveId ? groups.find((g) => g.row.id === liveId) : undefined;
+  const livePastRow = liveId && !liveListed ? byId.get(liveId) : undefined;
+  const livePastR = liveId && !liveListed ? m.past.find((r) => r.id === liveId) : undefined;
+  const liveFromPast: Group | null = livePastRow && livePastR ? { row: livePastRow, r: livePastR, nights: nightsOf(livePastRow) } : null;
+  const parties = groups.filter((g) => !isSeries(g) && g !== liveListed);
+  const cur = liveListed ?? liveFromPast ?? series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
   const lone = !cur && parties.length === 1 ? parties[0] : null;
   const head = cur ?? lone;
   const fin = !!cur && endedG.length > 0 && cur.row.id === showEndedChip && !cur.r.draft && cur.r.pill.word === 'Finished';
   const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? (g.row.id === showEndedChip ? g.nights[g.nights.length - 1] : undefined); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
+  // Paused / finished blocks (flag organiserMatchEventPage). Only an owner or manager page gets the restart button (the server refuses others).
+  const canRestart = c.page?.role === 'owner' || c.page?.role === 'manager';
+  const finId = evp ? carried.finished : null;
+  const finName = finId ? (byId.get(finId)?.name ?? m.past.find((r) => r.id === finId)?.name ?? endedSeriesSource?.name ?? null) : null;
+  // Finished block stands alone under the chips; picking another chip (chosen) hides it.
+  const finShown = !!finId && !!finName && (chosen === null || chosen === finId);
+
+  // A restart that just succeeded reads as live before the refreshed home read lands.
+  const isPaused = (g: Group) => evp && g.row.lifecycle === 'paused' && !liveAgain.has(g.row.id);
+  const liveHead = evp && !!head && liveAgain.has(head.row.id) && !finShown;
+  const markLive = (id: string) => setLiveAgain((s) => new Set(s).add(id));
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
@@ -140,15 +163,23 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const plain = flags.organiserMatchDrafts && !onlyDrafts && !endedSeriesSource && groups.length > 0 && m.past.length === 0 && groups.every((g) => g.r.draft && g.nights.length === 0);
   const face = empty ? 'empty' : groups.length === 0 ? 'none-coming' : 'coming';
 
-  const Pill = ({ g }: { g: Group }) => <span className={g.r.draft ? 'r4me-pill r4me-pill-draft' : 'r4me-pill'} data-testid="r4-event-pill" data-tone={g.r.pill.tone}>{g.r.draft ? 'Draft' : g.r.pill.word}</span>;
+  const Pill = ({ g }: { g: Group }) => {
+    const paused = isPaused(g);
+    const live = evp && liveAgain.has(g.row.id);
+    const cn = g.r.draft ? 'r4me-pill r4me-pill-draft' : paused ? 'r4me-pill r4me-pill-paused' : 'r4me-pill';
+    return <span className={cn} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
+  };
   const Top = ({ g }: { g: Group }) => (
     <>
       <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
-      {fin && g === cur ? null : g.r.draft ? (
+      {fin && g === cur ? null : isPaused(g) ? (
+        <PausedBlock id={g.row.id} name={g.r.name} oneOff={!isSeries(g)} canRestart={canRestart} onLive={() => markLive(g.row.id)} store={store} />
+      ) : g.r.draft ? (
         <button type="button" className="r4me-main" onClick={() => navigate(P3_PATHS.event(g.row.id))} data-testid="r4me-live">Put it live</button>
       ) : (
         <button type="button" className="r4me-ghost" disabled={!canShare(g)} onClick={() => void share(g)} data-testid="r4me-share">Share</button>
       )}
+      {liveHead && g === head && <LiveAgainLine />}
       {said && <p className="r4me-note" role="status">{said}</p>}
       {draftDel && <button type="button" className="r4me-del" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete draft</button>}
     </>
@@ -162,7 +193,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const cls = dlook ? 'r4me r4me-dlook' : 'r4me';
   const notices = (
     <>
-      <RemovedToast />
+      {!evp && <RemovedToast />}
       <HomeNotices confirmation={confirmation} />
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="r4me-done" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
       {c.error && <p role="alert" className="r4me-note" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="r4me-link">Try again</button></p>}
@@ -174,6 +205,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       <div className={`${cls} r4me-plain`} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
         {notices}
         <h1 className="r4me-title r4me-big">My events</h1>
+        {evp && carried.removed && <RemovedBlock text={carried.removed} />}
         <div data-testid="r4-drafts-plain">
           {groups.map((g) => (
             <div key={g.row.id}>
@@ -211,19 +243,25 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       {series.length > 1 && (
         <div className="r4me-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
           {series.map((g) => (
-            <button key={g.row.id} type="button" className={g === cur ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
+            <button key={g.row.id} type="button" className={g === cur && !finShown ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur && !finShown} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
               {weekday(g) ? `${weekday(g)}s` : g.r.name}
             </button>
           ))}
         </div>
       )}
 
-      {head && (
+      {evp && carried.removed && <RemovedBlock text={carried.removed} />}
+      {finShown && finId && finName && (
+        <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => setShowPast(true)} store={store}
+          onLive={() => { markLive(finId); setChosen(finId); carried.clearFinished(); }} />
+      )}
+
+      {head && !finShown && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
           <Top g={head} />
-          {cur && !fin && (
+          {cur && !fin && !liveFromPast && (
             <>
-              <Link to={P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
+              <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
               <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
             </>
