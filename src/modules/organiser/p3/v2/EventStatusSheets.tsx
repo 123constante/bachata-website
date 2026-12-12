@@ -26,7 +26,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 function Ask({ answer, onAnswer }: { answer: TonightAnswer | null; onAnswer: (a: TonightAnswer) => void }) {
   return (
-    <div data-testid="evs-ask">
+    <div className="evs-group" data-testid="evs-ask">
       <p className="evs-ask">{EVS.tonightAsk}</p>
       <div className="evs-row" role="group" aria-label={EVS.tonightAsk}>
         <button type="button" className="evs-choice" aria-pressed={answer === 'ran'} onClick={() => onAnswer('ran')}>{EVS.tonightRan}</button>
@@ -62,7 +62,7 @@ export function EndSheet(p: EndSheetProps) {
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>
       {parts.showLast && (
-        <div data-testid="evs-last">
+        <div className="evs-group" data-testid="evs-last">
           <p className="evs-label">{EVS.lastNight}</p>
           <div className="evs-row" role="group" aria-label={EVS.lastNight}>
             <button type="button" className="evs-choice" aria-pressed={last === null} onClick={() => setLast(null)}>{EVS.noMore}</button>
@@ -189,7 +189,7 @@ export function RemoveBlockedSheet(p: RemoveBlockedSheetProps) {
   }
   return (
     <Sheet title={EVS.removeTitle(p.name)} onClose={p.onClose}>
-      <p className="evs-p" data-testid="evs-blocked-other">{removeBlocked(p.message, p.today) ?? p.message}</p>
+      <p className="evs-p" data-testid="evs-blocked-other">{removeBlocked(p.message, p.today) ?? 'That did not work. Nothing has changed.'}</p>
       {keep}
     </Sheet>
   );

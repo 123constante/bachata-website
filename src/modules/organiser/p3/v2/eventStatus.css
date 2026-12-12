@@ -4,7 +4,9 @@
 .ev2-sheet.evs-sheet .ev2-sheet-head { height: 40px; display: flex; align-items: center; justify-content: space-between; }
 .ev2-sheet.evs-sheet .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; margin: 0; }
 .ev2-sheet.evs-sheet .ev2-sheet-close-word { height: 40px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px 'Inter Variable', sans-serif; cursor: pointer; }
-.ev2-sheet.evs-sheet .ev2-sheet-body { padding: 0; display: block; }
+.ev2-sheet.evs-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.evs-sheet .ev2-sheet-body > * { flex: none; }
+.evs-sheet .evs-group { display: flex; flex-direction: column; gap: 10px; }
 .evs-sheet .evs-p { margin: 15px 0; }
 .evs-sheet .evs-bold { font-weight: 700; }
 .evs-sheet .evs-red { color: #b3261e; font-weight: 700; }

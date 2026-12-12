@@ -188,6 +188,12 @@ describe('RemoveBlockedSheet', () => {
     expect(screen.queryByText('See buyers')).toBeNull();
     expect(screen.getByText('Keep it')).toBeTruthy();
   });
+  it('shows a plain sentence, never raw server text', () => {
+    blocked('boom: internal server detail');
+    const t = screen.getByTestId('evs-blocked-other').textContent;
+    expect(t).toBe('That did not work. Nothing has changed.');
+    expect(t).not.toMatch(/boom/);
+  });
 });
 
 describe('V2Sheet without the new props', () => {

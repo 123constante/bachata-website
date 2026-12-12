@@ -35,7 +35,7 @@ export const EVS = {
   seeBuyers: 'See buyers',
   cancelAllGo: 'Yes, cancel them all',
   back: 'Back',
-  soldLoading: 'Checking how many tickets are sold…',
+  soldLoading: 'Checking how many tickets are sold\u2026',
   soldFailed: 'We could not check how many tickets are sold.',
   tryAgain: 'Try again',
   removeTitle: (name: string) => `Remove ${name}?`,
