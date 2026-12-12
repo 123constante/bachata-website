@@ -277,7 +277,6 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
             extrasOk={publicPage.extrasOk}
             profileId={dancerView.id}
             pathname={resolved.slug ? `/dancers/${resolved.slug}` : `/dancers/${routeParam ?? dancerView.id}`}
-            embedded={embedded}
             back={!roleBar}
           />
         </div>

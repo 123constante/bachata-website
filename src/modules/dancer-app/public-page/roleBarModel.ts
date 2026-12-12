@@ -4,7 +4,6 @@
 //
 // The bar itself (labels, links, pills) is the person-page RoleSwitchView, built from the ONE
 // mapping (roleSwitchModel). Only its ground is drawn here, so the dancer page owns its own seam.
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import { flags } from '@/lib/featureFlags';
 import { usePeopleBadges } from '@/modules/person-page/badges';
 import { roleSwitchModel, type RoleSwitch } from '@/modules/person-page/roleSwitch';
@@ -26,13 +25,11 @@ export const DANCER_BAR_SIDES =
 
 /**
  * The bar's model for /dancers/:id, or null = no bar (the page keeps its own Back). Same reads and
- * the same rule as the person-page RoleSwitch: nothing in a /people/:id tab
- * (context or the page's `embedded` prop), when `skip` (a branch that never shows the bar), or until
+ * the same rule as the person-page RoleSwitch: when `skip` (a branch that never shows the bar), or until
  * both reads answer, and never a Back link into a hub that would 404.
  */
 export function useDancerRoleBar(id: string | undefined, slug: string | null | undefined, skip = false): RoleSwitch | null {
-  const embedded = useEmbeddedProfile();
-  const off = embedded || skip || !id;
+  const off = skip || !id;
   const { badges } = usePeopleBadges(off ? [] : [id as string]);
   const person = usePersonSnapshot(off ? undefined : id);
   if (off || !person.answered || !person.snapshot?.roles.length) return null;

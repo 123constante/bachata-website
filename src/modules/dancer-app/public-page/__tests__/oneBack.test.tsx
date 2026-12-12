@@ -15,7 +15,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 import type { PersonRole } from '@/lib/searchEntities';
 import { contrastRatio } from '@/modules/dancer-app/theme/tokens';
-import { flags } from '@/lib/featureFlags';
 import { DancerRoleBar } from '../DancerRoleBar';
 import { NO_EXTRAS, type PublicPageV2Data } from '../model';
 import { EXTRAS, SHAPES, type ShapeKey } from './shapes';
@@ -49,7 +48,7 @@ vi.mock('@/modules/person-page/usePersonRoles', () => ({
 
 import DancerProfile from '@/pages/DancerProfile';
 
-const mount = (key: ShapeKey, page: PublicPageV2Data, embedded = false) => {
+const mount = (key: ShapeKey, page: PublicPageV2Data) => {
   const rec = SHAPES[key];
   const slug = key.replace(/\W+/g, '-');
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -59,7 +58,7 @@ const mount = (key: ShapeKey, page: PublicPageV2Data, embedded = false) => {
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[`/dancers/${slug}`]}>
         <Routes>
-          <Route path="/dancers/:id" element={<DancerProfile publicPage={page} embedded={embedded} />} />
+          <Route path="/dancers/:id" element={<DancerProfile publicPage={page} />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -75,8 +74,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   h.roles = [];
   h.answered = true;
-  // Production value. The person page still reads this switch until website#3092 removes it.
-  (flags as unknown as { personHub: boolean }).personHub = true;
 });
 afterEach(() => {
   cleanup();
@@ -125,16 +122,6 @@ describe.each(DANCERS)('%s dancer', (_n, key, page) => {
       expect(q('dancer-back')).not.toBeNull();
       expect(q('role-switch')).toBeNull();
     });
-  });
-});
-
-describe('a /people/:id tab (embedded prop, no context)', () => {
-  it('no bar and no Back (the person page owns Back)', async () => {
-    h.roles = ['dj', 'dancer'];
-    mount('photoless', { extrasOk: true, extras: NO_EXTRAS }, true);
-    await settle();
-    expect(q('dancer-role-bar')).toBeNull();
-    expect(backs()).toHaveLength(0);
   });
 });
 
