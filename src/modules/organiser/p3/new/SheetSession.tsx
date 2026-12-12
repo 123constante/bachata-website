@@ -12,7 +12,7 @@ import './sheetsC.css';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
 /** A session nobody has touched: every field empty or default. Adding a real one replaces these, so the page is not left with a blank row; one with ANY content stays. */
-const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length && (!s.type || s.type === 'class');
+const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length;
 /** Only a start AND an end that disagree are a problem; an empty end is allowed here (go-live still asks for it). */
 export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
 

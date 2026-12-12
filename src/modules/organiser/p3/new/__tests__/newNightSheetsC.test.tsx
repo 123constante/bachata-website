@@ -119,6 +119,15 @@ describe('Session sheet', () => {
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.sessions.map((s) => s.start)).toEqual(['22:00', '19:00']);
   });
+  it.each(['one_date', 'monthly', 'class_party'] as const)('%s: the page\'s own starting rows leave no blank row after Add it', (kind) => {
+    writes = 0;
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Host id="session" init={blankCreate(kind, 'sid')} /></MemoryRouter></QueryClientProvider>);
+    type('nns-sess-start', '19:00');
+    type('nns-sess-end', '20:00');
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.sessions.length).toBeGreaterThan(0);
+    expect(last.sessions.filter((x) => !x.start && !x.end && !(x.people ?? []).length && !(x.levels ?? []).length)).toEqual([]);
+  });
   it('a party has no level row', () => {
     go('session');
     fireEvent.click(screen.getByTestId('nns-type-party'));
