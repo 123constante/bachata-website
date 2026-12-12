@@ -14,6 +14,7 @@ import { HomeNotices, RemovedToast } from './r4Notices';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
+import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import './r4EventsMatch.css';
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -78,7 +79,10 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
+  if ((redirect.loading || c.loading) && flags.organiserMatchStates) return <><RemovedToast /><KitLoading layout="list" onRetry={c.retry} testId="r4-events-loading" /></>;
   if (redirect.loading || c.loading) return <div className="r4me" data-testid="r4-events-loading" aria-busy="true"><RemovedToast /><div className="r4me-skel" /></div>;
+
+  if (flags.organiserMatchStates && c.error && c.rows.length === 0) return <KitScreen testId="r4-events"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
 
   const coming = [...m.week, ...m.later].filter((r) => (onlyDrafts ? r.draft : true));
   const nightsOf = (row: P3Row): Night[] => {
