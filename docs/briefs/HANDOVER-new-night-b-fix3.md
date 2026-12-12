@@ -10,3 +10,10 @@ Left / not verified:
 - No 390x844 browser walk of the white Drafts list (the `:has` background reaching below the last row is by CSS reading only).
 - PR body not updated from this worker (gh PR edit is not available here): owner should add the line "Plain Drafts list is white #FFFFFF" and run both check scripts.
 - After a reload the held format is unknown, so the lock falls back to the draft's own kind (conservative).
+
+## Fix 4 (PR 3065)
+
+- `useCreateSave.ts`: a `recurring` format is noted BEFORE the send, in the early create and in Save's own create step (new `hasNotedFormat`). `sheetsNameDate.tsx` `locked()` now locks on a noted `recurring` even while `draft.created` is false; the `kind` fallback stays for a created row with nothing noted.
+- Test (`oneEventLock.test.tsx`): weekly draft, create held pending, One event then Done, then resolve: kind stays weekly, reason shows, no `one_off` sent. It failed on the unfixed code first.
+- `r4EventsMatch.css`: removed `min-height: 100dvh` from `.r4me.r4me-plain` (the `:has` rule paints the frame white).
+- Not verified: no 390x844 browser walk.

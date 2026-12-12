@@ -95,6 +95,33 @@ describe('the early create sends the current format', () => {
   });
 });
 
+describe('Done while the early create is on the wire', () => {
+  it('weekly draft, create held pending: One event then Done keeps weekly and never sends one_off', async () => {
+    vi.useFakeTimers();
+    let release: (v: unknown) => void = () => undefined;
+    st.rpc.mockImplementation((fn: string) => (fn === 'series_command_p5' ? new Promise((r) => { release = r; }) : Promise.resolve({ data: null, error: { message: 'no' } })));
+    const organiser = { id: 'org1', lifecycle_status: 'live', role: 'owner' } as never;
+    const qc = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
+    function Both() {
+      const [d, setD] = useState<CreateDraft>({ ...blankCreate('weekly', 'sid'), firstDate: '2026-11-06', name: 'Salsa' });
+      last = d;
+      useCreateSave({ draft: d, cover: null, organiser, today: '2026-11-02', earlyOn: true });
+      return <NewNightSheets sheet={'date' as SheetId} draft={d} commit={(f) => setD(f)} close={() => undefined} today="2026-11-02" />;
+    }
+    render(<Both />, { wrapper });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(formatsSent()).toEqual(['recurring']);
+    fireEvent.click(chip('One event'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('weekly');
+    expect(screen.getByTestId('nns-locked')).toBeTruthy();
+    await act(async () => { release({ data: { ok: true, new_version: 1 }, error: null }); await vi.advanceTimersByTimeAsync(2000); });
+    expect(last.kind).toBe('weekly');
+    expect(formatsSent()).not.toContain('one_off');
+  });
+});
+
 describe('plain Drafts list is white', () => {
   const row = (id: string) => ({ id, name: 'D', lifecycle: 'draft', kind: 'oneoff', place: null, upcoming: 0, status: { key: 'hidden', past: false, label: 'Draft' }, next: null, nextTime: 'No time yet', nextStart: null });
   const mount = (rows: unknown[]) => {

@@ -117,6 +117,8 @@ export const HIDE_GAP_MS = 10_000;
 const serverFormats = new Map<string, string>();
 export const noteServerFormat = (seriesId: string, format: unknown) => { if (typeof format === 'string') serverFormats.set(seriesId, format); };
 export const forgetServerFormat = (seriesId: string) => { serverFormats.delete(seriesId); };
+/** A format has been noted for this row (sent, or about to be): a repeating one locks even before the create's reply. */
+export const hasNotedFormat = (seriesId: string): boolean => serverFormats.has(seriesId);
 export const heldFormat = (d: { seriesId: string; kind: CreateKind }): string | null => serverFormats.get(d.seriesId) ?? kindInfo(d.kind)?.format ?? null;
 
 export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null }: {
@@ -424,7 +426,11 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         }
         setState({ s: 'busy', at });
         const key = keyFor(`${step.key}|${JSON.stringify(step.command)}`);
-        if (step.key === 'create') undoKeys = noteCreateKeys(Object.keys(createPayload(draft, { cityId: cityId.current ?? null })));
+        if (step.key === 'create') {
+          const cp = createPayload(draft, { cityId: cityId.current ?? null });
+          if (cp.format === 'recurring') noteServerFormat(seriesId, 'recurring');
+          undoKeys = noteCreateKeys(Object.keys(cp));
+        }
         const res = await runSeriesCommand(envelope(seriesId, step.key === 'create' ? null : version.current, step.command, key));
         if (step.key === 'create') landed();
         done.current.add(step.key);
@@ -489,6 +495,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const payload = createPayload(draftRef.current, { cityId });
       const cmd = createSeriesCommand(payload, organiser.id);
       const key = keyFor(`create|${JSON.stringify(cmd)}`);
+      // a repeating format may land even when the reply is lost, so it counts as held from the send (fix 4)
+      if (payload.format === 'recurring') noteServerFormat(seriesId, 'recurring');
       // S2.7 A2: `answered` = the create's own reply came; else the row may hold an earlier create, so the next send always goes
       // S2.10 G1: a lost reply keeps every key a create carried (this one and earlier ones), never only this payload's
       const sentFields = (answered = true) => {
