@@ -15,7 +15,7 @@ import type { PersonRole } from '@/modules/person-page/personRoles';
 type Appearance = { event_id: string; event_name: string; event_start_time: string | null; event_location: string | null };
 const h = vi.hoisted(() => ({
   rpc: vi.fn(),
-  flags: { personWorlds: true, personHub: false } as Record<string, boolean>,
+  flags: { personWorlds: true } as Record<string, boolean>,
   app: { data: [] as Appearance[], isFetched: true, isError: false, refetch: vi.fn() },
   roles: { snapshot: null as { roles: PersonRole[] } | null, answered: true },
   auth: { user: null as null | { id: string; is_anonymous?: boolean }, authStatus: 'ready' as string },

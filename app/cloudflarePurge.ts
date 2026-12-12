@@ -127,7 +127,7 @@ const COLLECTION_REASON =
 // the flags (the rule is right the moment a flag flips). With a flag OFF the page does not carry the
 // tag, so Vercel is not purged for it: Cloudflare drops its copy and the warm re-fetches the same one
 // from Vercel -- no gain, no harm, one wasted warm render per such write. (/dancers with personWorlds
-// OFF does not serve the tabs, so its copy is not stale.
+// OFF does not serve the tabs, so its copy is not stale.)
 // A person with all three roles: 4 pages x (uuid + slug) x (page + .data) = 16 URLs, under
 // CF_MAX_URLS_PER_CALL (30), so still one call per pass.
 const PERSON_TABLE = "dancer_profiles" as const;

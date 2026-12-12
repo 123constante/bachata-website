@@ -17,7 +17,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../tests/client/jsdomPolyfills';
 
 const h = vi.hoisted(() => ({
-  flags: { personWorlds: true, teacherDetail: false, personHub: false } as Record<string, boolean>,
+  flags: { personWorlds: true, teacherDetail: false } as Record<string, boolean>,
   snapshot: vi.fn(),
   /** true = the REAL loadPersonSnapshot (roles RPC + closed-page filter) over the rpc answers below. */
   real: false,

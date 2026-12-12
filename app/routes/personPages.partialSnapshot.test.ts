@@ -3,13 +3,13 @@
  * page stays up, missing that tab), but must not be edge-cached for the full hour. Through the REAL
  * loadPersonSnapshot (supabase faked at its boundary), seedPersonSnapshot, cacheTags, taggedData and
  * cacheHeaders, so the asserted headers are the served ones, for /dancers/:id (flags.personWorlds)
- * and /people/:id (flags.personHub). Flag OFF: main's headers, byte for byte.
+ * and /people/:id (always on).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { edgeCacheControl } from '../edgeCacheControl';
 
 const { ID, h } = vi.hoisted(() => ({ ID: '0f8fad5b-d9cb-469f-a165-70867728950e', h: {
-  flags: { personWorlds: true, personHub: true, teacherDetail: true } as Record<string, boolean>,
+  flags: { personWorlds: true, teacherDetail: true } as Record<string, boolean>,
   djFails: false,
   teacherFails: false,
   rolesDeployed: true,
@@ -76,7 +76,7 @@ const ROLE_TAG = `dancer-${ID},dj-${ID},teacher-${ID},dancers`;
 
 const ROUTES = [
   { name: '/dancers/:id', flag: 'personWorlds', route: dancers, path: '/dancers/ana-g' },
-  { name: '/people/:id', flag: 'personHub', route: people, path: '/people/ana-g' },
+  { name: '/people/:id', flag: null, route: people, path: '/people/ana-g' },
 ];
 const READS = [
   { name: 'neither fails', dj: false, teacher: false },
@@ -91,7 +91,7 @@ const ROLES = [
   { name: 'roles inferred', deployed: false },
 ];
 const rows = ROUTES.flatMap((r) =>
-  ROLES.flatMap((roles) => READS.flatMap((x) => [true, false].map((on) => ({ ...r, roles, reads: x, on })))),
+  ROLES.flatMap((roles) => READS.flatMap((x) => (r.flag ? [true, false] : [true]).map((on) => ({ ...r, roles, reads: x, on })))),
 );
 
 beforeEach(() => {
@@ -104,12 +104,12 @@ beforeEach(() => {
 
 describe('S7c: a partial person snapshot bounds the edge TTL, through the served headers', () => {
   it.each(rows)('$name, flag $flag $on, $roles.name, $reads.name', async (r) => {
-    h.flags[r.flag] = r.on;
+    if (r.flag) h.flags[r.flag] = r.on;
     h.rolesDeployed = r.roles.deployed;
     h.djFails = r.reads.dj;
     h.teacherFails = r.reads.teacher;
     const s = await serve(r.route, r.path);
-    if (r.on) {
+    if (r.on || !r.flag) {
       expect(s.tag).toBe(ROLE_TAG);
       // The bound only for a partial answer; a complete one keeps the full TTL.
       const partial = r.reads.dj || (r.reads.teacher && !r.roles.deployed);
