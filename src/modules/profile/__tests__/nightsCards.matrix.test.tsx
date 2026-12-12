@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, yearChips, CHIP_MAX_CHARS,
+  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
 
@@ -55,16 +55,12 @@ describe('venue / meta / action', () => {
 
 describe('pastCounts', () => {
   const mk = (n: number, key = '2026-05-01') => Array.from({ length: n }, () => ({ dateKey: key }));
-  it.each([[0, 0, false], [1, 1, false], [5, 5, false], [6, 6, false], [8, 6, true], [33, 6, true]])(
-    '%i nights -> strip %i, see-all %s', (n, strip, see) => {
-      const c = pastCounts(mk(n), TODAY);
-      expect(c).toMatchObject({ total: n, stripCount: strip, showSeeAll: see });
+  it.each([[0, false], [1, false], [5, false], [6, false], [8, true], [33, true]])(
+    '%i nights -> see-all %s', (n, see) => {
+      expect(pastCounts(mk(n))).toEqual({ total: n, showSeeAll: see });
     });
   it('cancelled are excluded', () => {
-    expect(pastCounts([...mk(3), { dateKey: '2026-01-01', cancelled: true }], TODAY).total).toBe(3);
-  });
-  it('year chips label is the year alone', () => {
-    expect(yearChips([{ year: '2026', count: 12 }])).toEqual([{ year: '2026', label: '2026' }]);
+    expect(pastCounts([...mk(3), { dateKey: '2026-01-01', cancelled: true }]).total).toBe(3);
   });
 });
 

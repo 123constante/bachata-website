@@ -14,7 +14,7 @@ const stub = (i: number, extra: Partial<PastHighlightNight> = {}): PastHighlight
 });
 const props = (n: number, extra = {}) => ({
   total: n, latest: Array.from({ length: n }, (_, i) => stub(i)), showSeeAll: n > 6, listOpen: false,
-  onToggleList: () => {}, onYear: () => {}, years: [{ year: '2026', count: n }], organiserName: 'Org', ...extra,
+  onToggleList: () => {}, onYear: () => {}, years: ['2026'], organiserName: 'Org', ...extra,
 });
 
 // Shapes from FEATURE.md: Brand new (0), Few (1, 5), Big (6, 7, 41 shown, 92 prod max, 200 server cap).
@@ -82,7 +82,7 @@ describe('PastHighlights stubs: every count shape', () => {
   });
   it('year chip with 1 event, two years: chips fire onYear; active chip is pressed', () => {
     const onYear = vi.fn();
-    wrap(<PastHighlights {...props(8, { years: [{ year: '2026', count: 7 }, { year: '2025', count: 1 }], onYear, listOpen: true, activeYear: '2025' })} />);
+    wrap(<PastHighlights {...props(8, { years: ['2026', '2025'], onYear, listOpen: true, activeYear: '2025' })} />);
     fireEvent.click(screen.getByText('2026'));
     expect(onYear).toHaveBeenCalledWith('2026');
     expect(screen.getByText('2025').getAttribute('aria-pressed')).toBe('true');

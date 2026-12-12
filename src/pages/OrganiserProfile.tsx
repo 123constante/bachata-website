@@ -790,7 +790,6 @@ const OrganiserProfile = () => {
 
   const pastStrip = pastCounts(
     pastEvents.map((e) => ({ dateKey: formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') })),
-    todayKey,
   );
 
   // --- Loading ---
@@ -1261,7 +1260,7 @@ const OrganiserProfile = () => {
               showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
               onToggleList={() => { if (pastListOpen) { scrollBackIfAbove('past'); setActivePastYear(null); } setPastListOpen((v) => !v); }}
-              years={pastByYear.map((g) => ({ year: g.year, count: g.events.length }))}
+              years={pastByYear.map((g) => g.year)}
               activeYear={activePastYear ?? pastByYear[0]?.year ?? null}
               onYear={(year) => {
                 setPastListOpen(true);

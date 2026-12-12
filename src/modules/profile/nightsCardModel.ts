@@ -56,9 +56,6 @@ const UPCOMING_CAP = 20;
 export const upcomingWording = (totalDates: number) => {
   const capped = totalDates >= UPCOMING_CAP;
   return {
-    capped,
-    // Heading count: dropped when capped (it would claim "20 dates" is the whole truth).
-    headingCount: capped ? null : `${totalDates} ${totalDates === 1 ? 'date' : 'dates'}`,
     showMoreLabel: 'Show more events',
     capLine: capped ? `Showing the next ${UPCOMING_CAP} events` : null,
   };
@@ -72,24 +69,17 @@ export type PastNight = { dateKey: string | null; cancelled?: boolean };
 export type PastCounts = {
   /** Nights hosted (cancelled excluded). */
   total: number;
-  /** How many tiles the strip shows: min(6, total). */
-  stripCount: number;
   /** "See all N nights" only when some night is not already in the strip. */
   showSeeAll: boolean;
 };
 
-export const pastCounts = (nights: PastNight[], todayKey: string): PastCounts => {
+export const pastCounts = (nights: PastNight[]): PastCounts => {
   const live = nights.filter((n) => !n.cancelled);
   return {
     total: live.length,
-    stripCount: Math.min(PAST_STRIP_MAX, live.length),
     showSeeAll: live.length > PAST_STRIP_MAX,
   };
 };
-
-/** One chip per year, in the order given (newest first). The label is the year alone: the count lives in "N events hosted". */
-export const yearChips = (years: { year: string; count: number }[]): { year: string; label: string }[] =>
-  years.map((y) => ({ year: y.year, label: y.year }));
 
 /** Initials for the no-flyer fallback; falls back to the organiser's, then "?". */
 export const fallbackInitials = (name: string | null | undefined, organiserName?: string | null): string => {
