@@ -262,7 +262,6 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     done.current.delete('cover');
     setCoverUploaded(false);
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(dropStaleCover, [cover]);
 
   /** P423: a photo removed after its cover command went is cleared on the server too. */
