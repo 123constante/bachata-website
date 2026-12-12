@@ -1,5 +1,6 @@
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { PARTY_CHAT_ENABLED } from './partyChatFlag';
+import { ISO_DAY } from './nightsDates';
 
 /** Flag VITE_ENABLE_PARTY_WEEK (default OFF) AND the party chat flag. Read at call time so tests can flip it. */
 export const PARTY_WEEK_ENABLED = (): boolean => import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true' && PARTY_CHAT_ENABLED();
@@ -16,7 +17,6 @@ export type PartyDay = { date: string; state: PartyDayState; cityId: string | nu
 export type PartyWeek = { hidden: boolean; today: string; days: PartyDay[] };
 
 const STATES: PartyDayState[] = ['none', 'in', 'open', 'left', 'closed'];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HIDDEN: PartyWeek = { hidden: true, today: '', days: [] };
 
 /** get_party_week_v1 reply -> the week; null when the reply is not 7 well-formed days (treated as a failure). */
@@ -33,13 +33,13 @@ export const parsePartyWeek = (data: unknown): PartyWeek | null => {
     if (!raw || typeof raw !== 'object') return null;
     const r = raw as Record<string, unknown>;
     const date = typeof r.date === 'string' ? r.date.slice(0, 10) : '';
-    if (!DATE.test(date) || typeof r.state !== 'string') return null;
+    if (!ISO_DAY.test(date) || typeof r.state !== 'string') return null;
     let state: PartyDayState = STATES.includes(r.state as PartyDayState) ? (r.state as PartyDayState) : 'none';
     const chatId = s(r.chat_id);
     if (state === 'open' && !chatId) state = 'in';
     days.push({ date, state, cityId: s(r.city_id), cityName: s(r.city_name), chatId, closesAt: s(r.closes_at), joined: Number.isInteger(r.joined) && (r.joined as number) >= 0 ? (r.joined as number) : null, chatExists: r.chat_exists === true });
   }
-  const today = typeof d.today === 'string' && DATE.test(d.today.slice(0, 10)) ? d.today.slice(0, 10) : days[0].date;
+  const today = typeof d.today === 'string' && ISO_DAY.test(d.today.slice(0, 10)) ? d.today.slice(0, 10) : days[0].date;
   return { hidden: false, today, days };
 };
 
