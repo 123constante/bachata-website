@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DESCRIPTION_MAX, type CreateDraft } from './model';
 import type { SheetId } from './NewNightPage';
 import { DateSheet, NameSheet, type SheetProps } from './sheetsNameDate';
@@ -52,9 +52,14 @@ const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', wo
 export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = false, saved = false, openSheet, editIndex = null }: { sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string; hasCover?: boolean; saved?: boolean; openSheet?: (id: SheetId) => void; editIndex?: number | null }) {
   // True while the Video sheet uploads: background tap and Escape then do nothing.
   const [uploading, setUploading] = useState(false);
+  // The Video sheet hands its own Close here, so background tap and Escape also add typed text.
+  const videoClose = useRef<(() => void) | null>(null);
+  const shut = () => { if (sheet === 'video' && videoClose.current) videoClose.current(); else close(); };
+  const shutRef = useRef(shut);
+  shutRef.current = shut;
   useEffect(() => {
     if (!sheet || FULL.includes(sheet)) return undefined;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !uploading) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !uploading) shutRef.current(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [sheet, close, uploading]);
@@ -72,7 +77,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = 
       // part D: Tickets, Flyer, Video
       case 'price': return <TicketsSheet {...p} />;
       case 'flyer': return <FlyerSheet {...p} />;
-      case 'video': return <VideoSheet {...p} onBusy={setUploading} />;
+      case 'video': return <VideoSheet {...p} onBusy={setUploading} closeRef={videoClose} />;
       case 'session': return <SheetSession {...p} index={editIndex} />;
       case 'place': return <SheetPlace {...p} />;
       // part E1: the Go live checklist
@@ -83,7 +88,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = 
   if (!body) return null;
   return (
     <div className="nns-root" data-testid={`nns-sheet-${sheet}`} role="dialog" aria-modal="true" aria-label={sheet === 'gaps' ? gapsTitle(gaps(draft, hasCover).length) : sheet === 'session' && editIndex !== null && draft.sessions[editIndex] ? sessionName(draft.sessions[editIndex]) : TITLE[sheet] ?? sheet}>
-      <div className="nns-scrim" onClick={() => { if (!uploading) close(); }} data-testid="nns-scrim" />
+      <div className="nns-scrim" onClick={() => { if (!uploading) shut(); }} data-testid="nns-scrim" />
       {FULL.includes(sheet) ? body : <div className="nns-sheet">{body}</div>}
     </div>
   );
