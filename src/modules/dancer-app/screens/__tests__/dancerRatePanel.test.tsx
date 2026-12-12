@@ -116,7 +116,7 @@ describe.each([['NightsScreen (going on)', true], ['NightsOff (going off)', fals
     open();
     await q();
     await answer('mixed');
-    await screen.findByText('Couldn’t save your answer. Please try again.');
+    await screen.findByText('Couldn\u2019t save your answer. Please try again.');
     expect(screen.getByTestId('rate-panel-q').textContent).toContain('Alpha');
     expect((screen.getByTestId('rate-panel-mixed') as HTMLButtonElement).disabled).toBe(false);
   });
@@ -126,7 +126,7 @@ describe.each([['NightsScreen (going on)', true], ['NightsOff (going off)', fals
     open();
     await q();
     await answer('mixed');
-    await screen.findByText('You can’t rate your own event.');
+    await screen.findByText('You can\u2019t rate your own event.');
     fireEvent.click(screen.getByTestId('rate-panel-skip'));
     await waitFor(() => expect(screen.getByTestId('rate-panel-q').textContent).toContain('Beta'));
   });
