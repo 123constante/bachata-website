@@ -5,9 +5,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { dateParts } from './nightsDates';
 import { UNREAD_KEY, fetchActiveCities, fetchPartyUnread } from './partyChatApi';
-import { DANCER_GROUP_BOX_ENABLED, PARTY_WEEK_ENABLED, defaultDay, fetchPartyWeek, joinPartyDate, leavePartyDate, weekMoved } from './partyWeekApi';
+import { DANCER_GROUP_BOX_ENABLED, NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED, defaultDay, fetchPartyWeek, joinPartyDate, leavePartyDate, weekMoved } from './partyWeekApi';
 import type { PartyDay, PartyWeek } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
+import PartyPosterCard from './PartyPosterCard';
+import type { PosterCityPick } from './PartyPosterCard';
 import './partyWeekPicker.css';
 
 type Props = { where: 'home' | 'nights'; ticketDates?: string[]; startDate?: string | null };
@@ -81,6 +83,8 @@ export default PartyWeekPicker;
 
 const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const gb = DANCER_GROUP_BOX_ENABLED();
+  const poster = NIGHTS_POSTER_CARD_ENABLED();
+  const [more, setMore] = useState(false);
   const { user } = useAuth();
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -240,6 +244,43 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const filled = joined === null ? 0 : Math.min(joined, NEED);
   const mine = day.state === 'in' || day.state === 'open';
   const when = tonight ? 'tonight' : p.fullWeekday;
+
+  if (poster) {
+    // Join silently uses the home city (or the only city). No home city, home city not in the
+    // active list, or the cities query failed: the inline city picker, so nobody is stuck.
+    const silent = only?.id ?? (home && cities.isSuccess && list.some((c) => c.id === home) ? home : null);
+    const cityPick: PosterCityPick | undefined = silent
+      ? undefined
+      : {
+          cities: cities.isSuccess && !profile.isPending ? list : null,
+          error: cities.isError,
+          retrying: cities.isFetching,
+          onPick: (id) => void join(id),
+          onRetry: () => void cities.refetch(),
+        };
+    const away = w.days
+      .filter((d) => d.date !== day.date && (d.state === 'in' || d.state === 'open'))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((d) => dateParts(d.date).fullWeekday);
+    return (
+      <>
+        <PartyPosterCard
+          day={day}
+          days={w.days}
+          tonight={tonight}
+          more={more}
+          busy={!!busy}
+          away={away}
+          onJoin={() => { if (silent) void join(silent); }}
+          onLeave={() => void leave()}
+          onToggleMore={() => setMore((m) => !m)}
+          onPickDay={pickDay}
+          cityPick={cityPick}
+        />
+        {err && <p className="m-0 text-[13px] font-bold text-[color:var(--b-red)]" role="alert" data-testid="party-week-error">{err}</p>}
+      </>
+    );
+  }
 
   return (
     <Shell gb={gb}>
