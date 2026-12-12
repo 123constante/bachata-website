@@ -102,7 +102,7 @@ describe('P423: the photo after a partial save', () => {
     await act(async () => { await hook.result.current.run(false); });
     fail = isCover;
     // a blocked draft has nothing else to send, so the clear is the only write
-    hook.rerender({ draft: { ...draft, firstDate: '' }, cover: null });
+    hook.rerender({ draft: { ...draft, name: ' ' }, cover: null });
     await act(async () => { await hook.result.current.retry(); });
     expect(hook.result.current.state).toMatchObject({ s: 'partial', left: ['cover'] });
     fail = () => false;
