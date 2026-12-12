@@ -1,0 +1,21 @@
+.p3-frame .ev2.ev2-page.evs-page { background: #fff; color: #1d0a03; font: 15px/1.35 'Inter Variable', sans-serif; padding: 10px 16px 16px; gap: 0; }
+.p3-frame:has(.evs-page) .r4-exit, .p3-frame:has(.evs-page) .r4-tabs { display: none; }
+.p3-frame:has(.evs-page) { --tabbar-h: 73px; }
+.p3-frame:has(.evs-why) { --tabbar-h: 120px; }
+.p3-frame:has(.evs-page) .v2-toast { bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); }
+.evs-page .evs-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.evs-page .evs-back { display: inline-flex; align-items: center; min-height: 40px; color: #b9481a; font-weight: 600; text-decoration: none; }
+.evs-page .evs-pill { font-size: 12px; line-height: 16.2px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+.evs-page .evs-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 14px; }
+.evs-page .evs-mid { flex: 1; text-align: center; min-width: 0; }
+.evs-page .evs-l1 { font-size: 23px; font-weight: 700; letter-spacing: -0.01em; margin: 0; line-height: inherit; }
+.evs-page .evs-l2 { font-size: 12px; color: #6b5f57; }
+.evs-page .evs-arrow { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; color: #1d0a03; font: 20px/1 'Inter Variable', sans-serif; padding: 0; }
+.evs-page .evs-arrow:disabled { opacity: .3; }
+.evs-page .evs-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid #e8e2dc; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.evs-page .evs-btns { display: flex; gap: 8px; max-width: 480px; margin: 0 auto; }
+.evs-page .evs-btn { flex: 1 1 0; min-width: 0; min-height: 52px; border-radius: 14px; font: 15px 'Inter Variable', sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; text-decoration: none; }
+.evs-page .evs-see { border: 1px solid #e8e2dc; background: #fff; color: #1d0a03; font-weight: 600; line-height: 1.2; padding: 4px 8px; }
+.evs-page .evs-share { border: 0; background: #1d0a03; color: #fff; font-weight: 700; }
+.evs-page .evs-btn:disabled { opacity: .45; }
+.evs-page .evs-why { font-size: 13px; color: #6b5f57; text-align: center; margin: 8px 0 0; }

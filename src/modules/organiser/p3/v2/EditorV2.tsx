@@ -17,6 +17,7 @@ import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
+import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { OneOffBody } from './OneOffBody';
@@ -132,16 +133,19 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
 
+  const shell = flags.organiserMatchEventPage;
+  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
   return (
-    <div className={flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page'} data-testid="ev2-page">
-      <Link to={P3_PATHS.events} className="ev2-back" data-testid="ev2-back">&larr; Events</Link>
-      {weekly && (
+    <div className={pageClass} data-testid="ev2-page">
+      {shell && <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />}
+      {!shell && <Link to={P3_PATHS.events} className="ev2-back" data-testid="ev2-back">&larr; Events</Link>}
+      {!shell && weekly && (
         <div className="ev2-tabs" role="tablist" aria-label="What you are changing">
           <button type="button" role="tab" aria-selected={!every} className="ev2-tab" data-testid="ev2-tab-night" onClick={() => setTab('night')}>This night</button>
           <button type="button" role="tab" aria-selected={every} className="ev2-tab" data-testid="ev2-tab-every" onClick={() => setTab('every')}>Every {day}</button>
         </div>
       )}
-      {weekly && !every && (
+      {!shell && weekly && !every && (
         <div className="ev2-chips" data-testid="ev2-chips">
           {chips.map((d) => {
             const tag = dateTagOf(d, ws.series.lifecycle_status);
@@ -160,8 +164,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      <h1 className="ev2-title" data-testid="ev2-title">{title}</h1>
-      {weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
+      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}</h1>}
+      {!shell && weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
       {!weekly && ws.dates.length === 0 && (
         <div className="card">
           <button type="button" className="row" data-testid="ev2-add-date" onClick={() => setDatesOpen(true)}>
