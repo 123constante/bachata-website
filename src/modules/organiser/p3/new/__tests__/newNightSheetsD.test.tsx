@@ -164,6 +164,19 @@ describe('Video sheet', () => {
     fireEvent.click(t('nns-close'));
     expect(writes).toBe(0);
   });
+  it('P424: an uploaded video survives Close, the background and Escape', async () => {
+    for (const shut of [() => fireEvent.click(t('nns-close')), () => fireEvent.click(t('nns-scrim')), () => fireEvent.keyDown(document, { key: 'Escape' })]) {
+      go('video');
+      up.fn.mockResolvedValue('https://cdn.test/v.mp4');
+      fireEvent.change(t('nnd-video-input'), { target: { files: [new File(['x'], 's.mp4', { type: 'video/mp4' })] } });
+      await waitFor(() => expect((t('nns-close') as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect(screen.getAllByTestId('nnd-vrow')).toHaveLength(1));
+      shut();
+      expect(screen.queryByTestId('nns-sheet-video')).toBeNull();
+      expect(last.videoUrls).toEqual(['https://cdn.test/v.mp4']);
+      cleanup();
+    }
+  });
   it('a failed upload keeps the typed link', async () => {
     go('video');
     fireEvent.change(t('nnd-video-link'), { target: { value: 'https://vimeo.com/1' } });

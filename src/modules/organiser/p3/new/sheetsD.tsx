@@ -150,7 +150,12 @@ export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBu
     if (!f.type.startsWith('video/')) { setErr('Choose a video file.'); return; }
     if (f.size > MAX_VIDEO_BYTES) { setErr(`That video is ${(f.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Please choose a shorter or smaller video.`); return; }
     setErr(null); setBusy(true);
-    try { const u = await uploadToR2(f, 'venue-videos'); setList((l) => [...l, u]); }
+    try {
+      const u = await uploadToR2(f, 'venue-videos');
+      setList((l) => [...l, u]);
+      // P424: an uploaded video is kept at once, so closing the sheet any way never throws it away
+      commit((c: CreateDraft) => ({ ...c, videoUrls: [...(c.videoUrls ?? []), u] }));
+    }
     catch (e) {
       const m = e instanceof Error ? e.message : '';
       setErr(!m || /photo|jpg|png|webp/i.test(m) ? 'The video did not upload. Try again, or paste a link.' : m);
