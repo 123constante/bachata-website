@@ -16,6 +16,12 @@ export interface EventStatusCommon {
   onClose: () => void;
 }
 
+/** The day before a YYYY-MM-DD key. */
+function dayBefore(key: string): string {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 function Alert({ error }: { error?: string | null }) {
   return error ? <p className="evs-alert" role="alert" data-testid="evs-error">{error}</p> : null;
 }
@@ -57,7 +63,8 @@ export function EndSheet(p: EndSheetProps) {
   const [last, setLast] = useState<string | null>(null);
   const [answer, setAnswer] = useState<TonightAnswer | null>(null);
   const parts = endParts({ weekly: p.weekly, tonight: p.tonight, paused: p.paused, last, answer });
-  const next = nextTwoDates(p.dates, p.today);
+  // The frames offer tonight as a last night (Fri 11 Dec, Fri 18 Dec on Fri 11 Dec): coming = today onward, so look after the day before.
+  const next = nextTwoDates(p.dates, dayBefore(p.today));
   return (
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>

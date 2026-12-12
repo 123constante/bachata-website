@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
 import { parseEventWorkspace, type EventWorkspace } from '../../../events/eventModel';
 import { dateDetailQueryKey } from '../../../shared/selfServeApi';
-import { ticketKeys } from '../../../tickets/ticketsApi';
+import { parseTypeRow, ticketKeys } from '../../../tickets/ticketsApi';
 import { P3_PATHS } from '../../shell/paths';
 import { R4EditorGate } from '../../v2/EditorGate';
 import { R4Night } from '../R4Night';
@@ -47,12 +47,31 @@ const clockOf = (c: EventFixtureCase) => (['ev-end', 'ev-pause-ask', 'ev-cancela
 
 const dateRow = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: `${d}T20:00:00Z` });
 const RULE = { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } };
+const person = (id: string, name: string, type = 'teacher') => ({ profile_id: id, display_name: name, profile_type: type, role: type === 'dj' ? 'dj' : 'teacher', level: null });
+const itemOf = (id: string, type: string, title: string, start: string, end: string, levels: string[], people: unknown[]) =>
+  ({ item: { id, type, title, start_time: start, end_time: end, level_keys: levels }, people });
+/** The night's programme as series.program (the read the night editor uses, parseTree): Bachata Fridays = frame ev-night, Winter social = ev-one-night. */
+const programOf = (id: string): unknown => id === BF
+  ? [{ day: { id: `${id}-d` }, sections: [
+      { section: { id: `${id}-sc`, kind: 'classes' }, items: [
+        itemOf('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], [person('fx-p-ana', 'Ana'), person('fx-p-marco', 'Marco')]),
+        itemOf('fx-it-imp', 'class', 'Improvers class', '21:00', '22:00', ['improver'], [person('fx-p-sofia', 'Sofia'), person('fx-p-james', 'James')]),
+      ] },
+      { section: { id: `${id}-sp`, kind: 'party' }, items: [itemOf('fx-it-soc', 'party', 'Social', '22:00', '02:00', [], [person('fx-p-leo', 'DJ Leo', 'dj')])] },
+    ] }]
+  : [{ day: { id: `${id}-d` }, sections: [{ section: { id: `${id}-sp`, kind: 'party' }, items: [
+      itemOf('fx-it-ws', 'party', 'Winter social', '21:00', '03:00', [], [person('fx-p-mia', 'DJ Mia', 'dj'), person('fx-p-sam', 'DJ Sam', 'dj')]),
+    ] }] }];
+/** Invites on the night's classes (organiser_class_invite_list_v1 rows): Marco invited, James expired; Sofia has none (not claimed). */
+const invitesOf = (itemId: string, name: string, status: 'open' | 'expired', n: number) =>
+  ({ invite_id: `fx-inv-${n}`, display_name: name, program_item_id: itemId, added_session_id: null, forward: false, made_on_date: '2026-12-01', last_sent_at: '2026-12-02T10:00:00Z', expires_at: status === 'open' ? '2027-01-01T00:00:00Z' : '2026-12-05T00:00:00Z', status });
 /** The admin_event_workspace_p5 payload shape (parseEventWorkspace reads it). */
 const workspaceOf = (id: string, name: string, format: 'recurring' | 'one_off', dates: string[], life: string): unknown => ({
   series: {
+    program: programOf(id),
     series: {
       id, version: 7, format, name, slug: id, lifecycle_status: life, recurrence_rule: format === 'recurring' ? RULE : null, default_local_start_time: '20:00',
-      default_start_date: dates[0], created_at: '2026-12-01T10:00:00Z', default_music_styles: ['Bachata', 'Sensual Bachata'], organiser_ids: [ORG], removed_dates: [],
+      default_start_date: dates[0], created_at: '2026-12-10T10:00:00Z', default_music_styles: ['Bachata', 'Sensual Bachata'], organiser_ids: [ORG], removed_dates: [],
     },
   },
   occurrences: dates.map((d, i) => dateRow(`${id}-${i}`, d)),
@@ -66,17 +85,18 @@ const homeRow = (id: string, name: string, life: string, dates: string[]) => ({
   next_dates: dates.map((d, i) => ({ occurrence_id: `${id}-${i}`, occurrence_date: d, lifecycle_status: 'scheduled', materialised_start_utc: `${d}T20:00:00`, has_own_changes: false })), latest_decision_: null,
 });
 const XMAS = homeRow('fx-xs', 'Christmas Social', 'live', ['2026-12-19']);
+const PAST = homeRow('fx-past', 'Summer social', 'ended', []);
 const SUN = homeRow('fx-bs', 'Bachata Sundays', 'live', SUNDAYS);
 const rowsOf = (c: EventFixtureCase) => {
   const bf = (life: string) => homeRow(BF, 'Bachata Fridays', life, FRIDAYS);
   const ws = (life: string) => homeRow(WS, 'Winter social', life, ['2026-12-19']);
   switch (c) {
-    case 'ev-paused': case 'ev-restarted': case 'ev-liveagain': return [bf('paused'), SUN, XMAS];
-    case 'ev-ended': return [bf('ended'), SUN, XMAS];
-    case 'ev-lastnight': return [bf('live'), SUN, XMAS];
-    case 'ev-removed': return [SUN, XMAS];
-    case 'ev-one-paused': return [ws('paused'), SUN];
-    case 'ev-one-ended': return [ws('ended'), SUN, XMAS];
+    case 'ev-paused': case 'ev-restarted': case 'ev-liveagain': return [bf('paused'), SUN, XMAS, PAST];
+    case 'ev-ended': return [bf('ended'), SUN, XMAS, PAST];
+    case 'ev-lastnight': return [bf('live'), SUN, XMAS, PAST];
+    case 'ev-removed': return [SUN, XMAS, PAST];
+    case 'ev-one-paused': return [ws('paused'), SUN, PAST];
+    case 'ev-one-ended': return [ws('ended'), SUN, XMAS, PAST];
     case 'ev-one-night': case 'ev-one-end': return [ws('live'), SUN];
     default: return [bf('live'), SUN, XMAS];
   }
@@ -96,18 +116,23 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
       coverImageOverride: null, ticketUrlOverride: null, titleOverride: null, galleryOverride: null, passesOverride: null, venueId: null, ticketUrl: null, coverImageUrl: null, sessionCount: 0, noDoor: false,
     }));
   }
+  for (let i = 0; i < FRIDAYS.length; i++) qc.setQueryData(['class-invites', `${BF}-${i}`], [invitesOf('fx-it-beg', 'Marco', 'open', 1), invitesOf('fx-it-imp', 'James', 'expired', 2)]);
   qc.setQueryData(['cancellation-reasons'], [{ key: 'x', label: 'Venue not available' }, { key: 'n', label: 'No reason' }]);
   // 12 tickets sold on the one type (the Sold / cancel-all / remove-blocked frames).
-  for (const sid of [BF, WS]) qc.setQueryData(ticketKeys.types(ORG, sid), [{ id: `${sid}-t1`, series_id: sid, name: 'Ticket', status: 'on_sale', price_pence: 800, capacity: 100 }]);
+  // The cache holds parsed TicketType rows (parseTypeRow: pricePence, seriesId ...), not raw table rows: a raw seed read as pricePence undefined, "Online ticket £NaN".
+  for (const sid of [BF, WS]) qc.setQueryData(ticketKeys.types(ORG, sid), [parseTypeRow({ id: `${sid}-t1`, event_series_id: sid, name: 'Ticket', status: 'on_sale', price_pence: 800, capacity: 100 })]);
   qc.setQueryData([...ticketKeys.summary(ORG), 'money'], { ok: true, types: [BF, WS].map((sid) => ({ id: `${sid}-t1`, ticketsSold: 12, reserved: 0 })) });
   return qc;
 }
 
-/** supabase.rpc answers locally while the page is mounted: a command succeeds, ev-remove-sold's remove is refused, every read stays pending. */
+/** supabase.rpc answers locally while the page is mounted: a command succeeds, ev-remove-sold's remove is refused, every read stays pending.
+ *  Installed during render (useMemo), not in an effect: a child's effects run before its parent's, so an effect-installed stub let the children's first reads reach the real client. */
 function useStubbedRpc(c: EventFixtureCase | null) {
-  useEffect(() => {
-    const client = supabase as unknown as { rpc: (...a: unknown[]) => unknown };
-    const real = client.rpc;
+  const client = supabase as unknown as { rpc: (...a: unknown[]) => unknown; __fxReal?: (...a: unknown[]) => unknown };
+  useMemo(() => {
+    if (!c) return;
+    const real = client.__fxReal ?? client.rpc;
+    client.__fxReal = real;
     client.rpc = (fn: unknown, args: unknown) => {
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
         const kind = String((args as { p_envelope?: { command?: { kind?: string } } })?.p_envelope?.command?.kind ?? '');
@@ -116,8 +141,10 @@ function useStubbedRpc(c: EventFixtureCase | null) {
       }
       return new Promise(() => undefined);
     };
-    return () => { client.rpc = real; };
-  }, [c]);
+  }, [c, client]);
+  useEffect(() => () => {
+    if (client.__fxReal) { client.rpc = client.__fxReal; delete client.__fxReal; }
+  }, [client]);
 }
 
 /** Pins "now" to the frames' day while the page is mounted (the event page reads londonTodayKey(), not the home read). */
