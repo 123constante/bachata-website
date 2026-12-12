@@ -1,4 +1,4 @@
-import { addDateCommand, createDraftPayload, lifecycleCommand, newSeriesId, upsertCommand, type OwnerCommand, type OwnerFormat } from '../../shared/seriesCommands';
+import { addDateCommand, createDraftPayload, lifecycleCommand, newSeriesId, setProgramCommand, upsertCommand, type OwnerCommand, type OwnerFormat } from '../../shared/seriesCommands';
 import { createSeriesCommand } from '../../shared/selfServeApi';
 import { A1_APPLIED } from '../../shared/a1Gate';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -358,6 +358,8 @@ export interface PlanInput {
   cityId: string | null;
   goLive: boolean;
   a1?: boolean;
+  /** The sessions step already landed on the server: an emptied draft then sends the empty programme. */
+  sessionsLanded?: boolean;
 }
 
 /** The create upsert's payload, WITHOUT the organiser key (createSeriesCommand adds it). Never a series time. */
@@ -394,6 +396,10 @@ export function savePlan(d: CreateDraft, input: PlanInput): PlanStep[] {
   if (d.sessions.length) {
     const built = sessionsBuilt(d);
     if (built.command) steps.push({ key: 'sessions', command: built.command });
+  } else if (input.sessionsLanded) {
+    // every session removed after the programme landed: the server keeps the old ones unless it is sent the empty one
+    // (series.set_program takes the COMPLETE tree; {days: []} is valid and clears it)
+    steps.push({ key: 'sessions', command: setProgramCommand([]) });
   }
   if (input.goLive) steps.push({ key: 'live', command: lifecycleCommand('live') });
   return steps;
