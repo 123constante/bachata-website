@@ -28,18 +28,18 @@ export const FINISHED_POPUP_TEXT = 'This event has finished and is no longer on 
 /** My events (the real one) under a sheet. Close, OK and See your events all leave for My events. */
 export function FinishedPopup() {
   const nav = useNavigate();
-  const { id } = useParams();
+  const { seriesId } = useParams();
   const c = useEventChoice();
   const redirect = useNoPageRedirect();
   const leave = () => nav(P3_PATHS.events, { replace: true });
   return (
     <>
-      <div aria-hidden="true" data-testid="p3-finished-behind"><R4EventsMatch c={c} redirect={redirect} confirmation={null} showEndedChip={id} /></div>
+      <div aria-hidden="true" {...{ inert: '' }} data-testid="p3-finished-behind"><R4EventsMatch c={c} redirect={redirect} confirmation={null} showEndedChip={seriesId} /></div>
       <style>{SHEET_CSS}</style>
       <Sheet title="This event has finished" onClose={leave}>
         <div data-testid="p3-finished-popup" style={{ display: 'contents' }}>
           <p style={BODY}>{FINISHED_POPUP_TEXT}</p>
-          <Link to={P3_PATHS.events} style={MAIN} data-testid="p3-finished-see">See your events</Link>
+          <Link to={P3_PATHS.events} replace style={MAIN} data-testid="p3-finished-see">See your events</Link>
           <button type="button" style={GHOST} onClick={leave} data-testid="p3-finished-ok">OK</button>
         </div>
       </Sheet>

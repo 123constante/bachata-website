@@ -50,6 +50,8 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   offcal: [{ ...series('fx-bf', 'Bachata Fridays', 'ended', PAST_FRIDAYS), upcoming_count: 0 }, series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
 };
 
+export const EVENTS_FIXTURE_SPECS = SPECS;
+
 export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, userId?: string): QueryClient {
   const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false } } });
   const org = { id: ORG, name: 'Bachata Fridays', slug: 'bachata-fridays', avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: rows } as unknown as HomeOrganiser;
@@ -84,7 +86,7 @@ export default function EventsFixture() {
       <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
         <QueryClientProvider client={qc}>
           <MemoryRouter initialEntries={[name === 'offcal' ? P3_PATHS.event('fx-bf') : P3_PATHS.events]}>
-            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:id`} element={<Body popup />} /><Route path="*" element={<Body popup={false} />} /></Route></Routes>
+            <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:seriesId`} element={<Body popup />} /><Route path="*" element={<Body popup={false} />} /></Route></Routes>
           </MemoryRouter>
         </QueryClientProvider>
       </UNSAFE_RouteContext.Provider>

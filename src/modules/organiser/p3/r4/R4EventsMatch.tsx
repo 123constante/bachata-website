@@ -104,7 +104,7 @@ export function R4EventsMatch({ c, redirect, confirmation, showEndedChip }: { c:
   const lone = !cur && parties.length === 1 ? parties[0] : null;
   const head = cur ?? lone;
   const fin = !!cur && endedG.length > 0 && cur.row.id === showEndedChip && !cur.r.draft && cur.r.pill.word === 'Finished';
-  const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? g.nights[g.nights.length - 1]; const p = f ? parts(f.date) : null; return p ? p.dow : null; };
+  const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? (g.row.id === showEndedChip ? g.nights[g.nights.length - 1] : undefined); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const f = vi.hoisted(() => ({ organiserMatchFixtures: false, organiserMatchFinishedPopup: false }));
@@ -13,7 +13,9 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 vi.mock('../../onboarding/GateHost', () => ({ GateHost: () => null }));
 import P3Routes from '../../shell/P3Routes';
-import { EVENTS_FIXTURE_CASES } from '../__fixtures__/eventsFixture';
+import { EVENTS_FIXTURE_CASES, eventsFixtureClient, EVENTS_FIXTURE_SPECS } from '../__fixtures__/eventsFixture';
+import { R4Shell } from '../R4Shell';
+import { FinishedPopup } from '../../screens/FinishedPopup';
 
 const at = (path: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><P3Routes /></MemoryRouter></QueryClientProvider>);
 afterEach(() => { cleanup(); f.organiserMatchFixtures = false; f.organiserMatchFinishedPopup = false; });
@@ -83,5 +85,41 @@ describe('organiserMatchFixtures: My events', () => {
     fireEvent.click(screen.getByTestId('p3-finished-ok'));
     await waitFor(() => expect(document.querySelector('[data-testid="p3-finished-popup"]')).toBeNull());
     unmount();
+  });
+  const realRoute = (entries: string[], index?: number) => {
+    const Back = () => { const n = useNavigate(); return <button type="button" data-testid="back" onClick={() => n(-1)}>back</button>; };
+    return render(
+      <QueryClientProvider client={eventsFixtureClient(EVENTS_FIXTURE_SPECS.offcal)}>
+        <MemoryRouter initialEntries={entries} initialIndex={index}>
+          <Back />
+          <Routes>
+            <Route element={<R4Shell />}>
+              <Route path="/account/p3/events/:seriesId" element={<FinishedPopup />} />
+              <Route path="*" element={<p data-testid="plain-events">events</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  it('real route shape (:seriesId): Fridays chip pressed, Finished pill, page behind is inert', async () => {
+    realRoute(['/account/p3/events/fx-bf']);
+    await screen.findByTestId('p3-finished-popup');
+    const chips = screen.getAllByTestId('r4me-chip');
+    expect(chips[0].textContent).toBe('Fridays');
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('r4-event-pill').textContent).toBe('Finished');
+    const behind = screen.getByTestId('p3-finished-behind');
+    expect(behind.hasAttribute('inert')).toBe(true);
+    expect(behind.getAttribute('aria-hidden')).toBe('true');
+  });
+  it('See your events replaces history: Back does not reopen the pop-up', async () => {
+    realRoute(['/account/p3/events', '/account/p3/events/fx-bf'], 1);
+    await screen.findByTestId('p3-finished-popup');
+    fireEvent.click(screen.getByTestId('p3-finished-see'));
+    await screen.findByTestId('plain-events');
+    fireEvent.click(screen.getByTestId('back'));
+    await screen.findByTestId('plain-events');
+    expect(screen.queryByTestId('p3-finished-popup')).toBeNull();
   });
 });
