@@ -72,7 +72,7 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave) {
 }
 
 /** A fact row of the new event page (frozen mockup): label over value, chevron, hairline under. Styles in nightBody.css. */
-export function FactRow({ id, label, value, onOpen }: { id: string; label: string; value: ReactNode; onOpen: () => void }) {
+function FactRow({ id, label, value, onOpen }: { id: string; label: string; value: ReactNode; onOpen: () => void }) {
   return (
     <button type="button" className="nb-fact" data-testid={`nb-fact-${id}`} onClick={onOpen}>
       <span className="nb-fact-main"><span className="nb-fact-l">{label}</span><span className="nb-fact-v">{value}</span></span>
