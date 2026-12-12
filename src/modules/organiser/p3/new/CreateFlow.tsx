@@ -30,6 +30,7 @@ import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
+import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { StartScreen, startGate } from './StartGate';
@@ -661,6 +662,7 @@ export default function CreateFlow() {
       </Frame>
     );
   }
+  if (flags.organiserMatchCreate) return <NewNightPage key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
   if (flags.organiserLookCreate) return <CreateStepsV2 key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
   return <FormStep key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
 }

@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import { flags } from '@/lib/featureFlags';
+import type { HomeOrganiser } from '../../shared/selfServeApi';
+import { fullDate } from '../../shared/dateWords';
+import { NoSignalBanner } from '../../ui/StateKit';
+import { P3Link, RetryButton, StateCard } from '../screens/parts';
+import { P3_PATHS } from '../shell/paths';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, type CreateDraft, type KindInfo } from './model';
+import { LANDED_PARAM, useCreateSave } from './useCreateSave';
+import { bootDraft } from './CreateStepsV2';
+import './newNight.css';
+
+/** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
+export type SheetId = 'name' | 'date' | 'session' | 'place' | 'price' | 'flyer' | 'video' | 'words' | 'gaps';
+
+const CHIPS: { id: SheetId; label: string }[] = [
+  { id: 'place', label: 'Venue' }, { id: 'price', label: 'Tickets' }, { id: 'flyer', label: 'Flyer' },
+  { id: 'video', label: 'Video' }, { id: 'words', label: 'Description' },
+];
+
+const NONE = 'None yet';
+
+/** Flag organiserMatchCreate: the one-page draft event (part A, shell only). Same draft and save as CreateStepsV2. */
+export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
+  const today = useLondonToday();
+  const [params, setParams] = useSearchParams();
+  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
+  const [live, setLive] = useState<CreateDraft>(boot.draft);
+  const [cover] = useState<File | null>(null);
+  const [, setSheet] = useState<SheetId | null>(null);
+  const save = useCreateSave({
+    draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
+    onCreated: () => setLive((x) => ({ ...x, created: true })),
+  });
+  useEffect(() => {
+    if (boot.open) return;
+    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live)); } catch { /* storage off */ }
+  }, [live, boot.open]);
+
+  // Once the early save has made the server row, the link carries its sid (REPLACE, no new history entry), so a reload keeps the name.
+  const heldSid = flags.organiserMatchCreate && live.created && !boot.open ? live.seriesId : null;
+  const linkSid = params.get(LANDED_PARAM);
+  useEffect(() => {
+    if (!heldSid || linkSid === heldSid) return;
+    setParams((p) => { const q = new URLSearchParams(p); q.set(LANDED_PARAM, heldSid); return q; }, { replace: true });
+  }, [heldSid, linkSid, setParams]);
+  if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
+
+  const dates = chosenDates(live);
+  const name = live.name.trim();
+  const refused = save.early.s === 'refused';
+  const saved = live.created && !refused && save.state.s !== 'failed';
+  const open = (id: SheetId) => () => setSheet(id);
+
+  return (
+    <div className="nn-root" data-testid="p3-new-night">
+      <div className="nn-scroll">
+        <div className="nn-nav">
+          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span> My events</Link>
+          {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
+          <span className="nn-tag">Draft</span>
+        </div>
+        <div className="nn-head">
+          <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
+          <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} data-testid="nn-name">{name || 'Name your event'}</button>
+        </div>
+        <button type="button" className="nn-add" onClick={open('session')} data-testid="nn-add">+ Add a class or party</button>
+        {save.early.s === 'refused' && (
+          <div data-testid="p3-new-early-refused" className="nn-refused">
+            {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
+              <StateCard title={save.early.synced ? RESULT_COPY.partTitle : RESULT_COPY.nothingSaved} testId="p3-new-early-error">
+                <p data-testid="p3-new-early-text">{save.early.quota.text}</p>
+                {save.early.quota.showDeleteLink && <P3Link to={DELETE_DRAFT_TO} testId="p3-new-early-delete">{QUOTA_COPY.deleteLink}</P3Link>}
+              </StateCard>
+            )}
+            <RetryButton onClick={() => void save.retryEarly()} />
+          </div>
+        )}
+        <div className="nn-chips">
+          {CHIPS.map((c) => (
+            <button key={c.id} type="button" className={c.id === 'video' || c.id === 'words' ? 'nn-chip nn-chip2' : 'nn-chip nn-chip3'} onClick={open(c.id)}>{c.label}</button>
+          ))}
+        </div>
+        <div className="nn-tiles">
+          <div className="nn-tile"><b>0</b>Guests</div>
+          <div className="nn-tile"><b>0</b>In the raffle</div>
+        </div>
+        <button type="button" className="nn-row" onClick={open('name')}><span className="nn-rt"><span className="nn-rl">Name</span><span className="nn-rv">{name || NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
+        <button type="button" className="nn-row" onClick={open('date')}><span className="nn-rt"><span className="nn-rl">Date</span><span className="nn-rv">{dates.length ? fullDate(dates[0], today) : NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
+        <div className="nn-row" data-testid="nn-row-music"><span className="nn-rt"><span className="nn-rl">Music</span><span className="nn-rv">{NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
+        <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
+      </div>
+      <div className="nn-foot"><button type="button" className="nn-main" onClick={open('gaps')} data-testid="nn-golive">Go live</button></div>
+    </div>
+  );
+}

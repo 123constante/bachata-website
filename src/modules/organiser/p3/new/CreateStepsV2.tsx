@@ -38,7 +38,7 @@ const TOTAL = 4;
 const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK === 'true';
 
 /** Same as FormStep's bootDraft (CreateFlow.tsx), S2.11: with organiserDraftV2 ON, a reloaded early draft keeps its form and resumes. */
-function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
+export function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
   const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
   if (stored && resume) return { draft: stored, open: null, resume };
