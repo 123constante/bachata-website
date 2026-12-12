@@ -25,3 +25,7 @@ Preview: the push builds a Vercel preview for `claude/new-night-d` (URL appears 
 - Sizes checked: none; 390x844 not run.
 - Walked: nothing in a browser; the sheets sit behind the flag and a login, and no browser walk was done.
 - Not verified: 390x844 layout against the sheet-*.json specs, tap targets on a phone.
+
+## Fix 2
+
+Merged origin/main (part C sessions and place sheets kept alongside D tickets, flyer, video in `newNightSheets.tsx`). Typed `TicketsSheet` `save` as `PaymentMethod[]` (no cast) and gave `setHeldCover(null, seriesId)` its second argument in the D test. No behaviour change. Typecheck 0 errors.

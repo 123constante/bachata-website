@@ -10,7 +10,7 @@ import type { SheetId } from '../NewNightPage';
 const up = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: up.fn }));
 
-afterEach(() => { cleanup(); setHeldCover(null); up.fn.mockReset(); });
+afterEach(() => { cleanup(); setHeldCover(null, 'sid'); up.fn.mockReset(); });
 
 let last: CreateDraft;
 let writes = 0;

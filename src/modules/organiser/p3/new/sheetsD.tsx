@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { uploadToR2, MAX_VIDEO_BYTES } from '@/lib/uploadToR2';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, checkFlyerFile } from '../../shared/flyerModel';
-import { PAYMENT_LABEL } from '../../events/paymentModel';
+import { PAYMENT_LABEL, type PaymentMethod } from '../../events/paymentModel';
 import { COPY, togglePay, type CreateDraft } from './model';
 import type { SheetProps } from './sheetsNameDate';
 import './sheetsD.css';
@@ -32,7 +32,7 @@ export function TicketsSheet({ draft, commit, close }: SheetProps) {
   const [err, setErr] = useState<string | null>(null);
   const [linkTyped, setLinkTyped] = useState(draft.ticketUrl);
   const [notReady, setNotReady] = useState(false);
-  const save = (nextPay: string[], nextUrl: string) => {
+  const save = (nextPay: PaymentMethod[], nextUrl: string) => {
     setPay(nextPay); setUrl(nextUrl);
     commit((d) => ({ ...d, pay: nextPay, ticketUrl: nextUrl }));
   };
