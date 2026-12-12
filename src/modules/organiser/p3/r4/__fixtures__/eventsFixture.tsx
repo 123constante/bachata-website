@@ -15,6 +15,7 @@ import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
 import { FinishedPopup } from '../../screens/FinishedPopup';
 import { StartScreen, type StartGate } from '../../new/StartGate';
+import '../../new/create.css'; // StartScreen's styles; in the app CreateFlow imports them
 
 /**
  * Test page for the flag-on My events (flag organiserMatchFixtures, route /account/p3/fixture/events?case=<case>).
