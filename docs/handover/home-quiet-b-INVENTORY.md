@@ -35,4 +35,8 @@ GAPs: #7 count text and #9 stamp are dropped on purpose (brief + FEATURE silent 
 Coverage: 23 of 23 covered (2 deliberately replaced).
 
 ## Handover
-(see end of file after build)
+Built: `nights/PartyQuietRow.tsx`, `nights/partyQuietRow.css`, switch in `PartyWeekPicker.tsx` (`quiet = where === 'home' && HOME_QUIET_ENABLED()`, `if (poster || quiet)`), `__tests__/partyQuietRow.test.tsx` (19 tests). 5 files.
+Not built: nothing from the brief table. Rows use the `.pq` root, so the old `.ppc` styles are untouched.
+Not verified: no 390x844 browser walk and no shot-diff against Look D (flag-on dev build with prod-shaped data not run); no real-data shape survey; `npm run lint` chain and `pre-ship` not run; `scripts/prepush-check.mjs` does not exist here. No PR opened (plain git only).
+Note: while the cities query is loading, a not-joined dancer sees the city block's disabled loading button instead of `Count me in` (same as the old card).
+Checks run on this head: vitest `screens/nights` 227 pass; `tsc --noEmit -p .` 0 errors; eslint on touched files clean; `check:mojibake` clean.

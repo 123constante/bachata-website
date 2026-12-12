@@ -1,0 +1,23 @@
+/* Home quiet chat row (Look D). Shape matches home/rateQuiet.css. Explicit px only. */
+.dancer-app[data-look="poster"] .pq{box-sizing:border-box;border-top:2px solid var(--b-ink);padding:10px 2px;margin:0;font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .pq,.dancer-app[data-look="poster"] .pq *{box-sizing:border-box}
+.dancer-app[data-look="poster"] .pq-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.dancer-app[data-look="poster"] .pq-text{flex:1;min-width:0}
+.dancer-app[data-look="poster"] .pq-text h4{font-size:15px;font-weight:800;line-height:16.5px;letter-spacing:-.03em;margin:0}
+.dancer-app[data-look="poster"] .pq-line{font-size:13px;font-weight:800;line-height:16.2px;letter-spacing:-.03em;margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq-small{font-size:12px;font-weight:400;line-height:16.2px;color:var(--b-mute);margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq-err{font-size:13px;font-weight:700;line-height:16.2px;color:var(--b-red);margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq button{font:inherit;cursor:pointer;margin:0}
+.dancer-app[data-look="poster"] .pq-lnk{display:inline;background:none;border:0;padding:0;margin:0 6px 0 0;font-size:12px;line-height:16.2px;color:var(--b-mute);text-decoration:underline}
+.dancer-app[data-look="poster"] .pq-btn{flex:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:2px solid var(--b-red);border-radius:23px;background:var(--b-red);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
+.dancer-app[data-look="poster"] .pq-btn.pq-ob{background:transparent;color:var(--b-red)}
+.dancer-app[data-look="poster"] .pq-pill{flex:none;background:#eda823;border:2px solid var(--b-ink);border-radius:999px;font:800 11px "JetBrains Mono",ui-monospace,monospace;padding:6px 10px;text-align:center;white-space:nowrap}
+.dancer-app[data-look="poster"] .pq button:disabled{opacity:.6;cursor:default}
+.dancer-app[data-look="poster"] .pq-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
+.dancer-app[data-look="poster"] .pq-day{position:relative;height:44px;min-height:44px;padding:0;border:2px solid var(--b-ink);border-radius:4px;background:var(--b-stub);color:var(--b-ink);display:grid;place-items:center;align-content:center;gap:1px;line-height:1;text-transform:uppercase}
+.dancer-app[data-look="poster"] .pq-day b{font:800 15px/1 "Bricolage Grotesque";letter-spacing:-.02em}
+.dancer-app[data-look="poster"] .pq-day.sel{background:var(--b-red);color:#fff}
+.dancer-app[data-look="poster"] .pq-day.in::after{content:"\2605";position:absolute;right:-5px;top:-7px;width:15px;height:15px;border:2px solid var(--b-ink);border-radius:50%;background:#eda823;color:var(--b-ink);font:800 9px/11px "Bricolage Grotesque";text-align:center}
+.dancer-app[data-look="poster"] .pq-cities{display:grid;gap:8px;margin-top:8px}
+.dancer-app[data-look="poster"] .pq-cities .pq-small{margin:0}
+.dancer-app[data-look="poster"] .pq-cbtn{display:flex;min-height:44px;align-items:center;justify-content:center;background:var(--b-stub);color:var(--b-ink);font-size:15px;font-weight:800;border-radius:8px;border:2px solid var(--b-ink);padding:0 12px}
