@@ -68,7 +68,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} data-testid="nn-name">{name || 'Name your event'}</button>
         </div>
         <button type="button" className="nn-add" onClick={open('session')} data-testid="nn-add">+ Add a class or party</button>
-        {refused && (
+        {save.early.s === 'refused' && (
           <div data-testid="p3-new-early-refused" className="nn-refused">
             {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
               <StateCard title={save.early.synced ? RESULT_COPY.partTitle : RESULT_COPY.nothingSaved} testId="p3-new-early-error">
