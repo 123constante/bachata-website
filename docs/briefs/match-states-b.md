@@ -32,7 +32,7 @@ Never run `gh api`. The shared pieces already exist on main in src/modules/organ
 New file src/modules/organiser/p3/r4/__tests__/matchStates.partB.flag.test.tsx: for each of Home, My events, New event: flag off = today's testids and words; flag on = loading shapes, slow line and Try again after 6 seconds (fake timers), error words and Try again calls the retry. New event also: back link goes to My events. Run the flag-on tests against the unchanged code first: they must fail there.
 
 ## What main lacks
-- kit states on Home, My events, New event. grep: `organiserMatchStates` is found today only in featureFlags.ts, EventPage.tsx and its test.
+- kit states on Home, My events and New event (part A built the Event page only) -- grep: matchStates.partB
 
 ## Files
 - src/modules/organiser/p3/r4/R4Home.tsx
