@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { NewNightSheets } from '../newNightSheets';
-import { blankCreate, type CreateDraft } from '../model';
+import { blankCreate, isUntouched, type CreateDraft } from '../model';
 import type { SheetId } from '../NewNightPage';
 
 afterEach(cleanup);
@@ -84,12 +84,10 @@ describe('Description sheet', () => {
     go('words', { name: 'Named' });
     expect(screen.queryByTestId('nns-aiwrite')).toBeNull();
   });
-  it('Done writes, Close discards, unchanged Done is quiet', () => {
+  it('Done writes, unchanged Done is quiet', () => {
     go('words');
     fireEvent.change(screen.getByTestId('nns-words'), { target: { value: 'Hi https://x.co' } });
     expect(screen.getByText(/1 link/)).toBeTruthy();
-    fireEvent.click(screen.getByTestId('nns-close'));
-    expect(last.description).toBe('');
     cleanup(); go('words');
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(writes).toBe(0);
@@ -97,5 +95,48 @@ describe('Description sheet', () => {
     fireEvent.change(screen.getByTestId('nns-words'), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.description).toBe('Hello');
+  });
+  it('the x button SAVES, like Done', () => {
+    go('words');
+    fireEvent.change(screen.getByTestId('nns-words'), { target: { value: 'Pasted post' } });
+    fireEvent.click(screen.getByTestId('nns-close'));
+    expect(last.description).toBe('Pasted post');
+    expect(screen.queryByTestId('nns-words')).toBeNull();
+  });
+  it('Escape on the Description sheet SAVES; on Name it discards', () => {
+    go('words');
+    fireEvent.change(screen.getByTestId('nns-words'), { target: { value: 'Kept' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(last.description).toBe('Kept');
+    cleanup(); go('name');
+    fireEvent.change(screen.getByTestId('nns-name'), { target: { value: 'Lost' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(last.name).toBe('');
+  });
+});
+
+describe('sheet dialog names and type switch', () => {
+  it('the dialog is named by its visible title', () => {
+    for (const [id, t] of [['name', 'Name'], ['date', 'When'], ['words', 'Description']] as const) {
+      go(id);
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(t);
+      cleanup();
+    }
+  });
+  it('switching type resets the old type\'s untouched sessions; a blank draft stays untouched', () => {
+    go('date');
+    fireEvent.click(screen.getByText('Every week'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.kind).toBe('weekly');
+    expect(JSON.stringify(last.sessions)).toBe(JSON.stringify(blankCreate('weekly', last.seriesId).sessions));
+    expect(isUntouched(last)).toBe(true);
+  });
+  it('sessions the person changed are kept on a type switch', () => {
+    const base = blankCreate('one_date', 'sid');
+    const changed = base.sessions.map((s) => ({ ...s, title: 'My own party' }));
+    go('date', { sessions: changed });
+    fireEvent.click(screen.getByText('Every week'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    expect(last.sessions[0].title).toBe('My own party');
   });
 });

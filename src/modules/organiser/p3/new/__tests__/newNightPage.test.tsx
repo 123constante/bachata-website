@@ -23,19 +23,21 @@ import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
 let sent: string[] = [];
+let cmds: { kind: string; payload: Record<string, unknown> }[] = [];
 let refuse = false;
 let offline = false;
 beforeEach(() => {
-  sw.on = true; sent = []; refuse = false; offline = false;
+  sw.on = true; sent = []; cmds = []; refuse = false; offline = false;
   try { window.sessionStorage.clear(); } catch { /* none */ }
   rpc.mockReset();
-  rpc.mockImplementation(async (fn: string, args: { p_series_id?: string }) => {
+  rpc.mockImplementation(async (fn: string, args: { p_series_id?: string; p_envelope?: { command: { kind: string; payload: Record<string, unknown> } } }) => {
     if (fn === 'organiser_home_v1') return { data: { today: '2026-11-02', organisers: [{ id: 'org1', name: 'Latin Nights London', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] }] }, error: null };
     if (fn === 'admin_event_workspace_p5' && offline) throw new TypeError('Failed to fetch');
     if (fn === 'admin_event_workspace_p5' && refuse) return { data: null, error: { message: 'not found' } };
     if (fn === 'admin_event_workspace_p5') return { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: 1 }, []), error: null };
     if (fn !== 'series_command_p5') return { data: [], error: null };
     sent.push(fn);
+    if (args.p_envelope) cmds.push(args.p_envelope.command);
     if (offline) throw new TypeError('Failed to fetch');
     return refuse ? { data: null, error: { code: 'P0001', message: 'permission_denied: daily edit cap reached' } } : { data: { ok: true, new_version: 1 }, error: null };
   });
@@ -134,5 +136,45 @@ describe('New night page (organiserMatchCreate)', () => {
     await screen.findByTestId('p3-new-early-refused', undefined, { timeout: 3000 });
     expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
     expect(screen.queryByTestId('nn-saved')).toBeNull();
+  });
+
+  it('changing the When type, then a reload, keeps the name and description', async () => {
+    const sid = store({ name: 'Winter Social', description: 'Come dance' });
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByTestId('nn-date'));
+    fireEvent.click(screen.getByText('Every week'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    await waitFor(() => expect(JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}').kind).toBe('weekly'));
+    cleanup();
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
+    expect(JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}')).toMatchObject({ seriesId: sid, kind: 'weekly', description: 'Come dance' });
+  });
+
+  it('a stored draft of ANOTHER new event of a different kind is not resurrected', async () => {
+    store({ name: 'Other event', kind: 'weekly' });
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    expect(screen.getByTestId('nn-name').textContent).toBe('Name your event');
+  });
+
+  it('a type change after the early create: the next send carries the new format (repeat goes with Save, not the sync)', async () => {
+    store({ name: 'Winter Social' });
+    at(FORM);
+    await screen.findByTestId('nn-saved', undefined, { timeout: 3000 });
+    const first = cmds.length;
+    expect(cmds[0].payload.format).toBe('one_off');
+    fireEvent.click(screen.getByTestId('nn-date'));
+    fireEvent.click(screen.getByText('Every week'));
+    fireEvent.click(screen.getByTestId('nns-done'));
+    const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(cmds.length).toBeGreaterThan(first), { timeout: 3000 });
+    vis.mockRestore();
+    const next = cmds[cmds.length - 1];
+    expect(next.kind).toBe('series.upsert');
+    expect(next.payload.format).toBe('recurring');
   });
 });

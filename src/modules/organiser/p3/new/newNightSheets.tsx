@@ -12,10 +12,16 @@ function WordsSheet({ draft, commit, close }: SheetProps) {
   const named = draft.name.trim() !== '';
   const found = (v.match(LINK) ?? []).length;
   const done = () => { if (v !== draft.description) commit((d) => ({ ...d, description: v })); close(); };
+  // The mockup's x is data-x="done": closing the full Description sheet SAVES, so Escape does too (the host leaves Escape to this sheet).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
   return (
     <div className="nns-sheet nns-full">
       <header className="nns-fhead">
-        <button type="button" className="nns-x" aria-label="Close" onClick={close} data-testid="nns-close">&times;</button>
+        <button type="button" className="nns-x" aria-label="Close" onClick={done} data-testid="nns-close">&times;</button>
         <b>Description</b>
         <button type="button" className="nns-done" onClick={done} data-testid="nns-done">Done</button>
       </header>
@@ -35,11 +41,13 @@ function WordsSheet({ draft, commit, close }: SheetProps) {
 }
 
 const FULL: SheetId[] = ['words'];
+/** The dialog's accessible name is its visible title. */
+const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', words: 'Description' };
 
 /** The sheet host. Parts C, D and E each add their own sheet below: one entry per id, one line each. */
 export function NewNightSheets({ sheet, draft, commit, close, today }: { sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string }) {
   useEffect(() => {
-    if (!sheet) return undefined;
+    if (!sheet || FULL.includes(sheet)) return undefined;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -60,7 +68,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today }: { sheet: 
   })();
   if (!body) return null;
   return (
-    <div className="nns-root" data-testid={`nns-sheet-${sheet}`} role="dialog" aria-modal="true" aria-label={sheet}>
+    <div className="nns-root" data-testid={`nns-sheet-${sheet}`} role="dialog" aria-modal="true" aria-label={TITLE[sheet] ?? sheet}>
       <div className="nns-scrim" onClick={close} data-testid="nns-scrim" />
       {FULL.includes(sheet) ? body : <div className="nns-sheet">{body}</div>}
     </div>

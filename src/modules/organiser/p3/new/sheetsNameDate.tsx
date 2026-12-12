@@ -40,7 +40,11 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
     if (!dirty) { close(); return; }
     if (past) return;
     commit((d) => {
-      const base: CreateDraft = kind === d.kind ? d : { ...d, kind, repeat: blankCreate(kind, d.seriesId).repeat, extraDates: shape(kind) === 'dates' ? d.extraDates : [] };
+      // Sessions still the old type's untouched blank ones become the new type's blank ones; sessions the person changed stay.
+      const blank = blankCreate(kind, d.seriesId);
+      const oldBlank = JSON.stringify(blankCreate(d.kind, d.seriesId).sessions);
+      const sessions = JSON.stringify(d.sessions) === oldBlank ? blank.sessions : d.sessions;
+      const base: CreateDraft = kind === d.kind ? d : { ...d, kind, repeat: blank.repeat, sessions, extraDates: shape(kind) === 'dates' ? d.extraDates : [] };
       return withFirstDate(base, date);
     });
     close();

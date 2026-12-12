@@ -25,5 +25,5 @@
 .nns-root .nns-ai button { height: 48px; font-size: 15px; font-weight: 700; text-align: center; background: rgb(251, 234, 223); border-radius: 14px; }
 .nns-root .nns-ai button:disabled { opacity: 0.5; cursor: default; }
 .nns-root .nns-msg { padding: 6px 16px 0; font-size: 13px; color: rgb(107, 95, 87); min-height: 24px; }
-.nns-root .nns-words { flex: 1; width: 100%; padding: 14px 16px; font: inherit; font-size: 16px; font-weight: 500; color: rgb(29, 10, 3); background: #fff; border: 0; border-radius: 0; resize: none; outline: none; }
+.nns-root .nns-words { flex: 1; width: 100%; padding: 14px 16px; font: inherit; font-size: 16px; line-height: 24px; font-weight: 500; color: rgb(29, 10, 3); background: #fff; border: 0; border-radius: 0; resize: none; outline: none; }
 .nns-root .nns-links { padding: 6px 16px; font-size: 13px; color: rgb(23, 113, 58); }
