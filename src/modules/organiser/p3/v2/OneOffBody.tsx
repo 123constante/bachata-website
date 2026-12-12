@@ -12,6 +12,8 @@ import { savedLabel } from './WhereSheet';
 import { NameSheet } from './NameSheet';
 import { MusicSheet } from './MusicSheet';
 import { OrgSheet } from './OrgSheet';
+import { flags } from '@/lib/featureFlags';
+import { EventStatus } from './useEventStatus';
 import { EndCard, type LifeState } from './EndCard';
 import { GoLiveBar, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -91,7 +93,10 @@ export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWork
         </div></div>
       </div>
       {isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-      {!isDraftEvent(ws) && <EndCard oneOff status={life} endDate={null} reason={null}
+      {!isDraftEvent(ws) && life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage && (
+        <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={onOpenTickets} />
+      )}
+      {!isDraftEvent(ws) && !(life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
         onLive={() => void setLife('live', E.toastLive)} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'end' && (

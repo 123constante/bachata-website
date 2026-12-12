@@ -52,7 +52,7 @@ const rows: Row[] = [
     expect(screen.getByText('Refunded')).toBeTruthy(); expect(screen.queryByTestId('ticket-qr')).toBeNull(); expect(screen.getByText('Bachata Night')).toBeTruthy();
   } },
   { name: 'cancelled', tickets: [mk(1, { eventCancelled: true })], check: () => expect(screen.getByText('Cancelled')).toBeTruthy() },
-  { name: 'used', tickets: [mk(1, { checkedIn: true })], check: () => expect(document.querySelector('.vstamp.ink')?.textContent).toMatch(/checked in/) },
+  { name: 'used', tickets: [mk(1, { checkedIn: true })], check: () => expect(document.querySelector('.q > .vstamp.ink')?.textContent).toBe('Checked in') },
   { name: 'passed', tickets: [mk(1, { eventDate: '2020-01-05' })], check: () => { expect(screen.getByText('Past')).toBeTruthy(); expect(screen.queryByText('Tonight')).toBeNull(); } },
   { name: 'booked line', tickets: many(1), booked: true, check: () => expect(screen.getByText('You\u2019re booked.')).toBeTruthy() },
   { name: 'booked line sits above Show all', tickets: many(3), booked: true, check: () => { const b = screen.getByText('You\u2019re booked.'); const btn = screen.getByText(/Show all 3 tickets/); expect(b.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); } },
