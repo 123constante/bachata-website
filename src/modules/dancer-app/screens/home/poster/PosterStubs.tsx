@@ -86,9 +86,11 @@ function OneStub({ t, red, todayKey }: OneProps) {
     <div className={`stub one${void_ ? ' void' : usedLook ? ' used' : ''}`} data-testid="poster-stub">
       {status === 'refunded' && <span className="vstamp">Refunded</span>}
       {status === 'event_cancelled' && <span className="vstamp">Cancelled</span>}
-      {status === 'used' && <span className="vstamp ink">Used &middot; checked in</span>}
       {status === 'passed' && <span className="vstamp ink">Past</span>}
-      <div className="q">{showQr && t.qrToken ? <QrCode token={t.qrToken} /> : null}</div>
+      <div className="q">
+        {showQr && t.qrToken ? <QrCode token={t.qrToken} /> : null}
+        {status === 'used' && <span className="vstamp ink">Checked in</span>}
+      </div>
       <div className="t">
         {red && <div className="of">{red}</div>}
         {t.eventTitle && <div className="ev">{t.eventTitle}</div>}
