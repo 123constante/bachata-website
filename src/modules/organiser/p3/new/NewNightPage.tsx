@@ -13,6 +13,8 @@ import { LANDED_PARAM, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
 import { storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
+import { gaps } from './SheetGaps';
+import { heldCover } from './sheetsD';
 import './newNight.css';
 
 /** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
@@ -46,8 +48,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [params, setParams] = useSearchParams();
   const [boot] = useState(() => bootNight(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
-  const [cover] = useState<File | null>(null);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const cover = heldCover(live.seriesId);
   const save = useCreateSave({
     draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
     onCreated: () => setLive((x) => ({ ...x, created: true })),
@@ -72,7 +74,12 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const dates = chosenDates(live);
   const name = live.name.trim();
   const refused = save.early.s === 'refused';
-  const saved = live.created && !refused && save.state.s !== 'failed';
+  const saved = live.created && !refused && save.state.s !== 'failed' && save.state.s !== 'partial';
+  const hasCover = !!cover || save.coverUploaded;
+  const busy = save.state.s === 'busy';
+  const failed = save.state.s === 'failed' ? save.state : null;
+  const partial = save.state.s === 'partial' ? save.state : null;
+  const goLive = () => { if (gaps(live, hasCover).length) setSheet('gaps'); else void save.run(true); };
   const open = (id: SheetId) => () => setSheet(id);
 
   return (
@@ -88,6 +95,14 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} data-testid="nn-name">{name || 'Name your event'}</button>
         </div>
         <button type="button" className="nn-add" onClick={open('session')} data-testid="nn-add">+ Add a class or party</button>
+        {(failed || partial) && (
+          <div data-testid="nn-golive-failed" className="nn-refused" role="alert">
+            <StateCard title={failed ? RESULT_COPY.nothingSaved : RESULT_COPY.partTitle} testId="nn-golive-error">
+              <p data-testid="nn-golive-text">{(failed ?? partial)?.message} What you typed is still here.</p>
+              <RetryButton onClick={() => void save.retry()} />
+            </StateCard>
+          </div>
+        )}
         {save.early.s === 'refused' && (
           <div data-testid="p3-new-early-refused" className="nn-refused">
             {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
@@ -113,8 +128,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <div className="nn-row" data-testid="nn-row-music"><span className="nn-rt"><span className="nn-rl">Music</span><span className="nn-rv">{NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
       </div>
-      <div className="nn-foot"><button type="button" className="nn-main" onClick={open('gaps')} data-testid="nn-golive">Go live</button></div>
-      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => setSheet(null)} today={today} />
+      <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
+      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => setSheet(null)} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => setSheet(id)} />
     </div>
   );
 }

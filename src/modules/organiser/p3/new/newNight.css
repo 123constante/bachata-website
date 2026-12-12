@@ -30,3 +30,8 @@
 .nn-root .nn-refused { margin-top: 12px; }
 /* 44px touch area that takes no layout space (spec heights: back link 40px, date 31px) */
 .nn-root .nn-link::after, .nn-root .nn-dt::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+/* part E1: Go live checklist rows (inside the shared bottom sheet) */
+.nns-root .nng-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; border-bottom: 1px solid rgb(232, 226, 220); }
+.nns-root .nng-row span { flex: 1; min-width: 0; }
+.nns-root .nng-row b { font-size: 15px; font-weight: 600; }
+.nns-root .nng-row i { font-style: normal; font-size: 20px; color: rgb(107, 95, 87); }
