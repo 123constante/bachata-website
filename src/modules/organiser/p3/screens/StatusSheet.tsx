@@ -208,7 +208,7 @@ export function StatusSheet({ ws, today, status, send, sendOnce, onDone, onClose
       setError(null);
       try {
         const v = await send([rp.command], version);
-        onDone({ text: rp.stays ? 'Moved to Finished.' : 'Removed from your events.', undo: null, removed: true, version: v });
+        onDone({ text: rp.stays ? 'Moved to Finished.\nPast dates stay on your page.' : 'Removed from your events.', undo: null, removed: true, version: v });
       } catch (e) {
         const msg = e && typeof e === 'object' ? (e as { message?: unknown }).message : null;
         const words = typeof msg === 'string' ? removeBlocked(msg, today) : null;

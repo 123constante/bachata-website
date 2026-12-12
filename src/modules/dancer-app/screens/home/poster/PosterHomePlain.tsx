@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_TABS } from '../../../shell/routes';
 import { nextStepLine, progressCountEnabled } from '../../../api/nextStep';
-import { dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
+import { ISO_DAY, dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
 import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
 import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
@@ -21,7 +21,6 @@ import RateInvite from '../RateInvite';
 import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_STAMPS = 13;
 const TILT = [-8, 5, -3, 7, -6, 2, -10, 4, -4, 9, -7, 3, -5];
 const SHAPE = ['', ' ink', '', ' sq'];
@@ -78,8 +77,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const loading = view.kind === 'loading' || focusLoading;
 
   const partyOn = PARTY_WEEK_ENABLED();
-  const ticketDates = [...new Set(tickets.filter((t) => ticketQrShown(stubStatusAt(t)) && t.eventDate && DAY.test(t.eventDate)).map((t) => t.eventDate as string))];
-  const startDate = ticketNight?.eventDate && DAY.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
+  const ticketDates = [...new Set(tickets.filter((t) => ticketQrShown(stubStatusAt(t)) && t.eventDate && ISO_DAY.test(t.eventDate)).map((t) => t.eventDate as string))];
+  const startDate = ticketNight?.eventDate && ISO_DAY.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
 
   const nameClass = (s: string) => `ename${s.length > 40 ? ' long' : ''}`;
   let top: ReactNode = null;
@@ -92,7 +91,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     top = <div className="load" role="status" data-testid="poster-plain-loading">Loading&hellip;</div>;
   } else if (ticketNight) {
     planned = true;
-    const key = ticketNight.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
+    const key = ticketNight.eventDate && ISO_DAY.test(ticketNight.eventDate) ? ticketNight.eventDate : null;
     const kick = key ? `${dateParts(key).fullWeekday} \u00B7 ${inDaysLabel(key, todayKey)}` : null;
     top = oneCard ? <PosterStubs tickets={tickets} todayKey={todayKey} /> : (
       <>

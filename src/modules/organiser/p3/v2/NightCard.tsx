@@ -48,7 +48,7 @@ const BEFORE_OF: Record<string, (x: DateDetail) => unknown> = {
 };
 
 /** The step that puts a fact back to the usual value, and what it read before (for Undo). null before = no Undo. */
-function backToUsualStep(d: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys'>, fact: FactId, detail: DateDetail | undefined, part: string): { step: WriteStep; before: Record<string, unknown> | null } | null {
+export function backToUsualStep(d: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys'>, fact: FactId, detail: DateDetail | undefined, part: string): { step: WriteStep; before: Record<string, unknown> | null } | null {
   const keys = ownedKeys(d, fact);
   if (!keys.length) return null;
   const payload = Object.fromEntries(keys.map((k) => [k, null]));

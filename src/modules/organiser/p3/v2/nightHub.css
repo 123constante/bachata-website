@@ -1,0 +1,14 @@
+/* ev-shell W5b hub (flag organiserMatchEventPage): going row + Sold / Guests / In the raffle tiles. */
+.nh { font-family: 'Inter Variable', sans-serif; }
+.nh-going { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; border: 2px solid #e8e2dc; border-radius: 18px; padding: 10px 14px; min-height: 56px; background: #fff; font: inherit; text-align: left; cursor: pointer; color: #1d0a03; }
+.nh-going b { font-size: 15px; font-weight: 700; }
+.nh-av { display: inline-flex; }
+.nh-av i { width: 30px; height: 30px; border-radius: 50%; background: #0f766e; color: #fff; font: normal 700 12px/1 'Inter Variable', sans-serif; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #fff; box-sizing: border-box; margin-left: -8px; }
+.nh-av i:first-child { margin-left: 0; }
+.nh-chev { margin-left: auto; font-size: 22px; color: #6b5f57; }
+.nh-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.nh-tiles[data-cols='3'] { grid-template-columns: repeat(3, 1fr); }
+.nh-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid #e8e2dc; border-radius: 18px; padding: 14px; background: #fff; font: inherit; text-align: center; cursor: pointer; }
+.nh-tile:disabled { cursor: default; }
+.nh-num { font-size: 34px; font-weight: 800; color: #1d0a03; line-height: 37.4px; }
+.nh-lab { font-size: 15px; font-weight: 700; color: #6b5f57; }

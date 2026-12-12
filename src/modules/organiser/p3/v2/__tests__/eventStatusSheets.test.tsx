@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { V2Sheet } from '../V2Sheet';
 import { CancelAllSheet, EndSheet, PauseSheet, RemoveBlockedSheet, RemoveSheet } from '../EventStatusSheets';
-import { nextTwoDates, refusalKind, shortDay, weekdayName, type SoldState } from '../eventStatusModel';
+import { comingTwoDates, seriesRuleDay, refusalKind, shortDay, weekdayName, type SoldState } from '../eventStatusModel';
 
 afterEach(cleanup);
 const TODAY = '2026-12-09'; // a Wednesday
@@ -16,16 +16,27 @@ const dates = [
 ];
 const base = { name: 'Ritmo', onClose: vi.fn() };
 const end = (o: Partial<React.ComponentProps<typeof EndSheet>> = {}) => render(
-  <EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday"
+  <EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday" ruleDay={5}
     onConfirm={vi.fn()} onPause={vi.fn()} onCancelAll={vi.fn()} onRemove={vi.fn()} {...o} />,
 );
 const confirm = () => screen.getByTestId('evs-confirm') as HTMLButtonElement;
 
 describe('model', () => {
-  it('next two coming dates skip cancelled and today', () => {
-    expect(nextTwoDates(dates, TODAY).map((d) => d.label)).toEqual(['Fri 11 Dec', 'Fri 25 Dec']);
-    expect(nextTwoDates(dates.slice(0, 2), TODAY)).toHaveLength(1);
-    expect(nextTwoDates([], TODAY)).toEqual([]);
+  it('coming two dates skip cancelled, include today, soonest first', () => {
+    expect(comingTwoDates(dates, TODAY).map((d) => d.label)).toEqual(['Wed 9 Dec', 'Fri 11 Dec']);
+    expect(comingTwoDates(dates, '2026-12-11').map((d) => d.label)).toEqual(['Fri 11 Dec', 'Fri 25 Dec']);
+    expect(comingTwoDates(dates.slice(0, 2), '2026-12-11')).toHaveLength(1);
+    expect(comingTwoDates([], TODAY)).toEqual([]);
+  });
+  it('rule weekday filter never offers a non-rule date', () => {
+    expect(comingTwoDates(dates, TODAY, 5).map((d) => d.label)).toEqual(['Fri 11 Dec', 'Fri 25 Dec']);
+    expect(comingTwoDates([{ date: '2026-12-12', cancelled: false }], TODAY, 5)).toEqual([]);
+  });
+  it('one rule weekday: the rule wins over the shown day, one fallback when there is no rule', () => {
+    const rule = { format: 'recurring', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } } };
+    expect(seriesRuleDay(rule, 'Saturday')).toBe(5);
+    expect(seriesRuleDay({ format: 'one_off', recurrence_rule: null }, 'Saturday')).toBe(6);
+    expect(seriesRuleDay({ format: 'one_off', recurrence_rule: null }, '')).toBe(0);
   });
   it('words', () => {
     expect(shortDay('2026-12-11')).toBe('Fri 11 Dec');
@@ -49,6 +60,18 @@ describe('EndSheet', () => {
     expect(screen.getByText('Added by mistake? Remove it')).toBeTruthy();
     expect(screen.queryByTestId('v2-sheet')?.querySelector('.ev2-sheet-grab')).toBeNull();
     expect(screen.getByText('Close')).toBeTruthy();
+  });
+  it('labels on a rule day that is today (Fri 11 Dec, Fri 25 Dec)', () => {
+    end({ today: '2026-12-11' });
+    const labels = Array.from(screen.getByTestId('evs-last').querySelectorAll('button')).map((b) => b.textContent);
+    expect(labels).toEqual(['No more', 'Fri 11 Dec', 'Fri 25 Dec']);
+  });
+  it('labels when today is not a rule day, and an added non-rule date is never offered', () => {
+    end({ dates: [...dates, { date: '2026-12-12', cancelled: false }] });
+    const labels = Array.from(screen.getByTestId('evs-last').querySelectorAll('button')).map((b) => b.textContent);
+    expect(labels).toEqual(['No more', 'Fri 11 Dec', 'Fri 25 Dec']);
+    expect(screen.queryByText('Sat 12 Dec')).toBeNull();
+    expect(screen.queryByText('Wed 9 Dec')).toBeNull();
   });
   it('weekly offers No more (pressed) and two dates', () => {
     end();
@@ -84,12 +107,18 @@ describe('EndSheet', () => {
     const onConfirm = vi.fn();
     const { rerender } = end({ onConfirm });
     expect(screen.queryByText('Did tonight happen?')).toBeNull();
-    fireEvent.click(screen.getByText('Fri 25 Dec'));
-    rerender(<EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday" error="Nope" busy
+    fireEvent.click(screen.getByText('Fri 11 Dec'));
+    rerender(<EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday" ruleDay={5} error="Nope" busy
       onConfirm={onConfirm} onPause={vi.fn()} onCancelAll={vi.fn()} onRemove={vi.fn()} />);
     expect(screen.getByRole('alert').textContent).toBe('Nope');
     expect(confirm().disabled).toBe(true);
-    expect(screen.getByText('Fri 25 Dec').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Fri 11 Dec').getAttribute('aria-pressed')).toBe('true');
+  });
+  it('the end sheet offers tonight as a last night (frame ev-end-tonight: Fri 11 Dec, Fri 18 Dec on Fri 11 Dec)', () => {
+    const fri = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].map((date) => ({ date, cancelled: false }));
+    end({ dates: fri, today: '2026-12-11', tonight: true });
+    const choices = Array.from(document.querySelectorAll('[data-testid="evs-last"] button')).map((b) => b.textContent);
+    expect(choices).toEqual(['No more', 'Fri 11 Dec', 'Fri 18 Dec']);
   });
   it('links call back', () => {
     const f = { onPause: vi.fn(), onCancelAll: vi.fn(), onRemove: vi.fn() };

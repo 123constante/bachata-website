@@ -18,6 +18,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** A plain calendar day, "2026-12-20". */
+export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export type DateParts = { weekday: string; fullWeekday: string; day: number; month: string };
 
 export const dateParts = (key: string): DateParts => {

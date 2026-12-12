@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
-  EVS, blockedNextStep, blockedSoldLine, endParts, nextTwoDates, refusalKind, soldCount, soldReady,
+  EVS, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
+import { WEEKDAY_NAMES } from '../../shared/dateWords';
 import './eventStatus.css';
 
 /** Props every status sheet shares. A sheet never closes itself on confirm: the parent does, after a saved change. */
@@ -47,6 +48,8 @@ export interface EndSheetProps extends EventStatusCommon {
   today: string;
   /** Weekday word for the quiet link, e.g. Friday. */
   weekday: string;
+  /** The series rule weekday (0-6) from seriesRuleDay: the only weekday offered as a last night. */
+  ruleDay: number;
   onConfirm: (pick: { last: string | null; answer: TonightAnswer | null }) => void;
   onPause: () => void;
   onCancelAll: () => void;
@@ -57,7 +60,8 @@ export function EndSheet(p: EndSheetProps) {
   const [last, setLast] = useState<string | null>(null);
   const [answer, setAnswer] = useState<TonightAnswer | null>(null);
   const parts = endParts({ weekly: p.weekly, tonight: p.tonight, paused: p.paused, last, answer });
-  const next = nextTwoDates(p.dates, p.today);
+  // Coming = today onward; only dates on the series rule weekday (the end command refuses any other).
+  const next = comingTwoDates(p.dates, p.today, p.ruleDay);
   return (
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>

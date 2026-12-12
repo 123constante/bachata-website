@@ -13,7 +13,7 @@ import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { CancelAllSheet, EndSheet, PauseSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
-import { weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
+import { seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
 /** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
@@ -127,7 +127,7 @@ export function EventStatus(p: Props) {
         {p.weekly ? STATUS_LINK.weekly(name) : STATUS_LINK.other}
       </button>
       {open === 'end' && (
-        <EndSheet name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} error={error} busy={busy}
+        <EndSheet name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} ruleDay={seriesRuleDay(s, day)} error={error} busy={busy}
           onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
           onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
       )}

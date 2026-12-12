@@ -11,7 +11,7 @@ import { DANCER_RATE_ENABLED } from './heldRatings';
 import PartyPosterCard from './PartyPosterCard';
 import PartyQuietRow from './PartyQuietRow';
 import { HOME_QUIET_ENABLED } from '../home/homeQuiet';
-import type { PosterCityPick } from './PartyPosterCard';
+import type { PosterCityPick } from './partyCardParts';
 import './partyWeekPicker.css';
 
 type Props = { where: 'home' | 'nights'; ticketDates?: string[]; startDate?: string | null };

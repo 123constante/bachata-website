@@ -1,5 +1,6 @@
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { weekdayOfKey } from '@/lib/londonDate';
+import { ownerWeeklyRule } from '../../shared/eventState';
 
 /**
  * Part 2a of the new event page: the words, the next-two-dates list and which parts each status sheet shows.
@@ -60,11 +61,25 @@ export function shortDay(key: string): string {
   return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
 }
 
+/**
+ * The one weekday (0-6, Sunday first) a weekly series ends on: the rule's weekday, else the shown day's weekday, else Sunday.
+ * The end sheet and the end command both read this, so the sheet never offers a date the command refuses.
+ */
+export function seriesRuleDay(series: { format: string | null; recurrence_rule: unknown }, day: string): number {
+  const w = ownerWeeklyRule(series)?.weekdays[0];
+  return typeof w === 'number' ? w : Math.max(0, WEEKDAY_NAMES.indexOf(day));
+}
+
 export interface StatusDate { date: string; cancelled: boolean }
 
-/** The next two coming dates (after today) that are not cancelled, soonest first. Fewer dates, fewer entries. */
-export function nextTwoDates(dates: readonly StatusDate[], today: string): Array<{ key: string; label: string }> {
-  const keys = Array.from(new Set(dates.filter((d) => !d.cancelled && d.date > today).map((d) => d.date))).sort();
+/**
+ * The soonest two coming dates (today included) that are not cancelled, soonest first. Fewer dates, fewer entries.
+ * `ruleDay` (0-6, Sunday first): offer only dates on the series rule weekday, as the end command refuses any other.
+ */
+export function comingTwoDates(dates: readonly StatusDate[], today: string, ruleDay?: number): Array<{ key: string; label: string }> {
+  const keys = Array.from(new Set(dates
+    .filter((d) => !d.cancelled && d.date >= today && (ruleDay === undefined || weekdayOfKey(d.date) === ruleDay))
+    .map((d) => d.date))).sort();
   return keys.slice(0, 2).map((key) => ({ key, label: shortDay(key) }));
 }
 

@@ -35,6 +35,7 @@ import { doorPriceOf } from './payMode';
 import { ownerPassesFromStored, lifecycleCommand } from '../../shared/seriesCommands';
 import { endRunCommand, tonightDate } from '../../events/eventModel';
 import { EventStatus, type StatusResult } from './useEventStatus';
+import { seriesRuleDay } from './eventStatusModel';
 import { EndCard, offStatusWord, type LifeState } from './EndCard';
 import { REPEAT_SHAPE_COPY, repeatShape } from '../model/repeat';
 import { DRAFT_PILL, DraftNote, GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
@@ -163,7 +164,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label);
     if (r.ok) setSheet(null);
   };
-  const ruleDay = (() => { const w = ownerWeeklyRule(s)?.weekdays[0]; return typeof w === 'number' ? w : Math.max(0, WEEKDAY_NAMES.indexOf(day)); })();
+  const ruleDay = seriesRuleDay(s, day);
   /** Upcoming nights with their own changes (cancelled / changed) that the new day + end would stop producing. */
   const lostFor = (wd: number, end: string | null): LostNight[] => {
     const today = londonTodayKey();
