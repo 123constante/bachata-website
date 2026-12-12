@@ -214,8 +214,6 @@ export function resolveEventImage(photoUrl: string[] | string | null | undefined
   return `${baseUrl}/storage/v1/object/public/events/${cleanCandidate}`;
 }
 
-type PhotoInput = string | string[] | null | undefined;
-
 /**
  * Resolve the hero image for an event page by trying, in order:
  * event cover image → organiser avatar → venue image.
