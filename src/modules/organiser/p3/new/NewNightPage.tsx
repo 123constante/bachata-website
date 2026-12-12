@@ -14,6 +14,7 @@ import { bootDraft } from './CreateStepsV2';
 import { storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
+import { NightTimeline } from './SheetSession';
 import { heldCover } from './sheetsD';
 import './newNight.css';
 
@@ -49,6 +50,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [boot] = useState(() => bootNight(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  // Which session the session sheet is on: null = adding a new one.
+  const [editIndex, setEditIndex] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const cover = heldCover(live.seriesId);
   const save = useCreateSave({
@@ -57,7 +60,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   });
   const busy = save.state.s === 'busy';
   // While a save runs nothing can open a sheet, and an open one closes: what is typed now would be dropped by the running save.
-  useEffect(() => { if (busy) setSheet(null); }, [busy]);
+  useEffect(() => { if (busy) { setSheet(null); setEditIndex(null); } }, [busy]);
   useEffect(() => {
     if (boot.open) return;
     try {
@@ -91,7 +94,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     if (gaps(live, hasCover).length) setSheet('gaps');
     else if (!liveBlock(live, today, hasCover, undefined, true)) void save.run(true);
   };
-  const open = (id: SheetId) => () => { if (!busy) setSheet(id); };
+  const open = (id: SheetId) => () => { if (!busy) { setEditIndex(null); setSheet(id); } };
+  const openSession = (i: number) => { if (!busy) { setEditIndex(i); setSheet('session'); } };
 
   return (
     <div className="nn-root" data-testid="p3-new-night">
@@ -105,6 +109,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
         </div>
+        <NightTimeline sessions={live.sessions} onOpen={openSession} disabled={busy} />
         <button type="button" className="nn-add" onClick={open('session')} disabled={busy} data-testid="nn-add">+ Add a class or party</button>
         {block && <p className="nn-refused" role="alert" data-testid="nn-golive-block">{block}</p>}
         {details && (
@@ -151,7 +156,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
-      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => setSheet(null)} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => setSheet(id)} />
+      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { setSheet(null); setEditIndex(null); }} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />
     </div>
   );
 }

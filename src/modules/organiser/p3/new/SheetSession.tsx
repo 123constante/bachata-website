@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mins, timeWord } from '../model/time';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
 import { addRoleFor, typeLabel } from '../../dates/dateModel';
 import { emptyForm, everyAdd, type SessForm } from '../data/sessions';
@@ -12,13 +13,17 @@ import './sheetsC.css';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
 /** A session nobody has touched: every field empty or default. Adding a real one replaces these, so the page is not left with a blank row; one with ANY content stays. */
-const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length;
+export const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length;
 /** Only a start AND an end that disagree are a problem; an empty end is allowed here (go-live still asks for it). */
 export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
 
-/** Session sheet: edits a local copy. "Add it" writes the draft (one session appended); Close discards. */
-export function SheetSession({ draft, commit, close }: SheetProps) {
-  const [s, setS] = useState<SessForm>(() => ({ ...emptyForm('class'), title: '' }));
+/** What a session is called on the page and in its sheet: its own title, else its type's word. */
+export const sessionName = (s: Pick<SessForm, 'title' | 'type'>) => s.title.trim() || TYPE_LABEL[s.type ?? ''] || 'Session';
+
+/** Session sheet: edits a local copy. "Add it" writes the draft (one session appended); Close discards. With `index` it edits (Done) or removes (Remove this one) that one session of the draft instead. */
+export function SheetSession({ draft, commit, close, index = null }: SheetProps & { index?: number | null }) {
+  const editing = index !== null ? draft.sessions[index] ?? null : null;
+  const [s, setS] = useState<SessForm>(() => (editing ? { ...editing } : { ...emptyForm('class'), title: '' }));
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const people = s.people ?? [];
@@ -37,13 +42,18 @@ export function SheetSession({ draft, commit, close }: SheetProps) {
     const row: SessForm = { ...s, title: s.title.trim() || TYPE_LABEL[s.type ?? ''] || '', levels: levelsApplyTo(s.type) ? s.levels : [] };
     const why = everyAdd(parseTree(null), row).problem;
     if (why) { setProblem(why); return; }
-    commit((d) => ({ ...d, sessions: [...d.sessions.filter((x) => !untouched(x)), row] }));
+    if (editing && index !== null) commit((d) => (d.sessions[index] ? { ...d, sessions: d.sessions.map((x, i) => (i === index ? { ...x, ...row } : x)) } : d));
+    else commit((d) => ({ ...d, sessions: [...d.sessions.filter((x) => !untouched(x)), row] }));
+    close();
+  };
+  const remove = () => {
+    if (index !== null) commit((d) => (d.sessions[index] ? { ...d, sessions: d.sessions.filter((_, i) => i !== index) } : d));
     close();
   };
   void draft;
   return (
     <>
-      <header className="nns-head"><b>Add a class or party</b><button type="button" className="nns-link" onClick={close} data-testid="nns-close">Close</button></header>
+      <header className="nns-head"><b>{editing ? sessionName(editing) : 'Add a class or party'}</b><button type="button" className="nns-link" onClick={close} data-testid="nns-close">Close</button></header>
       <div className="nnc-grp">
         <span className="nnc-lab">Type</span>
         <div className="nnc-chips">
@@ -85,7 +95,70 @@ export function SheetSession({ draft, commit, close }: SheetProps) {
           />
         </div>
       )}
-      <button type="button" className="nns-main" onClick={done} data-testid="nns-done">Add it</button>
+      <button type="button" className="nns-main" onClick={done} data-testid="nns-done">{editing ? 'Done' : 'Add it'}</button>
+      {editing && <button type="button" className="nns-quiet" onClick={remove} data-testid="nns-remove">Remove this one</button>}
     </>
+  );
+}
+
+/** Minutes from the evening's start; an end at or before the start is the next day. No end counts as one minute, so only a same-time start sits beside it. */
+function spanOf(s: SessForm): [number, number] {
+  const a = mins(s.start);
+  if (!s.end) return [a, a + 1];
+  const b = mins(s.end);
+  return [a, b > a ? b : b + 1440];
+}
+
+interface Item { s: SessForm; i: number; a: number; b: number }
+interface Slot { items: Item[]; a: number; b: number }
+
+/** The sessions the page shows, grouped into rows: sorted by start; one that starts before the row's latest end joins it. Untouched blank rows are hidden; a touched one with no start comes last, one per row. */
+export function timelineRows(sessions: readonly SessForm[]): Slot[] {
+  const shown = sessions.map((s, i) => ({ s, i })).filter((x) => !untouched(x.s));
+  const timed: Item[] = shown.filter((x) => x.s.start).map((x) => ({ ...x, a: spanOf(x.s)[0], b: spanOf(x.s)[1] })).sort((p, q) => p.a - q.a || p.i - q.i);
+  const rows: Slot[] = [];
+  for (const it of timed) {
+    const last = rows[rows.length - 1];
+    if (last && it.a < last.b) { last.items.push(it); last.b = Math.max(last.b, it.b); } else rows.push({ items: [it], a: it.a, b: it.b });
+  }
+  for (const x of shown.filter((y) => !y.s.start)) rows.push({ items: [{ ...x, a: -1, b: -1 }], a: -1, b: -1 });
+  return rows;
+}
+
+/** The sessions of the night as blocks beside their start times. Tap one to open it; `disabled` blocks that. */
+export function NightTimeline({ sessions, onOpen, disabled = false }: { sessions: readonly SessForm[]; onOpen: (index: number) => void; disabled?: boolean }) {
+  const rows = timelineRows(sessions);
+  if (!rows.length) return null;
+  const ordered = rows.flatMap((r) => r.items);
+  const tail = ordered.filter((x) => x.s.start).pop();
+  const latest = rows.filter((r) => r.a >= 0).reduce((m, r) => Math.max(m, r.b), 0);
+  const lateEnd = !!tail && !tail.s.end;
+  const endItem = ordered.filter((x) => x.s.end && x.s.start).sort((p, q) => q.b - p.b)[0];
+  const endWord = lateEnd ? 'late' : endItem && endItem.b === latest ? timeWord(endItem.s.end) : null;
+  return (
+    <div className="nnt-wrap" data-testid="nn-timeline">
+      {rows.map((r) => (
+        <div className="nnt-slot" key={r.items[0].i} data-testid="nn-slot">
+          <time className="nnt-time">{r.a >= 0 ? timeWord(r.items[0].s.start) : ''}</time>
+          <div className="nnt-cols">
+            {r.items.map(({ s, i, a, b }) => {
+              const level = levelsApplyTo(s.type) && s.levels[0] ? LEVEL_LABEL[s.levels[0] as keyof typeof LEVEL_LABEL] ?? s.levels[0] : null;
+              const line = [s.end ? `to ${timeWord(s.end)}` : s.start ? 'till late' : '', level].filter(Boolean).join(' \u00b7 ');
+              const h = a < 0 ? 80 : Math.min(128, Math.max(80, (b - a) * 1.2));
+              return (
+                <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={{ minHeight: h }} data-testid="nn-block">
+                  <button type="button" className="nnt-open" onClick={() => onOpen(i)} disabled={disabled} data-testid={`nn-block-${i}`}>
+                    <b>{sessionName(s)}</b>
+                    {line && <small>{line}</small>}
+                  </button>
+                  {(s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => <i key={p.profileId} className="nnt-pill">{p.name}</i>)}</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {endWord && <div className="nnt-slot nnt-last" data-testid="nn-last"><time className="nnt-time">{endWord}</time><span /></div>}
+    </div>
   );
 }
