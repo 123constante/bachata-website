@@ -11,6 +11,8 @@
 export const flags = {
   // Create page picker (2+ organiser pages) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchCreatePicker: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE_PICKER === 'true',
+  // Start screens "no organiser page" and "Ask the team" match their frozen mockup at 390x844 (needs organiserMatchCreatePicker too). Look only. OFF = today's screens.
+  organiserMatchStart: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_START === 'true',
   // Organiser My events (/account/p3/events, organiserLookEvents ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
   organiserMatchMyEvents: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_MY_EVENTS === 'true',
   // An archived (finished) event opens My events dimmed behind a bottom pop-up, as its frozen mockup (offcal). Look only. OFF = today's "This event has finished" card.

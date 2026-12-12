@@ -5,11 +5,11 @@ import { fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const f = vi.hoisted(() => ({ organiserMatchFixtures: false, organiserMatchFinishedPopup: false }));
+const f = vi.hoisted(() => ({ organiserMatchFixtures: false, organiserMatchFinishedPopup: false, organiserMatchStart: false, organiserMatchCreatePicker: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2']);
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchFixtures' ? f.organiserMatchFixtures : k === 'organiserMatchFinishedPopup' ? f.organiserMatchFinishedPopup : on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchFixtures' ? f.organiserMatchFixtures : k === 'organiserMatchFinishedPopup' ? f.organiserMatchFinishedPopup : k === 'organiserMatchStart' ? f.organiserMatchStart : k === 'organiserMatchCreatePicker' ? f.organiserMatchCreatePicker : on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('../../onboarding/GateHost', () => ({ GateHost: () => null }));
 import P3Routes from '../../shell/P3Routes';
@@ -19,7 +19,7 @@ import { organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { FinishedPopup } from '../../screens/FinishedPopup';
 
 const at = (path: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><P3Routes /></MemoryRouter></QueryClientProvider>);
-afterEach(() => { cleanup(); f.organiserMatchFixtures = false; f.organiserMatchFinishedPopup = false; });
+afterEach(() => { cleanup(); f.organiserMatchFixtures = false; f.organiserMatchFinishedPopup = false; f.organiserMatchStart = false; f.organiserMatchCreatePicker = false; });
 
 const TEXT: Record<string, string[]> = {
   usual: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Live', 'Share', 'Edit every Friday', 'Or one event', 'Next party', 'Christmas Social', 'Past parties'],
@@ -28,8 +28,12 @@ const TEXT: Record<string, string[]> = {
   one: ['My events', 'Winter social', 'Live', 'Share', 'Sat 19 Dec', 'Past parties'],
   draftevent: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Draft', 'Put it live', 'Edit every Friday', 'Or one event', 'Next party', 'Christmas Social'],
   'home-empty': ['My events', 'No events yet.', '+ New event'],
+  'nopage-locked-none': ['New event', 'First, your organiser page', 'Every event shows under your organiser page.', 'Find my organiser page', 'Make a new organiser page'],
+  'nopage-locked-locked': ['New event', 'Ask the team', 'Latin Nights London cannot take new events right now.', 'Message the team', 'See my organiser page'],
   offcal: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Finished', 'This event has finished', 'Close', 'See your events', 'OK'],
 };
+
+const START_TESTID: Record<string, string> = { 'nopage-locked-none': 'p3-new-start-none', 'nopage-locked-locked': 'p3-new-start-blocked' };
 
 describe('organiserMatchFixtures: My events', () => {
   it('flag off: the route does not exist', () => {
@@ -47,7 +51,7 @@ describe('organiserMatchFixtures: My events', () => {
     it(`case ${c} renders its spec text`, async () => {
       f.organiserMatchFixtures = true;
       at(`/account/p3/fixture/events?case=${c}`);
-      await screen.findByTestId('r4-events');
+      await screen.findByTestId(START_TESTID[c] ?? 'r4-events');
       for (const t of TEXT[c]) await waitFor(() => expect(screen.getAllByText(t, { exact: false }).length).toBeGreaterThan(0));
     });
   }
@@ -141,5 +145,48 @@ describe('organiserMatchFixtures: My events', () => {
     fireEvent.click(screen.getByTestId('back'));
     await screen.findByTestId('plain-events');
     expect(screen.queryByTestId('p3-finished-popup')).toBeNull();
+  });
+  describe('organiserMatchStart: no organiser page / Ask the team', () => {
+    const CASES = [
+      { c: 'nopage-locked-none', id: 'p3-new-start-none', title: 'First, your organiser page', main: ['p3-new-start-find', 'Find my organiser page', '/account/p3/start?at=find'], second: ['p3-new-start-make', 'Make a new organiser page', '/account/p3/start?at=create-name'] },
+      { c: 'nopage-locked-locked', id: 'p3-new-start-blocked', title: 'Ask the team', main: ['p3-new-start-team', 'Message the team', null], second: ['p3-new-start-page', 'See my organiser page', '/account/p3/you/page'] },
+    ] as const;
+    for (const k of CASES) {
+      it(`${k.c} flag off: old header "New event", exit bar, bottom nav`, async () => {
+        f.organiserMatchFixtures = true;
+        at(`/account/p3/fixture/events?case=${k.c}`);
+        await screen.findByTestId(k.id);
+        expect(screen.getAllByText('New event').length).toBeGreaterThan(0);
+        expect(document.querySelector('.p3-mcp-back')).toBeNull();
+        expect(screen.getByTestId('r4-back')).toBeTruthy();
+        expect(document.querySelector('nav.r4-tabs')).not.toBeNull();
+        expect(document.querySelector('[data-mcp="on"]')).toBeNull();
+      });
+      it(`${k.c} flag on: mockup structure, same testids and targets`, async () => {
+        f.organiserMatchFixtures = true; f.organiserMatchStart = true; f.organiserMatchCreatePicker = true;
+        at(`/account/p3/fixture/events?case=${k.c}`);
+        await screen.findByTestId(k.id);
+        expect(screen.queryByText('New event')).toBeNull();
+        expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+        const back = screen.getByText('\u2039 My events');
+        expect(back.getAttribute('href')).toBe('/account/p3/events');
+        expect(screen.getByText(k.title)).toBeTruthy();
+        const main = screen.getByTestId(k.main[0]); const second = screen.getByTestId(k.second[0]);
+        expect(main.textContent).toBe(k.main[1]);
+        expect(second.textContent).toBe(k.second[1]);
+        if (k.main[2]) expect(main.getAttribute('href')).toBe(k.main[2]); else expect(main.getAttribute('href')).toContain('wa.me');
+        expect(second.getAttribute('href')).toBe(k.second[2]);
+        expect(screen.queryByTestId('r4-back')).toBeNull();
+        expect(document.querySelector('nav.r4-tabs')).toBeNull();
+        expect(document.querySelector('[data-mcp="on"]')).not.toBeNull();
+      });
+      it(`${k.c} organiserMatchStart alone (picker flag off): today's screen`, async () => {
+        f.organiserMatchFixtures = true; f.organiserMatchStart = true;
+        at(`/account/p3/fixture/events?case=${k.c}`);
+        await screen.findByTestId(k.id);
+        expect(screen.getAllByText('New event').length).toBeGreaterThan(0);
+        expect(document.querySelector('[data-mcp="on"]')).toBeNull();
+      });
+    }
   });
 });
