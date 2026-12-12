@@ -48,7 +48,7 @@
 .dancer-app[data-look="poster"] .pp .wall .wh b{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .dancer-app[data-look="poster"] .pp .wall .wh a{font-size:13px;font-weight:800;color:var(--b-red);min-height:44px;min-width:44px;display:flex;align-items:center;margin:-8px 0}
 .dancer-app[data-look="poster"] .pp .stmps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px}
-.dancer-app[data-look="poster"] .pp .sm:not(.msg):not(.btn){aspect-ratio:1;border:2px solid var(--b-red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--b-red);text-align:center;line-height:1;font-weight:800;opacity:.88}
+.dancer-app[data-look="poster"] .pp .sm:where(:not(.msg,.btn)){aspect-ratio:1;border:2px solid var(--b-red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--b-red);text-align:center;line-height:1;font-weight:800;opacity:.88}
 .dancer-app[data-look="poster"] .pp .sm b{font-size:13px;letter-spacing:-.02em}
 .dancer-app[data-look="poster"] .pp .sm i{font-style:normal;font-size:7.5px;letter-spacing:.06em;text-transform:uppercase}
 .dancer-app[data-look="poster"] .pp .sm.ink{border-color:var(--b-ink);color:var(--b-ink);border-radius:4px}
