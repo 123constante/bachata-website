@@ -50,12 +50,14 @@ const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', wo
 
 /** The sheet host. Parts C, D and E each add their own sheet below: one entry per id, one line each. */
 export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = false, saved = false, openSheet }: { sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string; hasCover?: boolean; saved?: boolean; openSheet?: (id: SheetId) => void }) {
+  // True while the Video sheet uploads: background tap and Escape then do nothing.
+  const [uploading, setUploading] = useState(false);
   useEffect(() => {
     if (!sheet || FULL.includes(sheet)) return undefined;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !uploading) close(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [sheet, close]);
+  }, [sheet, close, uploading]);
   if (!sheet) return null;
   const p: SheetProps = { draft, commit, close, today };
   const body = (() => {
@@ -70,7 +72,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = 
       // part D: Tickets, Flyer, Video
       case 'price': return <TicketsSheet {...p} />;
       case 'flyer': return <FlyerSheet {...p} />;
-      case 'video': return <VideoSheet {...p} />;
+      case 'video': return <VideoSheet {...p} onBusy={setUploading} />;
       case 'session': return <SheetSession {...p} />;
       case 'place': return <SheetPlace {...p} />;
       // part E1: the Go live checklist
@@ -81,7 +83,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = 
   if (!body) return null;
   return (
     <div className="nns-root" data-testid={`nns-sheet-${sheet}`} role="dialog" aria-modal="true" aria-label={sheet === 'gaps' ? gapsTitle(gaps(draft, hasCover).length) : TITLE[sheet] ?? sheet}>
-      <div className="nns-scrim" onClick={close} data-testid="nns-scrim" />
+      <div className="nns-scrim" onClick={() => { if (!uploading) close(); }} data-testid="nns-scrim" />
       {FULL.includes(sheet) ? body : <div className="nns-sheet">{body}</div>}
     </div>
   );

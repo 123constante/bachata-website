@@ -13,6 +13,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(), storage: { from: vi.fn() } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' }));
+vi.mock('@/lib/uploadToR2', async (orig) => ({ ...((await orig()) as object), uploadToR2: vi.fn() }));
 const upload = vi.hoisted(() => vi.fn());
 vi.mock('../../../events/media', () => ({ uploadEventPicture: upload }));
 vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 'c1' }));
@@ -20,7 +21,8 @@ const left = vi.hoisted(() => ({ on: false }));
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => left.on }));
 
 import CreateFlow from '../CreateFlow';
-import { blankCreate, DRAFT_STORE_KEY } from '../model';
+import { blankCreate, COPY, DRAFT_STORE_KEY, liveBlock } from '../model';
+import { uploadToR2 } from '@/lib/uploadToR2';
 import { gaps } from '../SheetGaps';
 import { setHeldCover } from '../sheetsD';
 import { P3_BASE, P3_PATHS, p3StartReview } from '../../shell/paths';
@@ -96,6 +98,42 @@ describe('gaps()', () => {
   });
 });
 
+describe('liveBlock draft words', () => {
+  it('this page leaves out both draft sentences; the 4-step create keeps them', () => {
+    const noFlyer = live(FULL) as ReturnType<typeof blankCreate>;
+    expect(liveBlock(noFlyer, '2026-11-02', false, true, true)).toBe('A flyer is needed to go live.');
+    expect(liveBlock(noFlyer, '2026-11-02', false, true)).toBe('A flyer is needed to go live. Save draft works now.');
+    expect(liveBlock(noFlyer, '2026-11-02', true, false, true)).toBe('Going live needs the next platform update.');
+    expect(liveBlock(noFlyer, '2026-11-02', true, false)).toBe(COPY.draftOnly);
+  });
+});
+
+describe('Video sheet during an upload', () => {
+  it('background tap and Escape leave it open; both close it afterwards', async () => {
+    store({ ...FULL });
+    let finish: (u: string) => void = () => undefined;
+    upload.mockReset();
+    vi.mocked(uploadToR2).mockImplementation(() => new Promise<string>((res) => { finish = res; }));
+    at(FORM);
+    await screen.findByTestId('p3-new-night');
+    fireEvent.click(screen.getByText('Video'));
+    await screen.findByTestId('nns-sheet-video');
+    fireEvent.change(screen.getByTestId('nnd-video-input'), { target: { files: [new File(['v'], 'v.mp4', { type: 'video/mp4' })] } });
+    await screen.findByText('Uploading\u2026');
+    fireEvent.click(screen.getByTestId('nns-scrim'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('nns-sheet-video')).toBeTruthy();
+    finish('https://v/x.mp4');
+    await waitFor(() => expect(screen.queryByText('Uploading\u2026')).toBeNull());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('nns-sheet-video')).toBeNull());
+    fireEvent.click(screen.getByText('Video'));
+    await screen.findByTestId('nns-sheet-video');
+    fireEvent.click(screen.getByTestId('nns-scrim'));
+    await waitFor(() => expect(screen.queryByTestId('nns-sheet-video')).toBeNull());
+  });
+});
+
 describe('Go live checklist (organiserMatchCreate)', () => {
   it('opens the list with the count words, and a row opens its sheet', async () => {
     store({ name: 'Winter Social', firstDate: '2026-12-20', venue: FULL.venue, pay: ['door'], sessions: FULL.sessions });
@@ -134,6 +172,7 @@ describe('Go live checklist (organiserMatchCreate)', () => {
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(1), { timeout: 4000 });
     expect(upload.mock.calls[0][1]).toBe(FLYER);
     expect(screen.queryByTestId('nns-sheet-gaps')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toContain(P3_PATHS.event(sid)), { timeout: 4000 });
     expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(1);
   });
   it('a refused go live shows the server words and keeps the typing', async () => {
@@ -154,7 +193,7 @@ describe('Go live checklist (organiserMatchCreate)', () => {
     sw.on = false;
     store({ ...FULL });
     at(FORM);
-    await waitFor(() => expect(screen.queryByTestId('p3-new-form') ?? screen.queryByTestId('p3-new-steps')).toBeTruthy(), { timeout: 3000 }).catch(() => undefined);
+    await waitFor(() => expect(screen.queryByTestId('p3-new-form') ?? screen.queryByTestId('p3-new-steps')).toBeTruthy(), { timeout: 3000 });
     expect(screen.queryByTestId('p3-new-night')).toBeNull();
     expect(screen.queryByTestId('nn-golive')).toBeNull();
   });
@@ -200,6 +239,7 @@ describe('Go live checklist (organiserMatchCreate)', () => {
     const msg = await screen.findByTestId('nn-golive-block');
     expect(msg.getAttribute('role')).toBe('alert');
     expect(msg.textContent).toContain('Pick a first date from today on.');
+    expect(msg.textContent).not.toMatch(/draft/i);
     expect(screen.queryByTestId('nns-sheet-gaps')).toBeNull();
     await new Promise((x) => setTimeout(x, 300));
     expect(cmds.filter((c) => c.kind === 'series.set_lifecycle')).toHaveLength(0);

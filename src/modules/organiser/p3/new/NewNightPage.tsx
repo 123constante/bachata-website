@@ -84,12 +84,12 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const partial = save.state.s === 'partial' ? save.state : null;
   const details = save.state.s === 'details';
   // Gaps empty but the plan is still blocked (past first date, venue without a city, a session without times...): say why, send nothing.
-  const block = tried && !gaps(live, hasCover).length ? liveBlock(live, today, hasCover) : null;
+  const block = tried && !gaps(live, hasCover).length ? liveBlock(live, today, hasCover, undefined, true) : null;
   const goLive = () => {
     if (busy) return;
     setTried(true);
     if (gaps(live, hasCover).length) setSheet('gaps');
-    else if (!liveBlock(live, today, hasCover)) void save.run(true);
+    else if (!liveBlock(live, today, hasCover, undefined, true)) void save.run(true);
   };
   const open = (id: SheetId) => () => { if (!busy) setSheet(id); };
 
