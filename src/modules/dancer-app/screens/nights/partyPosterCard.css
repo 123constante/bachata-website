@@ -1,0 +1,33 @@
+/* Nights poster card W1 (mockup idea B, spec docs/design/nights-poster n1..n4 on brief/nights-poster). Scoped to the poster look; tokens from theme/gigPoster.css. Explicit px only. */
+.dancer-app[data-look="poster"] .ppc{--pp-gold:#eda823;position:relative;margin:18px 12px 0;border:2px solid var(--b-ink);border-radius:4px;padding:8px 9px 8px;background:var(--b-stub);box-shadow:4px 4px 0 var(--b-ink);transform:rotate(-.6deg);color:var(--b-ink);font-family:"Bricolage Grotesque",sans-serif;font-size:16px}
+.dancer-app[data-look="poster"] .ppc,.dancer-app[data-look="poster"] .ppc *,.dancer-app[data-look="poster"] .ppc ::after{box-sizing:border-box}
+.dancer-app[data-look="poster"] .ppc button{font:inherit;color:inherit;cursor:pointer;margin:0}
+.dancer-app[data-look="poster"] .ppc .mono{font:800 10px/1.3 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+.dancer-app[data-look="poster"] .ppc h4{position:relative;max-width:70%;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:1px 0 0;transform:rotate(-2deg);transform-origin:left center}
+.dancer-app[data-look="poster"] .ppc h4 span{background:var(--b-red);color:#fff;padding:0 6px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.dancer-app[data-look="poster"] .ppc .sticker{position:absolute;top:-16px;right:-4px;z-index:1;width:64px;height:64px;border-radius:50%;background:var(--pp-gold);border:2px solid var(--b-ink);box-shadow:2px 2px 0 var(--b-ink);transform:rotate(12deg);display:grid;place-items:center;align-content:center;text-align:center;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .ppc .sticker b{font-size:26px;font-weight:700;line-height:.9}
+.dancer-app[data-look="poster"] .ppc .days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:22px}
+.dancer-app[data-look="poster"] .ppc .day{position:relative;height:44px;min-height:44px;padding:0;border:2px solid var(--b-ink);border-radius:4px;background:var(--b-stub);display:grid;place-items:center;align-content:center;gap:1px;line-height:1;text-transform:uppercase}
+.dancer-app[data-look="poster"] .ppc .day:nth-child(odd){transform:rotate(-2deg)}
+.dancer-app[data-look="poster"] .ppc .day:nth-child(even){transform:rotate(1.5deg)}
+.dancer-app[data-look="poster"] .ppc .day b{font:800 15px/1 "Bricolage Grotesque";letter-spacing:-.02em}
+.dancer-app[data-look="poster"] .ppc .day.sel{background:var(--b-red);color:#fff;box-shadow:2px 2px 0 var(--b-ink)}
+.dancer-app[data-look="poster"] .ppc .day.in::after{content:"\2605";position:absolute;right:-5px;top:-7px;transform:rotate(14deg);width:15px;height:15px;border:2px solid var(--b-ink);border-radius:50%;background:var(--pp-gold);color:var(--b-ink);font:800 9px/11px "Bricolage Grotesque";text-align:center}
+.dancer-app[data-look="poster"] .ppc .day:disabled,.dancer-app[data-look="poster"] .ppc .btn:disabled,.dancer-app[data-look="poster"] .ppc .lnk:disabled{opacity:.6;cursor:default}
+.dancer-app[data-look="poster"] .ppc .line{position:relative;margin-top:7px}
+.dancer-app[data-look="poster"] .ppc .big{max-width:72%;font-size:17px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:3px 0 0}
+.dancer-app[data-look="poster"] .ppc .big span{color:var(--b-red)}
+.dancer-app[data-look="poster"] .ppc .yes{position:absolute;right:2px;top:-4px;transform:rotate(-9deg);border:4px double var(--b-red);color:var(--b-red);background:rgba(255,250,240,.9);font-weight:800;font-size:27px;line-height:1.1;letter-spacing:-.03em;padding:1px 9px;border-radius:8px}
+.dancer-app[data-look="poster"] .ppc .crowd{display:flex;gap:4px;align-items:center;margin-top:7px}
+.dancer-app[data-look="poster"] .ppc .crowd .mono{margin:0;color:var(--b-mute)}
+.dancer-app[data-look="poster"] .ppc .msg.sm{font-size:11px;font-weight:500;line-height:1.3;color:var(--b-mute);margin:6px 0 0}
+.dancer-app[data-look="poster"] .ppc .acts{display:flex;gap:6px;margin-top:8px;align-items:center}
+.dancer-app[data-look="poster"] .ppc .btn{flex:1;display:flex;min-height:44px;align-items:center;justify-content:center;background:var(--b-red);color:#fff;font-size:15px;border-radius:8px;border:2px solid var(--b-ink);box-shadow:3px 3px 0 var(--b-ink);padding:0 12px;transform:rotate(-1deg)}
+.dancer-app[data-look="poster"] .ppc .btn.ghost{background:var(--b-stub);color:var(--b-ink);transform:rotate(1deg)}
+.dancer-app[data-look="poster"] .ppc .btn.sm{flex:0 0 auto}
+.dancer-app[data-look="poster"] .ppc .lnk{display:inline-block;min-height:44px;margin:0 0 0 10px;padding:0;background:none;border:0;text-decoration:underline;font:700 13px Inter,sans-serif;color:var(--b-ink)}
+.dancer-app[data-look="poster"] .ppc .cities{display:grid;gap:8px;margin-top:8px}
+.dancer-app[data-look="poster"] .ppc .cities .msg.sm{margin:0}
+.dancer-app[data-look="poster"] .ppc .cities .btn{flex:none}
+.dancer-app[data-look="poster"] .ppc .err{color:var(--b-red);font-weight:700;font-size:13px;margin:0}
