@@ -1,6 +1,10 @@
 # Fix round: website#3086
 
 Size: 4 files, 40 lines
+Design: owner-approved frozen mockup `night-timeline.html`, same cases and CSS as `docs/briefs/ev-shell-w2a.md`.
+
+## First: INVENTORY.md
+Before writing code, write `INVENTORY.md` (scratch file, do not commit): every state these four changes touch in the sheets (admin app, current Website `v2/StatusSheets.tsx` and `data/eventPage.ts`, public page), with file:line and any GAPs. End with a coverage count (items covered of items listed).
 
 Work ON the existing branch `claude/ev-shell-w2a` (PR #3086). Do not open a new PR. All paths are under `src/modules/organiser/p3/v2`.
 
