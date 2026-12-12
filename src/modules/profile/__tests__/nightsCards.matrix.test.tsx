@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, CHIP_MAX_CHARS,
+  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
 
@@ -52,18 +52,6 @@ describe('venue / meta / action', () => {
     expect(fallbackInitials(null, null)).toBe('?');
   });
 });
-
-describe('pastCounts', () => {
-  const mk = (n: number, key = '2026-05-01') => Array.from({ length: n }, () => ({ dateKey: key }));
-  it.each([[0, false], [1, false], [5, false], [6, false], [8, true], [33, true]])(
-    '%i nights -> see-all %s', (n, see) => {
-      expect(pastCounts(mk(n))).toEqual({ total: n, showSeeAll: see });
-    });
-  it('cancelled are excluded', () => {
-    expect(pastCounts([...mk(3), { dateKey: '2026-01-01', cancelled: true }]).total).toBe(3);
-  });
-});
-
 const base = { href: '/event/1', name: 'A', posterUrl: null, weekday: 'Friday', day: '13', month: 'NOV', chipText: 'Tonight', chipSoon: true, metaLine: null, actionLabel: 'View event', initials: 'AB' };
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 afterEach(cleanup);

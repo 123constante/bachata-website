@@ -63,7 +63,7 @@ import NightsCard from '@/modules/profile/NightsCard';
 import PastHighlights from '@/modules/profile/PastHighlights';
 import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
 import PastFullList from '@/modules/profile/PastFullList';
-import { countdownChip, ticketDateParts, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
+import { countdownChip, ticketDateParts, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, fallbackInitials } from '@/modules/profile/nightsCardModel';
 import { groupByEventId, stableRowKey } from '@/lib/eventListGrouping';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -788,10 +788,6 @@ const OrganiserProfile = () => {
     return groups;
   }, [pastEvents]);
 
-  const pastStrip = pastCounts(
-    pastEvents.map((e) => ({ dateKey: formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') })),
-  );
-
   // --- Loading ---
   if (isLoading) {
     return (
@@ -1244,10 +1240,8 @@ const OrganiserProfile = () => {
         {pastEvents.length > 0 && (
           <section id="past" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
             <h2 className="org-title" style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
-            {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
-            {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
             <PastHighlights
-              total={pastStrip.total}
+              total={pastEvents.length}
               latest={pastEvents.slice(0, 6).map((e, i) => ({
                 key: stableRowKey(e.occurrenceId, e.id, i),
                 href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
@@ -1257,7 +1251,6 @@ const OrganiserProfile = () => {
                 dateLabel: shortDateLabel(formatWallClockLocal(e.displayStart, 'yyyy-MM-dd')),
                 venue: e.location?.trim() || null,
               }))}
-              showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
               onToggleList={() => { if (pastListOpen) { scrollBackIfAbove('past'); setActivePastYear(null); } setPastListOpen((v) => !v); }}
               years={pastByYear.map((g) => g.year)}

@@ -13,7 +13,7 @@ const stub = (i: number, extra: Partial<PastHighlightNight> = {}): PastHighlight
   key: `k${i}`, href: `/event/${i}`, name: `Night ${i}`, posterUrl: null, weekday: 'Sunday', dateLabel: '6 Dec', venue: 'Casa Bachata', ...extra,
 });
 const props = (n: number, extra = {}) => ({
-  total: n, latest: Array.from({ length: n }, (_, i) => stub(i)), showSeeAll: n > 6, listOpen: false,
+  total: n, latest: Array.from({ length: n }, (_, i) => stub(i)), listOpen: false,
   onToggleList: () => {}, onYear: () => {}, years: ['2026'], organiserName: 'Org', ...extra,
 });
 

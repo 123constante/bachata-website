@@ -1,7 +1,6 @@
 // Pure model for the organiser page nights cards (Next nights card, Past nights
 // highlights). No React, no WallClock: callers pass plain YYYY-MM-DD keys and strings.
 
-const PAST_STRIP_MAX = 6;
 /** The chip sits on a 50%-wide flyer, so its text is capped at this many characters. */
 export const CHIP_MAX_CHARS = 11;
 /** A night fewer than this many days away gets the solid gold chip (7 days, "next week", is outlined). */
@@ -63,23 +62,6 @@ export const upcomingWording = (totalDates: number) => {
 
 /** The one action label on an upcoming ticket (a series shows "See dates" itself). */
 export const actionLabel = (): string => 'View event';
-
-export type PastNight = { dateKey: string | null; cancelled?: boolean };
-
-export type PastCounts = {
-  /** Nights hosted (cancelled excluded). */
-  total: number;
-  /** "See all N nights" only when some night is not already in the strip. */
-  showSeeAll: boolean;
-};
-
-export const pastCounts = (nights: PastNight[]): PastCounts => {
-  const live = nights.filter((n) => !n.cancelled);
-  return {
-    total: live.length,
-    showSeeAll: live.length > PAST_STRIP_MAX,
-  };
-};
 
 /** Initials for the no-flyer fallback; falls back to the organiser's, then "?". */
 export const fallbackInitials = (name: string | null | undefined, organiserName?: string | null): string => {

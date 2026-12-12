@@ -27,7 +27,6 @@ export interface PastHighlightsProps {
   total: number;
   /** Newest first; the component shows at most the first six. */
   latest: PastHighlightNight[];
-  showSeeAll: boolean;
   listOpen: boolean;
   onToggleList: () => void;
   years: string[];
@@ -72,7 +71,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
         ))}
       </div>
       {/* One row: year chips + the list toggle. An open list always keeps its close button. */}
-      {(p.showSeeAll || p.listOpen) && (
+      {(p.total > STUB_MAX || p.listOpen) && (
         <div className="flex" style={{ gap: 8, marginTop: 12, minWidth: 0 }}>
           {p.years.length > 0 && (
             <div data-testid="past-year-shortcuts" className="flex" style={{ gap: 8, minWidth: 0, flexShrink: 1, overflowX: 'auto', scrollbarWidth: 'none' }}>
