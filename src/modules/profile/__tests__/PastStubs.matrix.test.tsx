@@ -37,6 +37,12 @@ describe('PastHighlights stubs: every count shape', () => {
     expect(document.body.textContent?.match(new RegExp(`(?<!\\d)${n}(?!\\d)`, 'g'))?.length).toBe(1);
     expect(document.body.textContent).not.toMatch(/this year|nights|\(\d+\)/);
   });
+  it('flyer and no-flyer stubs both carry the mockup filter', () => {
+    wrap(<PastHighlights {...props(2)} latest={[stub(0, { posterUrl: 'https://example.com/p.jpg' }), stub(1)]} />);
+    for (const t of screen.getAllByTestId('past-stub')) {
+      expect((t.firstElementChild as HTMLElement).style.filter).toBe('saturate(0.6) brightness(0.85)');
+    }
+  });
   it('a stub shows weekday, date and venue, but not the event name', () => {
     wrap(<PastHighlights {...props(1, { latest: [stub(1, { name: 'Secret Name' })] })} />);
     const s = screen.getByTestId('past-stub');

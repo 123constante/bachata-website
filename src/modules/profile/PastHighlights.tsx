@@ -55,7 +55,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
             className="flex items-center no-underline"
             style={{ gap: 8, minHeight: 74, padding: '7px 13px 7px 7px', textAlign: 'left', border: '1px solid rgba(246,241,234,0.13)', borderRight: 0, borderRadius: '10px 0 0 10px', background: 'rgba(246,241,234,0.05)', color: '#F6F1EA', transform: `rotate(${i % 2 === 0 ? '-0.5deg' : '0.5deg'})` }}
           >
-            <span className="relative flex flex-shrink-0 items-center justify-center overflow-hidden" style={{ width: 44, height: 58, borderRadius: 6, ...(n.posterUrl ? { background: '#0E0F13', filter: 'saturate(.6) brightness(.85)' } : NO_FLYER_STYLE) }}>
+            <span className="relative flex flex-shrink-0 items-center justify-center overflow-hidden" style={{ width: 44, height: 58, borderRadius: 6, ...(n.posterUrl ? { background: '#0E0F13', filter: 'saturate(.6) brightness(.85)' } : { ...NO_FLYER_STYLE, filter: 'saturate(.6) brightness(.85)' }) }}>
               {n.posterUrl ? (
                 <img src={optimizedImageUrl(n.posterUrl, srcWidthFor(44))} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               ) : (

@@ -203,6 +203,13 @@ describe('past events (page level)', () => {
     expect(pastIds().every((id) => id.startsWith('past-2026-'))).toBe(true);
   });
 
+  it('all-undated past list: See all opens and lists every row (no year filter)', async () => {
+    s.past = Array.from({ length: 8 }, (_, i) => ({ ev: `u${i}`, date: '', name: `Undated ${i}` }));
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /see all events/i }));
+    expect(screen.getAllByTestId('past-full-row')).toHaveLength(8);
+  });
+
   it('an event with no date makes no "Unknown" chip', async () => {
     s.past = [...newestFirst(pastIn([2026, 2025], 3)), { ev: 'nodate', date: '', name: 'Undated night' }];
     await renderPage();

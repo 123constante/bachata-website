@@ -47,15 +47,6 @@ export const countdownChip = (dateKey: string | null | undefined, todayKey: stri
   return { text: `${month} ${dateKey.slice(0, 4)}`, soon };
 };
 
-/** A repeating row spanning cities: first city plus "+1 city" / "+2 cities". Order of first appearance. */
-export const seriesCityLabel = (cityNames: (string | null | undefined)[]): string | null => {
-  const seen: string[] = [];
-  for (const c of cityNames) { const t = c?.trim(); if (t && !seen.includes(t)) seen.push(t); }
-  if (!seen.length) return null;
-  const extra = seen.length - 1;
-  return extra > 0 ? `${seen[0]} +${extra} ${extra === 1 ? 'city' : 'cities'}` : seen[0];
-};
-
 /** The server cap on the upcoming feed (mirrors ORGANISER_UPCOMING_NIGHTS_CAP). */
 const UPCOMING_CAP = 20;
 

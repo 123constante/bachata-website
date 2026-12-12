@@ -1257,7 +1257,7 @@ const OrganiserProfile = () => {
             {pastListOpen && (
               <PastFullList
                 // Year-filtered on purpose: the past fetch limit is 5000 rows, so one year at a time keeps the list light.
-                rows={pastEvents.filter((e) => (formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') ?? '').startsWith(activePastYear ?? pastByYear[0]?.year ?? '\u0000')).map((e, i) => ({
+                rows={pastEvents.filter((e) => !pastByYear.length || (formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') ?? '').startsWith(activePastYear ?? pastByYear[0]?.year ?? '\u0000')).map((e, i) => ({
                   key: stableRowKey(e.occurrenceId, e.id, i),
                   href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
                   name: e.name,
