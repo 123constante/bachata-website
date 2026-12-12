@@ -85,3 +85,18 @@ export const defaultDay = (w: PartyWeek, startDate?: string | null): string =>
   w.days.find((d) => d.state === 'open')?.date ??
   (startDate && w.days.some((d) => d.date === startDate) ? startDate : null) ??
   (w.days.some((d) => d.date === w.today) ? w.today : w.days[0]?.date ?? '');
+
+export type JoinedLine = { sticker: { num: string; label: string }; big: string; count: string | null };
+const OPENS_AT = 7;
+/**
+ * Poster card copy for one night. A count is shown only on a night the dancer is in, and only once
+ * 3 to 6 have joined (never a small count); otherwise the card says it opens at 7.
+ */
+export const joinedLine = (inNight: boolean, joined: number | null): JoinedLine => {
+  if (!inNight) return { sticker: { num: String(OPENS_AT), label: 'to open' }, big: `Plan it together. Opens at ${OPENS_AT} dancers`, count: null };
+  if (joined !== null && joined >= 3 && joined < OPENS_AT) {
+    const left = OPENS_AT - joined;
+    return { sticker: { num: String(left), label: 'to go' }, big: `${left} more dancer${left === 1 ? '' : 's'} and it opens`, count: `${joined} of ${OPENS_AT} joined` };
+  }
+  return { sticker: { num: String(OPENS_AT), label: 'to open' }, big: `You\u2019re in. Opens at ${OPENS_AT} dancers`, count: null };
+};
