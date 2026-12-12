@@ -211,6 +211,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
   if (hasPast) return <section className="rl" data-testid="rate-list">{intro}</section>;
 
   let body;
+  let panelShown = false;
   if (!profile.isFetched) body = <p className="rl-note" role="status">Loading&hellip;</p>;
   else if (profile.isError && !profile.data)
     body = (
@@ -234,6 +235,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
       </div>
     );
   else
+    panelShown = RATE_PANEL_ENABLED;
     body = (
       <>
         {rows.length === 0 && <p className="rl-note" data-testid="rate-empty">No events to rate that week.</p>}
@@ -287,8 +289,8 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
     );
 
   return (
-    <section className="rl" data-testid="rate-list" aria-label="Rate events">
-      {intro}
+    <section className={panelShown ? 'rl rl-panel' : 'rl'} data-testid="rate-list" aria-label="Rate events">
+      {!panelShown && intro}
       {body}
     </section>
   );
