@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
-import { NO_FLYER_STYLE, fallbackInitials, yearChips } from './nightsCardModel';
+import { NO_FLYER_STYLE, fallbackInitials } from './nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
@@ -27,10 +27,9 @@ export interface PastHighlightsProps {
   total: number;
   /** Newest first; the component shows at most the first six. */
   latest: PastHighlightNight[];
-  showSeeAll: boolean;
   listOpen: boolean;
   onToggleList: () => void;
-  years: { year: string; count: number }[];
+  years: string[];
   onYear: (year: string) => void;
   /** Year whose chip is lit (the full list is open at it). */
   activeYear?: string | null;
@@ -40,7 +39,6 @@ export interface PastHighlightsProps {
 /** Past events: "N events hosted" once, six torn stubs (2 columns), year chips + See all in one row. */
 export default function PastHighlights(p: PastHighlightsProps) {
   if (p.total === 0) return null;
-  const chips = yearChips(p.years);
   return (
     <div data-testid="past-highlights-strip">
       <div data-testid="past-hosted-count" className="flex items-baseline justify-center" style={{ gap: 8, marginBottom: 8 }}>
@@ -73,21 +71,21 @@ export default function PastHighlights(p: PastHighlightsProps) {
         ))}
       </div>
       {/* One row: year chips + the list toggle. An open list always keeps its close button. */}
-      {(p.showSeeAll || p.listOpen) && (
+      {(p.total > STUB_MAX || p.listOpen) && (
         <div className="flex" style={{ gap: 8, marginTop: 12, minWidth: 0 }}>
-          {chips.length > 0 && (
+          {p.years.length > 0 && (
             <div data-testid="past-year-shortcuts" className="flex" style={{ gap: 8, minWidth: 0, flexShrink: 1, overflowX: 'auto', scrollbarWidth: 'none' }}>
-              {chips.map((c) => {
-                const on = p.listOpen && p.activeYear === c.year;
+              {p.years.map((year) => {
+                const on = p.listOpen && p.activeYear === year;
                 return (
                   <button
-                    key={c.year}
+                    key={year}
                     type="button"
-                    onClick={() => p.onYear(c.year)}
+                    onClick={() => p.onYear(year)}
                     aria-pressed={on}
                     style={{ minHeight: 46, padding: '0 15px', borderRadius: 12, background: on ? GOLD : 'rgba(246,241,234,0.07)', border: `1px solid ${on ? GOLD : 'rgba(246,241,234,0.22)'}`, color: on ? '#1A1208' : '#F6F1EA', fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
                   >
-                    {c.label}
+                    {year}
                   </button>
                 );
               })}

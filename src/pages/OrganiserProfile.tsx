@@ -63,7 +63,7 @@ import NightsCard from '@/modules/profile/NightsCard';
 import PastHighlights from '@/modules/profile/PastHighlights';
 import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
 import PastFullList from '@/modules/profile/PastFullList';
-import { countdownChip, ticketDateParts, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, pastCounts, fallbackInitials } from '@/modules/profile/nightsCardModel';
+import { countdownChip, ticketDateParts, upcomingWording, ticketVenue, seriesTicketVenue, monthDividerLabel, shortDateLabel, actionLabel as nightsActionLabel, fallbackInitials } from '@/modules/profile/nightsCardModel';
 import { groupByEventId, stableRowKey } from '@/lib/eventListGrouping';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -788,11 +788,6 @@ const OrganiserProfile = () => {
     return groups;
   }, [pastEvents]);
 
-  const pastStrip = pastCounts(
-    pastEvents.map((e) => ({ dateKey: formatWallClockLocal(e.displayStart, 'yyyy-MM-dd') })),
-    todayKey,
-  );
-
   // --- Loading ---
   if (isLoading) {
     return (
@@ -939,7 +934,6 @@ const OrganiserProfile = () => {
     navigator.clipboard.writeText(value).then(() => toast({ title: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} copied` }), failed);
   };
   const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 27, lineHeight: '27px', margin: '12px 0 4px', textAlign: 'center', color: D.cream };
-  const sectionCount: React.CSSProperties = { fontSize: 12, color: 'rgba(246,241,234,0.6)', fontWeight: 600 };
   const showMoreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 46, margin: '2px 0 0', padding: '1px 6px', background: 'none', border: '1px solid rgba(231,190,110,0.45)', borderRadius: 12, color: D.gold, fontFamily: 'system-ui, sans-serif', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center' };
   const moreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px', background: 'none', border: 'none', color: D.gold, fontSize: 13, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.04em' };
   const heroMore = hero.truncated ? (
@@ -1245,10 +1239,8 @@ const OrganiserProfile = () => {
         {pastEvents.length > 0 && (
           <section id="past" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
             <h2 className="org-title" style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
-            {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
-            {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
             <PastHighlights
-              total={pastStrip.total}
+              total={pastEvents.length}
               latest={pastEvents.slice(0, 6).map((e, i) => ({
                 key: stableRowKey(e.occurrenceId, e.id, i),
                 href: e.occurrenceId ? `/event/${e.id}?occurrenceId=${e.occurrenceId}` : `/event/${e.id}`,
@@ -1258,10 +1250,9 @@ const OrganiserProfile = () => {
                 dateLabel: shortDateLabel(formatWallClockLocal(e.displayStart, 'yyyy-MM-dd')),
                 venue: e.location?.trim() || null,
               }))}
-              showSeeAll={pastStrip.showSeeAll}
               listOpen={pastListOpen}
               onToggleList={() => { if (pastListOpen) { scrollBackIfAbove('past'); setActivePastYear(null); } setPastListOpen((v) => !v); }}
-              years={pastByYear.map((g) => ({ year: g.year, count: g.events.length }))}
+              years={pastByYear.map((g) => g.year)}
               activeYear={activePastYear ?? pastByYear[0]?.year ?? null}
               onYear={(year) => {
                 setPastListOpen(true);

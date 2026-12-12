@@ -1,7 +1,6 @@
 // Pure model for the organiser page nights cards (Next nights card, Past nights
 // highlights). No React, no WallClock: callers pass plain YYYY-MM-DD keys and strings.
 
-const PAST_STRIP_MAX = 6;
 /** The chip sits on a 50%-wide flyer, so its text is capped at this many characters. */
 export const CHIP_MAX_CHARS = 11;
 /** A night fewer than this many days away gets the solid gold chip (7 days, "next week", is outlined). */
@@ -56,9 +55,6 @@ const UPCOMING_CAP = 20;
 export const upcomingWording = (totalDates: number) => {
   const capped = totalDates >= UPCOMING_CAP;
   return {
-    capped,
-    // Heading count: dropped when capped (it would claim "20 dates" is the whole truth).
-    headingCount: capped ? null : `${totalDates} ${totalDates === 1 ? 'date' : 'dates'}`,
     showMoreLabel: 'Show more events',
     capLine: capped ? `Showing the next ${UPCOMING_CAP} events` : null,
   };
@@ -66,30 +62,6 @@ export const upcomingWording = (totalDates: number) => {
 
 /** The one action label on an upcoming ticket (a series shows "See dates" itself). */
 export const actionLabel = (): string => 'View event';
-
-export type PastNight = { dateKey: string | null; cancelled?: boolean };
-
-export type PastCounts = {
-  /** Nights hosted (cancelled excluded). */
-  total: number;
-  /** How many tiles the strip shows: min(6, total). */
-  stripCount: number;
-  /** "See all N nights" only when some night is not already in the strip. */
-  showSeeAll: boolean;
-};
-
-export const pastCounts = (nights: PastNight[], todayKey: string): PastCounts => {
-  const live = nights.filter((n) => !n.cancelled);
-  return {
-    total: live.length,
-    stripCount: Math.min(PAST_STRIP_MAX, live.length),
-    showSeeAll: live.length > PAST_STRIP_MAX,
-  };
-};
-
-/** One chip per year, in the order given (newest first). The label is the year alone: the count lives in "N events hosted". */
-export const yearChips = (years: { year: string; count: number }[]): { year: string; label: string }[] =>
-  years.map((y) => ({ year: y.year, label: y.year }));
 
 /** Initials for the no-flyer fallback; falls back to the organiser's, then "?". */
 export const fallbackInitials = (name: string | null | undefined, organiserName?: string | null): string => {

@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, pastCounts, yearChips, CHIP_MAX_CHARS,
+  actionLabel, countdownChip, daysBetweenKeys, fallbackInitials, CHIP_MAX_CHARS,
 } from '../nightsCardModel';
 import NightsCard from '../NightsCard';
 
@@ -52,22 +52,6 @@ describe('venue / meta / action', () => {
     expect(fallbackInitials(null, null)).toBe('?');
   });
 });
-
-describe('pastCounts', () => {
-  const mk = (n: number, key = '2026-05-01') => Array.from({ length: n }, () => ({ dateKey: key }));
-  it.each([[0, 0, false], [1, 1, false], [5, 5, false], [6, 6, false], [8, 6, true], [33, 6, true]])(
-    '%i nights -> strip %i, see-all %s', (n, strip, see) => {
-      const c = pastCounts(mk(n), TODAY);
-      expect(c).toMatchObject({ total: n, stripCount: strip, showSeeAll: see });
-    });
-  it('cancelled are excluded', () => {
-    expect(pastCounts([...mk(3), { dateKey: '2026-01-01', cancelled: true }], TODAY).total).toBe(3);
-  });
-  it('year chips label is the year alone', () => {
-    expect(yearChips([{ year: '2026', count: 12 }])).toEqual([{ year: '2026', label: '2026' }]);
-  });
-});
-
 const base = { href: '/event/1', name: 'A', posterUrl: null, weekday: 'Friday', day: '13', month: 'NOV', chipText: 'Tonight', chipSoon: true, metaLine: null, actionLabel: 'View event', initials: 'AB' };
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 afterEach(cleanup);
