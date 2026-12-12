@@ -31,7 +31,7 @@ New file __tests__/pageNameMatch.flag.test.tsx (mock @/lib/featureFlags as revie
 - src/modules/organiser/p3/onboarding/ObShell.tsx
 - src/modules/organiser/p3/onboarding/OnboardingFlow.tsx
 - src/modules/organiser/p3/onboarding/onboarding.css
-- src/modules/organiser/p3/onboarding/__tests__/pageNameMatch.flag.test.tsx
+- src/modules/organiser/p3/onboarding/__tests__/pageNameMatch.flag.test.tsx (new)
 
 ## Do NOT touch
 INVENTORY.md, EventCalendar.tsx, calendar/*, useCalendarEvents.tsx, src/components/ui/dialog.tsx, supabase/**, migrations, workflows, scripts/**, .env*, any file not under Files.
