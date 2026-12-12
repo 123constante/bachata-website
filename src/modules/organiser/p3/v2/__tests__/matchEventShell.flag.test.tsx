@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -100,6 +101,26 @@ describe('flag on', () => {
     expect(screen.getByTestId('evs-share-link').textContent).toContain('/event/');
     expect(screen.getByTestId('evs-share-copy').textContent).toBe('Copy link');
   });
+ it('Every view share link has no occurrenceId, even with sheetLink; sheet title matches button', () => {
+    hoisted.on = true;
+    at(ws('recurring', weekly), '/e?tab=every');
+    fireEvent.click(screen.getByTestId('evs-share'));
+    expect(screen.getByTestId('evs-share-link').textContent).not.toContain('occurrenceId');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share the event');
+  });
+  it('date line is an h1; Link copied clears when the sheet closes', async () => {
+    hoisted.on = true;
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    at(ws('recurring', weekly), '/e?night=b');
+    expect(screen.getByTestId('evs-l1').tagName).toBe('H1');
+    fireEvent.click(screen.getByTestId('evs-share'));
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share Fri 11 Dec');
+    fireEvent.click(screen.getByTestId('evs-share-copy'));
+    expect((await screen.findByTestId('evs-share-msg')).textContent).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByTestId('evs-share'));
+    expect(screen.queryByTestId('evs-share-msg')).toBeNull();
+  });
   it('one-off: date heading, no arrows; no date: name only', () => {
     hoisted.on = true;
     at(ws('one_off', [date('o', '2026-12-19')], { name: 'Gala' }));
@@ -119,5 +140,20 @@ describe('flag on', () => {
     expect((screen.getByTestId('evs-share') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('evs-why').textContent).toBe('Dancers can see it once it is live.');
     expect(screen.getByTestId('evs-pill').textContent).toBe('Draft');
+  });
+});
+
+describe('frame css', () => {
+  const css = readFileSync('src/modules/organiser/p3/v2/eventShell.css', 'utf8');
+  it('hides tab bar and exit bar, scoped to the page', () => {
+    expect(css).toContain('.p3-frame:has(.evs-page) .r4-exit, .p3-frame:has(.evs-page) .r4-tabs { display: none; }');
+  });
+  it('lifts Put it live bar and toast above the footer', () => {
+    expect(css).toContain('.p3-frame:has(.evs-page) { --tabbar-h: 73px; }');
+    expect(css).toMatch(/\.p3-frame:has\(\.evs-page\) \.v2-toast \{ bottom: calc\(var\(--tabbar-h\)/);
+  });
+  it('page padding and specificity', () => {
+    expect(css).toContain('.p3-frame .ev2.ev2-page.evs-page {');
+    expect(css).toContain('calc(120px + env(safe-area-inset-bottom))');
   });
 });

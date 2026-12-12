@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EventWorkspace, WorkspaceDate } from '../../events/eventModel';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -33,8 +33,9 @@ export function shortDate(key: string): string {
   return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
 }
 
-function ShareBox({ open, link, onClose }: { open: boolean; link: string; onClose: () => void }) {
+function ShareBox({ open, title, link, onClose }: { open: boolean; title: string; link: string; onClose: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { if (!open) setMsg(null); }, [open]);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setMsg(V2.linkCopied); } catch { setMsg(V2.linkBlocked); }
   };
@@ -47,7 +48,7 @@ function ShareBox({ open, link, onClose }: { open: boolean; link: string; onClos
     sel.addRange(r);
   };
   return (
-    <V2Sheet open={open} title={V2.shareNight} onClose={onClose}>
+    <V2Sheet open={open} title={title} onClose={onClose}>
       <p className="txt">{V2.shareLine}</p>
       <div className="box" data-testid="evs-share-link" onClick={selectAll}>{link}</div>
       <button type="button" className="btn pri" data-testid="evs-share-copy" onClick={() => { void copy(); }}>{V2.copyLink}</button>
@@ -85,7 +86,8 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const occ = weekly && night && picked ? `occurrenceId=${encodeURIComponent(picked.id)}` : '';
   const pageHref = pub.href ? (occ ? `${pub.href}${pub.href.includes('?') ? '&' : '?'}${occ}` : pub.href) : null;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const link = sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
+  // Every view shares the whole event: never a single night, even when sheetLink carries one.
+  const link = every ? (pub.href ? `${origin}${pub.href}` : '') : sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
   const shareText = night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
 
   return (
@@ -101,7 +103,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
           <button type="button" className="evs-arrow" aria-label="Earlier date" data-testid="evs-prev" disabled={!prev} onClick={() => prev && onPick(prev.id)}>&lsaquo;</button>
         )}
         <div className="evs-mid">
-          <div className="evs-l1" data-testid="evs-l1">{line1}</div>
+          <h1 className="evs-l1" data-testid="evs-l1">{line1}</h1>
           {line2 && <div className="evs-l2" data-testid="evs-l2">{line2}</div>}
         </div>
         {showArrows && (
@@ -117,7 +119,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
         </div>
         {!pageHref && <p className="evs-why" data-testid="evs-why">{pub.why}</p>}
       </div>
-      <ShareBox open={shareOpen && !!link} link={link} onClose={() => setShareOpen(false)} />
+      <ShareBox open={shareOpen && !!link} title={shareText} link={link} onClose={() => setShareOpen(false)} />
     </div>
   );
 }
