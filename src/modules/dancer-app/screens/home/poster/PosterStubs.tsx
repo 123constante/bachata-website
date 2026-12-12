@@ -174,12 +174,12 @@ export default function PosterStubs({ tickets, ghost, todayKey, youreBooked }: {
           {one ? <OneStub t={firstValid} todayKey={todayKey} red={`${n} tickets \u00B7 this one\u2019s yours`} /> : <Stub t={firstValid} i={1} of={n} count={n} pile />}
         </div>
       )}
+      {booked}
       {!hasVoid && (
         <button type="button" className="fanbtn" aria-expanded={fanned} onClick={toggle}>
           {fanned ? 'Fold back to one stub' : `Show all ${n} tickets`}
         </button>
       )}
-      {booked}
     </div>
   );
 }

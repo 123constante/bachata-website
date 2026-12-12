@@ -13,3 +13,5 @@ Not built / notes:
 - Pile red line wraps to two lines at 390px (uppercase mono); looks fine, flagging in case the owner wants it shorter.
 - 5-file cap: code is 4 source + 1 test; docs are extra.
 - tsc (npm run typecheck): 0 errors in poster files. Walk: static render at 390x844, no horizontal scroll; not a live-app walk.
+
+Fix1 (review FAIL 3076): one-card ghost qph 110px solid, bar0 14px, .fan selector scoped, "You're booked." moved above Show-all. Tests: 138 poster tests green. tsc run on HEAD: 0 errors in branch files. Not verified: live 390x844 walk (flag off in prod; CSS only checked by selector).
