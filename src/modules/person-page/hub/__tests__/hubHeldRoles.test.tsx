@@ -69,12 +69,11 @@ const mount = (s: Shape, open: boolean) => {
     </QueryClientProvider>,
   );
 };
-const setFlags = (hub: boolean, teacher: boolean) => {
-  (flags as { personHub: boolean }).personHub = hub;
+const setFlags = (teacher: boolean) => {
   (flags as { teacherDetail: boolean }).teacherDetail = teacher;
 };
-beforeEach(() => setFlags(true, false));
-afterEach(() => { cleanup(); setFlags(false, false); });
+beforeEach(() => setFlags(false));
+afterEach(() => { cleanup(); setFlags(false); });
 
 describe.each([false, true])('teacher pages open=%s: hub chips === wall tile chips', (open) => {
   it.each(SHAPES)('$name', (s) => {
