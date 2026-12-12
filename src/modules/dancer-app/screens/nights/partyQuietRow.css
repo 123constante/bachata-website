@@ -3,15 +3,15 @@
 .dancer-app[data-look="poster"] .pq,.dancer-app[data-look="poster"] .pq *{box-sizing:border-box}
 .dancer-app[data-look="poster"] .pq-row{display:flex;align-items:center;gap:10px;min-height:44px}
 .dancer-app[data-look="poster"] .pq-text{flex:1;min-width:0}
-.dancer-app[data-look="poster"] .pq-text h4{font-size:15px;font-weight:800;line-height:16.5px;letter-spacing:-.03em;margin:0}
-.dancer-app[data-look="poster"] .pq-line{font-size:13px;font-weight:800;line-height:16.2px;letter-spacing:-.03em;margin:2px 0 0}
-.dancer-app[data-look="poster"] .pq-small{font-size:12px;font-weight:400;line-height:16.2px;color:var(--b-mute);margin:2px 0 0}
-.dancer-app[data-look="poster"] .pq-err{font-size:13px;font-weight:700;line-height:16.2px;color:var(--b-red);margin:2px 0 0}
-.dancer-app[data-look="poster"] .pq button{font:inherit;cursor:pointer;margin:0}
-.dancer-app[data-look="poster"] .pq-lnk{display:inline;background:none;border:0;padding:0;margin:0 6px 0 0;font-size:12px;line-height:16.2px;color:var(--b-mute);text-decoration:underline}
+.dancer-app[data-look="poster"] .pq-text h4{font-size:15px;font-weight:800;line-height:15.75px;letter-spacing:-.03em;margin:0}
+.dancer-app[data-look="poster"] .pq-line{font-size:13px;font-weight:800;line-height:13.65px;letter-spacing:-.03em;margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq-small{font-size:12px;font-weight:500;line-height:15.6px;color:var(--b-mute);margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq-err{font-size:13px;font-weight:800;line-height:13.65px;letter-spacing:-.03em;color:var(--b-ink);margin:2px 0 0}
+.dancer-app[data-look="poster"] .pq :where(button){font:inherit;cursor:pointer;margin:0}
+.dancer-app[data-look="poster"] .pq-lnk{display:inline;background:none;border:0;padding:0;margin:0 6px 0 0;font-size:12px;line-height:15.6px;color:var(--b-mute);text-decoration:underline}
 .dancer-app[data-look="poster"] .pq-btn{flex:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:2px solid var(--b-red);border-radius:23px;background:var(--b-red);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
 .dancer-app[data-look="poster"] .pq-btn.pq-ob{background:transparent;color:var(--b-red)}
-.dancer-app[data-look="poster"] .pq-pill{flex:none;background:#eda823;border:2px solid var(--b-ink);border-radius:999px;font:800 11px "JetBrains Mono",ui-monospace,monospace;padding:6px 10px;text-align:center;white-space:nowrap}
+.dancer-app[data-look="poster"] .pq-pill{flex:none;background:#eda823;border:2px solid var(--b-ink);border-radius:999px;font:800 11px ui-monospace,monospace;padding:6px 10px;text-align:center;white-space:nowrap}
 .dancer-app[data-look="poster"] .pq button:disabled{opacity:.6;cursor:default}
 .dancer-app[data-look="poster"] .pq-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
 .dancer-app[data-look="poster"] .pq-day{position:relative;height:44px;min-height:44px;padding:0;border:2px solid var(--b-ink);border-radius:4px;background:var(--b-stub);color:var(--b-ink);display:grid;place-items:center;align-content:center;gap:1px;line-height:1;text-transform:uppercase}
