@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { uploadToR2, MAX_VIDEO_BYTES } from '@/lib/uploadToR2';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, checkFlyerFile } from '../../shared/flyerModel';
 import { PAYMENT_LABEL } from '../../events/paymentModel';
-import { priceLabel, pricesProblem, type PriceRow } from '../../events/seriesExtras';
 import { COPY, togglePay, type CreateDraft } from './model';
 import type { SheetProps } from './sheetsNameDate';
 import './sheetsD.css';
@@ -11,77 +10,49 @@ import './sheetsD.css';
  * Flyer hold-in-draft rule (same as CreateStepsV2): the picked cover File is kept, never uploaded here.
  * The save hook uploads it after the create lands. The page reads it with heldCover().
  */
-let held: File | null = null;
-export const heldCover = (): File | null => held;
-export const setHeldCover = (f: File | null): void => { held = f; };
+let held: { seriesId: string; file: File } | null = null;
+/** The held flyer is keyed to the draft it was picked for; any other series id gets nothing. */
+export const heldCover = (seriesId: string): File | null => (held && held.seriesId === seriesId ? held.file : null);
+export const setHeldCover = (f: File | null, seriesId: string): void => { held = f ? { seriesId, file: f } : null; };
 
-const PRICE = /^\d{1,6}(\.\d{1,2})?$/;
 const VIDEO_LINK = /^https:\/\/(www\.|m\.)?(youtube\.com\/\S+|youtu\.be\/\S+|vimeo\.com\/\S+|player\.vimeo\.com\/\S+)$/i;
-const WORDS = { link: 'Paste your link first.', price: 'Type your price first.', badPrice: 'Use a price like 12 or 12.50.' };
+const WORDS = { link: 'Paste your link first.', notReady: 'Selling tickets here is not ready yet.' };
 
-/** What the person gets per ticket (the mockup's sentence); the fee line is the existing sell copy, no money is computed beyond the words. */
-export const getWords = (v: string): string => {
-  if (v.trim() === '') return 'Type your price. 0 is free.';
-  const p = parseFloat(v);
-  return p > 0 ? `You get about £${Math.max(0, p - p * 0.015 - 0.2).toFixed(2)} per ticket. No booking fee.` : 'Free ticket. Nothing to pay.';
-};
-
-function Head({ title, close }: { title: string; close: () => void }) {
-  return <header className="nns-head"><b>{title}</b><button type="button" className="nns-link" onClick={close} data-testid="nns-close">Close</button></header>;
+function Head({ title, close, disabled }: { title: string; close: () => void; disabled?: boolean }) {
+  return <header className="nns-head"><b>{title}</b><button type="button" className="nns-link" onClick={close} disabled={disabled} data-testid="nns-close">Close</button></header>;
 }
 
-type TView = 'start' | 'sell' | 'web' | 'door' | 'free';
+type TView = 'start' | 'web' | 'door' | 'free';
 
-/** Tickets: edits a local copy of how to pay, the price and the link. Done writes the draft; Close discards. */
+/** Tickets: each save writes the draft at once (so Close never drops something shown as Saved). Selling here is not wired. */
 export function TicketsSheet({ draft, commit, close }: SheetProps) {
   const [pay, setPay] = useState(draft.pay);
-  const [prices, setPrices] = useState<PriceRow[]>(draft.prices);
   const [url, setUrl] = useState(draft.ticketUrl);
   const [view, setView] = useState<TView>('start');
-  const [typed, setTyped] = useState(draft.prices[0]?.price ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [linkTyped, setLinkTyped] = useState(draft.ticketUrl);
-  const dirty = JSON.stringify([pay, prices, url]) !== JSON.stringify([draft.pay, draft.prices, draft.ticketUrl]);
-  const done = () => { if (dirty) commit((d) => ({ ...d, pay, prices, ticketUrl: url })); close(); };
+  const [notReady, setNotReady] = useState(false);
+  const save = (nextPay: string[], nextUrl: string) => {
+    setPay(nextPay); setUrl(nextUrl);
+    commit((d) => ({ ...d, pay: nextPay, ticketUrl: nextUrl }));
+  };
   const back = <button type="button" className="nnd-link" onClick={() => { setErr(null); setView('start'); }} data-testid="nnd-back">&lsaquo; Back</button>;
   const warn = err ? <p className="nnd-bad" role="alert" data-testid="nnd-err">{err}</p> : null;
 
-  if (view === 'sell') {
-    const save = () => {
-      const t = typed.trim();
-      if (!t) { setErr(WORDS.price); return; }
-      if (!PRICE.test(t)) { setErr(WORDS.badPrice); return; }
-      const row: PriceRow = { ...(prices[0] ?? { id: crypto.randomUUID(), name: 'Ticket', currency: 'GBP' as const }), price: t };
-      const next = [row, ...prices.slice(1)];
-      if (pricesProblem(next)) { setErr(pricesProblem(next)); return; }
-      setPrices(next); setErr(null); setView('start');
-    };
-    return (
-      <>
-        <Head title="Tickets" close={close} />
-        <p className="nnd-q">What does a ticket cost?</p>
-        <label className="nnd-price">&pound;<input inputMode="decimal" placeholder="0" aria-label="Ticket price in pounds" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="nnd-price" /></label>
-        <div className="nnd-get" data-testid="nnd-get">{getWords(typed)}</div>
-        {warn}
-        <button type="button" className="nnd-go" onClick={save} data-testid="nnd-save-price">Save my price</button>
-        {back}
-      </>
-    );
-  }
   if (view === 'web') {
-    const save = () => {
+    const saveLink = () => {
       const t = linkTyped.trim();
       if (!t) { setErr(WORDS.link); return; }
       if (!/^https:\/\/\S+$/i.test(t)) { setErr(COPY.ticketUrl); return; }
-      setUrl(t); setPay((p) => (p.includes('ticket_link') ? p : togglePay(p, 'ticket_link'))); setErr(null); setView('start');
+      save(pay.includes('ticket_link') ? pay : togglePay(pay, 'ticket_link'), t); setErr(null); setView('start');
     };
     return (
       <>
         <Head title="Tickets" close={close} />
         <label>Ticket link<input className="nnd-in" type="url" placeholder="Paste your ticket page" value={linkTyped} onChange={(e) => setLinkTyped(e.target.value)} data-testid="nnd-link" /></label>
         {warn}
-        <button type="button" className="nnd-ghost" onClick={save} data-testid="nnd-save-link">Save my link</button>
-        {url && <button type="button" className="nnd-quiet" onClick={() => { setUrl(''); setLinkTyped(''); setPay((p) => p.filter((m) => m !== 'ticket_link')); setView('start'); }} data-testid="nnd-off-link">Take it off</button>}
+        <button type="button" className="nnd-ghost" onClick={saveLink} data-testid="nnd-save-link">Save my link</button>
+        {url && <button type="button" className="nnd-quiet" onClick={() => { setLinkTyped(''); save(pay.filter((m) => m !== 'ticket_link'), ''); setView('start'); }} data-testid="nnd-off-link">Take it off</button>}
         {back}
       </>
     );
@@ -94,47 +65,38 @@ export function TicketsSheet({ draft, commit, close }: SheetProps) {
         <Head title="Tickets" close={close} />
         <div className="nnd-get" data-testid="nnd-state">{on ? `Saved. Dancers see: ${view === 'door' ? 'Pay at the door.' : 'Free entry.'}` : 'Taken off.'}</div>
         {on
-          ? <button type="button" className="nnd-quiet" onClick={() => setPay(togglePay(pay, code))} data-testid="nnd-off">Take it off</button>
-          : <button type="button" className="nnd-ghost" onClick={() => setPay(togglePay(pay, code))} data-testid="nnd-on">Put it back</button>}
+          ? <button type="button" className="nnd-quiet" onClick={() => save(togglePay(pay, code), url)} data-testid="nnd-off">Take it off</button>
+          : <button type="button" className="nnd-ghost" onClick={() => save(togglePay(pay, code), url)} data-testid="nnd-on">Put it back</button>}
         {back}
       </>
     );
   }
   const row = (v: TView, label: string, on: boolean) => (
-    <button type="button" key={v} onClick={() => { if ((v === 'door' || v === 'free') && !pay.includes(v)) setPay(togglePay(pay, v)); setView(v); }} data-testid={`nnd-row-${v}`}>{label}<span aria-hidden="true">{on ? '✓' : '›'}</span></button>
+    <button type="button" key={v} onClick={() => { if ((v === 'door' || v === 'free') && !pay.includes(v)) save(togglePay(pay, v), url); setView(v); }} data-testid={`nnd-row-${v}`}>{label}<span aria-hidden="true">{on ? '✓' : '›'}</span></button>
   );
-  const priced = prices.length > 0;
   return (
     <>
       <Head title="Tickets" close={close} />
       <div className="nnd-hero" data-testid="nnd-hero">
-        {priced ? (
-          <>
-            <span className="nnd-tag">Price set</span><b>Selling here</b>
-            <ul className="nnd-ticks">{prices.map((r) => <li key={r.id}>{r.name || 'Ticket'}, {priceLabel(r)}</li>)}</ul>
-            <button type="button" className="nnd-go" onClick={() => setView('sell')} data-testid="nnd-change">Change my price</button>
-          </>
-        ) : (
-          <>
-            <span className="nnd-tag">Best for you</span><b>Sell tickets here</b>
-            <ul className="nnd-ticks"><li>No booking fee</li><li>Money goes to your own Stripe</li><li>Buyer list and door check-in</li></ul>
-            <button type="button" className="nnd-go" onClick={() => setView('sell')} data-testid="nnd-set">Set my price</button>
-          </>
-        )}
+        <span className="nnd-tag">Best for you</span><b>Sell tickets here</b>
+        <ul className="nnd-ticks"><li>No booking fee</li><li>Money goes to your own Stripe</li><li>Buyer list and door check-in</li></ul>
+        <button type="button" className="nnd-go" onClick={() => setNotReady(true)} data-testid="nnd-set">Set my price</button>
+        {notReady && <p className="nnd-why" role="status" data-testid="nnd-not-ready">{WORDS.notReady}</p>}
       </div>
       <div className="nnd-rows">
         {row('web', 'I use another website', !!url.trim())}
         {row('door', PAYMENT_LABEL.door, pay.includes('door'))}
         {row('free', 'Free entry', pay.includes('free'))}
       </div>
-      <button type="button" className="nnd-main" onClick={done} data-testid="nnd-done">Done</button>
+      <button type="button" className="nnd-main" onClick={close} data-testid="nnd-done">Done</button>
     </>
   );
 }
 
 /** Flyer: the main picture. Edits a local pick; Done holds it (uploaded after the create lands); Close discards. */
-export function FlyerSheet({ close }: SheetProps) {
-  const [file, setFile] = useState<File | null>(held);
+export function FlyerSheet({ draft, close }: SheetProps) {
+  const sid = draft.seriesId;
+  const [file, setFile] = useState<File | null>(heldCover(sid));
   const [problem, setProblem] = useState<string | null>(null);
   const preview = useMemo(() => (file && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(preview); }, [preview]);
@@ -144,7 +106,7 @@ export function FlyerSheet({ close }: SheetProps) {
     if (p) { setProblem(FLYER_PROBLEM_COPY[p]); return; }
     setProblem(null); setFile(f);
   };
-  const done = () => { if (file !== held) setHeldCover(file); close(); };
+  const done = () => { if (file !== heldCover(sid)) setHeldCover(file, sid); close(); };
   return (
     <>
       <Head title="Flyer and photos" close={close} />
@@ -185,13 +147,16 @@ export function VideoSheet({ draft, commit, close }: SheetProps) {
     if (!f.type.startsWith('video/')) { setErr('Choose a video file.'); return; }
     if (f.size > MAX_VIDEO_BYTES) { setErr(`That video is ${(f.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Please choose a shorter or smaller video.`); return; }
     setErr(null); setBusy(true);
-    try { const u = await uploadToR2(f, 'events'); setList((l) => [...l, u]); }
-    catch (e) { setErr(e instanceof Error ? e.message : 'The video did not upload. Try again.'); }
+    try { const u = await uploadToR2(f, 'venue-videos'); setList((l) => [...l, u]); }
+    catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      setErr(!m || /photo|jpg|png|webp/i.test(m) ? 'The video did not upload. Try again, or paste a link.' : m);
+    }
     finally { setBusy(false); }
   };
   return (
     <>
-      <Head title="Video" close={close} />
+      <Head title="Video" close={close} disabled={busy} />
       {list.map((u, i) => (
         <div className="nnd-vrow" key={u} data-testid="nnd-vrow"><span>{u}</span><button type="button" className="nnd-quiet" onClick={() => setList(list.filter((_, j) => j !== i))} data-testid="nnd-vremove">Remove</button></div>
       ))}
