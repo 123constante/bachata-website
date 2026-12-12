@@ -119,7 +119,7 @@ describe('P423: the photo after a partial save', () => {
     const tries = sent.length;
     fail = () => false;
     await act(async () => { await hook.result.current.retry(); });
-    expect(sent.length).toBe(tries + 1);
+    expect(sent.slice(tries).some((e) => e.command.payload?.name === draft.name)).toBe(true);
   });
   it('kept: sent once', async () => {
     const hook = await failThen(isLater, a);
