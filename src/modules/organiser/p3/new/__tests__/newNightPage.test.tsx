@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -24,26 +24,30 @@ import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
 let sent: string[] = [];
 let refuse = false;
+let offline = false;
 beforeEach(() => {
-  sw.on = true; sent = []; refuse = false;
+  sw.on = true; sent = []; refuse = false; offline = false;
   try { window.sessionStorage.clear(); } catch { /* none */ }
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string, args: { p_series_id?: string }) => {
     if (fn === 'organiser_home_v1') return { data: { today: '2026-11-02', organisers: [{ id: 'org1', name: 'Latin Nights London', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] }] }, error: null };
+    if (fn === 'admin_event_workspace_p5' && offline) throw new TypeError('Failed to fetch');
     if (fn === 'admin_event_workspace_p5' && refuse) return { data: null, error: { message: 'not found' } };
     if (fn === 'admin_event_workspace_p5') return { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: 1 }, []), error: null };
     if (fn !== 'series_command_p5') return { data: [], error: null };
     sent.push(fn);
+    if (offline) throw new TypeError('Failed to fetch');
     return refuse ? { data: null, error: { code: 'P0001', message: 'permission_denied: daily edit cap reached' } } : { data: { ok: true, new_version: 1 }, error: null };
   });
 });
 afterEach(() => { cleanup(); });
 
+const Where = () => { const l = useLocation(); return <span data-testid="where">{l.pathname + l.search}</span>; };
 const FORM = P3_PATHS.createStep('form', 'one_date', null);
 const at = (path: string) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={[path]}>
-      <Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes>
+      <Where /><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes>
     </MemoryRouter>
   </QueryClientProvider>,
 );
@@ -73,10 +77,44 @@ describe('New night page (organiserMatchCreate)', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('Go live opens only the gaps sheet id and sends nothing', async () => {
+  it('Go live on a named draft opens only the gaps sheet id: no save, no publish after the tap', async () => {
+    store({ name: 'Winter Social' });
     at(FORM);
-    fireEvent.click(await screen.findByTestId('nn-golive'));
-    expect(sent).toHaveLength(0);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    const before = sent.length;
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(sent).toHaveLength(before);
+    expect(screen.getByTestId('p3-new-night')).toBeTruthy();
+  });
+
+  it('after the early save the link carries sid by replace, and a reload on it keeps the typed name', async () => {
+    const sid = store({ name: 'Winter Social' });
+    at(FORM);
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toContain(`sid=${sid}`), { timeout: 3000 });
+    const url = screen.getByTestId('where').textContent as string;
+    cleanup();
+    at(url);
+    await screen.findByTestId('p3-new-night');
+    expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
+  });
+
+  it('a created draft whose early record is gone redirects to the event', async () => {
+    const sid = store({ name: 'Winter Social', created: true });
+    at(`${FORM}&sid=${sid}`);
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.event(sid as string)));
+    expect(screen.queryByTestId('p3-new-night')).toBeNull();
+  });
+
+  it('no signal on the early save: banner and Try again, the typed name stays', async () => {
+    offline = true;
+    store({ name: 'Winter Social' });
+    at(FORM);
+    await screen.findByTestId('p3-new-early-offline', undefined, { timeout: 3000 });
+    expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
+    expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
+    expect(screen.queryByTestId('nn-saved')).toBeNull();
   });
 
   it('a restored named draft with a server row shows the name and Saved', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
@@ -26,7 +26,7 @@ const NONE = 'None yet';
 /** Flag organiserMatchCreate: the one-page draft event (part A, shell only). Same draft and save as CreateStepsV2. */
 export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const today = useLondonToday();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
   const [cover] = useState<File | null>(null);
@@ -40,6 +40,15 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live)); } catch { /* storage off */ }
   }, [live, boot.open]);
 
+  // Once the early save has made the server row, the link carries its sid (REPLACE, no new history entry), so a reload keeps the name.
+  const heldSid = flags.organiserMatchCreate && live.created && !boot.open ? live.seriesId : null;
+  const linkSid = params.get(LANDED_PARAM);
+  useEffect(() => {
+    if (!heldSid || linkSid === heldSid) return;
+    setParams((p) => { const q = new URLSearchParams(p); q.set(LANDED_PARAM, heldSid); return q; }, { replace: true });
+  }, [heldSid, linkSid, setParams]);
+  if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
+
   const dates = chosenDates(live);
   const name = live.name.trim();
   const refused = save.early.s === 'refused';
@@ -50,7 +59,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     <div className="nn-root" data-testid="p3-new-night">
       <div className="nn-scroll">
         <div className="nn-nav">
-          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
+          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span> My events</Link>
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>
