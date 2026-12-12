@@ -109,6 +109,18 @@ describe('P423: the photo after a partial save', () => {
     await act(async () => { await hook.result.current.retry(); });
     expect(covers()).toEqual(['https://img.example/a.jpg', null, null]);
   });
+  it('P426: typed fields that will not save are said, then Try again sends them', async () => {
+    fail = () => true;
+    const resume = { seriesId: SID, keys: [], sent: null };
+    const hook = renderHook(() => useCreateSave({ draft, cover: null, organiser: org as never, today: '2026-11-02', resume }), { wrapper });
+    // no venue yet, so Go live has nothing to send but the typed fields
+    await act(async () => { await hook.result.current.run(true); });
+    expect(hook.result.current.state).toMatchObject({ s: 'partial', left: ['create'] });
+    const tries = sent.length;
+    fail = () => false;
+    await act(async () => { await hook.result.current.retry(); });
+    expect(sent.slice(tries).some((e) => e.command.payload?.name === draft.name)).toBe(true);
+  });
   it('kept: sent once', async () => {
     const hook = await failThen(isLater, a);
     await retry(hook);

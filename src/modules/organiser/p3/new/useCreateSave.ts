@@ -407,7 +407,13 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         // S2.2: an early draft is not left with what was typed unsent: a blocked draft stays here (its reason shows)
         if (earlyLanded.current) {
           if (draftBlock(draft, today)) return;
-          try { await syncFields(); } catch { stale.current = true; }
+          // P426: typed fields that would not save are said too, never left behind in silence
+          try { await syncFields(); } catch (e) {
+            stale.current = true;
+            lastPartial.current = { message: gated(e, () => commandErrorMessage(e)) ?? '', left: ['create'] };
+            setState({ s: 'partial', ...lastPartial.current });
+            return;
+          }
         }
         // P425: a removed flyer that would not clear is said, never left on the draft in silence
         try { await clearRemovedCover(); } catch (e) {
