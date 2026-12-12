@@ -149,6 +149,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   // S2.2b `resume`: a reload after the early create; the row exists at an unknown version, so the first send reads it
   const done = useRef(new Set<StepKey>(resume ? ['create'] : []));
   const version = useRef<number | null>(null);
+  // Review 3073 F1: what each re-sendable step sent when it landed. It counts as done only while its command is unchanged.
+  const landedCmd = useRef(new Map<StepKey, string>());
+  const isDone = (p: { key: StepKey; command: unknown }) =>
+    done.current.has(p.key) && (!(p.key === 'sessions' || p.key === 'repeat' || p.key.startsWith('date:')) || landedCmd.current.get(p.key) === JSON.stringify(p.command));
   const coverUrl = useRef<string | null>(null);
   const cityId = useRef<string | null | undefined>(undefined);
   // review 1: one save at a time (F4), the Go live a retry repeats (F3), the version to read again after a failure (F6)
@@ -365,7 +369,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (!organiser || inFlight.current) return;
     const hasCover = !!cover || !!coverUrl.current;
     const base = { organiserId: organiser.id, today, hasCover, goLive };
-    const probe = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null });
+    const probe = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: landedCmd.current.has('sessions') });
     if (!probe.length) {
       // Untouched, blocked, or Go live off: nothing is sent. A draft that exists is finished on its page (R2-5).
       if (created()) {
@@ -383,7 +387,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     lastGoLive.current = goLive;
     let undoKeys: (() => void) | null = null;
     // R2-4: until a step runs, a failure is about the first step not saved yet (never "the photo" by default)
-    let left: StepKey[] = probe.filter((p) => !done.current.has(p.key)).map((p) => p.key);
+    let left: StepKey[] = probe.filter((p) => !isDone(p)).map((p) => p.key);
     let at: StepKey = left[0] ?? 'create';
     let plan: ReturnType<typeof savePlan> = probe;
     setState({ s: 'busy', at });
@@ -393,8 +397,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         stale.current = false;
       }
       await ensureCity();
-      plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null });
-      left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
+      plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: landedCmd.current.has('sessions') });
+      left = plan.filter((p) => !isDone(p)).map((p) => p.key);
       // S2.2: the create went early with the name; what was typed since goes now
       if (earlyLanded.current) {
         at = 'create';
@@ -404,7 +408,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         try { window.sessionStorage.removeItem(EARLY_STORE_KEY); } catch { /* storage off */ }
       }
       for (const step of plan) {
-        if (done.current.has(step.key)) continue;
+        if (isDone(step)) continue;
         at = step.key;
         if (step.key === 'cover') {
           // F-15: only now, with the draft on the server, does the photo go to storage
@@ -446,6 +450,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         const res = await runSeriesCommand(envelope(seriesId, step.key === 'create' ? null : version.current, step.command, key));
         if (step.key === 'create') landed();
         done.current.add(step.key);
+        landedCmd.current.set(step.key, JSON.stringify(step.command));
         left = left.filter((k) => k !== step.key);
         if (typeof res?.new_version === 'number') version.current = res.new_version;
         else await reread();
@@ -472,7 +477,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           earlyLanded.current = true; fieldsSent.current = null;
           // S2.9 F2: what a lost create carried may be on the server, so one emptied since is cleared too (as S2.8 N3)
           earlyKeys.current = [...new Set([...earlyKeys.current, ...createSentKeys.current])];
-          left = plan.filter((p) => !done.current.has(p.key)).map((p) => p.key);
+          left = plan.filter((p) => !isDone(p)).map((p) => p.key);
         } catch { /* no row: nothing was saved */ }
       }
       // S2.14 G3: the server refused this create and no row exists: its keys are not kept for a later row
