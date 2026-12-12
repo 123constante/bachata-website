@@ -127,6 +127,8 @@ export const forgetServerFormat = (seriesId: string) => { serverFormats.delete(s
 export const hasNotedFormat = (seriesId: string): boolean => serverFormats.has(seriesId);
 export const heldFormat = (d: { seriesId: string; kind: CreateKind }): string | null => serverFormats.get(d.seriesId) ?? kindInfo(d.kind)?.format ?? null;
 
+const isResendable = (k: string) => k === 'sessions' || k === 'repeat' || k.startsWith('date:');
+
 export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null }: {
   draft: CreateDraft; cover: File | null; organiser: HomeOrganiser | null; today: string;
   /** S2.2: the switch organiserDraftV2. OFF = nothing is sent before Save. */
@@ -152,7 +154,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   // Review 3073 F1: what each re-sendable step sent when it landed. It counts as done only while its command is unchanged.
   const landedCmd = useRef(new Map<StepKey, string>());
   const isDone = (p: { key: StepKey; command: unknown }) =>
-    done.current.has(p.key) && (!(p.key === 'sessions' || p.key === 'repeat' || p.key.startsWith('date:')) || landedCmd.current.get(p.key) === JSON.stringify(p.command));
+    done.current.has(p.key) && (!isResendable(p.key) || landedCmd.current.get(p.key) === JSON.stringify(p.command));
   const coverUrl = useRef<string | null>(null);
   const cityId = useRef<string | null | undefined>(undefined);
   // review 1: one save at a time (F4), the Go live a retry repeats (F3), the version to read again after a failure (F6)
@@ -223,6 +225,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     return () => { if (readSentKeys(seriesId).length) writeSentKeys(seriesId, before); };
   };
 
+  // Review 3073 r2 N1: a landed re-sendable step forgets its keys, so a change back to an earlier value is a new command
+  const forgetStepKeys = (step: string) => { for (const sig of [...keys.current.keys()]) if (sig.startsWith(`${step}|`)) keys.current.delete(sig); };
   const keyFor = (sig: string) => {
     let key = keys.current.get(sig);
     if (!key) { key = newIdempotencyKey(); keys.current.set(sig, key); }
@@ -451,6 +455,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         if (step.key === 'create') landed();
         done.current.add(step.key);
         landedCmd.current.set(step.key, JSON.stringify(step.command));
+        if (isResendable(step.key)) forgetStepKeys(step.key);
         left = left.filter((k) => k !== step.key);
         if (typeof res?.new_version === 'number') version.current = res.new_version;
         else await reread();
@@ -468,6 +473,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       const refused = isOnboardingRefusal(e);
       const words = at === 'cover' && !refused ? (e instanceof Error ? e.message : commandErrorMessage(e)) : at === 'repeat' ? repeatFailure(e) : commandErrorMessage(e);
       const message = gated(e, () => words) ?? '';
+      // Review 3073 r2 A1: the reply may be lost with the server holding this content, so the next send always goes
+      if (isResendable(at)) landedCmd.current.delete(at);
       // F2: the create may have landed with its reply lost. If the row is there, it is a draft that needs finishing.
       if (at === 'create' && !created() && !refused) {
         try {
