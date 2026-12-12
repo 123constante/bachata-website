@@ -12,7 +12,7 @@ Real-data rule: cite shape counts from docs/design/organiser-lower-fable/FEATURE
 Write `INVENTORY.md` in the scratchpad (not committed): every element, state and tap of the matching mockup cases (spec files) next to the live component and lines it replaces, file:line cited, GAPs listed. Paste the table in the PR body under `## Inventory`. End with `coverage: covered N of M, GAP K`. A GAP you cannot close: STOP and say so.
 
 ## What main lacks
-- Live `NightsCard.tsx` is a 50%-flyer card with the countdown chip on the flyer. Mockup: horizontal TICKET (gold date stub left, perforation notches, weekday + chip on one line, name, venue on its own line wrapping, "View event" or "N dates" pill + "See dates", small flyer right; series = stacked ticket behind; soonest ticket has FILLED gold stub, all others outlined). -- src/modules/profile/NightsCard.tsx
+- extends: live `NightsCard.tsx` is a 50%-flyer card with the countdown chip on the flyer. Mockup: horizontal TICKET (gold date stub left, perforation notches, weekday + chip on one line, name, venue on its own line wrapping, "View event" or "N dates" pill + "See dates", small flyer right; series = stacked ticket behind; soonest ticket has FILLED gold stub, all others outlined). -- src/modules/profile/NightsCard.tsx
 
 ## Prototype checklist
 - [ ] Ticket 362 wide, radius 14, 1px gold 26% border, 108 min height; stub 65 wide (day 38px/34 w600 #1a1208 on gold, month 10.5px w800 uppercase ls 1.68) - exact values in spec-big.md
