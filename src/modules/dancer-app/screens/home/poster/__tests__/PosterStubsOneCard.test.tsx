@@ -73,6 +73,7 @@ describe('PosterStubs one card (flag ON)', () => {
     render(<PosterStubs tickets={[]} ghost />);
     expect(screen.getByTestId('poster-stubs-ghost')).toBeTruthy();
     expect(txt()).toBe('');
+    expect(screen.getByTestId('poster-stubs-ghost').querySelector('.bar0')).toBeNull();
   });
 });
 

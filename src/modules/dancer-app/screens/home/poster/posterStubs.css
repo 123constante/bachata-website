@@ -50,3 +50,8 @@
 .dancer-app[data-look="poster"] .stubs.ghost.one .bar0{margin:0 0 8px;height:14px}
 .dancer-app[data-look="poster"] .stubs.ghost.one .qph{width:110px;height:110px;background:var(--b-tint);border:0}
 .dancer-app[data-look="poster"] .stubs.ghost.one .stub .q{width:132px}
+.dancer-app[data-look="poster"] .stub.one{border-radius:6px;box-shadow:4px 4px 0 var(--b-ink)}
+.dancer-app[data-look="poster"] .stub.one .t{padding:10px 12px}
+.dancer-app[data-look="poster"] .stubs.ghost.one .stub{border-style:solid;border-color:var(--b-ink);box-shadow:4px 4px 0 var(--b-ink);color:var(--b-ink)}
+.dancer-app[data-look="poster"] .stubs.ghost.one .stub .q{border-right-color:var(--b-ink)}
+.dancer-app[data-look="poster"] .stubs.ghost.one .qph{background:#e3dac8}

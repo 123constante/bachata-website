@@ -111,12 +111,7 @@ function OneGhost() {
     <div className="stubs ghost one" aria-hidden="true" data-testid="poster-stubs-ghost">
       <div className="stub one">
         <div className="q"><div className="qph" /></div>
-        <div className="t">
-          <div className="bar0" style={{ width: '90%', height: 20 }} />
-          <div className="bar0" style={{ width: '45%' }} />
-          <div className="bar0" style={{ width: '60%' }} />
-          <div className="bar0" style={{ width: '70%', height: 24 }} />
-        </div>
+        <div className="t" />
       </div>
     </div>
   );

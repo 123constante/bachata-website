@@ -15,3 +15,5 @@ Not built / notes:
 - tsc (npm run typecheck): 0 errors in poster files. Walk: static render at 390x844, no horizontal scroll; not a live-app walk.
 
 Fix1 (review FAIL 3076): one-card ghost qph 110px solid, bar0 14px, .fan selector scoped, "You're booked." moved above Show-all. Tests: 138 poster tests green. tsc run on HEAD: 0 errors in branch files. Not verified: live 390x844 walk (flag off in prod; CSS only checked by selector).
+
+Fix2 (match drawing): ghost = solid black frame, no bars, square #e3dac8; one-card stub radius 6px, shadow 4px, text padding 10px 12px (flag-on selectors only). Tests: 138 poster tests green. tsc (tsconfig.app.json) 0 errors in poster files. Not verified: live 390x844 walk; dead `.stubs.ghost.one .bar0` CSS rule left in place (brief: change nothing else).
