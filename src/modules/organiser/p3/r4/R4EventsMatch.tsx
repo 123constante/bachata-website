@@ -136,6 +136,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
 
   const pastRows = onlyDrafts ? m.past.filter((r) => r.draft) : m.past;
   const empty = m.empty;
+  // Plain list: flag on, every coming event a draft with no dated night, no past parties. Anything else keeps today's screen.
+  const plain = flags.organiserMatchDrafts && !onlyDrafts && !endedSeriesSource && groups.length > 0 && m.past.length === 0 && groups.every((g) => g.r.draft && g.nights.length === 0);
   const face = empty ? 'empty' : groups.length === 0 ? 'none-coming' : 'coming';
 
   const Pill = ({ g }: { g: Group }) => <span className={g.r.draft ? 'r4me-pill r4me-pill-draft' : 'r4me-pill'} data-testid="r4-event-pill" data-tone={g.r.pill.tone}>{g.r.draft ? 'Draft' : g.r.pill.word}</span>;
@@ -152,12 +154,49 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     </>
   );
 
-  return (
-    <div className="r4me" data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
+  const dlook = flags.organiserMatchDrafts;
+  const sheet = asking && (
+    <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
+      onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
+  );
+  const cls = dlook ? 'r4me r4me-dlook' : 'r4me';
+  const notices = (
+    <>
       <RemovedToast />
       <HomeNotices confirmation={confirmation} />
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="r4me-done" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
       {c.error && <p role="alert" className="r4me-note" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="r4me-link">Try again</button></p>}
+    </>
+  );
+
+  if (plain) {
+    return (
+      <div className={cls} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
+        {notices}
+        <h1 className="r4me-title r4me-big">My events</h1>
+        <div data-testid="r4-drafts-plain">
+          {groups.map((g) => (
+            <div key={g.row.id}>
+              <Link to={P3_PATHS.event(g.row.id)} className="r4me-drow" data-testid="r4-event-row" data-id={g.row.id}>
+                <span className="r4me-dmain"><b>{g.r.name}</b><small>No date yet</small></span>
+                <span className="r4me-dtag" data-testid="r4-event-pill">Draft</span>
+              </Link>
+              {flags.organiserDraftV2 && ownedIds.has(g.row.id) && (
+                <button type="button" className="r4me-ddel" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete this draft</button>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="r4me-fspace" aria-hidden="true" />
+        <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
+        {sheet}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cls} data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
+      {notices}
       {onlyDrafts && (
         <div data-testid="r4-drafts-filter">
           <p className="r4me-note" data-testid={coming.length + pastRows.length ? 'r4-drafts-only' : 'r4-drafts-none'}>{coming.length + pastRows.length ? 'Showing drafts only' : 'No drafts left.'}</p>
@@ -236,10 +275,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       {(face === 'empty' || face === 'none-coming') && (
         <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
       )}
-      {asking && (
-        <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} onClose={() => setAsking(null)}
-          onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
-      )}
+      {sheet}
     </div>
   );
 }
