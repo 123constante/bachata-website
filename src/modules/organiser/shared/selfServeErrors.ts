@@ -169,6 +169,10 @@ export function isOnboardingRefusal(error: unknown): boolean {
 
 export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegExpMatchArray) => string) }> = [
   { match: ONBOARDING_REFUSAL_MATCH, message: ONBOARDING_REFUSAL },
+  // series.remove refusals (event page, flag organiserMatchEventPage): the message is the matched text itself, because only
+  // the Remove blocked sheet reads it (refusalKind / removeBlocked) and turns it into words. It is never shown as it is.
+  { match: /series_has_sales\s+(tickets|guest_list|raffle)\s+\d{4}-\d{2}-\d{2}/, message: (hit) => hit[0] },
+  { match: /permission_denied:.*ending it needs an admin/, message: (hit) => hit[0] },
   // INT4, the final AW1 contract (admin PR #838): an owner may not delete a session that has per-date changes (named),
   // an id-less or stale-id programme save is refused (reload brings the stored ids), and an owner may only ADD
   // live organiser pages they own or manage. Anchored, and first after the onboarding row (FIX-INT4 S-3): the session title is free text, so
