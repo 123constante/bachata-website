@@ -2,7 +2,7 @@
 
 Size: 5 files, 200 lines.
 Brief-version: 2
-Branch: `claude/organiser-page-look` (part 1 is already on it; fetch and continue there). Open ONE PR for both parts with the body from `.github/pull_request_template.md`; do not merge.
+Branch: `claude/organiser-page-look` (part 1 is already on it; fetch and continue there). PR #3067 is already open for this branch: update its body (from `.github/pull_request_template.md`) to cover both parts, do not open a second one; do not merge.
 Spec: `docs/design/organiser-look/spec.md` on branch `brief/organiser-page-look` (`git fetch origin brief/organiser-page-look && git show origin/brief/organiser-page-look:docs/design/organiser-look/spec.md`). It is the frozen mockup's own CSS. Its values win over this text.
 HTML entities in JSX; explicit px. Files over 2 KB: edit via scripts/safe-edit.py.
 
@@ -30,4 +30,4 @@ Scratchpad `INVENTORY.md` (not committed): each item below, spec line next to li
 Copy value unchanged when the handle is long; failed contacts and failed team still say what failed and keep Try again. Update expectations in `organiserPage.matrix.test.tsx` and `orgTeamSectionEmpty.test.tsx`.
 
 ## Done
-tsc 0 errors in touched files; `npm run test:unit -- src/pages src/modules/profile src/modules/organiser` green; lint links green; mojibake clean; push; open the PR; handover `docs/handover/organiser-page-look.md` with TAP TABLE (control | destination | prototype/OLD) and honest Verified / Not verified. Last commit subject must end with the done marker from the ticket.
+tsc 0 errors in touched files; `npm run test:unit -- src/pages src/modules/profile src/modules/organiser` green; lint links green; mojibake clean; push; update PR #3067; handover `docs/handover/organiser-page-look.md` with TAP TABLE (control | destination | prototype/OLD) and honest Verified / Not verified. Last commit subject must end with the done marker from the ticket.
