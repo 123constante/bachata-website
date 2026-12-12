@@ -951,7 +951,7 @@ const OrganiserProfile = () => {
   // --- Render ---
   return (
     <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-      <article className={photoHero ? 'org-look' : undefined} style={{ fontFamily: BODY, background: D.black, color: D.cream, minHeight: '100vh' }}>
+      <article className={flags.organiserPhotoHeader ? 'org-look' : undefined} style={{ fontFamily: BODY, background: D.black, color: D.cream, minHeight: '100vh' }}>
         {eip?.slot('card')}
 
         {/* HERO */}

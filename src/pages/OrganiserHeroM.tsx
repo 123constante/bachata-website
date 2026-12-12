@@ -164,7 +164,5 @@ export default function OrganiserHeroM({ avatarUrl, name, initials, meta, marks,
   );
 }
 
-/** The spec's meta-line text style, for the page to wrap its meta line in. */
-export const heroMetaStyle: CSSProperties = { lineHeight: 'normal', fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: GOLD };
 /** The spec's bio paragraph style. */
 export const heroBioStyle: CSSProperties = { margin: 0, textAlign: 'center', fontSize: 14, lineHeight: 1.4, color: MUTED, fontWeight: 500, whiteSpace: 'pre-line' };

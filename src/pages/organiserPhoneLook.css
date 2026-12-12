@@ -67,7 +67,7 @@
     background-clip: text;
     color: transparent !important;
     padding-bottom: 6px;
-    margin-bottom: -6px;
+    margin-bottom: -6px !important;
   }
 
   /* Team: centred wrapping row, 100px per person. */
@@ -116,5 +116,6 @@
     flex-wrap: wrap;
     text-align: center;
   }
-  .org-look [data-testid='org-feed-error-team'] { padding-bottom: 20px !important; }
+  .org-look [data-testid='org-feed-error-team'] { margin-bottom: 20px !important; }
+  .org-look [data-testid='org-feed-error-team'] .org-title { margin: 16px 0 20px !important; }
 }

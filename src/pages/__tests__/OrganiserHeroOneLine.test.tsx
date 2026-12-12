@@ -149,3 +149,12 @@ describe.each(layouts)('%s, empty bio, owner', (_n, photo, mobile) => {
     expect(count('London \u00b7 Promoter')).toBe(0);
   });
 });
+
+describe('phone look class on the article (flag, not useIsMobile)', () => {
+  it.each([[true, true], [false, false]])('flag %s, useIsMobile false: org-look %s', async (flag, has) => {
+    feeds.photoHeader = flag; feeds.mobile = false;
+    await renderPage();
+    const article = document.querySelector('article') as HTMLElement;
+    expect(article.classList.contains('org-look')).toBe(has);
+  });
+});
