@@ -1,4 +1,4 @@
-// The W2-C role bar on the public dancer page (flags.personHub ON), blended into the teal ground.
+// The W2-C role bar on the public dancer page, blended into the teal ground.
 // Owner 2026-10-22: the bar must melt into the page at the sides AND the bottom (no visible box),
 // and the page shows ONE Back: the bar's "Back to <name>" replaces the page's own Back.
 //
@@ -26,13 +26,13 @@ export const DANCER_BAR_SIDES =
 
 /**
  * The bar's model for /dancers/:id, or null = no bar (the page keeps its own Back). Same reads and
- * the same rule as the person-page RoleSwitch: nothing with the flag OFF, in a /people/:id tab
+ * the same rule as the person-page RoleSwitch: nothing in a /people/:id tab
  * (context or the page's `embedded` prop), when `skip` (a branch that never shows the bar), or until
  * both reads answer, and never a Back link into a hub that would 404.
  */
 export function useDancerRoleBar(id: string | undefined, slug: string | null | undefined, skip = false): RoleSwitch | null {
   const embedded = useEmbeddedProfile();
-  const off = !flags.personHub || embedded || skip || !id;
+  const off = embedded || skip || !id;
   const { badges } = usePeopleBadges(off ? [] : [id as string]);
   const person = usePersonSnapshot(off ? undefined : id);
   if (off || !person.answered || !person.snapshot?.roles.length) return null;

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Dancer bar blend (ticket dt_b9192c70afac): /dancers/:id with flags.personHub ON shows exactly ONE
+ * Dancer bar blend (ticket dt_b9192c70afac): /dancers/:id shows exactly ONE
  * Back ("Back to <name>" in the bar; the dancer card's own Back is dropped only while the bar is
- * on screen), and flag OFF renders today's page (the card's Back, no bar). Table-driven over the
+ * on screen)). Table-driven over the
  * prod dancer shapes (thin, overfull, no photo, nameless, long name) x role shapes (no public role,
  * one role, two roles) x person read (answered / not yet).
  */
@@ -13,9 +13,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
-import { flags } from '@/lib/featureFlags';
 import type { PersonRole } from '@/lib/searchEntities';
 import { contrastRatio } from '@/modules/dancer-app/theme/tokens';
+import { flags } from '@/lib/featureFlags';
 import { DancerRoleBar } from '../DancerRoleBar';
 import { NO_EXTRAS, type PublicPageV2Data } from '../model';
 import { EXTRAS, SHAPES, type ShapeKey } from './shapes';
@@ -49,9 +49,6 @@ vi.mock('@/modules/person-page/usePersonRoles', () => ({
 
 import DancerProfile from '@/pages/DancerProfile';
 
-const HUB_DEFAULT = flags.personHub;
-const setHub = (on: boolean) => { (flags as { personHub: boolean }).personHub = on; };
-
 const mount = (key: ShapeKey, page: PublicPageV2Data, embedded = false) => {
   const rec = SHAPES[key];
   const slug = key.replace(/\W+/g, '-');
@@ -78,11 +75,11 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   h.roles = [];
   h.answered = true;
-  setHub(false);
+  // Production value. The person page still reads this switch until website#3092 removes it.
+  (flags as unknown as { personHub: boolean }).personHub = true;
 });
 afterEach(() => {
   cleanup();
-  setHub(HUB_DEFAULT);
   vi.restoreAllMocks();
 });
 
@@ -106,18 +103,8 @@ const ROLES: [string, PersonRole[], boolean][] = [
 
 describe.each(DANCERS)('%s dancer', (_n, key, page) => {
   describe.each(ROLES)('%s', (_r, roles, hub) => {
-    it('flag OFF: today\'s page, the card\'s own Back only, no bar', async () => {
-      h.roles = roles;
-      mount(key, page);
-      await settle();
-      expect(backs()).toHaveLength(1);
-      expect(q('dancer-back')).not.toBeNull();
-      expect(q('role-switch')).toBeNull();
-    });
-
-    it('flag ON, person read answered: exactly one Back', async () => {
-      setHub(true);
-      h.roles = roles;
+    it('person read answered: exactly one Back', async () => {
+        h.roles = roles;
       mount(key, page);
       await settle();
       expect(backs()).toHaveLength(1);
@@ -129,9 +116,8 @@ describe.each(DANCERS)('%s dancer', (_n, key, page) => {
       expect(q('dancer-share')).not.toBeNull();
     });
 
-    it('flag ON, person read not answered yet: today\'s Back, never two', async () => {
-      setHub(true);
-      h.roles = roles;
+    it('person read not answered yet: today\'s Back, never two', async () => {
+        h.roles = roles;
       h.answered = false;
       mount(key, page);
       await settle();
@@ -143,8 +129,7 @@ describe.each(DANCERS)('%s dancer', (_n, key, page) => {
 });
 
 describe('a /people/:id tab (embedded prop, no context)', () => {
-  it('flag ON: no bar and no Back (the person page owns Back)', async () => {
-    setHub(true);
+  it('no bar and no Back (the person page owns Back)', async () => {
     h.roles = ['dj', 'dancer'];
     mount('photoless', { extrasOk: true, extras: NO_EXTRAS }, true);
     await settle();
@@ -153,9 +138,8 @@ describe('a /people/:id tab (embedded prop, no context)', () => {
   });
 });
 
-describe('the bar blends into the teal page (flag ON)', () => {
+describe('the bar blends into the teal page ', () => {
   it('its warm ground is a layer behind the content that fades out at the sides AND the bottom', async () => {
-    setHub(true);
     h.roles = ['dj', 'dancer'];
     mount('photoless', { extrasOk: true, extras: NO_EXTRAS });
     await settle();
@@ -181,22 +165,13 @@ describe('the bar blends into the teal page (flag ON)', () => {
 
 describe('hero labels on the lightest teal stop', () => {
   const LIGHTEST = '#1C7D93';
-  // Today's colours, kept byte for byte with the flag OFF (DANCER, then the facts and SPEAKS).
-  const TODAY = ['#cff3f6', '#bfe9ee', '#bfe9ee', '#bfe9ee', '#bfe9ee'];
   const hex = (rgb: string) => `#${(rgb.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
   const labels = () => Array.from((q('dancer-portrait') as HTMLElement).querySelectorAll<HTMLElement>('.tracking-\\[2px\\]'));
 
-  it('flag ON: every small label measures >= 4.5 even on the lightest stop', async () => {
-    setHub(true);
+  it('every small label measures >= 4.5 even on the lightest stop', async () => {
     mount('complete + all extras', { extrasOk: true, extras: EXTRAS.full });
     await settle();
     expect(labels().map((l) => l.textContent)).toEqual(['DANCER', 'Dancing', 'Level', 'Style', 'SPEAKS']);
     for (const l of labels()) expect(contrastRatio(hex(l.style.color), LIGHTEST), l.textContent ?? '').toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('flag OFF: today\'s label colours, unchanged', async () => {
-    mount('complete + all extras', { extrasOk: true, extras: EXTRAS.full });
-    await settle();
-    expect(labels().map((l) => hex(l.style.color))).toEqual(TODAY);
   });
 });
