@@ -15,6 +15,7 @@ vi.mock('../../onboarding/GateHost', () => ({ GateHost: () => null }));
 import P3Routes from '../../shell/P3Routes';
 import { EVENTS_FIXTURE_CASES, eventsFixtureClient, EVENTS_FIXTURE_SPECS } from '../__fixtures__/eventsFixture';
 import { R4Shell } from '../R4Shell';
+import { organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { FinishedPopup } from '../../screens/FinishedPopup';
 
 const at = (path: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><P3Routes /></MemoryRouter></QueryClientProvider>);
@@ -112,6 +113,25 @@ describe('organiserMatchFixtures: My events', () => {
     const behind = screen.getByTestId('p3-finished-behind');
     expect(behind.hasAttribute('inert')).toBe(true);
     expect(behind.getAttribute('aria-hidden')).toBe('true');
+  });
+  it('archived series that Home does not return: chip built from the loaded workspace series (pressed, Finished pill, no dates)', async () => {
+    const qc = eventsFixtureClient(EVENTS_FIXTURE_SPECS.offcal);
+    expect(JSON.stringify(qc.getQueryData(organiserHomeQueryKey(undefined)))).not.toContain('fx-bf');
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/account/p3/events/fx-bf']}>
+          <Routes><Route element={<R4Shell />}><Route path="/account/p3/events/:seriesId" element={<FinishedPopup />} /></Route></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('p3-finished-popup');
+    const chip = screen.getAllByTestId('r4me-chip')[0];
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(chip.textContent).toBe('Fridays');
+    expect(screen.getByTestId('r4-event-pill').textContent).toBe('Finished');
+    expect(screen.queryByTestId('r4me-share')).toBeNull();
+    expect(screen.queryByTestId('r4me-edit-all')).toBeNull();
+    expect(document.body.textContent).not.toContain('undefined');
   });
   it('See your events replaces history: Back does not reopen the pop-up', async () => {
     realRoute(['/account/p3/events', '/account/p3/events/fx-bf'], 1);

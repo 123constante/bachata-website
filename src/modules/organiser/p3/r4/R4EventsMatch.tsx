@@ -39,9 +39,10 @@ function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string
   );
 }
 
-/** showEndedChip (only the Finished pop-up background passes it): the id of an ended series to show as the selected chip, name + pill only. */
+/** endedSeriesSource (only the Finished pop-up background passes it): the series the event page loaded, shown as the selected chip, name + pill only. Used when Home does not list it (an archived series). */
+export interface EndedSeriesSource { id: string; name: string; lastDate: string | null }
 /** Organiser My events, flag organiserMatchMyEvents (needs organiserLookEvents): the frozen mockup's chips, date tiles and party rows. Same rows and handlers as R4EventsV2. */
-export function R4EventsMatch({ c, redirect, confirmation, showEndedChip }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null; showEndedChip?: string }) {
+export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null; endedSeriesSource?: EndedSeriesSource }) {
   const navigate = useNavigate();
   const home = useP3Home();
   const refLink = useP3RefLink(c.page?.id ?? null);
@@ -95,9 +96,18 @@ export function R4EventsMatch({ c, redirect, confirmation, showEndedChip }: { c:
   // Greyed past tiles never count: only dates from today on.
   const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1;
   // Only the Finished pop-up background (flag organiserMatchFinishedPopup) shows an ended series, as the first chip.
+  const showEndedChip = endedSeriesSource?.id;
   const endedRow = showEndedChip ? byId.get(showEndedChip) : undefined;
   const endedR = showEndedChip ? m.past.find((r) => r.id === showEndedChip) : undefined;
-  const endedG: Group[] = endedRow && endedR ? [{ row: endedRow, r: endedR, nights: nightsOf(endedRow) }] : [];
+  // Home leaves archived series out: build the chip from the loaded series instead (name + Finished pill + last date for the weekday).
+  const loaded: Group | null = endedSeriesSource && !endedRow
+    ? {
+        row: { id: endedSeriesSource.id, name: endedSeriesSource.name, publicEventRef: '', upcoming: 0, next: null } as unknown as P3Row,
+        r: { id: endedSeriesSource.id, name: endedSeriesSource.name, when: null, extra: null, pill: { word: 'Finished', tone: 'grey' }, draft: false },
+        nights: endedSeriesSource.lastDate ? [{ date: endedSeriesSource.lastDate, occ: null, old: true }] : [],
+      }
+    : null;
+  const endedG: Group[] = endedRow && endedR ? [{ row: endedRow, r: endedR, nights: nightsOf(endedRow) }] : loaded ? [loaded] : [];
   const series = [...endedG, ...groups.filter(isSeries)];
   const parties = groups.filter((g) => !isSeries(g));
   const cur = series.find((g) => g.row.id === chosen) ?? series[0] ?? null;

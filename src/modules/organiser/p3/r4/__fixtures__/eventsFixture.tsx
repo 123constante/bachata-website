@@ -6,6 +6,8 @@ import type { HomeOrganiser, OrganiserHome } from '@/modules/organiser/shared/se
 import { organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { onboardingStatusKey } from '../../onboarding/statusQuery';
 import { shareCodeKey } from '../../data/analyticsV2';
+import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
+import type { EventWorkspace } from '../../../events/eventModel';
 import { P3_PATHS } from '../../shell/paths';
 import { R4Shell } from '../R4Shell';
 import { useEventChoice } from '../EventChoice';
@@ -46,8 +48,9 @@ const SPECS: Record<EventsFixtureCase, Array<ReturnType<typeof series>>> = {
   one: [series('fx-ws', 'Winter social', 'live', ['2026-12-19']), PAST],
   draftevent: [bfOld('draft'), series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
   'home-empty': [],
-  // The frame's Fridays series reads Finished (ended): a past date only. Christmas Social is the one coming party (spec offcal).
-  offcal: [{ ...series('fx-bf', 'Bachata Fridays', 'ended', PAST_FRIDAYS), upcoming_count: 0 }, series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
+  // The frame's Fridays series is ARCHIVED, so Home does not return it (prod: archived series are never in organiser_home_v1);
+  // its chip comes from the workspace read EventPage already holds (seeded below). Christmas Social is the one coming party (spec offcal).
+  offcal: [series('fx-bs', 'Bachata Sundays', 'live', SUNDAYS), series('fx-xs', 'Christmas Social', 'live', ['2026-12-19']), PAST],
 };
 
 export const EVENTS_FIXTURE_SPECS = SPECS;
@@ -57,6 +60,11 @@ export function eventsFixtureClient(rows: Array<ReturnType<typeof series>>, user
   const org = { id: ORG, name: 'Bachata Fridays', slug: 'bachata-fridays', avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: rows } as unknown as HomeOrganiser;
   const home: OrganiserHome = { today: TODAY, organisers: [org] };
   qc.setQueryData(organiserHomeQueryKey(userId), home);
+  // The archived Fridays series' workspace read (what useEventWorkspace returns for the pop-up route); not in the Home rows above.
+  qc.setQueryData(eventWorkspaceQueryKey('fx-bf'), {
+    series: { id: 'fx-bf', name: 'Bachata Fridays', lifecycle_status: 'archived' },
+    dates: PAST_FRIDAYS.map((d, i) => ({ id: `fx-bf-${i}`, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false })),
+  } as unknown as EventWorkspace);
   qc.setQueryData(shareCodeKey(userId, ORG), { code: null, disabled: true });
   // A fully set-up organiser: no Settings bar (GraceBanner) above the page, as in the mockup.
   qc.setQueryData(onboardingStatusKey(userId), { complete: true, is_admin: false, person: { missing: [] }, organisers: [{ id: ORG, name: 'Bachata Fridays', complete: true, missing: [] }], new_rules: true });

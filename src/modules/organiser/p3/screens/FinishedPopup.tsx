@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { P3_PATHS } from '../shell/paths';
+import { useEventWorkspace } from '../../shared/runCommands';
 import { R4EventsMatch } from '../r4/R4EventsMatch';
 import { useEventChoice } from '../r4/EventChoice';
 import { useNoPageRedirect } from '../r4/r4Notices';
@@ -31,10 +32,13 @@ export function FinishedPopup() {
   const { seriesId } = useParams();
   const c = useEventChoice();
   const redirect = useNoPageRedirect();
+  // The series the event page already loaded (same cache entry, no new request): Home leaves archived series out.
+  const ws = useEventWorkspace(seriesId).data;
+  const endedSeriesSource = seriesId ? { id: seriesId, name: ws?.series.name ?? '', lastDate: ws?.dates.map((d) => d.occurrence_date).sort().pop() ?? null } : undefined;
   const leave = () => nav(P3_PATHS.events, { replace: true });
   return (
     <>
-      <div aria-hidden="true" {...{ inert: '' }} data-testid="p3-finished-behind"><R4EventsMatch c={c} redirect={redirect} confirmation={null} showEndedChip={seriesId} /></div>
+      <div aria-hidden="true" {...{ inert: '' }} data-testid="p3-finished-behind"><R4EventsMatch c={c} redirect={redirect} confirmation={null} endedSeriesSource={endedSeriesSource && endedSeriesSource.name ? endedSeriesSource : undefined} /></div>
       <style>{SHEET_CSS}</style>
       <Sheet title="This event has finished" onClose={leave}>
         <div data-testid="p3-finished-popup" style={{ display: 'contents' }}>
