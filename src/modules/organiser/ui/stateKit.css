@@ -25,3 +25,5 @@
 .r4-look:has(.org-state-kit.org-screen) .r4-exit,.r4-look:has(.org-state-kit.org-screen) .r4-header,.r4-look:has(.org-state-kit.org-screen) [data-testid="r4-header"],.r4-look:has(.org-state-kit.org-screen) .r4-tabs{display:none!important}
 .p3-theme.p3-frame.r4-look:has(.org-state-kit.org-screen){padding-bottom:0;background:#fff}
 .r4-look:has(.org-state-kit.org-screen) .r4-main{padding:0}
+.r4-nosignal{padding:10px 16px 0}
+.r4-look:has(.org-banner:not(.r4-nosignal .org-banner)) .r4-nosignal,.r4-look:has(.org-state-kit.org-screen) .r4-nosignal{display:none}

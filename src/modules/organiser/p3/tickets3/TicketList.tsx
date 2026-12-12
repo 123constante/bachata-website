@@ -5,6 +5,7 @@ import { WorkspaceGate } from '../screens/EventPage';
 import { useManagedTypes, useSeriesTypes, useSummary } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { flags } from '@/lib/featureFlags';
+import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { ticketListRows, type ListDate, type TicketListRow } from './ticketListModel';
 import './ticketList.css';
 
@@ -95,6 +96,11 @@ function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; nam
   else {
     const sales = summary.data?.ok ? summary.data.types : undefined;
     state = { kind: 'ready', rows: ticketListRows(types.data.filter((t) => t.status !== 'closed'), sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
+  }
+  if (flags.organiserMatchStates) {
+    const back = { label: 'Event', onClick: () => nav(P3_PATHS.event(seriesId)) };
+    if (state.kind === 'loading') return <KitLoading layout="hero" back={back} onRetry={() => void types.refetch()} testId="tix3-loading" />;
+    if (state.kind === 'error') return <KitScreen back={back} testId="tix3-error"><StateBlock kind="error" onRetry={() => void types.refetch()} /></KitScreen>;
   }
   return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />;
 }

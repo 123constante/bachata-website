@@ -15,6 +15,7 @@ import './r4.css';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { NoSignalBanner, useOnline } from '../../ui/StateKit';
 
 // Dashboard switch (flag dashboardSwitchR4): the top-right Switch profile sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
@@ -118,6 +119,8 @@ export function R4Shell() {
   const { pathname } = useLocation();
   const tab = r4TabOf(pathname);
   const [picker, setPicker] = useState(false);
+  // Flag organiserMatchStates: one no-signal banner for every R4 screen (hook always called).
+  const online = useOnline();
   const bare = flags.organiserMatchCreatePicker && picker;
   // Flag organiserMatchHome: the Home tab draws its own title, no grey exit bar and no page-switch header (the mockup frames have none).
   const matchHome = flags.organiserMatchHome && flags.organiserHomeV2 && tab === 'home' && pathname === P3_PATHS.home;
@@ -131,6 +134,7 @@ export function R4Shell() {
     <div className={(matchHome || matchEvents) ? 'p3-theme p3-frame r4-look r4-mh' : 'p3-theme p3-frame r4-look'} data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
+        {flags.organiserMatchStates && !online && <div className="r4-nosignal" data-testid="r4-nosignal"><NoSignalBanner /></div>}
         {!bare && !matchHome && !matchEvents && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
