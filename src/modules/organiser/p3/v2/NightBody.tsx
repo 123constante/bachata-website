@@ -33,10 +33,37 @@ import { V2 } from './copy';
 import './nightBody.css';
 
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
-const formOf = (r: DraftSession): SessForm => ({
+export const formOf = (r: DraftSession): SessForm => ({
   type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: null,
   people: (r.people ?? []).filter((p) => !p.removed).map((p) => ({ profileId: p.id, name: p.name, role: p.role ?? 'teaching' })),
 });
+
+/** The ids of every teacher on these rows (the "Not claimed" read asks about them). */
+export const teachingIds = (rows: DraftSession[]): string[] => [...new Set(rows.flatMap((r) => (r.people ?? []).filter((p) => !p.removed && p.role === 'teaching').map((p) => p.id)))];
+
+/**
+ * Invite tags for one date's classes: open invite -> "Invited", expired -> "Expired", else a teacher nobody has claimed -> "Not claimed".
+ * Shared by the night page and the Every tab (which asks about the next coming date).
+ */
+export function useInviteTags(dateId: string | null, ids: string[], enabled: boolean) {
+  const on = enabled && !!dateId;
+  const unclaimed = useQuery({ queryKey: unclaimedKey(dateId ?? '', ids), queryFn: () => fetchUnclaimedTeachers(dateId ?? '', ids), enabled: ids.length > 0 && on });
+  const notClaimed = new Set((unclaimed.data ?? []).map((u) => u.profile_id));
+  const invites = useQuery({ queryKey: classInvitesKey(dateId ?? ''), queryFn: () => listClassInvites(dateId ?? ''), enabled: on });
+  return (c: { itemId: string | null; addedId: string | null }, p: { profileId: string; name: string }): string | null => {
+    const mineInv = invitesForClass(invites.data ?? [], c).filter((i) => i.display_name.trim().toLowerCase() === p.name.trim().toLowerCase());
+    if (mineInv.some((i) => i.status === 'open')) return 'Invited';
+    if (mineInv.length) return 'Expired';
+    return notClaimed.has(p.profileId) ? 'Not claimed' : null;
+  };
+}
+
+/** One person under a block: face, name and tag. The ONE renderer for the night page and the Every tab. */
+export const nightPerson = (p: { profileId: string; name: string }, tag: string | null): ReactNode => (
+  <span className="nb-person" data-testid="nb-person">
+    <span className="nb-pill"><Avatar id={p.profileId} name={p.name} url={null} size={30} />{p.name}{tag && <small className="nb-tag" data-testid="nb-tag">{tag}</small>}</span>
+  </span>
+);
 
 /**
  * The night page body (flag organiserMatchEventPage): the night's classes and parties as a timeline, an add button,
@@ -81,22 +108,13 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const mine = !oneOff;
   const own = { flyer: mine && ownedKeys(date, 'flyer').length > 0, where: mine && ownedKeys(date, 'where').length > 0, about: mine && ownedKeys(date, 'about').length > 0 };
 
-  // "Not claimed" tag: the same read the session sheet uses for teachers nobody has claimed yet.
-  const ids = [...new Set(rows.flatMap((r) => (r.people ?? []).filter((p) => !p.removed && p.role === 'teaching').map((p) => p.id)))];
-  const unclaimed = useQuery({ queryKey: unclaimedKey(date.id, ids), queryFn: () => fetchUnclaimedTeachers(date.id, ids), enabled: ids.length > 0 && !blocked });
-  const notClaimed = new Set((unclaimed.data ?? []).map((u) => u.profile_id));
   const sessions = rows.map(formOf);
-
-  // Invite tags: open invite -> "Invited", expired -> "Expired", else a teacher nobody has claimed -> "Not claimed".
-  const invites = useQuery({ queryKey: classInvitesKey(date.id), queryFn: () => listClassInvites(date.id), enabled: !blocked });
+  const tagOf = useInviteTags(date.id, teachingIds(rows), !blocked);
   const tagFor = (s: SessForm, p: { profileId: string; name: string }): string | null => {
     const r = rows[sessions.indexOf(s)];
     const item = r?.original && typeof r.original.series_item_id === 'string' ? r.original.series_item_id : null;
     const added = r?.original && typeof r.original.added_session_id === 'string' ? r.original.added_session_id : null;
-    const mineInv = invitesForClass(invites.data ?? [], { itemId: item, addedId: added }).filter((i) => i.display_name.trim().toLowerCase() === p.name.trim().toLowerCase());
-    if (mineInv.some((i) => i.status === 'open')) return 'Invited';
-    if (mineInv.length) return 'Expired';
-    return notClaimed.has(p.profileId) ? 'Not claimed' : null;
+    return tagOf({ itemId: item, addedId: added }, p);
   };
 
   const save = async (next: DraftSession[]): Promise<boolean> => {
@@ -200,14 +218,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
-        person={(p, sf) => {
-          const tag = tagFor(sf, p);
-          return (
-            <span className="nb-person" data-testid="nb-person">
-              <span className="nb-pill"><Avatar id={p.profileId} name={p.name} url={null} size={30} />{p.name}{tag && <small className="nb-tag" data-testid="nb-tag">{tag}</small>}</span>
-            </span>
-          );
-        }} />
+        person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       <div className="nb-chips" data-testid="nb-chips">
