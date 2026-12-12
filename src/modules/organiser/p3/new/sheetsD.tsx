@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { uploadToR2, MAX_VIDEO_BYTES } from '@/lib/uploadToR2';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, checkFlyerFile } from '../../shared/flyerModel';
 import { PAYMENT_LABEL, type PaymentMethod } from '../../events/paymentModel';
@@ -88,7 +88,6 @@ export function TicketsSheet({ draft, commit, close }: SheetProps) {
         {row('door', PAYMENT_LABEL.door, pay.includes('door'))}
         {row('free', 'Free entry', pay.includes('free'))}
       </div>
-      <button type="button" className="nnd-main" onClick={close} data-testid="nnd-done">Done</button>
     </>
   );
 }
@@ -129,7 +128,7 @@ export function FlyerSheet({ draft, close }: SheetProps) {
   );
 }
 
-/** Video: upload (50 MB cap) or a YouTube / Vimeo link. Edits a local list; Done writes default_video_urls. */
+/** Video: upload (50 MB cap) or a YouTube / Vimeo link. Every Add, Remove and upload is written at once. */
 export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBusy?: (busy: boolean) => void }) {
   const [list, setList] = useState<string[]>(draft.videoUrls ?? []);
   const [link, setLink] = useState('');
@@ -138,12 +137,23 @@ export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBu
   // Tell the host while an upload runs, so a background tap or Escape cannot close the sheet and lose it.
   useEffect(() => { onBusy?.(busy); }, [busy, onBusy]);
   useEffect(() => () => onBusy?.(false), [onBusy]);
-  const dirty = JSON.stringify(list) !== JSON.stringify(draft.videoUrls ?? []);
-  const done = () => { if (dirty) commit((d: CreateDraft) => ({ ...d, videoUrls: list })); close(); };
-  const add = () => {
+  // The text a Close tap already tried to add: a second Close with the same text closes.
+  const tried = useRef('');
+  const add = (): boolean => {
     const t = link.trim();
-    if (!VIDEO_LINK.test(t)) { setErr('Paste a YouTube or Vimeo link that starts with https://'); return; }
+    if (!VIDEO_LINK.test(t)) { setErr('Paste a YouTube or Vimeo link that starts with https://'); return false; }
     setErr(null); setLink(''); setList((l) => (l.includes(t) ? l : [...l, t]));
+    commit((c: CreateDraft) => ((c.videoUrls ?? []).includes(t) ? c : { ...c, videoUrls: [...(c.videoUrls ?? []), t] }));
+    return true;
+  };
+  const remove = (u: string) => {
+    setList((l) => l.filter((x) => x !== u));
+    commit((c: CreateDraft) => ({ ...c, videoUrls: (c.videoUrls ?? []).filter((x) => x !== u) }));
+  };
+  const closeSheet = () => {
+    const t = link.trim();
+    if (t && tried.current !== t) { tried.current = t; add(); return; }
+    close();
   };
   const upload = async (f: File | undefined) => {
     if (!f) return;
@@ -164,20 +174,19 @@ export function VideoSheet({ draft, commit, close, onBusy }: SheetProps & { onBu
   };
   return (
     <>
-      <Head title="Video" close={close} disabled={busy} />
-      {list.map((u, i) => (
-        <div className="nnd-vrow" key={u} data-testid="nnd-vrow"><span>{u}</span><button type="button" className="nnd-quiet" onClick={() => setList(list.filter((_, j) => j !== i))} data-testid="nnd-vremove">Remove</button></div>
+      <Head title="Video" close={closeSheet} disabled={busy} />
+      {list.map((u) => (
+        <div className="nnd-vrow" key={u} data-testid="nnd-vrow"><span>{u}</span><button type="button" className="nnd-quiet" onClick={() => remove(u)} data-testid="nnd-vremove">Remove</button></div>
       ))}
       <label className="nnd-up" aria-disabled={busy}>{busy ? 'Uploading\u2026' : '⬆ Upload from my phone'}
         <input type="file" accept="video/*" className="nnd-file" disabled={busy} onChange={(e) => void upload(e.target.files?.[0])} data-testid="nnd-video-input" />
       </label>
       <div className="nnd-linkrow">
-        <input className="nnd-in" type="url" aria-label="Video link" placeholder="Paste a video link" value={link} onChange={(e) => setLink(e.target.value)} data-testid="nnd-video-link" />
+        <input className="nnd-in" type="url" aria-label="Video link" placeholder="Or paste a YouTube link" value={link} onChange={(e) => setLink(e.target.value)} data-testid="nnd-video-link" />
         <button type="button" className="nnd-addbtn" onClick={add} data-testid="nnd-video-add">Add</button>
       </div>
-      <p className="nnd-why">YouTube or Vimeo link, or a short video up to 50 MB.</p>
+      <p className="nnd-why">YouTube or Vimeo link, or a short clip up to 50 MB.</p>
       {err && <p className="nnd-bad" role="alert" data-testid="nnd-video-err">{err}</p>}
-      <button type="button" className="nnd-main" onClick={done} disabled={busy} data-testid="nnd-done">Done</button>
     </>
   );
 }

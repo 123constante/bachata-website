@@ -90,6 +90,19 @@ describe('F1: a change made after the sessions step landed is sent', () => {
     await act(async () => { await h.result.current.run(false); });
     expect(programs().at(-1)!.command.payload.days).toEqual([]);
   });
+  it('(b3) programme landed, an edit send fails, every session removed: the empty programme is sent', async () => {
+    const h = mount([A]);
+    await act(async () => { await h.result.current.run(false); });
+    srv.failProgram = true;
+    h.rerender({ draft: draftOf([{ ...A, end: '22:00' }]) });
+    await act(async () => { await h.result.current.run(false); });
+    srv.failProgram = false;
+    const before = programs().length;
+    h.rerender({ draft: draftOf([]) });
+    await act(async () => { await h.result.current.run(false); });
+    expect(programs()).toHaveLength(before + 1);
+    expect(programs().at(-1)!.command.payload.days).toEqual([]);
+  });
   it('(c) an unchanged retry sends sessions only once', async () => {
     srv.failLive = true;
     const h = mount([A, B]);

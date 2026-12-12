@@ -400,7 +400,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     dropStaleCover();
     const hasCover = !!cover || !!coverUrl.current;
     const base = { organiserId: organiser.id, today, hasCover, goLive };
-    const probe = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: landedCmd.current.has('sessions') });
+    const probe = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: done.current.has('sessions') });
     if (!probe.length) {
       // Untouched, blocked, or Go live off: nothing is sent. A draft that exists is finished on its page (R2-5).
       if (created()) {
@@ -441,7 +441,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         stale.current = false;
       }
       await ensureCity();
-      plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: landedCmd.current.has('sessions') });
+      plan = savePlan(draft, { ...base, coverUrl: coverUrl.current, cityId: cityId.current ?? null, sessionsLanded: done.current.has('sessions') });
       left = plan.filter((p) => !isDone(p)).map((p) => p.key);
       // S2.2: the create went early with the name; what was typed since goes now
       if (earlyLanded.current) {

@@ -81,9 +81,10 @@ describe('Tickets sheet', () => {
     fireEvent.click(t('nns-close'));
     expect(last.pay).toEqual([]);
   });
-  it('unchanged Done writes nothing', () => {
+  it('has no Done button; Close writes nothing when untouched', () => {
     go('price');
-    fireEvent.click(t('nnd-done'));
+    expect(screen.queryByTestId('nnd-done')).toBeNull();
+    fireEvent.click(t('nns-close'));
     expect(writes).toBe(0);
   });
 });
@@ -139,7 +140,7 @@ describe('Video sheet', () => {
     expect((t('nnd-video-link') as HTMLInputElement).value).toBe('https://example.com/v');
     fireEvent.change(t('nnd-video-link'), { target: { value: 'https://youtu.be/abc' } });
     fireEvent.click(t('nnd-video-add'));
-    fireEvent.click(t('nnd-done'));
+    fireEvent.click(t('nns-close'));
     expect(last.videoUrls).toEqual(['https://youtu.be/abc']);
     expect(createPayload(last, { cityId: null }).default_video_urls).toEqual(['https://youtu.be/abc']);
   });
@@ -154,15 +155,47 @@ describe('Video sheet', () => {
     fireEvent.change(t('nnd-video-input'), { target: { files: [new File(['x'], 's.mp4', { type: 'video/mp4' })] } });
     await waitFor(() => expect(screen.getAllByTestId('nnd-vrow')).toHaveLength(1));
     expect(up.fn).toHaveBeenCalledWith(expect.any(File), 'venue-videos');
-    fireEvent.click(t('nnd-done'));
+    fireEvent.click(t('nns-close'));
     expect(last.videoUrls).toEqual(['https://cdn.test/v.mp4']);
   });
-  it('Close discards; unchanged Done writes nothing', () => {
+  it('has no Done button; Close with nothing typed writes nothing', () => {
+    go('video');
+    expect(screen.queryByTestId('nnd-done')).toBeNull();
+    fireEvent.click(t('nns-close'));
+    expect(writes).toBe(0);
+    expect(screen.queryByTestId('nns-sheet-video')).toBeNull();
+  });
+  it('Add writes the link at once', () => {
     go('video');
     fireEvent.change(t('nnd-video-link'), { target: { value: 'https://youtu.be/abc' } });
     fireEvent.click(t('nnd-video-add'));
+    expect(writes).toBe(1);
+    expect(last.videoUrls).toEqual(['https://youtu.be/abc']);
+  });
+  it('Remove writes at once', () => {
+    go('video', { videoUrls: ['https://youtu.be/abc', 'https://vimeo.com/1'] });
+    fireEvent.click(screen.getAllByTestId('nnd-vremove')[0]);
+    expect(writes).toBe(1);
+    expect(last.videoUrls).toEqual(['https://vimeo.com/1']);
+  });
+  it('Close with a valid typed link adds it and stays open; the next Close closes', () => {
+    go('video');
+    fireEvent.change(t('nnd-video-link'), { target: { value: 'https://youtu.be/abc' } });
     fireEvent.click(t('nns-close'));
+    expect(last.videoUrls).toEqual(['https://youtu.be/abc']);
+    expect(screen.getByTestId('nns-sheet-video')).toBeTruthy();
+    fireEvent.click(t('nns-close'));
+    expect(screen.queryByTestId('nns-sheet-video')).toBeNull();
+  });
+  it('Close with typed invalid text keeps the sheet open with the error; a second Close closes', () => {
+    go('video');
+    fireEvent.change(t('nnd-video-link'), { target: { value: 'nonsense' } });
+    fireEvent.click(t('nns-close'));
+    expect(screen.getByTestId('nns-sheet-video')).toBeTruthy();
+    expect(t('nnd-video-err').textContent).toContain('YouTube or Vimeo');
     expect(writes).toBe(0);
+    fireEvent.click(t('nns-close'));
+    expect(screen.queryByTestId('nns-sheet-video')).toBeNull();
   });
   it('P424: an uploaded video survives Close, the background and Escape', async () => {
     for (const shut of [() => fireEvent.click(t('nns-close')), () => fireEvent.click(t('nns-scrim')), () => fireEvent.keyDown(document, { key: 'Escape' })]) {
