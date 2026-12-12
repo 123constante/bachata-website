@@ -204,6 +204,10 @@ textarea.p3-ob-inp { min-height: 120px; padding: 12px 18px; resize: none; line-h
   .p3-ob[data-rm="on"] .p3-ob-m { font-size: 14px; line-height: 1.4; color: var(--mut); }
   .p3-ob[data-rm="on"] .p3-ob-btn { min-height: 52px; padding: 0 18px; font-size: 17px; font-weight: 700; }
   .p3-ob[data-rm="on"] .p3-ob-btn-sm { min-height: 44px; font-size: 14px; padding: 0 14px; }
+  /* organiserMatchPageName: Name your page step. */
+  .p3-ob[data-rm="on"][data-screen="name-page"] .p3-ob-inp { min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 17px; }
+  .p3-ob[data-rm="on"][data-screen="name-page"] .p3-ob-inp::placeholder { color: #757575; }
+  .p3-ob[data-rm="on"][data-screen="name-page"] .p3-ob-why { margin: 0; font-size: 14px; color: var(--mut); text-align: center; line-height: normal; }
 }
 /* "Show all" sheet is portalled outside .p3-ob (and the ob container): same row values, no container query. */
 .p3-ob-layer[data-rm="on"] .p3-ob-row > svg { width: 12px; height: 12px; stroke-width: 2.6; transform: translate(2.5px, 0.5px); color: var(--mut); }

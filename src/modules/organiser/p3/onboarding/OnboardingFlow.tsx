@@ -671,9 +671,12 @@ function PageScreens(props: PageScreensProps) {
       {error.next === 'finish_profile' && <button type="button" className="p3-ob-lnk" onClick={onFinishProfile}>Finish your profile</button>}
     </p>
   );
+  // organiserMatchPageName: on the Name your page step the reason sits under the box, not in the foot.
+  const whyInBody = flags.organiserMatchPageName && step === 'name-page';
+  const whyLine = !errorLine && reason && step !== 'welcome' && step !== 'find' && reason !== NAME_TOO_LONG ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{reason}</p> : null;
   const foot = (
     <>
-      {errorLine || (reason && step !== 'welcome' && step !== 'find' && reason !== NAME_TOO_LONG ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{reason}</p> : null)}
+      {errorLine || (whyInBody ? null : whyLine)}
       {step === 'find' && <FindInviteNote />}
       <button
         type="button"
@@ -741,6 +744,7 @@ function PageScreens(props: PageScreensProps) {
           <input className="p3-ob-inp" type="text" autoComplete="off" placeholder="Page name" aria-labelledby="p3-ob-title" value={d.name} maxLength={NAME_MAX + 20}
             aria-invalid={nameLine ? 'true' : undefined} aria-describedby={nameLine ? 'p3-ob-rename-err' : undefined}
             onChange={(e) => { set('name', e.target.value); setNameErr(null); }} onKeyDown={enter} data-testid="p3-ob-rename" />
+          {whyInBody && whyLine}
           {nameLine && (
             <p className="p3-ob-err" id="p3-ob-rename-err" role="alert" data-testid="p3-ob-rename-err">
               {nameLine}
