@@ -1,0 +1,26 @@
+/* Event page status sheets (part 2a). Everything under .evs-sheet, px only. */
+.ev2-sheet.evs-sheet .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
+.ev2-sheet.evs-sheet .ev2-sheet-panel { background: #fff; border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.evs-sheet .ev2-sheet-head { height: 40px; display: flex; align-items: center; justify-content: space-between; }
+.ev2-sheet.evs-sheet .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; margin: 0; }
+.ev2-sheet.evs-sheet .ev2-sheet-close-word { height: 40px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px 'Inter Variable', sans-serif; cursor: pointer; }
+.ev2-sheet.evs-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.evs-sheet .ev2-sheet-body > * { flex: none; }
+.evs-sheet .evs-group { display: flex; flex-direction: column; gap: 10px; }
+.evs-sheet .evs-p { margin: 15px 0; }
+.evs-sheet .evs-bold { font-weight: 700; }
+.evs-sheet .evs-red { color: #b3261e; font-weight: 700; }
+.evs-sheet .evs-label { font-weight: 700; margin: 14px 0 8px; }
+.evs-sheet .evs-ask { font: 700 20px/27px 'Inter Variable', sans-serif; text-align: center; margin: 14px 0 8px; }
+.evs-sheet .evs-row { display: flex; gap: 8px; }
+.evs-sheet .evs-row > button { flex: 1 1 0; min-width: 0; }
+.evs-sheet .evs-alert { color: #b3261e; margin: 10px 0 0; font-weight: 600; }
+.evs-sheet .evs-main, .evs-sheet .evs-ghost, .evs-sheet .evs-quiet, .evs-sheet .evs-choice { display: flex; align-items: center; justify-content: center; font-family: 'Inter Variable', sans-serif; cursor: pointer; box-sizing: border-box; }
+.evs-sheet .evs-main { width: 100%; min-height: 52px; background: #1d0a03; color: #fff; border: 0; border-radius: 14px; font-weight: 700; font-size: 15px; }
+.evs-sheet .evs-main.evs-red-bg { background: #b3261e; }
+.evs-sheet .evs-ghost { width: 100%; min-height: 48px; background: #fff; border: 1.5px solid #e8e2dc; border-radius: 14px; font-weight: 600; font-size: 15px; color: #1d0a03; }
+.evs-sheet .evs-ghost.pri { border: 2px solid #b9481a; color: #b9481a; }
+.evs-sheet .evs-choice { height: 48px; padding: 0 4px; background: #fff; border: 2px solid #b9481a; color: #b9481a; border-radius: 14px; font-weight: 600; font-size: 15px; }
+.evs-sheet .evs-choice[aria-pressed="true"] { background: #b9481a; color: #fff; }
+.evs-sheet .evs-quiet { width: 100%; min-height: 44px; background: none; border: 0; color: #b3261e; font-weight: 600; font-size: 14px; line-height: 18.9px; margin-top: 10px; }
+.evs-sheet .evs-main:disabled, .evs-sheet .evs-ghost:disabled { opacity: .4; cursor: default; }
