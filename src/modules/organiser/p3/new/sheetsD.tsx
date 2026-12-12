@@ -160,7 +160,7 @@ export function VideoSheet({ draft, commit, close }: SheetProps) {
       {list.map((u, i) => (
         <div className="nnd-vrow" key={u} data-testid="nnd-vrow"><span>{u}</span><button type="button" className="nnd-quiet" onClick={() => setList(list.filter((_, j) => j !== i))} data-testid="nnd-vremove">Remove</button></div>
       ))}
-      <label className="nnd-up" aria-disabled={busy}>{busy ? 'Uploading…' : '⬆ Upload from my phone'}
+      <label className="nnd-up" aria-disabled={busy}>{busy ? 'Uploading\u2026' : '⬆ Upload from my phone'}
         <input type="file" accept="video/*" className="nnd-file" disabled={busy} onChange={(e) => void upload(e.target.files?.[0])} data-testid="nnd-video-input" />
       </label>
       <div className="nnd-linkrow">
