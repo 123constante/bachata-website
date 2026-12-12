@@ -41,7 +41,7 @@ const rows: Row[] = [
     for (const s of ['1 of 3', '2 of 3', '3 of 3']) expect(screen.getByText(s)).toBeTruthy();
   } },
   { name: 'pile 3', tickets: many(3), check: () => {
-    expect(txt()).toMatch(/3 tickets · this one’s yours/);
+    expect(txt()).toMatch(/3 tickets \u00b7 this one\u2019s yours/);
     expect(screen.getAllByTestId('ticket-qr')).toHaveLength(1);
   } },
   { name: 'mixed names', tickets: [mk(1, { typeName: 'Full pass' })], check: () => expect(screen.getByText('Full pass')).toBeTruthy() },
@@ -54,8 +54,8 @@ const rows: Row[] = [
   { name: 'cancelled', tickets: [mk(1, { eventCancelled: true })], check: () => expect(screen.getByText('Cancelled')).toBeTruthy() },
   { name: 'used', tickets: [mk(1, { checkedIn: true })], check: () => expect(document.querySelector('.vstamp.ink')?.textContent).toMatch(/checked in/) },
   { name: 'passed', tickets: [mk(1, { eventDate: '2020-01-05' })], check: () => { expect(screen.getByText('Past')).toBeTruthy(); expect(screen.queryByText('Tonight')).toBeNull(); } },
-  { name: 'booked line', tickets: many(1), booked: true, check: () => expect(screen.getByText('You’re booked.')).toBeTruthy() },
-  { name: 'booked line sits above Show all', tickets: many(3), booked: true, check: () => { const b = screen.getByText('You’re booked.'); const btn = screen.getByText(/Show all 3 tickets/); expect(b.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); } },
+  { name: 'booked line', tickets: many(1), booked: true, check: () => expect(screen.getByText('You\u2019re booked.')).toBeTruthy() },
+  { name: 'booked line sits above Show all', tickets: many(3), booked: true, check: () => { const b = screen.getByText('You\u2019re booked.'); const btn = screen.getByText(/Show all 3 tickets/); expect(b.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); } },
   { name: 'no booked line unless asked', tickets: many(1), check: () => expect(screen.queryByText(/booked/)).toBeNull() },
   { name: 'missing date', tickets: [mk(1, { eventDate: null })], check: () => expect(txt()).not.toMatch(/Invalid|NaN|undefined/) },
   { name: 'garbage date', tickets: [mk(1, { eventDate: 'soon' })], check: () => expect(txt()).not.toMatch(/Invalid|NaN|undefined/) },
@@ -77,7 +77,7 @@ describe('PosterStubs one card (flag ON)', () => {
   });
 });
 
-describe('flag unset keeps today’s markup', () => {
+describe('flag unset keeps today\u2019s markup', () => {
   afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
   it('old stub and old ghost', () => {
     render(<PosterStubs tickets={many(1)} />);
@@ -103,11 +103,11 @@ describe('Home screens (flag ON)', () => {
     expect(screen.getByTestId('poster-plain-loading').getAttribute('role')).toBe('status');
     expect(screen.getByTestId('poster-stubs-ghost')).toBeTruthy();
   });
-  it('after-pay Home: "You’re booked." under the card, no hero name', () => {
+  it('after-pay Home: "You\u2019re booked." under the card, no hero name', () => {
     on();
     h.view = { kind: 'tickets', tickets: many(1) };
     const { container } = render(<MemoryRouter><PosterHome profile={PROFILE} went={3} rate={null} /></MemoryRouter>);
-    expect(screen.getByText('You’re booked.')).toBeTruthy();
+    expect(screen.getByText('You\u2019re booked.')).toBeTruthy();
     expect(container.querySelector('.hero')).toBeNull();
   });
   it('after-pay Home, all finished: only "Last night out"', () => {
