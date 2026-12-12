@@ -566,7 +566,6 @@
   "unlisted|scripts/launch-critical-smoke.mjs|playwright",
   "unlisted|scripts/queue-sdk-worker.mjs|@anthropic-ai/claude-agent-sdk",
   "unlisted|scripts/tmp_validate_onboarding_finish.mjs|playwright",
-  "unlisted|src/pages/__tests__/w1PeopleListsPage.test.tsx|dom-accessibility-api",
   "unlisted|tests/e2e-phone/announce-banner.phone.spec.ts|esbuild",
   "unlisted|tests/harness/going-p3/shoot.mjs|playwright",
   "unlisted|tests/regression/today/helpers/a11yTree.ts|dom-accessibility-api",

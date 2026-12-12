@@ -1,6 +1,4 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import ComingSoonGate from "@/components/ComingSoonGate";
-import { flags } from "@/lib/featureFlags";
 import { createServerQueryClient } from "@/App";
 import { buildSeoForRoute, DEFAULT_OG_IMAGE } from "@/lib/seo";
 import { fetchPublicVenue } from "@/services/venuePublicService";
@@ -15,21 +13,17 @@ import {
   normalizeOgImage,
 } from "../detailLoader";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
-import { stampVenue, VENUES } from "../cacheTags";
+import { stampVenue } from "../cacheTags";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/venue-entity";
 
-// Gated detail route (flags.venueDetail — off in prod). Mirrors VenueEntity's
+// Venue detail route. Mirrors VenueEntity's
 // ['public-venue', id] query (fetchPublicVenue) + dehydrates → content SSRs.
 // See app/lib/ssrLoaderTimeout.ts -- #425.
 export const loader = withSsrLoaderTimeout("venue-loader", async function loaderImpl({
   params,
   request,
 }: Route.LoaderArgs) {
-  // Locked: flag-derived, identical for every id, busts on the next deploy.
-  // Cache it with a coarse group tag only.
-  if (!flags.venueDetail) return taggedData({ locked: true as const }, VENUES);
-
   const qc = createServerQueryClient();
   const ref = await resolveEntityInLoader(qc, "venues", params.id);
   if (!ref.id) throwDetailNotFound("Venue");
@@ -53,7 +47,6 @@ export const loader = withSsrLoaderTimeout("venue-loader", async function loader
   // (rendered by VenueEntity) is unaffected — it isn't a social-card image.
   return taggedData(
     {
-      locked: false as const,
       dehydratedState: dehydrate(qc),
       entityName: venue.name,
       entitySlug: ref.slug ?? params.id,
@@ -72,7 +65,7 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 export const meta: Route.MetaFunction = ({ data }) => {
-  if (!data || data.locked === true) {
+  if (!data) {
     return [
       { title: "Coming soon — Venue — Bachata Calendar" },
       { name: "robots", content: "noindex,nofollow" },
@@ -89,17 +82,12 @@ export const meta: Route.MetaFunction = ({ data }) => {
 };
 
 export default function VenueEntityRoute({ loaderData, params }: Route.ComponentProps) {
-  const gate = (
-    <ComingSoonGate enabled={flags.venueDetail} title="Venue" section="venue_detail">
+  return (
+    <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition key={params.id}>
         <VenueEntity />
       </InitialVisiblePageTransition>
-    </ComingSoonGate>
-  );
-  return loaderData?.locked === true ? (
-    gate
-  ) : (
-    <HydrationBoundary state={loaderData.dehydratedState}>{gate}</HydrationBoundary>
+    </HydrationBoundary>
   );
 }
 export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";

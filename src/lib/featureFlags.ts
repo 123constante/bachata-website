@@ -38,7 +38,6 @@ export const flags = {
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',
   organiserDetail:     import.meta.env.VITE_ENABLE_ORGANISER_DETAIL === 'true',
-  venueDetail:         import.meta.env.VITE_ENABLE_VENUE_DETAIL === 'true',
   // Venue add (organiser one box + address format). The live check is VENUE_ADD_ENABLED() in formatVenueAddress.ts, which reads the same env var at call time so tests can stub it; this property is what release tooling looks for.
   venueAdd:            import.meta.env.VITE_ENABLE_VENUE_ADD === 'true',
   // Venue add button at the top of the Where sheets (needs venueAdd too). OFF = today's sheets. The live check is venueAddTopEnabled() in organiser/shared/AddVenueButton.tsx; this property is what release tooling looks for.
@@ -107,20 +106,12 @@ export const flags = {
   // Menu sheet v2 (bottom sheet + 3-col Explore grid). Needs navV2 too (not searchV5). OFF = old sheet.
   menuV2:              import.meta.env.VITE_ENABLE_MENU_V2 === 'true',
   searchV5:            import.meta.env.VITE_ENABLE_SEARCH_V5 === 'true',
-  // search_public_v6 = v5 + dancer-rated series level (derived_level,
-  // level_vote_count per event, unrated_event_count, p_level filter) and the
-  // level chips on /search. OFF: every search path stays on v5/v4 unchanged.
-  searchV6:            import.meta.env.VITE_ENABLE_SEARCH_V6 === 'true',
   // search_public_v7 = v6 with ONE row per person (`people`, roles as a line)
   // instead of separate teachers / djs / dancers arrays. OFF until /people/:id
   // ships (a result row links there); OFF = every search path is unchanged.
   searchV7:            import.meta.env.VITE_ENABLE_SEARCH_V7 === 'true',
   // Phone search overlay opens the Explore filters + results page (search_public_v8). OFF = today's overlay. VITE_ENABLE_SEARCH_EXPLORE=true.
   searchExplore:       import.meta.env.VITE_ENABLE_SEARCH_EXPLORE === 'true',
-  // The face wall on /djs and /dancers (src/modules/person-page/wall): 4-column big faces, role
-  // chips, filter chips, warm dark base. OFF = both pages exactly as before. Turn on with
-  // VITE_ENABLE_PEOPLE_WALL=true (Vercel env) -- no code change.
-  peopleWall:          import.meta.env.VITE_ENABLE_PEOPLE_WALL === 'true',
   // The person hub on /people/:id (src/modules/person-page/hub): face, name, facts, then one big
   // card per role page; wall tiles open it. OFF = the tabbed /people/:id page and the wall links
   // exactly as before. Turn on with VITE_ENABLE_PERSON_HUB=true (Vercel env) -- no code change.

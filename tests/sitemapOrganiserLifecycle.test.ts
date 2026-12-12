@@ -24,7 +24,7 @@ vi.mock('@/integrations/supabase/client', () => {
   return { supabase: { from: (t: string) => builder(t), rpc: () => Promise.resolve({ data: [], error: null }) } };
 });
 vi.mock('@/lib/featureFlags', () => ({
-  flags: { teachersDirectory: true, organisersDirectory: true, venueDetail: true, organiserDetail: true, teacherDetail: true },
+  flags: { teachersDirectory: true, organisersDirectory: true, organiserDetail: true, teacherDetail: true },
 }));
 
 import { NOT_PUBLIC_LIFECYCLE } from '@/modules/profile/organiserPublicProfile';

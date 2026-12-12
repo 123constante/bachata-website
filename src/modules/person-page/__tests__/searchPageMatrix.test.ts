@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
   teacherRows: [] as unknown[],
   roles: { data: null, error: { code: 'PGRST202' } } as { data: unknown; error: { code?: string } | null },
 }));
-const flag = vi.hoisted(() => ({ searchV5: true, searchV6: true, searchV7: true, teacherDetail: false }));
+const flag = vi.hoisted(() => ({ searchV5: true, searchV7: true, teacherDetail: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: flag }));
 vi.mock('@/lib/festivalsList', () => ({ fetchPublicFestivalsList: async () => [], filterUpcomingFestivals: (rows: unknown[]) => rows }));
 const rpc = vi.hoisted(() => async (fn: string) => {
