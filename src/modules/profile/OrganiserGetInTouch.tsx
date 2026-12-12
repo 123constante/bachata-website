@@ -92,10 +92,10 @@ export function OrganiserGetInTouch({ rows, contactFailed, retrying = false, onR
   if (rows.length === 0 && !contactFailed) return null;
   return (
     <section data-testid="org-get-in-touch" className="px-5 md:px-12 py-3" style={{ borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
-      <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 600, fontSize: 16, lineHeight: 1.3, margin: '0 0 8px', color: CREAM }}>Get in touch</h2>
-      <ul className="flex flex-col gap-2" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 480 }}>
+      <h2 className="org-title" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 600, fontSize: 16, lineHeight: 1.3, margin: '0 0 8px', color: CREAM }}>Get in touch</h2>
+      <ul className="org-c-list flex flex-col gap-2" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 480 }}>
         {rows.map((r) => (
-          <li key={r.key} data-contact-row={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <li key={r.key} data-contact-row={r.key} className="org-c-row" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <a
               href={r.href}
               {...(r.external ? { target: '_blank', rel: PUBLIC_LINK_REL } : {})}
@@ -105,9 +105,12 @@ export function OrganiserGetInTouch({ rows, contactFailed, retrying = false, onR
               <span style={r.key === 'whatsapp' ? { ...iconTile, color: '#25D366', background: 'rgba(37,211,102,0.12)' } : iconTile}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">{ICONS[r.key]}</svg>
               </span>
-              <span className="min-w-0">
+              <span className="org-c-text min-w-0">
                 <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'rgba(246,241,234,0.7)' }}>{r.label}</span>
-                <span style={{ display: 'block', fontSize: 14, color: CREAM, overflowWrap: 'anywhere' }}>{r.display}</span>
+                <span className="org-c-val" style={{ display: 'block', fontSize: 14, color: CREAM, overflowWrap: 'anywhere' }}>
+                  <span className="org-c-val-text">{r.display}</span>
+                  <svg className="org-c-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={GOLD} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7" /><path d="M8 7h9v9" /></svg>
+                </span>
               </span>
             </a>
             <button type="button" onClick={() => onCopy(r.copyValue, r.copyNoun)} aria-label={`Copy ${r.copyNoun}`} className="rounded-lg hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400" style={{ ...btn44, width: 44, height: 44 }}>
@@ -117,7 +120,7 @@ export function OrganiserGetInTouch({ rows, contactFailed, retrying = false, onR
         ))}
       </ul>
       {contactFailed && (
-        <p data-testid="org-contact-error" role="status" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: rows.length ? '8px 0 0' : 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>
+        <p data-testid="org-contact-error" className="org-err" role="status" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: rows.length ? '8px 0 0' : 0, fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>
           Couldn&rsquo;t load WhatsApp and email.
           <RetryButton onRetry={onRetry} pending={retrying} style={{ ...btn44, padding: '0 12px', fontSize: 14, fontWeight: 700, minHeight: 44 }} />
         </p>

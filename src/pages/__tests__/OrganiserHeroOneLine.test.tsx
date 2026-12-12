@@ -133,7 +133,8 @@ describe.each(layouts)('%s, with a bio, visitor', (_n, photo, mobile) => {
     feeds.photoHeader = photo; feeds.mobile = mobile;
     await renderPage({ bio, organisation_category: 'Promoter' } as never);
     const text = (document.querySelector('header') as HTMLElement).textContent ?? '';
-    expect(text).toContain('Promoter \u00b7 London');
+    // Photo header: white line is City \u00b7 Category; the other layouts keep the eyebrow.
+    expect(text).toContain(photo ? 'London \u00b7 Promoter' : 'Promoter \u00b7 London');
     expect(screen.getAllByTestId(mobile === false ? 'hero-bio-desktop' : 'hero-bio').length).toBe(1);
   });
 });
@@ -146,5 +147,14 @@ describe.each(layouts)('%s, empty bio, owner', (_n, photo, mobile) => {
     expect(screen.queryByTestId('hero-bio')).toBeNull();
     expect(screen.queryByTestId('hero-bio-desktop')).toBeNull();
     expect(count('London \u00b7 Promoter')).toBe(0);
+  });
+});
+
+describe('phone look class on the article (flag, not useIsMobile)', () => {
+  it.each([[true, true], [false, false]])('flag %s, useIsMobile false: org-look %s', async (flag, has) => {
+    feeds.photoHeader = flag; feeds.mobile = false;
+    await renderPage();
+    const article = document.querySelector('article') as HTMLElement;
+    expect(article.classList.contains('org-look')).toBe(has);
   });
 });

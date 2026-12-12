@@ -55,7 +55,8 @@ import { OrganiserStatsStrip } from '@/modules/profile/OrganiserStatsStrip';
 import { OrganiserGetInTouch, buildContactRows } from '@/modules/profile/OrganiserGetInTouch';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { OrganiserTeamSection } from '@/modules/profile/OrganiserTeamSection';
-import OrganiserHeroM, { heroBioStyle, heroMetaStyle } from '@/pages/OrganiserHeroM';
+import OrganiserHeroM, { heroBioStyle } from '@/pages/OrganiserHeroM';
+import '@/pages/organiserPhoneLook.css';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
 import NightsCard from '@/modules/profile/NightsCard';
@@ -476,6 +477,15 @@ const OrganiserProfile = () => {
   const isMobile = useIsMobile();
   // Mobile photo header (flag organiserPhotoHeader, default off): replaces only the mobile hero block.
   const photoHero = flags.organiserPhotoHeader && isMobile !== false;
+  // Browser bar matches the brown page on phones while this page is mounted.
+  React.useEffect(() => {
+    if (!photoHero || typeof window === 'undefined' || !window.matchMedia?.('(max-width: 767px)').matches) return;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const old = meta.getAttribute('content');
+    meta.setAttribute('content', '#2a1611');
+    return () => { if (old !== null) meta.setAttribute('content', old); };
+  }, [photoHero]);
   // Set by the lazy owner layer (null for everyone else): pencils + drafted values.
   const [eip, setEip] = useState<EipBridge | null>(null);
   // Owner layer only: the name's box hugs its widest line so the Name pencil sits right beside the text.
@@ -787,7 +797,7 @@ const OrganiserProfile = () => {
   if (isLoading) {
     return (
       <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-        <div style={{ minHeight: '100vh', background: D.black }}>
+        <div className={flags.organiserPhotoHeader ? 'org-look' : undefined} style={{ minHeight: '100vh', background: D.black }}>
           <div style={{ height: 320, background: HERO_BG_DEFAULT }} />
           <div style={{ padding: '32px 20px' }}>
             <Skeleton className="h-3 w-48 mb-4" style={{ background: 'rgba(246,241,234,0.1)' }} />
@@ -941,7 +951,7 @@ const OrganiserProfile = () => {
   // --- Render ---
   return (
     <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-      <article style={{ fontFamily: BODY, background: D.black, color: D.cream, minHeight: '100vh' }}>
+      <article className={flags.organiserPhotoHeader ? 'org-look' : undefined} style={{ fontFamily: BODY, background: D.black, color: D.cream, minHeight: '100vh' }}>
         {eip?.slot('card')}
 
         {/* HERO */}
@@ -990,12 +1000,13 @@ const OrganiserProfile = () => {
               avatarUrl={ep.avatar_url ?? null}
               name={ep.name}
               initials={initials(ep.name)}
-              meta={<>{metaLine && !eip && <span style={heroMetaStyle}>{metaLine}</span>}{eip?.slot('meta')}</>}
-              marks={<>{fullProfile && <FullProfileMark />}{facts.showBadge && <ManagedBadge size="sm" />}</>}
+              meta={eip?.slot('meta')}
+              marks={fullProfile ? <FullProfileMark /> : null}
+              line={eip ? null : [cityName, organisationCategory].filter(Boolean).join(' \u00b7 ') || null}
               nameRef={nameRef}
               nameClassName={eip?.mark('name')}
               nameSlot={eip?.slot('name')}
-              bio={heroShown ? (
+              bio={heroShown && !hero.fallback ? (
                 <p className={cn(!hero.fallback && eip?.mark('bio'))} data-testid="hero-bio" style={heroBioStyle}>
                   {heroShown}
                   {heroMore}
@@ -1136,7 +1147,7 @@ const OrganiserProfile = () => {
         {emptyKind === 'owner-blank' && (
           <section className="px-5 md:px-12 py-8 md:py-10 text-center" data-testid="org-public-empty" data-kind={emptyKind}>
             <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase' as const, color: D.gold, margin: '0 0 12px' }}>Your profile</p>
-            <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(22px,4vw,30px)', color: D.cream, margin: '0 0 10px' }}>Just getting started</h2>
+            <h2 className="org-title" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(22px,4vw,30px)', color: D.cream, margin: '0 0 10px' }}>Just getting started</h2>
             {/* retireLegacyEditDialog: the one editor is edit-in-place. The copy names
                 only controls the owner layer puts on screen (the photo pencil in the
                 hero, the Your links pencils, the About pencil here); until the lazy
@@ -1166,7 +1177,7 @@ const OrganiserProfile = () => {
         {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
           <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 style={sectionH2}>Next events</h2>
+            <h2 className="org-title" style={sectionH2}>Next events</h2>
             {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
             <div id="next-nights-list">
@@ -1216,7 +1227,7 @@ const OrganiserProfile = () => {
         {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
         {(emptyKind === 'none' || emptyKind === 'past-only') && (
           <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 style={sectionH2}>Next events</h2>
+            <h2 className="org-title" style={sectionH2}>Next events</h2>
             <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
               <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
               {emptyKind === 'none' && <small style={{ display: 'block', fontSize: 12.5, color: 'rgba(246,241,234,0.72)', margin: '-4px 0 10px' }}>Events show here once the organiser publishes one.</small>}
@@ -1233,7 +1244,7 @@ const OrganiserProfile = () => {
         )}
         {pastEvents.length > 0 && (
           <section id="past" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
+            <h2 className="org-title" style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
             {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
             {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}
             <PastHighlights
