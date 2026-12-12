@@ -321,7 +321,7 @@ const DJProfile = () => {
     );
   }
 
-  if (isLoading && flags.personHub && !embedded) {
+  if (isLoading && !embedded) {
     // W2-C: the placeholder paints the warm ground the page arrives on (no dark-to-warm flash).
     return (
       <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="wall">
@@ -416,9 +416,9 @@ const DJProfile = () => {
     );
   }
 
-  // W2-C (flags.personHub ON): the D-C page on the hub's warm ground, with the Back row + role
-  // switcher. Flag OFF, and in a /people/:id tab, the page below is unchanged.
-  if (flags.personHub && !embedded) {
+  // W2-C: the D-C page on the hub's warm ground, with the Back row + role
+  // switcher. In a /people/:id tab, the page below is unchanged.
+  if (!embedded) {
     // Every field through ONE boundary (djRoleFields): the RPC hands back arrays where the type says
     // string (faq), so this page never reads `dj.*` text raw. It sits above today's reads, which assume strings.
     const f = djRoleFields(dj as unknown as Record<string, unknown>);

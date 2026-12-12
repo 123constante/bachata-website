@@ -271,9 +271,7 @@ const DancerProfile = ({ publicPage = null, embedded: embeddedProp = false }: Da
     return (
       <GlobalLayout showSubheader={false} backHref="/dancers" gradientPalette="dancer">
         <div className={`container max-w-xl mx-auto px-4 pt-3${embedded ? '' : ' pb-24'}`}>
-          {flags.personHub
-            ? roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />
-            : <AlsoRoles current="dancer" id={id} slug={resolved.slug} className="pb-2" />}
+          {roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />}
           <PublicDancerPageV2
             model={buildPublicDancerPage(dancerView, publicPage.extras)}
             extrasOk={publicPage.extrasOk}
