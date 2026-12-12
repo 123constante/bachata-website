@@ -1,0 +1,803 @@
+# ev-shell frames (390x844): visible text in order, per case
+
+From the frozen night-timeline.html. `class: text`, y position in px.
+
+## ev-night
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 53.6 arrow: ‹
+- 52 strong: Fri 11 Dec
+- 83 small: Bachata Fridays
+- 53.6 arrow: ›
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 709.3 face: A
+- 709.3 face: B
+- 709.3 face: C
+- 709.3 face: +2
+- 714.2 b: 5 going
+- 710.8 i: ›
+- 764.3 button: Sold
+- 790.5 b: 12
+- 764.3 button: Guests
+- 790.5 b: 4
+- 764.3 button: In the raffle
+- 780.3 b: 12
+- 884.2 quiet: Cancel Fri 11 Dec
+- 782 ghost: See it as dancers see it
+- 782 main: Share Fri 11 Dec
+
+## ev-every
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+
+## ev-end
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 359.5 header: End Bachata Fridays?
+- 359.5 link: Close
+- 424.5 p: Dancers will see it as finished.
+- 483.8 b: Last night
+- 522 ghost: No more
+- 522 ghost: Fri 11 Dec
+- 522 ghost: Fri 18 Dec
+- 580 main: Yes, end it
+- 652 ghost: Only a break? Pause it
+- 720 quiet: Cancel every coming Friday instead
+- 784 quiet: Added by mistake? Remove it
+
+## ev-pause-ask
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 567.3 header: Pause Bachata Fridays?
+- 567.3 link: Close
+- 632.3 p: Dancers stop seeing your coming dates and cannot buy tickets. Tickets already sold are not refunded. You can start it ag
+- 718 main: Pause it
+- 780 ghost: Keep it on
+
+## ev-paused
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 125.3 b: Bachata Fridays
+- 123.3 live off: Paused
+- 167.5 b: Bachata Fridays is paused
+- 197.2 why: Dancers cannot see your coming dates or buy tickets.
+- 232.3 main: Start it again
+- 322.3 b: Edit every Friday
+- 378.9 b: Or one event
+- 414.2 old: Fri Nov
+- 446.4 b: 20
+- 414.2 old: Fri Nov
+- 446.4 b: 27
+- 414.2 old: Fri Dec
+- 446.4 b: 4
+- 414.2 button: Fri Dec
+- 446.4 b: 11
+- 414.2 button: Fri Dec
+- 446.4 b: 18
+- 414.2 button: Fri Dec
+- 446.4 b: 25
+- 414.2 button: Fri Jan
+- 446.4 b: 1
+- 414.2 button: Fri Jan
+- 446.4 b: 8
+- 414.2 button: Fri Jan
+- 446.4 b: 15
+- 414.2 button: Fri Jan
+- 446.4 b: 22
+- 414.2 button: Fri Jan
+- 446.4 b: 29
+- 414.2 button: Fri Feb
+- 446.4 b: 5
+- 537 b: Next party
+- 572.3 button: Sat Dec
+- 604.5 b: 19
+- 662.2 span: Christmas Social
+- 730.3 b: Past parties
+- 727 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-restarted
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 125.3 b: Bachata Fridays
+- 123.3 live: Live
+- 157.5 ghost: Share
+- 220.5 b: Event is live again
+- 271.7 b: Edit every Friday
+- 328.4 b: Or one event
+- 363.6 old: Fri Nov
+- 395.9 b: 20
+- 363.6 old: Fri Nov
+- 395.9 b: 27
+- 363.6 old: Fri Dec
+- 395.9 b: 4
+- 363.6 button: Fri Dec
+- 395.9 b: 11
+- 363.6 button: Fri Dec
+- 395.9 b: 18
+- 363.6 button: Fri Dec
+- 395.9 b: 25
+- 363.6 button: Fri Jan
+- 395.9 b: 1
+- 363.6 button: Fri Jan
+- 395.9 b: 8
+- 363.6 button: Fri Jan
+- 395.9 b: 15
+- 363.6 button: Fri Jan
+- 395.9 b: 22
+- 363.6 button: Fri Jan
+- 395.9 b: 29
+- 363.6 button: Fri Feb
+- 395.9 b: 5
+- 486.5 b: Next party
+- 521.8 button: Sat Dec
+- 554 b: 19
+- 611.7 span: Christmas Social
+- 679.8 b: Past parties
+- 676.4 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-ended
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 129.3 live: Finished
+- 157.5 b: Bachata Fridays has finished
+- 199.2 ghost: Make it live again
+- 257.2 main: Add an event
+- 309.2 link: See past events
+- 374.2 b: Next party
+- 409.4 button: Sat Dec
+- 441.7 b: 19
+- 499.3 span: Christmas Social
+- 567.5 b: Past parties
+- 564.1 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-liveagain
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 125.3 b: Bachata Fridays
+- 123.3 live: Live
+- 157.5 ghost: Share
+- 220.5 b: Event is live again
+- 271.7 b: Edit every Friday
+- 328.4 b: Or one event
+- 363.6 old: Fri Nov
+- 395.9 b: 20
+- 363.6 old: Fri Nov
+- 395.9 b: 27
+- 363.6 old: Fri Dec
+- 395.9 b: 4
+- 363.6 button: Fri Dec
+- 395.9 b: 11
+- 363.6 button: Fri Dec
+- 395.9 b: 18
+- 363.6 button: Fri Dec
+- 395.9 b: 25
+- 363.6 button: Fri Jan
+- 395.9 b: 1
+- 363.6 button: Fri Jan
+- 395.9 b: 8
+- 363.6 button: Fri Jan
+- 395.9 b: 15
+- 363.6 button: Fri Jan
+- 395.9 b: 22
+- 363.6 button: Fri Jan
+- 395.9 b: 29
+- 363.6 button: Fri Feb
+- 395.9 b: 5
+- 486.5 b: Next party
+- 521.8 button: Sat Dec
+- 554 b: 19
+- 611.7 span: Christmas Social
+- 679.8 b: Past parties
+- 676.4 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-lastnight
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 125.3 b: Bachata Fridays
+- 123.3 live: Live
+- 157.5 ghost: Share
+- 225.5 b: Last night: Fri 18 Dec
+- 245.7 link: Keep it going
+- 323.7 b: Edit every Friday
+- 380.4 b: Or one event
+- 415.6 old: Fri Nov
+- 447.9 b: 20
+- 415.6 old: Fri Nov
+- 447.9 b: 27
+- 415.6 old: Fri Dec
+- 447.9 b: 4
+- 415.6 button: Fri Dec
+- 447.9 b: 11
+- 415.6 button: Fri Dec
+- 447.9 b: 18
+- 415.6 button: Fri Dec
+- 447.9 b: 25
+- 415.6 button: Fri Jan
+- 447.9 b: 1
+- 415.6 button: Fri Jan
+- 447.9 b: 8
+- 415.6 button: Fri Jan
+- 447.9 b: 15
+- 415.6 button: Fri Jan
+- 447.9 b: 22
+- 415.6 button: Fri Jan
+- 447.9 b: 29
+- 415.6 button: Fri Feb
+- 447.9 b: 5
+- 538.5 b: Next party
+- 573.8 button: Sat Dec
+- 606 b: 19
+- 663.7 span: Christmas Social
+- 731.8 b: Past parties
+- 728.4 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-cancelall
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 477.5 header: Cancel every coming Friday?
+- 477.5 link: Close
+- 542.5 p: Dancers will see each coming date is cancelled.
+- 602.8 p: 12 tickets sold.
+- 648 ghost: See buyers
+- 718 main: Yes, cancel them all
+- 780 ghost: Back
+
+## ev-remove-sold
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 537.5 header: Remove Bachata Fridays?
+- 537.5 link: Close
+- 602.5 p: 12 tickets sold, so it cannot be removed.
+- 662.8 p: Refund the buyers first.
+- 708 main: See buyers
+- 780 ghost: Keep it
+
+## ev-remove-ask
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 575.5 header: Remove Bachata Fridays?
+- 575.5 link: Close
+- 640.5 p: It leaves your events and the calendar. Only the Bachata Calendar team can bring it back.
+- 718 main: Yes, remove it
+- 780 ghost: Keep it
+
+## ev-removed
+- 12 strong: My events
+- 57 button: Fridays
+- 57 button: Sundays
+- 123.3 note: Removed from your events.
+- 178.5 b: Next party
+- 213.8 button: Sat Dec
+- 246 b: 19
+- 303.7 span: Christmas Social
+- 371.8 b: Past parties
+- 368.5 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-end-tonight
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Every Friday
+- 83 small: Bachata Fridays
+- 113.2 time: 8pm
+- 123.2 b: Beginners class
+- 146.8 small: to 9pm · Beginner
+- 171 span: Ana
+- 176 face: A
+- 171 span: Marco
+- 176 face: M
+- 182.9 small: Invited
+- 227 time: 9pm
+- 237 b: Improvers class
+- 260.6 small: to 10pm · Improver
+- 284.8 span: Sofia
+- 289.8 face: S
+- 296.7 small: Not claimed
+- 330.8 span: James
+- 335.8 face: J
+- 342.7 small: Expired
+- 386.8 time: 10pm
+- 396.8 b: Social
+- 420.4 small: to 2am
+- 464.8 span: DJ Leo
+- 469.8 face: DL
+- 520.8 time: 2am
+- 546.3 add: + Add a class or party
+- 598.3 button: Venue
+- 598.3 button: Tickets
+- 598.3 button: Flyer
+- 644.3 button: Video
+- 644.3 button: Description
+- 693.6 small: Name
+- 709.8 b: Bachata Fridays
+- 698.3 i: ›
+- 749.6 small: Music
+- 765.8 b: Bachata, Sensual
+- 754.3 i: ›
+- 805.6 small: Repeats
+- 821.8 b: Weekly on Friday
+- 810.3 i: ›
+- 861.6 small: Organisers
+- 877.8 b: Latin Nights London
+- 866.3 i: ›
+- 918.3 quiet: Not running Bachata Fridays any more? End it here.
+- 782 ghost: See it as dancers see it
+- 782 main: Share the event
+- 228.5 header: End Bachata Fridays?
+- 228.5 link: Close
+- 293.5 p: Dancers will see it as finished.
+- 352.8 b: Last night
+- 391 ghost: No more
+- 391 ghost: Fri 11 Dec
+- 391 ghost: Fri 18 Dec
+- 464 b: Did tonight happen?
+- 508 ghost: Yes, it ran
+- 508 ghost: No
+- 580 main: Yes, end it
+- 652 ghost: Only a break? Pause it
+- 720 quiet: Cancel every coming Friday instead
+- 784 quiet: Added by mistake? Remove it
+
+## ev-one-night
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Sat 19 Dec
+- 83 small: Winter social
+- 113.2 time: 9pm
+- 123.2 b: Winter social
+- 146.8 small: to 3am
+- 191.2 span: DJ Mia
+- 196.2 face: DM
+- 191.2 span: DJ Sam
+- 196.2 face: DS
+- 247.2 time: 3am
+- 272.8 add: + Add a class or party
+- 324.8 button: Venue
+- 324.8 button: Tickets
+- 324.8 button: Flyer
+- 370.8 button: Video
+- 370.8 button: Description
+- 435.8 face: A
+- 435.8 face: B
+- 435.8 face: C
+- 435.8 face: +2
+- 440.7 b: 5 going
+- 437.3 i: ›
+- 490.8 button: Sold
+- 516.9 b: 12
+- 490.8 button: Guests
+- 516.9 b: 4
+- 490.8 button: In the raffle
+- 506.8 b: 12
+- 610 small: Name
+- 626.1 b: Winter social
+- 614.7 i: ›
+- 666 small: Date
+- 682.1 b: Saturday 19 December
+- 670.7 i: ›
+- 722 small: Music
+- 738.1 b: Bachata, Sensual
+- 726.7 i: ›
+- 778 small: Organisers
+- 794.1 b: Latin Nights London
+- 782.7 i: ›
+- 834.7 quiet: Cancel Sat 19 Dec
+- 888.7 quiet: Pause or end it
+- 782 ghost: See it as dancers see it
+- 782 main: Share Sat 19 Dec
+
+## ev-one-end
+- 10 link: ‹ My events
+- 17.9 live: Live
+- 52 strong: Sat 19 Dec
+- 83 small: Winter social
+- 113.2 time: 9pm
+- 123.2 b: Winter social
+- 146.8 small: to 3am
+- 191.2 span: DJ Mia
+- 196.2 face: DM
+- 191.2 span: DJ Sam
+- 196.2 face: DS
+- 247.2 time: 3am
+- 272.8 add: + Add a class or party
+- 324.8 button: Venue
+- 324.8 button: Tickets
+- 324.8 button: Flyer
+- 370.8 button: Video
+- 370.8 button: Description
+- 435.8 face: A
+- 435.8 face: B
+- 435.8 face: C
+- 435.8 face: +2
+- 440.7 b: 5 going
+- 437.3 i: ›
+- 490.8 button: Sold
+- 516.9 b: 12
+- 490.8 button: Guests
+- 516.9 b: 4
+- 490.8 button: In the raffle
+- 506.8 b: 12
+- 610 small: Name
+- 626.1 b: Winter social
+- 614.7 i: ›
+- 666 small: Date
+- 682.1 b: Saturday 19 December
+- 670.7 i: ›
+- 722 small: Music
+- 738.1 b: Bachata, Sensual
+- 726.7 i: ›
+- 778 small: Organisers
+- 794.1 b: Latin Nights London
+- 782.7 i: ›
+- 834.7 quiet: Cancel Sat 19 Dec
+- 888.7 quiet: Pause or end it
+- 782 ghost: See it as dancers see it
+- 782 main: Share Sat 19 Dec
+- 533.8 header: Pause or end Winter social?
+- 533.8 link: Close
+- 598.8 p: Dancers will see it as finished.
+- 644 main: Yes, end it
+- 716 ghost: Only a break? Pause it
+- 784 quiet: Added by mistake? Remove it
+
+## ev-one-paused
+- 12 strong: My events
+- 59 b: Winter social
+- 57 live off: Paused
+- 101.2 b: Winter social is paused
+- 130.9 why: Dancers cannot see it or buy tickets.
+- 148.5 main: Start it again
+- 239.8 b: Sat 19 Dec
+- 236.5 i: ›
+- 295.8 b: Past parties
+- 292.5 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
+
+## ev-one-ended
+- 12 strong: My events
+- 63 live: Finished
+- 91.2 b: Winter social has finished
+- 132.9 ghost: Make it live again
+- 190.9 main: Add an event
+- 242.9 link: See past events
+- 322.3 b: Past parties
+- 318.9 i: ›
+- 781 button: Home
+- 781 button: Events
+- 781 button: Tickets
+- 781 button: You
