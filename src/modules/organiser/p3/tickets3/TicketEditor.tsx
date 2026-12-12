@@ -123,11 +123,13 @@ export interface EditorFormProps {
 type Carry = {
   halfMade: { current: string | null }; savedId: { current: string | null }; savedDraft: { current: boolean };
   running: { current: Promise<void> | null }; err: { current: string }; finished: { current: { notice?: string } | null };
+  /** when it was made or its last save ended: the 30 minutes count from here */
+  usedAt: { current: number };
 };
-const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' }, finished: { current: null } });
+const freshCarry = (): Carry => ({ halfMade: { current: null }, savedId: { current: null }, savedDraft: { current: false }, running: { current: null }, err: { current: '' }, finished: { current: null }, usedAt: { current: Date.now() } });
 /** P401: the carries outlive the editor page itself (leaving the page unmounts it), keyed `seriesId|ticketId or new`.
  *  One map per query client: the app has one; each test render that makes its own client starts empty. */
-const carryStores = new WeakMap<QueryClient, Map<string, { carry: Carry; at: number }>>();
+const carryStores = new WeakMap<QueryClient, Map<string, Carry>>();
 const carryStore = (qc: QueryClient) => {
   let m = carryStores.get(qc);
   if (!m) { m = new Map(); carryStores.set(qc, m); }
@@ -139,17 +141,17 @@ const CARRY_TTL_MS = 30 * 60 * 1000;
 function carryOf(qc: QueryClient, key: string): Carry {
   const store = carryStore(qc);
   const hit = store.get(key);
-  if (hit && (hit.carry.running.current || Date.now() - hit.at < CARRY_TTL_MS)) {
-    hit.carry.savedId.current = null;
-    hit.carry.savedDraft.current = false;
-    return hit.carry;
+  if (hit && (hit.running.current || Date.now() - hit.usedAt.current < CARRY_TTL_MS)) {
+    hit.savedId.current = null;
+    hit.savedDraft.current = false;
+    return hit;
   }
   const carry = freshCarry();
-  store.set(key, { carry, at: Date.now() });
+  store.set(key, carry);
   return carry;
 }
 /** A saved ticket needs no carry: the next visit starts fresh. */
-const dropCarry = (qc: QueryClient, c: Carry | undefined) => { const m = carryStore(qc); for (const [k, v] of m) if (v.carry === c) m.delete(k); };
+const dropCarry = (qc: QueryClient, c: Carry | undefined) => { const m = carryStore(qc); for (const [k, v] of m) if (v === c) m.delete(k); };
 /** P398: keep the form's error text on the carry (module level: the form never writes into its own props). */
 const keepErr = (c: Carry | undefined, text: string) => { if (c) c.err.current = text; };
 /** Runs one save job; with a carry, its promise is held there while it runs, so a form mounted meanwhile waits on it. */
@@ -158,6 +160,7 @@ function runCarried(c: Carry | undefined, job: () => Promise<void>, settled: () 
     try { await job(); } finally {
       settled();
       if (c && c.running.current === task) c.running.current = null;
+      if (c) c.usedAt.current = Date.now();
     }
   })();
   if (c) c.running.current = task;
@@ -264,7 +267,8 @@ export function TicketEditorForm(p: EditorFormProps) {
   useEffect(() => {
     const c = p.carry;
     const waiting = c?.running.current;
-    if (!c || !waiting) { setBusy(false); return; }
+    // the save succeeded while no form was on screen (a load-error screen was up): go back now, never a second Save
+    if (!c || !waiting) { setBusy(false); if (c?.finished.current) p.onBack(c.finished.current.notice); return; }
     let live = true;
     // the waiting form goes back when the save it waited on succeeded (once, only while still on screen)
     const done = () => { if (live) { setBusy(false); setErrState(c.err.current); if (c.finished.current) p.onBack(c.finished.current.notice); } };

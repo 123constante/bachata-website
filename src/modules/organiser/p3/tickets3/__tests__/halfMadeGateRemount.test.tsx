@@ -354,6 +354,46 @@ describe('P401 ticket editor: the new-ticket carry outlives leaving the page (ha
     });
   }
 
+  for (const [shell, [show]] of Object.entries(shells)) {
+    it(`n. the save SUCCEEDS while the ${shell} error shell is up: Retry goes to the list, no second row`, async () => {
+      const release = holdUpsert();
+      await openNew('Late bird', '12');
+      await save();
+      await show();
+      await release({ ok: true, id: 'new1' });
+      await settle();
+      h.navs = [];
+      h.wsFail = false;
+      h.manage.mockReset().mockResolvedValue(managedOk);
+      const card = shell === 'event' ? screen.getByTestId('p3-event-error').querySelector('button') as HTMLButtonElement : screen.getByTestId('tix3-retry');
+      fireEvent.click(card);
+      await screen.findByTestId('list');
+      await settle();
+      expect(upserts()).toBe(1);
+      expect(listVisits()).toBe(1);
+    });
+  }
+
+  it('o. the 30 minutes count from the last save, not from opening the page: the half-made row is still known', async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      h.status.mockImplementation(async (id: string, s: string) => { h.log.push(`${s}-fail:${id}`); throw new Error('network'); });
+      await openNew('Late bird', '12');
+      clock.mockReturnValue(start + 40 * 60 * 1000);
+      await save();
+      await waitFor(() => expect(h.log).toEqual(['upsert', 'on_sale-fail:new1', 'closed-fail:new1']));
+      clock.mockReturnValue(start + 45 * 60 * 1000);
+      await leaveAndReopen();
+      h.status.mockImplementation(async (id: string, s: string) => { h.log.push(`${s}:${id}`); return { ok: true }; });
+      await save();
+      await waitFor(() => expect(upserts()).toBe(2));
+      const closedAt = h.log.indexOf('closed:new1');
+      expect(closedAt).toBeGreaterThan(-1);
+      expect(closedAt).toBeLessThan(h.log.lastIndexOf('upsert'));
+    } finally { clock.mockRestore(); }
+  });
+
   it('m. a saved id from an EARLIER visit is dropped: New ticket again, a new name, Save writes that name', async () => {
     await savedIdCarried();
     await leaveAndReopen();
