@@ -7,7 +7,9 @@ import { useRaffleNights, rowFor } from '../events/raffle/RaffleParts';
 import type { Night } from '../events/eventsModel';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
-import { GuestRow } from './GuestSheet';
+import { flags } from '@/lib/featureFlags';
+import { GuestRow, GuestSheet, guestHidden, useGuestRead } from './GuestSheet';
+import './nightHub.css';
 
 /** Money as the prototype gbp(): whole pounds with no pence, else 2 decimals. */
 export const gbp = (pence: number): string => {
@@ -18,7 +20,7 @@ export const gbp = (pence: number): string => {
 const initialOf = (name: string): string => Array.from(name.trim())[0]?.toUpperCase() ?? '';
 
 /** Going card (N-31): up to 3 first-name initials, "+N", "<n> going", chevron. Opens the people list in a sheet. */
-function GoingCard({ seriesId, seriesName, occurrenceId }: { seriesId: string; seriesName: string; occurrenceId: string }) {
+function GoingCard({ seriesId, seriesName, occurrenceId, shell = false }: { seriesId: string; seriesName: string; occurrenceId: string; shell?: boolean }) {
   const g = useMyEventGoing(seriesId, { bySeries: true });
   const [open, setOpen] = useState<MyEventGoingNight | null>(null);
   if (p3GoingSlot(g.view) !== 'night') return null;
@@ -31,15 +33,15 @@ function GoingCard({ seriesId, seriesName, occurrenceId }: { seriesId: string; s
   const more = count - faces.length;
   return (
     <>
-      <button type="button" className="card going" data-testid="hub-going" aria-haspopup="dialog" onClick={() => setOpen(night)}>
+      <button type="button" className={shell ? 'nh-going' : 'card going'} data-testid="hub-going" aria-haspopup="dialog" onClick={() => setOpen(night)}>
         {faces.length > 0 && (
-          <span className="av" aria-hidden="true">
+          <span className={shell ? 'nh-av' : 'av'} aria-hidden="true">
             {faces.map((f, i) => <i key={i}>{f}</i>)}
             {more > 0 && <i>+{more}</i>}
           </span>
         )}
         <b>{V2.goingN(count)}</b>
-        <span className="fgo" style={{ marginLeft: 'auto' }} aria-hidden="true">&rsaquo;</span>
+        <span className={shell ? 'nh-chev' : 'fgo'} style={shell ? undefined : { marginLeft: 'auto' }} aria-hidden="true">&rsaquo;</span>
       </button>
       {open && (
         <Sheet title={seriesName} onClose={() => setOpen(null)}>
@@ -98,6 +100,36 @@ function ShareSheet({ open, link, onClose, toast }: { open: boolean; link: strin
   );
 }
 
+/** Flag-on tiles: Sold / Guests / In the raffle. Numbers only when the read is trustworthy, else a dash. */
+function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold, shareLink, toast }: { occurrenceId: string; raffleNight: Night; ticketsSold: number; online: boolean; onOpenSold?: () => void; shareLink: string | null; toast: (text: string) => void }) {
+  const gq = useGuestRead(occurrenceId);
+  const rq = useRaffleNights(raffleNight.seriesId);
+  const [guestOpen, setGuestOpen] = useState(false);
+  const [raffleOpen, setRaffleOpen] = useState(false);
+  const showGuests = !guestHidden(gq.data);
+  const guestN = gq.data && gq.data.ok ? gq.data.counts.names : null;
+  const r = rq.isPending || rq.isError || rq.data.kind === 'refused' ? null : rowFor(rq.data.read, raffleNight);
+  const raffleTop = r ? (r.raffleOn ? String(r.entries) : V2.raffleOff) : '\u2014';
+  const raffleLab = r && !r.raffleOn ? V2.raffle : V2.inTheRaffle;
+  const tile = (testid: string, num: string, lab: string, onClick?: () => void) => (
+    <button type="button" className="nh-tile" data-testid={testid} disabled={!onClick} onClick={onClick}>
+      <span className="nh-num">{num}</span><span className="nh-lab">{lab}</span>
+    </button>
+  );
+  const cols = (online ? 1 : 0) + (showGuests ? 1 : 0) + 1;
+  return (
+    <>
+      <div className="nh-tiles" data-cols={cols} data-testid="hub-tiles">
+        {online && tile('hub-sold', String(ticketsSold), V2.sold, onOpenSold)}
+        {showGuests && tile('hub-guest', guestN === null ? '\u2014' : String(guestN), V2.guests, () => setGuestOpen(true))}
+        {tile('hub-raffle', raffleTop, raffleLab, () => setRaffleOpen(true))}
+      </div>
+      {showGuests && <GuestSheet occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} open={guestOpen} onClose={() => setGuestOpen(false)} />}
+      {raffleOpen && <RaffleSheet night={raffleNight} onClose={() => setRaffleOpen(false)} />}
+    </>
+  );
+}
+
 export interface NightHubProps {
   seriesId: string;
   seriesName: string;
@@ -107,6 +139,10 @@ export interface NightHubProps {
   oneOff: boolean;
   ticketsSold?: number;
   moneyPence?: number;
+  /** Flag on: show the Sold tile (default: ticketsSold > 0). */
+  online?: boolean;
+  /** Flag on: tap on the Sold tile; the tile is disabled without it. */
+  onOpenSold?: () => void;
   shareLink: string | null;
   /** Link the Share sheet copies/sends (may carry ?ref=); guest invites keep the plain shareLink. */
   sheetLink?: string | null;
@@ -116,8 +152,17 @@ export interface NightHubProps {
 }
 
 /** Slice 5: going card, two tiles, the "This night" group (Raffle row), Share this night. */
-export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneOff, ticketsSold = 0, moneyPence = 0, shareLink, sheetLink, toast, children }: NightHubProps) {
+export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneOff, ticketsSold = 0, moneyPence = 0, online, onOpenSold, shareLink, sheetLink, toast, children }: NightHubProps) {
   const [shareOpen, setShareOpen] = useState(false);
+  if (flags.organiserMatchEventPage) {
+    return (
+      <div className="nh" data-testid="night-hub">
+        {p3GoingOn() && <GoingCard shell seriesId={seriesId} seriesName={seriesName} occurrenceId={occurrenceId} />}
+        <ShellTiles occurrenceId={occurrenceId} raffleNight={raffleNight} ticketsSold={ticketsSold} online={online ?? ticketsSold > 0} onOpenSold={onOpenSold} shareLink={shareLink} toast={toast} />
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="hub" data-testid="night-hub">
       {p3GoingOn() && <GoingCard seriesId={seriesId} seriesName={seriesName} occurrenceId={occurrenceId} />}

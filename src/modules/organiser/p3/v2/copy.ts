@@ -170,6 +170,9 @@ export const V2 = {
   // night hub (slice 5)
   goingN: (n: number) => `${n} going`,
   ticketsSold: 'Tickets sold',
+  sold: 'Sold',
+  guests: 'Guests',
+  inTheRaffle: 'In the raffle',
   money: 'Money',
   afterFees: 'after fees',
   thisNight: 'This night',
