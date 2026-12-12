@@ -41,4 +41,4 @@ export function organiserEmptyState(s: {
  * are none. It names no city (E6: the old copy hardcoded London for every
  * organiser). Never shown while a feed has failed -- the caller passes null then.
  */
-export const NO_DATES_ANNOUNCED = 'No dates announced yet';
+export const NO_DATES_ANNOUNCED = 'No dates announced';

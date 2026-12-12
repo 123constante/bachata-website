@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { NO_FLYER_STYLE, ticketWeekdayLine } from '@/modules/profile/nightsCardModel';
 
@@ -103,7 +102,7 @@ export default function NightsCard(p: NightsCardProps) {
             </span>
           )}
           <span>{series && p.dateCount != null ? 'See dates' : p.actionLabel}</span>
-          <ChevronRight aria-hidden="true" style={{ width: 14, height: 14 }} />
+          <span aria-hidden="true" style={{ marginLeft: -4, fontSize: 16, lineHeight: 1 }}>&rsaquo;</span>
         </div>
       </div>
       <div
@@ -139,7 +138,7 @@ export default function NightsCard(p: NightsCardProps) {
   );
   if (!series) return ticket;
   return (
-    <div data-testid="nights-card-stack" className="relative" style={{ marginBottom: 9 }}>
+    <div data-testid="nights-card-stack" className="relative" style={{ marginBottom: 17 }}>
       {ticket}
       <span aria-hidden="true" style={{ ...BACK_LAYER, top: '100%', left: 9, right: 9 }} />
       <span aria-hidden="true" style={{ ...BACK_LAYER, top: 'calc(100% + 5px)', left: 19, right: 19, opacity: 0.7 }} />

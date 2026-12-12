@@ -6,6 +6,8 @@ const SERIF = "'Cormorant Garamond', Georgia, serif";
 const GOLD = '#E7BE6E';
 const GOLD_TEXT = 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)';
 const STUB_MAX = 6;
+// Torn right edge (mockup .sb).
+const STUB_MASK = 'radial-gradient(circle 4px at 100% 50%,transparent 97%,#000) 0 0/100% 10.57px repeat-y';
 const MORE_BTN = { minHeight: 46, padding: '1px 6px', borderRadius: 12, border: '1px solid rgba(231,190,110,0.45)', background: 'none', color: GOLD, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'system-ui, sans-serif' } as const;
 
 export interface PastHighlightNight {
@@ -53,7 +55,7 @@ export default function PastHighlights(p: PastHighlightsProps) {
             data-testid="past-stub"
             aria-label={[n.weekday, n.dateLabel, n.venue].filter(Boolean).join(', ') || n.name}
             className="flex items-center no-underline"
-            style={{ gap: 8, minHeight: 74, padding: '7px 13px 7px 7px', textAlign: 'left', border: '1px solid rgba(246,241,234,0.13)', borderRight: 0, borderRadius: '10px 0 0 10px', background: 'rgba(246,241,234,0.05)', color: '#F6F1EA', transform: `rotate(${i % 2 === 0 ? '-0.5deg' : '0.5deg'})` }}
+            style={{ gap: 8, minHeight: 74, padding: '7px 13px 7px 7px', textAlign: 'left', border: '1px solid rgba(246,241,234,0.13)', borderRight: 0, borderRadius: '10px 0 0 10px', WebkitMask: STUB_MASK, mask: STUB_MASK, background: 'rgba(246,241,234,0.05)', color: '#F6F1EA', transform: `rotate(${i % 2 === 0 ? '-0.5deg' : '0.5deg'})` }}
           >
             <span className="relative flex flex-shrink-0 items-center justify-center overflow-hidden" style={{ width: 44, height: 58, borderRadius: 6, ...(n.posterUrl ? { background: '#0E0F13', filter: 'saturate(.6) brightness(.85)' } : { ...NO_FLYER_STYLE, filter: 'saturate(.6) brightness(.85)' }) }}>
               {n.posterUrl ? (

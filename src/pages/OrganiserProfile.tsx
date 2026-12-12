@@ -1162,7 +1162,7 @@ const OrganiserProfile = () => {
         {/* NEXT EVENTS (lower-fable ticket wall) */}
         {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
-          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
             <h2 style={sectionH2}>Next events</h2>
             {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
@@ -1212,7 +1212,7 @@ const OrganiserProfile = () => {
 
         {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
         {(emptyKind === 'none' || emptyKind === 'past-only') && (
-          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, borderBottom: '1px solid rgba(246,241,234,0.08)' }}>
+          <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
             <h2 style={sectionH2}>Next events</h2>
             <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
               <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
@@ -1226,7 +1226,10 @@ const OrganiserProfile = () => {
         {/* PAST EVENTS */}
         {pastFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
         {pastEvents.length > 0 && (
-          <section id="past" className="scroll-mt-16" style={SEC_PAD}>
+          <div aria-hidden="true" data-testid="org-lower-rule" style={{ height: 1, margin: '16px 20px 0', background: 'linear-gradient(90deg,rgba(231,190,110,0),rgba(231,190,110,.35),rgba(231,190,110,0))' }} />
+        )}
+        {pastEvents.length > 0 && (
+          <section id="past" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
             <h2 style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
             {/* The highlights strip prints "N events hosted"; the header count shows only when there is no strip. */}
             {pastStrip.total === 0 && <p style={{ ...sectionCount, textAlign: 'center', margin: '0 0 8px' }}>{pastEvents.length} hosted</p>}

@@ -287,7 +287,7 @@ describe('organiser page P1: every section x every shape (visitor)', () => {
     expect(h2s().includes('Next events')).toBe(row.upcomingHeading || row.noDates);
     expect(h2s().includes('Past events')).toBe(row.pastHeading === 'Past events');
     expect(h2s().includes('Recently hosted')).toBe(row.pastHeading === 'Recently hosted');
-    expect(/No dates announced yet/.test(text())).toBe(row.noDates);
+    expect(/No dates announced/.test(text())).toBe(row.noDates);
     if (row.noDates) expect(screen.getByRole('link', { name: 'Browse events' })).toBeTruthy();
     if (row.shape.upcoming >= 100) {
       // The server caps the upcoming feed at 20 (get_organiser_nights_v2): a 100+ organiser shows the capped wording, not a count.
@@ -429,7 +429,7 @@ describe.each([false, true])('fix 1: failure combinations (owner = %s)', (owner)
     const kinds = Array.from(document.querySelectorAll('[data-testid="org-public-empty"]')).map((e) => e.getAttribute('data-kind'));
     expect(kinds).toEqual(upcomingFailed || pastFailed ? [] : ['none']);
     expect(/Complete your profile/.test(t)).toBe(false);
-    expect(/No dates announced yet/.test(t)).toBe(!upcomingFailed && !pastFailed);
+    expect(/No dates announced/.test(t)).toBe(!upcomingFailed && !pastFailed);
   });
 });
 
@@ -478,7 +478,7 @@ describe('fix 1 (MED-3): stats per feed, busy and past-only organisers', () => {
     expect(statKeys()).toEqual(['next_night', 'nights_hosted']);
     expect(failedStats()).toEqual(['next_night']);
     expect(h2s()).toContain('Past events');
-    expect(/No dates announced yet/.test(text())).toBe(false);
+    expect(/No dates announced/.test(text())).toBe(false);
   });
 });
 

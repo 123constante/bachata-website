@@ -11,7 +11,7 @@
  *    "Just getting started") and never the org-public-empty box;
  *  - past and upcoming fail independently: one failing never hides the other;
  *  - all-ok cases render the organiserEmptyState answer (P1: 'none' and
- *    'past-only' are now one quiet "No dates announced yet" line);
+ *    'past-only' are now one quiet "No dates announced" line);
  *  - retry refetches the failed feed and the content then appears.
  *
  * Organiser page fix round 1: stats are per feed (a failed feed's stat is a
@@ -111,7 +111,7 @@ if (!window.matchMedia) {
   })) as unknown as typeof window.matchMedia;
 }
 
-const EMPTY_COPY = [/No dates announced yet/, /No nights listed yet/, /No upcoming nights/, /Just getting started/];
+const EMPTY_COPY = [/No dates announced/, /No nights listed yet/, /No upcoming nights/, /Just getting started/];
 const MODES: Mode[] = ['data', 'empty', 'error'];
 const CASES = MODES.flatMap((upcoming) => MODES.flatMap((past) => MODES.map((team) => ({ upcoming, past, team }))));
 
@@ -222,7 +222,7 @@ describe('public organiser page: a failed feed is an error state, never an empty
     s.upcoming = 'empty'; s.past = 'empty'; s.team = 'empty';
     await renderPage();
     expect(screen.queryByTestId('org-stats')).toBeNull();
-    expect(bodyText()).toContain('No dates announced yet');
+    expect(bodyText()).toContain('No dates announced');
   });
 
   it.each(['upcoming', 'past', 'team'] as const)('retry on the %s error line refetches and shows the content', async (feed) => {

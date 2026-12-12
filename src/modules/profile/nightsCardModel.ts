@@ -4,7 +4,7 @@
 const PAST_STRIP_MAX = 6;
 /** The chip sits on a 50%-wide flyer, so its text is capped at this many characters. */
 export const CHIP_MAX_CHARS = 11;
-/** A night this many days away or fewer gets the solid gold chip. */
+/** A night fewer than this many days away gets the solid gold chip (7 days, "next week", is outlined). */
 const CHIP_SOON_DAYS = 7;
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -33,8 +33,10 @@ export type CountdownChip = { text: string; soon: boolean };
 export const countdownChip = (dateKey: string | null | undefined, todayKey: string): CountdownChip | null => {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
   const diff = daysBetweenKeys(todayKey, dateKey);
+  // Still in the upcoming list but dated yesterday: the party is running past midnight.
+  if (diff === -1) return { text: 'Tonight', soon: true };
   if (diff < 0) return null;
-  const soon = diff <= CHIP_SOON_DAYS;
+  const soon = diff < CHIP_SOON_DAYS;
   if (diff === 0) return { text: 'Tonight', soon };
   if (diff === 1) return { text: 'Tomorrow', soon };
   if (diff < 7) return { text: `in ${diff} days`, soon };

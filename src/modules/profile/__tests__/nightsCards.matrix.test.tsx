@@ -18,7 +18,7 @@ const plus = (days: number) => {
 describe('countdownChip', () => {
   const rows: [number, string, boolean][] = [
     [0, 'Tonight', true], [1, 'Tomorrow', true], [2, 'in 2 days', true], [6, 'in 6 days', true],
-    [7, 'next week', true], [8, 'next week', false], [15, 'in 2 weeks', false], [97, 'in 14 weeks', false],
+    [7, 'next week', false], [8, 'next week', false], [15, 'in 2 weeks', false], [97, 'in 14 weeks', false],
     [182, 'in 6 months', false], [270, 'in 9 months', false], [400, 'Dec 2027', false],
   ];
   it.each(rows)('%i days -> %s (soon=%s)', (n, text, soon) => {
@@ -27,8 +27,11 @@ describe('countdownChip', () => {
   it('never exceeds 11 characters for any day count', () => {
     for (let n = 0; n < 1500; n++) expect(countdownChip(plus(n), TODAY)!.text.length).toBeLessThanOrEqual(CHIP_MAX_CHARS);
   });
+  it('a night dated yesterday (party past midnight) shows a filled Tonight chip', () => {
+    expect(countdownChip(plus(-1), TODAY)).toEqual({ text: 'Tonight', soon: true });
+  });
   it('no chip for past, missing or malformed dates', () => {
-    expect(countdownChip(plus(-1), TODAY)).toBeNull();
+    expect(countdownChip(plus(-2), TODAY)).toBeNull();
     expect(countdownChip(null, TODAY)).toBeNull();
     expect(countdownChip('soon', TODAY)).toBeNull();
   });
@@ -73,7 +76,7 @@ describe('NightsCard', () => {
   it('single night is a link with the action row and chip', () => {
     wrap(<NightsCard {...base} name={'x'.repeat(300)} />);
     expect(screen.getByRole('link').getAttribute('href')).toBe('/event/1');
-    expect(screen.getByTestId('nights-card-action').textContent).toBe('View event');
+    expect(screen.getByTestId('nights-card-action').textContent).toBe('View event\u203a');
     expect(screen.getByTestId('nights-card-chip').dataset.soon).toBe('true');
     expect(screen.getByText('AB')).toBeTruthy();
   });

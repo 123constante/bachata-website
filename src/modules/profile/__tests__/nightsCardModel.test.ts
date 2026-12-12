@@ -33,6 +33,6 @@ describe('ticket venue / weekday line', () => {
   });
   it('chip text unchanged', () => {
     expect(countdownChip('2026-12-13', '2026-12-12')).toEqual({ text: 'Tomorrow', soon: true });
-    expect(countdownChip('2026-12-19', '2026-12-12')).toEqual({ text: 'next week', soon: true });
+    expect(countdownChip('2026-12-19', '2026-12-12')).toEqual({ text: 'next week', soon: false });
   });
 });

@@ -16,7 +16,7 @@ describe('NightsCard ticket matrix', () => {
     wrap({});
     expect(screen.getByRole('link').getAttribute('href')).toBe('/event/1');
     expect(screen.getByTestId('nights-card-weekday').textContent).toBe('Saturday \u00b7 20:00');
-    expect(screen.getByTestId('nights-card-action').textContent).toBe('View event');
+    expect(screen.getByTestId('nights-card-action').textContent).toBe('View event\u203a');
     expect(screen.queryByTestId('nights-card-dates')).toBeNull();
     expect(screen.queryByTestId('nights-card-stack')).toBeNull();
   });
