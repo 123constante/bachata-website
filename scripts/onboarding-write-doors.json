@@ -11,7 +11,11 @@
     "ticket_type_set_status_v1",
     "ticket_promo_create_v1",
     "ticket_promo_update_v1",
-    "series_festival_artists_set_v1"
+    "series_festival_artists_set_v1",
+    "organiser_raffle_audience_set_v1",
+    "organiser_set_night_no_door_v1",
+    "ticket_early_bird_set_v1",
+    "organiser_class_invite_create_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -32,13 +36,17 @@
     "src/modules/organiser/shared/selfServeApi.ts": [
       "series_command_p5",
       "occurrence_command_p5",
-      "organiser_set_occurrence_programme_v1"
+      "organiser_set_occurrence_programme_v1",
+      "organiser_set_night_no_door_v1"
     ],
     "src/modules/organiser/p3/tickets/promo/promoApi.ts": ["ticket_promo_create_v1", "ticket_promo_update_v1"],
     "src/modules/organiser/tickets/ticketsApi.ts": [
       "ticket_type_upsert_v1",
-      "ticket_type_set_status_v1"
-    ]
+      "ticket_type_set_status_v1",
+      "ticket_early_bird_set_v1"
+    ],
+    "src/modules/organiser/p3/events/raffle/raffleApi.ts": ["organiser_raffle_audience_set_v1"],
+    "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"]
   },
   "not_event_writes": [
     {
@@ -184,6 +192,34 @@
     {
       "name": "submit_organiser_profile_v1",
       "reason": "Submits the organiser page for review."
+    },
+    {
+      "name": "raffle_set_entry_role_v1",
+      "reason": "A raffle entrant records leader or follower on their own entry; public entry data, not an event edit."
+    },
+    {
+      "name": "save_my_about_you_v1",
+      "reason": "The About-you screen after a claim saves the person's own profile details, not an event."
+    },
+    {
+      "name": "organiser_delete_draft_v1",
+      "reason": "Deletes a never-published draft (owner only, inside the RPC). Removing a draft must stay possible before onboarding is finished."
+    },
+    {
+      "name": "organiser_team_set_switches_v1",
+      "reason": "Which jobs a team member may do; a team setting, not an event edit."
+    },
+    {
+      "name": "organiser_team_undo_v1",
+      "reason": "Owner undo of a team change; not an event edit."
+    },
+    {
+      "name": "organiser_create_venue_v1",
+      "reason": "Adds a venue to the shared venue list; not an event edit. Saving the event that uses it is gated."
+    },
+    {
+      "name": "organiser_update_venue_facts_v1",
+      "reason": "Adds a photo to a venue; not an event edit."
     }
   ]
 }

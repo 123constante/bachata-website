@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { shareHref } from '@/modules/admin-organisers/invitePersonModel';
+import { useGatedCopy } from '../onboarding/gate';
 import { Avatar } from './PeoplePickerScreen';
 import { V2Sheet } from './V2Sheet';
 
@@ -60,9 +61,12 @@ export async function classTeachersWeek(organiserId: string): Promise<WeekClass[
   } catch { return []; }
 }
 async function createClassInvite(a: { occurrenceId: string; itemId: string | null; addedId: string | null; name: string; forward: boolean }): Promise<InviteLink> {
-  return must(await rpc('organiser_class_invite_create_v1', {
+  const r = await rpc('organiser_class_invite_create_v1', {
     p_occurrence_id: a.occurrenceId, p_program_item_id: a.itemId, p_added_session_id: a.addedId, p_name: a.name, p_forward: a.forward,
-  })) as InviteLink;
+  });
+  // The whole error, not must(): the onboarding gate reads its code and details.
+  if (r.error) throw r.error;
+  return r.data as InviteLink;
 }
 export async function resendClassInvite(inviteId: string): Promise<InviteLink> {
   return must(await rpc('organiser_class_invite_resend_v1', { p_invite_id: inviteId })) as InviteLink;
@@ -99,7 +103,7 @@ export const claimLink = (token: string) => `${window.location.origin}/claim/tea
 export function claimMessage(i: { name: string; classTitle: string; eventName: string; dateLabel: string; link: string }): string {
   return `Hi ${firstName(i.name)}, you're teaching ${i.classTitle} at ${i.eventName} on ${i.dateLabel}. Tap to claim your teacher profile on Bachata Calendar: ${i.link}`;
 }
-const errorLine = (e: unknown) => (/20|cap|too many/i.test(e instanceof Error ? e.message : '') ? CAP_COPY : FAIL_COPY);
+const errorLine = (e: unknown) => (/20|cap|too many/i.test((e as { message?: string } | null)?.message ?? '') ? CAP_COPY : FAIL_COPY);
 
 export interface ClassInvitesProps {
   occurrenceId: string; itemId: string | null; addedId: string | null;
@@ -128,6 +132,7 @@ export function InviteReadySheet({ ready, onClose }: { ready: { name: string; me
 /** Under a class's Teachers group: pending invites and "Invite a teacher who isn't on the site". */
 export function ClassInvites(p: ClassInvitesProps) {
   const qc = useQueryClient();
+  const gated = useGatedCopy();
   const q = useQuery({ queryKey: classInvitesKey(p.occurrenceId), queryFn: () => listClassInvites(p.occurrenceId) });
   const [asking, setAsking] = useState(false);
   const [name, setName] = useState('');
@@ -143,7 +148,8 @@ export function ClassInvites(p: ClassInvitesProps) {
   const create = useMutation({
     mutationFn: (forward: boolean) => createClassInvite({ occurrenceId: p.occurrenceId, itemId: p.itemId, addedId: p.itemId ? null : p.addedId, name: name.trim(), forward }),
     onSuccess: (l) => { const n = name.trim(); setAsking(false); setName(''); setError(null); show(n, l); void refresh(); },
-    onError: (e) => setError(errorLine(e)),
+    onMutate: () => setError(null),
+    onError: (e) => setError(gated(e, errorLine)),
   });
   const resend = useMutation({
     mutationFn: (i: ClassInvite) => resendClassInvite(i.invite_id).then((l) => ({ i, l })),
