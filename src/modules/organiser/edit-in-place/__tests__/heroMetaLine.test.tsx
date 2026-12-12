@@ -56,7 +56,7 @@ vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({
 vi.mock('@/modules/profile/organiserPublicProfile', async (orig) => ({
   ...(await orig<object>()),
   fetchOrganiserEntity: async (id: string) => ({
-    id, name: id === OTHER_ID ? 'Other Crew' : 'Ritmo Latino', avatar_url: null, bio: null, socials: { facebook: 'https://www.facebook.com/share/1AbC/' }, city_id: '11111111-1111-4111-8111-111111111111',
+    id, name: id === OTHER_ID ? 'Other Crew' : 'Ritmo Latino', avatar_url: null, bio: 'Weekly classes.', socials: { facebook: 'https://www.facebook.com/share/1AbC/' }, city_id: '11111111-1111-4111-8111-111111111111',
     instagram: 'https://www.instagram.com/ritmo/', website: 'ritmo.co.uk', organisation_category: 'Dance School', founded_year: null, cities: { name: 'London', slug: 'london-gb' },
   }),
   fetchOrganiserEvents: async () => h.events,
