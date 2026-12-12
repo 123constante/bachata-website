@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { removeBlocked, removePlan } from '../../p3/data/eventPage';
+import { seriesRemoveCommand } from '../seriesCommands';
+import type { EventWorkspace } from '../../events/eventModel';
 import {
   OWNER_CANCEL_KEYS,
   OWNER_COMMAND_KINDS,
@@ -35,6 +38,8 @@ const SERVER_OWNER_KINDS = [
   'series.upsert', 'series.add_date', 'series.remove_date', 'occurrence.set_time',
   'series.set_lifecycle', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
+  // admin 20261212142419: series.remove
+  'series.remove',
   // D39 (A1): apply_aggregate_write_p5 v_owner_kinds gains the move.
   'occurrence.move_date',
   // ER AD4 (20261204180000, on prod 2026-10-26): a one-off ends with a reason.
@@ -144,5 +149,51 @@ describe('date commands', () => {
   it('refuses to build an empty override (the server refuses {} for owners)', () => {
     expect(() => overrideCommand({})).toThrow();
     expect(() => overrideCommand({ music_styles: ['x'] } as unknown as OverridePatch)).toThrow();
+  });
+});
+
+describe('series.remove (keep past dates)', () => {
+  const T = '2026-10-25';
+  const mk = (dates: Array<[string, string?]>, extra: { created_at?: string | null; hasMore?: boolean } = {}) => ({
+    series: { created_at: extra.created_at ?? null },
+    hasMore: extra.hasMore === true,
+    dates: dates.map(([d, s]) => ({ occurrence_date: d, lifecycle_status: s ?? 'scheduled' })),
+  }) as unknown as EventWorkspace;
+
+  it('builds {} or {today_session} only', () => {
+    expect(seriesRemoveCommand(null)).toEqual({ kind: 'series.remove', payload: {} });
+    expect(seriesRemoveCommand('ran')).toEqual({ kind: 'series.remove', payload: { today_session: 'ran' } });
+  });
+
+  const cases: Array<[string, EventWorkspace, 'ran' | 'not_running' | null, { stays: boolean; text: string | null; going: number; cmd: unknown }]> = [
+    ['only coming dates', mk([['2026-11-01']]), null, { stays: false, text: null, going: 1, cmd: { kind: 'series.remove', payload: {} } }],
+    ['one past date', mk([['2026-08-12'], ['2026-11-01']]), null, { stays: true, text: 'Wednesday 12 August', going: 1, cmd: { kind: 'series.remove', payload: {} } }],
+    ['four past dates', mk([['2026-10-01'], ['2026-10-08'], ['2026-10-15'], ['2026-10-22']]), null, { stays: true, text: '4 dates, last Thursday 22 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['past date cancelled does not count', mk([['2026-08-12', 'cancelled']]), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['tonight unanswered', mk([[T]]), null, { stays: false, text: null, going: 0, cmd: null }],
+    ['tonight ran', mk([[T]]), 'ran', { stays: true, text: 'Sunday 25 October', going: 0, cmd: { kind: 'series.remove', payload: { today_session: 'ran' } } }],
+    ['tonight did not run', mk([[T]]), 'not_running', { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: { today_session: 'not_running' } } }],
+    ['older dates not loaded', mk([['2026-10-01'], ['2026-10-08']], { hasMore: true }), null, { stays: true, text: 'last Thursday 8 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['date before the series was created', mk([['2026-08-12'], ['2026-10-01']], { created_at: '2026-09-01T10:00:00Z' }), null, { stays: true, text: 'Thursday 1 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['only dates before creation', mk([['2026-08-12']], { created_at: '2026-09-01T10:00:00Z' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+  ];
+  it.each(cases)('removePlan: %s', (_n, ws, answer, want) => {
+    const p = removePlan(ws, T, answer);
+    expect(p.stays).toBe(want.stays);
+    expect(p.staysText).toBe(want.text);
+    expect(p.going.length).toBe(want.going);
+    expect(p.command).toEqual(want.cmd);
+  });
+
+  const blocked: Array<[string, string | null]> = [
+    ['invalid_transition: series_has_sales tickets 2026-12-17', 'Tickets are sold for Thursday 17 December. Cancel that date first, then remove the event.'],
+    ['invalid_transition: series_has_sales guest_list 2026-12-17', 'People are on the guest list for Thursday 17 December. Cancel that date first, then remove the event.'],
+    ['invalid_transition: series_has_sales raffle 2026-12-17', 'There are raffle entries for Thursday 17 December. You can remove the event after that date.'],
+    ['permission_denied: this event is paused and has past nights; ending it needs an admin', 'This event has run before and is not live now, so only the Bachata Calendar team can remove it.'],
+    ['something else broke', null],
+    ['', null],
+  ];
+  it.each(blocked)('removeBlocked: %s', (msg, want) => {
+    expect(removeBlocked(msg, T)).toBe(want);
   });
 });

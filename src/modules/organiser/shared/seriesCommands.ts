@@ -23,6 +23,8 @@ export const OWNER_COMMAND_KINDS = [
   'series.set_group_chat',
   // admin 20261121200531 C2: undo of End the event (owner/manager; payload exactly {}).
   'series.resume_run',
+  // admin 20261212142419: Remove event keeps past dates (archived when none counts, else ended).
+  'series.remove',
 ] as const;
 
 /**
@@ -201,6 +203,12 @@ export const addDateCommand = (date: string): OwnerCommand => ({ kind: 'series.a
 export const skipDateCommand = (occurrenceId: string): OwnerCommand => ({ kind: 'series.skip_date', payload: { occurrence_id: occurrenceId } });
 export const unskipDateCommand = (date: string): OwnerCommand => ({ kind: 'series.unskip_date', payload: { date } });
 /** Pause / resume (`{to}`, 4.11). There is no review step (D4): the UI never sends pending_review. */
+/** series.remove: payload {} or {today_session}; the server picks archived or ended. */
+export const seriesRemoveCommand = (todaySession: 'ran' | 'not_running' | null): OwnerCommand => ({
+  kind: 'series.remove',
+  payload: todaySession ? { today_session: todaySession } : {},
+});
+
 export const lifecycleCommand = (to: 'paused' | 'live' | 'archived'): OwnerCommand => ({ kind: 'series.set_lifecycle', payload: { to } });
 
 // ---- one date (W5) -------------------------------------------------------------

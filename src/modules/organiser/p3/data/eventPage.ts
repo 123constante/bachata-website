@@ -1,7 +1,9 @@
 import { eventHref } from '@/lib/seo/eventHref';
 import { fullDate } from '../../shared/dateWords';
-import { cancelOneOffCommand, lifecycleCommand, uncancelCommand, type DateStep, type OwnerCommand } from '../../shared/seriesCommands';
-import { endRunCommand, readIsFull, stopRepeatingCommand, type EventWorkspace, type TodaySession } from '../../events/eventModel';
+import { londonDateKey } from '@/lib/londonDate';
+import { flags } from '@/lib/featureFlags';
+import { cancelOneOffCommand, lifecycleCommand, seriesRemoveCommand, uncancelCommand, type DateStep, type OwnerCommand } from '../../shared/seriesCommands';
+import { endRunCommand, readIsFull, stopRepeatingCommand, tonightDate, type EventWorkspace, type TodaySession } from '../../events/eventModel';
 import { parseTree } from '../../events/programmeSeriesModel';
 import { NO_SESSION_REASON } from '../../events/lifecycleModel';
 import { ARCHIVED_WHY, L, canCancelOneOff, classCount, daySessions, dayWord, kindOf, kindWordStored, liveDates, startPhrase, statusOf, upcoming } from '../model';
@@ -229,6 +231,11 @@ export const STATUS_COPY = {
   reviewWhy: 'The Bachata Calendar team is checking it, so its status can\u2019t change here.',
 } as const;
 
+/** Remove's subtitle: with organiserKeepPast on and dates that stay, the "moves to Finished" words. */
+function removeSubOf(ws: EventWorkspace, today: IsoDate): string {
+  return flags.organiserKeepPast && removePlan(ws, today, null).stays ? REMOVE_STAYS_SUB : STATUS_COPY.removeSub;
+}
+
 /** A night that ran or is on today: series.end_run then has a last night to name. */
 function hasRun(ws: EventWorkspace, today: IsoDate): boolean {
   return ws.dates.some((d) => d.lifecycle_status !== 'cancelled' && d.occurrence_date <= today);
@@ -266,7 +273,7 @@ export function statusRows(ws: EventWorkspace, today: IsoDate, now: Date = new D
       : !coming ? STATUS_COPY.noComingDate
       : !s.default_cover_image_url ? STATUS_COPY.noCover : !ws.hasSessions ? NO_SESSION_REASON : null;
     const out = [row('live', L.putLive, STATUS_COPY.liveSub, why)];
-    if (lc === 'draft') out.push(row('remove', L.remove, STATUS_COPY.removeSub));
+    if (lc === 'draft') out.push(row('remove', L.remove, removeSubOf(ws, today)));
     return out;
   }
   if (lc === 'ended') return [row('reopen', L.show, null, STATUS_COPY.endedWhy)];
@@ -285,7 +292,7 @@ export function statusRows(ws: EventWorkspace, today: IsoDate, now: Date = new D
   }
   // W2c: a one-off ends with a reason (series.cancel_one_off); greyed with what to do instead, never hidden.
   if (cancel) out.push(row('cancel', L.cancelEvent, L.cancelEventWhy, cancel.reason));
-  out.push(row('remove', L.remove, STATUS_COPY.removeSub));
+  out.push(row('remove', L.remove, removeSubOf(ws, today)));
   return out;
 }
 
@@ -297,6 +304,62 @@ export const ONE_TAP: Partial<Record<StatusMove, { command: OwnerCommand; undo: 
 };
 
 export const removeCommand = (): OwnerCommand => lifecycleCommand('archived');
+
+// ---- Remove event keeps past dates (organiserKeepPast) -----------------------------------
+
+export const REMOVE_STAYS_SUB = 'It moves to Finished in your events. No new dates show in the calendar.';
+
+/** "These dates coming up will go (3): a, b, c and 2 more." (End sheet and Remove sheet share it). */
+export const goingWarning = (going: string[]): string =>
+  `These dates coming up will go (${going.length}): ${going.slice(0, 4).join(', ')}${going.length > 4 ? ` and ${going.length - 4} more` : ''}.`;
+
+export interface RemovePlan {
+  tonight: boolean;
+  /** Dates that stay on the page (past, or today when it ran). */
+  stays: boolean;
+  /** "Wednesday 12 August", "4 dates, last Thursday 12 November", or null. */
+  staysText: string | null;
+  going: string[];
+  /** null while tonight is unanswered. */
+  command: OwnerCommand | null;
+}
+
+export function removePlan(ws: EventWorkspace, today: IsoDate, answer: TodaySession | null): RemovePlan {
+  const tonight = tonightDate(ws, today) !== null;
+  const born = ws.series.created_at ? londonDateKey(new Date(ws.series.created_at)) : null;
+  const kept = ws.dates
+    .filter((d) => d.lifecycle_status !== 'cancelled')
+    .map((d) => d.occurrence_date)
+    .filter((d) => d < today || (d === today && answer === 'ran'))
+    .filter((d) => !born || d >= born)
+    .sort();
+  const last = kept.length ? fullDate(kept[kept.length - 1], today) : null;
+  const staysText = !last ? null
+    : ws.hasMore ? `last ${last}`
+    : kept.length === 1 ? last : `${kept.length} dates, last ${last}`;
+  return {
+    tonight,
+    stays: kept.length > 0,
+    staysText,
+    going: endPlan(ws, today).going,
+    command: tonight && !answer ? null : seriesRemoveCommand(tonight ? answer : null),
+  };
+}
+
+/** The sentence for a series.remove refusal (the error's message), or null for any other error. */
+export function removeBlocked(message: string, today: IsoDate): string | null {
+  const sales = message.match(/series_has_sales\s+(tickets|guest_list|raffle)\s+(\d{4}-\d{2}-\d{2})/);
+  if (sales) {
+    const day = fullDate(sales[2], today);
+    if (sales[1] === 'tickets') return `Tickets are sold for ${day}. Cancel that date first, then remove the event.`;
+    if (sales[1] === 'guest_list') return `People are on the guest list for ${day}. Cancel that date first, then remove the event.`;
+    return `There are raffle entries for ${day}. You can remove the event after that date.`;
+  }
+  if (/permission_denied:.*ending it needs an admin/.test(message)) {
+    return 'This event has run before and is not live now, so only the Bachata Calendar team can remove it.';
+  }
+  return null;
+}
 
 // ---- Cancel the event (a one-off, ER AD4) ------------------------------------------------
 
