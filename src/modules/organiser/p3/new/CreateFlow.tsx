@@ -287,13 +287,11 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
     const problem = checkFlyerFile(file);
     if (problem) { setCoverError(FLYER_PROBLEM_COPY[problem]); return; }
     setCoverError(null);
-    save.forgetCover();
     setCover(file);
   };
   // review D1 (R16): the flyer (or any picked photo) can be dropped before saving; the next save sends no cover
   const removeCover = () => {
     setCoverError(null);
-    save.forgetCover();
     setCover(null);
   };
 
