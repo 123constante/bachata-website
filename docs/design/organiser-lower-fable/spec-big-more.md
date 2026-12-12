@@ -1,0 +1,164 @@
+# Spec: lower-fable/big-more (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.hero @ 14,0,362,173: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 18px 0px 12px; display block; align center
+- div.av "BOS" @ 163,18,64,64: font 22px/normal w400 ls normal; color rgb(231, 190, 110); bg rgb(0, 0, 0); border 2px solid rgb(231, 190, 110); radius 50%; margin 0px 149px 6px; display flex; align center
+- h1 "BOS" @ 14,88,362,38: font 40px/38px w600 ls normal; color rgba(0, 0, 0, 0); margin 0px 0px 4px; display block; align center
+- svg @ 151,130,88,12: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 0px 137px; display block; align center
+- path @ 153,132.3,72,7.5: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- p "London � Event Brand" @ 14,144,362,17: font 13px/normal w500 ls normal; color rgba(246, 241, 234, 0.78); margin 2px 0px 0px; display block; align center
+- div.rule @ 14,173,362,1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align start
+- div.sec @ 14,174,362,1113.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 6px 0px 0px; display block; align start
+- h3 "Next events" @ 14,192,362,27: font 27px/27px w600 ls normal; color rgb(246, 241, 234); margin 12px 0px 4px; display block; align center
+- div.mo "December 2026" @ 14,227,362,16: font 16px/16px w600 ls normal; color rgb(244, 216, 154); margin 8px 0px 7px; gap 10px; display flex; align start
+- div.stack @ 14,250,362,108: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 0px 0px 17px; display block; align start
+- button.tk.first @ 14,250,362,108: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; display flex; align left
+- div.stub @ 15,251,65,106: font 14px/normal w400 ls normal; color rgb(246, 241, 234); radius 13px 0px 0px 13px; gap 3px; display flex; align left
+- b "13" @ 25.8,280.2,42.3,34.2: font 38px/34.2px w600 ls normal; color rgb(26, 18, 8); display block; align left
+- i "Dec" @ 34.3,317.3,25.4,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(26, 18, 8); display block; align left; transform uppercase
+- div.bd @ 80,251,229,106: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,260,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Sunday" @ 92,263,53.7,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip.soon "Tomorrow" @ 151.7,260,75.3,20: font 11px/14px w800 ls normal; color rgb(10, 11, 14); bg rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Sunday Sensual" @ 92,284,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Alexandra Palace Bar" @ 92,307.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "See dates :" @ 92,323.5,209,25.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- span.nd "6 dates" @ 92,328.5,58.2,20.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); bg rgba(231, 190, 110, 0.12); border 1px solid rgba(231, 190, 110, 0.6); radius 6px; pad 3px 7px; display block; align left
+- div.ps.p2 "SS" @ 309,259,58,90: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- div.stack @ 14,375,362,108: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 0px 0px 17px; display block; align start
+- button.tk @ 14,375,362,108: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; display flex; align left
+- div.stub @ 15,376,65,106: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "18" @ 24.8,405.2,44.3,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Dec" @ 34.3,442.4,25.4,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,376,229,106: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,385,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Friday" @ 92,388,47.6,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip.soon "in 6 days" @ 145.6,385,65.8,20: font 11px/14px w800 ls normal; color rgb(10, 11, 14); bg rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Friday Social" @ 92,409,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Casa Bachata" @ 92,432.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "See dates :" @ 92,448.5,209,25.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- span.nd "8 dates" @ 92,453.5,58.2,20.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); bg rgba(231, 190, 110, 0.12); border 1px solid rgba(231, 190, 110, 0.6); radius 6px; pad 3px 7px; display block; align left
+- div.ps "FS" @ 309,384,58,90: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- button.tk @ 14,500,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,501,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "19" @ 25.4,526.2,43.2,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Dec" @ 34.3,563.4,25.4,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,501,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,510,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Saturday � 20:00" @ 92,513,118,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "next week" @ 216,510,73.7,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Winter Bachata Ball" @ 92,534,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "The Dance Loft" @ 92,557.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,573.5,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps.p3 "WB" @ 309,509,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- button.tk @ 14,608,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,609,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "31" @ 25.8,634.2,42.3,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Dec" @ 34.3,671.4,25.4,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,609,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,618,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Thursday � 21:00" @ 92,621,117.3,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "in 3 weeks" @ 215.3,618,74.4,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "New Years Eve Party" @ 92,642,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Casa Bachata" @ 92,665.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,681.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps.p4 "NP" @ 309,617,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- div.mo "January 2027" @ 14,716.1,362,16: font 16px/16px w600 ls normal; color rgb(244, 216, 154); margin 8px 0px 7px; gap 10px; display flex; align start
+- button.tk @ 14,739.1,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,740.1,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "16" @ 25.4,765.2,43.2,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Jan" @ 33.6,802.4,26.8,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,740.1,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,749.1,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Saturday � 21:00" @ 92,752.1,116.8,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "in 5 weeks" @ 214.8,749.1,74.4,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "New Year Social" @ 92,773.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Studio 9, Camden" @ 92,796.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,812.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps "NS" @ 309,748.1,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- div.mo "February 2027" @ 14,847.1,362,16: font 16px/16px w600 ls normal; color rgb(244, 216, 154); margin 8px 0px 7px; gap 10px; display flex; align start
+- button.tk @ 14,870.1,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,871.1,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "13" @ 25.8,896.2,42.3,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Feb" @ 35.1,933.4,23.8,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,871.1,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,880.1,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Saturday � 20:00" @ 92,883.1,118,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "in 9 weeks" @ 216,880.1,74.4,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Valentines Ball" @ 92,904.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "The Dance Loft" @ 92,927.3,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,943.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps.p3 "VB" @ 309,879.1,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- div.mo "March 2027" @ 14,978.1,362,16: font 16px/16px w600 ls normal; color rgb(244, 216, 154); margin 8px 0px 7px; gap 10px; display flex; align start
+- button.tk @ 14,1001.1,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,1002.1,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "20" @ 21.8,1027.3,50.5,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Mar" @ 31.8,1064.4,30.5,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,1002.1,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,1011.1,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Saturday � 21:00" @ 92,1014.1,116.8,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "in 14 weeks" @ 214.8,1011.1,80,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Spring Social" @ 92,1035.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Casa Bachata" @ 92,1058.4,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,1074.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps.p4 "SS" @ 309,1010.1,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- button.tk @ 14,1109.1,362,100: font 14px/normal w400 ls normal; color rgb(246, 241, 234); border 1px solid rgba(231, 190, 110, 0.26); radius 14px; margin 0px 0px 8px; display flex; align left
+- div.stub @ 15,1110.1,65,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 3px; display flex; align left
+- b "28" @ 22.2,1135.3,49.5,34.2: font 38px/34.2px w600 ls normal; color rgba(0, 0, 0, 0); display block; align left
+- i "Mar" @ 31.8,1172.5,30.5,10.5: font 10.5px/10.5px w800 ls 1.68px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.bd @ 80,1110.1,229,98: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 9px 8px 8px 12px; display flex; align left
+- div.l1 @ 92,1119.1,209,20: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 6px; display flex; align left
+- span.wd "Sunday � 19:00" @ 92,1122.1,100.8,14: font 11px/14px w800 ls 1.1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- span.chip "in 15 weeks" @ 198.8,1119.1,79.8,20: font 11px/14px w800 ls normal; color rgb(231, 190, 110); border 1px solid rgb(231, 190, 110); radius 100px; pad 2px 8px; display block; align left
+- div.nm "Easter Sunday Social" @ 92,1143.1,209,21.3: font 19px/21.28px w700 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align left
+- div.vn "Alexandra Palace Bar" @ 92,1166.4,209,16.3: font 12.5px/16.25px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.act "View event :" @ 92,1182.6,209,17.5: font 12.5px/12.5px w700 ls normal; color rgb(231, 190, 110); pad 5px 0px 0px; gap 6px; display flex; align left
+- div.ps.p2 "ES" @ 309,1118.1,58,82: font 20px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 9px; margin 8px 8px 8px 0px; display flex; align left
+- button.more "Show fewer" @ 14,1217.1,362,46: font 13.5px/normal w700 ls normal; color rgb(231, 190, 110); border 1px solid rgba(231, 190, 110, 0.45); radius 12px; pad 1px 6px; margin 2px 0px 0px; display block; align center
+- p.cap "Showing the next 20 events" @ 14,1271.1,362,16: font 12px/normal w400 ls normal; color rgba(246, 241, 234, 0.6); margin 8px 0px 0px; display block; align center
+- div.rule @ 14,1303.1,362,1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 16px 0px 0px; display block; align start
+- div.sec @ 14,1304.1,362,411: font 14px/normal w400 ls normal; color rgb(246, 241, 234); pad 6px 0px 0px; display block; align start
+- h3 "Past events" @ 14,1322.1,362,27: font 27px/27px w600 ls normal; color rgb(246, 241, 234); margin 12px 0px 4px; display block; align center
+- div.hosted @ 14,1353.1,362,41.4: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 0px 0px 8px; gap 8px; display flex; align start
+- b.gt "41" @ 97.6,1353.1,52.4,41.4: font 46px/41.4px w600 ls normal; color rgba(0, 0, 0, 0); display block; align start
+- span "events hosted" @ 158,1373.1,134.3,19: font 19px/19px w600 ls normal; color rgb(246, 241, 234); display block; align start
+- div.stubs @ 14,1402.5,362,254.6: font 14px/normal w400 ls normal; color rgb(246, 241, 234); gap 8px 9px; display grid; align start
+- button.sb @ 13.7,1401.7,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps.p2 "SS" @ 21.7,1413.6,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 73.7,1409.9,104.1,64.4: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Sunday" @ 73.7,1409.9,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "6 Dec" @ 73.8,1422.9,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Alexandra Palace Bar" @ 74,1444.7,103.7,29.7: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- button.sb @ 199.2,1401.7,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps "FS" @ 207.3,1412.6,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 259.3,1417.5,103.9,50.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Friday" @ 259.6,1417.5,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "27 Nov" @ 259.4,1430.5,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Casa Bachata" @ 259.3,1452.3,103.6,15.3: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- button.sb @ 13.7,1489.3,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps.p2 "SS" @ 21.7,1501.1,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 73.7,1497.4,104.1,64.4: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Sunday" @ 73.7,1497.4,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "22 Nov" @ 73.8,1510.4,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Alexandra Palace Bar" @ 74,1532.2,103.7,29.7: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- button.sb @ 199.2,1489.3,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps.p2 "SS" @ 207.3,1500.1,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 259.2,1497.8,104.1,64.4: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Sunday" @ 259.7,1497.8,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "8 Nov" @ 259.5,1510.8,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Alexandra Palace Bar" @ 259.2,1532.6,103.7,29.7: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- button.sb @ 13.7,1576.8,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps "FS" @ 21.7,1588.7,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 73.8,1592.1,103.9,50.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Friday" @ 73.8,1592.1,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "30 Oct" @ 73.9,1605.1,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Casa Bachata" @ 74.1,1626.9,103.6,15.3: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- button.sb @ 199.2,1576.8,177.2,81.1: font 14px/normal w400 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.05); border 1px solid rgba(246, 241, 234, 0.13); radius 10px 0px 0px 10px; pad 7px 13px 7px 7px; gap 8px; display flex; align left
+- div.ps.p2 "SS" @ 207.3,1587.7,44.5,58.4: font 16px/normal w400 ls normal; color rgba(251, 239, 196, 0.88); radius 6px; display flex; align left
+- div.tx @ 259.2,1585.4,104.1,64.4: font 14px/normal w400 ls normal; color rgb(246, 241, 234); display block; align left
+- div.w "Sunday" @ 259.7,1585.4,103.6,12.9: font 10px/12px w800 ls 1px; color rgb(231, 190, 110); display block; align left; transform uppercase
+- div.d "25 Oct" @ 259.5,1598.4,103.7,20.7: font 18px/19.8px w700 ls normal; color rgb(246, 241, 234); margin 1px 0px 0px; display block; align left
+- div.v "Alexandra Palace Bar" @ 259.2,1620.2,103.7,29.7: font 11.5px/14.375px w400 ls normal; color rgba(246, 241, 234, 0.72); margin 2px 0px 0px; display block; align left
+- div.yrs @ 14,1669.2,362,46: font 14px/normal w400 ls normal; color rgb(246, 241, 234); margin 12px 0px 0px; gap 8px; display flex; align start
+- button.yc "2026" @ 14,1669.2,64.2,46: font 14px/normal w700 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.07); border 1px solid rgba(246, 241, 234, 0.22); radius 12px; pad 0px 15px; display block; align center
+- button.yc "2025" @ 86.2,1669.2,64.2,46: font 14px/normal w700 ls normal; color rgb(246, 241, 234); bg rgba(246, 241, 234, 0.07); border 1px solid rgba(246, 241, 234, 0.22); radius 12px; pad 0px 15px; display block; align center
+- button.more "See all events" @ 158.4,1669.2,217.6,46: font 13.5px/normal w700 ls normal; color rgb(231, 190, 110); border 1px solid rgba(231, 190, 110, 0.45); radius 12px; pad 1px 6px; display block; align center
