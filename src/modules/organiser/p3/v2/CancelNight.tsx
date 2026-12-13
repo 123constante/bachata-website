@@ -188,7 +188,7 @@ function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }:
   );
 }
 
-function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
+export function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
   open: boolean; dateLong: string; busy?: boolean; onKeep: () => void; onBack: () => Promise<CancelResult>;
 }) {
   const [error, setError] = useState<string | null>(null);
