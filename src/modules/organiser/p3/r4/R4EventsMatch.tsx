@@ -16,6 +16,7 @@ import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
+import { PastDateSheet, PastEventsSheet, type PastDate } from './PastSheets';
 import './r4EventsMatch.css';
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -30,9 +31,17 @@ const parts = (iso: string) => {
 interface Night { date: string; occ: string | null; old: boolean; changed?: boolean }
 interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
 
-function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string }) {
+function Tile({ n, seriesId, name, onPast }: { n: Night; seriesId: string; name?: string; onPast?: (d: PastDate) => void }) {
   const p = parts(n.date);
   if (!p) return null;
+  if (onPast && n.old) {
+    return (
+      <button type="button" onClick={() => onPast({ seriesId, date: n.date, occ: n.occ })} className="r4me-tile r4me-tile-old" data-testid="r4me-tile" data-date={n.date}>
+        {p.dow.slice(0, 3)}<b>{p.day}</b>{p.mon}
+        {name && <span className="r4me-tile-name">{name}</span>}
+      </button>
+    );
+  }
   return (
     <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'r4me-tile r4me-tile-old' : 'r4me-tile'} data-testid="r4me-tile" data-date={n.date}>
       {p.dow.slice(0, 3)}<b>{p.day}</b>{n.changed && !n.old ? <span className="r4me-tile-changed" data-testid="r4me-tile-changed">Changed</span> : p.mon}
@@ -50,6 +59,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const refLink = useP3RefLink(c.page?.id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
+  const [pastList, setPastList] = useState<string | null>(null);
+  const [pastDate, setPastDate] = useState<PastDate | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const [asking, setAsking] = useState<R4EventRow | null>(null);
@@ -259,7 +270,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
 
       {evp && carried.removed && <RemovedBlock text={carried.removed} />}
       {finShown && finId && finName && (
-        <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => setShowPast(true)} store={store}
+        <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => (evp ? setPastList(finId) : setShowPast(true))} store={store}
           onLive={() => { markLive(finId); setChosen(finId); carried.clearFinished(); }} />
       )}
 
@@ -271,7 +282,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
-              <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} />)}</div>
+              <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
             </>
           )}
           {lone && lone.nights.some((n) => !n.old) && (
@@ -322,6 +333,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
         <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
       )}
       {sheet}
+      {evp && pastList && !pastDate && <PastEventsSheet seriesId={pastList} today={c.today} onPick={setPastDate} onClose={() => setPastList(null)} />}
+      {evp && pastDate && <PastDateSheet d={pastDate} onClose={() => setPastDate(null)} />}
     </div>
   );
 }
