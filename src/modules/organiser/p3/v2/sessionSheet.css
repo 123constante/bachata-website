@@ -1,0 +1,23 @@
+/* Session sheet, new look (flag organiserMatchEventPage). Everything under .ses-sheet, px only. */
+.ev2-sheet.ses-sheet .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
+.ev2-sheet.ses-sheet .ev2-sheet-panel { background: #fff; border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.ses-sheet .ev2-sheet-head { height: 40px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; }
+.ev2-sheet.ses-sheet .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; letter-spacing: normal; color: #1d0a03; margin: 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-panel .ev2-sheet-close-word { height: 40px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px 'Inter Variable', sans-serif; cursor: pointer; }
+.ev2-sheet.ses-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.ses-sheet .ev2-sheet-body > * { flex: none; }
+.ses-sheet .ses-grp { display: block; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .flab { display: block; font: 400 12px/16.2px 'Inter Variable', sans-serif; color: #6b5f57; margin: 0; }
+.ses-sheet .ses-fld { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 0; padding: 12px; min-height: 50px; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; color: #1d0a03; font: 600 12px/16.2px 'Inter Variable', sans-serif; }
+.ses-sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .chipsw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip { min-height: 40px; padding: 8px 13px; border-radius: 99px; border: 1px solid #e8e2dc; background: transparent; color: #1d0a03; font: 600 14px/18.9px 'Inter Variable', sans-serif; cursor: pointer; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip[aria-pressed="true"] { background: #1d0a03; color: #fff; border-color: #1d0a03; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip:disabled { opacity: .4; cursor: default; }
+.ses-sheet .ses-why { margin: 0; font: 400 13px/17.55px 'Inter Variable', sans-serif; color: #6b5f57; }
+.ses-sheet .ses-alert { margin: 0; font: 600 14px/18.9px 'Inter Variable', sans-serif; color: #b3261e; }
+.ses-sheet .ses-main, .ses-sheet .ses-ghost, .ses-sheet .ses-quiet { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; font-family: 'Inter Variable', sans-serif; cursor: pointer; }
+.ses-sheet .ses-main { min-height: 52px; background: #1d0a03; color: #fff; border: 0; border-radius: 14px; font-weight: 700; font-size: 15px; line-height: 20.25px; }
+.ses-sheet .ses-ghost { min-height: 48px; background: #fff; border: 1px solid #e8e2dc; border-radius: 14px; color: #1d0a03; font-weight: 600; font-size: 15px; line-height: 20.25px; }
+.ses-sheet .ses-quiet { min-height: 44px; margin-top: 10px; background: none; border: 0; color: #b3261e; font-weight: 600; font-size: 14px; line-height: 18.9px; }
+.ses-sheet .ses-main:disabled, .ses-sheet .ses-ghost:disabled, .ses-sheet .ses-quiet:disabled { opacity: .4; cursor: default; }

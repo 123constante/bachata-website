@@ -146,7 +146,6 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, o
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [link, setLink] = useState('');
   const photosIn = useRef<HTMLInputElement>(null);
   const label = savedLabel(mode, dateWords);
   const full = gallery.length >= LIMIT;
@@ -190,13 +189,6 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, o
     }, { k: 'grid' });
     if (ok && all.length > picked.length) setNote(FLY.added(picked.length, all.length - picked.length, LIMIT));
   };
-  const addVideo = async () => {
-    const v = link.trim();
-    if (!v) return;
-    if (!/^https?:\/\/\S+$/i.test(v)) { setErr(V2.flyerPhotos.badLink); return; }
-    if (!flyer) { setErr(FLY.videoFirst); return; }
-    if (await run(() => onGallery([...gallery, v], label), { k: 'grid' })) setLink('');
-  };
 
   const head = (title: string) => ({ open: true as const, title, onClose, closeWord: FLY.close, className: 'fl1' });
   const back = <button type="button" className="fl1-btn" data-testid="fl-back" disabled={busy} onClick={() => { setErr(null); setView({ k: 'grid' }); }}>{FLY.back}</button>;
@@ -223,10 +215,6 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, o
       <V2Sheet {...head(FLY.addTitle)}>
         <button type="button" className="fl1-btn dark" data-testid="gallery-add" disabled={busy || full} onClick={() => photosIn.current?.click()}>{busy ? FLY.uploading : FLY.fromPhone}</button>
         <input ref={photosIn} type="file" accept={FLYER_ACCEPT} multiple hidden data-testid="gallery-file" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
-        <label className="fl1-lab" htmlFor="fl1-video">{FLY.videoField}
-          <input id="fl1-video" type="url" className="fl1-in" placeholder="https://" value={link} disabled={full} onChange={(e) => { setLink(e.target.value); setErr(null); }} />
-        </label>
-        <button type="button" className="fl1-btn" data-testid="video-add" disabled={busy || full || !link.trim()} onClick={() => void addVideo()}>{FLY.addVideo}</button>
         {errP}
         {back}
       </V2Sheet>

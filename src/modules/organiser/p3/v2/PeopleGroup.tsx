@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PEOPLE_SEARCH_MIN } from '@/modules/organiser/shared/selfServeApi';
 import type { PeopleRole } from '../../shared/programmeModel';
 import { pickerQueryKey, searchPickerRows, type PickerRow } from '../../dates/peoplePicker';
 import { flags } from '@/lib/featureFlags';
 import { V2 } from './copy';
-import { Avatar, PeoplePickerScreen, PICKER_COPY, roleWord, type PeoplePickerScreenProps } from './PeoplePickerScreen';
+import { Avatar, initialsOf, PeoplePickerScreen, PICKER_COPY, roleWord, type PeoplePickerScreenProps } from './PeoplePickerScreen';
 import { TeamPickerScreen } from './TeamPickerScreen';
 
 export interface GroupPerson {
@@ -34,13 +34,18 @@ export interface PeopleGroupProps {
   teamIds?: ReadonlySet<string>;
   /** Picker ends a typed search with "Invite on WhatsApp" (class teachers, flag organiserClassInvites). */
   onInvite?: (name: string) => void;
+  /** 'match' = the new night-page look (needs flag organiserMatchEventPage too). Only the session sheet passes it. */
+  look?: 'match';
+  /** New look: draws one person's row (merged teacher row). */
+  renderPerson?: (p: GroupPerson) => ReactNode;
 }
 
 /** With flag organiserPickerList the picker reads the page's team itself unless a caller passes teamIds. */
 const Picker = (p: PeoplePickerScreenProps) => (flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
 
 /** One people group of the session sheet: label, chips with x, "None yet", picker + Add, or read-only. */
-export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite }: PeopleGroupProps) {
+export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson }: PeopleGroupProps) {
+  const match = look === 'match' && flags.organiserMatchEventPage;
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState<PickerRow | null>(null);
   const [open, setOpen] = useState(false);
@@ -67,6 +72,16 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
       <div className="chipsw">
         {people.length === 0 ? (
           <span className="hint">{V2.session.noneYet}</span>
+        ) : match ? (
+          <div className="pm-rows pm-people">
+            {people.map((p) => renderPerson ? <div key={p.id}>{renderPerson(p)}</div> : (
+              <div className="pm-irow" key={p.id}>
+                <i className="pm-face" aria-hidden="true">{initialsOf(p.name)}</i>
+                <span className="pm-who"><b>{p.name}</b>{p.caption && <small className="pm-sub">{p.caption}</small>}</span>
+                {p.canRemove && <button type="button" className="pm-link" aria-label={V2.session.removeName(p.name)} onClick={() => onRemove(p.id)}>Remove</button>}
+              </div>
+            ))}
+          </div>
         ) : (
           people.map((p) => (
             <span className="pchip" key={p.id} style={newPicker ? { paddingLeft: 4 } : undefined}>
@@ -84,12 +99,14 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
       {role && newPicker && (
         <>
           <button type="button" aria-label={`${label} add`} onClick={() => setOpen(true)}
-            style={{ width: '100%', minHeight: 44, border: '1px solid #C2410C', borderRadius: 8, background: '#FFFFFF', color: '#C2410C', fontSize: 15, textAlign: 'left', padding: '0 12px' }}>
+            className={match ? 'pm-addbtn' : undefined}
+            style={match ? undefined : { width: '100%', minHeight: 44, border: '1px solid #C2410C', borderRadius: 8, background: '#FFFFFF', color: '#C2410C', fontSize: 15, textAlign: 'left', padding: '0 12px' }}>
             {PICKER_COPY.addRow(roleWord(role))}
           </button>
           {open && (
             <Picker
               role={role}
+              look={match ? 'match' : undefined}
               onIds={onIds}
               teamIds={teamIds}
               onBack={() => setOpen(false)}

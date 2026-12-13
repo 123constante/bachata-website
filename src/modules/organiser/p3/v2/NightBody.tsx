@@ -27,6 +27,7 @@ import { NightDate } from './NightDate';
 import { NightCancelled } from './NightCancelled';
 import { NightPlace } from './NightPlace';
 import { NightVideo } from './NightVideo';
+import { VID } from './copyVideo';
 import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
@@ -190,6 +191,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     }
     await mustSave([step], before, label);
   };
+  const saveUsualGallery = async (next: string[], label: string) => {
+    const step: WriteStep = { part: V2.gallery, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_gallery: next }), order: 1 };
+    await mustSave([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], label);
+  };
   const saveGallery = async (next: string[], label: string) => {
     const d = await detailNow();
     const patch = dateGalleryPatch(ws, d, next);
@@ -215,6 +220,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);
     } finally { setNoDoorPending(false); }
   };
+  const [videoNote, setVideoNote] = useState(false);
   const slot = { ws, date, soldCount, onOpenTickets };
 
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
@@ -224,6 +230,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       <NightDate {...slot} />
+      {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
@@ -234,7 +241,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         <Chip id="tickets" label="Tickets" onOpen={() => onOpenTickets?.()} />
         <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'}
-          onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} />
+          onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
+          onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
         <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
       </div>
       {children}
