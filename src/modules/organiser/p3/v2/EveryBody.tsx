@@ -255,13 +255,18 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     return { ok: false, error: words };
   };
   /** Make it live again when every coming night is cancelled: uncancel each one; Undo when inverseOf supports it. */
+  const reviving = useRef(false);
   const liveAgain = async () => {
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
     if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) { void setLife('live', E.toastLive); return; }
     const reason = reasonQ.data?.cancellationReason ?? '';
+    if (reviving.current) return; // a second tap while the save runs sends nothing and shows no error
+    reviving.current = true;
     setLiveError(null);
-    const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive);
-    if (!r.ok) setLiveError(partialNightsWords(r, 'put back') ?? r.error ?? 'Not saved. Try again.');
+    try {
+      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive);
+      if (!r.ok) setLiveError(partialNightsWords(r, 'brought back') ?? r.error ?? 'Not saved. Try again.');
+    } finally { reviving.current = false; }
   };
   const setLife = async (to: 'paused' | 'live', toast: string) => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };

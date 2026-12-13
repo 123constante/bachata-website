@@ -64,16 +64,19 @@ function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
 }
 
 /** The button and line at the bottom of the facts (N-27..N-30). The whole event cancelled: a line only, never a button. */
-export function NightCancelArea({ cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, onCancelNight, onBringBack }: {
+export function NightCancelArea({ cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
   /** Night page (flag organiserMatchEventPage): a full-width text button with this word instead of the red button. */
   cancelLabel?: string;
   eventCancelled: boolean; eventReason?: string | null; nightCancelled: boolean; nightReason?: string | null;
   dateLong: string; soldCount?: number; busy?: boolean;
+  /** Lines only, no Cancel or Bring back button (the server refuses both on an ended series). */
+  noButtons?: boolean;
   onCancelNight: (reason: string) => Promise<CancelResult>; onBringBack: () => Promise<CancelResult>;
 }) {
   const [sheet, setSheet] = useState<'cancel' | 'bring' | null>(null);
   if (eventCancelled) return <div className="why" data-testid="cancel-area-event">{V2.eventCancelledLine(eventReason)}</div>;
   const close = () => setSheet(null);
+  if (noButtons) return nightCancelled ? <div className="why" data-testid="cancel-area">{V2.nightCancelledLine(nightReason)}</div> : null;
   return (
     <div data-testid="cancel-area">
       {nightCancelled ? (

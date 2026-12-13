@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -43,11 +43,11 @@ const wrap = (el: React.ReactNode) => <QueryClientProvider client={new QueryClie
 afterEach(() => { cleanup(); hoisted.on = true; hoisted.sessions = []; });
 
 describe('1. NameSheet shows a refused save', () => {
-  it('shows the words, keeps the typed text, caps the input at 80', async () => {
+  it('shows the words, keeps the typed text, caps the input at 120', async () => {
     const onSave = vi.fn(async () => ({ ok: false, error: 'Keep the name under 80 characters.' }));
     render(<NameSheet current="Old" day="Thursday" onSave={onSave} onClose={() => undefined} />);
     const input = document.getElementById('nm-t') as HTMLInputElement;
-    expect(input.maxLength).toBe(80);
+    expect(input.maxLength).toBe(120);
     fireEvent.change(input, { target: { value: 'New name' } });
     fireEvent.click(screen.getByTestId('name-done'));
     expect((await screen.findByTestId('name-refused')).textContent).toBe('Keep the name under 80 characters.');
@@ -71,7 +71,7 @@ describe('2. a bulk night save that stops part-way says so', () => {
   it.each([
     [{ landed: 2, total: 5, error: 'Daily limit reached.' }, 'cancelled', 'Cancelled 2 of 5 nights. 3 were not cancelled: Daily limit reached. Tap again to do the rest.'],
     [{ landed: 4, total: 5, error: 'Daily limit reached' }, 'cancelled', 'Cancelled 4 of 5 nights. 1 was not cancelled: Daily limit reached. Tap again to do the rest.'],
-    [{ landed: 1, total: 3, error: null }, 'put back', 'Put back 1 of 3 nights. 2 were not put back. Tap again to do the rest.'],
+    [{ landed: 1, total: 3, error: null }, 'brought back', 'Brought back 1 of 3 nights. 2 were not brought back. Tap again to do the rest.'],
     [{ landed: 0, total: 3, error: 'x' }, 'cancelled', null],
     [{ error: 'x' }, 'cancelled', null],
   ] as const)('%j', (r, done, want) => { expect(partialNightsWords(r, done)).toBe(want); });
@@ -79,7 +79,20 @@ describe('2. a bulk night save that stops part-way says so', () => {
     const saveNow = vi.fn(async () => ({ ok: false, error: 'Daily limit reached.', landed: 1, total: 2 }));
     render(wrap(<EveryBody ws={ws('live', RULE, [night('a', '2026-11-26', 'cancelled'), night('b', '2026-12-03', 'cancelled')])} day="Thursday" saveNow={saveNow as never} />));
     fireEvent.click((await screen.findByTestId('end-live')).querySelector('button')!);
-    expect((await screen.findByTestId('live-again-error')).textContent).toContain('Put back 1 of 2 nights. 1 was not put back');
+    expect((await screen.findByTestId('live-again-error')).textContent).toContain('Brought back 1 of 2 nights. 1 was not brought back');
+  });
+  it('Make it live again: a double tap sends one save and shows no error', async () => {
+    let finish: (r: { ok: boolean; error: string | null }) => void = () => undefined;
+    // as the real saveNow: a call while a run is going is refused
+    const saveNow = vi.fn(async () => ({ ok: false, error: 'Not saved. Try again.' }))
+      .mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+    render(wrap(<EveryBody ws={ws('live', RULE, [night('a', '2026-11-26', 'cancelled')])} day="Thursday" saveNow={saveNow as never} />));
+    const button = (await screen.findByTestId('end-live')).querySelector('button')!;
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await act(async () => { finish({ ok: true, error: null }); });
+    expect(saveNow).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('live-again-error')).toBeNull();
   });
 });
 
@@ -128,5 +141,19 @@ describe('5. night page on an ended series', () => {
   it.each([['ended', false], ['live', true], ['paused', true]])('%s: cancel button shown = %s', (life, shown) => {
     body(life);
     expect(!!screen.queryByTestId('cancel-open')).toBe(shown);
+  });
+  const cancelled = () => {
+    const w = ws('ended', RULE, [night('a', '2026-11-26', 'cancelled')]);
+    return render(wrap(<NightBody ws={w} date={(w.dates as never[])[0]} onSave={vi.fn() as never} onBack={vi.fn()} onCancelNight={vi.fn() as never} onBringBack={vi.fn() as never} />));
+  };
+  it('ended: a cancelled night still says so and why, with no Bring back button', async () => {
+    cancelled();
+    await waitFor(() => expect(screen.getByTestId('cancel-area').textContent).toContain('Venue closed'));
+    expect(screen.queryByTestId('bring-open')).toBeNull();
+  });
+  it('flag off: an ended series keeps its buttons', () => {
+    hoisted.on = false;
+    cancelled();
+    expect(screen.queryByTestId('bring-open')).not.toBeNull();
   });
 });

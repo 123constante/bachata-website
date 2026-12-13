@@ -4,7 +4,7 @@ import { V2 } from './copy';
 
 const E = V2.every;
 /** The server limit (`name_too_long`). */
-const NAME_MAX = 80;
+const NAME_MAX = 120;
 
 /** SH-NAME: the event name. Empty = error and stays open; unchanged = closes with no save; else `onSave(name)`. A refused save shows its words here and keeps the typed text. */
 export function NameSheet({ current, day, onSave, onClose }: {

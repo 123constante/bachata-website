@@ -28,6 +28,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
   const run = async (steps: WriteStep[]): Promise<boolean> => {
     if (!steps.length || running.current) return false;
     running.current = true;
+    lastRun.current = { landed: 0, total: 0 }; // never report an earlier run's counts for this one
     setBusy(true);
     setError(null);
     try {
