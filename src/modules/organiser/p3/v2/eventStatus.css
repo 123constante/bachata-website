@@ -18,7 +18,7 @@
 .evs-sheet .evs-main, .evs-sheet .evs-ghost, .evs-sheet .evs-quiet, .evs-sheet .evs-choice { display: flex; align-items: center; justify-content: center; font-family: 'Inter Variable', sans-serif; cursor: pointer; box-sizing: border-box; }
 .evs-sheet .evs-main { width: 100%; min-height: 52px; background: #1d0a03; color: #fff; border: 0; border-radius: 14px; font-weight: 700; font-size: 15px; }
 .evs-sheet .evs-main.evs-red-bg { background: #b3261e; }
-.evs-sheet .evs-ghost { width: 100%; min-height: 48px; background: #fff; border: 1.5px solid #e8e2dc; border-radius: 14px; font-weight: 600; font-size: 15px; color: #1d0a03; }
+.evs-sheet .evs-ghost { width: 100%; min-height: 48px; background: #fff; border: 1.5px solid #e8e2dc; border-radius: 14px; font-weight: 600; font-size: 15px; color: #1d0a03; line-height: 20.25px; }
 .evs-sheet .evs-ghost.pri { border: 2px solid #b9481a; color: #b9481a; }
 .evs-sheet .evs-choice { height: 48px; padding: 0 4px; background: #fff; border: 2px solid #b9481a; color: #b9481a; border-radius: 14px; font-weight: 600; font-size: 15px; }
 .evs-sheet .evs-choice[aria-pressed="true"] { background: #b9481a; color: #fff; }
@@ -34,6 +34,7 @@
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-close-word { font: 600 19px/25.65px 'Inter Variable', sans-serif; color: #b9481a; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-p { font: 400 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; margin: 15px 0; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-ask { font: 700 20px/27px 'Inter Variable', sans-serif; color: #1d0a03; text-align: center; margin: 14px 0 8px; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-label { font: 700 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; margin: 14px 0 8px; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-p.evs-red { color: #b3261e; font-weight: 700; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-choice { height: 48px; border: 2px solid #b9481a; font: 600 15px/20.25px 'Inter Variable', sans-serif; }
