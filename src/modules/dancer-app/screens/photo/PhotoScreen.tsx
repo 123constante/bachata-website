@@ -307,7 +307,7 @@ const PhotoScreen = () => {
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
             {face.on && (
               <div className="grid gap-[8px]">
-                <FaceRule compact />
+                <FaceRule />
                 <FaceExamples />
               </div>
             )}

@@ -29,13 +29,8 @@ function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
   }
 }
 
-/** compact: 14px/19.6px, for a card whose words are 14px (the dancer photo screen). Default 15px/21px. */
-export function FaceRule({ compact = false }: { compact?: boolean } = {}) {
-  return (
-    <p data-testid="face-rule" style={{ fontSize: compact ? 14 : 15, lineHeight: compact ? '19.6px' : '21px', fontWeight: 700, margin: 0 }}>
-      {FACE_RULE}
-    </p>
-  );
+export function FaceRule() {
+  return <p data-testid="face-rule" style={{ fontSize: 15, lineHeight: '21px', fontWeight: 700, margin: 0 }}>{FACE_RULE}</p>;
 }
 
 /** A drawn person (not a real one): head, hair, eyes, smile, shoulders. */

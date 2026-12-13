@@ -3,6 +3,8 @@
  * Brief face-photo-s5: with flags.facePhoto on, the dancer photo screen judges the CROP before the preview,
  * re-checks an unchecked crop once at "Use this photo", and ignores answers that arrive after leaving.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { FaceVerdict } from '@/lib/facePhoto';
@@ -83,8 +85,9 @@ describe('pick: the rule and the three examples sit above the words', () => {
   it('flag on: rule at 14px/19.6px, examples, then the existing words', async () => {
     await open();
     const rule = screen.getByTestId('face-rule');
-    expect(rule.style.fontSize).toBe('14px');
-    expect(rule.style.lineHeight).toBe('19.6px');
+    // The shared FaceRule sets 15px inline; the 14px/19.6px comes from a scoped !important rule (jsdom does not load css).
+    const css = readFileSync(resolve(__dirname, '../posterPhoto.css'), 'utf8');
+    expect(css).toMatch(/\[data-testid="face-rule"\]\s*\{\s*font-size: 14px !important;\s*line-height: 19\.6px !important;/);
     expect(screen.getByTestId('face-examples')).toBeTruthy();
     const card = screen.getByTestId('photo-pick');
     const text = card.textContent ?? '';

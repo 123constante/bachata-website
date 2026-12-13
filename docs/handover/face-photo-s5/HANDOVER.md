@@ -21,8 +21,8 @@ Compare: https://github.com/123constante/bachata-website/compare/main...claude/f
   A crop that answered `ok` is never checked again, including a retry after an upload or save error.
 - While the check runs: "Checking your photo&hellip;" with buttons disabled, and the crop does not move. Back, the tabs and the home link stay live, and an
   answer that arrives after leaving is ignored.
-- Logic is in `useFaceCheck.ts` beside the screen. The check is behind `photoScreenDeps.check`. `FaceRule` gets an opt-in
-  `compact` (14px/19.6px); other screens are unchanged.
+- Logic is in `useFaceCheck.ts` beside the screen. The check is behind `photoScreenDeps.check`. `FaceRule` is untouched (the shared file stays as main,
+  dancer-area isolation). The 14px/19.6px rule line comes from a scoped `!important` rule in `posterPhoto.css`.
 - Walk fixes: the box scrolls into view (it appeared under the sticky buttons). In the older dark look the box uses
   `tone="dark"`, because `light` red on a dark card was unreadable. The poster look (the spec) keeps `tone="light"`.
 - Flag OFF: same as main (test asserts the check is never called and main's words stay).
