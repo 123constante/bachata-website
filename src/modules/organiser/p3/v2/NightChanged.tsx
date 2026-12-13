@@ -26,7 +26,7 @@ const NC = {
   keep: 'Keep my changes',
   close: 'Close',
   undone: (day: string, weekday: string) => `${day} is the same as every ${weekday} again.`,
-  working: 'Undoing…',
+  working: 'Undoing\u2026',
   unreadable: 'Could not read this date. Nothing was undone. Try again.',
   factsFailed: 'Nothing was undone. Try again.',
   progFailed: 'Your details are back to usual, but the classes and people are not yet. Tap Undo my changes to finish.',
