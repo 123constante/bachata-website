@@ -127,7 +127,8 @@ function lastNightOf(s: { format: string | null; recurrence_rule: unknown; lifec
 export function useEndingSeries(ids: string[], on: boolean): ReadonlySet<string> {
   const today = londonTodayKey();
   const reads = useQueries({ queries: ids.map((id) => ({ queryKey: eventWorkspaceQueryKey(id), queryFn: () => fetchEventWorkspace(id), enabled: on })) });
-  return useMemo(() => new Set(ids.filter((id, i) => { const s = reads[i]?.data?.series; return !!s && !!lastNightOf(s, today); })), [ids, reads, today]);
+  // `enabled: false` still returns a warm cache (the event page fills the same key), so "off" must be said here too.
+  return useMemo(() => new Set(on ? ids.filter((id, i) => { const s = reads[i]?.data?.series; return !!s && !!lastNightOf(s, today); }) : []), [ids, on, reads, today]);
 }
 
 /**
