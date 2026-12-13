@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FaceRefusalVerdict } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { photoScreenDeps } from './photoScreenDeps';
 
-/** A refused crop: its words and its thumbnail (an object URL this hook owns and revokes). */
-type CropRefusal = { verdict: FaceRefusalVerdict; url: string };
 /** go = show/save this blob; refused = stay in the crop with the box; null = stale or a second tap: do nothing. */
 type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
 
@@ -15,24 +13,14 @@ type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
  */
 export function useFaceCheck(on: boolean) {
   const [checking, setChecking] = useState(false);
-  const [refusal, setRefusal] = useState<CropRefusal | null>(null);
-  const [refusals, setRefusals] = useState(0);
+  const { refusal, refusals, refuse, clear } = useFaceRefusal();
   const gen = useRef(0);
   const busy = useRef(false);
-  const urlRef = useRef<string | null>(null);
   const ok = useRef(new WeakSet<Blob>());
   const unchecked = useRef(new WeakMap<Blob, number>());
 
-  const showRefusal = useCallback((next: CropRefusal | null) => {
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    urlRef.current = next?.url ?? null;
-    setRefusal(next);
-  }, []);
-
   useEffect(() => () => {
     gen.current += 1; // an answer still on its way is now stale
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    urlRef.current = null;
   }, []);
 
   /** A new pick, Choose a different photo, or Take another: drop any running check and the box. */
@@ -40,8 +28,8 @@ export function useFaceCheck(on: boolean) {
     gen.current += 1;
     busy.current = false;
     setChecking(false);
-    showRefusal(null);
-  }, [showRefusal]);
+    clear();
+  }, [clear]);
 
   /** Does this blob still need a check before it is saved? */
   const needsCheck = useCallback(
@@ -56,7 +44,7 @@ export function useFaceCheck(on: boolean) {
       busy.current = true;
       const mine = ++gen.current;
       setChecking(true);
-      showRefusal(null);
+      clear();
       try {
         const blob = await make();
         if (gen.current !== mine) return null;
@@ -71,8 +59,7 @@ export function useFaceCheck(on: boolean) {
           unchecked.current.set(blob, (unchecked.current.get(blob) ?? 0) + 1);
           return { outcome: 'go', blob };
         }
-        showRefusal({ verdict, url: URL.createObjectURL(blob) });
-        setRefusals((n) => n + 1);
+        refuse(verdict, blob);
         return { outcome: 'refused', blob };
       } finally {
         if (gen.current === mine) {
@@ -81,7 +68,7 @@ export function useFaceCheck(on: boolean) {
         }
       }
     },
-    [needsCheck, showRefusal],
+    [needsCheck, clear, refuse],
   );
 
   return { on, checking, refusal, showHelp: refusals >= 2, cancel, needsCheck, judge };
