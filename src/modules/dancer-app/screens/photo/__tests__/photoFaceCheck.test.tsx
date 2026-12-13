@@ -107,7 +107,7 @@ describe('Next judges the crop', () => {
   });
 
   it.each([
-    ['none', /can’t see your face/],
+    ['none', /can\u2019t see your face/],
     ['many', /more than one person/],
     ['small', /Zoom in or choose a closer photo/],
     ['cut', /Drag to fit your face in/],
@@ -152,7 +152,7 @@ describe('Next judges the crop', () => {
     await toCrop();
     await next();
     const nextBtn = screen.getByTestId('photo-crop-done') as HTMLButtonElement;
-    expect(nextBtn.textContent).toBe('Checking your photo…');
+    expect(nextBtn.textContent).toBe('Checking your photo\u2026');
     expect(nextBtn.disabled).toBe(true);
     expect((screen.getByTestId('photo-crop-another') as HTMLButtonElement).disabled).toBe(true);
     const zoom = screen.getByTestId('photo-zoom') as HTMLInputElement;
@@ -207,7 +207,7 @@ describe('unchecked: one more check at Use this photo', () => {
       fireEvent.click(screen.getByTestId('photo-use'));
       fireEvent.click(screen.getByTestId('photo-use'));
     });
-    expect(screen.getByTestId('photo-use').textContent).toBe('Checking your photo…');
+    expect(screen.getByTestId('photo-use').textContent).toBe('Checking your photo\u2026');
     expect(uploads).toBe(0);
     await act(async () => { d.resolve('unchecked'); });
     await waitFor(() => expect(location()).toBe('/app/me'));
