@@ -22,8 +22,12 @@ import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvi
 import { laterNights } from './forwardTeachers';
 import { NightPriceSheet } from './PriceSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
-import { NightCancelArea, type CancelResult } from './CancelNight';
-import { WhereSheet, savedLabel, venueListFor, type PickedCity } from './WhereSheet';
+import type { CancelResult } from './CancelNight';
+import { NightDate } from './NightDate';
+import { NightCancelled } from './NightCancelled';
+import { NightPlace } from './NightPlace';
+import { NightVideo } from './NightVideo';
+import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { ownedKeys, backToUsualStep } from './NightCard';
@@ -83,7 +87,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const s = ws.series;
   const oneOff = s.format === 'one_off';
   const today = londonTodayKey();
-  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'price' | null>(null);
+  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'video' | 'price' | null>(null);
   const gated = useGatedCopy();
   const doneBusy = useRef(false);
   const [noDoorOpt, setNoDoorOpt] = useState<boolean | null>(null);
@@ -208,8 +212,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);
     } finally { setNoDoorPending(false); }
   };
-  const w = fullDate(date.occurrence_date).split(' ');
-  const cancelWord = `Cancel ${w[0].slice(0, 3)} ${w[1]} ${(w[2] ?? '').slice(0, 3)}`;
+  const slot = { ws, date, soldCount, onOpenTickets };
 
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
     <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} onClick={onOpen}>{label}</button>
@@ -217,15 +220,18 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   return (
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
+      <NightDate {...slot} />
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       <div className="nb-chips" data-testid="nb-chips">
-        <Chip id="venue" label="Venue" onOpen={() => setSheet('where')} />
+        <NightPlace {...slot} venueId={venueId ?? null} dateWords={dateWords} changed={own.where} open={sheet === 'where'}
+          onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
         <Chip id="tickets" label="Tickets" onOpen={() => onOpenTickets?.()} />
         <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
-        <Chip id="video" label="Video" onOpen={() => setSheet('flyer')} />
+        <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'}
+          onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBackToUsual={back('flyer', V2.flyer)} />
         <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
       </div>
       {children}
@@ -239,10 +245,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      {/* ADR-019 (apply_aggregate_write_p5, read live): an owner's occurrence.cancel on an ended series is admin-only, so no Cancel or Bring back button is offered; the lines stay. */}
-      <NightCancelArea noButtons={flags.organiserMatchEventPage && s.lifecycle_status === 'ended'} cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
-        nightReason={dt?.cancellationReason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
-        onCancelNight={onCancelNight} onBringBack={onBringBack} />
+      <NightCancelled {...slot} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
@@ -255,9 +258,6 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           day={fullDate(date.occurrence_date).split(' ')[0]} dateWords={dateWords} oneOff={oneOff} changed={mine && ownedKeys(date, 'price').length > 0} onSave={onSave}
           onBack={back2('price', V2.price)} onGoTickets={() => { setSheet(null); onOpenTickets?.(); }}
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
-      )}
-      {sheet === 'where' && (
-        <WhereSheet current={venueId ?? null} mode="night" dateWords={dateWords} changed={own.where} onSave={saveVenue} onBack={back('where', V2.venue)} onClose={() => setSheet(null)} />
       )}
       {sheet === 'about' && (
         <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => setSheet(null)} />
