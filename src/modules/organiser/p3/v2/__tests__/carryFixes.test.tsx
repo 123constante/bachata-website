@@ -69,7 +69,7 @@ describe('carry fixes: one-off way back, archived pill, session sheet Done', () 
     qc(<EveryBody ws={every()} day="Thursday" saveNow={saveNow as never} />);
     fireEvent.click(screen.getByTestId('nn-block-0'));
     await screen.findByDisplayValue('Salsa basics');
-    fireEvent.click(screen.getByText('Done'));
+    fireEvent.click(screen.getByText('Publish change'));
     await waitFor(() => expect(screen.queryByDisplayValue('Salsa basics')).toBeNull());
     expect(saveNow).not.toHaveBeenCalled();
   });
@@ -80,8 +80,8 @@ describe('carry fixes: one-off way back, archived pill, session sheet Done', () 
     qc(<EveryBody ws={every()} day="Thursday" saveNow={saveNow as never} />);
     fireEvent.click(screen.getByTestId('nn-block-0'));
     fireEvent.change(await screen.findByDisplayValue('Salsa basics'), { target: { value: 'Salsa two' } });
-    fireEvent.click(screen.getByText('Done'));
-    fireEvent.click(screen.getByText('Done'));
+    fireEvent.click(screen.getByText('Publish change'));
+    fireEvent.click(screen.getByText('Publish change'));
     await waitFor(() => expect(saveNow).toHaveBeenCalledTimes(1));
     release({ ok: true, error: null });
     await waitFor(() => expect(screen.queryByDisplayValue('Salsa two')).toBeNull());
