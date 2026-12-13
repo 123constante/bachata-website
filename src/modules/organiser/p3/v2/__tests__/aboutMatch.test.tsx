@@ -122,6 +122,29 @@ describe('AboutSheet match look', () => {
     await waitFor(() => expect(net.invoke).toHaveBeenCalled());
     expect(net.invoke.mock.calls[0][1].body.facts).toEqual({ name: 'n'.repeat(200) });
   });
+  it('caps music and sessions at 10 items each', async () => {
+    net.invoke.mockResolvedValue({ data: { ok: true, text: 'x' }, error: null });
+    const many = Array.from({ length: 14 }, (_, i) => `Item ${i}`);
+    show({ facts: { name: 'Fridays', music: many, sessions: many } });
+    fireEvent.click(screen.getByTestId('about-write'));
+    await waitFor(() => expect(net.invoke).toHaveBeenCalled());
+    const f = net.invoke.mock.calls[0][1].body.facts;
+    expect(f.music).toEqual(many.slice(0, 10));
+    expect(f.sessions).toEqual(many.slice(0, 10));
+  });
+  it('blank name disables both AI buttons with the reason', () => {
+    show({ facts: { name: '  ' } });
+    expect((screen.getByTestId('about-write') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('about-tidy') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('about-msg').textContent).toContain('Add a name first to get help writing.');
+  });
+  it('write never sends text over 2000 characters', async () => {
+    net.invoke.mockResolvedValue({ data: { ok: true, text: 'x' }, error: null });
+    show({ current: 'y'.repeat(2500) });
+    fireEvent.click(screen.getByTestId('about-write'));
+    await waitFor(() => expect(net.invoke).toHaveBeenCalled());
+    expect(net.invoke.mock.calls[0][1].body.text).toHaveLength(2000);
+  });
   it('flag off renders today’s sheet', () => {
     net.on = false;
     show();

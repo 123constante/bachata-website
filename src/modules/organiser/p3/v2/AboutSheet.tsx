@@ -19,8 +19,8 @@ export function aboutToSave(text: string, current: string, usual: string | null 
 /** What the AI help is told about the event. `name` is required; every string at most 200 characters. */
 export type AboutFacts = { name: string; day?: string; start?: string; end?: string; venue?: string; music?: string[]; sessions?: string[] };
 
-export const TIDY_MAX = 600;
-export const DESCRIBE_FUNCTION = 'event-describe';
+const TIDY_MAX = 600;
+const DESCRIBE_FUNCTION = 'event-describe';
 
 /** Words for the new look (flag organiserMatchEventPage). Kept here, not in copy.ts. */
 const M = {
@@ -36,6 +36,7 @@ const M = {
   tidied: 'Spaced out. Check it.',
   putBack: 'Put my words back',
   tidyEmpty: 'To tidy, type or paste something first.',
+  needName: 'Add a name first to get help writing.',
   tidyLong: `Tidy works on up to ${TIDY_MAX} characters.`,
   typedMeanwhile: 'You kept typing, so your words are unchanged.',
   links: (n: number) => (n === 1 ? '1 link. Dancers can tap it.' : `${n} links. Dancers can tap them.`),
@@ -50,10 +51,10 @@ const M = {
 const cut = (s: string | undefined) => (s ? s.slice(0, 200) : undefined);
 
 /** Trim the facts to what the server accepts: strings at most 200 characters, nothing empty. */
-export function cleanFacts(f: AboutFacts): AboutFacts {
+function cleanFacts(f: AboutFacts): AboutFacts {
   const out: AboutFacts = { name: f.name.slice(0, 200) };
   for (const k of ['day', 'start', 'end', 'venue'] as const) { const v = cut(f[k]); if (v) out[k] = v; }
-  for (const k of ['music', 'sessions'] as const) { const v = (f[k] ?? []).map((x) => x.slice(0, 200)).filter(Boolean); if (v.length) out[k] = v; }
+  for (const k of ['music', 'sessions'] as const) { const v = (f[k] ?? []).map((x) => x.slice(0, 200)).filter(Boolean).slice(0, 10); if (v.length) out[k] = v; }
   return out;
 }
 
@@ -61,7 +62,7 @@ type Ask = { mode: 'write' | 'tidy'; text: string; facts: AboutFacts };
 export type DescribeAnswer = { ok: boolean; text?: string; reason?: string };
 
 /** Calls the edge function; a refusal comes back non-2xx, so its JSON is read from error.context. */
-export async function askDescribe(body: Ask): Promise<DescribeAnswer> {
+async function askDescribe(body: Ask): Promise<DescribeAnswer> {
   try {
     const { data, error } = await supabase.functions.invoke(DESCRIBE_FUNCTION, { body });
     if (!error) {
@@ -83,7 +84,7 @@ export async function askDescribe(body: Ask): Promise<DescribeAnswer> {
 export const reasonWords = (reason: string): string =>
   reason === 'unauthorised' || reason === 'not_organiser' || reason === 'daily_limit' ? M.reasons[reason] : M.reasons.other;
 
-export const countLinks = (t: string): number => (t.match(/(?:https?:\/\/|www\.)[^\s]+/gi) ?? []).length;
+const countLinks = (t: string): number => (t.match(/(?:https?:\/\/|www\.)[^\s]+/gi) ?? []).length;
 
 /**
  * SH-ABOUT: the description text box. Controlled: `current` is the text shown now, `usual` the series text,
@@ -130,13 +131,14 @@ export function AboutSheet({ current, usual, mode, dateWords, changed, onSave, o
   const empty = text.trim() === '';
   const tooLongToTidy = text.length > TIDY_MAX;
   const tidyWhy = empty ? M.tidyEmpty : tooLongToTidy ? M.tidyLong : null;
-  const canAsk = !!facts && !busy;
+  const noName = !!facts && facts.name.trim() === '';
+  const canAsk = !!facts && !busy && !noName;
   const run = async (m: 'write' | 'tidy') => {
-    if (!facts || running.current || (m === 'tidy' && tidyWhy)) return;
+    if (!facts || noName || running.current || (m === 'tidy' && tidyWhy)) return;
     running.current = true;
     const sent = text;
     setBusy(m); setNote(null);
-    const a = await askDescribe({ mode: m, text: sent, facts: cleanFacts(facts) });
+    const a = await askDescribe({ mode: m, text: m === 'write' ? sent.slice(0, 2000) : sent, facts: cleanFacts(facts) });
     running.current = false;
     if (!live.current) return;
     setBusy(null);
@@ -145,7 +147,7 @@ export function AboutSheet({ current, usual, mode, dateWords, changed, onSave, o
     typed.current = a.text; setText(a.text); setProblem(null);
     setNote({ kind: 'ok', line: m === 'write' ? M.written : M.tidied, before: sent });
   };
-  const line = busy ? (busy === 'write' ? M.writing : M.tidying) : note?.kind === 'err' ? note.line : note?.kind === 'ok' ? note.line : facts ? tidyWhy : null;
+  const line = busy ? (busy === 'write' ? M.writing : M.tidying) : note?.kind === 'err' ? note.line : note?.kind === 'ok' ? note.line : noName ? M.needName : facts ? tidyWhy : null;
   const links = countLinks(text);
   return (
     <V2Sheet open title={M.title} onClose={onClose} className="am-sheet">
