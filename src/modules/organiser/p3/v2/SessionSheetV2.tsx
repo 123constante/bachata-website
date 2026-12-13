@@ -182,7 +182,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
           </div>
         </div>
         {err && <p className="ses-alert" role="alert">{V2.session.endsBefore}</p>}
-        {rooms && rooms.options.length > 0 && (
+        {rooms && rooms.options.length > 0 && !(!isNew && rooms.value === null && !!rooms.fixedWhy) && (
           <div className="ses-grp">
             <span className="flab">{SES.room}</span>
             <div className="chipsw">
@@ -214,7 +214,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         )}
         {!isNew && (
           <>
-            <button type="button" className="ses-quiet" disabled={lastRunning} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            <button type="button" className="ses-quiet" disabled={lastRunning || skipped} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
             {lastRunning && <p className="ses-why">{V2.session.needOne}</p>}
           </>
         )}
@@ -258,7 +258,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
       <button type="button" className="btn pri" onClick={done}>{V2.session.done}</button>
       {row && (
         <>
-          <button type="button" className="btn dan" disabled={count <= 1} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+          <button type="button" className="btn dan" disabled={count <= 1 || !!row?.removed} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
           {count <= 1 && <p className="hint">{V2.session.needOne}</p>}
         </>
       )}
