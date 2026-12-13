@@ -26,6 +26,7 @@ import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
 import { flags } from '@/lib/featureFlags';
 import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
 import { useFaceCheck } from './useFaceCheck';
+import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
 import './posterPhoto.css';
 
@@ -85,6 +86,11 @@ const PhotoScreen = () => {
   // every path below is main's.
   const face = useFaceCheck(flags.facePhoto);
   const frozen = face.checking; // the judged crop is the shown crop: no drag, pinch, zoom or keys while it runs
+  const refusalRef = useRef<HTMLDivElement | null>(null);
+  // Walk 390x844: the box sits below the fold, under the sticky buttons. Bring it into view when it appears.
+  useEffect(() => {
+    if (face.refusal) refusalRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [face.refusal]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -373,8 +379,9 @@ const PhotoScreen = () => {
               />
             </label>
             {face.refusal && (
-              <div className="mt-[8px]">
-                <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone="light" showHelp={face.showHelp} />
+              <div ref={refusalRef} className="mt-[8px]">
+                {/* Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */}
+                <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={GIG_POSTER_ENABLED ? 'light' : 'dark'} showHelp={face.showHelp} />
               </div>
             )}
             {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
