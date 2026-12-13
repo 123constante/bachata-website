@@ -1,0 +1,35 @@
+# Spec: extra-date/23-no-signal (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.scroll @ 0,0,390,771: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- div.nav @ 16,10,358,40: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- button.link "9 Close" @ 16,10,51.2,40: font 15px/20.25px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- b "Add a date" @ 157.6,19.9,78,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- p.why "Filled in like your usual event. Change only what is differe" @ 16,56,358,35.1: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); margin 6px 0px 10px; display block; align start
+- label "Date" @ 16,101.1,358,69.2: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- input @ 16,120.3,358,50: font 12px/16.2px w600 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(185, 173, 162); radius 12px; pad 12px; margin 3px 0px 0px; display inline-block; align start
+- div @ 16,170.3,358,10: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- button @ 16,180.3,358,131.6: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display inline-block; align left
+- div.block @ 16,180.3,358,59.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 223); radius 16px; pad 10px 12px; margin 0px 0px 6px; gap 2px; display flex; align left
+- b "Bachata Class" @ 28,190.3,334,21.6: font 16px/21.6px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- small "19:00 to 21:00" @ 28,213.9,334,16.2: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- div.block.party @ 16,246.1,358,59.8: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); bg rgb(236, 232, 251); radius 16px; pad 10px 12px; margin 0px 0px 6px; gap 2px; display flex; align left
+- b "Bachata Party" @ 28,256.1,334,21.6: font 16px/21.6px w700 ls normal; color rgb(47, 35, 112); display block; align left
+- small "21:00 to 00:00" @ 28,279.7,334,16.2: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- div.facts @ 16,321.8,358,162.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 10px 0px 0px; gap 8px; display grid; align start
+- button.fact @ 16,321.8,175,79: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Venue" @ 29,332.8,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "G Happy Feet Studios" @ 29,352,149,18.9: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- button.fact @ 199,321.8,175,79: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Price" @ 212,332.8,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "�10 door � �8 online (example)" @ 212,352,149,37.8: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- button.fact @ 16,408.8,175,75.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Flyer" @ 29,419.8,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b @ 29,439,149,34: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- span.thumb @ 29,439,149,34: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); radius 8px; display block; align left
+- button.fact @ 199,408.8,175,75.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Description" @ 212,419.8,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "Same as usual" @ 212,439,149,18.9: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- p.why "Online tickets go on sale for this date as soon as you add i" @ 16,492,358,35.1: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); margin 8px 0px; display block; align start
+- p.warn "Not added. No signal. Your changes are kept." @ 16,542.1,358,40.3: font 15px/20.25px w600 ls normal; color rgb(122, 82, 0); bg rgb(253, 243, 220); radius 12px; pad 10px 12px; margin 15px 0px; display block; align start
+- div.foot.one @ 0,771,390,73: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 10px 16px; gap 8px; display grid; align start
+- button.main "Try again" @ 16,782,358,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
