@@ -42,7 +42,14 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ status: 'incomplete', missing: ['first_name', 'avatar_url'], profileId: 'p1', refetch: async () => ({ status: 'complete', missing: [], profileId: 'p1' }) }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
 }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, authStatus: 'ready' }) }));
+vi.mock('@/modules/organiser/self-signup/selfSignupApi', () => ({
+  fetchFlagOn: async () => true,
+  fetchNameMatches: async () => [],
+  onboardOrganiser: async () => ({ kind: 'success', outcome: 'created', organiserId: 'o1', slug: 's', displayName: 'Ana Club' }),
+}));
+vi.mock('@/modules/organiser/home/onboarding/citySearch', () => ({ searchCities: async () => [{ id: 'c1', label: 'London, UK' }] }));
+vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: h.save }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -55,6 +62,7 @@ import { AvatarUpload } from '../AvatarUpload';
 import { FinishProfileScreen } from '@/pages/FinishProfile';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
 import { Dancer4Flow } from '@/modules/organiser/home/onboarding/dancer4/Dancer4Flow';
+import SelfSignupPage from '@/modules/organiser/self-signup/SelfSignupPage';
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const pick = () => fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] } });
@@ -183,5 +191,64 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
     fireEvent.click(screen.getByTestId('stub-busy'));
     expect(off(c.save())).toBe(false);
     for (const el of c.others()) expect(off(el)).toBe(false);
+  });
+});
+
+describe('fix 1 (review r1)', () => {
+  const toAbout = async () => {
+    wrap(<SelfSignupPage />);
+    fireEvent.change(await screen.findByTestId('signup-name'), { target: { value: 'Ana Club' } });
+    fireEvent.change(screen.getByTestId('signup-city'), { target: { value: 'Lon' } });
+    fireEvent.click(await screen.findByTestId('signup-city-option'));
+    fireEvent.click(screen.getByTestId('signup-submit'));
+    fireEvent.click(await screen.findByTestId('signup-event-skip'));
+    fireEvent.click(await screen.findByTestId('signup-social-skip'));
+    fireEvent.click(await screen.findByTestId('signup-continue'));
+    await screen.findByTestId('about-you');
+  };
+
+  it('SelfSignupPage "Save later" under About you is inert while the photo is busy (flag on)', async () => {
+    h.stub = true;
+    await toAbout();
+    expect(off(screen.getByTestId('signup-save-later'))).toBe(false);
+    fireEvent.click(screen.getByTestId('stub-busy'));
+    expect(off(screen.getByTestId('signup-save-later'))).toBe(true);
+    expect(fireEvent.click(screen.getByTestId('signup-save-later'))).toBe(false); // navigation prevented
+    expect(screen.getByTestId('about-you')).toBeTruthy();
+  });
+
+  it('SelfSignupPage "Save later" stays live with the flag off (as main)', async () => {
+    h.stub = true;
+    h.flags.facePhoto = false;
+    await toAbout();
+    fireEvent.click(screen.getByTestId('stub-busy'));
+    expect(off(screen.getByTestId('signup-save-later'))).toBe(false);
+  });
+
+  it('AvatarUpload Remove (X) is disabled while a new photo is checked', async () => {
+    const chk = deferred<string>();
+    h.check.mockReturnValue(chk.promise);
+    render(<AvatarUpload value="https://cdn.example/old.jpg" userId="u1" onChange={vi.fn()} onBusyChange={vi.fn()} />);
+    expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
+    pick();
+    await flush();
+    expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(true);
+    await act(async () => { chk.resolve('no_face'); });
+    await flush();
+    expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
+  });
+
+  it('AboutYouScreen: no new photo can be picked while its Save runs', async () => {
+    const sv = deferred<{ kind: 'saved' }>();
+    h.saveAbout.mockReturnValue(sv.promise);
+    wrap(<AboutYouScreen userId="u1" signInEmail={null} onSaved={vi.fn()} onSkip={vi.fn()} onBack={vi.fn()} />);
+    const input = () => document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input().disabled).toBe(false);
+    fireEvent.click(screen.getByTestId('about-you-save'));
+    await flush();
+    expect(h.saveAbout).toHaveBeenCalled();
+    expect(input().disabled).toBe(true);
+    await act(async () => { sv.resolve({ kind: 'saved' }); });
+    await flush();
   });
 });

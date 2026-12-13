@@ -17,6 +17,8 @@ interface AvatarUploadProps {
   name?: string | null;
   /** Optional: told true while a check or upload runs, false when it ends. */
   onBusyChange?: (busy: boolean) => void;
+  /** Optional: no new photo can be picked (the caller is saving and will leave). */
+  disabled?: boolean;
 }
 
 type Refusal = { verdict: FaceRefusalVerdict; url: string | null };
@@ -34,7 +36,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   onChange, 
   userId,
   name = null,
-  onBusyChange
+  onBusyChange,
+  disabled = false
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -166,6 +169,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const busy = isUploading || isChecking;
+  const locked = busy || disabled;
   // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
   const DISC = 'rgb(33, 33, 33)';
 
@@ -193,6 +197,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <button
             type="button"
             onClick={handleRemove}
+            disabled={face && busy}
             aria-label="Remove photo"
             className={face
               ? 'absolute flex items-center justify-center rounded-full text-white'
@@ -209,7 +214,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <Button 
             type="button" 
             variant="outline" 
-            disabled={busy}
+            disabled={locked}
             className="relative min-h-[44px] overflow-hidden"
             style={face ? { height: 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
           >
@@ -231,7 +236,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               className="absolute inset-0 opacity-0 cursor-pointer" 
               accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               onChange={face ? handleFaceUpload : handleUpload}
-              disabled={busy}
+              disabled={locked}
             />
           </Button>
         </div>

@@ -21,7 +21,21 @@ Branch `claude/face-photo-s3`. Flag: `flags.facePhoto` (`VITE_ENABLE_FACE_PHOTO`
 | | Back `:186` | live | **NOT handled** (out of scope; same gap) |
 | `src/modules/admin-organisers/join/AboutStep.tsx:112` | Save submit `:117` | live | **NOT handled: next slice** per brief |
 
-Coverage: **10 handled / 13 listed** (3 not handled: Dancer4 shell settings link, FinishYourPage Back, AboutStep Save).
+Coverage: **11 handled / 14 listed** (3 not handled: Dancer4 shell settings link, FinishYourPage Back, AboutStep Save).
+Site chrome from `GlobalLayout` (header, breadcrumbs, bottom nav) is drawn around every host and is not counted (not handled on any screen).
+
+## Fix 1 (review r1, ticket dt_806cc7c1e633): parents/wrappers of the three screens
+
+| Screen | Parent / wrapper | Its own control that leaves while busy | Fix 1 (flag on) |
+|---|---|---|---|
+| FinishProfile | none (route page; `GlobalLayout` chrome only) | settings link `:300` (already listed) | unchanged (handled in s3) |
+| AboutYouScreen | `self-signup/SelfSignupPage.tsx:146` (`about` step) | **"Save later" link `:94`** (shell footer) | `onBusyChange` lifted from AboutYouScreen; `aria-disabled`, click prevented |
+| AboutYouScreen | `claim-link/ClaimLinkPage.tsx:74` | none (its `shell` draws no control on `about`) | n/a |
+| Dancer4Flow | `pages/FinishProfile.tsx:188` | shell settings link | **NOT handled** (declared gap, next slice) |
+
+Also in fix 1: AvatarUpload Remove (X) disabled while busy (flag on); AvatarUpload `disabled` prop, set by
+AboutYouScreen while its Save runs, so no new photo can be picked mid-save (flag on). Nit 3 (`uploadToR2` timeout) and
+nit 1 for FinishProfile / Dancer4Flow are not in scope.
 
 ## AvatarUpload change
 `src/components/profile/AvatarUpload.tsx`: a `phaseRef` ('checking' | 'uploading'). Unmount releases busy only while

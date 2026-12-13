@@ -19,10 +19,12 @@ interface Props {
   onSaved: () => void;
   onSkip: () => void;
   onBack: () => void;
+  /** Optional: told while the photo is busy, so a host's own links wait too (flags.facePhoto). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 /** ONE About-you screen after a claim. Skip goes to the done screen; the server decides what is missing. */
-export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, onBack }: Props) {
+export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, onBack, onBusyChange }: Props) {
   const [firstName, setFirstName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [phone, setPhone] = useState('');
@@ -30,7 +32,8 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
   const [showContact, setShowContact] = useState(false);
   const [saving, setSaving] = useState(false);
   // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
-  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoBusy, setPhotoBusyState] = useState(false);
+  const setPhotoBusy = (busy: boolean) => { setPhotoBusyState(busy); onBusyChange?.(busy); };
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -71,7 +74,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <Input id="about-you-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
       {err('name')}
       <p className="text-[14px] font-medium">Your photo</p>
-      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} userId={userId} name={firstName || null} />
+      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} disabled={flags.facePhoto && saving} userId={userId} name={firstName || null} />
       {err('photo')}
       <label className="text-[14px] font-medium" htmlFor="about-you-phone">Phone number</label>
       <Input id="about-you-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[48px] text-[16px]" data-testid="about-you-phone" />

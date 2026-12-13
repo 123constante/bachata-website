@@ -9,6 +9,7 @@ import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
+import { flags } from '@/lib/featureFlags';
 import NotFound from '@/pages/NotFound';
 import SocialStep from './SocialStep';
 import { fetchFlagOn, fetchNameMatches, onboardOrganiser } from './selfSignupApi';
@@ -56,6 +57,8 @@ export default function SelfSignupPage() {
   const [sentSocial, setSentSocial] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [flagOn, setFlagOn] = useState(false);
+  // flags.facePhoto: the About-you photo is checked or uploading; "Save later" would leave and lose it.
+  const [photoBusy, setPhotoBusy] = useState(false);
   const seq = useRef(0);
 
   // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
@@ -89,7 +92,7 @@ export default function SelfSignupPage() {
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="signup-step" data-step={step}>
         {body}
-        {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="signup-save-later">Save later</Link>}
+        {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} aria-disabled={photoBusy || undefined} onClick={(e) => { if (photoBusy) e.preventDefault(); }} data-testid="signup-save-later">Save later</Link>}
       </div>
     </GlobalLayout>
   );
@@ -141,7 +144,7 @@ export default function SelfSignupPage() {
 
   if (step === 'about' && user) {
     return shell(
-      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} />,
+      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} />,
       true,
     );
   }
