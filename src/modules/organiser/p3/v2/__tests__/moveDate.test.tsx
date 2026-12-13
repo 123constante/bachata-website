@@ -43,7 +43,7 @@ describe('move a date', () => {
     const d = mk(); show(wsOf(d), d); pick('2027-01-15');
     fireEvent.click(screen.getByTestId('md-go'));
     await waitFor(() => expect(screen.getByTestId('md-people-title').textContent).toBe('5 people are on this date'));
-    expect(screen.getByTestId('md-people-body').textContent).toBe('5 with tickets');
+    expect(screen.getByTestId('md-people-body').textContent).toBe('5 with tickets.');
     expect(screen.getByTestId('md-people-tell').textContent).toBe('Ticket buyers get an email about the new day.');
     fireEvent.click(screen.getByTestId('md-anyway'));
     await waitFor(() => expect(screen.getByTestId('md-done').textContent).toMatch(/We emailed 5 people/));
@@ -55,7 +55,7 @@ describe('move a date', () => {
     const d = mk(); show(wsOf(d), d); pick('2027-01-15');
     fireEvent.click(screen.getByTestId('md-go'));
     await waitFor(() => expect(screen.getByTestId('md-people-title').textContent).toBe('12 people are on this date'));
-    expect(screen.getByTestId('md-people-body').textContent).toBe('1 on the guest list, 3 going and 8 with tickets');
+    expect(screen.getByTestId('md-people-body').textContent).toBe('1 on the guest list, 3 going and 8 with tickets.');
     fireEvent.click(screen.getByTestId('md-another'));
     expect((screen.getByTestId('md-day') as HTMLInputElement).value).toBe('2027-01-15');
     expect(h.send).toHaveBeenCalledTimes(1);
@@ -112,6 +112,39 @@ describe('move a date', () => {
     await waitFor(() => expect(screen.queryByTestId('md-done')).toBeNull());
     expect(cmd(1)).toEqual({ kind: 'occurrence.move_date', payload: { to_date: '2026-12-18', acknowledge_people: true } });
     expect((h.send.mock.calls[1][0] as { version: number }).version).toBe(4);
+  });
+
+  it('Undo targets the moved night; another night on screen shows no done box and sends nothing', async () => {
+    h.send.mockResolvedValueOnce({ new_version: 9 }).mockResolvedValueOnce({});
+    const d = mk(); const { rerender } = show(wsOf(d), d); pick('2027-01-15');
+    fireEvent.click(screen.getByTestId('md-go'));
+    await waitFor(() => screen.getByTestId('md-done'));
+    const other = mk({ id: 'z', occurrence_date: '2026-12-25', version: 7 });
+    rerender(<NightDate ws={wsOf(other)} date={other as never} soldCount={0} />);
+    expect(screen.queryByTestId('md-done')).toBeNull();
+    expect(screen.queryByTestId('md-undo')).toBeNull();
+    expect(h.send).toHaveBeenCalledTimes(1);
+    const back = mk({ occurrence_date: '2027-01-15', version: 4 });
+    rerender(<NightDate ws={wsOf(back)} date={back as never} soldCount={0} />);
+    fireEvent.click(screen.getByTestId('md-undo'));
+    await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
+    const p = h.send.mock.calls[1][0] as { occurrenceId: string; version: number };
+    expect(p.occurrenceId).toBe('a');
+    expect(p.version).toBe(9);
+  });
+
+  it('the why line names the event weekday, not always Friday', () => {
+    const d = mk({ occurrence_date: '2026-12-15' }); show(wsOf(d), d);
+    fireEvent.click(screen.getByTestId('md-open'));
+    expect(screen.getByTestId('md-sheet').textContent).toContain('Your other Tuesdays stay.');
+    expect(screen.getByTestId('md-sheet').textContent).not.toContain('Fridays');
+  });
+
+  it('Escape closes the sheet', () => {
+    const d = mk(); show(wsOf(d), d);
+    fireEvent.click(screen.getByTestId('md-open'));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByTestId('md-sheet')).toBeNull();
   });
 
   it('one-off with people: the shared runner line is read as the people refusal', () => {

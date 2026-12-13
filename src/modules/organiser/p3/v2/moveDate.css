@@ -11,7 +11,7 @@
 .md-body { margin: 0 0 12px; }
 .md-tell { margin: 0 0 12px; padding: 10px 12px; font-size: 14px; line-height: 18.9px; background: #fbeadf; border-radius: 14px; }
 .md-warn { margin: 0 0 8px; font-size: 13px; line-height: 17.55px; color: #8a1c14; }
-.md-done { margin: 12px 0; padding: 12px; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #17713a; background: #e6f4ea; border-radius: 14px; }
+.md-done { margin: 0 0 12px; padding: 12px; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #17713a; background: #e6f4ea; border-radius: 14px; }
 .md-err { margin: 12px 0 0; padding: 10px 12px; font-size: 14px; line-height: 18.9px; color: #8a1c14; background: #fdecea; border-radius: 14px; }
 .md-open { display: block; width: 100%; min-height: 48px; margin: 14px 0 0; font: 700 15px/20.25px "Inter Variable", Inter, system-ui, sans-serif; color: #1d0a03; background: #fff; border: 2px solid #e8e2dc; border-radius: 16px; }
 .md-open:disabled { opacity: .6; }
