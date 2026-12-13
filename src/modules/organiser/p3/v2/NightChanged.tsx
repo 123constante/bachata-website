@@ -17,7 +17,7 @@ import { V2Sheet } from './V2Sheet';
 import './nightChanged.css';
 
 /** Every word of the changed-date frames (ev-d-changed, ev-d-undo-ask, ev-d-undone). Weekday and date words come from the data. */
-export const NC = {
+const NC = {
   live: (day: string) => `Live now for ${day}.`,
   link: (day: string, weekday: string) => `Want ${day} to be like every other ${weekday}? Undo your changes here.`,
   askTitle: (day: string) => `Undo your changes to ${day}?`,
@@ -35,8 +35,16 @@ export const NC = {
 
 const FACTS = ['where', 'price', 'about', 'flyer'] as const;
 
-/** True when the date owns any fact (venue, price, description, flyer). */
-export const ownsAnyFact = (d: Pick<WorkspaceDate, 'override_keys'>): boolean => FACTS.some((f) => ownedKeys(d, f).length > 0);
+/** Every key Undo puts back: resetNormalPlan's (venue, city, description, ticket link, flyer, name, photos, price). */
+const RESET_KEYS: readonly string[] = ['venue_id', 'city_id', 'description', 'ticket_url', 'cover_image_url', 'title', 'gallery', 'passes'];
+/** The server counts any own key except the cancellation reason as "Changed". */
+const ownKeysOf = (d: Pick<WorkspaceDate, 'override_keys'>): string[] => d.override_keys.filter((k) => k !== 'cancellation_reason_label');
+
+/** True when the date owns any key the list calls Changed (venue, price, description, flyer, name, photos, or another key). */
+export const ownsAnyFact = (d: Pick<WorkspaceDate, 'override_keys'>): boolean => ownKeysOf(d).length > 0 || FACTS.some((f) => ownedKeys(d, f).length > 0);
+
+/** True when the date owns a key Undo has no existing command for (e.g. music styles): the note shows, Undo does not claim it. */
+export const ownsUnresettable = (d: Pick<WorkspaceDate, 'override_keys'>): boolean => ownKeysOf(d).some((k) => !RESET_KEYS.includes(k));
 
 type Usual = { profileId: string; role: string | null };
 const usualPeople = (it: PItem | null): Usual[] => (it?.people ?? []).filter((p) => isEditableRole(p.role)).map((p) => ({ profileId: p.profileId, role: p.role }));
@@ -49,7 +57,7 @@ const usualItem = (r: DraftSession, tree: PTree): PItem | null => {
 };
 
 /** Teachers and DJs on this series session that differ from the series: someone added for this date, or someone taken off it. */
-export function peopleDiffer(r: DraftSession, tree: PTree): boolean {
+function peopleDiffer(r: DraftSession, tree: PTree): boolean {
   const it = usualItem(r, tree);
   if (!it || r.removed) return false;
   const now = new Set(liveStored(r).map((p) => `${p.id}|${p.role}`));
@@ -100,7 +108,7 @@ export function programmeUndoStep(dateId: string, prog: Programme, tree: PTree):
  * The step that puts every fact back to usual: resetNormalPlan's keys (name, photos, price included) plus any owned fact it does not
  * cover (backToUsualStep). One set_override; it never touches the cancelled state. null when nothing is owned.
  */
-export function factsUndoStep(date: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys' | 'occurrence_date'>, detail: DateDetail): { step: WriteStep; before: Record<string, unknown> | null } | null {
+function factsUndoStep(date: Pick<WorkspaceDate, 'id' | 'version' | 'override_keys' | 'occurrence_date'>, detail: DateDetail): { step: WriteStep; before: Record<string, unknown> | null } | null {
   const plan = resetNormalPlan(date, detail);
   const payload: Record<string, unknown> = {};
   if (plan) for (const c of planCommands(plan)) Object.assign(payload, c.payload ?? {});
@@ -123,7 +131,7 @@ export function factsUndoStep(date: Pick<WorkspaceDate, 'id' | 'version' | 'over
 }
 
 /** The weekday word of a date, from the data ("Friday"). */
-export const weekdayOf = (key: string): string => fullDate(key).split(' ')[0];
+const weekdayOf = (key: string): string => fullDate(key).split(' ')[0];
 
 /** The note under the date row (frame ev-d-changed): live and changed. */
 export function ChangedNote({ date }: { date: Pick<WorkspaceDate, 'occurrence_date'> }) {

@@ -54,6 +54,8 @@ const SHAPES: { name: string; set: () => void; date: WorkspaceDate; changed: boo
   { name: 'session skipped', set: () => { h.sessions = [{ ...usual, removed: true }]; h.people = ana; }, date: dateRow(), changed: true },
   { name: 'person added', set: () => { h.sessions = [usual]; h.people = [{ series_item_id: 'i1', people: [{ profile_id: 'ana', display_name: 'Ana', role: 'teaching' }, { profile_id: 'bo', display_name: 'Bo', role: 'teaching' }] }]; }, date: dateRow(), changed: true },
   { name: 'person removed', set: () => { h.sessions = [usual]; h.people = [{ series_item_id: 'i1', people: [] }]; }, date: dateRow(), changed: true },
+  { name: 'gallery only', set: setUsual, date: dateRow({ override_keys: ['gallery'] } as never), changed: true },
+  { name: 'name only', set: setUsual, date: dateRow({ override_keys: ['title'] } as never), changed: true },
   { name: 'cancelled date', set: setUsual, date: dateRow({ lifecycle_status: 'cancelled', override_keys: ['venue_id'] } as never), changed: false },
   { name: 'past date', set: setUsual, date: dateRow({ occurrence_date: '2026-11-20', override_keys: ['venue_id'] } as never), changed: false },
   { name: 'series with no rooms, fact only', set: () => { h.sessions = []; h.people = []; }, date: dateRow({ override_keys: ['description'] } as never), changed: true },
@@ -159,6 +161,34 @@ describe('undo commands', () => {
     await open(); fireEvent.click(screen.getByTestId('nc-undo'));
     expect((await screen.findByTestId('nc-error')).textContent).toContain('Nothing was undone');
     expect(onSave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('keys Undo resets', () => {
+  it('a date that owns only a gallery: note and Undo, and Undo clears it', async () => {
+    h.sessions = [usual]; h.people = ana; h.detail = { galleryOverride: ['a.jpg'] };
+    const onSave = mount(dateRow({ override_keys: ['gallery'] } as never));
+    expect((await screen.findByTestId('nc-note')).textContent).toBe('Live now for Fri 11 Dec.');
+    fireEvent.click(await screen.findByTestId('nc-link')); fireEvent.click(screen.getByTestId('nc-undo'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect((onSave.mock.calls[0] as unknown as [{ command: unknown }[]])[0][0].command).toMatchObject({ kind: 'occurrence.set_override', payload: { gallery: null } });
+    await waitFor(() => expect(screen.queryByTestId('nc-undo')).toBeNull());
+  });
+  it('a key Undo cannot reset: the note shows, no Undo link, nothing sent', async () => {
+    h.sessions = [usual]; h.people = ana;
+    const onSave = mount(dateRow({ override_keys: ['music_styles'] } as never));
+    expect((await screen.findByTestId('nc-note')).textContent).toBe('Live now for Fri 11 Dec.');
+    await new Promise((r) => { setTimeout(r, 30); });
+    expect(screen.queryByTestId('nc-link')).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+  it('an untouched date sends nothing', async () => {
+    h.sessions = [usual]; h.people = ana;
+    const onSave = mount(dateRow());
+    await screen.findByTestId('night-body');
+    await new Promise((r) => { setTimeout(r, 30); });
+    expect(screen.queryByTestId('nc-link')).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
 

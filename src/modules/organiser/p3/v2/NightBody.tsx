@@ -33,7 +33,7 @@ import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { ownedKeys, backToUsualStep } from './NightCard';
-import { ChangedNote, NightUndo, UndoneNote, canUndo, ownsAnyFact, programmeChanged, rowChanged } from './NightChanged';
+import { ChangedNote, NightUndo, UndoneNote, canUndo, ownsAnyFact, ownsUnresettable, programmeChanged, rowChanged } from './NightChanged';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
@@ -290,7 +290,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      {changed && !blocked && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => setUndoneId(date.id)} />}
+      {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => setUndoneId(date.id)} />}
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
