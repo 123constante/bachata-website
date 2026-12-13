@@ -62,7 +62,7 @@ export const formOfItem = (it: PItem): SessForm => ({
 });
 
 export const formOfDraft = (d: DraftSession): SessForm => ({
-  type: d.type, title: d.title, start: d.start, end: d.end, levels: d.levels, roomId: d.original ? str(d.original.venue_room_id) : null,
+  type: d.type, title: d.title, start: d.start, end: d.end, levels: d.levels, roomId: storedRoomId(d),
 });
 
 /** A form with only the levels its type takes (a party carries none). */

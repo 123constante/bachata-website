@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { dateDetailQueryKey, fetchDateDetail, setNightNoDoor } from '../../shared/selfServeApi';
+import { shortDay } from './eventStatusModel';
 import { fullDate } from '../../shared/dateWords';
 import { upsertCommand } from '../../shared/seriesCommands';
 import type { WorkspaceDate } from '../../shared/seriesModel';
@@ -35,6 +36,7 @@ import { ownedKeys, backToUsualStep } from './NightCard';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
+import { SES } from './copySession';
 import './nightBody.css';
 
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
@@ -126,14 +128,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
 
   // Rooms (new look): the venue's rooms name a session's stored room. The date writer keeps a stored room as it is,
-  // so the sheet offers only the room the session already has (a chip that could not save would be a lie).
+  // so the sheet shows every room but only the session's own room is enabled, with the reason beside the others.
   const venueRooms = useVenueRooms(flags.organiserMatchEventPage ? (venueId ?? null) : null);
   const roomList = (venueRooms.data ?? []).length >= 2 ? venueRooms.data ?? [] : [];
+  const running = rows.filter((r) => !r.removed).length;
   const roomOf = (r: DraftSession | undefined): string | null => (r ? roomList.find((x) => x.id === storedRoomId(r))?.name ?? null : null);
   const usualTree = seriesTree(ws);
   const markOf = (i: number) => {
     const r = rows[i];
-    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && differsFromUsual(r, usualTree) && !r.removed };
+    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && differsFromUsual(r, usualTree) };
   };
   const toggleRunning = async (row: DraftSession) => {
     if (doneBusy.current || !row.original || blocked) return;
@@ -282,10 +285,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
-        <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
+        <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
-          notRunning={flags.organiserMatchEventPage && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: dateWords, onToggle: () => void toggleRunning(editing.row as DraftSession) } : undefined}
-          rooms={flags.organiserMatchEventPage && roomOf(editing.row ?? undefined) ? { options: [roomOf(editing.row ?? undefined) as string], value: roomOf(editing.row ?? undefined), onChange: () => undefined } : undefined}
+          notRunning={flags.organiserMatchEventPage && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
+          rooms={flags.organiserMatchEventPage && editing.row?.original && roomList.length ? { options: roomList.map((x) => x.name), value: roomOf(editing.row), onChange: () => undefined, fixedWhy: SES.roomKept } : undefined}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
       {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
