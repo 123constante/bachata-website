@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { flags } from '@/lib/featureFlags';
-import { checkFacePhoto } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule, type FaceRefusalVerdict, type FaceTone } from './FacePhotoParts';
+import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
+import { FaceExamples, FaceRefusal, FaceRule, type FaceTone } from './FacePhotoParts';
+import { useFaceRefusal } from './useFaceRefusal';
 
 interface AvatarUploadProps {
   value?: string | null;
@@ -20,8 +21,6 @@ interface AvatarUploadProps {
   /** Optional: no new photo can be picked (the caller is saving and will leave). */
   disabled?: boolean;
 }
-
-type Refusal = { verdict: FaceRefusalVerdict; url: string | null };
 
 /** Dark when the text colour the block inherits is light (its callers do not say). */
 function toneOf(el: HTMLElement | null): FaceTone {
@@ -43,32 +42,22 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const face = flags.facePhoto;
   const [isChecking, setIsChecking] = useState(false);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [refusals, setRefusals] = useState(0);
+  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const [accepted, setAccepted] = useState(false);
   const [tone, setTone] = useState<FaceTone>('light');
   const rootRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const phaseRef = useRef<'checking' | 'uploading' | null>(null);
   const mountedRef = useRef(true);
-  const refusedUrlRef = useRef<string | null>(null);
   const busyCbRef = useRef(onBusyChange);
   busyCbRef.current = onBusyChange;
 
   useLayoutEffect(() => { if (face) setTone(toneOf(rootRef.current)); }, [face]);
 
-  const showRefusal = (next: Refusal | null) => {
-    if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-    refusedUrlRef.current = next?.url ?? null;
-    setRefusal(next);
-  };
-
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-      refusedUrlRef.current = null;
       // A check still running: nothing will follow, so release the caller now. An upload
       // still running releases it itself, after onChange (the caller must not save without the photo).
       if (busyRef.current && phaseRef.current === 'checking') busyCbRef.current?.(false);
@@ -120,7 +109,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     if (busyRef.current) return;
     busyRef.current = true;
     phaseRef.current = 'checking';
-    showRefusal(null);
+    clearRefusal();
     setIsChecking(true);
     onBusyChange?.(true);
     try {
@@ -130,9 +119,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 
       const verdict = await checkFacePhoto(file);
       if (!mountedRef.current) return;
-      if (verdict !== 'ok' && verdict !== 'unchecked') {
-        showRefusal({ verdict, url: URL.createObjectURL(file) });
-        setRefusals((n) => n + 1);
+      if (isFaceRefusal(verdict)) {
+        refuse(verdict, file);
         return;
       }
 
@@ -164,7 +152,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const handleRemove = () => {
-    if (face) showRefusal(null);
+    if (face) clearRefusal();
     onChange('');
   };
 

@@ -4,13 +4,12 @@ import { uploadToR2 } from '@/lib/uploadToR2';
 import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
-import { checkFacePhoto } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule, type FaceRefusalVerdict } from '@/components/profile/FacePhotoParts';
+import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
+import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { ProfileStep, type StepProps } from './ProfileStep';
 import { cutOutPerson, hasFace } from './cutout';
 import { CutoutPreview, FaceGuide } from './PhotoCutoutPreview';
-
-type Refusal = { verdict: FaceRefusalVerdict; url: string };
 
 // Same upload path AvatarUpload uses (validateImageFile + uploadToR2 'avatars' bucket);
 // AvatarUpload itself has one "Upload Photo" button, so it cannot carry the two
@@ -27,12 +26,10 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   // flags.facePhoto only (face-photo s7): one-face check on the ORIGINAL file, before cut-out and upload.
   const face = featureFlags.facePhoto;
   const [checking, setChecking] = useState(false);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [refusals, setRefusals] = useState(0);
+  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const [accepted, setAccepted] = useState(false);
   const lockRef = useRef(false);
   const mountedRef = useRef(true);
-  const refusedUrlRef = useRef<string | null>(null);
   const cutUrlRef = useRef<string | null>(null);
   cutUrlRef.current = cut?.url ?? null;
 
@@ -41,17 +38,9 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-      refusedUrlRef.current = null;
       if (cutUrlRef.current) URL.revokeObjectURL(cutUrlRef.current);
     };
   }, [face]);
-
-  const showRefusal = (next: Refusal | null) => {
-    if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-    refusedUrlRef.current = next?.url ?? null;
-    setRefusal(next);
-  };
 
   const upload = async (file: Blob, ext: string) => {
     onChange(await uploadToR2(file as File, 'avatars', `${userId}-${Math.random()}.${ext}`));
@@ -130,7 +119,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     setBusy(true);
     setChecking(true);
     setError(null);
-    showRefusal(null);
+    clearRefusal();
     let stage: 'validate' | 'upload' = 'validate';
     try {
       const check = validateImageFile(file);
@@ -138,9 +127,8 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       const verdict = await checkFacePhoto(file);
       if (!mountedRef.current) return;
       setChecking(false);
-      if (verdict !== 'ok' && verdict !== 'unchecked') {
-        showRefusal({ verdict, url: URL.createObjectURL(file) });
-        setRefusals((n) => n + 1);
+      if (isFaceRefusal(verdict)) {
+        refuse(verdict, file);
         return;
       }
       stage = 'upload';

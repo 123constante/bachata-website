@@ -298,6 +298,11 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 1 };
     await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null }], lab);
   };
+  // Flyer + gallery in ONE series command: two runs would send the first run's old version and be refused.
+  const saveBoth = async (url: string | null, next: string[], lab: string) => {
+    const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url, default_gallery: next }), order: 1 };
+    await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null, default_gallery: ws.gallery ?? [] }], lab);
+  };
   const saveGallery = async (next: string[], lab: string) => {
     const step: WriteStep = { part: V2.gallery, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_gallery: next }), order: 1 };
     await saveNow([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], lab);
@@ -381,7 +386,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
       {sheet === 'repeats' && <RepeatSheetV2 day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} lostFor={lostFor} onSave={saveRepeat} onClose={() => setSheet(null)} />}
-      {sheet === 'flyer' && <FlyerSheet mode="usual" dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onClose={() => setSheet(null)} />}
+      {sheet === 'flyer' && <FlyerSheet mode="usual" dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
     </>
   );
 }
