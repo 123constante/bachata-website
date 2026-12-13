@@ -12,3 +12,5 @@ Files: `v2/WhenSheet.tsx`, `v2/__tests__/when.test.tsx`, plus `v2/nightBody.css`
 
 ## Done when
 `npx tsc --noEmit -p tsconfig.app.json` has 0 errors in your files and the organiser tests pass. Commit, push, put `[worker-done <ticket>]` in the last commit subject.
+
+Design: no look change. Frozen mockup and frames: `docs/briefs/ev-b3-s1-frames.md` on `brief/ev-b3`; the error line reuses the existing `nb-fail` design.
