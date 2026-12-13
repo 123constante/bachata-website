@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FaceRefusalVerdict } from '@/components/profile/FacePhotoParts';
+import { isFaceRefusal, type FaceRefusalVerdict } from '@/lib/facePhoto';
 import { photoScreenDeps } from './photoScreenDeps';
 
 /** A refused crop: its words and its thumbnail (an object URL this hook owns and revokes). */
-export type CropRefusal = { verdict: FaceRefusalVerdict; url: string };
+type CropRefusal = { verdict: FaceRefusalVerdict; url: string };
 /** go = show/save this blob; refused = stay in the crop with the box; null = stale or a second tap: do nothing. */
-export type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
+type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
 
 /**
  * flags.facePhoto (brief face-photo-s5): the one-face check on the dancer photo screen. It judges the CROPPED blob,
@@ -71,8 +71,10 @@ export function useFaceCheck(on: boolean) {
           unchecked.current.set(blob, (unchecked.current.get(blob) ?? 0) + 1);
           return { outcome: 'go', blob };
         }
-        showRefusal({ verdict, url: URL.createObjectURL(blob) });
-        setRefusals((n) => n + 1);
+        if (isFaceRefusal(verdict)) {
+          showRefusal({ verdict, url: URL.createObjectURL(blob) });
+          setRefusals((n) => n + 1);
+        }
         return { outcome: 'refused', blob };
       } finally {
         if (gen.current === mine) {
