@@ -11,7 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { HomeNotices, RemovedToast } from './r4Notices';
-import { FinishedBlock, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useRestartStore } from './MatchStates';
+import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useRestartStore } from './MatchStates';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
@@ -120,6 +120,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     : null;
   const endedG: Group[] = endedRow && endedR ? [{ row: endedRow, r: endedR, nights: nightsOf(endedRow) }] : loaded ? [loaded] : [];
   const series = [...endedG, ...groups.filter(isSeries)];
+  // After Remove the removed series' weekday stays as the first chip (on) until another chip is tapped.
+  const ghost = evp && carried.removedDay && chosen === null ? carried.removedDay : null;
   // A finished series the owner just made live again sits in m.past until Home lists it: draw it from there (name, Live pill, line only).
   const liveId = evp && chosen && liveAgain.has(chosen) ? chosen : null;
   const liveListed = liveId ? groups.find((g) => g.row.id === liveId) : undefined;
@@ -127,9 +129,9 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const livePastR = liveId && !liveListed ? m.past.find((r) => r.id === liveId) : undefined;
   const liveFromPast: Group | null = livePastRow && livePastR ? { row: livePastRow, r: livePastR, nights: nightsOf(livePastRow) } : null;
   const parties = groups.filter((g) => !isSeries(g) && g !== liveListed);
-  const cur = liveListed ?? liveFromPast ?? series.find((g) => g.row.id === chosen) ?? series[0] ?? null;
+  const cur = liveListed ?? liveFromPast ?? series.find((g) => g.row.id === chosen) ?? (ghost ? null : series[0]) ?? null;
   const lone = !cur && parties.length === 1 ? parties[0] : null;
-  const head = cur ?? lone;
+  const head = ghost ? null : cur ?? lone;
   const fin = !!cur && endedG.length > 0 && cur.row.id === showEndedChip && !cur.r.draft && cur.r.pill.word === 'Finished';
   const weekday = (g: Group) => { const f = g.nights.find((n) => !n.old) ?? (g.row.id === showEndedChip ? g.nights[g.nights.length - 1] : undefined); const p = f ? parts(f.date) : null; return p ? p.dow : null; };
 
@@ -239,12 +241,13 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       <h1 className={face === 'empty' ? 'r4me-title r4me-big' : 'r4me-title'}>{face === 'empty' ? 'My events' : <strong>My events</strong>}</h1>
 
       {face === 'empty' && <p className="r4me-why" data-testid="r4-events-empty">No events yet.</p>}
-      {face === 'none-coming' && <p className="r4me-why" data-testid="r4-events-none-coming">Nothing coming up. Open a past party to run it again.</p>}
+      {face === 'none-coming' && !finShown && <p className="r4me-why" data-testid="r4-events-none-coming">Nothing coming up. Open a past party to run it again.</p>}
 
-      {series.length > 1 && (
+      {series.length + (ghost ? 1 : 0) > 1 && (
         <div className="r4me-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
+          {ghost && <button type="button" className="r4me-chip r4me-chip-on" aria-pressed={true} data-testid="r4me-chip">{`${ghost}s`}</button>}
           {series.map((g) => (
-            <button key={g.row.id} type="button" className={g === cur ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
+            <button key={g.row.id} type="button" className={(finShown ? g.row.id === finId : g === cur) ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={finShown ? g.row.id === finId : g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
               {weekday(g) ? `${weekday(g)}s` : g.r.name}
             </button>
           ))}
@@ -260,6 +263,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       {head && !finShown && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
           {top(head)}
+          {evp && cur && head === cur && isSeries(cur) && !fin && <LastNightNote id={cur.row.id} label={(iso) => { const p = parts(iso); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : null; }} />}
           {cur && !fin && !liveFromPast && (
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
@@ -275,7 +279,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
         </section>
       )}
 
-      {cur && parties.length > 0 && (
+      {(cur || ghost) && parties.length > 0 && (
         <section data-testid="r4-events-later" aria-label="Next party">
           <p className="r4me-h"><b>Next party</b></p>
           <div className="r4me-dates">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : null; })}</div>
@@ -311,7 +315,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
         </section>
       )}
 
-      {(face === 'empty' || face === 'none-coming') && (
+      {(face === 'empty' || face === 'none-coming') && !finShown && (
         <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
       )}
       {sheet}
