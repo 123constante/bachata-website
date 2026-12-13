@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { holdProps } from '@/lib/holdProps';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { flags } from '@/lib/featureFlags';
@@ -33,8 +34,8 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
   const [showContact, setShowContact] = useState(false);
   const [saving, setSaving] = useState(false);
   // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
-  const [photoBusy, setPhotoBusyState] = useState(false);
-  const setPhotoBusy = (busy: boolean) => { setPhotoBusyState(busy); onBusyChange?.(busy); };
+  const [photoBusy, setPhotoBusy] = useState(false);
+  useForwardBusy(photoBusy, onBusyChange);
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
