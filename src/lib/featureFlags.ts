@@ -101,9 +101,9 @@ export const flags = {
   // /raffles: ONE winners list in the round-medal look (replaces the top "This week's winners" block and the
   // small-card wall). Needs raffleWinnersWallPage too. OFF = today's page, byte for byte. VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST=true.
   raffleWinnersOneList: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST === 'true',
-  // Federated search v5 (Cmd+K / mobile full-screen overlay + search_public_v5).
-  // When false the existing HeaderSearch omnibox (search_public_v4) renders
-  // unchanged, so prod is untouched until this flips per-environment.
+  // Federated search overlay (Cmd+K / mobile full-screen).
+  // When false the existing HeaderSearch omnibox renders unchanged, so prod is
+  // untouched until this flips per-environment.
   // Menu sheet v2 (bottom sheet + 3-col Explore grid). Needs navV2 too (not searchV5). OFF = old sheet.
   menuV2:              import.meta.env.VITE_ENABLE_MENU_V2 === 'true',
   searchV5:            import.meta.env.VITE_ENABLE_SEARCH_V5 === 'true',

@@ -2,7 +2,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createServerQueryClient } from "@/App";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN, type SeoInput } from "@/lib/seo";
 import PersonHub from "@/modules/person-page/hub/PersonHub";
-import { DEGRADED_EDGE_TTL_SECONDS, loadPublicPageV2 } from "@/modules/dancer-app/public-page/loadPublicPage";
+import { DEGRADED_EDGE_TTL_SECONDS } from "@/modules/dancer-app/public-page/loadPublicPage";
 import { loadPersonSnapshot } from "@/modules/person-page/reads";
 import { ROLE_PAGE_BASE, strongestRole } from "@/modules/person-page/personRoles";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
@@ -34,19 +34,13 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
   if (!ref.id) throwDetailNotFound("Person");
   redirectUuidToSlug(ref, request, "/people");
 
-  // The dancer page's read (same deadline; never rejects). The hub does not render it; it stays in
-  // the loader data and `degraded` sets the cache TTL below.
-  const publicPageLoad = loadPublicPageV2(ref.id as string);
-
   const person = await loadPersonSnapshot(qc, ref.id as string);
   if (!person || person.roles.length === 0) throwDetailNotFound("Person");
-  const { page: publicPage, degraded } = await publicPageLoad;
 
   return taggedData(
     {
       dehydratedState: dehydrate(qc),
       person,
-      publicPage,
       slugOrId: ref.slug ?? params.id,
       ogImage: normalizeOgImage({
         rawUrl: person.avatarUrl ?? person.djPhoto,
@@ -58,8 +52,7 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
     // /dancers/:id, and a partial snapshot (a role read failed, a card may be missing) is cached
     // briefly, the /dancers/:id rule.
     stampDancer(ref.id, true),
-    // A failed flag / extras read is cached briefly, never for the full edge TTL.
-    personPageTtlBound(degraded, !person.partial, DEGRADED_EDGE_TTL_SECONDS),
+    personPageTtlBound(false, !person.partial, DEGRADED_EDGE_TTL_SECONDS),
   );
 });
 
