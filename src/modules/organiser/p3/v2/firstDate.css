@@ -1,0 +1,21 @@
+/* ev-b3 D3 frames (390x844 CSS px). Only used when flags.organiserMatchEventPage is on. */
+.fd-sheet { font-family: "Inter Variable", system-ui, sans-serif; color: #1d0a03; border-radius: 22px 22px 0 0; }
+.fd-sheet .fd-input { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 0; padding: 12px; border: 1px solid #b9ada2; border-radius: 12px; background: #fff; color: #1d0a03; font: 800 24px/32.4px "Inter Variable", system-ui, sans-serif; text-align: center; min-height: 80px; }
+.fd-sheet .fd-input.fd-sm { font-size: 15px; line-height: 20px; font-weight: 600; text-align: left; min-height: 50px; }
+.fd-sheet .fd-err { margin: 15px 0; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #b3261e; }
+.fd-sheet .fd-why { margin: 8px 0 0; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; color: #6b5f57; }
+.fd-sheet .fd-main { display: block; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; text-align: center; }
+.fd-sheet .fd-main:disabled { opacity: 0.45; }
+.fd-sheet .fd-ghost { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.fd-sheet .fd-p { margin: 15px 0; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.fd-sheet .fd-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fd-sheet .fd-day { min-height: 76px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #1d0a03; font: 800 17px/22.95px "Inter Variable", system-ui, sans-serif; text-align: center; }
+.fd-sheet .fd-day[aria-pressed="true"] { background: #1d0a03; color: #fff; border-color: #1d0a03; }
+.fd-sheet .fd-rowb { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1d0a03; text-align: left; }
+.fd-sheet h2.fd-h { margin: 0 0 6px; font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: -0.19px; }
+/* the go-live bar's first-date-passed notice */
+.fd-red { margin: 0 0 8px; padding: 10px 12px; border: 2px solid #b3261e; border-radius: 16px; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.fd-red b { display: block; font-weight: 700; color: #b3261e; }
+.fd-red span { display: block; font-size: 13px; line-height: 17.55px; color: #6b5f57; }
+.fd-done { margin: 0 0 8px; padding: 12px; border-radius: 14px; background: #e6f4ea; color: #17713a; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.fd-golive { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; background: #b9481a; color: #fff; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; }

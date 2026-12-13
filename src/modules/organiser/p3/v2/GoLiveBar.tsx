@@ -13,6 +13,12 @@ import { goLiveFixOn, v2FixFor, type V2FixTarget } from './goLiveFixV2';
 import { HowToPaySheet } from './HowToPaySheet';
 import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '../shell/paths';
+import { FD, FirstDateSheet } from './FirstDateSheet';
+import { V2Sheet } from './V2Sheet';
+import { moveDateStep } from '../../shared/seriesCommands';
+import { commandErrorMessage } from '../../shared/selfServeErrors';
+import { fullDate } from '../../shared/dateWords';
+import './firstDate.css';
 export const WAYS_IN_REASON = 'Pick a way in: online ticket, door, link or free.';
 
 export const DRAFT_PILL = 'Draft';
@@ -65,6 +71,9 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const [open, setOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const inRouter = useInRouterContext();
+  const [gaps, setGaps] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [changed, setChanged] = useState<string | null>(null);
   if (!isDraftEvent(ws)) return null;
   const today = londonTodayKey();
   const send: Send = (commands, version) => toast.run(commands, version);
@@ -78,8 +87,50 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const first = check.data && !ready ? eventBlockers(check.data.eventMissing)[0] : undefined;
   const target = first ? v2FixFor(first.code) : null;
   const fixable = goLiveFixOn() && !!first && !!target && inRouter;
+  const firstPast = flags.organiserMatchEventPage && !!check.data && check.data.eventMissing.some((i) => i.code === 'first_date_past');
+  const firstDate = [...(ws.dates ?? [])].filter((d) => d.lifecycle_status !== 'cancelled').sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date))[0];
+  const short = (k: string) => { const [w, ...r] = fullDate(k).split(' '); return `${w.slice(0, 3)} ${r[0]} ${r[1].slice(0, 3)}`; };
+  const moveFirst = async (to: string): Promise<string | null> => {
+    if (!firstDate) return FD.empty;
+    try {
+      await toast.run([moveDateStep(firstDate, to)], ws.series.version);
+      setChanged(FD.changed(short(to)));
+      void check.refetch?.();
+      return null;
+    } catch (e) { return commandErrorMessage(e); }
+  };
+  if (firstPast) {
+    const gapItems = eventBlockers(check.data!.eventMissing);
+    return (
+      <>
+        <div data-testid="golive-bar" style={{ position: 'sticky', bottom: 'calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px))', zIndex: 5, background: '#FFFFFF', borderTop: '1px solid #E8E2DC', padding: '10px 16px 14px' }}>
+          <div className="fd-red" data-testid="firstpast-note"><b>{FD.past}</b><span>{FD.pastWhy}</span></div>
+          <button type="button" className="fd-golive" data-testid="golive-btn" onClick={() => setGaps(true)}>{PUT_LIVE}</button>
+        </div>
+        {toast.node}
+        {gaps && (
+          <V2Sheet open title={FD.gapsTitle} onClose={() => setGaps(false)} className="fd-sheet">
+            <p className="fd-why" style={{ marginTop: 0 }}>{gapItems.length === 1 ? FD.gapsOne : FD.gapsMany(gapItems.length)}</p>
+            {gapItems.map((g) => {
+              const isFirst = g.code === 'first_date_past';
+              const t = v2FixFor(g.code);
+              return (
+                <button key={g.code} type="button" className="fd-rowb" data-testid="gap-row" disabled={isFirst ? !firstDate : !(t && onFix)}
+                  onClick={() => { if (isFirst) { setGaps(false); setFixing(true); } else if (t && onFix) { setGaps(false); onFix(t); } }}>
+                  <span>{goLiveLabel(g.code)}</span><span aria-hidden="true">{'\u203A'}</span>
+                </button>
+              );
+            })}
+            <button type="button" className="fd-ghost" data-testid="gap-back" onClick={() => setGaps(false)}>{FD.back}</button>
+          </V2Sheet>
+        )}
+        {fixing && firstDate && <FirstDateSheet date={firstDate.occurrence_date} today={today} onSave={moveFirst} onClose={() => setFixing(false)} />}
+      </>
+    );
+  }
   return (
     <>
+      {changed && flags.organiserMatchEventPage && <div className="fd-done" role="status" data-testid="firstdate-changed">{changed}</div>}
       <div data-testid="golive-bar" style={{ position: 'sticky', bottom: 'calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px))', zIndex: 5, background: '#FFFFFF', borderTop: '1px solid #E9E9E9', padding: '8px 12px' }}>
         <button type="button" className="v2-btn" data-testid="golive-btn" disabled={!ready} onClick={() => setOpen(true)} style={ready ? undefined : { background: '#E5E5E5', color: '#696969' }}>{PUT_LIVE}</button>
         {reason && (fixable
