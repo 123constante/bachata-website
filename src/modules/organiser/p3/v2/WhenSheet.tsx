@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LEVEL_LABEL, buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
 import { moveDateCommand } from '../../shared/seriesCommands';
 import { fullDate } from '../../shared/dateWords';
@@ -10,6 +11,7 @@ import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import { flags } from '@/lib/featureFlags';
+import './nightBody.css';
 import { FWD, buildForward, forwardLabel, laterNights, teachersChanged } from './forwardTeachers';
 
 const W = V2.whenSheet;
@@ -139,11 +141,12 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
           <p className="hint">{W.foot}</p>
         </div>
       )}
-      {problem && <p className="err" role="alert" data-testid="when-problem">{problem}</p>}
+      {problem && !editing && <p className="err" role="alert" data-testid="when-problem">{problem}</p>}
+      {problem && editing && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
       {editing && (
         <SessionSheetV2 row={editing.row} count={shown.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: eventName ?? 'the event', dateLabel: long, canForwardItem: !oneOff && laterNights(laterDates ?? [], date, today).length > 0 }}
-          onDone={onDone} onRemove={onRemove} onClose={() => setEditing(null)} />
+          onDone={onDone} onRemove={onRemove} onClose={() => { setEditing(null); setProblem(null); }} />
       )}
       {ask && (
         <V2Sheet open title={FWD.title} onClose={() => setAsk(null)}>

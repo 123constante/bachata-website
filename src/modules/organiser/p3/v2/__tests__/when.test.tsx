@@ -97,8 +97,13 @@ describe('WhenSheet writes', () => {
     fireEvent.change(within(dlg).getByLabelText('Starts'), { target: { value: '19:45' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    await screen.findByTestId('when-problem');
+    const fail = await screen.findByTestId('nb-fail');
+    expect(fail.textContent).toBe('Nope');
+    expect(screen.getByRole('dialog', { name: 'Salsa' }).contains(fail)).toBe(false);
     expect((within(screen.getByRole('dialog', { name: 'Salsa' })).getByLabelText('Starts') as HTMLInputElement).value).toBe('19:45');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Salsa' })).getByRole('button', { name: /close|cancel|back/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salsa' })).toBeNull());
+    expect(screen.queryByTestId('nb-fail')).toBeNull();
   });
   it('Add opens an empty session sheet and appends', async () => {
     const { onSave } = mount();
