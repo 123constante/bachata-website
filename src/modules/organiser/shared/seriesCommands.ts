@@ -25,6 +25,8 @@ export const OWNER_COMMAND_KINDS = [
   'series.resume_run',
   // admin 20261212142419: Remove event keeps past dates (archived when none counts, else ended).
   'series.remove',
+  // admin PR 3360: a draft's first date moves (or drops every past date) in one transaction.
+  'series.restart_from',
 ] as const;
 
 /**
@@ -238,6 +240,8 @@ export const moveDateCommand = (toDate: string, acknowledgePeople = false): Owne
 export interface DateStep extends OwnerCommand {
   occurrence: { id: string; version: number };
 }
+/** series.restart_from: payload exactly {date: YYYY-MM-DD}; the server moves or drops all past dates itself. */
+export const restartFromCommand = (date: string): OwnerCommand => ({ kind: 'series.restart_from', payload: { date } });
 /** Organisers never delete a date (owner answer 20, wave B0): a one-date event's date MOVES. */
 export const moveDateStep = (date: { id: string; version: number }, toDate: string): DateStep =>
   ({ ...moveDateCommand(toDate), occurrence: { id: date.id, version: date.version } });

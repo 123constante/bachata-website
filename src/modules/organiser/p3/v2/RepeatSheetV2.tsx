@@ -4,6 +4,9 @@ import { V2 } from './copy';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { endWithinCap } from '../../events/dateCap';
 import { weekdayOfKey } from '@/lib/londonDate';
+import { flags } from '@/lib/featureFlags';
+import { FD, shortDate } from './FirstDateSheet';
+import './firstDate.css';
 
 const E = V2.every;
 
@@ -33,6 +36,17 @@ export function RepeatSheetV2({ day, endedOn, startDate, today, lostFor, onSave,
     if (l.length === 0) { void onSave(d, endVal); return; }
     setLost(l);
   };
+  const look = flags.organiserMatchEventPage ? { closeWord: FD.close, className: 'fd-sheet' } : {};
+  if (lost && flags.organiserMatchEventPage) {
+    return (
+      <V2Sheet open title={E.changeRepeatTitle} onClose={onClose} {...look}>
+        <p className="fd-p">{E.changeRepeatText}</p>
+        {lost.map((n) => <p className="fd-p" key={n.id} data-testid="lost-row"><b>{shortDate(n.date)}</b></p>)}
+        <button type="button" className="fd-main" data-testid="repeat-change" onClick={() => void onSave(d, endVal)}>{E.changeRepeatGo}</button>
+        <button type="button" className="fd-ghost" data-testid="repeat-keep" onClick={onClose}>{E.changeRepeatKeep}</button>
+      </V2Sheet>
+    );
+  }
   if (lost) {
     return (
       <V2Sheet open title={E.changeRepeatTitle} onClose={onClose}>
@@ -46,6 +60,22 @@ export function RepeatSheetV2({ day, endedOn, startDate, today, lostFor, onSave,
           <button type="button" className="btn dan solid" data-testid="repeat-change" onClick={() => void onSave(d, endVal)}>{E.changeRepeatGo}</button>
           <button type="button" className="btn sec" data-testid="repeat-keep" onClick={onClose}>{E.changeRepeatKeep}</button>
         </div>
+      </V2Sheet>
+    );
+  }
+  if (flags.organiserMatchEventPage) {
+    return (
+      <V2Sheet open title={E.repeats} onClose={onClose} {...look}>
+        <div className="fd-days" role="group" aria-label={E.repeatEvery}>
+          {[1, 2, 3, 4, 5, 6, 0].map((n) => (
+            <button key={n} type="button" className="fd-day" aria-pressed={n === d} onClick={() => setD(n)}>{WEEKDAY_NAMES[n].slice(0, 3)}</button>
+          ))}
+        </div>
+        <p className="fd-p"><b>{E.repeatLast.split(' (')[0]}</b></p>
+        <input type="date" className="fd-input fd-sm" aria-label={E.repeatLast} value={end} onChange={(e) => setEnd(e.target.value)} />
+        <p className="fd-why">{FD.noEnd}</p>
+        {problem && <p className="fd-err" role="alert" data-testid="repeat-error">{problem}</p>}
+        <button type="button" className="fd-main" data-testid="repeat-done" disabled={!!problem} onClick={done}>{E.repeatDone}</button>
       </V2Sheet>
     );
   }

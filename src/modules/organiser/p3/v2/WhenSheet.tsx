@@ -13,6 +13,8 @@ import { nightSessionsOff, type WriteStep } from './editorModel';
 import { flags } from '@/lib/featureFlags';
 import './nightBody.css';
 import { MoveDateSheet, isPeopleRefusal, type MoveReply } from './MoveDateSheet';
+import { FD } from './FirstDateSheet';
+import './firstDate.css';
 import { FWD, buildForward, forwardLabel, laterNights, teachersChanged } from './forwardTeachers';
 
 const W = V2.whenSheet;
@@ -72,6 +74,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   /** One-off, flag on: the server refused the date change because people are on it; the confirm step is open. */
   const [confirmMove, setConfirmMove] = useState(false);
 
+  const newLook = flags.organiserMatchEventPage && oneOff;
   const save = async (next: DraftSession[]): Promise<boolean> => {
     if (!prog.data) return false;
     const bad = validateProgramme(next).rows[0];
@@ -136,8 +139,14 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   };
 
   return (
-    <V2Sheet open title={V2.when} onClose={onClose}>
-      {oneOff ? (
+    <V2Sheet open title={newLook ? FD.dateTitle : V2.when} onClose={onClose} {...(newLook ? { closeWord: FD.close, className: 'fd-sheet' } : {})}>
+      {oneOff && newLook ? (
+        <div className="grp">
+          <input id="w-date" type="date" aria-label={W.date} className="fd-input" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
+          {dateErr && <p className="fd-err" role="alert">{W.addDate}</p>}
+          <button type="button" className="fd-main" onClick={() => void saveDate()}>{W.saveDate}</button>
+        </div>
+      ) : oneOff ? (
         <div className="grp">
           <label className="flab" htmlFor="w-date">{W.date}</label>
           <input id="w-date" type="date" className="fld" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
@@ -145,7 +154,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
           <button type="button" className="btn sec" onClick={() => void saveDate()}>{W.saveDate}</button>
         </div>
       ) : <p className="txt" data-testid="when-long"><b>{long}</b></p>}
-      {blocked ? <p className="hint" data-testid="when-why">{blocked}</p> : (
+      {newLook ? null : blocked ? <p className="hint" data-testid="when-why">{blocked}</p> : (
         <div className="grp">
           <div className="flab">{W.tapToChange}</div>
           {prog.isPending && <p className="hint">{W.loading}</p>}
