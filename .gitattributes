@@ -19,6 +19,7 @@
 *.ttf binary
 *.eot binary
 *.tflite binary
+*.task binary
 
 # Shell scripts and Python — keep LF (so they execute correctly in unix environments)
 *.sh text eol=lf
