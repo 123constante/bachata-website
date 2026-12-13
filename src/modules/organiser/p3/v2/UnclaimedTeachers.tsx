@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
+import { initialsOf } from './PeoplePickerScreen';
+import './people.css';
 import { claimLink, claimMessage, createTeacherClaimLink, FAIL_COPY, fetchUnclaimedTeachers, InviteReadySheet, unclaimedKey } from './ClassInvites';
 
 export interface UnclaimedTeachersProps {
@@ -33,8 +36,19 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
   const rows = p.people.filter((x) => sent.has(x.id));
   if (rows.length === 0) return null;
   return (
-    <div data-testid="unclaimed-teachers">
-      {rows.map((x) => (
+    <div data-testid="unclaimed-teachers" className={flags.organiserMatchEventPage ? 'pm-rows' : undefined}>
+      {rows.map((x) => (flags.organiserMatchEventPage ? (
+        <div key={x.id}>
+          <div className="pm-irow">
+            <i className="pm-face" aria-hidden="true">{initialsOf(x.name)}</i>
+            <span className="pm-who"><b>{x.name}</b><small className="pm-sub">Profile not claimed yet</small></span>
+            <button type="button" className="pm-chip" disabled={make.isPending} onClick={() => make.mutate(x)}>
+              {sent.get(x.id) ? 'Send again' : 'Invite on WhatsApp'}
+            </button>
+          </div>
+          {error?.id === x.id && <p className="pm-err" role="alert">{FAIL_COPY}</p>}
+        </div>
+      ) : (
         <div key={x.id}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="hint" style={{ flex: 1, minWidth: 0, margin: 0 }}>{x.name} hasn&rsquo;t claimed their profile yet</span>
@@ -44,8 +58,51 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
           </div>
           {error?.id === x.id && <p className="r4-err" role="alert">{FAIL_COPY}</p>}
         </div>
-      ))}
-      {ready && <InviteReadySheet ready={ready} onClose={() => setReady(null)} />}
+      )))}
+      {ready && <InviteReadySheet look={flags.organiserMatchEventPage ? 'match' : undefined} ready={ready} onClose={() => setReady(null)} />}
+    </div>
+  );
+}
+
+export interface TeacherRowProps extends Omit<UnclaimedTeachersProps, 'people'> {
+  person: { id: string; name: string };
+  /** Saved before the sheet opened: only those can have a claim link. */
+  saved: boolean;
+  onRemove?: () => void;
+}
+
+/** New look: one merged row per teacher (face, name, sub-line, chip, Remove). Never loses Remove or the invite chip. */
+export function TeacherRow(p: TeacherRowProps) {
+  const qc = useQueryClient();
+  const ids = [p.person.id];
+  const key = unclaimedKey(p.occurrenceId, ids);
+  const q = useQuery({ queryKey: key, queryFn: () => fetchUnclaimedTeachers(p.occurrenceId, ids), enabled: p.saved });
+  const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const make = useMutation({
+    mutationFn: () => createTeacherClaimLink(p.occurrenceId, p.person.id),
+    onSuccess: (l) => {
+      setFailed(false);
+      setReady({ name: p.person.name, message: claimMessage({ name: p.person.name, classTitle: p.classTitle, eventName: p.eventName, dateLabel: p.dateLabel, link: claimLink(l.token) }) });
+      void qc.invalidateQueries({ queryKey: key });
+    },
+    onError: () => setFailed(true),
+  });
+  const hit = p.saved && !q.isError ? q.data?.find((r) => r.profile_id === p.person.id) : undefined;
+  return (
+    <div data-testid="teacher-row">
+      <div className="pm-irow">
+        <i className="pm-face" aria-hidden="true">{initialsOf(p.person.name)}</i>
+        <span className="pm-who"><b>{p.person.name}</b>{hit && <small className="pm-sub">Profile not claimed yet</small>}</span>
+        {hit && (
+          <button type="button" className="pm-chip" disabled={make.isPending} onClick={() => make.mutate()}>
+            {hit.link_sent_at ? 'Send again' : 'Invite on WhatsApp'}
+          </button>
+        )}
+        {p.onRemove && <button type="button" className="pm-link" aria-label={`Remove ${p.person.name}`} onClick={p.onRemove}>Remove</button>}
+      </div>
+      {failed && <p className="pm-err" role="alert">{FAIL_COPY}</p>}
+      {ready && <InviteReadySheet look="match" ready={ready} onClose={() => setReady(null)} />}
     </div>
   );
 }

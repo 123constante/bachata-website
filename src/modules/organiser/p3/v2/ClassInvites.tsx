@@ -3,8 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { shareHref } from '@/modules/admin-organisers/invitePersonModel';
 import { useGatedCopy } from '../onboarding/gate';
-import { Avatar } from './PeoplePickerScreen';
+import { Avatar, initialsOf } from './PeoplePickerScreen';
 import { V2Sheet } from './V2Sheet';
+import { flags } from '@/lib/featureFlags';
+import './people.css';
 
 type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args);
@@ -115,16 +117,17 @@ export interface ClassInvitesProps {
 const ROW = { minHeight: 44, display: 'inline-flex', alignItems: 'center' } as const;
 
 /** "Send this to X": the message to copy or send on WhatsApp. Shared by the class screen and Home's waiting list. */
-export function InviteReadySheet({ ready, onClose }: { ready: { name: string; message: string }; onClose: () => void }) {
+export function InviteReadySheet({ ready, onClose, look }: { ready: { name: string; message: string }; onClose: () => void; look?: 'match' }) {
+  const match = look === 'match' && flags.organiserMatchEventPage;
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(ready.message); setCopied(true); } catch { setCopied(false); } };
   const close = () => { setCopied(false); onClose(); };
   return (
-    <V2Sheet open title={`Send this to ${firstName(ready.name)}`} onClose={close}>
+    <V2Sheet open title={`Send this to ${firstName(ready.name)}`} onClose={close} {...(match ? { className: 'pm-sheet', closeWord: 'Close' } : {})}>
       <textarea readOnly rows={7} className="fld" value={ready.message} aria-label="Invite message" data-testid="class-invite-message" onFocus={(e) => e.currentTarget.select()} />
-      <button type="button" className="btn sec" style={{ minHeight: 48 }} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
-      <a className="btn sec" style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={shareHref(ready.message)} target="_blank" rel="noopener noreferrer" data-testid="class-invite-whatsapp">WhatsApp</a>
-      <button type="button" className="btn pri" style={{ minHeight: 48 }} data-testid="class-invite-done" onClick={close}>Done</button>
+      <button type="button" className="btn sec" style={match ? undefined : { minHeight: 48 }} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
+      <a className="btn sec" style={{ ...(match ? {} : { minHeight: 48 }), display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={shareHref(ready.message)} target="_blank" rel="noopener noreferrer" data-testid="class-invite-whatsapp">WhatsApp</a>
+      <button type="button" className="btn pri" style={match ? undefined : { minHeight: 48 }} data-testid="class-invite-done" onClick={close}>Done</button>
     </V2Sheet>
   );
 }
@@ -167,7 +170,17 @@ export function ClassInvites(p: ClassInvitesProps) {
 
   return (
     <div className="grp" data-testid="class-invites">
-      {pending.map((i) => (
+      {flags.organiserMatchEventPage ? <div className="pm-rows">{pending.map((i) => (
+        <div className="pm-irow" key={i.invite_id} data-testid="class-invite-chip">
+          <i className="pm-face" aria-hidden="true">{initialsOf(i.display_name)}</i>
+          <span className="pm-who">
+            <b>{i.display_name}</b>
+            <small className={`pm-sub${i.status === 'expired' ? ' pm-bad' : ''}`}>{i.status === 'expired' ? 'Link expired' : 'Invited, not joined yet'}</small>
+          </span>
+          <button type="button" className="pm-chip" disabled={resend.isPending} onClick={() => resend.mutate(i)}>Resend</button>
+          <button type="button" className="pm-link" disabled={revoke.isPending} onClick={() => revoke.mutate(i)}>Remove</button>
+        </div>
+      ))}</div> : pending.map((i) => (
         <div key={i.invite_id} data-testid="class-invite-chip" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Avatar id={i.invite_id} name={i.display_name} url={null} size={36} />
           <span style={{ flex: 1, minWidth: 0 }}>
@@ -178,25 +191,25 @@ export function ClassInvites(p: ClassInvitesProps) {
           <button type="button" className="btn sec" style={{ ...ROW, width: 'auto', padding: '0 12px' }} disabled={revoke.isPending} onClick={() => revoke.mutate(i)}>Remove</button>
         </div>
       ))}
-      {error && !asking && <p className="err" role="alert" data-testid="class-invite-error">{error}</p>}
-      <button type="button" className="btn sec" style={{ minHeight: 48, width: '100%' }} onClick={() => { setError(null); setAsking(true); }}>+ Invite a teacher who isn&rsquo;t on the site</button>
+      {error && !asking && <p className={flags.organiserMatchEventPage ? 'pm-err' : 'err'} role="alert" data-testid="class-invite-error">{error}</p>}
+      {!flags.organiserMatchEventPage && <button type="button" className="btn sec" style={{ minHeight: 48, width: '100%' }} onClick={() => { setError(null); setAsking(true); }}>+ Invite a teacher who isn&rsquo;t on the site</button>}
       {asking && (
-        <V2Sheet open title="Invite a teacher" onClose={() => { setAsking(false); setError(null); }}>
+        <V2Sheet open title="Invite a teacher" onClose={() => { setAsking(false); setError(null); }} {...(flags.organiserMatchEventPage ? { className: 'pm-sheet', closeWord: 'Back' } : {})}>
           <label className="flab" htmlFor="ci-name">Their name</label>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <input id="ci-name" className="fld" type="text" autoFocus required maxLength={MAX_NAME} value={name} onChange={(e) => setName(e.target.value)} />
           {error && <p className="err" role="alert" data-testid="class-invite-error">{error}</p>}
           {p.canForward ? (
             <>
-              <button type="button" className="btn pri" style={{ minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(true)}>{create.isPending ? 'Making the link...' : 'This date and all later dates'}</button>
-              <button type="button" className="btn sec" style={{ minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>Just this date</button>
+              <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(true)}>{create.isPending ? 'Making the link...' : 'This date and all later dates'}</button>
+              <button type="button" className="btn sec" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>Just this date</button>
             </>
           ) : (
-            <button type="button" className="btn pri" style={{ minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>{create.isPending ? 'Making the link...' : 'Invite on WhatsApp'}</button>
+            <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>{create.isPending ? 'Making the link...' : 'Invite on WhatsApp'}</button>
           )}
         </V2Sheet>
       )}
-      {ready && <InviteReadySheet ready={ready} onClose={() => setReady(null)} />}
+      {ready && <InviteReadySheet ready={ready} look="match" onClose={() => setReady(null)} />}
     </div>
   );
 }

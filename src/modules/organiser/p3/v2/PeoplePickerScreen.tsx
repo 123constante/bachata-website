@@ -6,6 +6,7 @@ import type { PeopleRole } from '../../shared/programmeModel';
 import { pickerQueryKey, searchPickerRows, type PickerRow } from '../../dates/peoplePicker';
 import { fetchAllTeacherRows, groupTeachers, teacherListQueryKey } from '../../dates/teacherList';
 import { flags } from '@/lib/featureFlags';
+import './people.css';
 
 /** Copy for the people picker lives here (organiserPeoplePicker flag). */
 export const PICKER_COPY = {
@@ -18,6 +19,12 @@ export const PICKER_COPY = {
   allTeachers: 'All teachers',
   inviteRow: (name: string) => `+ Invite \u201c${name}\u201d on WhatsApp`,
   inviteHint: 'Not on the site yet? They join from your link.',
+};
+
+/** Words only the new look (flag organiserMatchEventPage) uses. */
+const PM_COPY = {
+  back: '\u2039 Back',
+  inviteRow: (name: string) => `+ Invite ${name} on WhatsApp`,
 };
 
 /** The role word the group's rows use: teacher, DJ, MC, performer, dancer. */
@@ -56,10 +63,12 @@ export interface PeoplePickerScreenProps {
   teamIds?: ReadonlySet<string>;
   /** Set when the class can invite someone not on the site: a typed search ends with an invite row (flag organiserClassInvites). */
   onInvite?: (name: string) => void;
+  /** 'match' = the new night-page look (needs flag organiserMatchEventPage too). Other callers keep today's look. */
+  look?: 'match';
 }
 
 /** Full-screen search. Height follows the visual viewport so the keyboard never covers a row. */
-export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite }: PeoplePickerScreenProps) {
+export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite, look }: PeoplePickerScreenProps) {
   const [term, setTerm] = useState('');
   const [h, setH] = useState<number | null>(() => (typeof window !== 'undefined' ? window.visualViewport?.height ?? null : null));
   const input = useRef<HTMLInputElement>(null);
@@ -88,6 +97,46 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
     vv.addEventListener('resize', on);
     return () => vv.removeEventListener('resize', on);
   }, []);
+
+  if (look === 'match' && flags.organiserMatchEventPage) {
+    const face = (r: PickerRow) => (r.avatarUrl
+      ? <i className="pm-face"><img src={r.avatarUrl} alt="" loading="lazy" /></i>
+      : <i className="pm-face" aria-hidden="true">{initialsOf(r.name)}</i>);
+    const mRow = (r: PickerRow) => (
+      <button type="button" role="option" aria-selected={false} className="pm-row" key={r.id} onClick={() => onPick(r)}>
+        {face(r)}<span><b>{r.name}</b></span>
+      </button>
+    );
+    return createPortal(
+      <div role="dialog" aria-modal="true" aria-label={PICKER_COPY.title(word)} data-testid="people-picker" className="pm-picker"
+        style={{ position: 'fixed', top: 0, left: 0, right: 0, height: h ? `${h}px` : '100dvh', zIndex: 1000, display: 'flex', flexDirection: 'column' }}>
+        <div className="pm-head">
+          <button type="button" className="pm-back" onClick={onBack}>{PM_COPY.back}</button>
+          <b className="pm-title">{PICKER_COPY.title(word)}</b>
+        </div>
+        <div className="pm-find">
+          <input ref={input} type="text" value={term} aria-label="Search by name" placeholder={PICKER_COPY.searchPh} onChange={(e) => setTerm(e.target.value)} />
+        </div>
+        <div role="listbox" aria-label="Results" className="pm-hits">
+          {groups && (
+            <>
+              {groups.team.length > 0 && <>{<div role="presentation" className="pm-why">{PICKER_COPY.team}</div>}{groups.team.map(mRow)}</>}
+              {groups.all.length > 0 && <>{<div role="presentation" className="pm-why">{PICKER_COPY.allTeachers}</div>}{groups.all.map(mRow)}</>}
+            </>
+          )}
+          {ready && !q.isLoading && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
+          {rows.map(mRow)}
+          {onInvite && ready && !q.isLoading && (
+            <button type="button" role="option" aria-selected={false} className="pm-row pm-invite" data-testid="picker-invite-row" onClick={() => onInvite(t)}>
+              <b>{PM_COPY.inviteRow(t)}</b>
+              <small>{PICKER_COPY.inviteHint}</small>
+            </button>
+          )}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={PICKER_COPY.title(word)} data-testid="people-picker"
