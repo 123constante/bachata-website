@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { holdProps } from '@/lib/holdProps';
 import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { flags } from '@/lib/featureFlags';
@@ -92,7 +93,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <button type="button" className={BTN} disabled={saving || photoBusy} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
       <button type="button" className={GHOST} disabled={photoBusy} onClick={onBack} data-testid="about-you-back">Back</button>
       <button type="button" className={GHOST} disabled={photoBusy} onClick={onSkip} data-testid="about-you-skip">Skip</button>
-      <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} aria-disabled={photoBusy || undefined} onClick={(e) => { if (photoBusy) e.preventDefault(); }} data-testid="about-you-later">Save and finish later</Link>
+      <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="about-you-later">Save and finish later</Link>
     </div>
   );
 }
