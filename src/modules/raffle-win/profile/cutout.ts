@@ -3,8 +3,7 @@
 // /mediapipe/: prod CSP blocks off-origin hosts. Both load lazily, only on the photo step,
 // so they never touch the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
-import { withOptionalAssetLoad } from '@/lib/staleChunk';
-import { loadVisionBundle, MP_BASE, type Box } from '@/lib/facePhoto';
+import { DETECTOR_MODEL, loadVisionBundle, type Box } from '@/lib/facePhoto';
 
 const SEG_MODEL = '/mediapipe/models/selfie_segmenter.tflite';
 const SIZE = 800;
@@ -27,7 +26,7 @@ function load() {
         outputCategoryMask: false,
       });
       const face = await mp.FaceDetector.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: FACE_MODEL },
+        baseOptions: { modelAssetPath: DETECTOR_MODEL },
       });
       return { seg, face };
     })();
@@ -97,17 +96,15 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
 }
 
 // Same-origin assets (public/mediapipe): prod CSP script-src blocks the CDN.
-const FACE_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
 // Face check only (flag raffleWinnerRules). Own loader: never builds the segmenter.
 // true / false = answer; null = could not check (loader failed, threw, over 8s). Never throws.
 let faceLoading: Promise<Awaited<ReturnType<Mp['FaceDetector']['createFromOptions']>>> | null = null;
 function loadFace() {
   if (!faceLoading) {
     faceLoading = (async () => {
-      const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as Mp;
-      const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+      const { mp, fs } = await loadVisionBundle<Mp>();
       return mp.FaceDetector.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: FACE_MODEL },
+        baseOptions: { modelAssetPath: DETECTOR_MODEL },
       });
     })();
     faceLoading.catch(() => { faceLoading = null; });

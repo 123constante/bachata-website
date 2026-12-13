@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FaceRefusalVerdict } from '@/lib/facePhoto';
 
-export type FaceRefusalState = { verdict: FaceRefusalVerdict; url: string };
+type FaceRefusalState = { verdict: FaceRefusalVerdict; url: string };
 
 /**
  * The refusal state every face-photo caller shows: the refused verdict with an object URL

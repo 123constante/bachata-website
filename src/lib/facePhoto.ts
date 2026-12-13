@@ -13,8 +13,8 @@ export const isFaceRefusal = (v: FaceVerdict): v is FaceRefusalVerdict => v !== 
 export type Box = { originX: number; originY: number; width: number; height: number };
 type Mark = { x: number; y: number };
 
-export const MP_BASE = '/mediapipe/0.10.14';
-const DETECTOR_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
+const MP_BASE = '/mediapipe/0.10.14';
+export const DETECTOR_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
 const LANDMARKER_MODEL = '/mediapipe/models/face_landmarker.task';
 const SLACK = 0.02; // a face may leave the square by this fraction of its side
 const MIN_WIDTH = 0.15; // face box width / square side
