@@ -143,7 +143,7 @@ describe('search row == person page (tabs, chips), every prod combination', () =
     if (!roles.includes('dancer')) expect(page!.roles).not.toContain('dancer');
     for (const r of page!.roles) expect(visible).toContain(r);
 
-    // Tabs and chips are the one list `roles` (PersonPage renders both from it).
+    // Tabs and chips are the one list `roles` (PersonHub renders both from it).
     const exact = rpcPresent || (data.teacherRow && data.dancerContent);
     if (exact) expect(page!.roles).toEqual(visible);
   });
