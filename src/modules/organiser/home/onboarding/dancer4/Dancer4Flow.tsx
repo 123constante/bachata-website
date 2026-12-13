@@ -43,6 +43,8 @@ export interface Dancer4FlowProps {
   refetch: () => Promise<ProfileCompletion>;
   /** The profile is complete: leave the flow. */
   onDone: () => void;
+  /** flags.facePhoto: the page around the flow learns when the photo is busy (its own leave link goes inert). */
+  onPhotoBusyChange?: (busy: boolean) => void;
 }
 
 /** How long the prefilled city is checked before it is dropped and the city question is asked instead. */
@@ -91,7 +93,7 @@ export function Dancer4Flow(props: Dancer4FlowProps) {
   return <Dancer4Questions {...props} prefill={trusted} />;
 }
 
-function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone }: Dancer4FlowProps) {
+function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, onPhotoBusyChange }: Dancer4FlowProps) {
   // Planned once, replanned only when a prefilled answer is dropped: the steps must not shift under the person.
   const [plan, setPlan] = useState(() => planDancer4(missing, prefill));
   const [idx, setIdx] = useState(0);
@@ -103,6 +105,12 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
   const [error, setError] = useState<string | null>(null);
   // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
+  useEffect(() => {
+    if (!onPhotoBusyChange) return;
+    onPhotoBusyChange(photoBusy);
+    // Unmounted mid-check (flow done or re-keyed): the page must not stay locked.
+    return () => onPhotoBusyChange(false);
+  }, [photoBusy, onPhotoBusyChange]);
   const field = plan.steps[idx] as ProfileField | undefined;
   const firstName = answers.first_name.trim() || null;
 

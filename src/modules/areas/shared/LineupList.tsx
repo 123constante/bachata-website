@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { shareSeries } from './teacherShare';
@@ -38,7 +38,12 @@ function moreDatesLine(n: number): string {
   return n === 0 ? '' : n === 1 ? 'and 1 more date' : `and ${n} more dates`;
 }
 
-function SeriesRow({ g, today, shareable }: { g: LineupSeries; today: string; shareable: boolean }) {
+/** flags.facePhoto hold: the event link stays in place but does not leave (React 18 has no `inert` prop). Off: no attributes, as main. */
+function holdProps(hold: boolean) {
+  return hold ? { 'aria-disabled': true as const, tabIndex: -1, onClick: (e: MouseEvent) => e.preventDefault() } : {};
+}
+
+function SeriesRow({ g, today, shareable, hold }: { g: LineupSeries; today: string; shareable: boolean; hold: boolean }) {
   const inner = (
     <>
       <span className="min-w-0 flex-1">
@@ -57,13 +62,13 @@ function SeriesRow({ g, today, shareable }: { g: LineupSeries; today: string; sh
   if (g.slug && shareable) {
     return (
       <div className="flex items-center pr-[4px]">
-        <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className="flex min-h-[56px] flex-1 min-w-0 items-center gap-[12px] py-[10px] pl-[16px]" data-testid="lineup-row">{inner}</Link>
+        <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className="flex min-h-[56px] flex-1 min-w-0 items-center gap-[12px] py-[10px] pl-[16px]" data-testid="lineup-row" {...holdProps(hold)}>{inner}</Link>
         <button type="button" data-testid="lineup-share" aria-label={`Share ${g.eventName}`} onClick={() => shareSeries(g)} className="grid h-[44px] w-[44px] shrink-0 place-items-center text-[20px] text-[var(--ink)]">&#8599;</button>
       </div>
     );
   }
   return g.slug ? (
-    <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className={cls} data-testid="lineup-row">{inner}</Link>
+    <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className={cls} data-testid="lineup-row" {...holdProps(hold)}>{inner}</Link>
   ) : (
     <div className={cls} data-testid="lineup-row">{inner}</div>
   );
@@ -77,10 +82,12 @@ export interface LineupListProps {
   today?: string;
   /** Teacher share (flag teacherShare): a share icon beside each row that has a public link. */
   shareable?: boolean;
+  /** flags.facePhoto: a photo on the same page is being checked or uploaded; the event links wait. */
+  hold?: boolean;
 }
 
 /** Upcoming events that name this person in the programme, in server order (soonest first). */
-export function LineupList({ status, rows, onRetry, retrying, today = londonTodayKey(), shareable = false }: LineupListProps) {
+export function LineupList({ status, rows, onRetry, retrying, today = londonTodayKey(), shareable = false, hold = false }: LineupListProps) {
   const [showAll, setShowAll] = useState(false);
   let body;
   if (status === 'pending') body = <SkeletonRows count={3} label="Loading your line-ups" />;
@@ -92,7 +99,7 @@ export function LineupList({ status, rows, onRetry, retrying, today = londonToda
     body = (
       <div className="space-y-[8px]">
         <Card testId="lineup-list">
-          {shown.map((g) => <SeriesRow key={g.seriesId} g={g} today={today} shareable={shareable} />)}
+          {shown.map((g) => <SeriesRow key={g.seriesId} g={g} today={today} shareable={shareable} hold={hold} />)}
         </Card>
         {shown.length < series.length && (
           <GhostButton size="sm" testId="lineup-show-all" onClick={() => setShowAll(true)}>{`Show all ${series.length}`}</GhostButton>

@@ -8,6 +8,7 @@ import { CityPicker } from '@/components/ui/city-picker';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
+import { flags } from '@/lib/featureFlags';
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { PROFILE_FIELDS, listFieldLabels, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
@@ -53,6 +54,8 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
   });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // flags.facePhoto: while the photo is checked or uploaded nothing saves (the new photo would be lost).
+  const [photoBusy, setPhotoBusy] = useState(false);
   const set = (key: ProfileField, value: string) => setDraft((d) => ({ ...d, [key]: value }));
   const org = preview.organiserName;
   // Claim-first: a first name close to the organisation's name gets a SOFT prompt; it never blocks Continue.
@@ -62,7 +65,7 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pending || saving) return;
+    if (!pending || saving || photoBusy) return;
     setSaving(true);
     setFailed(false);
     try {
@@ -109,12 +112,12 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
       {fields.includes('avatar_url') && completion.profileId && (
         <div className="flex flex-col gap-1">
           <p className="text-[14px] font-semibold">{JOIN_COPY.about.photo}<span className="block text-[13px] font-normal text-muted-foreground">{JOIN_COPY.about.photoHint}</span></p>
-          <AvatarUpload value={draft.avatar_url} onChange={(url) => set('avatar_url', url)} userId={completion.profileId} name={draft.first_name.trim() || null} />
+          <AvatarUpload value={draft.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} userId={completion.profileId} name={draft.first_name.trim() || null} />
         </div>
       )}
 
       <ErrorLine id="join-about-error">{failed ? JOIN_COPY.about.saveFailed : null}</ErrorLine>
-      <button type="submit" className={BTN} disabled={!pending || saving} aria-describedby={!pending ? 'join-about-why' : undefined} data-testid="join-about-save">{saving ? JOIN_COPY.about.saving : JOIN_COPY.about.button}</button>
+      <button type="submit" className={BTN} disabled={!pending || saving || photoBusy} aria-describedby={!pending ? 'join-about-why' : undefined} data-testid="join-about-save">{saving ? JOIN_COPY.about.saving : JOIN_COPY.about.button}</button>
       <p id="join-about-why" className={WHY} data-testid="join-about-why">{missing.length > 0 ? JOIN_COPY.about.stillToAdd(listFieldLabels(missing)) : ''}</p>
     </form>
   );
