@@ -15,18 +15,22 @@ const TAP = { minHeight: 48 } as const;
 const tap = (on: boolean) => `p3-btn${on ? '' : ' p3-btn-line'}`;
 const norm = (s: string) => s.toLowerCase();
 
-interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match' }
+interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
+  /** Match look: a place the organiser already picked on the "Which one is it?" list. Opens straight on "Is this it?" (draft ignored). */
+  initialPlace?: Place;
+  /** Match look: leave the add flow for the caller's own screen ("No, start again"). Without it, start again clears the place as before. */
+  onRestart?: () => void }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
 const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
-export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look }: Props) {
+export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart }: Props) {
   const match = look === 'match';
-  const draft = useRef(loadDraft()).current;
+  const draft = useRef(initialPlace ? null : loadDraft()).current;
   const qc = useQueryClient();
   const venues = useVenueOptions();
   const [q, setQ] = useState(draft ? draft.q : (initialQuery ?? ''));
-  const [place, setPlace] = useState<Place | null>(draft?.place ?? null);
+  const [place, setPlace] = useState<Place | null>(initialPlace ?? draft?.place ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -208,22 +212,20 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
           {photo && <p data-testid="venue-add-nearby-photo-note">Your photo is only added to a new venue.</p>}
           {nearby.map((near) => (
             <div key={near.id} className="p3-stack-s" data-testid="venue-add-nearby-row">
-              <p>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}.</p>
+              <p className={match ? 'vam-why' : undefined}>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}.</p>
               <button type="button" className={match ? 'vam-main' : 'p3-btn'} style={match ? undefined : TAP} disabled={busy} onClick={() => { clearDraft(); onPickNearby(near); /* a photo picked on this card is dropped on purpose: the existing venue keeps its own */ }} data-testid="venue-add-use-nearby">{nearby.length === 1 ? 'Yes, use that one' : 'Yes, use this one'}</button>
             </div>
           ))}
           <button type="button" className={match ? 'vam-ghost' : 'p3-btn p3-btn-line'} style={match ? undefined : TAP} disabled={busy} onClick={() => void save(true)} data-testid="venue-add-confirm-new">No, it&rsquo;s a different place</button>
-          {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
+          {error && <p className={match ? 'vam-red' : 'p3-error'} data-testid="venue-add-error">{error}</p>}
         </div>
       ) : match && place ? (
         <div className="vam vam-stack" data-testid="venue-add-card" data-look="match">
           {panel === 'photo' ? (
             <>
               <input ref={fileRef} type="file" accept={FLYER_ACCEPT} disabled={busy} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickPhoto(f); }} data-testid="venue-add-photo-input" />
-              {photoUrl && <img src={photoUrl} alt="Venue photo preview" className="vam-photo" data-testid="venue-add-photo-preview" />}
-              {photo && !photoUrl && <span data-testid="venue-add-photo-preview">Photo added</span>}
               <button type="button" className="vam-ghost" disabled={busy} onClick={() => (photo ? (setPicked(null), setPhotoProblem(null)) : fileRef.current?.click())} data-testid={photo ? 'venue-add-photo-remove' : 'venue-add-photo-pick'}>{photo ? 'Remove' : 'Add a photo'}</button>
-              {photo && <p className="vam-why">Photo added</p>}
+              {photo && <p className="vam-why" data-testid="venue-add-photo-preview">Photo added</p>}
               {photoProblem && <p className="vam-red" data-testid="venue-add-photo-problem">{photoProblem}</p>}
               <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
             </>
@@ -260,24 +262,28 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
             </>
           ) : isThis ? (
             <>
-              <div className="vam-it"><b>{place.name}</b><span className="vam-why">{addr}</span></div>
+              <div className="vam-it"><b>{place.name}</b><span className="vam-why">{[place.street, place.postcode].filter(Boolean).join(', ')}</span></div>
               {place.lat !== null && place.lng !== null && (
-                <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
-                  <VenueMiniMap lat={place.lat} lng={place.lng} busy={busy} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
-                </Suspense>
+                <div className="vam-mapbox vam-mapbox-it">
+                  <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
+                    <VenueMiniMap lat={place.lat} lng={place.lng} busy={busy} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
+                  </Suspense>
+                </div>
               )}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}
               <button type="button" className="vam-main" disabled={busy} onClick={() => void save(false)} data-testid="venue-add-save">Yes, save venue</button>
               <button type="button" className="vam-ghost" disabled={busy} onClick={() => setDetailsOpen(true)} data-testid="venue-add-details">Change or add details</button>
-              <button type="button" className="vam-link" disabled={busy} onClick={() => { setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">No, start again</button>
+              <button type="button" className="vam-link" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">No, start again</button>
             </>
           ) : (
             <>
               {place.lat !== null && place.lng !== null && (
                 <>
-                  <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
-                    <VenueMiniMap lat={place.lat} lng={place.lng} busy={busy} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
-                  </Suspense>
+                  <div className="vam-mapbox">
+                    <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
+                      <VenueMiniMap lat={place.lat} lng={place.lng} busy={busy} onMove={(la, ln) => setPlace((p) => (p ? setPin(p, la, ln) : p))} />
+                    </Suspense>
+                  </div>
                   <p className="vam-why">Drag the pin if it&rsquo;s in the wrong spot</p>
                   {details?.postcodeMismatch && details.postcodeDistanceM !== null && <p className="vam-why" data-testid="venue-add-mismatch">The pin is {Math.round(details.postcodeDistanceM)} m from the postcode. Drag it if it&rsquo;s wrong.</p>}
                 </>
@@ -302,7 +308,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
               {problem && <p className="vam-red" data-testid="venue-add-reason">{problem}</p>}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}
               <button type="button" className="vam-main" disabled={!!problem || busy} onClick={() => void save(false)} data-testid="venue-add-save">Save venue</button>
-              <button type="button" className="vam-link" onClick={() => { setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
+              <button type="button" className="vam-link" onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
             </>
           )}
         </div>

@@ -66,6 +66,9 @@ describe('VenueAddSheet match look', () => {
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect(screen.getByTestId('venue-add-error').textContent).toBe('Nope'));
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('My typed name');
+    expect((screen.getByLabelText('Number and street') as HTMLInputElement).value).toBe('14 Example Road');
+    expect((screen.getByLabelText('City') as HTMLInputElement).value).toBe('London');
+    expect((screen.getByLabelText('Postcode') as HTMLInputElement).value).toBe('E1 1AA');
     fireEvent.click(screen.getByTestId('venue-add-tile-web'));
     expect((screen.getByTestId('venue-add-phone') as HTMLInputElement).value).toBe('0123 456');
   });
