@@ -1,9 +1,10 @@
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { shareSeries } from './teacherShare';
 import { londonTodayKey } from '@/lib/londonDate';
 import { eventHref } from '@/lib/seo/eventHref';
+import { holdProps } from '@/lib/holdProps';
 import { Card, EmptyState, GhostButton, ErrorState, SectionLabel, SkeletonRows, londonDateParts } from '@/modules/organiser/ui';
 import type { LineupAppearance } from './areaApi';
 
@@ -38,11 +39,6 @@ function moreDatesLine(n: number): string {
   return n === 0 ? '' : n === 1 ? 'and 1 more date' : `and ${n} more dates`;
 }
 
-/** flags.facePhoto hold: the event link stays in place but does not leave (React 18 has no `inert` prop). Off: no attributes, as main. */
-function holdProps(hold: boolean) {
-  return hold ? { 'aria-disabled': true as const, tabIndex: -1, onClick: (e: MouseEvent) => e.preventDefault() } : {};
-}
-
 function SeriesRow({ g, today, shareable, hold }: { g: LineupSeries; today: string; shareable: boolean; hold: boolean }) {
   const inner = (
     <>
@@ -62,13 +58,13 @@ function SeriesRow({ g, today, shareable, hold }: { g: LineupSeries; today: stri
   if (g.slug && shareable) {
     return (
       <div className="flex items-center pr-[4px]">
-        <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className="flex min-h-[56px] flex-1 min-w-0 items-center gap-[12px] py-[10px] pl-[16px]" data-testid="lineup-row" {...holdProps(hold)}>{inner}</Link>
+        <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className="flex min-h-[56px] flex-1 min-w-0 items-center gap-[12px] py-[10px] pl-[16px]" data-testid="lineup-row" {...holdProps(hold, { tabIndex: true })}>{inner}</Link>
         <button type="button" data-testid="lineup-share" aria-label={`Share ${g.eventName}`} onClick={() => shareSeries(g)} className="grid h-[44px] w-[44px] shrink-0 place-items-center text-[20px] text-[var(--ink)]">&#8599;</button>
       </div>
     );
   }
   return g.slug ? (
-    <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className={cls} data-testid="lineup-row" {...holdProps(hold)}>{inner}</Link>
+    <Link to={eventHref({ slug: g.slug, event_id: g.seriesId })} className={cls} data-testid="lineup-row" {...holdProps(hold, { tabIndex: true })}>{inner}</Link>
   ) : (
     <div className={cls} data-testid="lineup-row">{inner}</div>
   );

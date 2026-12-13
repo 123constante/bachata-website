@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { holdProps } from '@/lib/holdProps';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
@@ -92,7 +93,7 @@ export default function SelfSignupPage() {
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="signup-step" data-step={step}>
         {body}
-        {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} aria-disabled={photoBusy || undefined} onClick={(e) => { if (photoBusy) e.preventDefault(); }} data-testid="signup-save-later">Save later</Link>}
+        {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="signup-save-later">Save later</Link>}
       </div>
     </GlobalLayout>
   );
