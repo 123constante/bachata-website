@@ -2,7 +2,7 @@
 .ev2-sheet.evs-sheet .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
 .ev2-sheet.evs-sheet .ev2-sheet-panel { background: #fff; border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px 'Inter Variable', sans-serif; }
 .ev2-sheet.evs-sheet .ev2-sheet-head { height: 40px; display: flex; align-items: center; justify-content: space-between; }
-.ev2-sheet.evs-sheet .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; margin: 0; }
+.ev2-sheet.evs-sheet .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; letter-spacing: normal; color: #1d0a03; margin: 0; }
 .ev2-sheet.evs-sheet .ev2-sheet-close-word { height: 40px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px 'Inter Variable', sans-serif; cursor: pointer; }
 .ev2-sheet.evs-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ev2-sheet.evs-sheet .ev2-sheet-body > * { flex: none; }
@@ -31,7 +31,7 @@
 /* Hardening (W5c): the shared v2/look sheet rules can load after the rules above and win on order, which drew the sentence and "Last night"
    small and unstyled and the title low. Four classes + the body wrapper beat them without !important. All 'Inter Variable'. */
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-head { height: 40px; margin: 0; padding: 0; }
-.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; }
+.ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px 'Inter Variable', sans-serif; letter-spacing: normal; color: #1d0a03; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-close-word { font: 600 19px/25.65px 'Inter Variable', sans-serif; color: #b9481a; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-p { font: 400 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; margin: 15px 0; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-ask { font: 700 20px/27px 'Inter Variable', sans-serif; color: #1d0a03; text-align: center; margin: 14px 0 8px; }
