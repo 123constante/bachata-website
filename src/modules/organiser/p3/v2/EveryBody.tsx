@@ -21,6 +21,7 @@ import { isEditableRole, sessionLevels, type DraftSession, type PeopleRole } fro
 import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
+import { VideoSheet } from './VideoSheet';
 import { NameSheet } from './NameSheet';
 import { MusicSheet } from './MusicSheet';
 import { OrgSheet } from './OrgSheet';
@@ -84,7 +85,7 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
 export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }: { ws: EventWorkspace; day: string; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void }) {
   const s = ws.series;
   const inRouter = useInRouterContext();
-  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | null>(null);
+  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | null>(null);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
@@ -323,7 +324,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
             { id: 'venue', label: 'Venue', onOpen: () => setSheet('where') },
             { id: 'tickets', label: 'Tickets', onOpen: () => onOpenTickets?.() },
             { id: 'flyer', label: 'Flyer', onOpen: () => setSheet('flyer') },
-            { id: 'video', label: 'Video', onOpen: () => setSheet('flyer') },
+            { id: 'video', label: 'Video', onOpen: () => setSheet('video') },
             { id: 'about', label: 'Description', onOpen: () => setSheet('about') },
           ]}
           rows={[
@@ -386,6 +387,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
       {sheet === 'repeats' && <RepeatSheetV2 day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} lostFor={lostFor} onSave={saveRepeat} onClose={() => setSheet(null)} />}
+      {sheet === 'video' && newStatus && <VideoSheet mode="usual" dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {sheet === 'flyer' && <FlyerSheet mode="usual" dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
     </>
   );
