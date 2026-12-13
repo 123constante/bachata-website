@@ -24,7 +24,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : Reflect.get(t, k)) }) };
 });
-vi.mock('@/lib/facePhoto', () => ({ checkFacePhoto: h.check }));
+vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 // Callers render a stub that only reports busy; the AvatarUpload tests render the real block.

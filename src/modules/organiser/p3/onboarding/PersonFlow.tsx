@@ -6,8 +6,9 @@ import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT } fro
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { flags } from '@/lib/featureFlags';
-import { checkFacePhoto } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule, type FaceRefusalVerdict } from '@/components/profile/FacePhotoParts';
+import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
+import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { wizardCountries, type WizardCountry as Country } from '../../wizard/wizardCountries';
 import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS } from '../shell/paths';
@@ -368,7 +369,6 @@ function Tile({ role, on, onClick, label, help, testId }: { role: 'radio' | 'che
 }
 
 type PhotoBusy = 'checking' | 'uploading' | null;
-type PhotoRefusal = { verdict: FaceRefusalVerdict; url: string };
 
 function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string>; theme: 'light' | 'dark'; onBusy: (b: PhotoBusy) => void }) {
   const camera = useRef<HTMLInputElement>(null);
@@ -378,26 +378,17 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   // flags.facePhoto (brief face-photo-s6): the one-face check runs before the upload; a refused photo is never uploaded.
   const face = flags.facePhoto;
   const [checking, setChecking] = useState(false);
-  const [refusal, setRefusal] = useState<PhotoRefusal | null>(null);
-  const [refusals, setRefusals] = useState(0);
+  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const [accepted, setAccepted] = useState(false);
   const liveRef = useRef(true);
   const runningRef = useRef(false);
-  const refusedUrlRef = useRef<string | null>(null);
   const busyCb = useRef(onBusy);
   busyCb.current = onBusy;
-  const showRefusal = (next: PhotoRefusal | null) => {
-    if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-    refusedUrlRef.current = next?.url ?? null;
-    setRefusal(next);
-  };
   useEffect(() => {
     liveRef.current = true;
     return () => {
       // Back / Escape mid-check or mid-upload: the answer is ignored, the parent is released now.
       liveRef.current = false;
-      if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
-      refusedUrlRef.current = null;
       if (runningRef.current) busyCb.current(null);
     };
   }, []);
@@ -409,16 +400,15 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       return;
     }
     runningRef.current = true;
-    showRefusal(null);
+    clearRefusal();
     setErr(null);
     setChecking(true);
     onBusy('checking');
     try {
       const verdict = await checkFacePhoto(file);
       if (!liveRef.current) return;
-      if (verdict !== 'ok' && verdict !== 'unchecked') {
-        showRefusal({ verdict, url: URL.createObjectURL(file) });
-        setRefusals((n) => n + 1);
+      if (isFaceRefusal(verdict)) {
+        refuse(verdict, file);
         return;
       }
       setChecking(false);
