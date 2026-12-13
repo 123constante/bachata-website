@@ -11,7 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { HomeNotices, RemovedToast } from './r4Notices';
-import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useRestartStore } from './MatchStates';
+import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useEndingSeries, useRestartStore } from './MatchStates';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
@@ -64,6 +64,9 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const rows = useMemo(() => (gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows), [c.rows, gone]);
   const m = useMemo(() => r4EventsOf(rows, c.today), [rows, c.today]);
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
+  // Live weekly series whose repeat ends on a date from today on (workspace read): drawn as a series, so the Last night note can show with 0 or 1 coming nights.
+  const weeklyIds = useMemo(() => rows.filter((r) => r.kind === 'weekly' && r.lifecycle === 'live').map((r) => r.id), [rows]);
+  const ending = useEndingSeries(weeklyIds, flags.organiserMatchEventPage);
   const pageId = c.page?.id;
 
   // Owner test, as R4EventsV2: owner of any page that lists the row, else the selected page alone.
@@ -104,7 +107,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   });
   // 2+ dates = a regular series (chip, "Edit every <weekday>"); anything else is a one-off party.
   // Greyed past tiles never count: only dates from today on.
-  const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1;
+  const isSeries = (g: Group) => g.nights.filter((n) => !n.old).length > 1 || g.row.upcoming > 1 || ending.has(g.row.id);
   // Only the Finished pop-up background (flag organiserMatchFinishedPopup) shows an ended series, as the first chip.
   // The Finished block (carried.finished, flag organiserMatchEventPage) keeps the ended series as the first chip too, so Fridays / Sundays stay.
   const showEndedChip = endedSeriesSource?.id ?? (evp ? carried.finished ?? undefined : undefined);
@@ -263,7 +266,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       {head && !finShown && (
         <section data-testid="r4-events-week" aria-label={head.r.name}>
           {top(head)}
-          {evp && cur && head === cur && isSeries(cur) && !fin && <LastNightNote id={cur.row.id} label={(iso) => { const p = parts(iso); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : null; }} />}
+          {evp && cur && head === cur && ending.has(cur.row.id) && !fin && <LastNightNote id={cur.row.id} label={(iso) => { const p = parts(iso); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : null; }} />}
           {cur && !fin && !liveFromPast && (
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>

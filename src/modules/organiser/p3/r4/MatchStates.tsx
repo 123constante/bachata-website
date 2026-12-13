@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOwnerCommand } from '../../shared/useOwnerCommand';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
 import { lifecycleCommand, newIdempotencyKey } from '../../shared/seriesCommands';
-import { selfServeErrorCopy } from '../../shared/selfServeErrors';
-import { useEventWorkspace, useSendOnce } from '../../shared/runCommands';
+import { commandErrorMessage, selfServeErrorCopy } from '../../shared/selfServeErrors';
+import { eventWorkspaceQueryKey, fetchEventWorkspace, useEventWorkspace, useSendOnce } from '../../shared/runCommands';
 import { ownerWeeklyRule } from '../../shared/eventState';
 import { dayChangeCommand } from '../../events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -102,8 +102,37 @@ export function RemovedBlock({ text }: { text: string }) {
   return <div className="r4me-block r4me-removed" role="status" data-testid="r4me-removed">{text}</div>;
 }
 
+const DAY_MS = 86400000;
+const isoOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
 /**
- * "Last night" note: a weekly series whose repeat ends on a date that is today or later. "Keep it going" sends the same
+ * The "Last night" note's one rule: a LIVE weekly series (one weekday, every week) whose repeat ends on a date that is today or
+ * later. `last` is the last rule-weekday date on or before `until_date` (rule Thursday, until a Friday: that Thursday), and it
+ * must not be past. Null = no note. Shared by the note and by the grouping in R4EventsMatch.
+ */
+function lastNightOf(s: { format: string | null; recurrence_rule: unknown; lifecycle_status?: string | null }, today: string): { until: string; last: string; weekday: number } | null {
+  if (s.lifecycle_status !== 'live') return null;
+  const rule = s.recurrence_rule as { end?: { kind?: string; date?: string } } | null | undefined;
+  const until = rule?.end?.kind === 'until_date' && typeof rule.end.date === 'string' ? rule.end.date : null;
+  const weekday = ownerWeeklyRule(s)?.weekdays[0];
+  if (!until || typeof weekday !== 'number' || until < today) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(until);
+  if (!m) return null;
+  const ms = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  const last = isoOf(ms - ((new Date(ms).getUTCDay() - weekday + 7) % 7) * DAY_MS);
+  return last < today ? null : { until, last, weekday };
+}
+
+/** Ids of the listed series that should carry the note, read from each series' workspace (the home read has no repeat rule). Off = none read. */
+export function useEndingSeries(ids: string[], on: boolean): ReadonlySet<string> {
+  const today = londonTodayKey();
+  const reads = useQueries({ queries: ids.map((id) => ({ queryKey: eventWorkspaceQueryKey(id), queryFn: () => fetchEventWorkspace(id), enabled: on })) });
+  // `enabled: false` still returns a warm cache (the event page fills the same key), so "off" must be said here too.
+  return useMemo(() => new Set(on ? ids.filter((id, i) => { const s = reads[i]?.data?.series; return !!s && !!lastNightOf(s, today); }) : []), [ids, on, reads, today]);
+}
+
+/**
+ * "Last night" note: a live weekly series whose repeat ends on a date that is today or later. "Keep it going" sends the same
  * repeat command the Every tab sends (end: none), once per tap. The note stays until the save succeeds, then the reads reload.
  */
 export function LastNightNote({ id, label }: { id: string; label: (iso: string) => string | null }) {
@@ -114,11 +143,10 @@ export function LastNightNote({ id, label }: { id: string; label: (iso: string) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = ws.data?.series;
-  const rule = s?.recurrence_rule as { end?: { kind?: string; date?: string } } | null | undefined;
-  const until = rule?.end?.kind === 'until_date' && typeof rule.end.date === 'string' ? rule.end.date : null;
-  const weekday = s ? ownerWeeklyRule(s)?.weekdays[0] : undefined;
-  if (!s || !until || typeof weekday !== 'number' || until < londonTodayKey()) return null;
-  const text = label(until);
+  const night = s ? lastNightOf(s, londonTodayKey()) : null;
+  if (!s || !night) return null;
+  const weekday = night.weekday;
+  const text = label(night.last);
   if (!text) return null;
   const keep = async () => {
     if (busyRef.current) return;
@@ -133,7 +161,7 @@ export function LastNightNote({ id, label }: { id: string; label: (iso: string) 
       keyRef.current = null;
       await ws.refetch();
     } catch (e) {
-      setError(`${selfServeErrorCopy(e).message} Tap Keep it going to try again.`);
+      setError(commandErrorMessage(e));
     } finally {
       busyRef.current = false;
       setBusy(false);
