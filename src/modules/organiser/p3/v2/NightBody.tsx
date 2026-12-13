@@ -299,7 +299,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
       )}
       {sheet === 'about' && (
-        <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => setSheet(null)} />
+        <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => setSheet(null)}
+          facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}-${r.end.slice(0, 5)}`) }} />
       )}
       {sheet === 'flyer' && (
         <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} mode="night" dateWords={dateWords}
