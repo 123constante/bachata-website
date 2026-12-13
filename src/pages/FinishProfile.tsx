@@ -185,7 +185,7 @@ export const FinishProfileScreen = () => {
     );
   } else if (gated && completion.profileId) {
     // Arc 1 dancer 4: behind the dancer-first gate the four questions come one per screen.
-    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} />;
+    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} onPhotoBusyChange={flags.facePhoto ? setPhotoBusy : undefined} />;
   } else {
     body = (
       <form
