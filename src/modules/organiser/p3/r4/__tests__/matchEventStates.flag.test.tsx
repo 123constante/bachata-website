@@ -109,6 +109,20 @@ describe('flag on', () => {
     fireEvent.click(screen.getByText('See past events'));
     expect(screen.getByTestId('r4-events-past')).toBeTruthy();
   });
+  it('finished: the ended series chip stays highlighted and the page is marked white (flag on only)', () => {
+    f.on = true;
+    ev.rows = [row('a', 'Bachata Fridays', null, 0, done), row('b', 'Sunday Social', '2026-12-13', 2)];
+    const { container } = wrap({ p3Finished: 'a' });
+    const chips = screen.getAllByTestId('r4me-chip');
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(chips[1].getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('.r4me-evp')).toBeTruthy();
+  });
+  it('flag off: no white-page marker', () => {
+    ev.rows = [row('a', 'Bachata Fridays', '2026-12-18', 3)];
+    const { container } = wrap();
+    expect(container.querySelector('.r4me-evp')).toBeNull();
+  });
   it('finished without the router state: nothing new', () => {
     f.on = true;
     ev.rows = [row('a', 'Bachata Fridays', null, 0, done), row('b', 'Sunday Social', '2026-12-13', 2)];
