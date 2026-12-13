@@ -273,7 +273,7 @@ describe('FlyerSheet new look (flag organiserMatchEventPage)', () => {
     await waitFor(() => expect(q.onBoth).toHaveBeenCalledWith(P(2), [P(1), F], 'Saved for every Thursday'));
     expect(q.onFlyer).not.toHaveBeenCalled();
   });
-  it('video is never main and cannot be the first thing added', async () => {
+  it('video is never main, and the add view has no video link field', async () => {
     const p = sheet({ flyer: F, gallery: [YT] });
     fireEvent.click(screen.getByTestId('gallery-tile'));
     expect((screen.getByTestId('fl-make-main') as HTMLButtonElement).disabled).toBe(true);
@@ -281,10 +281,8 @@ describe('FlyerSheet new look (flag organiserMatchEventPage)', () => {
     cleanup();
     const q = sheet();
     fireEvent.click(screen.getByTestId('fl-add-tile'));
-    fireEvent.change(screen.getByLabelText('Or paste a video link'), { target: { value: YT } });
-    fireEvent.click(screen.getByTestId('video-add'));
-    expect(screen.getByText('Add a picture first. A video cannot be the main one.')).toBeTruthy();
-    expect((screen.getByLabelText('Or paste a video link') as HTMLInputElement).value).toBe(YT);
+    expect(screen.queryByLabelText('Or paste a video link')).toBeNull();
+    expect(screen.queryByTestId('video-add')).toBeNull();
     expect(q.onGallery).not.toHaveBeenCalled();
     expect(p.onGallery).not.toHaveBeenCalled();
   });

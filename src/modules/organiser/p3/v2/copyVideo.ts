@@ -1,0 +1,23 @@
+/** Words for the new video sheet (flag organiserMatchEventPage). Kept out of v2/copy.ts on purpose. */
+export const VID = {
+  title: 'Video',
+  close: 'Close',
+  upload: '⬆ Upload from my phone',
+  uploading: 'Uploading…',
+  add: 'Add',
+  linkLabel: 'Video link',
+  placeholder: 'Paste a video link',
+  why: 'YouTube or Vimeo link, or a short clip up to 50 MB.',
+  social: 'Instagram and TikTok links do not play here. Upload the video instead.',
+  badLink: 'Paste a YouTube or Vimeo link.',
+  wrongType: 'Choose a video file.',
+  tooBig: (mb: string) => `That video is ${mb} MB. The limit is 50 MB. Please choose a shorter or smaller video.`,
+  failed: 'The video did not upload. Try again, or paste a link.',
+  different: 'Upload a different one',
+  remove: 'Remove video',
+  every: 'Same every week.',
+  night: (dateWords: string) => `This changes ${dateWords} only.`,
+  full: 'The gallery is full. Remove a picture first.',
+  added: 'Video added',
+  removed: 'Video removed',
+} as const;
