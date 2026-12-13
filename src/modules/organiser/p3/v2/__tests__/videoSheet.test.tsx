@@ -126,9 +126,9 @@ const wsOf = (format: string, gallery: string[] = []) => ({
   series: { id: 's1', version: 7, format, name: 'Fridays', lifecycle_status: 'live', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } }, default_venue_id: null, default_description: null, default_cover_image_url: null, default_ticket_url: null, default_local_start_time: null, default_duration: null, passes: null, default_start_date: '2026-01-01', created_at: null },
   gallery, musicStyles: [], organiserIds: ['org1'], endedOn: null, dates: [],
 }) as unknown as EventWorkspace;
-const night = (w: EventWorkspace, gallery: string[], open = true) => {
+const night = (w: EventWorkspace, gallery: string[], open = true, ownGallery: boolean | null = JSON.stringify(gallery) !== JSON.stringify(w.gallery ?? [])) => {
   const p = { onClose: vi.fn(), onOpen: vi.fn(), onGallery: vi.fn(async () => undefined), onUsualGallery: vi.fn(async () => undefined), onVideoSaved: vi.fn(), onFlyer: vi.fn(), onBackToUsual: vi.fn() };
-  render(<NightVideo ws={w} date={{ id: 'd1', occurrence_date: '2026-12-11' } as never} soldCount={0} flyer={null} gallery={gallery} dateWords="Fri 11 Dec" changed={false} open={open} {...p} />);
+  render(<NightVideo ws={w} date={{ id: 'd1', occurrence_date: '2026-12-11' } as never} soldCount={0} flyer={null} gallery={gallery} dateWords="Fri 11 Dec" changed={false} open={open} ownGallery={ownGallery} {...p} />);
   return p;
 };
 const addYt = () => { fireEvent.change(screen.getByTestId('video-link'), { target: { value: YT } }); fireEvent.click(screen.getByTestId('video-add')); };
