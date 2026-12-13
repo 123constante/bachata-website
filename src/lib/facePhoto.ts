@@ -1,13 +1,14 @@
 // Browser-only check that a person photo shows one whole face (flag: facePhoto).
 // MediaPipe bundle, wasm and both models are self-hosted under /mediapipe/: prod CSP
 // blocks off-origin hosts. Everything loads lazily, so none of it touches the app bundle.
-// Loader pattern copied from hasFace in src/modules/raffle-win/profile/cutout.ts.
+// The vision loader below is the one place that loads the bundle; cutout.ts imports it from here.
 // Thresholds were measured on 178 real photos: do not change them.
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 
 export type FaceVerdict = 'ok' | 'none' | 'many' | 'small' | 'cut' | 'unchecked';
 export type FaceRefusalVerdict = Exclude<FaceVerdict, 'ok' | 'unchecked'>;
+export const isFaceRefusal = (v: FaceVerdict): v is FaceRefusalVerdict => v !== 'ok' && v !== 'unchecked';
 /** MediaPipe boundingBox, in pixels of the judged square. */
 export type Box = { originX: number; originY: number; width: number; height: number };
 type Mark = { x: number; y: number };
