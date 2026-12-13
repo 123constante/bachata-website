@@ -112,7 +112,7 @@ function firstSessionStartOf(program: unknown): string | null {
 
 /** admin_event_workspace_p5 → the page's model. Unknown shapes degrade to empty. */
 export function parseWorkspace(raw: unknown): SeriesWorkspace {
-  const root = (raw ?? {}) as { series?: { series?: Record<string, unknown>; program?: unknown }; occurrences?: unknown };
+  const root = (raw ?? {}) as { series?: { series?: Record<string, unknown>; program?: unknown }; occurrences?: unknown; extra_coming?: unknown; extra_cap?: unknown };
   const s = root.series?.series ?? {};
   const series: WorkspaceSeries = {
     id: String(s.id ?? ''),
