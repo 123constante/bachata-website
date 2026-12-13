@@ -308,3 +308,20 @@ describe('FinishYourPage photo step while the photo is busy', () => {
     expect(off(screen.getByTestId('finish-back'))).toBe(false);
   });
 });
+
+// Review 3126 r1 nit 2: Dancer4Flow tells its page it is busy, and releases the page when it unmounts mid-check.
+describe('Dancer4Flow onPhotoBusyChange', () => {
+  it('reports busy, then false when the flow unmounts mid-check', async () => {
+    h.stub = true;
+    const spy = vi.fn();
+    const { unmount } = wrap(<Dancer4Flow missing={['dance_role', 'avatar_url']} profileId="p1" refetch={vi.fn()} onDone={vi.fn()} prefill={{ first_name: null, city_id: null }} onPhotoBusyChange={spy} />);
+    await flush();
+    fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
+    await flush();
+    fireEvent.click(screen.getByTestId('stub-busy'));
+    expect(spy).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(spy).toHaveBeenLastCalledWith(false);
+  });
+});

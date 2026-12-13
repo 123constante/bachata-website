@@ -60,7 +60,7 @@ const BIG = 'h-[52px] w-full rounded-[14px] border-0 bg-[#f0703a] text-[#1a1208]
 export const QUIET_LINK = 'flex items-center min-h-[44px] text-[15px] text-[#6b7280] underline';
 
 /** The big number card. `series` = groupLineup(rows). Zero shareable events: Edit details is the one big button. */
-export function TeacherShareCard({ series, onEdit }: { series: LineupSeries[]; onEdit(): void }) {
+export function TeacherShareCard({ series, onEdit, editDisabled = false }: { series: LineupSeries[]; onEdit(): void; editDisabled?: boolean }) {
   const n = series.length;
   const next = nextShareable(series);
   return (
@@ -79,7 +79,7 @@ export function TeacherShareCard({ series, onEdit }: { series: LineupSeries[]; o
       {next ? (
         <button type="button" className={BIG} data-testid="tell-students" onClick={() => shareSeries(next)}>Tell my students</button>
       ) : (
-        <button type="button" className={BIG} data-testid="edit-details" onClick={onEdit}>Edit details</button>
+        <button type="button" className={BIG} disabled={editDisabled} data-testid="edit-details" onClick={onEdit}>Edit details</button>
       )}
     </div>
   );
