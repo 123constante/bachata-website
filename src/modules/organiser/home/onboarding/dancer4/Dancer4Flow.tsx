@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -105,12 +106,7 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
   const [error, setError] = useState<string | null>(null);
   // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
-  useEffect(() => {
-    if (!onPhotoBusyChange) return;
-    onPhotoBusyChange(photoBusy);
-    // Unmounted mid-check (flow done or re-keyed): the page must not stay locked.
-    return () => onPhotoBusyChange(false);
-  }, [photoBusy, onPhotoBusyChange]);
+  useForwardBusy(photoBusy, onPhotoBusyChange);
   const field = plan.steps[idx] as ProfileField | undefined;
   const firstName = answers.first_name.trim() || null;
 
