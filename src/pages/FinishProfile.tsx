@@ -1,3 +1,4 @@
+import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -299,8 +300,7 @@ export const FinishProfileScreen = () => {
           {/* Never a trap: sign out, hide or delete the account without finishing. */}
           <Link
             to={ACCOUNT_SETTINGS_PATH}
-            aria-disabled={photoBusy || undefined}
-            onClick={(e) => { if (photoBusy) e.preventDefault(); }}
+            {...holdProps(photoBusy)}
             className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-2"
             data-testid="finish-profile-settings"
           >
