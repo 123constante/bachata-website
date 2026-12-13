@@ -15,7 +15,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/featureFlags', () => ({ flags: m.flags }));
-vi.mock('@/lib/facePhoto', () => ({ checkFacePhoto: m.check }));
+vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: m.check }));
 vi.mock('../cutout', () => ({ cutOutPerson: m.cutout, hasFace: m.hasFace }));
 
 const chrome = { index: 0, total: 2, intro: null, night: null, onBack: vi.fn(), onBackToPick: vi.fn() };

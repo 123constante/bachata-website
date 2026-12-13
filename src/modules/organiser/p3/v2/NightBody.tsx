@@ -175,10 +175,13 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     const r = await onSave(steps, before, label);
     if (!r.ok) throw new Error(r.error ?? 'Not saved. Try again.');
   };
-  const saveFlyer = async (url: string | null, label: string) => {
+  const saveFlyer = (url: string | null, label: string) => saveBoth(url, null, label);
+  // ONE save run for a flyer change, and for a flyer + gallery change (`next`): a second run would send the first run's old version and be refused.
+  const saveBoth = async (url: string | null, next: string[] | null, label: string) => {
     const d = await detailNow();
-    const step: WriteStep = { part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url ?? '' } }, order: 1 };
-    const before = [{ cover_image_url: d.coverImageOverride }];
+    const patch = next ? dateGalleryPatch(ws, d, next) : null;
+    const step: WriteStep = { part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url ?? '', ...(patch ?? {}) } }, order: 1 };
+    const before = [{ cover_image_url: d.coverImageOverride, ...(patch ? { gallery: d.galleryOverride } : {}) }];
     // A one-off has no separate series flyer; a recurring one with no series cover takes its first night flyer as the cover (never overwritten, never cleared).
     if (oneOff || (url && !s.default_cover_image_url)) {
       const seriesStep: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 2 };
@@ -231,7 +234,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         <Chip id="tickets" label="Tickets" onOpen={() => onOpenTickets?.()} />
         <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'}
-          onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBackToUsual={back('flyer', V2.flyer)} />
+          onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} />
         <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
       </div>
       {children}
@@ -264,7 +267,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       )}
       {sheet === 'flyer' && (
         <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} mode="night" dateWords={dateWords}
-          dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer} onFlyer={saveFlyer} onGallery={saveGallery} onBackToUsual={back('flyer', V2.flyer)} onClose={() => setSheet(null)} />
+          dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => setSheet(null)} />
       )}
     </div>
   );

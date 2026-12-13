@@ -10,6 +10,8 @@ import { V2 } from './copy';
 import { ClassInvites } from './ClassInvites';
 import { UnclaimedTeachers } from './UnclaimedTeachers';
 import { flags } from '@/lib/featureFlags';
+import { SES } from './copySession';
+import './sessionSheet.css';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
 const GROUP_LABEL: Record<PeopleRole, string> = { teaching: 'Teachers', djing: 'DJs' };
@@ -24,6 +26,10 @@ export interface SessionSheetProps {
   dayLabel: string;
   /** Night sheet only: lets a stored class invite a teacher who is not on the site (flagged). */
   invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean };
+  /** New look, edit only (a later brief wires it): lets one date be skipped or restored. Absent: no button. */
+  notRunning?: { running: boolean; dateLabel: string; onToggle: () => void };
+  /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
+  rooms?: { options: string[]; value: string | null; onChange: (room: string) => void };
   onDone: (row: DraftSession) => void;
   onRemove: (row: DraftSession) => void;
   onClose: () => void;
@@ -69,7 +75,7 @@ export function timesProblem(start: string, end: string): boolean {
 }
 
 /** SH-SES: add, change or remove one class or party. Controlled: it hands the finished row back and saves nothing. */
-export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, invite, onDone, onRemove, onClose }: SessionSheetProps) {
+export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, onDone, onRemove, onClose }: SessionSheetProps) {
   const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: '', end: '', levels: [], removed: false, people: [] });
   const [tried, setTried] = useState(false);
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
@@ -95,37 +101,8 @@ export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, inv
     onDone(out);
   };
 
-  return (
-    <V2Sheet open title={title} onClose={onClose}>
-      <label className="flab" htmlFor="ses-title">{V2.session.titleLabel}</label>
-      <input id="ses-title" className="fld" type="text" value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
-      <div className="flab">{V2.session.type}</div>
-      <div className="chipsw">
-        {SESSION_TYPES.map((t) => (
-          <button type="button" key={t} className={`tchip${d.type === t ? ' on' : ''}`} aria-pressed={d.type === t} disabled={locked && d.type !== t} onClick={() => setType(t)}>{typeLabel(t)}</button>
-        ))}
-      </div>
-      <div className="two">
-        <div>
-          <label className="flab" htmlFor="ses-start">{V2.session.starts}</label>
-          <input id="ses-start" className="fld" type="time" value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
-        </div>
-        <div>
-          <label className="flab" htmlFor="ses-end">{V2.session.ends}</label>
-          <input id="ses-end" className="fld" type="time" value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
-        </div>
-      </div>
-      {err && <p className="err" role="alert">{V2.session.endsBefore}</p>}
-      {levelsApplyTo(d.type) && (
-        <>
-          <div className="flab">{V2.session.level}</div>
-          <div className="chipsw">
-            {LEVELS.map((l) => (
-              <button type="button" key={l} className={`tchip${d.levels.includes(l) ? ' on' : ''}`} aria-pressed={d.levels.includes(l)} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
-            ))}
-          </div>
-        </>
-      )}
+  const people_ = (
+    <>
       {groupsFor(d.type, people).map((g) => {
         const shown: GroupPerson[] = [];
         const idx = new Map<string, number>();
@@ -161,6 +138,106 @@ export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, inv
           </div>
         );
       })}
+    </>
+  );
+  if (flags.organiserMatchEventPage) {
+    const chips = (
+      <div className="ses-grp">
+        <span className="flab">{V2.session.type}</span>
+        <div className="chipsw">
+          {SESSION_TYPES.map((t) => (
+            <button type="button" key={t} className="tchip" aria-pressed={d.type === t} disabled={locked && d.type !== t} onClick={() => setType(t)}>{typeLabel(t)}</button>
+          ))}
+        </div>
+      </div>
+    );
+    return (
+      <V2Sheet open title={title} onClose={onClose} closeWord={SES.close} className="ses-sheet">
+        {(isNew || !locked) && chips}
+        <div>
+          <label className="flab" htmlFor="ses-title">{SES.name}</label>
+          <input id="ses-title" className="ses-fld" type="text" value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
+        </div>
+        <div className="two">
+          <div>
+            <label className="flab" htmlFor="ses-start">{V2.session.starts}</label>
+            <input id="ses-start" className="ses-fld" type="time" value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
+          </div>
+          <div>
+            <label className="flab" htmlFor="ses-end">{V2.session.ends}</label>
+            <input id="ses-end" className="ses-fld" type="time" value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
+          </div>
+        </div>
+        {err && <p className="ses-alert" role="alert">{V2.session.endsBefore}</p>}
+        {rooms && rooms.options.length > 0 && (
+          <div className="ses-grp">
+            <span className="flab">{SES.room}</span>
+            <div className="chipsw">
+              {rooms.options.map((r) => (
+                <button type="button" key={r} className="tchip" aria-pressed={rooms.value === r} onClick={() => rooms.onChange(r)}>{r}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {levelsApplyTo(d.type) && (
+          <div className="ses-grp">
+            <span className="flab">{V2.session.level}</span>
+            <div className="chipsw">
+              {LEVELS.map((l) => (
+                <button type="button" key={l} className="tchip" aria-pressed={d.levels.includes(l)} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {people_}
+        {lost.length > 0 && <p className="ses-why">{V2.session.willRemove(lost.join(', '))}</p>}
+        {!isNew && ctx === 'night' && <p className="ses-why">{SES.changesOnly(dayLabel)}</p>}
+        <button type="button" className="ses-main" onClick={done}>{isNew ? SES.addIt : SES.publish}</button>
+        {!isNew && notRunning && (
+          <button type="button" className="ses-ghost" onClick={notRunning.onToggle}>{notRunning.running ? SES.notRunning(notRunning.dateLabel) : SES.runningAgain(notRunning.dateLabel)}</button>
+        )}
+        {!isNew && (
+          <>
+            <button type="button" className="ses-quiet" disabled={count <= 1} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            {count <= 1 && <p className="ses-why">{V2.session.needOne}</p>}
+          </>
+        )}
+      </V2Sheet>
+    );
+  }
+
+  return (
+    <V2Sheet open title={title} onClose={onClose}>
+      <label className="flab" htmlFor="ses-title">{V2.session.titleLabel}</label>
+      <input id="ses-title" className="fld" type="text" value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
+      <div className="flab">{V2.session.type}</div>
+      <div className="chipsw">
+        {SESSION_TYPES.map((t) => (
+          <button type="button" key={t} className={`tchip${d.type === t ? ' on' : ''}`} aria-pressed={d.type === t} disabled={locked && d.type !== t} onClick={() => setType(t)}>{typeLabel(t)}</button>
+        ))}
+      </div>
+      <div className="two">
+        <div>
+          <label className="flab" htmlFor="ses-start">{V2.session.starts}</label>
+          <input id="ses-start" className="fld" type="time" value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
+        </div>
+        <div>
+          <label className="flab" htmlFor="ses-end">{V2.session.ends}</label>
+          <input id="ses-end" className="fld" type="time" value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
+        </div>
+      </div>
+      {err && <p className="err" role="alert">{V2.session.endsBefore}</p>}
+      {levelsApplyTo(d.type) && (
+        <>
+          <div className="flab">{V2.session.level}</div>
+          <div className="chipsw">
+            {LEVELS.map((l) => (
+              <button type="button" key={l} className={`tchip${d.levels.includes(l) ? ' on' : ''}`} aria-pressed={d.levels.includes(l)} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
+            ))}
+          </div>
+        </>
+      )}
+      {people_}
       {lost.length > 0 && <p className="warn">{V2.session.willRemove(lost.join(', '))}</p>}
       <button type="button" className="btn pri" onClick={done}>{V2.session.done}</button>
       {row && (

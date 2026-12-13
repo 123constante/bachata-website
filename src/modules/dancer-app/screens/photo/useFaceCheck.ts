@@ -3,9 +3,9 @@ import type { FaceRefusalVerdict } from '@/components/profile/FacePhotoParts';
 import { photoScreenDeps } from './photoScreenDeps';
 
 /** A refused crop: its words and its thumbnail (an object URL this hook owns and revokes). */
-export type CropRefusal = { verdict: FaceRefusalVerdict; url: string };
+type CropRefusal = { verdict: FaceRefusalVerdict; url: string };
 /** go = show/save this blob; refused = stay in the crop with the box; null = stale or a second tap: do nothing. */
-export type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
+type JudgeResult = { outcome: 'go' | 'refused'; blob: Blob } | null;
 
 /**
  * flags.facePhoto (brief face-photo-s5): the one-face check on the dancer photo screen. It judges the CROPPED blob,
