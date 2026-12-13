@@ -104,7 +104,7 @@ function draw(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: number, 
 
 async function judgeFile(file: Blob): Promise<FaceVerdict> {
   const face = await detector.get();
-  const bmp = await createImageBitmap(file);
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     const W = bmp.width;
     const H = bmp.height;
