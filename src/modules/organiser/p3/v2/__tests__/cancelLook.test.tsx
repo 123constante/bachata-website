@@ -6,7 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const h = vi.hoisted(() => ({ on: true, rows: [] as { key: string; label: string }[] }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...((await orig()) as object), flags: { get organiserMatchEventPage() { return h.on; } } }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchCancellationReasons: async () => h.rows }));
-import { NightCancelArea, shortDate, type CancelResult } from '../CancelNight';
+import { NightCancelArea, BackOnNote, shortDate, type CancelResult } from '../CancelNight';
+import { NightCancelled } from '../NightCancelled';
+import type { EventWorkspace } from '../../../events/eventModel';
+import type { WorkspaceDate } from '../../../shared/seriesModel';
 
 const ROWS = [{ key: 'v', label: 'Venue closed' }, { key: 'no_reason', label: 'No reason' }];
 const ok: CancelResult = { ok: true, error: null };
@@ -99,6 +102,42 @@ describe('cancel sheets new look', () => {
     fireEvent.click(screen.getByTestId('bring-open'));
     await waitFor(() => expect(onBringBack).toHaveBeenCalledTimes(2));
     rerender(<span />);
+  });
+  it('NightCancelled passes oneOff and See buyers through (flag on, one_off, tickets sold)', async () => {
+    const onOpenTickets = vi.fn();
+    const ws = { series: { format: 'one_off', lifecycle_status: 'live' } } as unknown as EventWorkspace;
+    const date = { id: 'd1', occurrence_date: '2026-12-19', lifecycle_status: 'live' } as unknown as WorkspaceDate;
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <NightCancelled ws={ws} date={date} soldCount={12} onOpenTickets={onOpenTickets} onCancelNight={vi.fn(async () => ok)} onBringBack={vi.fn(async () => ok)} />
+      </QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('cancel-open'));
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Why is it off?');
+    await waitFor(() => expect(screen.getAllByTestId('cancel-reason')).toHaveLength(2));
+    fireEvent.click(screen.getByText('Venue closed'));
+    fireEvent.click(screen.getByTestId('cancel-buyers'));
+    expect(onOpenTickets).toHaveBeenCalled();
+  });
+  it('one-off "No reason" shows Cancelled alone but still sends the label', async () => {
+    const onCancelNight = vi.fn(async () => ok);
+    area({ oneOff: true, onCancelNight, dateLong: 'Saturday 19 December' });
+    fireEvent.click(screen.getByTestId('cancel-open'));
+    await waitFor(() => expect(screen.getAllByTestId('cancel-reason')).toHaveLength(2));
+    fireEvent.click(screen.getByText('No reason'));
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(screen.queryByTestId('cancel-picked')).toBeNull();
+    fireEvent.click(screen.getByTestId('cancel-go'));
+    await waitFor(() => expect(onCancelNight).toHaveBeenCalledWith('No reason'));
+  });
+  it('put back saved: tells the page (onPutBack); the area itself draws no "Back on."', async () => {
+    const onPutBack = vi.fn();
+    area({ nightCancelled: true, onPutBack });
+    fireEvent.click(screen.getByTestId('bring-open'));
+    await waitFor(() => expect(onPutBack).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Back on.')).toBeNull();
+    cleanup();
+    render(<BackOnNote />);
+    expect(screen.getByText('Back on.')).toBeTruthy();
   });
   it('flag off keeps today: radios and the old words', () => {
     h.on = false;

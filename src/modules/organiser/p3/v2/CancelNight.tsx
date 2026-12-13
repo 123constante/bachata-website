@@ -25,15 +25,15 @@ export function SoldWarning({ soldCount }: { soldCount: number }) {
 }
 
 /** Words for the new cancel sheets (flag organiserMatchEventPage). Kept here, not in v2/copy.ts. */
-export const CN = {
+const CN = {
   close: 'Close',
   askTitle: (d: string) => `Cancel ${d}?`,
   askBody: 'Dancers will see this date is cancelled.',
   sold: (n: number) => (n === 1 ? '1 ticket sold.' : `${n} tickets sold.`),
   seeBuyers: 'See buyers',
   yes: 'Yes, cancel it',
-  waiting: 'Checking the reasons list…',
-  noReasonRow: 'The “No reason” choice is not available right now, so this date cannot be cancelled yet. Try again in a moment.',
+  waiting: 'Checking the reasons list\u2026',
+  noReasonRow: 'The \u201CNo reason\u201D choice is not available right now, so this date cannot be cancelled yet. Try again in a moment.',
   why: 'Why is it off?',
   whySub: 'Dancers see your reason.',
   whyFailed: 'We could not load the reasons. Try again.',
@@ -111,12 +111,12 @@ function CancelDateSheetNew({ dateShort, soldCount, busy, onKeep, onCancel, onSe
  * One-off event, new look: "Why is it off?" (the cancellation_reasons list), then a confirm step with Back.
  * The one-off body mounts it through NightCancelArea's `oneOff` prop.
  */
-export function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
+function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
   dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void; onSeeBuyers?: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
   const reasons = useCancelReasons();
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<{ key: string; label: string } | null>(null);
   const { error, sending, send, clear } = useSend(onCancel);
   const off = !!busy || sending;
   if (pick === null) {
@@ -138,7 +138,7 @@ export function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel,
           </>
         )}
         {rows.map((r) => (
-          <button key={r.key} type="button" className="cn1-row" data-testid="cancel-reason" onClick={() => { clear(); setPick(r.label); }}>
+          <button key={r.key} type="button" className="cn1-row" data-testid="cancel-reason" onClick={() => { clear(); setPick({ key: r.key, label: r.label }); }}>
             <b>{r.label}</b><i aria-hidden="true">&rsaquo;</i>
           </button>
         ))}
@@ -148,10 +148,10 @@ export function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel,
   return (
     <NewSheet title={CN.oneTitle(dateLong)} onClose={() => { if (!off) onKeep(); }}>
       <p className="cn1-p">{CN.oneSees}</p>
-      <div className="cn1-note"><b>{CN.oneCancelled}</b>{pick.trim() ? <span data-testid="cancel-picked">{pick}</span> : null}</div>
+      <div className="cn1-note"><b>{CN.oneCancelled}</b>{pick.key !== 'no_reason' && pick.label.trim() ? <span data-testid="cancel-picked">{pick.label}</span> : null}</div>
       <SoldBlock soldCount={soldCount} busy={off} onSeeBuyers={onSeeBuyers} />
       {error && <p className="cn1-err" role="alert" data-testid="cancel-error">{error}</p>}
-      <button type="button" className="cn1-main danger" data-testid="cancel-go" disabled={off} onClick={() => void send(pick)}>{CN.oneYes}</button>
+      <button type="button" className="cn1-main gap" data-testid="cancel-go" disabled={off} onClick={() => void send(pick.label)}>{CN.oneYes}</button>
       <button type="button" className="cn1-ghost" data-testid="cancel-back" disabled={off} onClick={() => { clear(); setPick(null); }}>{CN.back}</button>
     </NewSheet>
   );
@@ -203,10 +203,17 @@ function BringBackSheet({ open, dateLong, busy, onKeep, onBack }: {
   );
 }
 
+/** "Back on." under the date row (frame ev-c-back-on). NightBody draws it, so it survives the reload after a put back. */
+export function BackOnNote() {
+  return <div className="cn1-back-on" role="status" data-testid="bring-done">{CN.backOn}</div>;
+}
+
 /** The button and line at the bottom of the facts (N-27..N-30). The whole event cancelled: a line only, never a button. */
-export function NightCancelArea({ onSeeBuyers, oneOff, cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
+export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
   /** Night page (flag organiserMatchEventPage): a full-width text button with this word instead of the red button. */
   cancelLabel?: string;
+  /** New look only: called once a put back has saved (the page then shows "Back on."). */
+  onPutBack?: () => void;
   /** New look only: opens the buyers list. Absent: "See buyers" is left out. */
   onSeeBuyers?: () => void;
   /** New look only: a one-off event asks "Why is it off?" first. */
@@ -220,7 +227,6 @@ export function NightCancelArea({ onSeeBuyers, oneOff, cancelLabel, eventCancell
   const [sheet, setSheet] = useState<'cancel' | 'bring' | null>(null);
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const [putting, setPutting] = useState(false);
-  const [backOn, setBackOn] = useState(false);
   const wide = flags.organiserMatchEventPage;
   if (eventCancelled) return <div className="why" data-testid="cancel-area-event">{V2.eventCancelledLine(eventReason)}</div>;
   const close = () => setSheet(null);
@@ -230,7 +236,7 @@ export function NightCancelArea({ onSeeBuyers, oneOff, cancelLabel, eventCancell
     setPutBackError(null); setPutting(true);
     try {
       const r = await onBringBack();
-      if (r.ok) setBackOn(true); else setPutBackError(r.error ?? CN.failed);
+      if (r.ok) onPutBack?.(); else setPutBackError(r.error ?? CN.failed);
     } catch (e) { setPutBackError(e instanceof Error && e.message ? e.message : CN.failed); }
     finally { setPutting(false); }
   };
@@ -247,7 +253,6 @@ export function NightCancelArea({ onSeeBuyers, oneOff, cancelLabel, eventCancell
   if (noButtons) return nightCancelled ? <div className="why" data-testid="cancel-area">{V2.nightCancelledLine(nightReason)}</div> : null;
   return (
     <div data-testid="cancel-area">
-      {wide && backOn && !nightCancelled && <div className="cn1-back-on" role="status" data-testid="bring-done">{CN.backOn}</div>}
       {nightCancelled ? (
         <>
           <button type="button" className="btn sec" data-testid="bring-open" onClick={() => setSheet('bring')}>{V2.bringBackNight}</button>
@@ -256,7 +261,7 @@ export function NightCancelArea({ onSeeBuyers, oneOff, cancelLabel, eventCancell
       ) : (
         <>
           {cancelLabel
-            ? <button type="button" className="nb-cancel" data-testid="cancel-open" onClick={() => { setBackOn(false); setSheet('cancel'); }}>{cancelLabel}</button>
+            ? <button type="button" className="nb-cancel" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{cancelLabel}</button>
             : <><button type="button" className="btn dan fcan" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{V2.cancelNight}</button>
               <div className="why">{V2.dancersSeeCancelled}</div></>}
         </>
