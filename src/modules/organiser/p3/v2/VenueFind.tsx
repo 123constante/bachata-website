@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useVenueOptions, type VenueOption } from '../../shared/publicVenues';
 import { VenueAddSheet } from '../../shared/VenueAddSheet';
 import { lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult } from '../../shared/venueAdd';
@@ -15,6 +15,8 @@ const FIND = {
   none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
   saveFailed: <>Couldn&rsquo;t save the venue. Try again.</>, noResult: 'No result for that. Add it as a new venue.',
 } as const;
+const DOT = ' \u00b7 ';
+const area = (v: VenueOption) => v.neighbourhood ?? v.city_name ?? '';
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
 type Row = { key: string; name: string; sub: string; listed?: VenueOption };
@@ -35,24 +37,33 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
   const [error, setError] = useState<React.ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
-  const now = currentName ?? (venues.data ?? []).find((v) => v.id === current)?.name ?? null;
+  const [saving, setSaving] = useState(false);
+  const req = useRef(0);
+  const cur = (venues.data ?? []).find((v) => v.id === current);
+  const now = currentName ? [currentName, cur ? area(cur) : ''].filter(Boolean).join(', ') : cur ? [cur.name, area(cur)].filter(Boolean).join(', ') : null;
 
-  const save = async (id: string) => {
-    if (id === current) { onClose(); return; }
-    setError(null);
-    const failed = failedSave(await onSave(id));
-    if (failed) setError(failed.error || FIND.saveFailed);
+  /** Returns true when the save failed (error already set). */
+  const save = async (id: string, picked?: PickedCity): Promise<boolean> => {
+    if (saving) return false;
+    if (id === current) { onClose(); return false; }
+    setError(null); setSaving(true);
+    try {
+      const failed = failedSave(await (picked ? onSave(id, picked) : onSave(id)));
+      if (failed) { setError(failed.error || FIND.saveFailed); return true; }
+      return false;
+    } finally { setSaving(false); }
   };
 
   if (adding !== null) {
     const pickNew = async (v: { id: string; city_name: string | null }) => {
-      if (v.id === current) { onClose(); return; }
-      const failed = failedSave(await onSave(v.id, { city_name: v.city_name }));
-      if (failed) { setAdding(null); setRows(null); setError(failed.error || FIND.saveFailed); }
+      if (await save(v.id, { city_name: v.city_name })) { setAdding(null); setRows(null); }
+    };
+    const pickListed = async (v: { id: string }) => {
+      if (await save(v.id)) { setAdding(null); setRows(null); }
     };
     return (
       <VenueAddSheet initialQuery={adding} onClose={() => setAdding(null)}
-        onPickListed={(v) => { void save(v.id); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
+        onPickListed={(v) => { void pickListed(v); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
     );
   }
 
@@ -61,23 +72,24 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
     const text = texts[how].trim();
     if (!text) { setTypeFirst(true); return; }
     setTypeFirst(false); setError(null); setBusy(true);
+    const mine = ++req.current;
     const needle = norm(text);
     const listed: Row[] = (venues.data ?? [])
       .filter((v) => (how === 'name' ? norm(v.name).includes(needle) : how === 'postcode' ? norm(v.postcode ?? '') === needle : false))
-      .slice(0, 5).map((v) => ({ key: v.id, name: v.name, sub: `${v.neighbourhood ?? v.city_name ?? ''} · ${FIND.listed}`, listed: v }));
+      .slice(0, 5).map((v) => ({ key: v.id, name: v.name, sub: `${area(v)}${DOT}${FIND.listed}`, listed: v }));
     const addr = (r: { street?: string; postcode: string }) => [r.street, r.postcode].filter(Boolean).join(', ');
     let found: Row[] = [];
     if (how === 'name') {
       const r = await lookupSearch(text);
       if (r.ok) found = r.value.slice(0, 3).map((m: MapResult, i) => ({ key: `m${i}`, name: m.name || m.street, sub: addr(m) }));
-      else if (!listed.length) { setBusy(false); setError(lookupErrorCopy(r.reason)); return; }
+      else if (!listed.length) { setBusy(false); if (req.current === mine) setError(lookupErrorCopy(r.reason)); return; }
     } else {
       const r = how === 'link' ? await lookupLink(text) : await lookupPostcode(text);
       if (r.ok) found = [{ key: 'p', name: r.value.name || r.value.postcode, sub: addr(r.value) }];
-      else if (!listed.length) { setBusy(false); setError(lookupErrorCopy(r.reason)); return; }
+      else if (!listed.length) { setBusy(false); if (req.current === mine) setError(lookupErrorCopy(r.reason)); return; }
     }
     setBusy(false);
-    if (texts[how].trim() !== text) return;
+    if (req.current !== mine) return;
     if (!listed.length && !found.length) { setAdding(text); return; }
     setRows([...listed, ...found]);
   };
@@ -85,7 +97,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
   const usual = mode === 'night' && changed && onBack
     ? <button type="button" className="vf-link" data-testid="where-back" onClick={() => { void onBack(); onClose(); }}>{FIND.backToUsual}</button> : null;
   const title = rows ? FIND.which : how ? HOW.find((h) => h.id === how)!.label : FIND.title;
-  const back = () => { setError(null); setTypeFirst(false); if (rows) setRows(null); else setHow(null); };
+  const back = () => { req.current++; setBusy(false); setError(null); setTypeFirst(false); if (rows) setRows(null); else setHow(null); };
 
   return (
     <V2Sheet open title={title} closeWord={FIND.close} onClose={onClose} className="vf-sheet">
@@ -103,17 +115,18 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
         {how && !rows && (
           <>
             <input className="vf-in" data-testid="vf-input" aria-label={title} autoComplete="off" value={texts[how]}
-              onChange={(e) => { const v = e.target.value; setTexts((t) => ({ ...t, [how]: v })); setTypeFirst(false); }} />
+              onChange={(e) => { const v = e.target.value; setTexts((t) => ({ ...t, [how]: v })); setTypeFirst(false); req.current++; setBusy(false); }} />
             {typeFirst && <p className="vf-red" role="alert" data-testid="vf-type-first">{FIND.typeFirst}</p>}
+            {venues.isLoading && <p className="vf-why" data-testid="vf-loading">Loading venues&hellip;</p>}
             {error && <p className="vf-red" role="alert" data-testid="vf-error">{error}</p>}
-            <button type="button" className="vf-main" data-testid="vf-go" disabled={busy} onClick={() => { void find(); }}>{FIND.go}</button>
+            <button type="button" className="vf-main" data-testid="vf-go" disabled={busy || venues.isLoading} onClick={() => { void find(); }}>{FIND.go}</button>
           </>
         )}
         {how && rows && (
           <>
             <div className="vf-sq" data-testid="vf-results">
               {rows.map((r) => (
-                <button key={r.key} type="button" data-testid="vf-row"
+                <button key={r.key} type="button" data-testid="vf-row" disabled={saving}
                   onClick={() => { if (r.listed) void save(r.listed.id); else setAdding(texts[how].trim()); }}>
                   {r.name}<span>{r.sub}</span>
                 </button>

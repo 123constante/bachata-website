@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ search: vi.fn() }));
+const h = vi.hoisted(() => ({ search: vi.fn(), loading: false }));
 vi.mock('../../../shared/publicVenues', () => ({
-  useVenueOptions: () => ({ data: [{ id: 'v1', name: 'The Vaults Bar', neighbourhood: 'Soho', city_name: 'London', address: null, postcode: 'W1 1AA' }] }),
+  useVenueOptions: () => ({ isLoading: h.loading, data: [{ id: 'v1', name: 'The Vaults Bar', neighbourhood: 'Soho', city_name: 'London', address: null, postcode: 'W1 1AA' }] }),
 }));
 vi.mock('../../../shared/venueAdd', async (orig) => ({ ...((await orig()) as object), lookupSearch: h.search }));
-vi.mock('../../../shared/VenueAddSheet', () => ({ VenueAddSheet: ({ initialQuery }: { initialQuery?: string }) => <div data-testid="add-sheet">{initialQuery}</div> }));
+vi.mock('../../../shared/VenueAddSheet', () => ({ VenueAddSheet: ({ initialQuery, onPickListed }: { initialQuery?: string; onPickListed?: (v: { id: string }) => void }) => <div data-testid="add-sheet">{initialQuery}<button data-testid="pick-listed" onClick={() => onPickListed?.({ id: 'v1' })} /></div> }));
 import { VenueFind } from '../VenueFind';
 
 const open = (p: Partial<React.ComponentProps<typeof VenueFind>> = {}) => {
@@ -16,12 +16,12 @@ const open = (p: Partial<React.ComponentProps<typeof VenueFind>> = {}) => {
   render(<QueryClientProvider client={new QueryClient()}><VenueFind {...props} /></QueryClientProvider>);
   return props;
 };
-afterEach(() => { cleanup(); h.search.mockReset(); });
+afterEach(() => { cleanup(); h.search.mockReset(); h.loading = false; });
 
 describe('VenueFind', () => {
   it('chooser shows the three ways and the current venue', () => {
     open();
-    expect(screen.getByTestId('vf-now').textContent).toBe('Now: The Vaults Bar');
+    expect(screen.getByTestId('vf-now').textContent).toBe('Now: The Vaults Bar, Soho');
     expect(screen.getByText('Google Maps link')).toBeTruthy();
   });
   it('empty input says Type it first and sends nothing', () => {
@@ -62,5 +62,53 @@ describe('VenueFind', () => {
     fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'nowhere' } }); fireEvent.click(screen.getByTestId('vf-go'));
     await waitFor(() => screen.getByTestId('add-sheet'));
     expect(screen.getByTestId('add-sheet').textContent).toBe('nowhere');
+  });
+  it('a failed save of a listed venue picked inside the add flow leaves it and shows the error', async () => {
+    h.search.mockResolvedValue({ ok: true, value: [], reason: '' });
+    open({ current: 'other', onSave: vi.fn().mockResolvedValue({ ok: false, error: 'Nope' }) });
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'nowhere' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId('add-sheet'));
+    fireEvent.click(screen.getByTestId('pick-listed'));
+    await waitFor(() => screen.getByTestId('vf-error'));
+    expect(screen.queryByTestId('add-sheet')).toBeNull();
+    expect(screen.getByTestId('vf-error').textContent).toBe('Nope');
+  });
+  it('rows are disabled while a save runs, so a double tap sends one command', async () => {
+    h.search.mockResolvedValue({ ok: true, value: [], reason: '' });
+    let done: (v: unknown) => void = () => {};
+    const p = open({ current: 'other', onSave: vi.fn(() => new Promise((res) => { done = res; })) });
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaults' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId('vf-row'));
+    fireEvent.click(screen.getByTestId('vf-row'));
+    await waitFor(() => expect((screen.getByTestId('vf-row') as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(screen.getByTestId('vf-row'));
+    expect(p.onSave).toHaveBeenCalledTimes(1);
+    done({ ok: true });
+  });
+  it('a lookup that finishes after the text changed is dropped', async () => {
+    let resolve: (v: unknown) => void = () => {};
+    h.search.mockReturnValue(new Promise((res) => { resolve = res; }));
+    open(); fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaults' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaultsx' } });
+    resolve({ ok: true, value: [], reason: '' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText('Which one is it?')).toBeNull();
+    expect((screen.getByTestId('vf-input') as HTMLInputElement).value).toBe('vaultsx');
+  });
+  it('Find it is disabled with a loading line until venues have loaded', () => {
+    h.loading = true;
+    open(); fireEvent.click(screen.getByTestId('vf-how-name'));
+    expect((screen.getByTestId('vf-go') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('vf-loading')).toBeTruthy();
+  });
+  it('the area dot is written as an escape, not a raw character', async () => {
+    h.search.mockResolvedValue({ ok: true, value: [], reason: '' });
+    open({ current: 'other' }); fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaults' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId('vf-row'));
+    expect(screen.getByTestId('vf-row').textContent).toContain('Soho \u00b7 already');
   });
 });
