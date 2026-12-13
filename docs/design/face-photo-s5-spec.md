@@ -1,0 +1,243 @@
+# Spec: face-photo/01-rule-and-examples-before-picking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,304.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 49,98.2,292,39.2: font 14px/19.6px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.eg @ 49,145.4,292,81.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- figure "Yes" @ 80,145.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- div.thumb @ 84,145.4,62,62: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 87,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 103.2,160.1,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 103.2,160.1,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 109.8,171.4,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 118.1,171.4,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 110.9,177.2,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 95,186,40,25.9: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- figure "Not a group" @ 160,145.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- div.thumb.no @ 164,145.4,62,62: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 167,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 175.4,165.7,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 175.4,165.7,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 180.1,173.8,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 186,173.8,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 180.9,177.9,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 169.5,184.2,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 197.8,163.5,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 197.8,163.5,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 202.5,171.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 208.4,171.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 203.3,175.7,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 191.9,182,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- figure "Not a view" @ 240,145.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- div.thumb.no @ 244,145.4,62,62: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 247,148.4,56,56: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 281.2,157.9,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 247,175.3,56,29.1: font 12px/16.8px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- p "This is how people find you." @ 49,235.2,292,19.6: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "If your camera does not open, allow camera access for this s" @ 49,262.8,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "Your current photo stays until you save a new one." @ 49,329.5,292,39.2: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 284.266px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Take photo" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose from my photos" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/02-no-face-look-1 (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,525.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p "Drag to position, pinch or use the slider to zoom. Keep your" @ 49,98.2,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.crop @ 60,165,270,270: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(0, 0, 0); border 3px solid rgb(21, 19, 17); radius 4px; display block; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 224,212.8,58.1,58.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 63,294.7,264,137.3: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- ellipse @ 150.1,210.2,89.8,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.7,342.2,200.6,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- label "Zoom" @ 49,443,292,41: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- input @ 51,466,292,16: font 13.3333px/normal w400 ls normal; color rgb(16, 16, 16); bg rgb(255, 255, 255); margin 2px; display inline-block; align start
+- div.box @ 49,492,292,98: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 61,504,74,74: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 105.5,518.5,15,15: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 64,539.6,68,35.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- p.bad "We cant see your face. Choose a clear photo of just you." @ 147,511.6,182,58.8: font 14px/19.6px w700 ls normal; color rgb(179, 38, 30); display block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 63.0312px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Next" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose a different photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/06-two-people-dancer-photo-plus-reason-box (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,525.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p "Drag to position, pinch or use the slider to zoom. Keep your" @ 49,98.2,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.crop @ 60,165,270,270: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(0, 0, 0); border 3px solid rgb(21, 19, 17); radius 4px; display block; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 102.6,249.8,79.2,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 102.6,249.8,79.2,39.6: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 124.8,287.8,7.1,7.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 152.5,287.8,7.1,7.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 128.3,307.2,27.7,5.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 74.9,336.9,134.6,87.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 208.2,239.2,79.2,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 208.2,239.2,79.2,39.6: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 230.4,277.3,7.1,7.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 258.1,277.3,7.1,7.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 233.9,296.7,27.7,5.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 180.5,326.4,134.6,87.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- ellipse @ 150.1,210.2,89.8,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.7,342.2,200.6,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- label "Zoom" @ 49,443,292,41: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- input @ 51,466,292,16: font 13.3333px/normal w400 ls normal; color rgb(16, 16, 16); bg rgb(255, 255, 255); margin 2px; display inline-block; align start
+- div.box @ 49,492,292,98: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 61,504,74,74: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 74.2,528,20.4,20.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 74.2,528,20.4,10.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 79.9,537.8,1.8,1.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 87.1,537.8,1.8,1.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 80.8,542.8,7.1,1.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 67.1,550.5,34.7,22.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 101.4,525.3,20.4,20.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 101.4,525.3,20.4,10.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 107.1,535.1,1.8,1.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 114.3,535.1,1.8,1.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 108,540.1,7.1,1.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.3,547.8,34.7,22.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- p.bad "We found more than one person. Choose a photo of just you." @ 147,511.6,182,58.8: font 14px/19.6px w700 ls normal; color rgb(179, 38, 30); display block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 63.0312px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Next" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose a different photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/07-checking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,419.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p "Drag to position, pinch or use the slider to zoom. Keep your" @ 49,98.2,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.crop @ 60,165,270,270: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(0, 0, 0); border 3px solid rgb(21, 19, 17); radius 4px; display block; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 139.6,223.4,110.9,110.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 139.6,223.4,110.9,55.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 170.6,276.6,10,10: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 209.4,276.6,10,10: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 175.6,303.8,38.8,8.3: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 100.8,345.4,188.5,122: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- ellipse @ 150.1,210.2,89.8,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.7,342.2,200.6,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- label "Zoom" @ 49,443,292,41: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- input @ 51,466,292,16: font 13.3333px/normal w400 ls normal; color rgb(16, 16, 16); bg rgb(255, 255, 255); margin 2px; display inline-block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 169.031px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Checking your photo&" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(107, 98, 87); border 2px solid rgb(107, 98, 87); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose a different photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(107, 98, 87); border 2px solid rgb(107, 98, 87); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/08-accepted (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,211.6: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- div.round @ 120,98.2,150,150: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(113, 118, 132); display block; align start
+- svg @ 120,98.2,150,150: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 120,98.2,150,150: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 163.5,129.7,63,63: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 163.5,129.7,63,31.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 181.1,159.9,5.7,5.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 203.2,159.9,5.7,5.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 184,175.4,22,4.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 141.4,199,107.1,69.3: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- p "This is how people will see you." @ 49,256.2,292,19.6: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- div.foot @ 32,738,326,104: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 433.219px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Use this photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Take another" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/10-cut-off-dancer-says-drag (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,530.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p "Drag to position, pinch or use the slider to zoom. Keep your" @ 49,98.2,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.crop @ 60,165,270,270: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(0, 0, 0); border 3px solid rgb(21, 19, 17); radius 4px; display block; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 245.2,220.8,116.2,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 245.2,220.8,116.2,58.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 277.7,276.5,10.5,10.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 318.3,276.5,10.5,10.5: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 282.9,305,40.7,8.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 204.5,348.5,197.5,127.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- ellipse @ 150.1,210.2,89.8,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.7,342.2,200.6,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- label "Zoom" @ 49,443,292,41: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- input @ 51,466,292,16: font 13.3333px/normal w400 ls normal; color rgb(16, 16, 16); bg rgb(255, 255, 255); margin 2px; display inline-block; align start
+- div.box @ 49,492,292,102.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 61,506.2,74,74: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 64,509.2,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 64,509.2,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 110.9,522.8,29.9,29.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 110.9,522.8,29.9,15: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 119.3,537.1,2.7,2.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 129.8,537.1,2.7,2.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 120.6,544.4,10.5,2.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 100.4,555.7,50.9,32.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- p.bad "Your whole face isnt in the picture. Drag to fit your face " @ 147,504,182,78.4: font 14px/19.6px w700 ls normal; color rgb(179, 38, 30); display block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 58.6562px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Next" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose a different photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
+# Spec: face-photo/18-too-small-dancer-keeps-zoom-words (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.d.flex.light @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 16px; gap 12px; display flex; align start
+- h2 "Your photo" @ 32,30,326,39.2: font 28px/39.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.dcard @ 32,81.2,326,525.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 14px; gap 8px; display grid; align start
+- p "Drag to position, pinch or use the slider to zoom. Keep your" @ 49,98.2,292,58.8: font 14px/19.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- div.crop @ 60,165,270,270: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(0, 0, 0); border 3px solid rgb(21, 19, 17); radius 4px; display block; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 179.2,315.8,31.7,31.7: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 179.2,315.8,31.7,15.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 188,331,2.9,2.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 199.1,331,2.9,2.9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 189.5,338.8,11.1,2.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 168.1,350.7,53.9,34.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- svg @ 63,168,264,264: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- ellipse @ 150.1,210.2,89.8,116.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 94.7,342.2,200.6,79.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- label "Zoom" @ 49,443,292,41: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- input @ 51,466,292,16: font 13.3333px/normal w400 ls normal; color rgb(16, 16, 16); bg rgb(255, 255, 255); margin 2px; display inline-block; align start
+- div.box @ 49,492,292,98: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 61,504,74,74: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- rect @ 64,507,68,68: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 93.9,545,8.2,8.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 93.9,545,8.2,4.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 91.1,554,13.9,9: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- p.bad "Your face is too small. Zoom in or choose a closer photo." @ 147,511.6,182,58.8: font 14px/19.6px w700 ls normal; color rgb(179, 38, 30); display block; align start
+- div.foot @ 32,682,326,160: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 63.0312px 0px 0px; gap 8px; display grid; align start
+- button.pill.main "Next" @ 32,682,326,48: font 15px/21px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Choose a different photo" @ 32,738,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+- button.pill "Back to setup" @ 32,794,326,48: font 15px/21px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 1px 6px; display block; align center
+
