@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { CityPicker } from '@/components/ui/city-picker';
@@ -75,12 +76,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose, onPhotoBusyChange }
   const [city, setCity] = useState(cur.based_city_id ?? '');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  useEffect(() => {
-    if (!onPhotoBusyChange) return;
-    onPhotoBusyChange(uploading);
-    // Unmounted mid-check (steps closed or page left): the area page must not stay locked.
-    return () => onPhotoBusyChange(false);
-  }, [uploading, onPhotoBusyChange]);
+  useForwardBusy(uploading, onPhotoBusyChange);
   const [err, setErr] = useState<{ field: string | null; text: string } | null>(null);
   const [now, setNow] = useState<FinishPerson>(cur);
   const [done, setDone] = useState(false);
