@@ -1,6 +1,8 @@
 import type { EventWorkspace } from '../../events/eventModel';
 import type { WorkspaceDate } from '../../shared/seriesModel';
+import { flags } from '@/lib/featureFlags';
 import { WhereSheet } from './WhereSheet';
+import { VenueFind } from './VenueFind';
 
 /** The Venue chip and the venue sheet it opens. NightBody owns which sheet is open and the save calls. */
 export function NightPlace({ venueId, dateWords, changed, open, onOpen, onClose, onSave, onBack }: {
@@ -12,7 +14,8 @@ export function NightPlace({ venueId, dateWords, changed, open, onOpen, onClose,
   return (
     <>
       <button type="button" className="nb-chip" data-testid="nb-chip-venue" onClick={onOpen}>Venue</button>
-      {open && <WhereSheet current={venueId} mode="night" dateWords={dateWords} changed={changed} onSave={onSave} onBack={onBack} onClose={onClose} />}
+      {open && flags.organiserMatchEventPage && <VenueFind current={venueId} mode="night" dateWords={dateWords} changed={changed} onSave={onSave} onBack={onBack} onClose={onClose} />}
+      {open && !flags.organiserMatchEventPage && <WhereSheet current={venueId} mode="night" dateWords={dateWords} changed={changed} onSave={onSave} onBack={onBack} onClose={onClose} />}
     </>
   );
 }
