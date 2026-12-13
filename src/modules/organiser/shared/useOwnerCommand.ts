@@ -42,6 +42,9 @@ export function useOwnerCommand(seriesId: string) {
   };
 
   return useMutation<CommandResponse, Error, OwnerCommandVars>({
+    // 'always': offline it fails once, at once. The default would pause the write
+    // and replay it when the phone comes back online, long after the screen said "No signal".
+    networkMode: 'always',
     mutationFn: ({ targetId, version, command, idempotencyKey }) => {
       const env = envelope(targetId, version, command, idempotencyKey);
       return command.kind.startsWith('series.') ? runSeriesCommand(env) : runOccurrenceCommand(env);

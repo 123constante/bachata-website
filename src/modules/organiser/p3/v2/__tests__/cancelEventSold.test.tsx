@@ -10,7 +10,7 @@ vi.mock('../../tickets/data', () => ({ useSeriesTypes: () => state.types, useSum
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
-vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'v', label: 'Venue not available' }] }) }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'v', label: 'Venue not available' }, { key: 'no_reason', label: 'No reason' }] }) }));
 import { EveryBody } from '../EveryBody';
 
 const RULE = { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } };

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import type { LifeState } from './EndCard';
-import { venueReasonLabel, SoldWarning } from './CancelNight';
+import { venueReasonLabel, noReasonLabel, SoldWarning } from './CancelNight';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 
 const E = V2.every;
@@ -49,7 +49,7 @@ export function CancelEventSheetV2({ soldCount, soldState = 'ready', onRetrySold
   const reasons = useCancelReasons();
   const [pick, setPick] = useState<'venue' | 'none'>('venue');
   const venue = venueReasonLabel((reasons.data ?? []).map((r) => r.label));
-  const reason = pick === 'none' ? '' : venue.label;
+  const reason = pick === 'none' ? noReasonLabel(reasons.data ?? []) : venue.label;
   return (
     <V2Sheet open title={E.cancelEventTitle} onClose={onClose}>
       <div className="grp">

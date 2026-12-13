@@ -21,7 +21,7 @@ vi.mock('../../tickets/data', () => ({
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
 vi.mock('../../../events/eventsApi', async (orig) => ({ ...((await orig()) as object), useOrganiserHome: () => ({ data: { organisers: [{ role: 'owner', series: [{ id: 's1' }] }] } }) }));
-vi.mock('../../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'n', label: 'No reason' }], isError: false, refetch: () => undefined }) }));
+vi.mock('../../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'no_reason', label: 'No reason' }], isError: false, refetch: () => undefined }) }));
 import { EveryBody } from '../EveryBody';
 import { OneOffRows } from '../OneOffBody';
 import { pillOf } from '../EventShell';
