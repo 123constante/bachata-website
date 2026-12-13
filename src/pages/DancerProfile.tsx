@@ -21,7 +21,7 @@ import { AlsoRoles } from "@/modules/person-page/AlsoRoles";
 import { flags } from "@/lib/featureFlags";
 import { useAuth } from "@/hooks/useAuth";
 import { DancerRoleBar } from "@/modules/dancer-app/public-page/DancerRoleBar";
-import { useDancerRoleBar } from "@/modules/dancer-app/public-page/roleBarModel";
+import { useRoleSwitch } from "@/modules/person-page/useRoleSwitch";
 import { PublicDancerPageV2 } from "@/modules/dancer-app/public-page/PublicDancerPageV2";
 import { NO_EXTRAS, buildPublicDancerPage, joinHref, type PublicPageV2Data } from "@/modules/dancer-app/public-page/model";
 import { DancerWorldLoading, DancerWorldMissing, DancerWorldPage } from "@/modules/person-page/worlds/dancer/DancerWorldPage";
@@ -105,7 +105,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   // the role bar shows "Back to <name>"; while it is on screen the public page
   // drops its own Back (one Back, never two). Null off the public page.
   // flags.personWorlds renders the frame's role tabs instead: no bar, so no bar read.
-  const roleBar = useDancerRoleBar(id, resolved.slug, !publicPage || flags.personWorlds);
+  const roleBar = useRoleSwitch('dancer', id, resolved.slug, !publicPage || flags.personWorlds);
   useCanonicalReplaceState({
     arrivedViaUuid: resolved.arrivedViaUuid,
     slug: resolved.slug,
@@ -269,7 +269,6 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
           <PublicDancerPageV2
             model={buildPublicDancerPage(dancerView, publicPage.extras)}
             extrasOk={publicPage.extrasOk}
-            profileId={dancerView.id}
             pathname={resolved.slug ? `/dancers/${resolved.slug}` : `/dancers/${routeParam ?? dancerView.id}`}
             back={!roleBar}
           />

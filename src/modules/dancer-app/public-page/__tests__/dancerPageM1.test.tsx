@@ -20,7 +20,7 @@ const view = (key: ShapeKey, over: Record<string, unknown> = {}, details: Record
 const mount = (v: ReturnType<typeof view>, extras: PublicPageExtras = NO_EXTRAS, props: { back?: boolean } = {}) =>
   render(
     <MemoryRouter>
-      <PublicDancerPageV2 model={buildPublicDancerPage(v, extras)} profileId="x" pathname="/dancers/x" {...props} />
+      <PublicDancerPageV2 model={buildPublicDancerPage(v, extras)} pathname="/dancers/x" {...props} />
     </MemoryRouter>,
   );
 const rows = () => Array.from(document.querySelectorAll('[data-testid^="m1-"]')).map((e) => e.getAttribute('data-testid'));
