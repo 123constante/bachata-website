@@ -30,8 +30,8 @@ const M = {
   only: (d: string) => `This changes ${d} only.`,
   write: '✨ Write it for me',
   tidy: '🧹 Tidy my words',
-  writing: 'Writing …',
-  tidying: 'Tidying …',
+  writing: 'Writing \u2026',
+  tidying: 'Tidying \u2026',
   written: 'Written from what is on this event. Check it.',
   tidied: 'Spaced out. Check it.',
   putBack: 'Put my words back',
@@ -43,8 +43,8 @@ const M = {
   reasons: {
     unauthorised: 'Sign in again to use this.',
     not_organiser: 'Only organisers can use this.',
-    daily_limit: 'That’s all the AI help for today. It comes back at midnight.',
-    other: 'That didn’t work. Your words are unchanged. Try again.',
+    daily_limit: 'That\u2019s all the AI help for today. It comes back at midnight.',
+    other: 'That didn\u2019t work. Your words are unchanged. Try again.',
   },
 };
 
