@@ -15,3 +15,6 @@ Write `docs/handover/face-photo-s3/INVENTORY.md`: every `<AvatarUpload` caller o
 
 ## Not in scope
 `admin-organisers/join/AboutStep.tsx` (next slice, note it in the handover), dancer PhotoScreen, PersonFlow PhotoStep, raffle PhotoStep.
+
+## Design
+Owner-approved mockup, spec `docs/design/face-photo-s2-spec.md` (branch brief/face-photo-s2), case 14: the checking state. No new screens, copy or styles; a disabled button looks as each screen already draws it.
