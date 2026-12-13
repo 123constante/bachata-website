@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { addDateButton, addDateProblem, addDateRequest, sendAddDate, type AddDateProblem } from '../../shared/addDate';
+import type { OverridePatch } from '../../shared/seriesCommands';
+import { venueOverridePatch } from '../../dates/venueOverride';
+import { dateGalleryOf } from '../data/dateFields';
 import { isVersionConflict } from '../../shared/selfServeErrors';
 import { fullDate } from '../../shared/dateWords';
 import { newIdempotencyKey } from '../../shared/seriesCommands';
@@ -14,6 +17,9 @@ import { allItems } from '../../events/programmeSeriesModel';
 import { seriesTree } from '../data/sessions';
 import { waysInLabel } from './Facts';
 import { BringBackSheet, type CancelResult } from './CancelNight';
+import { savedLabel, venueListFor, WhereSheet, type PickedCity } from './WhereSheet';
+import { AboutSheet } from './AboutSheet';
+import { FlyerSheet } from './FlyerSheet';
 import './addDate.css';
 
 /** YYYY-MM-DD plus whole days / months, on the calendar (no timezone maths). */
@@ -36,7 +42,26 @@ export function defaultAddDate(ws: Pick<EventWorkspace, 'dates' | 'series'>, tod
 }
 const storeKey = (seriesId: string) => `addDate:${seriesId}`;
 const readStored = (seriesId: string): string | null => { try { return sessionStorage.getItem(storeKey(seriesId)); } catch { return null; } };
+/** The changes made on the form for this one date (venue, flyer, photos, description): kept beside the stored date. */
+const ovKey = (seriesId: string) => `addDateOv:${seriesId}`;
+const OV_KEYS = ['venue_id', 'city_id', 'cover_image_url', 'gallery', 'description'] as const;
+const readStoredOverride = (seriesId: string): OverridePatch => {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(ovKey(seriesId)) ?? 'null') as Record<string, unknown> | null;
+    const out: OverridePatch = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k of OV_KEYS) {
+      const v = raw[k];
+      if (k === 'gallery' ? Array.isArray(v) : typeof v === 'string' || (v === null && k === 'city_id')) (out as Record<string, unknown>)[k] = v;
+    }
+    return out;
+  } catch { return {}; }
+};
+const writeStoredOverride = (seriesId: string, o: OverridePatch) => {
+  try { if (Object.keys(o).length) sessionStorage.setItem(ovKey(seriesId), JSON.stringify(o)); else sessionStorage.removeItem(ovKey(seriesId)); } catch { /* storage blocked */ }
+};
 const writeStored = (seriesId: string, v: string | null) => {
+  if (!v) writeStoredOverride(seriesId, {});
   try { if (v) sessionStorage.setItem(storeKey(seriesId), v); else sessionStorage.removeItem(storeKey(seriesId)); } catch { /* storage blocked: the date just does not survive the trip */ }
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,6 +72,8 @@ export const clearAddDateReopen = (seriesId: string) => { try { sessionStorage.r
 export const clearStoredAddDate = (seriesId: string) => writeStored(seriesId, null);
 /** Longest the button waits for the fresh version after a version conflict. */
 const CONFLICT_WAIT_MS = 10_000;
+type SheetKind = 'venue' | 'flyer' | 'about';
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The "+ Add a date" floating button (spec 48/49). Draws nothing when the rules say no. */
 export function AddDateButton({ ws, today, onOpen, aboveBar }: { ws: EventWorkspace; today: string; onOpen: () => void; aboveBar?: boolean }) {
@@ -90,15 +117,25 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const [bringBackError, setBringBackError] = useState<string | null>(null);
   const [bringing, setBringing] = useState(false);
   const lock = useRef(false);
-  const key = useRef<{ date: string; key: string } | null>(null);
+  const key = useRef<{ sig: string; key: string } | null>(null);
+  const [ov, setOv] = useState<OverridePatch>(() => readStoredOverride(seriesId));
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
+  const sheetOpen = useRef(false);
+  const skipPop = useRef(false);
   const closing = useRef(false);
 
   useEffect(() => { writeStored(seriesId, date); }, [seriesId, date]);
+  useEffect(() => { writeStoredOverride(seriesId, ov); }, [seriesId, ov]);
 
   // The phone Back button closes the form, not the page.
   useEffect(() => {
     window.history.pushState({ addDateForm: true }, '');
-    const onPop = () => { closing.current = true; writeStored(seriesId, null); onClose(); };
+    const onPop = () => {
+      if (skipPop.current) { skipPop.current = false; return; }
+      // Back with a sheet open closes the sheet; the form stays.
+      if (sheetOpen.current) { sheetOpen.current = false; setSheet(null); return; }
+      closing.current = true; writeStored(seriesId, null); onClose();
+    };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
@@ -107,9 +144,28 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const openSheet = (k: SheetKind) => {
+    if (sheetOpen.current) return;
+    window.history.pushState({ addDateSheet: true }, '');
+    sheetOpen.current = true;
+    setSheet(k);
+  };
+  const closeSheet = () => {
+    if (!sheetOpen.current) return;
+    sheetOpen.current = false; skipPop.current = true;
+    setSheet(null);
+    window.history.back();
+  };
+  /** Set (value) or remove (null) override keys; an empty result means nothing is sent for them. */
+  const patchOv = (patch: Record<string, unknown>) => setOv((o) => {
+    const n: Record<string, unknown> = { ...o };
+    for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete n[k]; else n[k] = v; }
+    return n as OverridePatch;
+  });
   const close = () => { writeStored(seriesId, null); onClose(); };
   const keyFor = (d: string) => {
-    if (!key.current || key.current.date !== d) key.current = { date: d, key: newIdempotencyKey() };
+    const sig = JSON.stringify([d, ov]);
+    if (!key.current || key.current.sig !== sig) key.current = { sig, key: newIdempotencyKey() };
     return key.current.key;
   };
   const reload = () => qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
@@ -120,7 +176,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     setSending(true);
     setProblem(null);
     try {
-      const r = await sendAddDate(addDateRequest({ seriesId, date, version: ws.series.version, key: keyFor(date) }));
+      const r = await sendAddDate(addDateRequest({ seriesId, date, version: ws.series.version, key: keyFor(date), override: Object.keys(ov).length ? ov : null }));
       writeStored(seriesId, null);
       invalidatePublicEventCaches(qc);
       void reload();
@@ -153,7 +209,31 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const sessions = useMemo(() => allItems(seriesTree(ws)).sort((a, b) => a.start.localeCompare(b.start)), [ws]);
   const s = ws.series;
   const price = waysInLabel({ onSaleTypes, paymentMethods: s.payment_methods ?? null, link: s.default_ticket_url ?? null });
-  const venue = venueName(venues.data, s.default_venue_id) ?? (s.default_venue_id && venues.isLoading ? '\u2026' : 'Venue not set');
+  const venueId = typeof ov.venue_id === 'string' ? ov.venue_id : s.default_venue_id;
+  const usualGallery = dateGalleryOf(ws, null) ?? [];
+  const gallery = Array.isArray(ov.gallery) ? (ov.gallery as string[]) : usualGallery;
+  const flyer = typeof ov.cover_image_url === 'string' ? ov.cover_image_url : (s.default_cover_image_url ?? null);
+  const about = typeof ov.description === 'string' ? ov.description : (s.default_description ?? '');
+  const changedVenue = 'venue_id' in ov;
+  const changedFlyer = 'cover_image_url' in ov || 'gallery' in ov;
+  const changedAbout = 'description' in ov;
+  const venue = venueName(venues.data, venueId) ?? (venueId && venues.isLoading ? '\u2026' : changedVenue ? 'Venue changed' : 'Venue not set');
+  const dateWords = DATE_RE.test(date) ? fullDate(date) : '';
+  const saveVenue = async (id: string, picked?: PickedCity) => {
+    if (id === s.default_venue_id) { patchOv({ venue_id: undefined, city_id: undefined }); closeSheet(); return { ok: true }; }
+    const p = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
+    patchOv({ venue_id: p.venue_id, city_id: p.city_id });
+    closeSheet();
+    return { ok: true };
+  };
+  const saveAbout = (value: string | null) => { patchOv({ description: value === null || value === (s.default_description ?? '') ? undefined : value }); closeSheet(); };
+  const saveFlyerBoth = (url: string | null | undefined, next: string[] | null) => {
+    const patch: Record<string, unknown> = {};
+    if (url !== undefined) patch.cover_image_url = url && url !== (s.default_cover_image_url ?? null) ? url : undefined;
+    if (next) patch.gallery = sameList(next, usualGallery) ? undefined : next;
+    patchOv(patch);
+  };
+  const clearFlyer = () => patchOv({ cover_image_url: undefined, gallery: undefined });
   const day = DATE_RE.test(date) ? fullDate(date).replace(/ \d{4}$/, '') : '';
 
   // Problems the form can see before any tap (also for a date restored from sessionStorage).
@@ -209,12 +289,16 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
           ))}
         </div>
         <div className="adf-facts">
-          <div className="adf-fact" data-testid="adf-venue"><small>Venue</small><b>{venue}</b></div>
+          <button type="button" className={changedVenue ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-venue" onClick={() => openSheet('venue')}>
+            <small>{changedVenue ? 'Venue \u00B7 changed' : 'Venue'}</small><b>{venue}</b></button>
           <div className="adf-fact" data-testid="adf-price"><small>Price</small><b>{price.m}{price.s ? ` \u00B7 ${price.s}` : ''}</b></div>
-          <div className="adf-fact" data-testid="adf-flyer"><small>Flyer</small>
-            {s.default_cover_image_url ? <span className="adf-thumb" style={{ backgroundImage: `url(${s.default_cover_image_url})` }} /> : <b>No flyer yet</b>}
-          </div>
-          <div className="adf-fact" data-testid="adf-about"><small>Description</small><b>{s.default_description ? 'Same as usual' : 'No description yet'}</b></div>
+          <button type="button" className={changedFlyer ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-flyer" onClick={() => openSheet('flyer')}>
+            <small>{changedFlyer ? 'Flyer \u00B7 changed' : 'Flyer'}</small>
+            {flyer ? <span className="adf-thumb" style={{ backgroundImage: `url(${flyer})` }} /> : <b>No flyer yet</b>}
+          </button>
+          <button type="button" className={changedAbout ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-about" onClick={() => openSheet('about')}>
+            <small>{changedAbout ? 'Description \u00B7 changed' : 'Description'}</small>
+            <b>{changedAbout ? (about ? 'Changed for this date' : 'No description') : s.default_description ? 'Same as usual' : 'No description yet'}</b></button>
         </div>
         {onSaleTypes.length > 0 && <p className="adf-note adf-online" data-testid="adf-online">Online tickets go on sale for this date as soon as you add it.</p>}
         {shown && (
@@ -230,6 +314,19 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
       </div>
       <BringBackSheet open={bringOpen} dateLong={fullDate(date)} busy={bringing} onKeep={() => setBringOpen(false)}
         onBack={async () => { const r = await bringBack(); if (r.ok) setBringOpen(false); return r; }} />
+      {sheet === 'venue' && (
+        <WhereSheet current={venueId ?? null} mode="night" dateWords={dateWords} changed={changedVenue} onSave={saveVenue}
+          onBack={() => patchOv({ venue_id: undefined, city_id: undefined })} onClose={closeSheet} />
+      )}
+      {sheet === 'about' && (
+        <AboutSheet current={about} usual={s.default_description} mode="night" dateWords={dateWords} changed={changedAbout} onSave={saveAbout}
+          onBack={() => patchOv({ description: undefined })} onClose={closeSheet}
+          facts={{ name: s.name ?? '', day: dateWords, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [] }} />
+      )}
+      {sheet === 'flyer' && (
+        <FlyerSheet seriesId={seriesId} flyer={flyer} gallery={gallery} mode="night" dateWords={dateWords} dayName={dateWords.split(' ')[0]} changed={changedFlyer}
+          onFlyer={(u) => saveFlyerBoth(u, null)} onGallery={(g) => saveFlyerBoth(undefined, g)} onBoth={(f, g) => saveFlyerBoth(f, g)} onBackToUsual={clearFlyer} onClose={closeSheet} />
+      )}
       <div className="adf-foot">
         <button type="button" className="adf-main" data-testid="adf-main" disabled={mainOff} onClick={onMain}>{mainLabel}</button>
       </div>
