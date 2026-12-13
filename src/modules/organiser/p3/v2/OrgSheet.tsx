@@ -105,7 +105,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
               })}
             </div>
             {(off ?? (lastOff ? LAST_ORGANISER_REASON : undefined)) && <p className="org-why org-plain" role="status">{off ?? LAST_ORGANISER_REASON}</p>}
-            {goneNames.length > 0 && <p className="org-why org-plain" data-testid="org-comes-off">{ORG.comesOff(goneNames)}</p>}
+            {goneNames.length > 0 && <p className="org-note" data-testid="org-comes-off">{ORG.comesOff(goneNames)}</p>}
             {lock && ownOpen ? (
               <div className="org-box" data-testid="org-own-box">
                 <b>{ORG.mineTitle}</b>
