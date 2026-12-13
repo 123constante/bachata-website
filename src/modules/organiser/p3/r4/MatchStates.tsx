@@ -5,6 +5,10 @@ import { useOwnerCommand } from '../../shared/useOwnerCommand';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
 import { lifecycleCommand, newIdempotencyKey } from '../../shared/seriesCommands';
 import { selfServeErrorCopy } from '../../shared/selfServeErrors';
+import { useEventWorkspace, useSendOnce } from '../../shared/runCommands';
+import { ownerWeeklyRule } from '../../shared/eventState';
+import { dayChangeCommand } from '../../events/eventModel';
+import { londonTodayKey } from '@/lib/londonDate';
 
 /*
  * My events, new blocks behind flag organiserMatchEventPage: Paused, Live again, Finished, Removed.
@@ -12,21 +16,24 @@ import { selfServeErrorCopy } from '../../shared/selfServeErrors';
  */
 
 /** Words carried in router state, read once into component state, then dropped from history (as RemovedToast does). */
-export function useCarriedWords(on: boolean): { finished: string | null; removed: string | null; clearFinished: () => void } {
+export function useCarriedWords(on: boolean): { finished: string | null; removed: string | null; removedDay: string | null; clearFinished: () => void } {
   const location = useLocation();
   const navigate = useNavigate();
   const [finished, setFinished] = useState<string | null>(null);
   const [removed, setRemoved] = useState<string | null>(null);
-  const st = location.state as { p3Finished?: unknown; p3Toast?: unknown } | null;
+  const [removedDay, setRemovedDay] = useState<string | null>(null);
+  const st = location.state as { p3Finished?: unknown; p3Toast?: unknown; p3RemovedDay?: unknown } | null;
+  const day = typeof st?.p3RemovedDay === 'string' && st.p3RemovedDay ? st.p3RemovedDay : null;
   const fin = typeof st?.p3Finished === 'string' && st.p3Finished ? st.p3Finished : null;
   const toast = typeof st?.p3Toast === 'string' && st.p3Toast.trim() ? st.p3Toast : null;
   useEffect(() => {
     if (!on || (!fin && !toast)) return;
     if (fin) setFinished(fin);
     if (toast) setRemoved(toast);
+    if (day) setRemovedDay(day);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, [on, fin, toast, navigate, location.pathname, location.search]);
-  return { finished, removed, clearFinished: () => setFinished(null) };
+  }, [on, fin, toast, day, navigate, location.pathname, location.search]);
+  return { finished, removed, removedDay, clearFinished: () => setFinished(null) };
 }
 
 /** One idempotency key and one error per series, held in R4EventsMatch so they survive the blocks remounting (Top is defined in its render body). */
@@ -93,4 +100,50 @@ export function FinishedBlock({ id, name, canRestart, onLive, onAdd, onPast, sto
 
 export function RemovedBlock({ text }: { text: string }) {
   return <div className="r4me-block r4me-removed" role="status" data-testid="r4me-removed">{text}</div>;
+}
+
+/**
+ * "Last night" note: a weekly series whose repeat ends on a date that is today or later. "Keep it going" sends the same
+ * repeat command the Every tab sends (end: none), once per tap. The note stays until the save succeeds, then the reads reload.
+ */
+export function LastNightNote({ id, label }: { id: string; label: (iso: string) => string | null }) {
+  const ws = useEventWorkspace(id);
+  const send = useSendOnce(id);
+  const keyRef = useRef<string | null>(null);
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const s = ws.data?.series;
+  const rule = s?.recurrence_rule as { end?: { kind?: string; date?: string } } | null | undefined;
+  const until = rule?.end?.kind === 'until_date' && typeof rule.end.date === 'string' ? rule.end.date : null;
+  const weekday = s ? ownerWeeklyRule(s)?.weekdays[0] : undefined;
+  if (!s || !until || typeof weekday !== 'number' || until < londonTodayKey()) return null;
+  const text = label(until);
+  if (!text) return null;
+  const keep = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const base = dayChangeCommand(s.recurrence_rule, weekday);
+      const command = { ...base, payload: { ...base.payload, end: { kind: 'none' } } };
+      keyRef.current ??= newIdempotencyKey();
+      await send(command, s.version, keyRef.current);
+      keyRef.current = null;
+      await ws.refetch();
+    } catch (e) {
+      setError(`${selfServeErrorCopy(e).message} Tap Keep it going to try again.`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="r4me-lastnote" data-testid="r4me-lastnote">
+      <b>Last night: {text}</b>
+      {error && <p className="r4me-berr" role="alert" data-testid="r4me-lastnote-error">{error}</p>}
+      <button type="button" className="r4me-lastlink" disabled={busy} aria-busy={busy || undefined} onClick={() => void keep()} data-testid="r4me-keep">Keep it going</button>
+    </div>
+  );
 }

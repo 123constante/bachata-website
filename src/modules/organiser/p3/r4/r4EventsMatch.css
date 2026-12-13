@@ -85,3 +85,9 @@
 /* Every My events page under the event-page flag is white to the bottom (the shell's #FDFDFD showed below the content) */
 .p3-theme.p3-frame.r4-look:has(.r4me-evp) { background: #fff; }
 .p3-theme.p3-frame.r4-look:has(.r4me-evp) .r4-main { background: #fff; }
+/* Last night note (flag organiserMatchEventPage) */
+.r4me .r4me-lastnote { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgb(251, 234, 223); text-align: center; }
+.r4me .r4me-lastnote > b { display: block; font-size: 15px; font-weight: 900; }
+.r4me .r4me-lastnote .r4me-berr { margin: 4px 0 0; }
+.r4me .r4me-lastlink { min-height: 40px; border: 0; background: none; color: rgb(185, 72, 26); font-size: 15px; font-weight: 600; cursor: pointer; }
+.r4me .r4me-lastlink:disabled { opacity: 0.6; cursor: default; }

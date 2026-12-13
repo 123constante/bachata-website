@@ -137,14 +137,14 @@ describe('commands', () => {
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd().payload).toMatchObject({ today_session: 'ran' });
   });
-  it('a later last night only sets the end date: stays, closes the sheet', async () => {
+  it('a later last night only sets the end date: returns to My events', async () => {
     mountEvery(mk('recurring', 'live'));
     tap('evs-link');
     text('Thu 3 Dec');
     tap('evs-confirm');
-    await waitFor(() => expect(screen.queryByTestId('evs-confirm')).toBeNull());
+    await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd().kind).not.toBe('series.end_run');
-    expect(h.navigate).not.toHaveBeenCalled();
+    expect(h.navigate.mock.calls[0][1]).toBeUndefined();
   });
   it('rule Thursday, shown day Saturday (added Saturdays): only Thursdays offered, a tap saves with no weekday error', async () => {
     const ws = mk('recurring', 'live', [date('a', '2026-11-26'), date('s1', '2026-11-28'), date('b', '2026-12-03'), date('s2', '2026-12-05')]);
@@ -154,7 +154,7 @@ describe('commands', () => {
     expect(labels).toEqual(['No more', 'Thu 26 Nov', 'Thu 3 Dec']);
     text('Thu 3 Dec');
     tap('evs-confirm');
-    await waitFor(() => expect(screen.queryByTestId('evs-confirm')).toBeNull());
+    await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(screen.queryByText(V2.lastDateWeekday('Thursday'))).toBeNull();
     expect(saveNow).toHaveBeenCalledTimes(1);
     expect(cmd().kind).not.toBe('series.end_run');
@@ -184,7 +184,7 @@ describe('commands', () => {
     tap('evs-link'); tap('evs-remove-instead'); tap('evs-confirm');
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd().kind).toBe('series.remove');
-    expect(h.navigate.mock.calls[0][1]).toEqual({ state: { p3Toast: 'Removed from your events.' } });
+    expect(h.navigate.mock.calls[0][1]).toEqual({ state: { p3Toast: 'Removed from your events.', p3RemovedDay: 'Thursday' } });
   });
   it('remove with past dates that stay: finished state', async () => {
     mountEvery(mk('recurring', 'live', [date('p', '2026-11-05'), ...FUTURE]));

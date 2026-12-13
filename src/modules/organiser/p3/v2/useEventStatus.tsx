@@ -107,7 +107,7 @@ export function EventStatus(p: Props) {
   const end = (pick: { last: string | null; answer: TonightAnswer | null }) => run(
     () => (p.weekly && p.onEnd ? p.onEnd(pick.last ?? '', pick.answer) : send('Ended', endRunCommand(pick.answer))),
     (r) => {
-      if (p.weekly && pick.last && r.ended === false) { setOpen(null); return undefined; }
+      if (p.weekly && pick.last && r.ended === false) return done(P3_PATHS.events);
       return done(P3_PATHS.events, { p3Finished: s.id });
     },
   );
@@ -118,7 +118,7 @@ export function EventStatus(p: Props) {
   const remove = (answer: TonightAnswer | null) => {
     const rp = removePlan(ws, today, answer);
     if (!rp.command) return undefined;
-    return run(() => send('Removed', rp.command as WriteStep['command']), () => done(P3_PATHS.events, rp.stays ? { p3Finished: s.id } : { p3Toast: STATUS_LINK.removed }));
+    return run(() => send('Removed', rp.command as WriteStep['command']), () => done(P3_PATHS.events, rp.stays ? { p3Finished: s.id } : { p3Toast: STATUS_LINK.removed, p3RemovedDay: day }));
   };
 
   return (
