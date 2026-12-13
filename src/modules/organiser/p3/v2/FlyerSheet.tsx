@@ -125,7 +125,13 @@ function FlyerSheetToday({ seriesId, flyer, gallery, mode, dateWords, dayName, c
   );
 }
 
-type FlyerProps = React.ComponentProps<typeof FlyerSheetToday>;
+type FlyerProps = React.ComponentProps<typeof FlyerSheetToday> & {
+  /** Flyer AND gallery in ONE save run (the caller sends both steps together). A second run would carry the first run's old version and be refused. */
+  onBoth?: (flyer: string | null, gallery: string[], label: string) => void | Promise<unknown>;
+};
+
+/** The new look holds 10 pictures (the stored-data limit MAX_GALLERY is left alone). */
+const LIMIT = 10;
 
 /** Flag off: today's sheet, untouched. Flag on: the event-page look. */
 export function FlyerSheet(props: FlyerProps) {
@@ -135,7 +141,7 @@ export function FlyerSheet(props: FlyerProps) {
 type View = { k: 'grid' } | { k: 'main' } | { k: 'tile'; i: number } | { k: 'add' };
 
 /** One grid: the flyer is "Main", the gallery follows. Every write is the caller's (onFlyer / onGallery); an untouched sheet sends nothing. */
-function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, onGallery, onClose }: FlyerProps) {
+function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, onFlyer, onGallery, onBoth, onBackToUsual, onClose }: FlyerProps) {
   const [view, setView] = useState<View>({ k: 'grid' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -143,18 +149,25 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
   const [link, setLink] = useState('');
   const photosIn = useRef<HTMLInputElement>(null);
   const label = savedLabel(mode, dateWords);
-  const full = gallery.length >= MAX_GALLERY;
-  const room = Math.max(0, MAX_GALLERY - gallery.length);
+  const full = gallery.length >= LIMIT;
+  // With no flyer yet the first pick becomes it, so one more picture fits.
+  const room = Math.max(0, LIMIT - gallery.length + (flyer ? 0 : 1));
+  const firstPhoto = gallery.findIndex((u) => !isVideoUrl(u));
+  const both = async (f: string | null, g: string[]) => {
+    if (onBoth) await onBoth(f, g, label);
+    else { await onFlyer(f, label); await onGallery(g, label); }
+  };
 
   const run = async (fn: () => void | Promise<unknown>, then?: View): Promise<boolean> => {
     setBusy(true); setErr(null);
     try { await fn(); if (then) setView(then); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } finally { setBusy(false); }
   };
+  // Photo i becomes Main and the old Main takes its place: one save run. A video never becomes Main.
   const swapIn = (i: number) => async () => {
+    if (isVideoUrl(gallery[i])) throw new Error(FLY.videoNotMain);
     const next = gallery.filter((_, k) => k !== i);
     if (flyer) next.splice(i, 0, flyer);
-    await onFlyer(gallery[i], label);
-    await onGallery(next, label);
+    await both(gallery[i], next);
   };
   const move = (i: number, d: -1 | 1) => run(async () => {
     const next = [...gallery];
@@ -162,20 +175,20 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
     await onGallery(next, label);
   }, { k: 'tile', i: i + d });
   const removeAt = (i: number) => run(() => onGallery(gallery.filter((_, k) => k !== i), isVideoUrl(gallery[i]) ? V2.flyerPhotos.videoRemoved : V2.flyerPhotos.photoRemoved), { k: 'grid' });
-  const removeMain = () => run(async () => { await onFlyer(gallery[0], label); await onGallery(gallery.slice(1), label); }, { k: 'grid' });
+  const removeMain = () => run(async () => { if (firstPhoto < 0) throw new Error(FLY.needFlyer); await both(gallery[firstPhoto], gallery.filter((_, k) => k !== firstPhoto)); }, { k: 'grid' });
 
   const addPhotos = async (files: FileList | null) => {
     const all = Array.from(files ?? []);
     const picked = all.slice(0, room);
-    if (!picked.length) { if (all.length) setNote(FLY.added(0, all.length, MAX_GALLERY)); return; }
+    if (!picked.length) { if (all.length) setNote(FLY.added(0, all.length, LIMIT)); return; }
     setNote(null);
     const ok = await run(async () => {
       const urls: string[] = [];
       for (const f of picked) urls.push(await uploadEventPicture(seriesId, f));
-      if (!flyer) { await onFlyer(urls[0], label); if (urls.length > 1) await onGallery([...gallery, ...urls.slice(1)], label); }
+      if (!flyer) await both(urls[0], [...gallery, ...urls.slice(1)]);
       else await onGallery([...gallery, ...urls], label);
     }, { k: 'grid' });
-    if (ok && all.length > picked.length) setNote(FLY.added(picked.length, all.length - picked.length, MAX_GALLERY));
+    if (ok && all.length > picked.length) setNote(FLY.added(picked.length, all.length - picked.length, LIMIT));
   };
   const addVideo = async () => {
     const v = link.trim();
@@ -186,20 +199,21 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
   };
 
   const head = (title: string) => ({ open: true as const, title, onClose, closeWord: FLY.close, className: 'fl1' });
-  const back = <button type="button" className="fl1-btn" data-testid="fl-back" onClick={() => { setErr(null); setView({ k: 'grid' }); }}>{FLY.back}</button>;
+  const back = <button type="button" className="fl1-btn" data-testid="fl-back" disabled={busy} onClick={() => { setErr(null); setView({ k: 'grid' }); }}>{FLY.back}</button>;
   const errP = err && <p className="fl1-err" role="alert" data-testid="flyer-error">{err}</p>;
   const prev = (url: string, video: boolean) => (
     <div className={video ? 'fl1-prev vid' : 'fl1-prev'} data-testid="photo-big">{video ? <span aria-hidden="true">&#9654;</span> : <img src={url} alt="" />}</div>
   );
   const moves = (i: number | null) => {
     const last = gallery.length - 1;
-    const earlier = i === null || i === 0;
-    const later = i === null ? gallery.length === 0 : i >= last;
+    // First gallery photo moves up into Main; a video cannot, and Main can only swap with a photo.
+    const earlier = i === null || (i === 0 && isVideoUrl(gallery[0]));
+    const later = i === null ? firstPhoto < 0 : i >= last;
     return (
       <div className="fl1-two">
-        <button type="button" className="fl1-btn" data-testid="fl-earlier" disabled={busy || earlier} onClick={() => i !== null && void move(i, -1)}>{FLY.moveEarlier}</button>
+        <button type="button" className="fl1-btn" data-testid="fl-earlier" disabled={busy || earlier} onClick={() => { if (i === null) return; void (i === 0 ? run(swapIn(0), { k: 'grid' }) : move(i, -1)); }}>{FLY.moveEarlier}</button>
         <button type="button" className="fl1-btn" data-testid="fl-later" disabled={busy || later}
-          onClick={() => void (i === null ? run(swapIn(0), { k: 'grid' }) : move(i, 1))}>{FLY.moveLater}</button>
+          onClick={() => void (i === null ? run(swapIn(firstPhoto), { k: 'grid' }) : move(i, 1))}>{FLY.moveLater}</button>
       </div>
     );
   };
@@ -224,8 +238,8 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
         {prev(flyer, false)}
         <p className="fl1-why c">{FLY.mainWhy}</p>
         {moves(null)}
-        <button type="button" className="fl1-quiet" data-testid="fl-remove" disabled={busy || gallery.length === 0} onClick={() => void removeMain()}>{FLY.remove}</button>
-        {gallery.length === 0 && <p className="fl1-why c">{FLY.needFlyer}</p>}
+        <button type="button" className="fl1-quiet" data-testid="fl-remove" style={{ marginTop: 10 }} disabled={busy || firstPhoto < 0} onClick={() => void removeMain()}>{FLY.remove}</button>
+        {firstPhoto < 0 && <p className="fl1-why c">{FLY.needFlyer}</p>}
         {errP}
         {back}
       </V2Sheet>
@@ -240,7 +254,7 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
         <button type="button" className="fl1-btn dark" data-testid="fl-make-main" disabled={busy || video} onClick={() => void run(swapIn(i), { k: 'grid' })}>{FLY.makeMain}</button>
         {video && <p className="fl1-why c">{FLY.videoNotMain}</p>}
         {moves(i)}
-        <button type="button" className="fl1-quiet" data-testid="photo-remove" disabled={busy} onClick={() => void removeAt(i)}>{FLY.remove}</button>
+        <button type="button" className="fl1-quiet" data-testid="photo-remove" style={{ marginTop: 10 }} disabled={busy} onClick={() => void removeAt(i)}>{FLY.remove}</button>
         {errP}
         {back}
       </V2Sheet>
@@ -253,7 +267,7 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
       <p className="fl1-why">{empty ? FLY.start : FLY.tapHint}</p>
       {mode === 'night' && <p className="fl1-why">{FLY.thisNight(dateWords)}</p>}
       {note && <p className="fl1-note" data-testid="fl-note">{note}</p>}
-      <div className="fl1-pics" data-testid="gallery-grid">
+      <div className="fl1-pics" data-testid="gallery-grid" style={{ gridAutoRows: '154.8px' }}>
         {flyer && (
           <button type="button" className="fl1-tile big" data-testid="flyer-preview" aria-label={FLY.mainTile} onClick={() => setView({ k: 'main' })}>
             <img src={flyer} alt="" /><span className="fl1-badge">&#9733; {FLY.main}</span>
@@ -270,8 +284,9 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, onFlyer, o
         })}
         <button type="button" className={empty ? 'fl1-addtile big' : 'fl1-addtile'} data-testid="fl-add-tile" disabled={full} onClick={() => setView({ k: 'add' })}>{full ? FLY.full : FLY.add}</button>
       </div>
-      {full && <p className="fl1-why c" data-testid="gallery-full">{FLY.fullHint(gallery.length, MAX_GALLERY)}</p>}
+      {full && <p className="fl1-why c" data-testid="gallery-full">{FLY.fullHint(gallery.length, LIMIT)}</p>}
       {errP}
+      {mode === 'night' && changed && onBackToUsual && <button type="button" className="fl1-btn" data-testid="flyer-back" onClick={() => { void onBackToUsual(); onClose(); }}>{V2.flyerPhotos.backToUsual}</button>}
       <button type="button" className="fl1-btn dark" data-testid="fl-done" onClick={onClose}>{FLY.done}</button>
     </V2Sheet>
   );
