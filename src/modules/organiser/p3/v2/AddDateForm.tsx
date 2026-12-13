@@ -40,8 +40,13 @@ const writeStored = (seriesId: string, v: string | null) => {
   try { if (v) sessionStorage.setItem(storeKey(seriesId), v); else sessionStorage.removeItem(storeKey(seriesId)); } catch { /* storage blocked: the date just does not survive the trip */ }
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-/** A date kept before the sign-in trip: the editor reopens the form with it. */
-export const hasStoredAddDate = (seriesId: string): boolean => { const s = readStored(seriesId); return !!s && DATE_RE.test(s); };
+/** Set only by the sign-in tap: the one thing that lets the editor reopen the form by itself. */
+const reopenKey = (seriesId: string) => `addDateReopen:${seriesId}`;
+export const wantsAddDateReopen = (seriesId: string): boolean => { try { return sessionStorage.getItem(reopenKey(seriesId)) !== null; } catch { return false; } };
+export const clearAddDateReopen = (seriesId: string) => { try { sessionStorage.removeItem(reopenKey(seriesId)); } catch { /* storage blocked */ } };
+export const clearStoredAddDate = (seriesId: string) => writeStored(seriesId, null);
+/** Longest the button waits for the fresh version after a version conflict. */
+export const CONFLICT_WAIT_MS = 10_000;
 
 /** The "+ Add a date" floating button (spec 48/49). Draws nothing when the rules say no. */
 export function AddDateButton({ ws, today, onOpen, aboveBar }: { ws: EventWorkspace; today: string; onOpen: () => void; aboveBar?: boolean }) {
@@ -127,7 +132,9 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
         // The button stays off until the fresh version has landed.
         key.current = null;
         setReloading(true);
-        try { await reload(); } catch { /* the next tap shows its own problem */ } finally { setReloading(false); }
+        try {
+          await Promise.race([reload(), new Promise<void>((r) => { setTimeout(r, CONFLICT_WAIT_MS); })]);
+        } catch { /* the next tap shows its own problem */ } finally { setReloading(false); }
       }
     } finally {
       lock.current = false;
@@ -138,6 +145,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const signIn = () => {
     const back = `${window.location.pathname}${window.location.search}`;
     stashPendingReturnTo(back);
+    try { sessionStorage.setItem(reopenKey(seriesId), '1'); } catch { /* storage blocked: no reopen */ }
     const href = buildSignInHref(back);
     if (goSignIn) goSignIn(href); else window.location.assign(href);
   };
@@ -145,7 +153,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const sessions = useMemo(() => allItems(seriesTree(ws)).sort((a, b) => a.start.localeCompare(b.start)), [ws]);
   const s = ws.series;
   const price = waysInLabel({ onSaleTypes, paymentMethods: s.payment_methods ?? null, link: s.default_ticket_url ?? null });
-  const venue = venueName(venues.data, s.default_venue_id) ?? (s.default_venue_id && venues.data === undefined ? '\u2026' : 'Venue not set');
+  const venue = venueName(venues.data, s.default_venue_id) ?? (s.default_venue_id && venues.isLoading ? '\u2026' : 'Venue not set');
   const day = DATE_RE.test(date) ? fullDate(date).replace(/ \d{4}$/, '') : '';
 
   // Problems the form can see before any tap (also for a date restored from sessionStorage).
@@ -170,6 +178,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     setBringing(true); setBringBackError(null);
     try {
       const r = await onBringBack(id);
+      if (r.ok) writeStored(seriesId, null);
       if (!r.ok) { setBringBackError(r.error ?? 'Not brought back. Try again.'); setBringOpen(false); }
       return r;
     } catch (e) {
@@ -212,7 +221,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
           <p className={bad ? 'adf-bad' : 'adf-warn'} role="alert" data-testid="adf-problem">{shown.line}</p>
         )}
         {shown?.action === 'open' && shown.occurrenceId && (
-          <button type="button" className="adf-ghost" data-testid="adf-open" onClick={() => onOpenNight(shown.occurrenceId as string)}>Open that date</button>
+          <button type="button" className="adf-ghost" data-testid="adf-open" onClick={() => { writeStored(seriesId, null); onOpenNight(shown.occurrenceId as string); }}>Open that date</button>
         )}
         {shown?.action === 'bring_back' && shown.occurrenceId && (
           <button type="button" className="adf-ghost" data-testid="adf-bring" disabled={bringing} onClick={() => { setBringBackError(null); setBringOpen(true); }}>Bring it back</button>

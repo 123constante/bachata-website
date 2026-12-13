@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-const net = vi.hoisted(() => ({ rpc: vi.fn() }));
+const net = vi.hoisted(() => ({ rpc: vi.fn(), venues: { data: undefined as unknown, isLoading: false } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => net.rpc(...a), from: () => ({ select: () => Promise.resolve({ data: [], error: null }) }) } }));
-vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Happy Feet Studios' }] }), venueName: (v: { id: string; name: string }[] | undefined, id: string | null) => v?.find((x) => x.id === id)?.name ?? null }));
+vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => net.venues, venueName: (v: { id: string; name: string }[] | undefined, id: string | null) => v?.find((x) => x.id === id)?.name ?? null }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn() }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
@@ -35,7 +35,7 @@ const show = (ws = wsOf(), p = props()) => {
 const main = () => screen.getByTestId('adf-main') as HTMLButtonElement;
 const keyOf = (i: number) => (net.rpc.mock.calls[i][1] as { p_envelope: { idempotency_key?: string; key?: string } }).p_envelope;
 
-beforeEach(() => { net.rpc.mockReset(); sessionStorage.clear(); });
+beforeEach(() => { net.rpc.mockReset(); sessionStorage.clear(); net.venues = { data: [{ id: 'v1', name: 'Happy Feet Studios' }], isLoading: false }; });
 afterEach(cleanup);
 
 describe('add-date button states', () => {
@@ -215,6 +215,20 @@ describe('pre-tap states', () => {
     landed();
     await waitFor(() => expect(main().disabled).toBe(false));
   });
+  it('version conflict wait is capped at 10 seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      net.rpc.mockResolvedValue({ data: null, error: { message: 'version_conflict: expected 7, got 8' } });
+      const qc = new QueryClient();
+      vi.spyOn(qc, 'invalidateQueries').mockImplementation(() => new Promise<void>(() => undefined));
+      render(<QueryClientProvider client={qc}><AddDateForm ws={wsOf()} {...props()} /></QueryClientProvider>);
+      fireEvent.click(main());
+      await waitFor(() => expect(screen.getByTestId('adf-problem').textContent).toContain('Someone else just changed'));
+      expect(main().disabled).toBe(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_001); });
+      expect(main().disabled).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
   it('phone Back closes the form', () => {
     const p = show();
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -228,6 +242,14 @@ describe('pre-tap states', () => {
     show(wsOf({ default_venue_id: 'zzz' }));
     expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
     cleanup();
+    net.venues = { data: undefined, isLoading: true };
+    show();
+    expect(screen.getByTestId('adf-venue').textContent).toContain('\u2026');
+    cleanup();
+    net.venues = { data: undefined, isLoading: false };
+    show();
+    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+    cleanup();
     show(wsOf({ default_venue_id: null }));
     expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
   });
@@ -236,6 +258,60 @@ describe('pre-tap states', () => {
     setDate(plusDays(today, 9));
     expect(screen.queryByTestId('adf-problem')).toBeNull();
     expect(main().disabled).toBe(false);
+  });
+});
+
+describe('reopen only after its own sign-in trip', () => {
+  it('signing in sets the reopen key; a stored date alone does not', async () => {
+    net.rpc.mockResolvedValue({ data: null, error: { message: 'JWT expired', code: 'PGRST301' } });
+    const p = show();
+    fireEvent.click(main());
+    await waitFor(() => expect(main().textContent).toBe('Sign in again'));
+    expect(sessionStorage.getItem('addDateReopen:s1')).toBeNull();
+    fireEvent.click(main());
+    expect(sessionStorage.getItem('addDateReopen:s1')).not.toBeNull();
+    expect(p.goSignIn).toHaveBeenCalled();
+  });
+  it('Open that date clears the stored date', () => {
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow }]));
+    fireEvent.click(screen.getByTestId('adf-open'));
+    expect(sessionStorage.getItem('addDate:s1')).toBeNull();
+  });
+  it('a successful bring back clears the stored date', async () => {
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow, lifecycle_status: 'cancelled' }]));
+    expect(sessionStorage.getItem('addDate:s1')).toBe(tomorrow);
+    fireEvent.click(screen.getByTestId('adf-bring'));
+    fireEvent.click(screen.getByTestId('bring-go'));
+    await waitFor(() => expect(sessionStorage.getItem('addDate:s1')).toBeNull());
+  });
+  describe('editor (flag on)', () => {
+    const editor = async (over: Record<string, unknown> = {}) => {
+      const { flags } = await import('@/lib/featureFlags');
+      (flags as { organiserExtraDate: boolean }).organiserExtraDate = true;
+      render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring', ...over }, [{ id: 'a', occurrence_date: plusDays(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
+    };
+    afterEach(async () => { const { flags } = await import('@/lib/featureFlags'); (flags as { organiserExtraDate: boolean }).organiserExtraDate = false; });
+    it('a stored date alone does not reopen the form (after Open that date, leaving, bring-back)', async () => {
+      sessionStorage.setItem('addDate:s1', tomorrow);
+      await editor();
+      expect(screen.getByTestId('adf-fab')).toBeTruthy();
+      expect(screen.queryByTestId('adf-form')).toBeNull();
+    });
+    it('reopens after sign-in, then removes the key', async () => {
+      sessionStorage.setItem('addDate:s1', plusDays(today, 20));
+      sessionStorage.setItem('addDateReopen:s1', '1');
+      await editor();
+      expect(screen.getByTestId('adf-form')).toBeTruthy();
+      expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(plusDays(today, 20));
+      expect(sessionStorage.getItem('addDateReopen:s1')).toBeNull();
+    });
+    it('does not reopen when the button is greyed, and drops the key', async () => {
+      sessionStorage.setItem('addDateReopen:s1', '1');
+      await editor({ lifecycle_status: 'paused' });
+      expect(screen.queryByTestId('adf-form')).toBeNull();
+      expect((screen.getByTestId('adf-fab') as HTMLButtonElement).disabled).toBe(true);
+      expect(sessionStorage.getItem('addDateReopen:s1')).toBeNull();
+    });
   });
 });
 

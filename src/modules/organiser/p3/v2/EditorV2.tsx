@@ -18,7 +18,8 @@ import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
-import { AddDateButton, AddDateForm, hasStoredAddDate } from './AddDateForm';
+import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from './AddDateForm';
+import { addDateButton } from '../../shared/addDate';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -51,8 +52,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [datesOpen, setDatesOpen] = useState(false);
-  // A date kept across the sign-in trip reopens the form by itself.
-  const [addFormOpen, setAddFormOpen] = useState(() => flags.organiserExtraDate && hasStoredAddDate(ws.series.id));
+  // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
+  const [addFormOpen, setAddFormOpen] = useState(() => {
+    if (!flags.organiserExtraDate || !wantsAddDateReopen(ws.series.id)) return false;
+    const b = addDateButton(ws, londonTodayKey());
+    return ws.series.format !== 'one_off' && params.get('tab') !== 'every' && b.show && !b.blocked;
+  });
+  useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
   const orgId = ws.organiserIds?.[0];
@@ -203,7 +209,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => setAddFormOpen(true)} />}
+      {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
       <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
