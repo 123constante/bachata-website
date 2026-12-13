@@ -33,4 +33,6 @@
 .adf-online { margin: 8px 0; }
 .adf-tap { width: 100%; box-sizing: border-box; background: #fff; color: #1d0a03; font: inherit; cursor: pointer; }
 .adf-changed { border-color: #b9481a; }
+.adf-block.adf-tap { width: 100%; box-sizing: border-box; border: 1px solid transparent; text-align: left; font: inherit; }
+.adf-block.adf-changed { border-color: #b9481a; }
 .adf-changed small { color: #b9481a; }
