@@ -5,7 +5,6 @@ import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { useAuth } from '@/hooks/useAuth';
-import { flags } from '@/lib/featureFlags';
 import { GOING_COPY } from '@/modules/going/goingCopy';
 import { DancerPageM1 } from './DancerPageM1';
 import { dancerPageFieldsFlag } from './dancerPageFieldsFlag';
