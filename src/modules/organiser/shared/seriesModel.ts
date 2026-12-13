@@ -52,6 +52,12 @@ export interface WorkspaceDate {
   session_overrides_count: number;
   added_sessions_count: number;
   materialised_start_utc: string | null;
+  /** Extra-date slice: optional, undefined when the RPC does not send them. */
+  added_by_hand?: boolean;
+  removable?: boolean;
+  tickets_sold?: number;
+  going?: number;
+  guest_list?: number;
 }
 
 export interface SeriesWorkspace {
@@ -61,9 +67,14 @@ export interface SeriesWorkspace {
   /** The earliest programme session start (HH:MM:SS as stored), or null: an event has no start time of its own. */
   firstSessionStart?: string | null;
   dates: WorkspaceDate[];
+  /** Extra dates coming up and the cap (root of admin_event_workspace_p5); undefined when not sent. */
+  extra_coming?: number;
+  extra_cap?: number;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const optBool = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
+const optNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || fallback);
 
 /** Every programme session start (non-empty strings), in programme order. */
@@ -134,8 +145,20 @@ export function parseWorkspace(raw: unknown): SeriesWorkspace {
     session_overrides_count: num(o.session_overrides_count),
     added_sessions_count: num(o.added_sessions_count),
     materialised_start_utc: str(o.materialised_start_utc),
+    added_by_hand: optBool(o.added_by_hand),
+    removable: optBool(o.removable),
+    tickets_sold: optNum(o.tickets_sold),
+    going: optNum(o.going),
+    guest_list: optNum(o.guest_list),
   }));
-  return { series, hasSessions: programHasSessions(root.series?.program), firstSessionStart: firstSessionStartOf(root.series?.program), dates };
+  return {
+    series,
+    hasSessions: programHasSessions(root.series?.program),
+    firstSessionStart: firstSessionStartOf(root.series?.program),
+    dates,
+    extra_coming: optNum(root.extra_coming),
+    extra_cap: optNum(root.extra_cap),
+  };
 }
 
 /** The date's own state, from event_view_p5 (occurrence target, organiser role). */

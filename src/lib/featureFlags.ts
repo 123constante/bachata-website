@@ -9,6 +9,8 @@
 // work isn't blocked.
 
 export const flags = {
+  // Extra date on a repeating event (organiser adds one date by hand; slice S3a is logic only, no screen yet). OFF = no such button.
+  organiserExtraDate: import.meta.env.VITE_ENABLE_ORGANISER_EXTRA_DATE === 'true',
   // Remove event on the organiser screen keeps past dates (series.remove: ends or archives, server decides). OFF = today's Remove (archive).
   organiserKeepPast: import.meta.env.VITE_ENABLE_ORGANISER_KEEP_PAST === 'true',
   // Create page picker (2+ organiser pages) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
