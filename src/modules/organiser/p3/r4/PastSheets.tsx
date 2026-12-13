@@ -49,9 +49,9 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
         )}
         {!loading && !failed && (sold || winner) && (
           <div className="pst-tiles" data-testid="pst-tiles">
-            {sold && <Link to={to} className="pst-tile" data-testid="pst-sold">Sold<b>{sold.ticketsSold}</b></Link>}
-            {sold && <Link to={to} className="pst-tile" data-testid="pst-came">Came in<b>{sold.cameIn ?? 0}</b></Link>}
-            {winner && <Link to={to} className="pst-tile" data-testid="pst-winner">Raffle winner<b>{winner}</b></Link>}
+            {sold && <Link to={to} className="pst-tile" data-testid="pst-sold"><b>{sold.ticketsSold}</b>Sold</Link>}
+            {sold && <Link to={to} className="pst-tile" data-testid="pst-came"><b>{sold.cameIn ?? 0}</b>Came in</Link>}
+            {winner && <Link to={to} className="pst-tile" data-testid="pst-winner"><b>{winner}</b>Raffle winner</Link>}
           </div>
         )}
         {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
@@ -73,20 +73,20 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose }: { seriesId
     <V2Sheet open title="Past events" onClose={onClose} closeWord="Close" className="pst-sheet">
       <div data-testid="pst-events">
         {q.isPending && <LoadingShapes layout="tiles" testId="pst-loading" />}
-        {q.isError && (
+        {(q.isError || q.data?.kind === 'refused') && (
           <div role="alert" data-testid="pst-error">
             <p className="pst-err">We could not load this.</p>
             <button type="button" className="pst-retry" onClick={() => void q.refetch()} data-testid="pst-retry">Try again</button>
           </div>
         )}
-        {!q.isPending && !q.isError && nights.length === 0 && <p className="pst-why" data-testid="pst-none">No past events yet.</p>}
+        {!q.isPending && !q.isError && q.data?.kind !== 'refused' && nights.length === 0 && <p className="pst-why" data-testid="pst-none">No past events yet.</p>}
         {nights.length > 0 && (
           <div className="pst-dates" ref={ref} data-testid="pst-dates">
             {nights.map((n) => {
               const w = dateWords(n.date);
               return w ? (
                 <button key={n.occurrenceId} type="button" className="pst-old" data-testid="pst-old" data-date={n.date} onClick={() => onPick({ seriesId, date: n.date, occ: n.occurrenceId })}>
-                  {w.dow} {w.mon}<b>{w.day}</b>
+                  {w.dow}<b>{w.day}</b>{w.mon}
                 </button>
               ) : null;
             })}

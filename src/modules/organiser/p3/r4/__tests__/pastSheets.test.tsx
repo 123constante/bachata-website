@@ -55,7 +55,7 @@ describe('past date sheet', () => {
     h.count.mockResolvedValue({ ticketsSold: 2, cameIn: 1 });
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByTestId('pst-retry'));
-    await waitFor(() => expect(screen.getByTestId('pst-sold').textContent).toBe('Sold2'));
+    await waitFor(() => expect(screen.getByTestId('pst-sold').textContent).toBe('2Sold'));
   });
 });
 
@@ -72,6 +72,18 @@ describe('past events sheet', () => {
       expect([...dates].sort()).toEqual(dates);
     });
   }
+  it('refused read: error block with Try again, never "No past events yet."', async () => {
+    h.raffle.mockResolvedValue({ kind: 'refused' });
+    wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('pst-error')).toBeTruthy());
+    expect(screen.getByTestId('pst-retry').textContent).toBe('Try again');
+    expect(screen.queryByTestId('pst-none')).toBeNull();
+  });
+  it('tile reads weekday, day, month', async () => {
+    h.raffle.mockResolvedValue(read([night('2026-11-20')]));
+    wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('pst-old').textContent).toBe('Fri20Nov'));
+  });
   it('30 nights: the newest 12 are kept', async () => {
     h.raffle.mockResolvedValue(read(mk(30)));
     wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);

@@ -109,6 +109,12 @@ describe('flag on', () => {
     fireEvent.click(screen.getByText('See past events'));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Past events');
   });
+  it('flag off: no See past events button and no dialog', () => {
+    ev.rows = [row('a', 'Bachata Fridays', null, 0, done), row('b', 'Sunday Social', '2026-12-13', 2)];
+    wrap({ p3Finished: 'a' });
+    expect(screen.queryByText('See past events')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('finished: the ended series chip stays highlighted and the page is marked white (flag on only)', () => {
     f.on = true;
     ev.rows = [row('a', 'Bachata Fridays', null, 0, done), row('b', 'Sunday Social', '2026-12-13', 2)];
