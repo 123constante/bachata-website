@@ -18,8 +18,11 @@ const CAP = 'You have 10 extra dates coming up. Remove one or wait until one has
 /** `today` is accepted for the screens that pass it; the rules need none (the server judges past dates). */
 export function addDateButton(ws: SeriesWorkspace, _today?: string): AddDateButton {
   const s = ws.series;
-  if (!s.recurrence_rule) return { show: false };
   if (s.format === 'festival' || s.format === 'course' || s.festival_id) return { show: false };
+  // In prod an ended series has no recurrence_rule; several dates still mean it was a repeating event.
+  if (!s.recurrence_rule) {
+    return s.lifecycle_status === 'ended' && ws.dates.length > 1 ? { show: true, blocked: FINISHED } : { show: false };
+  }
   const status = s.lifecycle_status;
   if (status === 'draft' || status === 'pending_review' || status === 'rejected' || status === 'removed') return { show: false };
   if (status === 'ended' || status === 'archived' || status === 'cancelled') return { show: true, blocked: FINISHED };
@@ -74,7 +77,16 @@ export function addDateProblem(error: unknown, date: string): AddDateProblem {
       ? { line: `${fullDate(date)} already has a date.`, action: 'open', occurrenceId: taken[1] }
       : { line: `${fullDate(date)} is cancelled.`, action: 'bring_back', occurrenceId: taken[1] };
   }
-  if (/^past_date/.test(m)) return { line: 'That day has passed. Pick today or later.', action: 'add' };
+  if (/^past_date/.test(m) || /series\.add_date on a past date is admin-only/.test(m)) {
+    return { line: 'That day has passed. Pick today or later.', action: 'add' };
+  }
+  if (/series\.add_date on an ended series is admin-only/.test(m)) return { line: FINISHED, action: 'add' };
+  if (/date_cap: this series already has/.test(m)) {
+    return { line: 'Not added. You already have 30 dates coming up. Your changes are kept.', action: 'add' };
+  }
+  if (m.includes('no_sessions_for_time_override')) {
+    return { line: 'Not added. This date has no set times to change. Your changes are kept.', action: 'add' };
+  }
   if (m.includes('date_cap_extra')) return { line: 'Not added. You already have 10 extra dates coming up. Your changes are kept.', action: 'add' };
   if (m.includes('date_too_far')) return { line: 'Not added. Pick a day within the next 12 months. Your changes are kept.', action: 'add' };
   if (/^version_conflict/.test(m)) {
