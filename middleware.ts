@@ -105,8 +105,6 @@ interface OgMeta {
   type: string;
   url: string;
   canonicalHref?: string;
-  // Emitted as <meta name="robots"> AND X-Robots-Tag when set.
-  noindex?: boolean;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -260,7 +258,7 @@ async function fetchCityMeta(
 // ─── HTML renderer ────────────────────────────────────────────────────────────
 
 function buildMetaHtml(meta: OgMeta): string {
-  const { title, description, image, type, url, canonicalHref, noindex } = meta;
+  const { title, description, image, type, url, canonicalHref } = meta;
 
   const descForMeta = description || title;
   const canonicalTag = canonicalHref
@@ -274,7 +272,6 @@ function buildMetaHtml(meta: OgMeta): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(descForMeta)}" />
-  ${noindex ? '<meta name="robots" content="noindex" />' : ''}
   ${canonicalTag}
   <meta property="og:site_name" content="Bachata Calendar" />
   <meta property="og:type" content="${escapeHtml(type)}" />
@@ -444,13 +441,6 @@ export default async function middleware(request: Request): Promise<Response> {
     headers['Cache-Control'] = 'public, s-maxage=300, stale-while-revalidate=600';
   } else {
     headers['Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=604800';
-  }
-
-  if (meta.noindex) {
-    headers['X-Robots-Tag'] = 'noindex';
-    // Short-lived, like the 404s above: a cached noindex must not outlive the
-    // flag flip by the untagged regime's hour + week of stale-while-revalidate.
-    headers['Cache-Control'] = 'public, max-age=0, s-maxage=300';
   }
 
   return new Response(buildMetaHtml(meta), { headers });

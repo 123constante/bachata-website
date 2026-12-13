@@ -175,7 +175,7 @@ export const AnimatedRoutes = () => {
                 the gate renders GlobalLayout placeholder + ListingRequestForm
                 and sets noindex,nofollow on the document head. */}
             {/* One directory per ACTIVE city; bare /teachers sends the visitor
-                to their own city (else London). Both behind the same gate. */}
+                to their own city (else London). */}
             <Route path="/teachers" element={<TeachersCityRedirect />} />
             <Route path="/city/:slug/teachers" element={<PageTransition><Teachers /></PageTransition>} />
             {/* /teachers/:id is a framework route (app/routes/teachers.tsx),

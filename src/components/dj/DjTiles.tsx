@@ -17,12 +17,12 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'DJ';
 }
 
-/** The turntable: vinyl grooves spin; the portrait stays still and prominent. 188px on the classic hero; the portrait box (inset 15%) is what the flag pins to. */
-export function DjTurntable({ name, photoUrl, nationalityCode, size = 188 }: {
+/** The turntable: vinyl grooves spin; the portrait stays still and prominent. The portrait box (inset 15%) is what the flag pins to. */
+export function DjTurntable({ name, photoUrl, nationalityCode, size }: {
   name: string;
   photoUrl: string | null;
   nationalityCode?: string | null;
-  size?: number;
+  size: number;
 }) {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size, animation: 'dj-float 6s ease-in-out infinite' }}>

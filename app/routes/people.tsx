@@ -20,7 +20,7 @@ import { personPageTtlBound } from "../personPageTtl";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/people";
 
-// /people/:id -- one page per person, roles as tabs (search v7). The id is the
+// /people/:id -- one page per person, a hub with one card per role page (search v7). The id is the
 // persona id the old /teachers, /djs and /dancers pages take. The loader runs the
 // SAME public reads those pages use (see modules/person-page/reads.ts); an unknown
 // or non-public id gets the same 404 + noindex treatment as they do.
@@ -34,9 +34,8 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
   if (!ref.id) throwDetailNotFound("Person");
   redirectUuidToSlug(ref, request, "/people");
 
-  // Public page v2 for the Dancing tab, exactly as app/routes/dancers.tsx loads it (same
-  // deadline; never rejects): the tab then matches /dancers/:id. page null (flag closed or
-  // read failed) = the classic grid.
+  // The dancer page's read (same deadline; never rejects). The hub does not render it; it stays in
+  // the loader data and `degraded` sets the cache TTL below.
   const publicPageLoad = loadPublicPageV2(ref.id as string);
 
   const person = await loadPersonSnapshot(qc, ref.id as string);
@@ -95,7 +94,7 @@ export default function PeopleRoute({ loaderData, params }: Route.ComponentProps
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition key={params.id}>
-        <PersonPage person={loaderData.person} slugOrId={loaderData.slugOrId} publicPage={loaderData.publicPage} />
+        <PersonPage person={loaderData.person} />
       </InitialVisiblePageTransition>
     </HydrationBoundary>
   );

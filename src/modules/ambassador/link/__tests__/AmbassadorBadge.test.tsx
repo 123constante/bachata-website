@@ -162,7 +162,7 @@ function mountPage(page: Page, profileId: string) {
     ) : page === 'Teacher' ? (
       <MemoryRouter initialEntries={['/teachers/x']}><Routes><Route path="/teachers/:id" element={<TeacherProfile />} /></Routes></MemoryRouter>
     ) : (
-      <MemoryRouter><PersonPage person={snap(profileId)} slugOrId="ana-garcia" /></MemoryRouter>
+      <MemoryRouter><PersonPage person={snap(profileId)} /></MemoryRouter>
     );
   return render(<QueryClientProvider client={qc}>{el}</QueryClientProvider>);
 }

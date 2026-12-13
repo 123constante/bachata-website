@@ -53,7 +53,7 @@ const E2E_REF = 'srrpvuxldthwumzrngla';
 const placeholderJwt = () =>
   'knip.' + Buffer.from(JSON.stringify({ ref: E2E_REF })).toString('base64url') + '.placeholder';
 
-export const KNIP_ENV = {
+const KNIP_ENV = {
   VITE_ENABLE_PEOPLE_SSR: 'true',
   VITE_ENABLE_SITE_HEADS_SSR: 'true',
   INSPECT_BASE_URL: 'http://127.0.0.1:9',
@@ -71,7 +71,7 @@ class CannotMeasure extends Error {}
  * such objects. `kind|file|name` -- the file is the row's file (package.json for
  * dependency kinds), so a key never carries a line number.
  */
-export function toKeys(report) {
+function toKeys(report) {
   if (!report || !Array.isArray(report.issues)) {
     throw new CannotMeasure('knip report has no "issues" array');
   }
@@ -101,7 +101,7 @@ export function toKeys(report) {
 }
 
 /** Pure comparison. */
-export function compare(found, baseline) {
+function compare(found, baseline) {
   const base = new Set(baseline);
   const now = new Set(found);
   return {
@@ -111,13 +111,13 @@ export function compare(found, baseline) {
 }
 
 /** Sorted, one key per line, so a diff of the baseline reads as a list. */
-export function formatBaseline(keys) {
+function formatBaseline(keys) {
   const sorted = [...new Set(keys)].sort();
   if (sorted.length === 0) return '[]\n';
   return '[\n' + sorted.map((k) => '  ' + JSON.stringify(k)).join(',\n') + '\n]\n';
 }
 
-export function parseBaseline(text) {
+function parseBaseline(text) {
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -140,7 +140,7 @@ function defaultRunKnip() {
 }
 
 /** Run -> parsed report, or CannotMeasure. */
-export function readReport(run) {
+function readReport(run) {
   if (run.error) throw new CannotMeasure('could not start knip: ' + run.error.message);
   if (run.status !== 0) {
     throw new CannotMeasure(`knip exited ${run.status} (with --no-exit-code, so it failed, not found issues):\n${run.stderr.trim()}`);

@@ -129,7 +129,7 @@ export function useSearchResults(
   return useQuery<SearchResultsPayload>(exploreOpts ?? {
     // searchV5 is a build-time constant but keep it in the key so a flag flip
     // between builds never serves a stale v4 envelope.
-    queryKey: ['search-results', term, city, includePast, etype, formats, categories, styles, from, to, flags.searchV5, ...['v6', levels], ...(v7 ? ['v7'] : [])],
+    queryKey: ['search-results', term, city, includePast, etype, formats, categories, styles, from, to, flags.searchV5, 'v6', levels, ...(v7 ? ['v7'] : [])],
     enabled: term.length > 0,
     // Phase 3 (IO optimization arc, resumed): 60s -> 3min.
     staleTime: 3 * 60_000,
@@ -153,7 +153,7 @@ export function useSearchResults(
       const { data, error } = await (supabase.rpc as never as RpcCaller)(fn, args);
       if (error) throw new Error(error.message);
       const d = data ?? {};
-      // Read v5-only keys defensively so a v4 DB (vendors/cities/did_you_mean
+      // Read v5-only keys defensively so a partial envelope (vendors/cities/did_you_mean
       // absent) still resolves to a complete, well-typed envelope.
       const base = {
         query: d.query ?? term,

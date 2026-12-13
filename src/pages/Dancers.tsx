@@ -97,8 +97,6 @@ const DancersLegacy = () => {
   // list and the profile it linked to disagreed about who the person was.
   const getDisplayName = (dancer: Dancer) => renderPublicName(dancer, 'Dancer');
 
-
-
   return (
     <GlobalLayout
       showSubheader={false}
@@ -149,14 +147,12 @@ const DancersLegacy = () => {
       </div>
 
       {/* Browse Dancers Directory */}
-      <>
-        {!isLoading && cityHasNoRows(shownDancers, city, (d) => d.cities?.name) && (
-          <div className="px-4 mb-3">
-            <EmptyCityNote cityName={city.name} citySlug={city.slug} footnote={shownDancers.length > 0 ? SHOWING_EVERYONE : undefined} />
-          </div>
-        )}
-        <DancersWall dancers={shownDancers} getName={getDisplayName} isLoading={isLoading || badgesLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />
-      </>
+      {!isLoading && cityHasNoRows(shownDancers, city, (d) => d.cities?.name) && (
+        <div className="px-4 mb-3">
+          <EmptyCityNote cityName={city.name} citySlug={city.slug} footnote={shownDancers.length > 0 ? SHOWING_EVERYONE : undefined} />
+        </div>
+      )}
+      <DancersWall dancers={shownDancers} getName={getDisplayName} isLoading={isLoading || badgesLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />
 
       {/* Footer */}
     </GlobalLayout>
