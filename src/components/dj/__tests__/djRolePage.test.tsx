@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installJsdomPolyfills } from '../../../../tests/client/jsdomPolyfills';
 import { flags } from '@/lib/featureFlags';
-import type { DjGig } from '../DjTiles';
+import type { DjGig } from '../djRoleModel';
 import { datesView, gigRows, gigWhen, kicker, listenLinks, nameSize, noDates, seeMoreLabel } from '../djRoleModel';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), gigs: [] as unknown[], fetched: true, failed: false }));

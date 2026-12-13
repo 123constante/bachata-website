@@ -18,7 +18,7 @@ import { djRoleFields } from '@/components/dj/djRoleModel';
 import { HUB, WALL, WALL_FADE } from '@/modules/person-page/wall/tokens';
 import { SHARE_MESSAGES, shareDancerPage, type ShareOutcome } from '@/modules/dancer-app/public-page/model';
 import { djInkTheme, useDjPageFonts } from '@/components/dj/djPageTheme';
-import type { DjGig } from '@/components/dj/DjTiles';
+import type { DjGig } from '@/components/dj/djRoleModel';
 import { PersonFrame, WorldPage } from '@/modules/person-page/frame';
 import { DjWorld, djWorldView } from '@/modules/person-page/worlds/dj';
 import { WORLD } from '@/modules/person-page/worlds/tokens';
@@ -53,14 +53,11 @@ type DJRow = {
   mixcloud: string | null;
   pricing: string | null;
   // Prod 2026-10-22: faq is `[]` for 21 of 40 DJs, not a string. The W2-C page reads every field through
-  // djRoleFields; this type stays as today's page reads it.
+  // djRoleFields.
   faq: string | null;
   gallery_urls: string[] | null;
   languages: string[] | null;
   achievements: string[] | null;
-  // Not currently surfaced by get_public_dj_v1; optional so the contact panel
-  // lights up automatically once the RPC exposes phone (queued follow-up).
-  phone?: string | null;
   upcoming_events: unknown;
 };
 
@@ -384,7 +381,7 @@ const DJProfile = () => {
   // W2-C: the D-C page on the hub's warm ground, with the Back row + role
   // switcher.
   // Every field through ONE boundary (djRoleFields): the RPC hands back arrays where the type says
-  // string (faq), so this page never reads `dj.*` text raw. It sits above today's reads, which assume strings.
+  // string (faq), so this page never reads `dj.*` text raw.
   const f = djRoleFields(dj as unknown as Record<string, unknown>);
   // The warm `wall` ground under the page too: its bottom fade otherwise lands on the site's graphite
   // default (measured: rgb(30,20,16) -> rgb(14,18,21) below Share, docs/design/w2c-build.md).

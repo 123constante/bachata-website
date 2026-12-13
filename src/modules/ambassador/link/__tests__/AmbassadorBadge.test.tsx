@@ -29,7 +29,6 @@ vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: vi.fn() }));
 vi.mock('@/modules/person-page/AlsoRoles', () => ({ AlsoRoles: () => null }));
 vi.mock('@/components/profile/ProfileEventTimeline', () => ({ default: () => null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'bristol-gb' }) }));
-vi.mock('@/pages/DancerProfile', () => ({ default: () => <div data-testid="body-dancer" /> }));
 vi.mock('@/lib/seo', async (orig) => ({
   ...(await orig<typeof import('@/lib/seo')>()),
   useEntitySlugOrId: () => ({ id: h.routeId, slug: null, arrivedViaUuid: false, notFound: false }),
@@ -37,7 +36,7 @@ vi.mock('@/lib/seo', async (orig) => ({
 }));
 
 import { AmbassadorBadge, AMBASSADOR_LABEL, AMBASSADOR_NOTE, AMBASSADOR_RPC } from '../AmbassadorBadge';
-import PersonPage from '@/modules/person-page/PersonPage';
+import PersonHub from '@/modules/person-page/hub/PersonHub';
 import DJProfile from '@/pages/DJProfile';
 import TeacherProfile from '@/pages/TeacherProfile';
 
@@ -162,7 +161,7 @@ function mountPage(page: Page, profileId: string) {
     ) : page === 'Teacher' ? (
       <MemoryRouter initialEntries={['/teachers/x']}><Routes><Route path="/teachers/:id" element={<TeacherProfile />} /></Routes></MemoryRouter>
     ) : (
-      <MemoryRouter><PersonPage person={snap(profileId)} /></MemoryRouter>
+      <MemoryRouter><PersonHub person={snap(profileId)} /></MemoryRouter>
     );
   return render(<QueryClientProvider client={qc}>{el}</QueryClientProvider>);
 }

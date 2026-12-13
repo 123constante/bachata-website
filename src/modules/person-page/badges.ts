@@ -103,9 +103,9 @@ const stageLabel = (djName: string | null): string => {
 /** One tag per role in ROLE_ORDER. The Teacher tag still shows while pages are closed, as plain text. */
 export function roleTagsFor(
   badge: PersonBadge,
-  opts: BadgeOpts & { withStageName?: boolean; exclude?: PersonRole },
+  opts: BadgeOpts & { withStageName?: boolean },
 ): RoleTag[] {
-  return ROLE_ORDER.filter((r) => badge.roles.includes(r) && r !== opts.exclude).map((role) => ({
+  return ROLE_ORDER.filter((r) => badge.roles.includes(r)).map((role) => ({
     role,
     label: role === 'dj' && opts.withStageName ? stageLabel(badge.djName) : ROLE_LABEL[role],
     href: hrefForRole(role, badge.id, opts),

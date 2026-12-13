@@ -93,18 +93,13 @@ describe.each([false, true])('badges, teacherPagesOpen=%s', (open) => {
   });
 });
 
-describe('names, exclude, parse', () => {
+describe('names, parse', () => {
   it('stage name leads only in the dj context', () => {
     const p = { name: 'Real Name', djName: 'Kiko' };
     expect(nameFor('dj', p)).toBe('Kiko');
     expect(nameFor('other', p)).toBe('Real Name');
     expect(nameFor('dj', { name: 'Real Name', djName: null })).toBe('Real Name');
     expect(nameFor('dj', { name: 'Real Name' })).toBe('Real Name');
-  });
-
-  it('exclude drops the role of the page you are on', () => {
-    const b = parse(SHAPES[3]);
-    expect(roleTagsFor(b, { teacherPagesOpen: true, exclude: 'dj' }).map((t) => t.label)).toEqual(['Dancer']);
   });
 
   it('linkFor on a missing badge is null', () => {

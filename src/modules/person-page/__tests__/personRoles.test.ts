@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   derivePersonRoles,
-  otherRoles,
   peoplePath,
   rolePagePath,
   strongestRole,
@@ -54,18 +53,11 @@ describe('derivePersonRoles: role combinations', () => {
 });
 
 describe('links', () => {
-  it('role pages and person tabs', () => {
+  it('role pages and the person page', () => {
     expect(rolePagePath('teacher', 'ana-g')).toBe('/teachers/ana-g');
     expect(rolePagePath('dj', 'ana-g')).toBe('/djs/ana-g');
     expect(rolePagePath('dancer', 'ana-g')).toBe('/dancers/ana-g');
     expect(peoplePath('ana-g')).toBe('/people/ana-g');
-    expect(peoplePath('ana-g', 'teacher')).toBe('/people/ana-g#teaching');
-    expect(peoplePath('ana-g', 'dj')).toBe('/people/ana-g#dj');
-    expect(peoplePath('ana-g', 'dancer')).toBe('/people/ana-g#dancing');
-  });
-  it('"Also" lists every other role in tab order', () => {
-    expect(otherRoles(['teacher', 'dj', 'dancer'], 'dj')).toEqual(['teacher', 'dancer']);
-    expect(otherRoles(['dancer'], 'dancer')).toEqual([]);
   });
 });
 

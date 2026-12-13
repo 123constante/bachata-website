@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createServerQueryClient } from "@/App";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN, type SeoInput } from "@/lib/seo";
-import PersonPage from "@/modules/person-page/PersonPage";
+import PersonHub from "@/modules/person-page/hub/PersonHub";
 import { DEGRADED_EDGE_TTL_SECONDS, loadPublicPageV2 } from "@/modules/dancer-app/public-page/loadPublicPage";
 import { loadPersonSnapshot } from "@/modules/person-page/reads";
 import { ROLE_PAGE_BASE, strongestRole } from "@/modules/person-page/personRoles";
@@ -94,7 +94,7 @@ export default function PeopleRoute({ loaderData, params }: Route.ComponentProps
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition key={params.id}>
-        <PersonPage person={loaderData.person} />
+        <PersonHub person={loaderData.person} />
       </InitialVisiblePageTransition>
     </HydrationBoundary>
   );

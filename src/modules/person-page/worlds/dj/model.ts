@@ -3,7 +3,7 @@
 import { buildSignInHref } from '@/lib/authRouting';
 import { resolvePublicName } from '@/lib/publicName';
 import { listenLinks } from '@/components/dj/djRoleModel';
-import type { DjGig } from '@/components/dj/DjTiles';
+import type { DjGig } from '@/components/dj/djRoleModel';
 import { FIND_A_PARTY, cityLabel, countLabel, dayNumber, flagCode, gigDateLabel, monthLabel, showsJoinInvite, timeLabel, worldNames } from '../../facts';
 
 export type DjWorldInput = {

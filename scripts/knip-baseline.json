@@ -410,7 +410,6 @@
   "exports|src/modules/organiser/wizard/nudgeStore.ts|markNotNow",
   "exports|src/modules/person-page/frame/index.ts|currentHistoryIdx",
   "exports|src/modules/person-page/frame/index.ts|usePhotoFallback",
-  "exports|src/modules/person-page/personRoles.ts|visibleRoles",
   "exports|src/modules/person-page/worlds/teacher/index.ts|CLASSES_LABEL",
   "exports|src/modules/person-page/worlds/teacher/index.ts|INVITE_LABEL",
   "exports|src/modules/person-page/worlds/teacher/index.ts|TEACHER_ROOM",

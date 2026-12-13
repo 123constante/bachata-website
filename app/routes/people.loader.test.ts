@@ -7,7 +7,7 @@ const notFound = vi.hoisted(() => vi.fn(() => { throw new Error("404"); }));
 
 vi.mock("@/App", () => ({ createServerQueryClient: () => ({}) }));
 vi.mock("@tanstack/react-query", () => ({ dehydrate: () => ({}), HydrationBoundary: () => null }));
-vi.mock("@/modules/person-page/PersonPage", () => ({ default: () => null }));
+vi.mock("@/modules/person-page/hub/PersonHub", () => ({ default: () => null }));
 vi.mock("@/modules/person-page/reads", () => ({ loadPersonSnapshot: snapshot }));
 vi.mock("@/modules/dancer-app/public-page/loadPublicPage", () => ({
   DEGRADED_EDGE_TTL_SECONDS: 60,
