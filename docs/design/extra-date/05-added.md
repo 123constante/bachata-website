@@ -1,0 +1,40 @@
+# Spec: extra-date/05-added (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.scroll.pad @ 0,0,390,771: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 80px; display block; align start
+- div.nav @ 16,10,358,40: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- button.link "9 My events" @ 16,10,85.2,40: font 15px/20.25px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- span.live "Live" @ 329.8,17.9,44.2,24.2: font 12px/16.2px w700 ls normal; color rgb(23, 113, 58); bg rgb(230, 244, 234); radius 99px; pad 4px 10px; display block; align start
+- div.date @ 16,52,358,49.9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 2px 0px 12px; gap 8px; display flex; align start
+- button.arrow "9" @ 16,54.9,44,44: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center
+- div @ 68,52,254,49.9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align center
+- strong "Tue 15 Dec" @ 68,52,254,31: font 23px/31.05px w700 ls -0.23px; color rgb(29, 10, 3); display block; align center
+- small "Unidos Flow" @ 68,83,254,18.8: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align center
+- span.extra "Extra" @ 209.7,83,44,18.8: font 11px/14.85px w700 ls normal; color rgb(185, 72, 26); bg rgb(251, 234, 223); radius 99px; pad 2px 8px; display inline-block; align center
+- button.arrow ":" @ 330,54.9,44,44: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center
+- div @ 16,105.9,358,40: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin -8px 0px 8px; display block; align center
+- button.link "All 53 dates" @ 152.3,105.9,85.3,40: font 15px/20.25px w600 ls normal; color rgb(185, 72, 26); display inline-flex; align left
+- div.block @ 16,153.9,358,59.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 223); radius 16px; pad 10px 12px; margin 0px 0px 6px; gap 2px; display flex; align start
+- b "Bachata Class" @ 28,163.9,334,21.6: font 16px/21.6px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- small "19:00 to 21:00" @ 28,187.5,334,16.2: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- div.block.party @ 16,219.7,358,59.8: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); bg rgb(236, 232, 251); radius 16px; pad 10px 12px; margin 0px 0px 6px; gap 2px; display flex; align start
+- b "Bachata Party" @ 28,229.7,334,21.6: font 16px/21.6px w700 ls normal; color rgb(47, 35, 112); display block; align start
+- small "21:00 to 00:00" @ 28,253.3,334,16.2: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- div.facts @ 16,289.5,358,162.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 10px 0px 0px; gap 8px; display grid; align start
+- button.fact @ 16,289.5,175,79: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Venue" @ 29,300.5,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "G Happy Feet Studios" @ 29,319.6,149,18.9: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- button.fact @ 199,289.5,175,79: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Price" @ 212,300.5,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "�10 door � �8 online (example)" @ 212,319.6,149,37.8: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- button.fact @ 16,376.4,175,75.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Flyer" @ 29,387.4,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b @ 29,406.6,149,34: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- span.thumb @ 29,406.6,149,34: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); radius 8px; display block; align left
+- button.fact @ 199,376.4,175,75.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 16px; pad 10px 12px; gap 3px; display flex; align left
+- small "Description" @ 212,387.4,149,16.2: font 12px/16.2px w600 ls normal; color rgb(107, 95, 87); display block; align left
+- b "Same as usual" @ 212,406.6,149,18.9: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- button.quiet "Remove this date" @ 16,461.6,358,44: font 14px/18.9px w600 ls normal; color rgb(179, 38, 30); margin 10px 0px 0px; display block; align center
+- button.fab "+ Add a date" @ 242.2,708,131.8,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 99px; pad 0px 20px; display block; align left
+- div.foot @ 0,771,390,73: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 10px 16px; gap 8px; display grid; align start
+- button.ghost "See it as dancers see it" @ 16,782,175,52: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; display block; align center
+- button.main "Share Tue 15 Dec" @ 199,782,175,52: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
