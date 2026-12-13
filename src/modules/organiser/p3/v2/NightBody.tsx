@@ -25,6 +25,7 @@ import { SessionSheetV2 } from './SessionSheetV2';
 import type { CancelResult } from './CancelNight';
 import { NightDate } from './NightDate';
 import { NightCancelled } from './NightCancelled';
+import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
 import { NightVideo } from './NightVideo';
 import { VID } from './copyVideo';
@@ -221,6 +222,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     } finally { setNoDoorPending(false); }
   };
   const [videoNote, setVideoNote] = useState(false);
+  const [backOnId, setBackOnId] = useState<string | null>(null);
   const slot = { ws, date, soldCount, onOpenTickets };
 
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
@@ -230,6 +232,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       <NightDate {...slot} />
+      {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
@@ -256,7 +259,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      <NightCancelled {...slot} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
+      <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
