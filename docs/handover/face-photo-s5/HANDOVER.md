@@ -32,9 +32,14 @@ Compare: https://github.com/123constante/bachata-website/compare/main...claude/f
 ## Verified on real data
 - Shapes surveyed: prod `dancer_profiles` (read-only counts): 176 with an own-host photo (media.bachatacalendar.co.uk), 128 with no photo, 2 with a foreign URL (unsplash). All three are covered by the existing fixture shapes the screen tests use (completeAllExtras, emptyStub, adminUnclaimedPhotoless, plus the legacy foreign photo in photo.spec.ts).
 - Checks run: vitest `src/modules/dancer-app/screens/photo/` + `src/components/profile/__tests__` (179 passed). New flag-on tests fail on main (14 of 15; the flag-off one passes on both). `npx tsc --noEmit -p .` zero errors. `npm run check:mojibake` clean. `npm run lint`: 6 links red, the same 6 red on origin/main (onboarding-write-doors, no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid), none touch these files. `photo.spec.ts` e2e: 5 pass, the offline test fails on main too.
-- NOT verified: a real photo that answers `ok` with the real model in the browser (the walk image is a drawn gradient, so the real check refused it as `none`; the `ok` path is covered by unit tests). The model `face_landmarker.task` is not under `public/mediapipe/models` on this branch, so a crop that passes the first stage may answer `unchecked`. The Vercel preview URL was not read (no `gh api` allowed). Full `npm run pre-ship` and the full e2e gate were not run.
+- NOT verified: a real photo that answers `ok` with the real model in the browser (the walk image is a drawn gradient, so the real check refused it as `none`; the `ok` path is covered by unit tests). The Vercel preview URL was not read (no `gh api` allowed). Full `npm run pre-ship` and the full e2e gate were not run.
 
 ## Phone QA
 - Sizes checked: 390x844 (Playwright, Chromium, poster look and dark look, `VITE_ENABLE_FACE_PHOTO=true`).
 - Walked: pick (rule + three examples above the words), crop, Next shows "Checking your photo&hellip;" disabled with Back live, the real MediaPipe check refuses, the box appears under the zoom slider and scrolls into view, a 2nd Next shows the help link, Back to setup leaves with no upload. No horizontal scroll.
 - Not verified: a real phone, the accepted preview with a real face, the unchecked re-check at Use this photo in a browser (unit-tested only).
+
+## Fix 1 (disabled ghost buttons look live)
+- `data-checking` marker on `photo-crop-another` and `photo-another` while the face check runs; one rule in `posterPhoto.css` gives them spec 07 colours. Plain `:disabled` and `saving` untouched.
+- Tests in `photoFaceCheck.test.tsx` failed on the unfixed code (2 of 3 new), pass now; photo folder 110/110.
+- NOT verified: the 390x844 browser walk with computed colours (not run in this worker); `review-3127-r1` branch was not on origin, so the review Blocker text was taken from the brief. Full pre-ship not run.

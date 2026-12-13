@@ -58,8 +58,7 @@ the late answer is dropped.
 
 - Pick/crop words colour is `var(--mut)` (NOTE_MUTED), spec `rgb(21,19,17)`.
 - Crop box is 300px with radius 12 (box-model of main); spec 270x270, 3px border, radius 4.
-- Disabled pill colours come from the shared `PrimaryButton`/`GhostButton` disabled style; spec case 07
-  shows `rgb(107,98,87)` fill on both.
+- Disabled ghost pills ("Choose a different photo", "Take another") while checking: fixed in fix 1 with a `data-checking` marker and one rule in `posterPhoto.css` (the `button:not(:first-child)` rule had beaten `:disabled`); now `rgb(107,98,87)` fill as spec case 07.
 - Preview "This is how people will see you." keeps main's bordered note; spec 08 shows a plain line;
   preview image is main's 50% square with radius 12, spec 150x150 round.
 - Zoom label `fontSize 14` (main), spec 15px/21px.

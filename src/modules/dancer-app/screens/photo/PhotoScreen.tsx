@@ -390,7 +390,7 @@ const PhotoScreen = () => {
             <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done">
               {frozen ? <>Checking your photo&hellip;</> : 'Next'}
             </PrimaryButton>
-            <GhostButton disabled={frozen} onClick={startOver} testId="photo-crop-another">
+            <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another">
               Choose a different photo
             </GhostButton>
             {backLink}
@@ -427,7 +427,7 @@ const PhotoScreen = () => {
             <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
               {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
             </PrimaryButton>
-            <GhostButton disabled={phase === 'saving' || frozen} onClick={startOver} testId="photo-another">
+            <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
               Take another
             </GhostButton>
           </StickyActions>

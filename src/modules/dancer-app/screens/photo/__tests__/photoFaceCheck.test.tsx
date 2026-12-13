@@ -264,6 +264,46 @@ describe('stale answers', () => {
   });
 });
 
+describe('checking marker on the ghost buttons', () => {
+  const mark = (id: string) => screen.getByTestId(id).hasAttribute('data-checking');
+  it('crop: on "Choose a different photo" only while checking', async () => {
+    const d = deferred<FaceVerdict>();
+    check.mockReturnValueOnce(d.promise);
+    await open('/app/me/photo?return=/app/welcome');
+    await toCrop();
+    expect(mark('photo-crop-another')).toBe(false);
+    await next();
+    expect(mark('photo-crop-another')).toBe(true);
+    expect(screen.getByTestId('photo-back').hasAttribute('data-checking')).toBe(false);
+    await act(async () => { d.resolve('ok'); });
+    await screen.findByTestId('photo-preview');
+    expect(mark('photo-another')).toBe(false);
+  });
+  it('preview: on "Take another" while the re-check runs, gone after', async () => {
+    check.mockResolvedValueOnce('unchecked');
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-preview');
+    const d = deferred<FaceVerdict>();
+    check.mockReturnValueOnce(d.promise);
+    await use();
+    expect(mark('photo-another')).toBe(true);
+    await act(async () => { d.resolve('none'); });
+    await screen.findByTestId('face-refusal');
+    expect(screen.queryByTestId('photo-another')).toBeNull();
+  });
+  it('flag off: never present', async () => {
+    h.flags.facePhoto = false;
+    await open();
+    await toCrop();
+    expect(mark('photo-crop-another')).toBe(false);
+    await next();
+    await screen.findByTestId('photo-preview');
+    expect(mark('photo-another')).toBe(false);
+  });
+});
+
 describe('flag off', () => {
   it('never calls the check; the pick words and Next are main', async () => {
     h.flags.facePhoto = false;
