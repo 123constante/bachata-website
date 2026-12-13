@@ -10,6 +10,9 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
+// Signed in, as on the preview walk: the going card reads nothing for a signed-out viewer. One stable object (hook deps).
+const AUTH = vi.hoisted(() => ({ user: { id: 'fx-user', is_anonymous: false }, session: null, isLoading: false }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => AUTH }));
 import P3Routes from '../../../shell/P3Routes';
 import { DATE_CASES } from '../eventDatesFixture';
 import taps from '../eventDatesTaps.json';
