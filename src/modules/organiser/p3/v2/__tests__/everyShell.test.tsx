@@ -70,11 +70,13 @@ describe('Every tab drawn like the new night page (flag on)', () => {
 });
 
 describe('Every tab spacing (frozen mockup ev-every)', () => {
-  it('nightBody.css scopes the Every spacing to the every-shell root only', async () => {
+  it('nightBody.css carries the mockup spacing as the base rules (night page and Every tab)', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/modules/organiser/p3/v2/nightBody.css', 'utf8');
-    expect(css).toMatch(/\.nb-root\[data-testid='every-shell'\] \{ margin-top: 0; \}/);
-    expect(css).toMatch(/\[data-testid='every-shell'\] \.nnt-party \.nnt-open \{ min-height: 60px; \}/);
-    expect(css).toMatch(/\[data-testid='every-shell'\] \.nb-chips \{ margin: 4px 0 0; \}/);
+    expect(css).toMatch(/\.nb-root \{[^}]*margin: 0;/);
+    expect(css).toMatch(/\.nnt-open \{[^}]*min-height: 0;/);
+    expect(css).toMatch(/\.nb-root \.nnt-party \.nnt-open \{ min-height: 60px; \}/);
+    expect(css).toMatch(/\.nb-chips \{[^}]*margin: 4px 0 0;/);
+    expect(css).not.toContain("data-testid='every-shell'");
   });
 });
