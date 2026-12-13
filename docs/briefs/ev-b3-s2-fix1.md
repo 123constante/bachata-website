@@ -1,6 +1,6 @@
 # ev-b3 S2 fix1: picker and invite look is opt-in, CSS to frames
 
-Size: 5 files, under 400 lines. PR #3137, branch `claude/ev-b3-s2` (already exists: keep working on it, push to it, no new PR).
+Size: 5 files, 350 lines. PR #3137, branch `claude/ev-b3-s2` (already exists: keep working on it, push to it, no new PR).
 First: `git fetch origin main brief/ev-b3 claude/review-3137-r1 && git merge origin/main`.
 Findings: `git show origin/claude/review-3137-r1:docs/review/3137-r1.md`. Original brief and frames: `git show origin/brief/ev-b3:docs/briefs/ev-b3-s2.md` and `...ev-b3-s2-frames.md`; its rules still apply. Never run `gh api`. Paths are under `src/modules/organiser/p3`.
 
