@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LEVEL_LABEL, buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
 import { moveDateCommand } from '../../shared/seriesCommands';
 import { fullDate } from '../../shared/dateWords';
@@ -10,6 +11,7 @@ import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import { flags } from '@/lib/featureFlags';
+import './nightBody.css';
 import { FWD, buildForward, forwardLabel, laterNights, teachersChanged } from './forwardTeachers';
 
 const W = V2.whenSheet;
@@ -76,14 +78,21 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
     setProblem(r.ok ? null : r.error);
     return r.ok;
   };
-  const onDone = (row: DraftSession) => {
-    const was = editing?.row;
-    setEditing(null);
-    if (flags.organiserTeachersForward && !oneOff && was && laterDates && teachersChanged(was, row)) {
-      const later = laterNights(laterDates, date, today);
-      if (later.length > 0) { setAsk({ next: original.map((r) => (r.key === was.key ? row : r)), edited: row, later }); return; }
-    }
-    void save(editing?.row ? original.map((r) => (r.key === editing.row?.key ? row : r)) : [...original, row]);
+  const doneBusy = useRef(false);
+  // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
+  const onDone = async (row: DraftSession) => {
+    if (doneBusy.current) return;
+    doneBusy.current = true;
+    try {
+      const was = editing?.row;
+      const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
+      if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
+      if (flags.organiserTeachersForward && !oneOff && was && laterDates && teachersChanged(was, row)) {
+        const later = laterNights(laterDates, date, today);
+        if (later.length > 0) { setEditing(null); setAsk({ next, edited: row, later }); return; }
+      }
+      if (await save(next)) setEditing(null);
+    } finally { doneBusy.current = false; }
   };
   const saveForward = async () => {
     if (!ask || !prog.data) return;
@@ -132,11 +141,12 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
           <p className="hint">{W.foot}</p>
         </div>
       )}
-      {problem && <p className="err" role="alert" data-testid="when-problem">{problem}</p>}
+      {problem && !editing && <p className="err" role="alert" data-testid="when-problem">{problem}</p>}
+      {problem && editing && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
       {editing && (
         <SessionSheetV2 row={editing.row} count={shown.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: eventName ?? 'the event', dateLabel: long, canForwardItem: !oneOff && laterNights(laterDates ?? [], date, today).length > 0 }}
-          onDone={onDone} onRemove={onRemove} onClose={() => setEditing(null)} />
+          onDone={onDone} onRemove={onRemove} onClose={() => { setEditing(null); setProblem(null); }} />
       )}
       {ask && (
         <V2Sheet open title={FWD.title} onClose={() => setAsk(null)}>
