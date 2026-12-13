@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { MemoryRouter, Route, Routes, UNSAFE_LocationContext, UNSAFE_RouteContext, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, useParams, Routes, UNSAFE_LocationContext, UNSAFE_RouteContext, useSearchParams } from 'react-router-dom';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +20,7 @@ import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
 import { eventsFixtureClient } from './eventsFixture';
+import { DATE_CASES, datesRows, datesStart, datesState, isDateCase, seedDates, type DatesCtx } from './eventDatesFixture';
 
 /**
  * Test page for the event page and its status frames (flags organiserMatchFixtures + organiserEditorV2, route /account/p3/fixture/event?case=<case>).
@@ -31,6 +32,7 @@ import { eventsFixtureClient } from './eventsFixture';
 export const EVENT_FIXTURE_CASES = [
   'ev-night', 'ev-every', 'ev-end', 'ev-pause-ask', 'ev-paused', 'ev-restarted', 'ev-ended', 'ev-liveagain', 'ev-lastnight', 'ev-cancelall',
   'ev-remove-sold', 'ev-remove-ask', 'ev-removed', 'ev-end-tonight', 'ev-one-night', 'ev-one-end', 'ev-one-paused', 'ev-one-ended',
+  ...DATE_CASES,
 ] as const;
 export type EventFixtureCase = (typeof EVENT_FIXTURE_CASES)[number];
 
@@ -94,6 +96,7 @@ const XMAS = homeRow('fx-xs', 'Christmas Social', 'live', ['2026-12-19']);
 const PAST = homeRow('fx-past', 'Summer social', 'ended', []);
 const SUN = homeRow('fx-bs', 'Bachata Sundays', 'live', SUNDAYS);
 const rowsOf = (c: EventFixtureCase) => {
+  if (isDateCase(c)) return datesRows(c, datesCtx(undefined));
   const bf = (life: string) => homeRow(BF, 'Bachata Fridays', life, FRIDAYS);
   const ws = (life: string) => homeRow(WS, 'Winter social', life, ['2026-12-19']);
   switch (c) {
@@ -109,7 +112,7 @@ const rowsOf = (c: EventFixtureCase) => {
 };
 /** Router state a frame that follows a save arrives with (the same state the status sheets navigate with). */
 const stateOf = (c: EventFixtureCase): Record<string, string> | undefined =>
-  c === 'ev-ended' ? { p3Finished: BF } : c === 'ev-one-ended' ? { p3Finished: WS } : c === 'ev-removed' ? { p3Toast: 'Removed from your events.', p3RemovedDay: 'Friday' } : undefined;
+  isDateCase(c) ? datesState(c, BF) : c === 'ev-ended' ? { p3Finished: BF } : c === 'ev-one-ended' ? { p3Finished: WS } : c === 'ev-removed' ? { p3Toast: 'Removed from your events.', p3RemovedDay: 'Friday' } : undefined;
 
 /** The sessions of one night in the occurrence-programme read shape (organiser_get_occurrence_programme_v1): sessions plus session_people, roles teaching / djing. */
 const wire = (id: string, type: string, title: string, start: string, end: string, levels: string[], people: Array<[string, string, string]>) => ({
@@ -143,12 +146,19 @@ function seedNight(qc: QueryClient, sid: string, i: number, userId: string | und
     seriesId: sid, canEdit: true, role: 'owner', viewOnlyReason: null, seriesEnabled: true, adminLocked: false, audience: 'new_only', audienceAdminSet: false,
     nights: [{ occurrenceId: occId, date, startLocal: '20:00', cutoffTime: '02:00', chip: 'open', raffleOn: true, entries: 12, locked: false, winner: null, canSet: true, refuseReason: null }],
   } });
-  qc.setQueryData(goingKeys.event(userId, `series:${sid}`), { public_event_id: sid, nights: [{
+  // Merged, not replaced: a series seeded for two nights (ev-d) keeps both "5 going" rows.
+  qc.setQueryData(goingKeys.event(userId, `series:${sid}`), (old: { nights: Array<{ occurrence_id: string }> } | undefined) => ({ public_event_id: sid, nights: [...(old?.nights ?? []).filter((n) => n.occurrence_id !== occId), {
     occurrence_id: occId, occurrence_date: date, starts_at_local: `${date}T20:00:00`, is_cancelled: false, going_count: 5,
     people: ['Aisha', 'Bea', 'Cal'].map((n, k) => ({ dancer_profile_id: null, first_name: n, photo_url: null, k })),
-  }] });
+  }] }));
   if (sid === BF) qc.setQueryData(unclaimedKey(occId, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia', 'fx-p-james']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
 }
+
+/** What the ev-d-* cases need from this file's builders (their data is in eventDatesFixture.ts). */
+const datesCtx = (userId: string | undefined): DatesCtx => ({
+  BF, WS, FRIDAYS, RULE, homeRow, workspaceOf, rows: { sun: SUN, xmas: XMAS, past: PAST },
+  seedNight: (qc, sid, i) => seedNight(qc, sid, i, userId),
+});
 
 function clientOf(c: EventFixtureCase, userId: string | undefined) {
   const qc = eventsFixtureClient(rowsOf(c) as never, userId);
@@ -169,6 +179,7 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   qc.setQueryData(['org-organiser-pages', ORG], [{ id: ORG, name: 'Latin Nights London', avatarUrl: null }]);
   seedNight(qc, BF, 4, userId);
   seedNight(qc, WS, 0, userId);
+  if (isDateCase(c)) seedDates(qc, c, datesCtx(userId));
   qc.setQueryData(['cancellation-reasons'], [{ key: 'x', label: 'Venue not available' }, { key: 'n', label: 'No reason' }]);
   // 12 tickets sold on the one type (the Sold / cancel-all / remove-blocked frames).
   // The cache holds parsed TicketType rows (parseTypeRow: pricePence, seriesId ...), not raw table rows: a raw seed read as pricePence undefined, "Online ticket £NaN".
@@ -218,6 +229,12 @@ function useFixedClock(iso: string | null) {
   }, [iso]);
 }
 
+/** A date tile links to /events/:id/night/:occ; the real app redirects it to the event page with ?night= (ToEditor). */
+function NightRedirect() {
+  const { seriesId = '', occurrenceId = '' } = useParams();
+  return <Navigate to={`${P3_PATHS.event(seriesId)}?night=${encodeURIComponent(occurrenceId)}`} replace />;
+}
+
 function MyEvents(): ReactNode {
   const c = useEventChoice();
   const redirect = useNoPageRedirect();
@@ -233,7 +250,8 @@ export default function EventFixture() {
   useStubbedRpc(name);
   const qc = useMemo(() => (name ? clientOf(name, userId) : null), [name, userId]);
   if (!name || !qc) return <p data-testid="event-fixture-unknown">Unknown case. Use ?case={EVENT_FIXTURE_CASES.join(' | ')}</p>;
-  const start = PAGE_CASES[name] ?? P3_PATHS.events;
+  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : null;
+  const start = own ? `${P3_PATHS.event(own.split('?')[0])}${own.includes('?') ? `?${own.split('?')[1]}` : ''}` : (PAGE_CASES[name] ?? P3_PATHS.events);
   return (
     // Own router (a router cannot sit inside a router): the outer location and route contexts are cleared for this subtree.
     <UNSAFE_LocationContext.Provider value={null as never}>
@@ -242,6 +260,7 @@ export default function EventFixture() {
           <MemoryRouter initialEntries={[{ pathname: start.split('?')[0], search: start.includes('?') ? `?${start.split('?')[1]}` : '', state: stateOf(name) }]}>
             <Routes>
               <Route element={<R4Shell />}>
+                <Route path={`${P3_PATHS.events}/:seriesId/night/:occurrenceId`} element={<NightRedirect />} />
                 <Route path={`${P3_PATHS.events}/:seriesId`} element={<R4EditorGate fallback={<R4Night />} />} />
                 <Route path="*" element={<MyEvents />} />
               </Route>
