@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DATE_HAS_PEOPLE, MOVE_PEOPLE_COPY, peopleCountsOf, pickDayProblem, type PeopleCounts } from '../model';
+import { DATE_HAS_PEOPLE, MOVE_PEOPLE_COPY, pickDayProblem, type PeopleCounts } from '../model';
 import './moveDate.css';
 
 /** The new words of the move-a-date sheet (frames ev-d-move-*). Kept here, not in copy.ts. */
-export const MD = {
-  open: 'Move this date',
+const MD = {
   title: 'Move this date',
   why: (weekday: string) => `Pick the new day. This date only. Your other ${weekday}s stay.`,
   label: 'Move to',
   go: 'Move date',
   cancel: 'Cancel',
-  undo: 'Undo',
-  undoFailed: 'Could not move it back. ',
 } as const;
 
 /** A refusal for people on the date: the raw `date_has_people:` text, or the friendly line the shared runner turns it into. */
@@ -99,10 +96,4 @@ export function MoveDateSheet({ today, current, weekday = 'Friday', taken, initi
     </div>,
     document.body,
   );
-}
-
-/** A read of a refusal: people on the date (with counts) or null. */
-export function peopleOf(e: unknown): { counts: PeopleCounts | null } | null {
-  const msg = e && typeof e === 'object' ? (e as { message?: unknown }).message : null;
-  return isPeopleRefusal(msg) ? { counts: peopleCountsOf(e) } : null;
 }
