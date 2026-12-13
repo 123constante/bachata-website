@@ -1,0 +1,408 @@
+# ev-b3 c1: mockup frames (390x844, CSS px)
+
+Each row: element "text" @ x,y,w,h style. Styles:
+
+- s1: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 22px 22px 0px 0px; pad 16px; gap 10px; display flex; align start
+- s2: font 19px/25.65px w700 ls normal; color rgb(29, 10, 3); display flex; align start
+- s3: font 19px/25.65px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- s4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 15px 0px; display block; align start
+- s5: font 15px/20.25px w700 ls normal; color rgb(179, 38, 30); margin 15px 0px; display block; align start
+- s6: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; display block; align center
+- s7: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
+- s8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- s9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display flex; align start
+- s10: font 15px/20.25px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- s11: font 12px/16.2px w700 ls normal; color rgb(23, 113, 58); bg rgb(230, 244, 234); radius 99px; pad 4px 10px; display block; align start
+- s12: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 2px 0px 14px; gap 8px; display flex; align start
+- s13: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center; opacity 0.3
+- s14: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align center
+- s15: font 23px/31.05px w700 ls -0.23px; color rgb(29, 10, 3); display block; align center
+- s16: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display inline; align center
+- s17: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center
+- s18: font 15px/20.25px w600 ls normal; color rgb(23, 113, 58); bg rgb(230, 244, 234); radius 12px; pad 10px 12px; margin 0px 0px 12px; display block; align start
+- s19: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap normal 8px; display grid; align start
+- s20: font 13px/17.55px w700 ls normal; color rgb(29, 10, 3); pad 11px 0px 0px; display block; align start
+- s21: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 6px; gap 6px; display flex; align start
+- s22: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 223); radius 16px; pad 10px 12px; gap 2px; display flex; align start
+- s23: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 2px; display flex; align left
+- s24: font 16px/21.6px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- s25: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- s26: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 6px 0px 0px; gap 6px; display flex; align start
+- s27: font 14px/18.9px w700 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 99px; pad 0px 12px 0px 5px; gap 6px; display flex; align start
+- s28: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); radius 50%; display flex; align start
+- s29: font 12px/16.2px w700 ls normal; color rgb(107, 95, 87); display block; align start
+- s30: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); bg rgb(236, 232, 251); radius 16px; pad 10px 12px; gap 2px; display flex; align start
+- s31: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); gap 2px; display flex; align left
+- s32: font 16px/21.6px w700 ls normal; color rgb(47, 35, 112); display block; align left
+- s33: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); margin 6px 0px 0px; gap 6px; display flex; align start
+- s34: font 13px/17.55px w600 ls normal; color rgb(107, 95, 87); display block; align start
+- s35: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- s36: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); border 1px dashed rgb(217, 183, 163); radius 16px; margin 8px 0px 0px; display block; align center
+- s37: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 4px 0px 0px; gap 6px 4px; display flex; align start
+- s38: font 13px/17.55px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 99px; pad 8px 6px; display block; align center
+- s39: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 2px solid rgb(232, 226, 220); radius 18px; pad 10px 14px; margin 12px 0px 0px; gap 10px; display flex; align left
+- s40: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display flex; align left
+- s41: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 10px 0px 0px; display flex; align left
+- s42: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); border 2px solid rgb(255, 255, 255); radius 50%; display flex; align left
+- s43: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); border 2px solid rgb(255, 255, 255); radius 50%; margin 0px 0px 0px -8px; display flex; align left
+- s44: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- s45: font 20px/27px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- s46: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 12px 0px 0px; gap 8px; display grid; align start
+- s47: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display block; align center
+- s48: font 34px/37.4px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- s49: font 14px/18.9px w600 ls normal; color rgb(179, 38, 30); margin 10px 0px 0px; display block; align center
+- s50: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 10px 16px; display block; align start
+- s51: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- s52: font 15px/18px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; pad 4px 8px; display block; align center
+- s53: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- s54: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 8px 0px; gap 10px; display flex; align left
+- s55: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- s56: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display inline; align left
+- s57: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 223); radius 12px; pad 10px 12px; margin 0px 0px 12px; display block; align start
+- s58: font 15px/20.25px w900 ls normal; color rgb(29, 10, 3); display block; align start
+- s59: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; margin 12px 0px 0px; display block; align center
+- s60: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(179, 38, 30); radius 99px; pad 4px 10px; display block; align start
+- s61: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- s62: font 20px/27px w800 ls normal; color rgb(29, 10, 3); margin 14px 0px 8px; display block; align start
+- s63: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(179, 38, 30); radius 14px; display block; align center
+- s64: font 15px/20.25px w400 ls normal; color rgb(107, 95, 87); display inline; align start
+- s65: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 10px; gap 10px; display flex; align start
+- s66: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- s67: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; margin 0px 0px 10px; display block; align center
+- s68: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); display grid; align start
+- s69: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); gap 4px; display flex; align center
+- s70: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display block; align center
+- s71: font 12px/16.2px w600 ls normal; color rgb(95, 82, 72); display inline; align center
+- s72: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); gap 4px; display flex; align center
+- s73: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display block; align center
+- s74: font 12px/16.2px w600 ls normal; color rgb(168, 70, 26); display inline; align center
+- s75: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(179, 38, 30); radius 14px; margin 12px 0px 0px; display block; align center
+- s76: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 14px; gap 8px; display grid; align start
+- s77: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); border 2px solid rgb(29, 10, 3); radius 18px; pad 14px; display block; align center
+- s78: font 15px/20.25px w400 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 16px; pad 16px; display block; align center
+- s79: font 19px/25.65px w700 ls normal; color rgb(255, 255, 255); display block; align center
+- s80: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 0px 0px 6px; gap 8px; display flex; align start
+- s81: font 15px/20.25px w600 ls normal; color rgb(107, 95, 87); bg rgb(247, 244, 241); border 2px solid rgb(232, 226, 220); radius 16px; pad 10px 0px; display block; align center
+- s82: font 34px/37.4px w900 ls normal; color rgb(107, 95, 87); display block; align center
+- s83: font 15px/20.25px w600 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 16px; pad 10px 0px; display block; align center
+- s84: font 34px/37.4px w900 ls normal; color rgb(29, 10, 3); display block; align center
+- s85: font 12px/14.4px w600 ls normal; color rgb(107, 95, 87); pad 4px 4px 0px; display block; align center
+
+## ev-c-ask-sold
+
+- div.sheet @ 0,531.5,390,312.5 s1
+- header "Cancel Fri 11 Dec?" @ 16,547.5,358,40 s2
+- button.link "Close" @ 321.8,547.5,52.2,40 s3
+- p "Dancers will see this date is cancelled." @ 16,612.5,358,20.3 s4
+- p "12 tickets sold." @ 16,672.8,358,20.3 s5
+- button.ghost "See buyers" @ 16,718,358,48 s6
+- button.main "Yes, cancel it" @ 16,776,358,52 s7
+
+## ev-c-ask-nosales
+
+- div.sheet @ 0,649.8,390,194.3 s1
+- header "Cancel Fri 11 Dec?" @ 16,665.8,358,40 s2
+- button.link "Close" @ 321.8,665.8,52.2,40 s3
+- p "Dancers will see this date is cancelled." @ 16,730.8,358,20.3 s4
+- button.main "Yes, cancel it" @ 16,776,358,52 s7
+
+## ev-c-back-on
+
+- div.scroll @ 0,0,390,771 s8
+- div.nav @ 16,10,358,40 s9
+- button.link "‹ My events" @ 16,10,85.2,40 s10
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s11
+- div.date @ 16,52,358,47.2 s12
+- button.arrow "‹" @ 16,53.6,44,44 s13
+- div @ 68,52,254,47.2 s14
+- strong "Fri 11 Dec" @ 68,52,254,31 s15
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s16
+- button.arrow "›" @ 330,53.6,44,44 s17
+- div.note "Back on." @ 16,113.2,358,40.3 s18
+- div.slot @ 16,165.5,358,113.8 s19
+- time "8pm" @ 16,165.5,46,113.8 s20
+- div.cols @ 70,165.5,304,107.8 s21
+- div.block @ 70,165.5,304,107.8 s22
+- button.open @ 82,175.5,280,39.8 s23
+- b "Beginners class" @ 82,175.5,280,21.6 s24
+- small "to 9pm · Beginner" @ 82,199.1,280,16.2 s25
+- div.pills @ 82,223.3,280,40 s26
+- span "Ana" @ 82,223.3,80.3,40 s27
+- i.face "A" @ 87,228.3,30,30 s28
+- span "Marco" @ 168.3,223.3,142.4,40 s27
+- i.face "M" @ 173.3,228.3,30,30 s28
+- small "Invited" @ 258.7,235.2,40.1,16.2 s29
+- div.slot @ 16,279.3,358,159.8 s19
+- time "9pm" @ 16,279.3,46,159.8 s20
+- div.cols @ 70,279.3,304,153.8 s21
+- div.block @ 70,279.3,304,153.8 s22
+- button.open @ 82,289.3,280,39.8 s23
+- b "Improvers class" @ 82,289.3,280,21.6 s24
+- small "to 10pm · Improver" @ 82,312.9,280,16.2 s25
+- div.pills @ 82,337,280,86 s26
+- span "Sofia" @ 82,337,164.3,40 s27
+- i.face "S" @ 87,342,30,30 s28
+- small "Not claimed" @ 164.4,349,69.9,16.2 s29
+- span "James" @ 82,383,148.7,40 s27
+- i.face "J" @ 87,388,30,30 s28
+- small "Expired" @ 174.3,395,44.4,16.2 s29
+- div.slot @ 16,439,358,134 s19
+- time "10pm" @ 16,439,46,134 s20
+- div.cols @ 70,439,304,128 s21
+- div.block.party @ 70,439,304,128 s30
+- button.open @ 82,449,280,60 s31
+- b "Social" @ 82,449,280,21.6 s32
+- small "to 2am" @ 82,472.6,280,16.2 s25
+- div.pills @ 82,517,280,40 s33
+- span "DJ Leo" @ 82,517,99.5,40 s27
+- i.face "DL" @ 87,522,30,30 s28
+- div.slot.last @ 16,573,358,17.5 s19
+- time "2am" @ 16,573,46,17.5 s34
+- span @ 70,573,304,17.5 s35
+- button.add "+ Add a class or party" @ 16,598.6,358,48 s36
+- div.chips.facts @ 16,650.6,358,86 s37
+- button "Venue" @ 16,650.6,116.7,40 s38
+- button "Tickets" @ 136.7,650.6,116.7,40 s38
+- button "Flyer" @ 257.3,650.6,116.7,40 s38
+- button "Video" @ 16,696.6,177,40 s38
+- button "Description" @ 197,696.6,177,40 s38
+- button.row @ 16,748.6,358,56 s39
+- span @ 32,761.6,308.3,30 s40
+- span @ 32,761.6,244.3,30 s41
+- i.face "A" @ 32,761.6,30,30 s42
+- i.face "B" @ 54,761.6,30,30 s43
+- i.face "C" @ 76,761.6,30,30 s43
+- i.face "+2" @ 98,761.6,30,30 s43
+- b "5 going" @ 286.3,766.5,54,20.3 s44
+- i "›" @ 350.3,763.1,7.7,27 s45
+- div.tiles.three @ 16,816.6,358,109.9 s46
+- button "Sold" @ 16,816.6,114,109.9 s47
+- b "12" @ 32,842.7,82,37.4 s48
+- button "Guests" @ 138,816.6,114,109.9 s47
+- b "4" @ 154,842.7,82,37.4 s48
+- button "In the raffle" @ 260,816.6,114,109.9 s47
+- b "12" @ 276,832.6,82,37.4 s48
+- button.quiet "Cancel Fri 11 Dec" @ 16,936.5,358,44 s49
+- div.foot @ 0,771,390,73 s50
+- div @ 16,782,358,52 s51
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s52
+- button.main "Share Fri 11 Dec" @ 199,782,175,52 s7
+
+## ev-c-one-why
+
+- div.sheet @ 0,282.5,390,561.5 s1
+- header "Why is it off?" @ 16,298.5,358,40 s2
+- button.link "Close" @ 321.8,298.5,52.2,40 s3
+- p.why "Dancers see your reason." @ 16,348.5,358,17.5 s53
+- button.row @ 16,376,358,56 s54
+- span @ 16,393.4,340.3,20.3 s55
+- b "Venue closed" @ 16,393.4,98.2,19 s56
+- i "›" @ 366.3,390,7.7,27 s45
+- button.row @ 16,442,358,56 s54
+- span @ 16,459.4,340.3,20.3 s55
+- b "Venue not available" @ 16,459.4,141.6,19 s56
+- i "›" @ 366.3,456,7.7,27 s45
+- button.row @ 16,508,358,56 s54
+- span @ 16,525.4,340.3,20.3 s55
+- b "Teacher unavailable" @ 16,525.4,145.5,19 s56
+- i "›" @ 366.3,522,7.7,27 s45
+- button.row @ 16,574,358,56 s54
+- span @ 16,591.4,340.3,20.3 s55
+- b "Bank holiday" @ 16,591.4,92.7,19 s56
+- i "›" @ 366.3,588,7.7,27 s45
+- button.row @ 16,640,358,56 s54
+- span @ 16,657.4,340.3,20.3 s55
+- b "Low signups" @ 16,657.4,91.3,19 s56
+- i "›" @ 366.3,654,7.7,27 s45
+- button.row @ 16,706,358,56 s54
+- span @ 16,723.4,340.3,20.3 s55
+- b "No reason" @ 16,723.4,74.1,19 s56
+- i "›" @ 366.3,720,7.7,27 s45
+- button.row @ 16,772,358,56 s54
+- span @ 16,789.4,340.3,20.3 s55
+- b "Other" @ 16,789.4,40.9,19 s56
+- i "›" @ 366.3,786,7.7,27 s45
+
+## ev-c-one-confirm
+
+- div.sheet @ 0,367.7,390,476.3 s1
+- header "Cancel the event on Saturday 19 December?" @ 16,383.7,358,51.3 s2
+- button.link "Close" @ 321.8,389.4,52.2,40 s3
+- p "Dancers will see:" @ 16,460,358,20.3 s4
+- div.note "Venue closed" @ 16,505.3,358,60.5 s57
+- b "Cancelled" @ 28,515.3,334,20.3 s58
+- p "12 tickets sold." @ 16,602.8,358,20.3 s5
+- button.ghost "See buyers" @ 16,648,358,48 s6
+- button.main "Yes, cancel the event" @ 16,718,358,52 s59
+- button.ghost "Back" @ 16,780,358,48 s6
+
+## ev-c-one-confirm-noreason
+
+- div.sheet @ 0,388,390,456 s1
+- header "Cancel the event on Saturday 19 December?" @ 16,404,358,51.3 s2
+- button.link "Close" @ 321.8,409.6,52.2,40 s3
+- p "Dancers will see:" @ 16,480.3,358,20.3 s4
+- div.note @ 16,525.5,358,40.3 s57
+- b "Cancelled" @ 28,535.5,334,20.3 s58
+- p "12 tickets sold." @ 16,602.8,358,20.3 s5
+- button.ghost "See buyers" @ 16,648,358,48 s6
+- button.main "Yes, cancel the event" @ 16,718,358,52 s59
+- button.ghost "Back" @ 16,780,358,48 s6
+
+## ev-c-one-cancelled
+
+- div.scroll @ 0,0,390,844 s8
+- div.nav @ 16,10,358,40 s9
+- button.link "‹ My events" @ 16,10,85.2,40 s10
+- span.live.off "Cancelled" @ 295.3,17.9,78.8,24.2 s60
+- div.date @ 16,52,358,47.2 s12
+- div @ 16,52,358,47.2 s14
+- strong "Sat 19 Dec" @ 16,52,358,31 s15
+- small "Winter social" @ 158.3,83,73.5,15 s16
+- p @ 16,114.2,358,20.3 s4
+- b "This date is cancelled." @ 16,114.2,163.7,19 s61
+- p.why "Dancers see: Venue closed" @ 16,149.5,358,17.5 s53
+- button.ghost "Put Sat 19 Dec back on" @ 16,167,358,48 s6
+- p "9 orders to refund, £120" @ 16,229,358,27 s62
+- button.main "Refund all £120" @ 16,264,358,52 s63
+- div @ 16,316,358,56 s9
+- span @ 16,323.3,82.3,40.5 s35
+- b "Maria S." @ 16,323.3,60,19 s61
+- span "1 ticket, £10" @ 16,343.5,82.3,19 s64
+- button.link "Refund" @ 322,323.5,52,40 s10
+- div @ 16,372,358,56 s9
+- span @ 16,379.3,96.1,40.5 s35
+- b "James K." @ 16,379.3,67.9,19 s61
+- span "2 tickets, £20" @ 16,399.5,96.1,19 s64
+- button.link "Refund" @ 322,379.5,52,40 s10
+- div @ 16,428,358,56 s9
+- span @ 16,435.3,82.3,40.5 s35
+- b "Priya D." @ 16,435.3,56.3,19 s61
+- span "1 ticket, £10" @ 16,455.5,82.3,19 s64
+- button.link "Refund" @ 322,435.5,52,40 s10
+- p.why "All 9 orders show here." @ 16,484,358,17.5 s53
+
+## ev-c-one-list
+
+- div.scroll @ 0,0,390,780 s8
+- div.date @ 16,12,358,31 s12
+- div @ 16,12,358,31 s14
+- strong "My events" @ 16,12,358,31 s15
+- div @ 16,57,358,24.2 s65
+- b "Winter social" @ 16,59,96.2,20.3 s66
+- span.live "Live" @ 329.8,57,44.2,24.2 s11
+- button.ghost "Share" @ 16,91.2,358,48 s67
+- button.row @ 16,149.2,358,56 s54
+- span @ 16,158.5,340.3,36.4 s55
+- b "Sat 19 Dec" @ 16,158.5,75.6,19 s56
+- small "Cancelled" @ 16,178.8,340.3,16.2 s25
+- i "›" @ 366.3,163.2,7.7,27 s45
+- button.row @ 16,205.2,358,56 s54
+- span @ 16,222.6,340.3,20.3 s55
+- b "Past parties" @ 16,222.6,86.2,19 s56
+- i "›" @ 366.3,219.2,7.7,27 s45
+- nav.tabs @ 0,780,390,64 s68
+- button "Home" @ 0,781,97.5,63 s69
+- svg @ 38.8,792.4,20,20 s70
+- path @ 41.3,794.9,15,6.7 s71
+- path @ 42.9,800.7,11.7,8.3 s71
+- path @ 47.1,804.1,3.3,5 s71
+- button "Events" @ 97.5,781,97.5,63 s72
+- svg @ 136.3,792.4,20,20 s73
+- rect @ 138.8,796.6,15,13.3 s74
+- button "Tickets" @ 195,781,97.5,63 s69
+- svg @ 233.8,792.4,20,20 s70
+- path @ 236.3,796.6,15,11.7 s71
+- button "You" @ 292.5,781,97.5,63 s69
+- svg @ 331.3,792.4,20,20 s70
+- circle @ 337.9,795.7,6.7,6.7 s71
+- path @ 334.6,803.2,13.3,6.7 s71
+
+## ev-c-all-ask
+
+- div.sheet @ 0,461.5,390,382.5 s1
+- header "Cancel every coming Friday?" @ 16,477.5,358,40 s2
+- button.link "Close" @ 321.8,477.5,52.2,40 s3
+- p "Dancers will see each coming date is cancelled." @ 16,542.5,358,20.3 s4
+- p "12 tickets sold." @ 16,602.8,358,20.3 s5
+- button.ghost "See buyers" @ 16,648,358,48 s6
+- button.main "Yes, cancel them all" @ 16,718,358,52 s75
+- button.ghost "Back" @ 16,780,358,48 s6
+
+## ev-c-all-ask-nosales
+
+- div.sheet @ 0,579.8,390,264.3 s1
+- header "Cancel every coming Friday?" @ 16,595.8,358,40 s2
+- button.link "Close" @ 321.8,595.8,52.2,40 s3
+- p "Dancers will see each coming date is cancelled." @ 16,660.8,358,20.3 s4
+- button.main "Yes, cancel them all" @ 16,718,358,52 s75
+- button.ghost "Back" @ 16,780,358,48 s6
+
+## ev-c-all-done
+
+- div.scroll @ 0,0,390,780 s8
+- div.date @ 16,12,358,31 s12
+- div @ 16,12,358,31 s14
+- strong "My events" @ 16,12,358,31 s15
+- div.tiles @ 16,57,358,52.3 s76
+- button "Fridays" @ 16,57,175,52.3 s77
+- button "Sundays" @ 199,57,175,52.3 s47
+- div @ 16,123.3,358,24.2 s65
+- b "Bachata Fridays" @ 16,125.3,117.4,20.3 s66
+- span.live "Live" @ 329.8,123.3,44.2,24.2 s11
+- button.ghost "Share" @ 16,157.5,358,48 s67
+- button.all @ 16,215.5,358,57.6 s78
+- b "Edit every Friday" @ 32,231.5,326,25.6 s79
+- p @ 16,288.1,358,20.3 s4
+- b "Or one event" @ 16,288.1,93.4,19 s61
+- div.dates @ 16,323.4,358,107.9 s80
+- button.old "Fri Nov" @ -273,323.4,103.8,101.9 s81
+- b "20" @ -271,355.6,99.8,37.4 s82
+- button.old "Fri Nov" @ -161.2,323.4,103.8,101.9 s81
+- b "27" @ -159.2,355.6,99.8,37.4 s82
+- button.old "Fri Dec" @ -49.4,323.4,103.8,101.9 s81
+- b "4" @ -47.4,355.6,99.8,37.4 s82
+- button "Fri Cancelled" @ 62.4,323.4,103.8,101.9 s83
+- b "11" @ 64.4,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 174.3,323.4,103.8,101.9 s83
+- b "18" @ 176.3,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 286.1,323.4,103.8,101.9 s83
+- b "25" @ 288.1,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 397.9,323.4,103.8,101.9 s83
+- b "1" @ 399.9,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 509.7,323.4,103.8,101.9 s83
+- b "8" @ 511.7,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 621.5,323.4,103.8,101.9 s83
+- b "15" @ 623.5,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 733.3,323.4,103.8,101.9 s83
+- b "22" @ 735.3,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 845.1,323.4,103.8,101.9 s83
+- b "29" @ 847.1,355.6,99.8,37.4 s84
+- button "Fri Cancelled" @ 956.9,323.4,103.8,101.9 s83
+- b "5" @ 958.9,355.6,99.8,37.4 s84
+- p @ 16,446.3,358,20.3 s4
+- b "Next party" @ 16,446.3,77.6,19 s61
+- div.dates @ 16,481.5,358,140.7 s80
+- button "Sat Dec" @ 16,481.5,103.8,134.7 s83
+- b "19" @ 18,513.8,99.8,37.4 s84
+- span "Christmas Social" @ 18,571.4,99.8,32.8 s85
+- button.row @ 16,622.2,358,56 s54
+- span @ 16,639.6,340.3,20.3 s55
+- b "Past parties" @ 16,639.6,86.2,19 s56
+- i "›" @ 366.3,636.2,7.7,27 s45
+- nav.tabs @ 0,780,390,64 s68
+- button "Home" @ 0,781,97.5,63 s69
+- svg @ 38.8,792.4,20,20 s70
+- path @ 41.3,794.9,15,6.7 s71
+- path @ 42.9,800.7,11.7,8.3 s71
+- path @ 47.1,804.1,3.3,5 s71
+- button "Events" @ 97.5,781,97.5,63 s72
+- svg @ 136.3,792.4,20,20 s73
+- rect @ 138.8,796.6,15,13.3 s74
+- button "Tickets" @ 195,781,97.5,63 s69
+- svg @ 233.8,792.4,20,20 s70
+- path @ 236.3,796.6,15,11.7 s71
+- button "You" @ 292.5,781,97.5,63 s69
+- svg @ 331.3,792.4,20,20 s70
+- circle @ 337.9,795.7,6.7,6.7 s71
+- path @ 334.6,803.2,13.3,6.7 s71
