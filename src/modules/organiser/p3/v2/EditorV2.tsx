@@ -18,7 +18,7 @@ import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
-import { AddDateButton, AddDateForm } from './AddDateForm';
+import { AddDateButton, AddDateForm, hasStoredAddDate } from './AddDateForm';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -51,7 +51,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [datesOpen, setDatesOpen] = useState(false);
-  const [addFormOpen, setAddFormOpen] = useState(false);
+  // A date kept across the sign-in trip reopens the form by itself.
+  const [addFormOpen, setAddFormOpen] = useState(() => flags.organiserExtraDate && hasStoredAddDate(ws.series.id));
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
   const orgId = ws.organiserIds?.[0];
@@ -154,9 +155,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const openAddedNight = (id: string) => { setAddFormOpen(false); pickFromSheet(id); };
   const bringBackDate = async (id: string) => {
     const d = ws.dates.find((x) => x.id === id);
-    if (!d) return;
+    if (!d) return { ok: false, error: 'That date is not in the list yet. Close this form, then open it again.' };
     const r = await saveNow([nightStep(d, uncancelCommand(), false)], [], V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, '')), { noUndo: true });
     if (r.ok) openAddedNight(id);
+    return r;
   };
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
 

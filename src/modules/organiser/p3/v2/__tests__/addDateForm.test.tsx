@@ -2,25 +2,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 const net = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => net.rpc(...a), from: () => ({ select: () => Promise.resolve({ data: [], error: null }) }) } }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Happy Feet Studios' }] }), venueName: (v: { id: string; name: string }[] | undefined, id: string | null) => v?.find((x) => x.id === id)?.name ?? null }));
+vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn() }));
+vi.mock('../../../shared/selfServeApi', () => ({
+  dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
+  runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
+}));
+import { EditorV2 } from '../EditorV2';
 import { AddDateButton, AddDateForm, defaultAddDate, plusDays, plusMonths } from '../AddDateForm';
 import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const today = londonTodayKey();
 const tomorrow = plusDays(today, 1);
-const wsOf = (over: Record<string, unknown> = {}, dates: { id: string; occurrence_date: string }[] = []) => ({
+const wsOf = (over: Record<string, unknown> = {}, dates: { id: string; occurrence_date: string; lifecycle_status?: string }[] = []) => ({
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 7, recurrence_rule: { freq: 'weekly' }, default_venue_id: 'v1', default_description: 'Words', default_cover_image_url: null, payment_methods: null, default_ticket_url: null, removed_dates: [], ...over },
   dates: dates.map((d) => ({ lifecycle_status: 'scheduled', version: 1, ...d })),
   program: null, organiserIds: ['o1'],
 }) as unknown as EventWorkspace;
 const NEW = '11111111-1111-1111-1111-111111111111';
 const ok = { data: { ok: true, occurrence_id: NEW, new_version: 8, occurrence_version: 1, idempotent_replay: false }, error: null };
-const props = () => ({ onSaleTypes: [], onClose: vi.fn(), onAdded: vi.fn(), onOpenNight: vi.fn(), onBringBack: vi.fn(), goSignIn: vi.fn() });
+const props = () => ({ onSaleTypes: [], onClose: vi.fn(), onAdded: vi.fn(), onOpenNight: vi.fn(), onBringBack: vi.fn(async () => ({ ok: true, error: null as string | null })), goSignIn: vi.fn() });
 const show = (ws = wsOf(), p = props()) => {
+  if (ws.dates.some((d) => d.occurrence_date === tomorrow && d.lifecycle_status !== 'scheduled' || d.occurrence_date === tomorrow && d.id === NEW) && !sessionStorage.getItem('addDate:s1')) sessionStorage.setItem('addDate:s1', tomorrow);
   render(<QueryClientProvider client={new QueryClient()}><AddDateForm ws={ws} {...p} /></QueryClientProvider>);
   return p;
 };
@@ -100,6 +108,7 @@ describe('add-date form', () => {
     expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(before);
     if (testid) fireEvent.click(screen.getByTestId(testid));
     if (_n === 'open') expect(p.onOpenNight).toHaveBeenCalledWith(NEW);
+    if (_n === 'bring_back') { fireEvent.click(screen.getByTestId('bring-go')); await waitFor(() => expect(p.onBringBack).toHaveBeenCalled()); }
     if (_n === 'bring_back') expect(p.onBringBack).toHaveBeenCalledWith(NEW);
     if (_n === 'signed out') { expect(main().textContent).toBe('Sign in again'); expect(sessionStorage.getItem('addDate:s1')).toBe(before); fireEvent.click(main()); expect(p.goSignIn).toHaveBeenCalled(); }
     if (_n === 'no signal') expect(main().textContent).toBe('Try again');
@@ -134,9 +143,110 @@ describe('add-date form', () => {
   });
 });
 
+describe('pre-tap states', () => {
+  const setDate = (d: string) => fireEvent.change(screen.getByTestId('adf-date'), { target: { value: d } });
+  it('note under the title is exact', () => {
+    show();
+    expect(document.querySelector('.adf-note')?.textContent).toBe('Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.');
+  });
+  it('past day (restored from storage): line and button off before any tap', () => {
+    sessionStorage.setItem('addDate:s1', plusDays(today, -3));
+    show();
+    expect(screen.getByTestId('adf-problem').textContent).toBe('That day has passed. Pick today or later.');
+    expect(main().disabled).toBe(true);
+    fireEvent.click(main());
+    expect(net.rpc).not.toHaveBeenCalled();
+  });
+  it('more than a year away', () => {
+    sessionStorage.setItem('addDate:s1', plusDays(today, 500));
+    show();
+    expect(screen.getByTestId('adf-problem').textContent).toBe('That is more than a year away.');
+    expect(main().disabled).toBe(true);
+  });
+  it('taken day offers Open that date', () => {
+    const p = show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow }]));
+    expect(screen.getByTestId('adf-problem').textContent).toContain('already has a date.');
+    expect(main().disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('adf-open'));
+    expect(p.onOpenNight).toHaveBeenCalledWith(NEW);
+  });
+  it('cancelled day: asks first, then brings back; success is not claimed before the save returns', async () => {
+    let done: (v: { ok: boolean; error: string | null }) => void = () => {};
+    const p = props();
+    p.onBringBack = vi.fn(() => new Promise((r) => { done = r; }));
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow, lifecycle_status: 'cancelled' }]), p);
+    expect(screen.getByTestId('adf-problem').textContent).toContain('is cancelled.');
+    expect(main().disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('adf-bring'));
+    expect(p.onBringBack).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('bring-go'));
+    expect(p.onBringBack).toHaveBeenCalledWith(NEW);
+    expect(screen.queryByTestId('adf-bring-error')).toBeNull();
+    done({ ok: true, error: null });
+    await waitFor(() => expect(screen.queryByTestId('bring-go')).toBeNull());
+    expect(screen.queryByTestId('adf-bring-error')).toBeNull();
+  });
+  it('failed bring back shows its error inside the form', async () => {
+    const p = props();
+    p.onBringBack = vi.fn(async () => ({ ok: false, error: 'Not saved. Try again.' }));
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow, lifecycle_status: 'cancelled' }]), p);
+    fireEvent.click(screen.getByTestId('adf-bring'));
+    fireEvent.click(screen.getByTestId('bring-go'));
+    await waitFor(() => expect(screen.getByTestId('adf-bring-error').textContent).toBe('Not saved. Try again.'));
+    expect(screen.getByTestId('adf-form').contains(screen.getByTestId('adf-bring-error'))).toBe(true);
+  });
+  it('a thrown bring back error shows too', async () => {
+    const p = props();
+    p.onBringBack = vi.fn(async () => { throw new Error('boom'); });
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow, lifecycle_status: 'cancelled' }]), p);
+    fireEvent.click(screen.getByTestId('adf-bring'));
+    fireEvent.click(screen.getByTestId('bring-go'));
+    await waitFor(() => expect(screen.getByTestId('adf-bring-error').textContent).toBe('boom'));
+  });
+  it('version conflict: button stays off until the reload has landed', async () => {
+    let landed: () => void = () => {};
+    net.rpc.mockResolvedValue({ data: null, error: { message: 'version_conflict: expected 7, got 8' } });
+    const qc = new QueryClient();
+    vi.spyOn(qc, 'invalidateQueries').mockImplementation(() => new Promise<void>((r) => { landed = r; }));
+    render(<QueryClientProvider client={qc}><AddDateForm ws={wsOf()} {...props()} /></QueryClientProvider>);
+    fireEvent.click(main());
+    await waitFor(() => expect(screen.getByTestId('adf-problem').textContent).toContain('Someone else just changed'));
+    expect(main().disabled).toBe(true);
+    landed();
+    await waitFor(() => expect(main().disabled).toBe(false));
+  });
+  it('phone Back closes the form', () => {
+    const p = show();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(p.onClose).toHaveBeenCalled();
+    expect(sessionStorage.getItem('addDate:s1')).toBeNull();
+  });
+  it('venue tile: name, loading dots, or Venue not set', () => {
+    show();
+    expect(screen.getByTestId('adf-venue').textContent).toContain('Happy Feet Studios');
+    cleanup();
+    show(wsOf({ default_venue_id: 'zzz' }));
+    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+    cleanup();
+    show(wsOf({ default_venue_id: null }));
+    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+  });
+  it('date changes clear nothing wrongly: moving to a free day lifts the block', () => {
+    show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow }]));
+    setDate(plusDays(today, 9));
+    expect(screen.queryByTestId('adf-problem')).toBeNull();
+    expect(main().disabled).toBe(false);
+  });
+});
+
 describe('flag off', () => {
-  it('EditorV2 draws no button when organiserExtraDate is off (default)', async () => {
+  it('EditorV2 renders no button and no form when organiserExtraDate is off', async () => {
     const { flags } = await import('@/lib/featureFlags');
     expect(flags.organiserExtraDate).toBe(false);
+    sessionStorage.setItem('addDate:s1', tomorrow);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring' }, [{ id: 'a', occurrence_date: plusDays(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByTestId('ev2-page')).toBeTruthy();
+    expect(screen.queryByTestId('adf-fab')).toBeNull();
+    expect(screen.queryByTestId('adf-form')).toBeNull();
   });
 });

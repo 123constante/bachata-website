@@ -6,12 +6,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { fullDate } from './dateWords';
 import { envelope, overrideCommand, setTimeCommand, addDateCommand } from './seriesCommands';
 import type { CommandEnvelope, OwnerCommand, OverridePatch } from './seriesCommands';
-import { isNetworkFailure } from './selfServeErrors';
+import { isNetworkFailure, isVersionConflict } from './selfServeErrors';
 import type { SeriesWorkspace } from './seriesModel';
 
 export type AddDateButton = { show: false } | { show: true; blocked: string | null };
 
-const FINISHED = 'This event has finished, so its dates can’t change here. Ask the Bachata Calendar team.';
+const FINISHED = 'This event has finished, so its dates can\u2019t change here. Ask the Bachata Calendar team.';
 const PAUSED = 'Make the event live again to add a date.';
 const CAP = 'You have 10 extra dates coming up. Remove one or wait until one has passed.';
 
@@ -89,7 +89,7 @@ export function addDateProblem(error: unknown, date: string): AddDateProblem {
   }
   if (m.includes('date_cap_extra')) return { line: 'Not added. You already have 10 extra dates coming up. Your changes are kept.', action: 'add' };
   if (m.includes('date_too_far')) return { line: 'Not added. Pick a day within the next 12 months. Your changes are kept.', action: 'add' };
-  if (/^version_conflict/.test(m)) {
+  if (isVersionConflict(error)) {
     return { line: 'Not added. Someone else just changed this event. Your changes are kept. Check them, then tap Add again.', action: 'add' };
   }
   const status = error && typeof error === 'object' ? (error as { status?: unknown }).status : null;
