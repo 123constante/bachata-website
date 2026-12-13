@@ -24,7 +24,17 @@ Render chain: `RoleAreaPage` (teacher, `flags.teacherAdminClaim`) -> `FinishYour
 |---|---|---|---|
 | Show my page `finish-show-page` | saves | disabled while uploading (already passed `onBusyChange`) | unchanged |
 | Back `finish-back` | leaves step | LIVE | disabled while busy (flag on) |
-| RoleAreaPage tabs / header / GlobalLayout nav | leaves page | live | live (shared area chrome, out of brief) |
+| "Edit details" `edit-details`, PrimaryButton in the details card (teacherShare off) | leaves page | LIVE | disabled while busy (fix 1) |
+| "Edit details" `edit-details`, quiet link in the details card (teacherShare on, line-up not loaded or something shareable) | leaves page | LIVE | disabled while busy (fix 1) |
+| "Edit details" `edit-details` in `TeacherShareCard` (teacherShare on, nothing shareable) | leaves page | LIVE | disabled while busy (fix 1) |
+| Line-up event link `lineup-row` (`LineupList`, row with a slug; both teacherShare forms) | leaves page | LIVE | `aria-disabled`, `tabIndex -1`, click prevented while busy (fix 1) |
+| "Tell my students" `tell-students` / share icon `lineup-share` | opens share sheet or a NEW tab (`window.open _blank`) | live | live: does not unmount the step |
+| "Show all N" `lineup-show-all` | stays on page | live | live |
+| Area back link `area-back`, site home link, area bar / Switch pill (AreaFrame) | leaves page | live | live (site header and area tabs: accepted, out of brief) |
+| GlobalLayout / router Back | leaves page | live | live (same) |
+
+Render tree (teacher, `flags.teacherAdminClaim`, photo step): `RoleAreaPage` -> `AreaFrame` (header chrome) -> [`TeacherShareCard` if teacherShare] -> details `Card` (meter + `edit-details`) -> `FinishYourPage` -> `FinishSteps` (photo) -> `AvatarUpload` -> `LineupList` -> `SeriesRow`s.
+Busy path (fix 1): `FinishSteps` reports `uploading` through optional `onPhotoBusyChange` (released on unmount), `RoleAreaPage` passes it only with the flag on. DJ area never renders `FinishYourPage`, so it never holds.
 
 ## 3. Invite join AboutStep
 
@@ -41,6 +51,6 @@ Render chain: `InviteRedeemPage` -> `GlobalLayout` -> `JoinPage` (step `about`) 
 
 ## Coverage
 
-8 in-screen save/leave controls listed across the three items (Dancer4: 3 + settings link; FinishYourPage: 2; AboutStep: 2 incl. Enter).
-All 8 wait while busy with the flag on (4 already on main, 4 new in this slice). Tested: all 8 (`AvatarUpload.busy.test.tsx`).
-Left live by design: shared site/area chrome (GlobalLayout header, RoleAreaPage tabs), 3 rows, same as slice 2.
+14 in-screen controls listed across the three items (Dancer4: 3 + settings link; FinishYourPage step: 2; teacher area body around it: 4 leave controls + 2 that do not unmount the step; AboutStep: 2 incl. Enter). Slice 4 first listed 8; review 3126 r1 found the teacher area body rows missing.
+All 12 that save or leave wait while busy with the flag on (4 already on main, 4 in slice 4, 4 in fix 1). Tested: all 12 (`AvatarUpload.busy.test.tsx`, `src/modules/areas/__tests__/roleAreaPhotoBusy.test.tsx`).
+Left live by design: shared site/area chrome (GlobalLayout header, AreaFrame back link / bar, RoleAreaPage area tabs) and the share controls that do not unmount the step.
