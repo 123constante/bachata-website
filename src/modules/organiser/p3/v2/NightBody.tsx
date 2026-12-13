@@ -16,7 +16,7 @@ import { useGatedCopy } from '../onboarding/gate';
 import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
-import { differsFromUsual, draftsOf, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
+import { draftsOf, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
 import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvites, unclaimedKey } from './ClassInvites';
@@ -33,6 +33,7 @@ import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { ownedKeys, backToUsualStep } from './NightCard';
+import { ChangedNote, NightUndo, UndoneNote, canUndo, ownsAnyFact, programmeChanged, rowChanged } from './NightChanged';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
@@ -136,7 +137,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const usualTree = seriesTree(ws);
   const markOf = (i: number) => {
     const r = rows[i];
-    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && differsFromUsual(r, usualTree) };
+    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && rowChanged(r, usualTree) };
   };
   const toggleRunning = async (row: DraftSession) => {
     if (doneBusy.current || !row.original || blocked) return;
@@ -247,6 +248,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const [videoNote, setVideoNote] = useState(false);
   const [backOnId, setBackOnId] = useState<string | null>(null);
+  const [undoneId, setUndoneId] = useState<string | null>(null);
+  // New look: a date is changed when it owns a fact or its programme differs from the series.
+  const evp = flags.organiserMatchEventPage;
+  const changed = evp && mine && date.lifecycle_status !== 'cancelled' && date.occurrence_date >= today && (ownsAnyFact(date) || (!!prog.data && programmeChanged(original, usualTree)));
+  const showUndone = evp && undoneId === date.id && !changed;
   const slot = { ws, date, soldCount, onOpenTickets };
 
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
@@ -256,6 +262,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
+      {changed && s.lifecycle_status === 'live' && <ChangedNote date={date} />}
+      {showUndone && <UndoneNote date={date} />}
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })} mark={flags.organiserMatchEventPage ? markOf : undefined}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
@@ -282,6 +290,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
+      {changed && !blocked && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => setUndoneId(date.id)} />}
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (

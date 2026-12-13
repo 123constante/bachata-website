@@ -27,7 +27,7 @@ const parts = (iso: string) => {
   return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
 };
 
-interface Night { date: string; occ: string | null; old: boolean }
+interface Night { date: string; occ: string | null; old: boolean; changed?: boolean }
 interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
 
 function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string }) {
@@ -35,7 +35,7 @@ function Tile({ n, seriesId, name }: { n: Night; seriesId: string; name?: string
   if (!p) return null;
   return (
     <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'r4me-tile r4me-tile-old' : 'r4me-tile'} data-testid="r4me-tile" data-date={n.date}>
-      {p.dow.slice(0, 3)}<b>{p.day}</b>{p.mon}
+      {p.dow.slice(0, 3)}<b>{p.day}</b>{n.changed && !n.old ? <span className="r4me-tile-changed" data-testid="r4me-tile-changed">Changed</span> : p.mon}
       {name && <span className="r4me-tile-name">{name}</span>}
     </Link>
   );
@@ -97,7 +97,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const nightsOf = (row: P3Row): Night[] => {
     const raw = organiserOfSeries(home.data, row.id)?.series.next_dates;
     const list = raw
-      ? raw.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null, old: d.occurrence_date < c.today }))
+      ? raw.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null, old: d.occurrence_date < c.today, ...(evp && d.has_own_changes === true ? { changed: true } : {}) }))
       : row.next && row.next.status !== 'cancelled' ? [{ date: row.next.date, occ: null, old: false }] : [];
     return list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   };
