@@ -24,8 +24,11 @@
 /* Sheet shell + header (frames s1-s3). Scoped by :has(.vam) so only the match look changes; other sheets keep p3.css. */
 .p3-theme .p3-sheet:has(.vam) { border-radius: 22px 22px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
 .p3-theme .p3-sheet:has(.vam) h3 { font: 700 19px/25.65px 'Inter Variable', sans-serif; color: #1d0a03; }
-.p3-theme .p3-sheet:has(.vam) .p3-sheet-head .p3-link { font: 600 19px/25.65px 'Inter Variable', sans-serif; color: rgb(185, 72, 26); }
+.p3-theme .p3-sheet:has(.vam) .p3-sheet-head { min-height: 40px; }
+.p3-theme .p3-sheet:has(.vam) .p3-sheet-head .p3-link { text-decoration: none; min-height: 40px; padding: 0; font: 600 19px/25.65px 'Inter Variable', sans-serif; color: rgb(185, 72, 26); }
 /* Map heights: 150px on "Is this it?", 110px on the form (VenueMiniMap sets 120px inline). */
 .vam .vam-mapbox [data-testid="venue-add-map"] { height: 110px !important; border-radius: 12px !important; }
 .vam .vam-mapbox-it [data-testid="venue-add-map"] { height: 150px !important; }
 .vam .vam-mapbox-it .vam-map { height: 150px; }
+
+.vam .vam-red[data-testid="venue-add-reason"] { margin: 15px 0; }

@@ -79,4 +79,29 @@ describe('VenueAddSheet match look', () => {
     await waitFor(() => expect(screen.getByText('Is it The Vaults Bar?')).toBeTruthy());
     expect(screen.getByText('Yes, use that one').className).toBe('vam-main');
   });
+  it('reopening with the same initialPlace brings back typed name and phone', () => {
+    const open = () => render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VenueAddSheet look="match" initialPlace={place} onPickListed={() => {}} onPickNew={() => {}} onPickNearby={() => {}} onClose={() => {}} />
+      </QueryClientProvider>,
+    );
+    const first = open();
+    fireEvent.click(screen.getByText('Change or add details'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My typed name' } });
+    fireEvent.click(screen.getByTestId('venue-add-tile-web'));
+    fireEvent.change(screen.getByTestId('venue-add-phone'), { target: { value: '0123 456' } });
+    first.unmount();
+    open();
+    fireEvent.click(screen.getByText('Change or add details'));
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('My typed name');
+    fireEvent.click(screen.getByTestId('venue-add-tile-web'));
+    expect((screen.getByTestId('venue-add-phone') as HTMLInputElement).value).toBe('0123 456');
+  });
+  it('Start again on the form is disabled while saving', async () => {
+    seed(place); show('match');
+    m.create.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByText('Change or add details'));
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect((screen.getByTestId('venue-add-restart') as HTMLButtonElement).disabled).toBe(true));
+  });
 });

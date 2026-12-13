@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useVenueOptions, type VenueOption } from '../../shared/publicVenues';
 import { VenueAddSheet } from '../../shared/VenueAddSheet';
-import { lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult, type Place } from '../../shared/venueAdd';
+import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult, type Place } from '../../shared/venueAdd';
 import { V2Sheet } from './V2Sheet';
 import type { PickedCity, SheetMode } from './WhereSheet';
 import { flags } from '@/lib/featureFlags';
@@ -13,7 +13,7 @@ const HOW: { id: How; label: string }[] = [
 ];
 const FIND = {
   title: 'Find it by', close: 'Close', back: 'Back', go: 'Find it', typeFirst: 'Type it first.', which: 'Which one is it?',
-  none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
+  nothing: 'Nothing found. Try the postcode or a Google Maps link.', none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
   saveFailed: <>Couldn&rsquo;t save the venue. Try again.</>, noResult: 'No result for that. Add it as a new venue.',
 } as const;
 const DOT = ' \u00b7 ';
@@ -73,7 +73,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
     };
     return (
       <VenueAddSheet initialQuery={adding} look={look ? 'match' : undefined} initialPlace={look && addPlace ? addPlace : undefined}
-        onRestart={look ? () => { closeAdd(); setRows(null); setHow(null); } : undefined} onClose={closeAdd}
+        onRestart={look ? () => { clearDraft(); closeAdd(); setRows(null); setHow(null); } : undefined} onClose={closeAdd}
         onPickListed={(v) => { void pickListed(v); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
     );
   }
@@ -101,7 +101,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
     }
     setBusy(false);
     if (req.current !== mine) return;
-    if (!listed.length && !found.length) { openAdd(text); return; }
+    if (!listed.length && !found.length) { if (look) { setError(FIND.nothing); return; } openAdd(text); return; }
     setRows([...listed, ...found]);
   };
 

@@ -56,4 +56,22 @@ describe('VenueFind add flow, match look', () => {
     fireEvent.click(screen.getByTestId('vf-row'));
     expect(h.sheet).toHaveBeenLastCalledWith(undefined);
   });
+  it('a search that finds nothing stays on the input with one red line', async () => {
+    h.search.mockResolvedValue({ ok: true, value: [], reason: '' });
+    render(<QueryClientProvider client={new QueryClient()}><VenueFind current={null} mode="night" dateWords="Fri" onSave={vi.fn()} onClose={() => {}} /></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'nowhere' } });
+    fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId('vf-error'));
+    expect(screen.getByTestId('vf-error').textContent).toBe('Nothing found. Try the postcode or a Google Maps link.');
+    expect((screen.getByTestId('vf-input') as HTMLInputElement).value).toBe('nowhere');
+    expect(screen.queryByText('Is this it?')).toBeNull();
+  });
+  it('No, start again clears the stored venue draft', async () => {
+    await run();
+    fireEvent.click(screen.getByTestId('vf-row'));
+    expect(sessionStorage.getItem('venue-add-draft')).not.toBeNull();
+    fireEvent.click(screen.getByTestId('venue-add-restart'));
+    expect(sessionStorage.getItem('venue-add-draft')).toBeNull();
+  });
 });

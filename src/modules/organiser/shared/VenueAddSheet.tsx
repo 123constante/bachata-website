@@ -26,11 +26,18 @@ const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
 export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart }: Props) {
   const match = look === 'match';
-  const draft = useRef(initialPlace ? null : loadDraft()).current;
+  // With initialPlace the stored draft is used only when it is that same place (same osm, or same pin), so typed input survives a reopen.
+  const draft = useRef((() => {
+    const d = loadDraft();
+    if (!initialPlace) return d;
+    const a = d?.place;
+    const same = !!a && (initialPlace.osm ? a.osm === initialPlace.osm : a.lat !== null && a.lat === initialPlace.lat && a.lng === initialPlace.lng);
+    return same ? d : null;
+  })()).current;
   const qc = useQueryClient();
   const venues = useVenueOptions();
   const [q, setQ] = useState(draft ? draft.q : (initialQuery ?? ''));
-  const [place, setPlace] = useState<Place | null>(initialPlace ?? draft?.place ?? null);
+  const [place, setPlace] = useState<Place | null>(draft?.place ?? initialPlace ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -305,10 +312,11 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('web')} data-testid="venue-add-tile-web">Website<b>{webSet ? '\u2713' : '+'}</b></button>
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('dancers')} data-testid="venue-add-tile-dancers">For dancers<b>{factsSet ? factsSet : '+'}</b></button>
               </div>
+              {match && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
               {problem && <p className="vam-red" data-testid="venue-add-reason">{problem}</p>}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}
               <button type="button" className="vam-main" disabled={!!problem || busy} onClick={() => void save(false)} data-testid="venue-add-save">Save venue</button>
-              <button type="button" className="vam-link" onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
+              <button type="button" className="vam-link" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
             </>
           )}
         </div>
