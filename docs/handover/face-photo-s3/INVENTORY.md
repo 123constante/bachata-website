@@ -29,7 +29,7 @@ Site chrome from `GlobalLayout` (header, breadcrumbs, bottom nav) is drawn aroun
 | Screen | Parent / wrapper | Its own control that leaves while busy | Fix 1 (flag on) |
 |---|---|---|---|
 | FinishProfile | none (route page; `GlobalLayout` chrome only) | settings link `:300` (already listed) | unchanged (handled in s3) |
-| AboutYouScreen | `self-signup/SelfSignupPage.tsx:146` (`about` step) | **"Save later" link `:94`** (shell footer) | `onBusyChange` lifted from AboutYouScreen; `aria-disabled`, click prevented |
+| AboutYouScreen | `self-signup/SelfSignupPage.tsx:147` (`about` step) | **"Save later" link `:95`** (shell footer) | `onBusyChange` lifted from AboutYouScreen; `aria-disabled`, click prevented |
 | AboutYouScreen | `claim-link/ClaimLinkPage.tsx:74` | none (its `shell` draws no control on `about`) | n/a |
 | Dancer4Flow | `pages/FinishProfile.tsx:188` | shell settings link | **NOT handled** (declared gap, next slice) |
 
@@ -69,3 +69,9 @@ Face-photo slice 3: with `flags.facePhoto` on, Save and every control that leave
 - Sizes checked: 390x844 not walked in a browser (screens need sign-in and a claim link; no credentials in this worker). Change adds only disabled attributes, no new styles or copy.
 - Walked: none in a browser; disabled states asserted in jsdom for all three screens.
 - Not verified: 390x844 browser walk of the checking state on FinishProfile, AboutYouScreen, Dancer4 photo step.
+
+## Fix 1 status (dt_806cc7c1e633)
+- Code head: db8014e2 (on top of b9dad4689). tsc run on db8014e2: 0 errors in branch files (0 in the whole project).
+- Tests: AvatarUpload.busy.test.tsx now 13 (4 new). Against b9dad4689 source: the 3 fix tests FAIL (Save later, Remove X, picker during Save); the flag-off Save later test passes by design. Now 13/13 pass; profile + claim-link + self-signup + pages suites 1241/1241.
+- `npx knip` clean (no `npm run knip` script exists); `check:mojibake` clean.
+- Verified: jsdom only. Not verified: PR CI checks at this head (no gh in this worker); flag ON in a real deploy; 390x844 browser walk; full test:unit, e2e and full lint chain not run; review nit 4 (unmount-fail test strength) not touched (not in brief).
