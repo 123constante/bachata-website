@@ -25,34 +25,18 @@ export const FD = {
   changed: (when: string) => `Date changed to ${when}.`,
   live: 'It is live. Dancers can find it.',
   noDate: 'This event has no date to move. Add a date first.',
+  inPast: 'Pick today or a later date.',
+  tooFar: 'That date is too far ahead. Pick an earlier one.',
+  notOnRule: 'Pick one of this event\u2019s usual days.',
+  hasSales: 'This event already has bookings, so the first date cannot be changed.',
+  wasLive: 'This event has been live, so the first date cannot be changed here.',
   notHere: 'Open the event to fix this.',
 } as const;
 
 /** "Fri 18 Dec": the short date of the frames. */
 export const shortDate = (k: string): string => { const [w, ...r] = fullDate(k).split(' '); return `${w.slice(0, 3)} ${r[0]} ${r[1].slice(0, 3)}`; };
 
-type Dated = { id: string; occurrence_date: string; lifecycle_status: string; version: number };
-/**
- * The moves that leave NO scheduled date before today (the server checks the earliest SCHEDULED date).
- * Every past scheduled date moves by the same number of days as the earliest one, so a multi-day event keeps
- * its day order and a weekly one keeps its weekday for a whole-week shift. A target already on the event
- * (any status, the server counts a cancelled one) steps on a week until it is free. Cancelled dates stay put.
- */
-export function pastDateMoves(dates: readonly Dated[], today: string, to: string) {
-  const past = dates.filter((d) => d.lifecycle_status === 'scheduled' && d.occurrence_date < today)
-    .sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
-  if (!past.length) return [];
-  const shift = londonDaysBetweenKeys(past[0].occurrence_date, to);
-  const used = new Set(dates.map((d) => d.occurrence_date));
-  return past.map((d) => {
-    let target = addDaysToKey(d.occurrence_date, shift);
-    while (used.has(target)) target = addDaysToKey(target, 7);
-    used.add(target);
-    return moveDateStep(d, target);
-  });
-}
-
-/** The "First date" sheet: moves the first date of a draft to today or later. Typed input stays on an error. */
+/** The "First date" sheet: moves the first date of a draft (one series.restart_from) to today or later. Typed input stays on an error. */
 export function FirstDateSheet({ date, today, onSave, onClose }: {
   date: string; today: string;
   /** Sends the move (existing date command); resolves to an error text, or null when it landed. */
@@ -71,7 +55,7 @@ export function FirstDateSheet({ date, today, onSave, onClose }: {
     if (e) setErr(e); else onClose();
   };
   return (
-    <V2Sheet open title={FD.title} onClose={onClose} closeWord={FD.close} className="fd-sheet">
+    <V2Sheet open title={FD.title} onClose={onClose} className="fd-sheet">
       <p className="fd-why fd-hint">{FD.hint}</p>
       <label htmlFor="fd-date" className="fd-lab">{FD.label}</label>
       <input id="fd-date" data-testid="fd-date" type="date" className="fd-in2" min={today} value={val} onChange={(e) => { setVal(e.target.value); setErr(null); }} />

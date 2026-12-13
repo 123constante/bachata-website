@@ -13,15 +13,26 @@ import { goLiveFixOn, v2FixFor, type V2FixTarget } from './goLiveFixV2';
 import { HowToPaySheet } from './HowToPaySheet';
 import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '../shell/paths';
-import { FD, FirstDateSheet, pastDateMoves, shortDate } from './FirstDateSheet';
+import { FD, FirstDateSheet, shortDate } from './FirstDateSheet';
 import { V2Sheet } from './V2Sheet';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
+import { restartFromCommand } from '../../shared/seriesCommands';
 import './firstDate.css';
 export const WAYS_IN_REASON = 'Pick a way in: online ticket, door, link or free.';
 
 export const DRAFT_PILL = 'Draft';
 export const DRAFT_NOTE = 'Not live yet. Dancers can\u2019t see this event.';
 export const COVER_REASON = 'Add a cover photo in Name and details.';
+/** Server refusals of series.restart_from (the code is in the message text) in plain words. */
+function restartErrorMessage(e: unknown): string {
+  const m = e && typeof e === 'object' ? String((e as { message?: unknown }).message ?? '') : '';
+  if (m.includes('date_in_past')) return FD.inPast;
+  if (m.includes('date_too_far')) return FD.tooFar;
+  if (m.includes('date_not_on_rule')) return FD.notOnRule;
+  if (m.includes('series_has_sales')) return FD.hasSales;
+  if (m.includes('series_was_live') || m.includes('series_not_draft')) return FD.wasLive;
+  return commandErrorMessage(e);
+}
 export const PUT_LIVE = 'Put it live';
 /** Search param a non-Every screen sets so the Every tab opens the matching sheet on arrival. */
 export const goLiveFixParam = 'fix';
@@ -91,14 +102,12 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const pastScheduled = dates.filter((d) => d.lifecycle_status === 'scheduled' && d.occurrence_date < today).sort((x, y) => x.occurrence_date.localeCompare(y.occurrence_date));
   const firstDate = pastScheduled[0];
   const moveFirst = async (to: string): Promise<string | null> => {
-    const steps = pastDateMoves(dates, today, to);
-    if (!steps.length) return FD.empty;
     try {
-      await toast.run(steps, ws.series.version);
-      setChanged(FD.changed(shortDate((steps[0] as { payload: { to_date: string } }).payload.to_date)));
+      await toast.run([restartFromCommand(to)], ws.series.version);
+      setChanged(FD.changed(shortDate(to)));
       void check.refetch?.();
       return null;
-    } catch (e) { return commandErrorMessage(e); }
+    } catch (e) { return restartErrorMessage(e); }
   };
   if (firstPast) {
     const gapItems = eventBlockers(check.data!.eventMissing);

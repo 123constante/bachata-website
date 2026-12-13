@@ -11,7 +11,7 @@
 .fd-sheet .fd-ghost { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 2px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; }
 .fd-sheet .fd-p { margin: 15px 0; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
 .fd-sheet .fd-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.fd-sheet .fd-day { min-height: 76px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #1d0a03; font: 800 17px/22.95px "Inter Variable", system-ui, sans-serif; text-align: center; }
+.fd-sheet .fd-day { min-height: 76px; padding: 6px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #1d0a03; font: 800 17px/22.95px "Inter Variable", system-ui, sans-serif; text-align: center; }
 .fd-sheet .fd-day[aria-pressed="true"] { background: #1d0a03; color: #fff; border-color: #1d0a03; }
 .fd-sheet .fd-rowb { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1d0a03; text-align: left; }
 /* the go-live bar's first-date-passed notice */

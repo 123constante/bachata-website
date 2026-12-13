@@ -40,6 +40,7 @@ const SERVER_OWNER_KINDS = [
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
   // admin 20261212142419: series.remove
   'series.remove',
+  'series.restart_from',
   // D39 (A1): apply_aggregate_write_p5 v_owner_kinds gains the move.
   'occurrence.move_date',
   // ER AD4 (20261204180000, on prod 2026-10-26): a one-off ends with a reason.

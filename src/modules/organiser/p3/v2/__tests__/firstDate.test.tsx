@@ -20,6 +20,7 @@ import { WhenSheet } from '../WhenSheet';
 import { RepeatSheetV2 } from '../RepeatSheetV2';
 import { GoLiveBar } from '../GoLiveBar';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
+import { shortDate } from '../FirstDateSheet';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); check.value = { data: undefined, isError: false, refetch: () => undefined }; });
 
@@ -118,31 +119,27 @@ describe('first date passed (frames ev-d-firstpast*)', () => {
     fireEvent.change(screen.getByTestId('fd-date'), { target: { value: today } });
     fireEvent.click(screen.getByTestId('fd-done'));
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
-    expect(run).toHaveBeenCalledWith([{ kind: 'occurrence.move_date', payload: { to_date: today }, occurrence: { id: 'd1', version: 4 } }], 7);
+    expect(run).toHaveBeenCalledWith([{ kind: 'series.restart_from', payload: { date: today } }], 7);
+    expect(document.querySelector('.fd-close, [data-testid="v2-sheet-close"]')).toBeNull();
   });
-  it('a weekly draft with 2+ past dates ends with no past scheduled date; a cancelled past date stays', async () => {
+  it('a weekly draft with 2+ past dates still sends ONE restart_from with the picked date', async () => {
     const today = londonTodayKey();
     const day = (n: number) => addDaysToKey(today, n);
     const wk = { series: { id: 's1', name: 'W', version: 7, lifecycle_status: 'draft' }, dates: [
       { id: 'p1', occurrence_date: day(-14), lifecycle_status: 'scheduled', version: 1 },
       { id: 'p2', occurrence_date: day(-7), lifecycle_status: 'scheduled', version: 2 },
-      { id: 'pc', occurrence_date: day(-21), lifecycle_status: 'cancelled', version: 3 },
-      { id: 'f1', occurrence_date: day(0), lifecycle_status: 'scheduled', version: 4 },
     ] } as unknown as EventWorkspace;
     setCheck([['first_date_past', 'dates']]);
-    run.mockResolvedValue(8);
-    render(<MemoryRouter><GoLiveBar ws={wk} onFix={vi.fn()} /></MemoryRouter>);
+    run.mockImplementation(async () => { check.value = { ...check.value, data: { ready: true, eventMissing: [], recommended: [], profileRuleApplies: false, profileMissing: [] } }; return 8; });
+    const { rerender } = render(<MemoryRouter><GoLiveBar ws={wk} onFix={vi.fn()} /></MemoryRouter>);
     fireEvent.click(screen.getByTestId('golive-btn'));
     fireEvent.click(screen.getByTestId('gap-row'));
-    expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe(day(-14));
     fireEvent.change(screen.getByTestId('fd-date'), { target: { value: day(0) } });
     fireEvent.click(screen.getByTestId('fd-done'));
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
-    // shift 14 days: p1 -> today is taken, so it steps a week; p2 -> day 7 is then taken, steps on
-    expect(run).toHaveBeenCalledWith([
-      { kind: 'occurrence.move_date', payload: { to_date: day(7) }, occurrence: { id: 'p1', version: 1 } },
-      { kind: 'occurrence.move_date', payload: { to_date: day(14) }, occurrence: { id: 'p2', version: 2 } },
-    ], 7);
+    expect(run).toHaveBeenCalledWith([{ kind: 'series.restart_from', payload: { date: day(0) } }], 7);
+    rerender(<MemoryRouter><GoLiveBar ws={wk} onFix={vi.fn()} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId('firstdate-changed').textContent).toBe(`Date changed to ${shortDate(day(0))}.`));
   });
   it('a gap row with nothing to move says why', () => {
     setCheck([['first_date_past', 'dates']]);
@@ -165,7 +162,7 @@ describe('first date passed (frames ev-d-firstpast*)', () => {
     fireEvent.click(screen.getByTestId('gap-back'));
     expect(screen.queryByText('Before it can go live')).toBeNull();
   });
-  it('a failed move keeps the typed date and shows the error', async () => {
+  it('a failed move keeps the typed date and shows the generic error', async () => {
     setCheck([['first_date_past', 'dates']]);
     run.mockRejectedValue(new Error('boom'));
     bar();
@@ -175,6 +172,26 @@ describe('first date passed (frames ev-d-firstpast*)', () => {
     fireEvent.change(screen.getByTestId('fd-date'), { target: { value: to } });
     fireEvent.click(screen.getByTestId('fd-done'));
     await waitFor(() => screen.getByTestId('fd-error'));
+    expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe(to);
+  });
+  it.each([
+    ['date_in_past', 'Pick today or a later date.'],
+    ['date_too_far', 'That date is too far ahead. Pick an earlier one.'],
+    ['date_not_on_rule', 'Pick one of this event\u2019s usual days.'],
+    ['series_has_sales', 'This event already has bookings, so the first date cannot be changed.'],
+    ['series_was_live', 'This event has been live, so the first date cannot be changed here.'],
+    ['series_not_draft', 'This event has been live, so the first date cannot be changed here.'],
+  ])('server %s shows plain words, sheet stays open, date kept', async (code, words) => {
+    setCheck([['first_date_past', 'dates']]);
+    run.mockRejectedValue(Object.assign(new Error(`${code} detail`), { code: 'P0001' }));
+    bar();
+    fireEvent.click(screen.getByTestId('golive-btn'));
+    fireEvent.click(screen.getByTestId('gap-row'));
+    const to = addDaysToKey(londonTodayKey(), 3);
+    fireEvent.change(screen.getByTestId('fd-date'), { target: { value: to } });
+    fireEvent.click(screen.getByTestId('fd-done'));
+    await waitFor(() => expect(screen.getByTestId('fd-error').textContent).toBe(words));
+    expect(screen.getByTestId('fd-date')).toBeTruthy();
     expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe(to);
   });
   it('a ready draft still goes live through the existing sheet', () => {
