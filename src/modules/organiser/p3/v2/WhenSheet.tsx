@@ -12,6 +12,7 @@ import { V2 } from './copy';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import { flags } from '@/lib/featureFlags';
 import './nightBody.css';
+import { MoveDateSheet, isPeopleRefusal, type MoveReply } from './MoveDateSheet';
 import { FWD, buildForward, forwardLabel, laterNights, teachersChanged } from './forwardTeachers';
 
 const W = V2.whenSheet;
@@ -68,6 +69,8 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   const [problem, setProblem] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ next: DraftSession[]; edited: DraftSession; later: WorkspaceDate[] } | null>(null);
   const [askBusy, setAskBusy] = useState(false);
+  /** One-off, flag on: the server refused the date change because people are on it; the confirm step is open. */
+  const [confirmMove, setConfirmMove] = useState(false);
 
   const save = async (next: DraftSession[]): Promise<boolean> => {
     if (!prog.data) return false;
@@ -119,7 +122,17 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
     if (dateVal === date.occurrence_date) { onClose(); return; }
     const step: WriteStep = { part: W.date, target: 'occurrence', id: date.id, version: date.version, command: moveDateCommand(dateVal), order: 1 };
     const r = await onSave([step], [{ to_date: date.occurrence_date }], W.saved);
-    if (r.ok) onClose(); else setProblem(r.error);
+    if (r.ok) onClose();
+    else if (flags.organiserMatchEventPage && isPeopleRefusal(r.error)) { setProblem(null); setConfirmMove(true); }
+    else setProblem(r.error);
+  };
+  /** The confirm step's send: the same move, with acknowledge_people. No toast Undo: editorModel's inverse move carries no acknowledge flag, so the server would refuse it. */
+  const sendConfirmed = async (to: string, acknowledge: boolean): Promise<MoveReply> => {
+    const step: WriteStep = { part: W.date, target: 'occurrence', id: date.id, version: date.version, command: moveDateCommand(to, acknowledge), order: 1 };
+    const r = await onSave([step], [{ to_date: date.occurrence_date }], W.saved, { noUndo: true });
+    if (r.ok) { setConfirmMove(false); onClose(); return { ok: true, text: W.saved }; }
+    if (isPeopleRefusal(r.error)) return { ok: false, error: null, people: { counts: null } };
+    return { ok: false, error: r.error };
   };
 
   return (
@@ -147,6 +160,10 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
         <SessionSheetV2 row={editing.row} count={shown.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: eventName ?? 'the event', dateLabel: long, canForwardItem: !oneOff && laterNights(laterDates ?? [], date, today).length > 0 }}
           onDone={onDone} onRemove={onRemove} onClose={() => { setEditing(null); setProblem(null); }} />
+      )}
+      {confirmMove && (
+        <MoveDateSheet today={today} current={date.occurrence_date} taken={new Set()} initialDay={dateVal} initialPeople={{ counts: null }}
+          onSend={sendConfirmed} onClose={() => setConfirmMove(false)} />
       )}
       {ask && (
         <V2Sheet open title={FWD.title} onClose={() => setAsk(null)}>
