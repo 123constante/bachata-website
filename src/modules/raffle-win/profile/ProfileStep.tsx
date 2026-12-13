@@ -21,9 +21,17 @@ export type ProfileChrome = {
 
 export type StepProps<T> = { value: T; onChange: (next: T) => void; onContinue: () => void; chrome: ProfileChrome };
 
-type Props = { chrome: ProfileChrome; heading: string; canContinue: boolean; onContinue: () => void; children: ReactNode };
+type Props = {
+  chrome: ProfileChrome;
+  heading: string;
+  canContinue: boolean;
+  onContinue: () => void;
+  children: ReactNode;
+  /** Opt-in: replaces the "Continue" words (e.g. while a photo is checked). */
+  continueLabel?: ReactNode;
+};
 
-export function ProfileStep({ chrome, heading, canContinue, onContinue, children }: Props) {
+export function ProfileStep({ chrome, heading, canContinue, onContinue, children, continueLabel }: Props) {
   const first = chrome.index === 0;
   return (
     <div className="flex min-h-full flex-col bg-[#150a1c] text-[#f7ecd9]">
@@ -69,7 +77,7 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
           onClick={onContinue}
           className="h-[56px] w-full rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white disabled:bg-[#321c3f] disabled:text-[rgba(247,236,217,.4)]"
         >
-          Continue
+          {continueLabel ?? 'Continue'}
         </button>
       </footer>
     </div>
