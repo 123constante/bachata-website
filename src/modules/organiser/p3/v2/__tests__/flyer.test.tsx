@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 import type { WorkspaceDate } from '../../../shared/seriesModel';
 
-const net = vi.hoisted(() => ({ detail: vi.fn(), upload: vi.fn() }));
+const net = vi.hoisted(() => ({ detail: vi.fn(), upload: vi.fn(), on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? net.on : t[k as string]) }) };
+});
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id],
   fetchDateDetail: (id: string) => net.detail(id),
@@ -232,5 +236,73 @@ describe('FlyerSheet (controlled)', () => {
     expect(screen.getByText('That is the most photos and videos for one event.')).toBeTruthy();
     expect((screen.getByTestId('gallery-add') as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId('video-add') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('FlyerSheet new look (flag organiserMatchEventPage)', () => {
+  const F = 'https://x.test/f.jpg';
+  beforeEach(() => { net.on = true; net.upload.mockReset(); });
+  afterEach(() => { net.on = false; });
+  it('empty: starts with the flyer, no writes on Done', () => {
+    const p = sheet({ mode: 'night' });
+    expect(screen.getByText('Start with your flyer.')).toBeTruthy();
+    expect(screen.getByText('This changes Thursday 26 November only.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('fl-done'));
+    expect(p.onClose).toHaveBeenCalled();
+    expect(p.onFlyer).not.toHaveBeenCalled();
+    expect(p.onGallery).not.toHaveBeenCalled();
+  });
+  it('grid marks Main; main sheet disables Remove with a reason when alone', () => {
+    sheet({ flyer: F });
+    expect(screen.getByText(/Main/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('flyer-preview'));
+    expect(screen.getByText('Dancers see this one first.')).toBeTruthy();
+    expect((screen.getByTestId('fl-remove') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('A flyer is needed. Add another picture first.')).toBeTruthy();
+  });
+  it('make main swaps flyer and photo; move later reorders', async () => {
+    const p = sheet({ flyer: F, gallery: [P(1), P(2)] });
+    fireEvent.click(screen.getAllByTestId('gallery-tile')[0]);
+    fireEvent.click(screen.getByTestId('fl-later'));
+    await waitFor(() => expect(p.onGallery).toHaveBeenCalledWith([P(2), P(1)], 'Saved for every Thursday'));
+    cleanup();
+    const q = sheet({ flyer: F, gallery: [P(1), P(2)] });
+    fireEvent.click(screen.getAllByTestId('gallery-tile')[1]);
+    fireEvent.click(screen.getByTestId('fl-make-main'));
+    await waitFor(() => expect(q.onGallery).toHaveBeenCalledWith([P(1), F], 'Saved for every Thursday'));
+    expect(q.onFlyer).toHaveBeenCalledWith(P(2), 'Saved for every Thursday');
+  });
+  it('video is never main and cannot be the first thing added', async () => {
+    const p = sheet({ flyer: F, gallery: [YT] });
+    fireEvent.click(screen.getByTestId('gallery-tile'));
+    expect((screen.getByTestId('fl-make-main') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('A video cannot be the main picture.')).toBeTruthy();
+    cleanup();
+    const q = sheet();
+    fireEvent.click(screen.getByTestId('fl-add-tile'));
+    fireEvent.change(screen.getByLabelText('Or paste a video link'), { target: { value: YT } });
+    fireEvent.click(screen.getByTestId('video-add'));
+    expect(screen.getByText('Add a picture first. A video cannot be the main one.')).toBeTruthy();
+    expect((screen.getByLabelText('Or paste a video link') as HTMLInputElement).value).toBe(YT);
+    expect(q.onGallery).not.toHaveBeenCalled();
+    expect(p.onGallery).not.toHaveBeenCalled();
+  });
+  it('first picked photo becomes the flyer', async () => {
+    net.upload.mockResolvedValueOnce(P(7)).mockResolvedValueOnce(P(8));
+    const p = sheet();
+    fireEvent.click(screen.getByTestId('fl-add-tile'));
+    pick('gallery-file', [file('a.jpg'), file('b.jpg')]);
+    await waitFor(() => expect(p.onGallery).toHaveBeenCalledWith([P(8)], 'Saved for every Thursday'));
+    expect(p.onFlyer).toHaveBeenCalledWith(P(7), 'Saved for every Thursday');
+  });
+  it('full: Full tile is disabled and says why', () => {
+    sheet({ flyer: F, gallery: Array.from({ length: MAX_GALLERY }, (_, i) => P(i)) });
+    expect((screen.getByTestId('fl-add-tile') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('gallery-full').textContent).toContain('Remove one to add another.');
+  });
+  it('flag off keeps today words', () => {
+    net.on = false;
+    sheet();
+    expect(screen.getByText('Nothing here yet.')).toBeTruthy();
   });
 });
