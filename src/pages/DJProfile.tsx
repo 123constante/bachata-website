@@ -356,7 +356,7 @@ const DJProfile = () => {
         world="dj"
         breadcrumbs={djBreadcrumbs}
         backHref="/djs"
-        head={breadcrumbJsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} /> : null}
+        head={<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />}
       >
         <PersonFrame
           backHref="/djs"
@@ -387,9 +387,7 @@ const DJProfile = () => {
   // default (measured: rgb(30,20,16) -> rgb(14,18,21) below Share, docs/design/w2c-build.md).
   return (
     <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="wall">
-      {breadcrumbJsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
-      ) : null}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
       <DjRolePage
         id={id}
         slug={resolved.slug}

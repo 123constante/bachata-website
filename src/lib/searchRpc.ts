@@ -49,9 +49,8 @@ export interface SearchResult {
   telemetryKind?: PersonRole;
 }
 
-// search_public_v4 / v5 -- federated search across all entity types. The overlay
-// (usePublicSearch) consumes the flat SearchResult[]. v5 adds vendors + cities
-// as two extra optional sections; the rest of the envelope is unchanged.
+// search_public_v6 / v7 -- federated search across all entity types. The overlay
+// (usePublicSearch) consumes the flat SearchResult[].
 interface V3EventRow {
   id: string;
   name: string;
