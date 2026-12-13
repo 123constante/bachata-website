@@ -15,7 +15,7 @@ import { useGatedCopy } from '../onboarding/gate';
 import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
-import { draftsOf, useDateProgramme, type SessForm } from '../data/sessions';
+import { differsFromUsual, draftsOf, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
 import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvites, unclaimedKey } from './ClassInvites';
@@ -38,8 +38,10 @@ import { V2 } from './copy';
 import './nightBody.css';
 
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
+/** New look: the visible rows plus the skipped stored series sessions (an added one that is removed is gone). */
+const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
 export const formOf = (r: DraftSession): SessForm => ({
-  type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: null,
+  type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: storedRoomId(r),
   people: (r.people ?? []).filter((p) => !p.removed).map((p) => ({ profileId: p.id, name: p.name, role: p.role ?? 'teaching' })),
 });
 
@@ -101,7 +103,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const readOnly = prog.data && !prog.data.editable ? notEditableCopy(prog.data.notEditableReason) : null;
   const blocked = why ?? readOnly;
   const original = prog.data ? draftsOf(prog.data) : [];
-  const rows = visible(original);
+  // New look: a skipped series session stays on the page (as "Not on this week") so it can be brought back.
+  const rows = flags.organiserMatchEventPage ? shownRows(original) : visible(original);
   const long = fullDate(date.occurrence_date);
   const dateWords = fullDate(date.occurrence_date, today);
   const detail = useQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
@@ -120,6 +123,25 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     const item = r?.original && typeof r.original.series_item_id === 'string' ? r.original.series_item_id : null;
     const added = r?.original && typeof r.original.added_session_id === 'string' ? r.original.added_session_id : null;
     return tagOf({ itemId: item, addedId: added }, p);
+  };
+
+  // Rooms (new look): the venue's rooms name a session's stored room. The date writer keeps a stored room as it is,
+  // so the sheet offers only the room the session already has (a chip that could not save would be a lie).
+  const venueRooms = useVenueRooms(flags.organiserMatchEventPage ? (venueId ?? null) : null);
+  const roomList = (venueRooms.data ?? []).length >= 2 ? venueRooms.data ?? [] : [];
+  const roomOf = (r: DraftSession | undefined): string | null => (r ? roomList.find((x) => x.id === storedRoomId(r))?.name ?? null : null);
+  const usualTree = seriesTree(ws);
+  const markOf = (i: number) => {
+    const r = rows[i];
+    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && differsFromUsual(r, usualTree) && !r.removed };
+  };
+  const toggleRunning = async (row: DraftSession) => {
+    if (doneBusy.current || !row.original || blocked) return;
+    doneBusy.current = true;
+    try {
+      const stored = original.find((r) => r.key === row.key);
+      if (stored && (await save(original.map((r) => (r.key === row.key ? { ...r, removed: !stored.removed } : r))))) setEditing(null);
+    } finally { doneBusy.current = false; }
   };
 
   const save = async (next: DraftSession[]): Promise<boolean> => {
@@ -232,7 +254,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
-      <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
+      <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })} mark={flags.organiserMatchEventPage ? markOf : undefined}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
@@ -262,6 +284,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {editing && (
         <SessionSheetV2 row={editing.row} count={rows.length} ctx="night" dayLabel={long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
+          notRunning={flags.organiserMatchEventPage && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: dateWords, onToggle: () => void toggleRunning(editing.row as DraftSession) } : undefined}
+          rooms={flags.organiserMatchEventPage && roomOf(editing.row ?? undefined) ? { options: [roomOf(editing.row ?? undefined) as string], value: roomOf(editing.row ?? undefined), onChange: () => undefined } : undefined}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
       {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
