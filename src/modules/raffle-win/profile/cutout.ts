@@ -4,13 +4,12 @@
 // so they never touch the app bundle. Any failure resolves to null and the
 // caller keeps today's behaviour (upload the original).
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
+import { loadVisionBundle, MP_BASE, type Box } from '@/lib/facePhoto';
 const MP_VERSION = '0.10.14';
-const MP_BASE = `/mediapipe/${MP_VERSION}`;
 
 const SEG_MODEL = '/mediapipe/models/selfie_segmenter.tflite';
 const SIZE = 800;
 
-type Box = { originX: number; originY: number; width: number; height: number };
 type Mp = {
   FilesetResolver: { forVisionTasks(path: string): Promise<unknown> };
   ImageSegmenter: { createFromOptions(fs: unknown, o: unknown): Promise<{ segment(i: ImageBitmap): { confidenceMasks?: Array<{ getAsFloat32Array(): Float32Array; close(): void }>; close?(): void } }> };
@@ -22,8 +21,7 @@ let loading: Promise<{ seg: Awaited<ReturnType<Mp['ImageSegmenter']['createFromO
 function load() {
   if (!loading) {
     loading = (async () => {
-      const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as Mp;
-      const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+      const { mp, fs } = await loadVisionBundle<Mp>();
       const seg = await mp.ImageSegmenter.createFromOptions(fs, {
         baseOptions: { modelAssetPath: SEG_MODEL },
         outputConfidenceMasks: true,
