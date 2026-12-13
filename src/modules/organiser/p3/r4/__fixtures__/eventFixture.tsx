@@ -146,10 +146,11 @@ function seedNight(qc: QueryClient, sid: string, i: number, userId: string | und
     seriesId: sid, canEdit: true, role: 'owner', viewOnlyReason: null, seriesEnabled: true, adminLocked: false, audience: 'new_only', audienceAdminSet: false,
     nights: [{ occurrenceId: occId, date, startLocal: '20:00', cutoffTime: '02:00', chip: 'open', raffleOn: true, entries: 12, locked: false, winner: null, canSet: true, refuseReason: null }],
   } });
-  qc.setQueryData(goingKeys.event(userId, `series:${sid}`), { public_event_id: sid, nights: [{
+  // Merged, not replaced: a series seeded for two nights (ev-d) keeps both "5 going" rows.
+  qc.setQueryData(goingKeys.event(userId, `series:${sid}`), (old: { nights: Array<{ occurrence_id: string }> } | undefined) => ({ public_event_id: sid, nights: [...(old?.nights ?? []).filter((n) => n.occurrence_id !== occId), {
     occurrence_id: occId, occurrence_date: date, starts_at_local: `${date}T20:00:00`, is_cancelled: false, going_count: 5,
     people: ['Aisha', 'Bea', 'Cal'].map((n, k) => ({ dancer_profile_id: null, first_name: n, photo_url: null, k })),
-  }] });
+  }] }));
   if (sid === BF) qc.setQueryData(unclaimedKey(occId, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia', 'fx-p-james']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
 }
 

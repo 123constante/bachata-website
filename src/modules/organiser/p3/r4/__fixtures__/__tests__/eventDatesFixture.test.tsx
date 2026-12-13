@@ -20,7 +20,7 @@ afterEach(cleanup);
 /** The main words of each frame (docs/briefs/ev-dates-fixtures-frames.md), checked after its taps. */
 const WORDS: Record<(typeof DATE_CASES)[number], string[]> = {
   'ev-d-list': ['Edit every Friday', 'Christmas Social', 'Past parties'],
-  'ev-d-date': ['Beginners class', 'Improvers class', 'Not claimed', 'Invited', 'Expired', '+ Add a class or party'],
+  'ev-d-date': ['5 going', 'Beginners class', 'Improvers class', 'Not claimed', 'Invited', 'Expired', '+ Add a class or party'],
   'ev-d-date-later': ['Beginners class', 'Social', 'Not claimed'],
   'ev-d-every': ['Beginners class', 'Bachata Fridays', 'Weekly on Friday'],
   'ev-d-past-date': ['Fri 4 Dec', 'Sold', 'Came in', 'Raffle winner', 'Ana'],
