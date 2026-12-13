@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const f = vi.hoisted(() => ({ eventPage: true }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2', 'organiserMatchFixtures', 'organiserEditorV2']);
+  const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2', 'organiserMatchFixtures', 'organiserEditorV2', 'organiserGuestListLive']);
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? f.eventPage : on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
@@ -53,5 +53,17 @@ describe('event fixture page', () => {
     cleanup();
     at('ev-paused');
     await screen.findByTestId('r4-events-past-toggle');
+  });
+  it('seeds the night: programme, Guests and raffle tiles, the organiser page name and the Not claimed tag', async () => {
+    at('ev-night');
+    await screen.findByText('Beginners class');
+    expect(await screen.findByText('Not claimed')).toBeTruthy();
+    expect((await screen.findByTestId('hub-guest')).textContent).toContain('4');
+    expect((await screen.findByTestId('hub-raffle')).textContent).toContain('12');
+    expect((await screen.findByTestId('hub-sold')).textContent).toContain('12');
+    cleanup();
+    at('ev-one-night');
+    expect(await screen.findByText('Latin Nights London')).toBeTruthy();
+    expect(screen.getByText('Bachata, Sensual')).toBeTruthy();
   });
 });

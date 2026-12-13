@@ -1,13 +1,18 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, UNSAFE_LocationContext, UNSAFE_RouteContext, useSearchParams } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
 import { parseEventWorkspace, type EventWorkspace } from '../../../events/eventModel';
-import { dateDetailQueryKey } from '../../../shared/selfServeApi';
+import { occurrenceProgrammeQueryKey, dateDetailQueryKey } from '../../../shared/selfServeApi';
 import { parseTypeRow, ticketKeys } from '../../../tickets/ticketsApi';
 import { P3_PATHS } from '../../shell/paths';
+import { raffleNightsQueryKey } from '../../events/raffle/raffleApi';
+import { GL_KEY } from '../../guestlist/GuestListSheet';
+import { PAGE, parseRead as parseGuestRead } from '../../guestlist/guestListModel';
+import { goingKeys } from '@/modules/going/useNightGoing';
+import { unclaimedKey } from '../../v2/ClassInvites';
 import { R4EditorGate } from '../../v2/EditorGate';
 import { R4Night } from '../R4Night';
 import { R4Shell } from '../R4Shell';
@@ -30,8 +35,9 @@ export const EVENT_FIXTURE_CASES = [
 export type EventFixtureCase = (typeof EVENT_FIXTURE_CASES)[number];
 
 const ORG = 'fx-org';
-const BF = 'fx-bf';
-const WS = 'fx-ws';
+// UUID-shaped: the going read (useMyEventGoing) never runs for an id that is not a uuid, so the "5 going" card needs real-shaped series ids.
+const BF = '00000000-0000-4000-8000-0000000000bf';
+const WS = '00000000-0000-4000-8000-0000000000a5';
 const FRIDAYS = ['2026-11-13', '2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25', '2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29', '2027-02-05'];
 const SUNDAYS = ['2026-12-13', '2026-12-20', '2026-12-27', '2027-01-03', '2027-01-10'];
 
@@ -71,7 +77,7 @@ const workspaceOf = (id: string, name: string, format: 'recurring' | 'one_off', 
     program: programOf(id),
     series: {
       id, version: 7, format, name, slug: id, lifecycle_status: life, recurrence_rule: format === 'recurring' ? RULE : null, default_local_start_time: '20:00',
-      default_start_date: dates[0], created_at: '2026-12-10T10:00:00Z', default_music_styles: ['Bachata', 'Sensual Bachata'], organiser_ids: [ORG], removed_dates: [],
+      default_start_date: dates[0], created_at: '2026-12-10T10:00:00Z', default_music_styles: ['Bachata', 'Sensual'], organiser_ids: [ORG], removed_dates: [],
     },
   },
   occurrences: dates.map((d, i) => dateRow(`${id}-${i}`, d)),
@@ -95,8 +101,8 @@ const rowsOf = (c: EventFixtureCase) => {
     case 'ev-ended': return [bf('ended'), SUN, XMAS, PAST];
     case 'ev-lastnight': return [bf('live'), SUN, XMAS, PAST];
     case 'ev-removed': return [SUN, XMAS, PAST];
-    case 'ev-one-paused': return [ws('paused'), SUN, PAST];
-    case 'ev-one-ended': return [ws('ended'), SUN, XMAS, PAST];
+    case 'ev-one-paused': return [ws('paused'), PAST];
+    case 'ev-one-ended': return [ws('ended'), PAST];
     case 'ev-one-night': case 'ev-one-end': return [ws('live'), SUN];
     default: return [bf('live'), SUN, XMAS];
   }
@@ -105,9 +111,51 @@ const rowsOf = (c: EventFixtureCase) => {
 const stateOf = (c: EventFixtureCase): Record<string, string> | undefined =>
   c === 'ev-ended' ? { p3Finished: BF } : c === 'ev-one-ended' ? { p3Finished: WS } : c === 'ev-removed' ? { p3Toast: 'Removed from your events.' } : undefined;
 
+/** The sessions of one night in the occurrence-programme read shape (organiser_get_occurrence_programme_v1): sessions plus session_people, roles teaching / djing. */
+const wire = (id: string, type: string, title: string, start: string, end: string, levels: string[], people: Array<[string, string, string]>) => ({
+  session: { series_item_id: id, type, title, start_time: `${start}:00`, end_time: `${end}:00`, level_keys: levels },
+  line: { series_item_id: id, people: people.map(([pid, name, role]) => ({ profile_id: pid, display_name: name, role })) },
+});
+const NIGHT_SESSIONS = (sid: string) => sid === BF
+  ? [
+    wire('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], [['fx-p-ana', 'Ana', 'teaching'], ['fx-p-marco', 'Marco', 'teaching']]),
+    wire('fx-it-imp', 'class', 'Improvers class', '21:00', '22:00', ['improver'], [['fx-p-sofia', 'Sofia', 'teaching'], ['fx-p-james', 'James', 'teaching']]),
+    wire('fx-it-soc', 'party', 'Social', '22:00', '02:00', [], [['fx-p-leo', 'DJ Leo', 'djing']]),
+  ]
+  : [wire('fx-it-ws', 'party', 'Winter social', '21:00', '03:00', [], [['fx-p-mia', 'DJ Mia', 'djing'], ['fx-p-sam', 'DJ Sam', 'djing']])];
+const guestRead = (occId: string) => ({
+  ok: true, role: 'owner', can_edit: true, can_check_in: true, read_only_reason: null,
+  night: { occurrence_id: occId, enabled: true, capacity_max: null, cutoff_time: null, closed: false, full: false, past: false, cancelled: false },
+  counts: { names: 4, in: 0, places_left: null }, total: 4,
+  entries: ['Ava', 'Ben', 'Cleo', 'Dan'].map((n, i) => ({ id: `fx-g-${i}`, first_name: n, is_permanent: false, status: 'confirmed' })),
+});
+/** One shown night's reads: programme (editable, v1), Guests (4 names), raffle (12 entries), "5 going" (A, B, C and +2), Sofia's "Not claimed". */
+function seedNight(qc: QueryClient, sid: string, i: number, userId: string | undefined) {
+  const occId = `${sid}-${i}`;
+  const date = sid === BF ? FRIDAYS[i] : '2026-12-19';
+  const list = NIGHT_SESSIONS(sid);
+  qc.setQueryData(occurrenceProgrammeQueryKey(occId), {
+    occurrenceId: occId, seriesId: sid, occurrenceDate: date, version: 1, editable: true, notEditableReason: null,
+    sessions: list.map((x) => x.session), sessionPeople: list.map((x) => x.line),
+  });
+  qc.setQueryData([GL_KEY, occId, 'names', '', PAGE], parseGuestRead(guestRead(occId)));
+  qc.setQueryData(raffleNightsQueryKey(sid), { kind: 'ok', read: {
+    seriesId: sid, canEdit: true, role: 'owner', viewOnlyReason: null, seriesEnabled: true, adminLocked: false, audience: 'new_only', audienceAdminSet: false,
+    nights: [{ occurrenceId: occId, date, startLocal: '20:00', cutoffTime: '02:00', chip: 'open', raffleOn: true, entries: 12, locked: false, winner: null, canSet: true, refuseReason: null }],
+  } });
+  qc.setQueryData(goingKeys.event(userId, `series:${sid}`), { public_event_id: sid, nights: [{
+    occurrence_id: occId, occurrence_date: date, starts_at_local: `${date}T20:00:00`, is_cancelled: false, going_count: 5,
+    people: ['Aisha', 'Bea', 'Cal'].map((n, k) => ({ dancer_profile_id: null, first_name: n, photo_url: null, k })),
+  }] });
+  if (sid === BF) qc.setQueryData(unclaimedKey(occId, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia', 'fx-p-james']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
+}
+
 function clientOf(c: EventFixtureCase, userId: string | undefined) {
   const qc = eventsFixtureClient(rowsOf(c) as never, userId);
-  qc.setQueryData(eventWorkspaceQueryKey(BF), parsed(BF, 'Bachata Fridays', 'recurring', FRIDAYS, 'live'));
+  const bfWs = parsed(BF, 'Bachata Fridays', 'recurring', FRIDAYS, 'live');
+  // ev-lastnight: the run ends on Fri 18 Dec (until_date), so the page says "Last night".
+  if (c === 'ev-lastnight') (bfWs.series as { recurrence_rule?: unknown }).recurrence_rule = { ...RULE, end: { kind: 'until_date', date: '2026-12-18' } };
+  qc.setQueryData(eventWorkspaceQueryKey(BF), bfWs);
   qc.setQueryData(eventWorkspaceQueryKey(WS), parsed(WS, 'Winter social', 'one_off', ['2026-12-19'], 'live'));
   // The night card's read of each date (the date's own detail), so the page never fetches.
   for (const [sid, ds] of [[BF, FRIDAYS], [WS, ['2026-12-19']]] as const) {
@@ -117,10 +165,14 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
     }));
   }
   for (let i = 0; i < FRIDAYS.length; i++) qc.setQueryData(['class-invites', `${BF}-${i}`], [invitesOf('fx-it-beg', 'Marco', 'open', 1), invitesOf('fx-it-imp', 'James', 'expired', 2)]);
+  // The organiser page name (the Organisers row reads ['org-organiser-pages', ...organiser_ids]).
+  qc.setQueryData(['org-organiser-pages', ORG], [{ id: ORG, name: 'Latin Nights London', avatarUrl: null }]);
+  seedNight(qc, BF, 4, userId);
+  seedNight(qc, WS, 0, userId);
   qc.setQueryData(['cancellation-reasons'], [{ key: 'x', label: 'Venue not available' }, { key: 'n', label: 'No reason' }]);
   // 12 tickets sold on the one type (the Sold / cancel-all / remove-blocked frames).
   // The cache holds parsed TicketType rows (parseTypeRow: pricePence, seriesId ...), not raw table rows: a raw seed read as pricePence undefined, "Online ticket £NaN".
-  for (const sid of [BF, WS]) qc.setQueryData(ticketKeys.types(ORG, sid), [parseTypeRow({ id: `${sid}-t1`, event_series_id: sid, name: 'Ticket', status: 'on_sale', price_pence: 800, capacity: 100 })]);
+  for (const sid of [BF, WS]) qc.setQueryData(ticketKeys.types(ORG, sid), [parseTypeRow({ id: `${sid}-t1`, event_series_id: sid, name: 'Ticket', status: 'on_sale', price_pence: 800, capacity: 100, ...(sid === BF ? { occurrence_id: `${BF}-4` } : {}) })]);
   qc.setQueryData([...ticketKeys.summary(ORG), 'money'], { ok: true, types: [BF, WS].map((sid) => ({ id: `${sid}-t1`, ticketsSold: 12, reserved: 0 })) });
   return qc;
 }
