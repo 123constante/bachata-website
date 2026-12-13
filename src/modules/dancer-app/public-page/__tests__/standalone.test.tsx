@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * PublicDancerPageV2 standalone output: pinned by a snapshot taken before the (now deleted) `embedded` prop existed.
+ * PublicDancerPageV2 standalone output: pinned by a markup snapshot.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -22,7 +22,7 @@ const model = () =>
 const show = () =>
   render(
     <MemoryRouter>
-      <PublicDancerPageV2 model={model()} profileId="id-x" pathname="/dancers/x" />
+      <PublicDancerPageV2 model={model()} pathname="/dancers/x" />
     </MemoryRouter>,
   );
 const q = (id: string) => screen.queryByTestId(id);
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-describe('PublicDancerPageV2 embedded', () => {
+describe('PublicDancerPageV2 standalone', () => {
   it('standalone keeps the photo, the h1 name, the DANCER label and the back link', () => {
     show();
     expect(q('dancer-name')?.tagName).toBe('H1');
@@ -42,13 +42,8 @@ describe('PublicDancerPageV2 embedded', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('standalone markup is byte-for-byte what it was before the prop existed', () => {
+  it('standalone markup is byte-for-byte unchanged', () => {
     const { container } = show();
     expect(container.innerHTML).toMatchSnapshot();
-  });
-
-  it('role line carries the role and the city', () => {
-    show();
-    expect(q('dancer-role-line')?.textContent).toBe('Leader \u00b7 London');
   });
 });

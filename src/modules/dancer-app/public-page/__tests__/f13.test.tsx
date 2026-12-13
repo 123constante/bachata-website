@@ -38,7 +38,7 @@ const build = (r: ReturnType<typeof rec>, extras: PublicPageExtras = NO_EXTRAS) 
   buildPublicDancerPage(mapDancerPublicProfile(r as never), extras);
 
 const show = (m: ReturnType<typeof build>) =>
-  render(<MemoryRouter><PublicDancerPageV2 model={m} profileId="id-x" pathname="/dancers/x" /></MemoryRouter>);
+  render(<MemoryRouter><PublicDancerPageV2 model={m} pathname="/dancers/x" /></MemoryRouter>);
 const q = (id: string) => screen.queryByTestId(id);
 
 beforeEach(() => {

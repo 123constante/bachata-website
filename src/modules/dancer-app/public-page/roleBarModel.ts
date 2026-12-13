@@ -3,11 +3,7 @@
 // and the page shows ONE Back: the bar's "Back to <name>" replaces the page's own Back.
 //
 // The bar itself (labels, links, pills) is the person-page RoleSwitchView, built from the ONE
-// mapping (roleSwitchModel). Only its ground is drawn here, so the dancer page owns its own seam.
-import { flags } from '@/lib/featureFlags';
-import { usePeopleBadges } from '@/modules/person-page/badges';
-import { roleSwitchModel, type RoleSwitch } from '@/modules/person-page/roleSwitch';
-import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
+// mapping (useRoleSwitch). Only its ground is drawn here, so the dancer page owns its own seam.
 import { SEAM, WALL } from '@/modules/person-page/wall/tokens';
 
 /** Where the warm ground fades into the teal: in at the top, out at the bottom and at both sides. */
@@ -22,22 +18,3 @@ export const DANCER_BAR_FILL =
 export const DANCER_BAR_SIDES =
   `linear-gradient(to right, transparent 0px, black ${DANCER_BAR_FADE.side}px, ` +
   `black calc(100% - ${DANCER_BAR_FADE.side}px), transparent 100%)`;
-
-/**
- * The bar's model for /dancers/:id, or null = no bar (the page keeps its own Back). Same reads and
- * the same rule as the person-page RoleSwitch: when `skip` (a branch that never shows the bar), or until
- * both reads answer, and never a Back link into a hub that would 404.
- */
-export function useDancerRoleBar(id: string | undefined, slug: string | null | undefined, skip = false): RoleSwitch | null {
-  const off = skip || !id;
-  const { badges } = usePeopleBadges(off ? [] : [id as string]);
-  const person = usePersonSnapshot(off ? undefined : id);
-  if (off || !person.answered || !person.snapshot?.roles.length) return null;
-  return roleSwitchModel({
-    badge: badges.get(id as string),
-    current: 'dancer',
-    slugOrId: slug ?? id,
-    name: person.snapshot.name,
-    teacherPagesOpen: flags.teacherDetail,
-  });
-}
