@@ -58,5 +58,9 @@
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :disabled { color: var(--b-mute); border-color: var(--b-mute); }
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > a[data-testid="photo-back"],
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button:not(:first-child) { background: transparent; color: var(--b-ink); }
+/* Face check running: the ghost pill matches the "Checking your photo" pill (spec 07). Marker only, so saving stays as main. */
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button[data-checking] { background: var(--b-mute); border-color: var(--b-mute); color: var(--b-stub); }
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-within,
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
+/* Face rule line: spec 14px/19.6px. The shared FaceRule sets 15px/21px inline, so !important is needed. */
+.dancer-app[data-look="poster"] .photo-poster [data-testid="face-rule"] { font-size: 14px !important; line-height: 19.6px !important; }

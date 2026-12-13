@@ -23,6 +23,10 @@ import { photoScreenDeps, returnPathFor } from './photoScreenDeps';
 import { PhotoFlowError, replacePhoto } from './photoFlow';
 import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
+import { flags } from '@/lib/featureFlags';
+import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { useFaceCheck } from './useFaceCheck';
+import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
 import './posterPhoto.css';
 
@@ -78,6 +82,15 @@ const PhotoScreen = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  // flags.facePhoto (brief face-photo-s5): the crop is judged before the preview. Flag off: face.on is false and
+  // every path below is main's.
+  const face = useFaceCheck(flags.facePhoto);
+  const frozen = face.checking; // the judged crop is the shown crop: no drag, pinch, zoom or keys while it runs
+  const refusalRef = useRef<HTMLDivElement | null>(null);
+  // Walk 390x844: the box sits below the fold, under the sticky buttons. Bring it into view when it appears.
+  useEffect(() => {
+    if (face.refusal) refusalRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [face.refusal]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -103,19 +116,22 @@ const PhotoScreen = () => {
     renderCrop(ctx, decoded.source, decoded.rawW, decoded.rawH, decoded.orientation, view, canvas.width);
   }, [phase, decoded, view]);
 
+  const cancelFace = face.cancel;
   const startOver = useCallback(() => {
+    cancelFace();
     uploadedUrl.current = null;
     setDecoded(null);
     setBlob(null);
     setPreviewUrl(null);
     setFailure(null);
     setPhase('pick');
-  }, []);
+  }, [cancelFace]);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (face.on) face.cancel();
     setRefusal(null);
     setFailure(null);
     const check = validateImageFile(file);
@@ -134,10 +150,11 @@ const PhotoScreen = () => {
     }
   };
 
-  const nudge = (dx: number, dy: number) => decoded && setView((v) => panView(decoded.w, decoded.h, v, dx, dy, BOX));
-  const zoomTo = (zoom: number, px?: number, py?: number) => decoded && setView((v) => zoomView(decoded.w, decoded.h, v, zoom, BOX, px, py));
+  const nudge = (dx: number, dy: number) => !frozen && decoded && setView((v) => panView(decoded.w, decoded.h, v, dx, dy, BOX));
+  const zoomTo = (zoom: number, px?: number, py?: number) => !frozen && decoded && setView((v) => zoomView(decoded.w, decoded.h, v, zoom, BOX, px, py));
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (frozen) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2) {
@@ -163,6 +180,7 @@ const PhotoScreen = () => {
   };
   const onWheel = (e: WheelEvent<HTMLDivElement>) => zoomTo(view.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (frozen) return; // keys keep their default (page scroll) while the crop is frozen
     const step = NUDGE;
     const map: Record<string, () => void> = {
       ArrowLeft: () => nudge(step, 0),
@@ -180,17 +198,29 @@ const PhotoScreen = () => {
     }
   };
 
+  const renderOutput = (photo: DecodedPhoto) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = OUTPUT_SIZE;
+    canvas.height = OUTPUT_SIZE;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no canvas');
+    renderCrop(ctx, photo.source, photo.rawW, photo.rawH, photo.orientation, clampView(photo.w, photo.h, view), OUTPUT_SIZE);
+    return toBlob(canvas);
+  };
+
   const makePreview = async () => {
     if (!decoded) return;
     setFailure(null);
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = OUTPUT_SIZE;
-      canvas.height = OUTPUT_SIZE;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('no canvas');
-      renderCrop(ctx, decoded.source, decoded.rawW, decoded.rawH, decoded.orientation, clampView(decoded.w, decoded.h, view), OUTPUT_SIZE);
-      const out = await toBlob(canvas);
+      let out: Blob;
+      if (face.on) {
+        // Render the crop as today, then judge THAT blob. A refusal keeps the crop with the box; null = stale or a 2nd tap.
+        const judged = await face.judge(() => renderOutput(decoded));
+        if (!judged || judged.outcome === 'refused') return;
+        out = judged.blob;
+      } else {
+        out = await renderOutput(decoded);
+      }
       uploadedUrl.current = null;
       setBlob(out);
       setPreviewUrl(URL.createObjectURL(out));
@@ -206,6 +236,18 @@ const PhotoScreen = () => {
   const save = async () => {
     if (!blob || !current) return;
     setFailure(null);
+    if (face.needsCheck(blob)) {
+      // The first check could not run: one more try before anything is uploaded.
+      const judged = await face.judge(async () => blob);
+      if (!judged) return;
+      if (judged.outcome === 'refused') {
+        uploadedUrl.current = null;
+        setBlob(null);
+        setPreviewUrl(null);
+        setPhase('crop');
+        return;
+      }
+    }
     setPhase('saving');
     try {
       const { profile } = await replacePhoto({ blob, current, uploadedUrl: uploadedUrl.current }, photoScreenDeps.flow);
@@ -263,8 +305,14 @@ const PhotoScreen = () => {
       {phase === 'pick' && (
         <div data-testid="photo-pick" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+            {face.on && (
+              <div className="grid gap-[8px]">
+                <FaceRule />
+                <FaceExamples />
+              </div>
+            )}
             <p className={NOTE_MUTED}>
-              Head and shoulders, facing the camera. This is how people find you.
+              {face.on ? 'This is how people find you.' : 'Head and shoulders, facing the camera. This is how people find you.'}
             </p>
             <p className={NOTE_MUTED}>
               If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
@@ -324,18 +372,25 @@ const PhotoScreen = () => {
                 max={MAX_ZOOM}
                 step={0.01}
                 value={view.zoom}
+                disabled={frozen}
                 onChange={(e) => zoomTo(Number(e.target.value))}
                 style={{ width: '100%', minHeight: 44 }}
                 data-testid="photo-zoom"
               />
             </label>
+            {face.refusal && (
+              <div ref={refusalRef} className="mt-[8px]">
+                {/* Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */}
+                <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={GIG_POSTER_ENABLED ? 'light' : 'dark'} showHelp={face.showHelp} />
+              </div>
+            )}
             {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
           </Card>
           <StickyActions testId="photo-actions">
-            <PrimaryButton onClick={() => void makePreview()} testId="photo-crop-done">
-              Next
+            <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done">
+              {frozen ? <>Checking your photo&hellip;</> : 'Next'}
             </PrimaryButton>
-            <GhostButton onClick={startOver}>
+            <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another">
               Choose a different photo
             </GhostButton>
             {backLink}
@@ -369,10 +424,10 @@ const PhotoScreen = () => {
             )}
           </Card>
           <StickyActions testId="photo-actions">
-            <PrimaryButton disabled={!canUse} onClick={() => void save()} testId="photo-use">
-              {phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
+            <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
+              {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
             </PrimaryButton>
-            <GhostButton disabled={phase === 'saving'} onClick={startOver} testId="photo-another">
+            <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
               Take another
             </GhostButton>
           </StickyActions>
