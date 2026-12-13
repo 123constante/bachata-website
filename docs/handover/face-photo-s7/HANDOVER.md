@@ -36,3 +36,6 @@ never uploaded and the old photo stays. Flag off is exactly as main.
 - Sizes checked: 390x844
 - Walked: not walked in a browser; layout order checked against spec cases 03, 09 and 11 in code and the DOM-order test.
 - Not verified: a real phone or browser render of the step (the route needs a signed-in raffle winner); dark-mode tone on a real device.
+
+## Review
+One `/code-review` round (risky class: uploads), 0 findings. No PR opened by this worker run's push alone: open the PR with the body above. Not merged, not approved.
