@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { djTile, sortDjsUpcomingFirst } from '../djListModel';
-import { dancerTags, onlyDancers, dancerHref } from '@/components/dancers/dancerListModel';
+import { onlyDancers, dancerHref } from '@/components/dancers/dancerListModel';
 import { parseBadges, type PersonBadge } from '@/modules/person-page/badges';
 
 const raw = (id: string, roles: string[], extra: Record<string, unknown> = {}) => ({ id, roles, dj_name: null, next_gig_date: null, dj_has_upcoming: false, ...extra });
@@ -14,12 +14,7 @@ describe('/dancers model', () => {
   it('keeps only people with the Dancer role', () => {
     expect(onlyDancers(rows, badges).map((r) => r.id)).toEqual(['a', 'b', 'f']);
   });
-  it.each([false, true])('labels exclude Dancer, teacher flag=%s; never a /teachers/ href while off', (open) => {
-    const t = (id: string) => dancerTags(badges.get(id) as PersonBadge, open);
-    expect(t('a')).toEqual([]);
-    expect(t('b').map((x) => x.label)).toEqual(['Teacher', 'DJ']);
-    expect(t('f').map((x) => x.label)).toEqual(['Teacher']);
-    if (!open) expect(t('b').every((x) => !x.href?.includes('/teachers/'))).toBe(true);
+  it.each([false, true])('links to the dancer page, teacher flag=%s', (open) => {
     expect(dancerHref('b', open)).toBe('/dancers/b');
   });
 });

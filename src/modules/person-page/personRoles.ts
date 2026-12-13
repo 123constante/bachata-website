@@ -36,7 +36,7 @@ export type RoleSignals = {
  * on prod have an empty dancer section, and while the teacher pages are closed
  * their search row says "Dancer"; counting the hidden teacher role here would
  * 404 them. Search never links /people/ (its person rows open the DJ, dancer or,
- * while open, teacher page: person-page/searchPerson). See docs/handover/person-page-web.md.
+ * while open, teacher page: person-page/searchPerson).
  */
 export function derivePersonRoles(s: RoleSignals): PersonRole[] {
   const open = s.teacherPagesOpen ?? true;
@@ -49,13 +49,6 @@ export function derivePersonRoles(s: RoleSignals): PersonRole[] {
 
 /** The strongest role: teacher, else dj, else dancer. */
 export const strongestRole = (roles: readonly PersonRole[]): PersonRole | null => roles[0] ?? null;
-
-/** The tab a URL hash opens; an unknown or absent hash (or a role the person lacks) opens the first tab. */
-export function roleFromHash(hash: string, roles: readonly PersonRole[]): PersonRole {
-  const key = hash.replace(/^#/, '').toLowerCase();
-  const hit = ROLE_ORDER.find((r) => TAB_HASH[r] === key && roles.includes(r));
-  return hit ?? roles[0];
-}
 
 export const rolePagePath = (role: PersonRole, slugOrId: string) => `${ROLE_PAGE_BASE[role]}/${slugOrId}`;
 

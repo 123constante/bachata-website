@@ -3,7 +3,6 @@ import {
   derivePersonRoles,
   otherRoles,
   peoplePath,
-  roleFromHash,
   rolePagePath,
   strongestRole,
   type PersonRole,
@@ -51,22 +50,6 @@ describe('derivePersonRoles: role combinations', () => {
     expect(strongestRole(['dj', 'dancer'])).toBe('dj');
     expect(strongestRole(['dancer'])).toBe('dancer');
     expect(strongestRole([])).toBeNull();
-  });
-});
-
-describe('roleFromHash', () => {
-  const ALL: PersonRole[] = ['teacher', 'dj', 'dancer'];
-  it.each([
-    ['#teaching', ALL, 'teacher'],
-    ['#dj', ALL, 'dj'],
-    ['#dancing', ALL, 'dancer'],
-    ['#DJ', ALL, 'dj'],
-    ['', ALL, 'teacher'],
-    ['#nonsense', ALL, 'teacher'],
-    ['#teaching', ['dj', 'dancer'] as PersonRole[], 'dj'],
-    ['#dancing', ['teacher'] as PersonRole[], 'teacher'],
-  ])('hash %j over %j opens %s', (hash, roles, expected) => {
-    expect(roleFromHash(hash, roles)).toBe(expected);
   });
 });
 

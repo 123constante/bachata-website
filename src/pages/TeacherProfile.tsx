@@ -271,9 +271,6 @@ const TeacherProfile = () => {
   const { citySlug } = useCity();
   const classesPath = buildCityPath(citySlug, 'classes');
 
-  // People arc S4 (flags.personWorlds ON): every state in the one world
-  // shell, PersonFrame (Back, Share, role tabs) and the teacher world. Flag OFF, everything below is
-  // unchanged (AlsoRoles stays only there).
   // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls through to
   // the existing not-found state below. Flag OFF: this block is skipped and the page is as before.
   if (flags.personTemplate && (isLoading || (teacher && id && !error))) {
@@ -286,6 +283,8 @@ const TeacherProfile = () => {
     }
     return <TeacherTemplatePage id={id} slug={resolved.slug} teacher={teacher} />;
   }
+  // People arc S4 (flags.personWorlds ON): every state in the one world shell, PersonFrame (Back,
+  // Share, role tabs) and the teacher world. OFF: the classic page below (AlsoRoles is only there).
   if (flags.personWorlds) {
     const name = teacher ? resolvePublicName({ id: teacher.id, first_name: teacher.first_name, surname: teacher.surname }) : null;
     const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: name ?? undefined, isLoading });

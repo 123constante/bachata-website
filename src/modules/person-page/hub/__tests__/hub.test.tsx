@@ -83,7 +83,7 @@ const mount = (s: Shape) => {
   qc.setQueryData(['dj-profile', 'p1'], djRow(s));
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter><PersonPage person={snap(s)} slugOrId="ana-garcia" /></MemoryRouter>
+      <MemoryRouter><PersonPage person={snap(s)} /></MemoryRouter>
     </QueryClientProvider>,
   );
 };

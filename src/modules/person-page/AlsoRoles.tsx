@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * The role switcher on a role page (nothing in a tab of /people/:id, nothing until the badge read answers; RoleSwitch owns both).
+ * The role switcher on a role page (nothing until the badge read answers; RoleSwitch owns both).
  * The W2-C Back row + role switcher, bled to the page edge (every caller's
  * box is px-4) so its soft fade meets the page under it, not a padded box. The caller's classes are
  * kept; the bar's own fade sets its vertical padding.

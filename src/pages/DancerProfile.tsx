@@ -103,7 +103,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   const resolved = useEntitySlugOrId(routeParam, 'dancer_profiles');
   const id = resolved.id ?? undefined;
   // the role bar shows "Back to <name>"; while it is on screen the public page
-  // drops its own Back (one Back, never two). Null with the flag OFF or off the public page.
+  // drops its own Back (one Back, never two). Null off the public page.
   // flags.personWorlds renders the frame's role tabs instead: no bar, so no bar read.
   const roleBar = useDancerRoleBar(id, resolved.slug, !publicPage || flags.personWorlds);
   useCanonicalReplaceState({
@@ -264,7 +264,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   if (publicPage) {
     return (
       <GlobalLayout showSubheader={false} backHref="/dancers" gradientPalette="dancer">
-        <div className={`container max-w-xl mx-auto px-4 pt-3 pb-24`}>
+        <div className="container max-w-xl mx-auto px-4 pt-3 pb-24">
           {roleBar && <DancerRoleBar model={roleBar} className="-mx-4 px-4" />}
           <PublicDancerPageV2
             model={buildPublicDancerPage(dancerView, publicPage.extras)}
