@@ -462,6 +462,7 @@
   "types|app/cloudflarePurge.ts|CfEntityTable",
   "types|app/lib/ogLayout.ts|OgWholeFlyerMode",
   "types|app/routeStampCalls.ts|StampHelper",
+  "types|src/components/profile/FacePhotoParts.tsx|FaceRefusalVerdict",
   "types|src/integrations/supabase/types.ts|CompositeTypes",
   "types|src/integrations/supabase/types.ts|Enums",
   "types|src/integrations/supabase/types.ts|Tables",
