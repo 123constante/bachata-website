@@ -36,3 +36,22 @@ release test and the 3 flag-off tests PASS on main by design (main already relea
 1. Slice: `admin-organisers/join/AboutStep.tsx` (brief: next slice).
 2. Lift Dancer4 busy to FinishProfile's settings link; FinishYourPage Back.
 3. Pre-existing eslint error in AvatarUpload.tsx:53 (`busyCbRef.current = onBusyChange` during render, react-hooks/refs) is from s2, not touched here.
+
+## Status at hand-off
+- Code head before this doc commit: 20a8ff7. tsc run on 20a8ff7: 0 errors in branch files.
+- PR: NOT opened (routine forbids gh api; no other GitHub path). Owner: open a PR from `claude/face-photo-s3` with the body below.
+- CI checks per job: none ran (no PR). Local: see body.
+
+## PR body (passes check-pr-real-data-verified and check-pr-phone-qa, exit 0)
+
+## Summary
+Face-photo slice 3: with `flags.facePhoto` on, Save and every control that leaves the step wait while AvatarUpload checks or uploads a photo (FinishProfile, claim-link AboutYouScreen, Dancer4Flow). AvatarUpload now releases busy on unmount only while checking; mid-upload it releases after `onChange`. Flag off: identical to main. Inventory + coverage (10/13): `docs/handover/face-photo-s3/INVENTORY.md`.
+
+## Verified on real data
+- Shapes surveyed: prod dancer_profiles (read-only count): 178 with a photo (replace-photo case: Save is live and must wait), 128 without; 60 also without first name. Tests cover both (existing photo then new pick).
+- Checks run: vitest new file (9) + AvatarUpload/FinishProfile/Dancer4/claim-link/teacher-finish suites (1230 pass); new core tests fail on main source; tsc --noEmit 0 errors; knip clean; check:mojibake clean; npm run lint: 30/36 green, the 6 red links (onboarding-write-doors, no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid) are equally red on clean origin/main.
+- NOT verified: PR CI checks (no PR opened from this worker); flag ON in a real deploy; full test:unit and e2e not run; pre-existing eslint react-hooks/refs error at AvatarUpload.tsx:53 (from s2).
+## Phone QA
+- Sizes checked: 390x844 not walked in a browser (screens need sign-in and a claim link; no credentials in this worker). Change adds only disabled attributes, no new styles or copy.
+- Walked: none in a browser; disabled states asserted in jsdom for all three screens.
+- Not verified: 390x844 browser walk of the checking state on FinishProfile, AboutYouScreen, Dancer4 photo step.
