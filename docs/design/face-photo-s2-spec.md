@@ -1,0 +1,386 @@
+## 04-too-small-sign-up-pages-twice-gives-message-us
+# Spec: face-photo/04-too-small-sign-up-pages-twice-gives-message-us (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- h2 "Finish your profile" @ 32,32,326,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div "First name" @ 32,76.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field "Sam (example)" @ 32,111.8,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- div "Photo" @ 32,173.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,208.8,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,264.8,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,279.6,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,279.6,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,296.6,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,305.4,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,285.2,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,285.2,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,297.3,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,303.6,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,282.9,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,282.9,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,295.1,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,301.4,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,277.3,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,294.7,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,360.6,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- svg @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- circle @ 61.3,378.9,29.3,29.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 46.7,415.6,58.7,25.7: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- div @ 138,367.2,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Upload Photo" @ 138,367.2,125.7,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,411.2,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.box @ 32,462.6,326,98: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 44,474.6,74,74: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 76.9,515.7,8.2,8.2: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 76.9,515.7,8.2,4.1: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 74.1,524.6,13.9,9: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- p.bad "Your face is too small. Choose a closer photo." @ 130,492,216,39.2: font 14px/19.6px w700 ls normal; color rgb(255, 122, 107); display block; align start
+- button.msg "Think this is wrong? Message us" @ 32,574.6,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); pad 8px 0px; display block; align center
+- button.gold "Save" @ 32,792,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; margin 159.406px 0px 0px; display block; align center
+## 12-upload-button-old-photo-and-remove
+# Spec: face-photo/12-upload-button-old-photo-and-remove (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- h2 "Finish your profile" @ 32,32,326,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div "First name" @ 32,76.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field "Sam (example)" @ 32,111.8,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- div "Photo" @ 32,173.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,208.8,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,264.8,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,279.6,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,279.6,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,296.6,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,305.4,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,285.2,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,285.2,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,297.3,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,303.6,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,282.9,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,282.9,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,295.1,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,301.4,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,277.3,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,294.7,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,360.6,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- svg @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 57.5,379.1,37,37: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 57.5,379.1,37,18.5: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 67.9,396.8,3.3,3.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 80.8,396.8,3.3,3.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 69.5,405.9,12.9,2.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 44.6,419.7,62.8,40.7: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- button.x "�" @ 100,354.6,26,26: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(192, 54, 44); radius 50%; pad 1px 6px; display block; align center
+- div @ 138,367.2,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Upload Photo" @ 138,367.2,125.7,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,411.2,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.box @ 32,462.6,326,98: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 44,474.6,74,74: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 88.5,489.2,15,15: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 47,510.2,68,35.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- p.bad "We cant see your face. Choose a clear photo of just you." @ 130,492,216,39.2: font 14px/19.6px w700 ls normal; color rgb(255, 122, 107); display block; align start
+- button.gold "Save" @ 32,792,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; margin 217.406px 0px 0px; display block; align center
+## 14-sign-up-page-save-off-while-checking
+# Spec: face-photo/14-sign-up-page-save-off-while-checking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- h2 "Finish your profile" @ 32,32,326,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div "First name" @ 32,76.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field "Sam (example)" @ 32,111.8,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- div "Photo" @ 32,173.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,208.8,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,264.8,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,279.6,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,279.6,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,296.6,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,305.4,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,285.2,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,285.2,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,297.3,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,303.6,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,282.9,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,282.9,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,295.1,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,301.4,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,277.3,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,294.7,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,360.6,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- div @ 138,367.2,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Checking your photo&" @ 138,367.2,183.9,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,411.2,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- button.gold "Save" @ 32,792,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; margin 329.406px 0px 0px; display block; align center; opacity 0.5
+## 15-step-by-step-refused
+# Spec: face-photo/15-step-by-step-refused (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- div @ 32,32,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 8px; display flex; align start
+- button.ic "�" @ 32,32,44,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); pad 1px 6px; display block; align center
+- div @ 84,42.3,274,23.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- small "Step 4 of 4" @ 84,42.3,52.2,15: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.bars @ 84,61.7,274,4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); margin 4px 0px 0px; gap 4px; display flex; align start
+- i @ 84,61.7,65.5,4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); radius 2px; display block; align start
+- i @ 153.5,61.7,65.5,4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); radius 2px; display block; align start
+- i @ 223,61.7,65.5,4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); radius 2px; display block; align start
+- i @ 292.5,61.7,65.5,4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); radius 2px; display block; align start
+- h2 "Add a photo of you" @ 32,90,326,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- small "Shown on your profile." @ 32,134.8,326,15.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,164.2,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,220.2,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,220.2,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,220.2,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,234.9,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,234.9,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,246.2,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,246.2,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,252,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,260.8,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,220.2,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,220.2,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,240.5,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,240.5,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,248.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,248.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,252.7,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,259,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,238.3,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,238.3,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,246.4,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,246.4,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,250.5,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,256.8,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,220.2,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,220.2,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,223.2,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,232.7,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,250.1,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,316,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,316,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,316,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- svg @ 32,316,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- circle @ 61.3,334.3,29.3,29.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 46.7,371,58.7,25.7: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- div @ 138,322.6,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Upload Photo" @ 138,322.6,125.7,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,366.6,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.box @ 32,418,326,98: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 44,430,74,74: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 47,433,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 47,433,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 88.5,444.5,15,15: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 47,465.6,68,35.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- p.bad "We cant see your face. Choose a clear photo of just you." @ 130,447.4,216,39.2: font 14px/19.6px w700 ls normal; color rgb(255, 122, 107); display block; align start
+- button.gold "Finish" @ 32,765.8,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; margin 235.828px 0px 0px; display block; align center; opacity 0.5
+- p.why "Add a photo" @ 32,821.8,326,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin -6px 0px 0px; display block; align center
+## 16-invited-organiser
+# Spec: face-photo/16-invited-organiser (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,1052.6: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- h2 "About you" @ 32,32,326,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div "First name" @ 32,76.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field "Sam (example)" @ 32,111.8,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- div "Your photo" @ 32,173.8,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,208.8,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,264.8,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,279.6,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,279.6,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,290.8,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,296.6,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,305.4,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,285.2,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,285.2,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,293.2,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,297.3,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,303.6,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,282.9,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,282.9,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,291,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,295.1,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,301.4,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,264.8,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,264.8,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,267.8,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,277.3,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,294.7,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,360.6,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- svg @ 32,360.6,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- circle @ 61.3,378.9,29.3,29.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 46.7,415.6,58.7,25.7: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- div @ 138,367.2,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Upload Photo" @ 138,367.2,125.7,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,411.2,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.box @ 32,462.6,326,98: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 44,474.6,74,74: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 47,477.6,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 57.2,498.7,20.4,20.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 57.2,498.7,20.4,10.2: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 62.9,508.5,1.8,1.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 70.1,508.5,1.8,1.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 63.8,513.5,7.1,1.5: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 50.1,521.1,34.7,22.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 84.4,496,20.4,20.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 84.4,496,20.4,10.2: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 90.1,505.7,1.8,1.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 97.3,505.7,1.8,1.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 91,510.7,7.1,1.5: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 77.3,518.4,34.7,22.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- p.bad "We found more than one person. Choose a photo of just you." @ 130,482.2,216,58.8: font 14px/19.6px w700 ls normal; color rgb(255, 122, 107); display block; align start
+- div "Phone number" @ 32,574.6,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field "07700 900000" @ 32,609.6,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- div "Or email" @ 32,671.6,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.field @ 32,706.6,326,48: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 8px; pad 12px; display block; align start
+- label.tick "Show my contact on my page" @ 32,768.6,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- input @ 36,780.6,20,20: font 13.3333px/normal w400 ls normal; color rgb(0, 0, 0); margin 3px 3px 3px 4px; display block; align start
+- button.gold "Save" @ 32,826.6,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; display block; align center
+- button.ghost "Back" @ 32,888.6,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 1px 6px; display block; align center
+- button.ghost "Skip" @ 32,946.6,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 1px 6px; display block; align center
+- button.ghost "Save and finish later" @ 32,1004.6,326,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 1px 6px; display block; align center
+## 17-admin-invite
+# Spec: face-photo/17-admin-invite (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.screen @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(20, 22, 26); display flex; align start
+- div.s.flex.dark @ 16,14,358,844: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 18px 16px; gap 14px; display flex; align start
+- p "Just one thing missing" @ 32,32,326,21: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div "Photo" @ 32,67,326,36.4: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- small "Head and shoulders. People see it next to your events." @ 32,88,262.3,15: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- p.rule "Just you. Your whole face, looking at the camera." @ 32,117.4,326,42: font 15px/21px w700 ls normal; color rgb(255, 255, 255); display block; align start
+- div.eg @ 32,173.4,326,81.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- figure "Yes" @ 80,173.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb @ 84,173.4,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(47, 163, 92); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 87,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 87,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 103.2,188.2,23.5,23.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 103.2,188.2,23.5,11.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 109.8,199.4,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 118.1,199.4,2.1,2.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 110.9,205.2,8.2,1.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 95,214,40,25.9: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a group" @ 160,173.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 164,173.4,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 167,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 167,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 175.4,193.8,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 175.4,193.8,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 180.1,201.8,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 186,201.8,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 180.9,205.9,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 169.5,212.2,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 197.8,191.5,16.8,16.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 197.8,191.5,16.8,8.4: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 202.5,199.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 208.4,199.6,1.5,1.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 203.3,203.7,5.9,1.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 191.9,210,28.6,18.5: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- figure "Not a view" @ 240,173.4,70,81.8: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- div.thumb.no @ 244,173.4,62,62: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 4px 3px; display block; align center
+- svg @ 247,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display block; align center
+- rect @ 247,176.4,56,56: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- circle @ 281.2,185.9,12.3,12.3: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- path @ 247,203.3,56,29.1: font 12px/16.8px w400 ls normal; color rgb(255, 255, 255); display inline; align center
+- div.row @ 32,269.2,326,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); gap 18px; display flex; align start
+- div @ 32,269.2,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ava @ 32,269.2,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display block; align start
+- svg @ 32,269.2,88,88: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- circle @ 61.3,287.5,29.3,29.3: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 46.7,324.2,58.7,25.7: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- div @ 138,275.8,220,74.8: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.up "Upload Photo" @ 138,275.8,125.7,44: font 15px/21px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 8px; pad 0px 16px; display inline-block; align center
+- small "Recommended: Square JPG or PNG, max 2MB." @ 138,319.8,196.7,30.4: font 11px/15.4px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- div.box @ 32,371.2,326,98: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 2px solid rgb(224, 69, 58); radius 12px; pad 10px; gap 12px; display grid; align start
+- div.thumb.no @ 44,383.2,74,74: font 15px/21px w400 ls normal; color rgb(255, 255, 255); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- svg @ 47,386.2,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- rect @ 47,386.2,68,68: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- circle @ 76.9,424.3,8.2,8.2: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 76.9,424.3,8.2,4.1: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- path @ 74.1,433.2,13.9,9: font 15px/21px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- p.bad "Your face is too small. Choose a closer photo." @ 130,400.6,216,39.2: font 14px/19.6px w700 ls normal; color rgb(255, 122, 107); display block; align start
+- button.gold "Continue" @ 32,765.8,326,48: font 15px/21px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 8px; pad 1px 6px; margin 282.625px 0px 0px; display block; align center; opacity 0.5
+- p.why "Still to add: photo." @ 32,821.8,326,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin -6px 0px 0px; display block; align center
