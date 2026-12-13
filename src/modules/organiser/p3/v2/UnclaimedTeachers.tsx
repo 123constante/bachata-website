@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
+import { initialsOf } from './PeoplePickerScreen';
+import './people.css';
 import { claimLink, claimMessage, createTeacherClaimLink, FAIL_COPY, fetchUnclaimedTeachers, InviteReadySheet, unclaimedKey } from './ClassInvites';
 
 export interface UnclaimedTeachersProps {
@@ -33,8 +36,19 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
   const rows = p.people.filter((x) => sent.has(x.id));
   if (rows.length === 0) return null;
   return (
-    <div data-testid="unclaimed-teachers">
-      {rows.map((x) => (
+    <div data-testid="unclaimed-teachers" className={flags.organiserMatchEventPage ? 'pm-rows' : undefined}>
+      {rows.map((x) => (flags.organiserMatchEventPage ? (
+        <div key={x.id}>
+          <div className="pm-irow">
+            <i className="pm-face" aria-hidden="true">{initialsOf(x.name)}</i>
+            <span className="pm-who"><b>{x.name}</b><small className="pm-sub">Profile not claimed yet</small></span>
+            <button type="button" className="pm-chip" disabled={make.isPending} onClick={() => make.mutate(x)}>
+              {sent.get(x.id) ? 'Send again' : 'Invite on WhatsApp'}
+            </button>
+          </div>
+          {error?.id === x.id && <p className="pm-err" role="alert">{FAIL_COPY}</p>}
+        </div>
+      ) : (
         <div key={x.id}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="hint" style={{ flex: 1, minWidth: 0, margin: 0 }}>{x.name} hasn&rsquo;t claimed their profile yet</span>
@@ -44,7 +58,7 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
           </div>
           {error?.id === x.id && <p className="r4-err" role="alert">{FAIL_COPY}</p>}
         </div>
-      ))}
+      )))}
       {ready && <InviteReadySheet ready={ready} onClose={() => setReady(null)} />}
     </div>
   );
