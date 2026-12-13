@@ -20,7 +20,7 @@ vi.mock('@/App', async () => {
   return { createServerQueryClient: () => new QC({ defaultOptions: { queries: { retry: false } } }) };
 });
 vi.mock('@/pages/DancerProfile', () => ({ default: () => null }));
-vi.mock('@/modules/person-page/PersonPage', () => ({ default: () => null }));
+vi.mock('@/modules/person-page/hub/PersonHub', () => ({ default: () => null }));
 vi.mock('@/integrations/supabase/client', () => {
   const row = { id: ID, first_name: 'Ana', avatar_url: null, cities: { name: 'London' }, dancing_role_details: null };
   const chain = { select: () => chain, eq: () => chain, not: () => chain, maybeSingle: async () => ({ data: row, error: null }) };

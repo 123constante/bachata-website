@@ -2,16 +2,8 @@ import { optimizedImageUrl } from '@/lib/imageCdn';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 
 // ============================================================
-// DJ turntable + the shared gig type.
+// DJ turntable.
 // ============================================================
-
-// --- shared gig type ----------------------------------------
-export type DjGig = {
-  eventId: string;
-  name: string;
-  startTime: string | null;
-  location: string | null;
-};
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'DJ';

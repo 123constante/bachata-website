@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { flags } from '@/lib/featureFlags';
 import { cn } from '@/lib/utils';
-import { usePeopleBadges } from './badges';
 import type { PersonRole } from './personRoles';
-import { BAR_BACKGROUND, BAR_FADE, roleSwitchModel, TAP, type RoleSwitch } from './roleSwitch';
-import { usePersonSnapshot } from './usePersonRoles';
+import { BAR_BACKGROUND, BAR_FADE, TAP, type RoleSwitch } from './roleSwitch';
+import { useRoleSwitch } from './useRoleSwitch';
 import { CHIP, FOCUS_RING, WALL } from './wall/tokens';
 
 /** The pure bar: "Back to <name>" (44px, ellipsis) and, with 2+ role pages, one pill per page. */
@@ -71,16 +69,6 @@ export function RoleSwitch({ current, id, slug, className, fade, fallback = null
   fade?: boolean;
   fallback?: ReactNode;
 }) {
-  const { badges } = usePeopleBadges(!id ? [] : [id]);
-  const person = usePersonSnapshot(id);
-  // No snapshot (or no visible role) = /people/:id would 404: never a Back link into it.
-  if (!id || !person.answered || !person.snapshot?.roles.length) return <>{fallback}</>;
-  const model = roleSwitchModel({
-    badge: badges.get(id),
-    current,
-    slugOrId: slug ?? id,
-    name: person.snapshot?.name,
-    teacherPagesOpen: flags.teacherDetail,
-  });
+  const model = useRoleSwitch(current, id, slug);
   return model ? <RoleSwitchView model={model} className={className} fade={fade} /> : <>{fallback}</>;
 }

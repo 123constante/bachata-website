@@ -2,7 +2,13 @@
 // table-driven tests cover every shape: the name size steps, the dates shown first, the empty state.
 import { splitInstagramWebsite } from './djContacts';
 import { instagramUrl, normalizeUrl, parseDateParts } from './djFormat';
-import type { DjGig } from './DjTiles';
+
+export type DjGig = {
+  eventId: string;
+  name: string;
+  startTime: string | null;
+  location: string | null;
+};
 
 /**
  * A text field as the RPC really returns it, made safe to show: string -> trimmed (blank = null);

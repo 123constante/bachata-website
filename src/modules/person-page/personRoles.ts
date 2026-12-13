@@ -1,13 +1,12 @@
-// Pure rules for /people/:id: which roles a person has, tab order, URL hashes
-// and the links between the person page and the old role pages. No I/O here so
+// Pure rules for /people/:id: which roles a person has, their order,
+// and the links between the person page and the role pages. No I/O here so
 // the table-driven tests can cover every combination. The role vocabulary itself
 // (order, labels, the teacher-visibility rule) is the ONE copy in
 // src/lib/searchEntities.ts, shared with search (review F1+F2).
 import { ROLE_LABEL, ROLE_ORDER, visibleRoles, type PersonRole } from '@/lib/searchEntities';
 
-export { ROLE_LABEL, ROLE_ORDER, visibleRoles, type PersonRole };
+export { ROLE_LABEL, ROLE_ORDER, type PersonRole };
 
-const TAB_HASH: Record<PersonRole, string> = { teacher: 'teaching', dj: 'dj', dancer: 'dancing' };
 export const ROLE_PAGE_BASE: Record<PersonRole, string> = { teacher: '/teachers', dj: '/djs', dancer: '/dancers' };
 
 export type RoleSignals = {
@@ -52,9 +51,4 @@ export const strongestRole = (roles: readonly PersonRole[]): PersonRole | null =
 
 export const rolePagePath = (role: PersonRole, slugOrId: string) => `${ROLE_PAGE_BASE[role]}/${slugOrId}`;
 
-export const peoplePath = (slugOrId: string, role?: PersonRole) =>
-  `/people/${slugOrId}${role ? `#${TAB_HASH[role]}` : ''}`;
-
-/** "Also: DJ . Dancer" targets for a role page: every OTHER role, in tab order. */
-export const otherRoles = (roles: readonly PersonRole[], current: PersonRole): PersonRole[] =>
-  roles.filter((r) => r !== current);
+export const peoplePath = (slugOrId: string) => `/people/${slugOrId}`;

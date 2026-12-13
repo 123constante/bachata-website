@@ -127,9 +127,7 @@ export function useSearchResults(
   const exploreOpts = explore ? exploreQueryOptions(term, city, { formats, categories, styles, from, to, levels }, opts.sectionLimit ?? 8) : null;
 
   return useQuery<SearchResultsPayload>(exploreOpts ?? {
-    // searchV5 is a build-time constant but keep it in the key so a flag flip
-    // between builds never serves a stale v4 envelope.
-    queryKey: ['search-results', term, city, includePast, etype, formats, categories, styles, from, to, flags.searchV5, 'v6', levels, ...(v7 ? ['v7'] : [])],
+    queryKey: ['search-results', term, city, includePast, etype, formats, categories, styles, from, to, levels, ...(v7 ? ['v7'] : [])],
     enabled: term.length > 0,
     // Phase 3 (IO optimization arc, resumed): 60s -> 3min.
     staleTime: 3 * 60_000,

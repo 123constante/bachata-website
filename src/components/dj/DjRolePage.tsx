@@ -5,7 +5,8 @@ import { optimizedImageUrl } from '@/lib/imageCdn';
 import { RoleSwitch } from '@/modules/person-page/RoleSwitchBar';
 import { CHIP, FOCUS_RING, HUB, TILE, WALL, WALL_FADE } from '@/modules/person-page/wall/tokens';
 import { djInkTheme } from './djPageTheme';
-import { DjTurntable, type DjGig } from './DjTiles';
+import { DjTurntable } from './DjTurntable';
+import type { DjGig } from './djRoleModel';
 import { datesView, gigRows, kicker, listenLinks, nameSize, noDates, seeMoreLabel, TURNTABLE } from './djRoleModel';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 

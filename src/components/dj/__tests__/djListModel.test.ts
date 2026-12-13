@@ -14,8 +14,9 @@ describe('/dancers model', () => {
   it('keeps only people with the Dancer role', () => {
     expect(onlyDancers(rows, badges).map((r) => r.id)).toEqual(['a', 'b', 'f']);
   });
-  it.each([false, true])('links to the dancer page, teacher flag=%s', (open) => {
-    expect(dancerHref('b', open)).toBe('/dancers/b');
+  it('links to the dancer page', () => {
+    expect(dancerHref('b', false)).toBe('/dancers/b');
+    expect(dancerHref('b', true)).toBe('/dancers/b');
   });
 });
 
