@@ -97,7 +97,7 @@ export function PauseSheet(p: PauseSheetProps) {
       <p className="evs-p">{EVS.pauseBody}</p>
       <Alert error={p.error} />
       <button type="button" className="evs-main" data-testid="evs-confirm" disabled={p.busy} onClick={p.onConfirm}>{EVS.pauseGo}</button>
-      <button type="button" className="evs-ghost" style={{ marginTop: 10 }} data-testid="evs-keep" onClick={p.onClose}>{EVS.pauseKeep}</button>
+      <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{EVS.pauseKeep}</button>
     </Sheet>
   );
 }
@@ -133,7 +133,7 @@ export function CancelAllSheet(p: CancelAllSheetProps) {
       <Alert error={p.error} />
       <button type="button" className="evs-main evs-red-bg" style={{ marginTop: 12 }} data-testid="evs-confirm"
         disabled={p.busy || !soldReady(p.sold)} onClick={p.onConfirm}>{EVS.cancelAllGo}</button>
-      <button type="button" className="evs-ghost" style={{ marginTop: 10 }} data-testid="evs-keep" onClick={p.onClose}>{EVS.back}</button>
+      <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{EVS.back}</button>
     </Sheet>
   );
 }
@@ -158,7 +158,7 @@ export function RemoveSheet(p: RemoveSheetProps) {
       <Alert error={p.error} />
       <button type="button" className="evs-main evs-red-bg" style={{ marginTop: 12 }} data-testid="evs-confirm"
         disabled={p.busy || needs} onClick={() => p.onConfirm(p.tonight ? answer : null)}>{EVS.removeGo}</button>
-      <button type="button" className="evs-ghost" style={{ marginTop: 10 }} data-testid="evs-keep" onClick={p.onClose}>{EVS.removeKeep}</button>
+      <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{EVS.removeKeep}</button>
     </Sheet>
   );
 }

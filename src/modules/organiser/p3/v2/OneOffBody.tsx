@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { EventWorkspace } from '../../events/eventModel';
 import { endRunCommand } from '../../events/eventModel';
 import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
@@ -46,6 +46,14 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
   const s = ws.series;
   const [sheet, setSheet] = useState<OneOffSheet>(null);
   const [error, setError] = useState<string | null>(null);
+  // One status save at a time: a double tap on "End it" / "Make it live again" must send ONE command (the parent's busy flag is not passed on the new page).
+  const inFlight = useRef(false);
+  const once = async (run: () => Promise<void>) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try { await run(); } finally { inFlight.current = false; }
+  };
+  const closeSheet = () => { setSheet(null); setError(null); };
   const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : s.lifecycle_status === 'cancelled' ? 'Cancelled' : s.lifecycle_status === 'paused' ? 'Paused' : s.lifecycle_status === 'ended' ? 'Ended' : 'Live';
   const orgIds = ws.organiserIds ?? [];
   const pages = useQuery({ queryKey: ['org-organiser-pages', ...orgIds], queryFn: () => fetchOrganiserPages(orgIds), enabled: orgIds.length > 0 });
@@ -63,28 +71,28 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
     const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label);
     if (r.ok) setSheet(null);
   };
-  const setLife = async (to: 'paused' | 'live', toast: string) => {
+  const setLife = (to: 'paused' | 'live', toast: string) => once(async () => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
     const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], toast);
     if (r.ok) setSheet(null); else setError(r.error);
-  };
+  });
   // End on a one-off: before stays { to } (no resume). A one-off has no saved repeat rule, so Undo is set_lifecycle back.
-  const endDo = async () => {
+  const endDo = () => once(async () => {
     setError(null);
     const step: WriteStep = { part: E.toastEnded, target: 'series', id: s.id, version: s.version, command: endRunCommand(null), order: 1 };
     const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], E.toastEnded);
     if (r.ok) setSheet(null); else setError(r.error);
-  };
+  });
   const sheets = (
     <>
-      {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
+      {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={error} onDo={() => setLife('paused', E.toastPaused)} onClose={closeSheet} />}
       {sheet === 'end' && (
-        <V2Sheet open title={E.endTitle} onClose={() => setSheet(null)}>
+        <V2Sheet open title={E.endTitle} onClose={closeSheet}>
           <div className="grp">
             <p className="txt">{O.endText}</p>
             {error && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
             <button type="button" className="btn dan solid" data-testid="status-do" disabled={busy} onClick={() => void endDo()}>{E.endRow}</button>
-            <button type="button" className="btn sec" data-testid="status-keep" onClick={() => setSheet(null)}>{E.keepIt(life)}</button>
+            <button type="button" className="btn sec" data-testid="status-keep" onClick={closeSheet}>{E.keepIt(life)}</button>
           </div>
         </V2Sheet>
       )}
