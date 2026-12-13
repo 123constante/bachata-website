@@ -162,8 +162,8 @@ describe('useSearchResults explore option', () => {
     await waitFor(() => expect(h.rpc).toHaveBeenCalledTimes(1));
     expect(h.rpc.mock.calls[0][0]).toBe('search_public_v6');
     expect(c.getQueryCache().getAll().map((q) => q.queryKey)).toEqual([
-      ['search-results', '', 'london-gb', false, null, null, null, null, null, null, true, 'v6', null],
-      ['search-results', 'salsa', 'london-gb', false, null, null, null, null, null, null, true, 'v6', null],
+      ['search-results', '', 'london-gb', false, null, null, null, null, null, null, null],
+      ['search-results', 'salsa', 'london-gb', false, null, null, null, null, null, null, null],
     ]);
   });
 

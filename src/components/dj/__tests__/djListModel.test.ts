@@ -16,6 +16,7 @@ describe('/dancers model', () => {
   });
   it('links to the dancer page', () => {
     expect(dancerHref('b', false)).toBe('/dancers/b');
+    expect(dancerHref('b', true)).toBe('/dancers/b');
   });
 });
 
