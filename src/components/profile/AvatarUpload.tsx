@@ -134,8 +134,9 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       setIsUploading(true);
       const fileExt = file.name.split('.').pop();
       const publicUrl = await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${fileExt}`);
-      if (!mountedRef.current) return;
+      // The check passed: the photo reaches the caller even if this block unmounted (as flag off).
       onChange(publicUrl);
+      if (!mountedRef.current) return;
       setAccepted(true);
       toast({ title: "Photo uploaded!", description: "Looking good." });
     } catch (error: unknown) {
@@ -157,14 +158,16 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const busy = isUploading || isChecking;
+  // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
+  const DISC = 'rgb(33, 33, 33)';
 
   const row = (
     <div className={face ? 'flex items-center' : 'flex items-center gap-6'} style={face ? { gap: 18 } : undefined}>
       <div className="relative group">
-        {isChecking && !value ? (
+        {face && !value ? (
           <div
-            data-testid="avatar-upload-checking"
-            style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--da-avatar, hsl(var(--muted-foreground)))' }}
+            data-testid={isChecking ? 'avatar-upload-checking' : 'avatar-upload-empty'}
+            style={{ width: 88, height: 88, borderRadius: '50%', background: DISC }}
           />
         ) : (
           /* The ONE PersonAvatar: its no-photo disc is the site's muted tone, never a see-through blank. */
@@ -183,21 +186,24 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             type="button"
             onClick={handleRemove}
             aria-label="Remove photo"
-            className="absolute -top-2 -right-2 p-1.5 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90 transition-colors"
+            className={face
+              ? 'absolute flex items-center justify-center rounded-full text-white'
+              : 'absolute -top-2 -right-2 p-1.5 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90 transition-colors'}
+            style={face ? { top: -6, right: -6, width: 26, height: 26, padding: 0, background: 'rgb(192, 54, 44)' } : undefined}
           >
-            <X className="w-3 h-3" />
+            <X className="w-3 h-3" style={face ? { width: 14, height: 14 } : undefined} />
           </button>
         )}
       </div>
 
       <div className={face ? 'flex-1' : 'flex-1 space-y-2'}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" aria-live={face ? 'polite' : undefined}>
           <Button 
             type="button" 
             variant="outline" 
             disabled={busy}
             className="relative min-h-[44px] overflow-hidden"
-            style={face ? { height: 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', borderRadius: 8 } : undefined}
+            style={face ? { height: 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
           >
             {isChecking ? (
               <>Checking your photo&hellip;</>

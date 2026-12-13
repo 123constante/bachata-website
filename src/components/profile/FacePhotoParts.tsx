@@ -6,7 +6,7 @@ import { whatsAppWith } from '@/lib/auth-otp-routing';
  * Face-photo presentational parts (brief face-photo-s2). Sizes are px, not rem:
  * the public site's html font-size is ~13.5px on phones.
  */
-export const FACE_RULE = 'Just you. Your whole face, looking at the camera.';
+const FACE_RULE = 'Just you. Your whole face, looking at the camera.';
 
 export type FaceRefusalVerdict = Exclude<FaceVerdict, 'ok' | 'unchecked'>;
 export type FaceTone = 'dark' | 'light';
@@ -16,16 +16,16 @@ const GREEN = '#2fa35c';
 const HELP_URL = whatsAppWith('Hi! My photo was refused on Bachata Calendar and I think that is wrong.');
 
 /** The words for a refused photo. canZoom: the screen offers zoom/drag to fit. */
-export function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
+function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
   switch (verdict) {
-    case 'none': return 'We can’t see your face. Choose a clear photo of just you.';
+    case 'none': return 'We can\u2019t see your face. Choose a clear photo of just you.';
     case 'many': return 'We found more than one person. Choose a photo of just you.';
     case 'small': return canZoom
       ? 'Your face is too small. Zoom in or choose a closer photo.'
       : 'Your face is too small. Choose a closer photo.';
     case 'cut': return canZoom
-      ? 'Your whole face isn’t in the picture. Drag to fit your face in, or choose another photo.'
-      : 'Your whole face isn’t in the picture. Choose another photo.';
+      ? 'Your whole face isn\u2019t in the picture. Drag to fit your face in, or choose another photo.'
+      : 'Your whole face isn\u2019t in the picture. Choose another photo.';
   }
 }
 
