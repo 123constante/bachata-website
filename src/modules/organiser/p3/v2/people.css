@@ -39,3 +39,7 @@
 .pm-rows .pm-chip:disabled, .pm-rows .pm-link:disabled { opacity: 0.4; }
 .pm-rows .pm-add { box-sizing: border-box; display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 1px dashed #d9b7a3; border-radius: 16px; background: none; color: #b9481a; font-size: 15px; font-weight: 700; }
 .pm-rows .pm-err { margin: 4px 0; font-size: 15px; color: #b3261e; }
+/* merged people rows of the session sheet (frames s27-s31) */
+.pm-rows.pm-people { width: 100%; }
+.pm-rows.pm-people .pm-irow { min-height: 57px; box-sizing: border-box; flex-wrap: nowrap; }
+.pm-rows.pm-people .pm-link { flex: none; min-width: 58px; }

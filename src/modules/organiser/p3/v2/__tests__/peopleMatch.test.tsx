@@ -16,6 +16,8 @@ vi.mock('../../../dates/peoplePicker', async (orig) => ({
 }));
 import { PeoplePickerScreen } from '../PeoplePickerScreen';
 import { ClassInvites, InviteReadySheet } from '../ClassInvites';
+import { TeacherRow, UnclaimedTeachers } from '../UnclaimedTeachers';
+import { PeopleGroup } from '../PeopleGroup';
 
 const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 afterEach(() => { cleanup(); rpc.mockReset(); hoisted.on = true; hoisted.rows = []; });
@@ -89,5 +91,39 @@ describe('invites', () => {
     wrap(<InviteReadySheet look="match" ready={{ name: 'Zed Z', message: 'Hi Zed' }} onClose={vi.fn()} />);
     expect(screen.getByRole('dialog', { name: 'Send this to Zed' })).toBeTruthy();
     for (const w of ['Copy', 'WhatsApp', 'Done', 'Close']) expect(screen.getAllByText(w).length).toBeGreaterThan(0);
+  });
+});
+
+describe('merged teacher row and claim sheet', () => {
+  const base = { occurrenceId: 'o1', classTitle: 'Beginners', eventName: 'Fridays', dateLabel: 'Fri 11 Dec' };
+  const unclaimed = [{ profile_id: 'p1', link_sent_at: null }];
+  it('unclaimed chip opens the pm-sheet message sheet', async () => {
+    rpc.mockImplementation((n: string) => Promise.resolve(n.includes('unclaimed') ? { data: unclaimed, error: null } : { data: { token: 'tok' }, error: null }));
+    wrap(<UnclaimedTeachers {...base} people={[{ id: 'p1', name: 'Sofia' }]} />);
+    fireEvent.click(await screen.findByText('Invite on WhatsApp'));
+    await screen.findByRole('dialog');
+    expect(document.querySelector('.pm-sheet')).not.toBeNull();
+  });
+  it('a teacher shows once: name, sub-line, chip and Remove in one row', async () => {
+    rpc.mockResolvedValue({ data: unclaimed, error: null });
+    const onRemove = vi.fn();
+    wrap(<TeacherRow {...base} person={{ id: 'p1', name: 'Sofia' }} saved onRemove={onRemove} />);
+    expect(await screen.findByText('Profile not claimed yet')).toBeTruthy();
+    expect(screen.getAllByText('Sofia')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Remove'));
+    expect(onRemove).toHaveBeenCalled();
+    expect(screen.getByText('Invite on WhatsApp')).toBeTruthy();
+  });
+  const grp = (look?: 'match') => wrap(<PeopleGroup label="Teachers" people={[{ id: 'p1', name: 'Sofia', canRemove: true }]} role={null} onIds={new Set()} onAdd={vi.fn()} onRemove={vi.fn()} look={look} />);
+  it('PeopleGroup without look keeps today\'s chips', () => {
+    grp();
+    expect(document.querySelector('.pchip')).not.toBeNull();
+    expect(document.querySelector('.pm-people')).toBeNull();
+  });
+  it('PeopleGroup look match: row with Remove, flag off falls back', () => {
+    grp('match');
+    expect(document.querySelector('.pm-people .pm-irow')).not.toBeNull();
+    cleanup(); hoisted.on = false; grp('match');
+    expect(document.querySelector('.pchip')).not.toBeNull();
   });
 });

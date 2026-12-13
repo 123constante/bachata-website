@@ -8,7 +8,7 @@ import { PeopleGroup, type GroupPerson } from './PeopleGroup';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import { ClassInvites } from './ClassInvites';
-import { UnclaimedTeachers } from './UnclaimedTeachers';
+import { TeacherRow, UnclaimedTeachers } from './UnclaimedTeachers';
 import { flags } from '@/lib/featureFlags';
 import { SES } from './copySession';
 import './sessionSheet.css';
@@ -124,6 +124,12 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             onIds={onSessionIds(d)}
             onAdd={(p) => setD((r) => pickPerson(r, p))}
             onRemove={(id) => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === id); return i < 0 ? r : removePerson(r, i); })}
+            look={flags.organiserMatchEventPage ? 'match' : undefined}
+            renderPerson={flags.organiserMatchEventPage && showInvites && invite ? (gp) => (
+              <TeacherRow occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
+                person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)}
+                onRemove={gp.canRemove ? () => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === gp.id); return i < 0 ? r : removePerson(r, i); }) : undefined} />
+            ) : undefined}
             onInvite={showInvites ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
           />
         );
@@ -131,8 +137,8 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         return (
           <div key={g.label}>
             {group}
-            <UnclaimedTeachers occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
-              people={shown.filter((s) => savedIds.has(s.id)).map((s) => ({ id: s.id, name: s.name }))} />
+            {!flags.organiserMatchEventPage && <UnclaimedTeachers occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
+              people={shown.filter((s) => savedIds.has(s.id)).map((s) => ({ id: s.id, name: s.name }))} />}
             <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
               eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
           </div>
