@@ -61,7 +61,7 @@ const text = (t: string) => fireEvent.click(screen.getByText(t));
 
 beforeEach(() => {
   h.on = true; h.navigate.mockReset(); h.home = homeOf('owner');
-  h.reasons = { data: [{ key: 'x', label: 'Venue not available' }, { key: 'n', label: 'No reason' }], isError: false, refetch: vi.fn() };
+  h.reasons = { data: [{ key: 'x', label: 'Venue not available' }, { key: 'no_reason', label: 'No reason' }], isError: false, refetch: vi.fn() };
   saveNow = vi.fn(async (): Promise<Res> => ({ ok: true, error: null }));
 });
 afterEach(cleanup);

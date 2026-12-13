@@ -11,6 +11,11 @@ export function venueReasonLabel(labels: readonly string[]): { label: string | n
   return hit ? { label: hit, exact: true } : { label: labels[0] ?? null, exact: false };
 }
 
+/** The label sent for "No reason": the loaded cancellation_reasons row with key no_reason, else null (the button stays disabled). Never hard-coded. */
+export function noReasonLabel(rows: readonly { key: string; label: string }[]): string | null {
+  return rows.find((r) => r.key === 'no_reason')?.label ?? null;
+}
+
 /** SH-CANCELN-03: only when tickets are sold on this night. */
 export function SoldWarning({ soldCount }: { soldCount: number }) {
   if (!soldCount || soldCount < 1) return null;
@@ -25,7 +30,7 @@ function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }:
   const [pick, setPick] = useState<'venue' | 'none'>('venue');
   const [error, setError] = useState<string | null>(null);
   const venue = venueReasonLabel((reasons.data ?? []).map((r) => r.label));
-  const reason = pick === 'none' ? '' : venue.label;
+  const reason = pick === 'none' ? noReasonLabel(reasons.data ?? []) : venue.label;
   const go = async () => {
     if (reason === null) return;
     setError(null);
