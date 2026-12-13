@@ -125,8 +125,10 @@ export function timelineRows(sessions: readonly SessForm[]): Slot[] {
   return rows;
 }
 
+export interface TimelineMark { room?: string | null; thisWeek?: boolean; out?: boolean }
+
 /** The sessions of the night as blocks beside their start times. Tap one to open it; `disabled` blocks that. */
-export function NightTimeline({ sessions, onOpen, disabled = false, person }: { sessions: readonly SessForm[]; onOpen: (index: number) => void; disabled?: boolean; /** Draws one person under a block (face and tag); absent = the plain name pill. */ person?: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode }) {
+export function NightTimeline({ sessions, onOpen, disabled = false, person, mark }: { sessions: readonly SessForm[]; /** Night page, new look only: per-session room, "This week" tag and not-running state. Absent (the create flow): nothing changes. */ mark?: (index: number) => TimelineMark; onOpen: (index: number) => void; disabled?: boolean; /** Draws one person under a block (face and tag); absent = the plain name pill. */ person?: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode }) {
   const rows = timelineRows(sessions);
   if (!rows.length) return null;
   const ordered = rows.flatMap((r) => r.items);
@@ -143,12 +145,15 @@ export function NightTimeline({ sessions, onOpen, disabled = false, person }: { 
           <div className="nnt-cols">
             {r.items.map(({ s, i, a, b }) => {
               const level = levelsApplyTo(s.type) && s.levels[0] ? LEVEL_LABEL[s.levels[0] as keyof typeof LEVEL_LABEL] ?? s.levels[0] : null;
-              const line = [s.end ? `to ${timeWord(s.end)}` : s.start ? 'till late' : '', level].filter(Boolean).join(' \u00b7 ');
+              const mk = mark?.(i);
+              const line = [s.end ? `to ${timeWord(s.end)}` : s.start ? 'till late' : '', level, mk?.room].filter(Boolean).join(' \u00b7 ');
               const h = a < 0 ? 80 : Math.min(128, Math.max(80, (b - a) * 1.2));
               return (
-                <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={{ minHeight: h }} data-testid="nn-block">
+                <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={mk?.out ? { minHeight: h, background: 'rgb(247, 244, 241)', color: 'rgb(107, 95, 87)' } : { minHeight: h }} data-testid="nn-block">
                   <button type="button" className="nnt-open" onClick={() => onOpen(i)} disabled={disabled} data-testid={`nn-block-${i}`}>
+                    {mk?.thisWeek && <i className="nnt-mine" data-testid="nn-this-week" style={{ alignSelf: 'flex-start', font: '700 11px/14.85px "Inter Variable", system-ui, sans-serif', color: 'rgb(185, 72, 26)', background: '#fff', borderRadius: 99, padding: '2px 8px', fontStyle: 'normal' }}>This week</i>}
                     <b>{sessionName(s)}</b>
+                    {mk?.out && <span data-testid="nn-not-on" style={{ font: '400 14px/18.9px "Inter Variable", system-ui, sans-serif' }}>Not on this week</span>}
                     {line && <small>{line}</small>}
                   </button>
                   {(s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => (person ? <span key={p.profileId}>{person(p, s)}</span> : <i key={p.profileId} className="nnt-pill">{p.name}</i>))}</span>}

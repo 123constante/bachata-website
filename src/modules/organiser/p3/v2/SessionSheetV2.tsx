@@ -27,9 +27,10 @@ export interface SessionSheetProps {
   /** Night sheet only: lets a stored class invite a teacher who is not on the site (flagged). */
   invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean };
   /** New look, edit only (a later brief wires it): lets one date be skipped or restored. Absent: no button. */
-  notRunning?: { running: boolean; dateLabel: string; onToggle: () => void };
+  notRunning?: { running: boolean; dateLabel: string; onToggle: (row: DraftSession) => void };
   /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
-  rooms?: { options: string[]; value: string | null; onChange: (room: string) => void };
+  rooms?: { options: string[]; value: string | null; onChange: (room: string) => void;
+    /** Set when the save cannot change a room: the other chips are disabled and this reason is shown. */ fixedWhy?: string };
   onDone: (row: DraftSession) => void;
   onRemove: (row: DraftSession) => void;
   onClose: () => void;
@@ -78,6 +79,7 @@ export function timesProblem(start: string, end: string): boolean {
 export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, onDone, onRemove, onClose }: SessionSheetProps) {
   const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: '', end: '', levels: [], removed: false, people: [] });
   const [tried, setTried] = useState(false);
+  const [warnLose, setWarnLose] = useState(false);
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
   const isNew = !row;
@@ -85,6 +87,11 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   const title = isNew ? V2.session.addTitle : d.title || typeLabel(d.type);
   const people = d.people ?? [];
   const lost = lostOnTypeChange(d, d.type);
+  const skipped = !!row?.removed; // a skipped stored session: read only until it runs again
+  const lastRunning = count <= 1 && !skipped;
+  // A skip saves the stored session as it is, so typed edits would be dropped: say so first, never silently.
+  const edited = !!row && JSON.stringify([d.title, d.start, d.end, d.levels, d.people]) !== JSON.stringify([row.title, row.start, row.end, row.levels, row.people]);
+  const skipTap = (n: NonNullable<SessionSheetProps['notRunning']>) => { if (n.running && edited && !warnLose) { setWarnLose(true); return; } n.onToggle(d); };
   const err = tried && timesProblem(d.start, d.end);
 
   const setType = (t: string) => { if (!locked) setD((r) => ({ ...r, type: t })); };
@@ -162,16 +169,16 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         {(isNew || !locked) && chips}
         <div>
           <label className="flab" htmlFor="ses-title">{SES.name}</label>
-          <input id="ses-title" className="ses-fld" type="text" value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
+          <input id="ses-title" className="ses-fld" type="text" disabled={skipped} value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
         </div>
         <div className="two">
           <div>
             <label className="flab" htmlFor="ses-start">{V2.session.starts}</label>
-            <input id="ses-start" className="ses-fld" type="time" value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
+            <input id="ses-start" className="ses-fld" type="time" disabled={skipped} value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
           </div>
           <div>
             <label className="flab" htmlFor="ses-end">{V2.session.ends}</label>
-            <input id="ses-end" className="ses-fld" type="time" value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
+            <input id="ses-end" className="ses-fld" type="time" disabled={skipped} value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
           </div>
         </div>
         {err && <p className="ses-alert" role="alert">{V2.session.endsBefore}</p>}
@@ -180,9 +187,10 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             <span className="flab">{SES.room}</span>
             <div className="chipsw">
               {rooms.options.map((r) => (
-                <button type="button" key={r} className="tchip" aria-pressed={rooms.value === r} onClick={() => rooms.onChange(r)}>{r}</button>
+                <button type="button" key={r} className="tchip" aria-pressed={rooms.value === r} disabled={skipped || (!!rooms.fixedWhy && rooms.value !== r)} onClick={() => rooms.onChange(r)}>{r}</button>
               ))}
             </div>
+            {rooms.fixedWhy && rooms.options.some((r) => r !== rooms.value) && <p className="ses-why">{rooms.fixedWhy}</p>}
           </div>
         )}
         {levelsApplyTo(d.type) && (
@@ -190,22 +198,24 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             <span className="flab">{V2.session.level}</span>
             <div className="chipsw">
               {LEVELS.map((l) => (
-                <button type="button" key={l} className="tchip" aria-pressed={d.levels.includes(l)} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
+                <button type="button" key={l} className="tchip" aria-pressed={d.levels.includes(l)} disabled={skipped} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
               ))}
             </div>
           </div>
         )}
-        {people_}
+        <fieldset disabled={skipped} style={{ display: 'contents' }}>{people_}</fieldset>
         {lost.length > 0 && <p className="ses-why">{V2.session.willRemove(lost.join(', '))}</p>}
         {!isNew && ctx === 'night' && <p className="ses-why">{SES.changesOnly(dayLabel)}</p>}
-        <button type="button" className="ses-main" onClick={done}>{isNew ? SES.addIt : SES.publish}</button>
+        <button type="button" className="ses-main" disabled={skipped} onClick={done}>{isNew ? SES.addIt : SES.publish}</button>
+        {skipped && <p className="ses-why">{SES.skippedWhy}</p>}
+        {warnLose && edited && <p className="ses-why" role="alert">{SES.loseEdits}</p>}
         {!isNew && notRunning && (
-          <button type="button" className="ses-ghost" onClick={notRunning.onToggle}>{notRunning.running ? SES.notRunning(notRunning.dateLabel) : SES.runningAgain(notRunning.dateLabel)}</button>
+          <button type="button" className="ses-ghost" disabled={notRunning.running && lastRunning} onClick={() => skipTap(notRunning)}>{notRunning.running ? SES.notRunning(notRunning.dateLabel) : SES.runningAgain(notRunning.dateLabel)}</button>
         )}
         {!isNew && (
           <>
-            <button type="button" className="ses-quiet" disabled={count <= 1} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
-            {count <= 1 && <p className="ses-why">{V2.session.needOne}</p>}
+            <button type="button" className="ses-quiet" disabled={lastRunning} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            {lastRunning && <p className="ses-why">{V2.session.needOne}</p>}
           </>
         )}
       </V2Sheet>
