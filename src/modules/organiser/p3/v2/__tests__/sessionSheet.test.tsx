@@ -84,6 +84,27 @@ describe('SessionSheetV2 new look (organiserMatchEventPage)', () => {
     expect((btn('Remove this one') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('An event needs at least one class or party.')).toBeTruthy();
   });
+  it('edit with no stored room and every chip fixed: no Room field; a stored room or a new session still shows it', () => {
+    flag.on = true;
+    const rooms = (value: string | null) => ({ options: ['Main room', 'Studio'], value, onChange: vi.fn(), fixedWhy: 'Rooms change on the event page.' });
+    open(stored(), { rooms: rooms(null) });
+    expect(screen.queryByText('Room')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Studio' })).toBeNull();
+    cleanup();
+    open(stored(), { rooms: rooms('Studio') });
+    expect(screen.getByText('Room')).toBeTruthy();
+    cleanup();
+    open(null, { rooms: rooms(null) });
+    expect(screen.getByText('Room')).toBeTruthy();
+  });
+  it('skipped session: Remove this one is disabled', () => {
+    flag.on = true;
+    open(stored({ removed: true }), { count: 3 });
+    expect((btn('Remove this one') as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    open(stored(), { count: 3 });
+    expect((btn('Remove this one') as HTMLButtonElement).disabled).toBe(false);
+  });
   it('flag off keeps today\'s words', () => {
     flag.on = false;
     open(null);
