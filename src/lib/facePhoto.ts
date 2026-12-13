@@ -8,7 +8,6 @@ import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 
 export type FaceVerdict = 'ok' | 'none' | 'many' | 'small' | 'cut' | 'unchecked';
 export type FaceRefusalVerdict = Exclude<FaceVerdict, 'ok' | 'unchecked'>;
-export const isFaceRefusal = (v: FaceVerdict): v is FaceRefusalVerdict => v !== 'ok' && v !== 'unchecked';
 /** MediaPipe boundingBox, in pixels of the judged square. */
 export type Box = { originX: number; originY: number; width: number; height: number };
 type Mark = { x: number; y: number };
