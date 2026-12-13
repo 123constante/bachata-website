@@ -136,3 +136,16 @@ export const blockedNextStep = (allFree: boolean): string => (allFree ? EVS.bloc
 /** Cancel all: confirm waits for a known sold count. */
 export const soldReady = (s: SoldState): boolean => s.kind === 'known';
 export const soldCount = (s: SoldState): number => (s.kind === 'known' ? s.count : 0);
+
+/** The one fact the Every pill, the night pill and the status area share: there are coming nights and every one is cancelled. */
+export const allNightsCancelled = (nights: readonly { lifecycle_status?: string | null }[]): boolean =>
+  nights.length > 0 && nights.every((x) => x.lifecycle_status === 'cancelled');
+
+/** A bulk night save that stopped part-way, in plain words ("Cancelled 3 of 5 nights. 2 were not cancelled: <why>"). Null when it did not stop part-way. */
+export function partialNightsWords(r: { landed?: number; total?: number; error: string | null }, done: 'cancelled' | 'put back'): string | null {
+  const { landed, total } = r;
+  if (landed == null || total == null || landed <= 0 || landed >= total) return null;
+  const left = total - landed;
+  const head = `${done === 'cancelled' ? 'Cancelled' : 'Put back'} ${landed} of ${total} nights. ${left} ${left === 1 ? 'was' : 'were'} not ${done}`;
+  return `${head}${r.error ? `: ${r.error.replace(/\.$/, '')}.` : '.'} Tap again to do the rest.`;
+}
