@@ -82,6 +82,24 @@ describe('WhenSheet writes', () => {
     expect(Array.isArray(before[0].payload)).toBe(true);
     expect(label).toBe('Saved for Thursday 26 November only');
   });
+  it('untouched Done sends no command and closes the sheet', async () => {
+    const { onSave } = mount();
+    fireEvent.click(screen.getAllByTestId('when-row')[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Salsa' })).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salsa' })).toBeNull());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+  it('a failed save keeps the sheet open with the typed time', async () => {
+    const { onSave } = mount();
+    onSave.mockResolvedValueOnce({ ok: false, error: 'Nope' } as never);
+    fireEvent.click(screen.getAllByTestId('when-row')[0]);
+    const dlg = screen.getByRole('dialog', { name: 'Salsa' });
+    fireEvent.change(within(dlg).getByLabelText('Starts'), { target: { value: '19:45' } });
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await screen.findByTestId('when-problem');
+    expect((within(screen.getByRole('dialog', { name: 'Salsa' })).getByLabelText('Starts') as HTMLInputElement).value).toBe('19:45');
+  });
   it('Add opens an empty session sheet and appends', async () => {
     const { onSave } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Add a class or party' }));

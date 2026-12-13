@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LEVEL_LABEL, buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
 import { moveDateCommand } from '../../shared/seriesCommands';
 import { fullDate } from '../../shared/dateWords';
@@ -76,14 +76,21 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
     setProblem(r.ok ? null : r.error);
     return r.ok;
   };
-  const onDone = (row: DraftSession) => {
-    const was = editing?.row;
-    setEditing(null);
-    if (flags.organiserTeachersForward && !oneOff && was && laterDates && teachersChanged(was, row)) {
-      const later = laterNights(laterDates, date, today);
-      if (later.length > 0) { setAsk({ next: original.map((r) => (r.key === was.key ? row : r)), edited: row, later }); return; }
-    }
-    void save(editing?.row ? original.map((r) => (r.key === editing.row?.key ? row : r)) : [...original, row]);
+  const doneBusy = useRef(false);
+  // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
+  const onDone = async (row: DraftSession) => {
+    if (doneBusy.current) return;
+    doneBusy.current = true;
+    try {
+      const was = editing?.row;
+      const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
+      if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
+      if (flags.organiserTeachersForward && !oneOff && was && laterDates && teachersChanged(was, row)) {
+        const later = laterNights(laterDates, date, today);
+        if (later.length > 0) { setEditing(null); setAsk({ next, edited: row, later }); return; }
+      }
+      if (await save(next)) setEditing(null);
+    } finally { doneBusy.current = false; }
   };
   const saveForward = async () => {
     if (!ask || !prog.data) return;

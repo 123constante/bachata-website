@@ -7,13 +7,13 @@
 .ev2-sheet.ses-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ev2-sheet.ses-sheet .ev2-sheet-body > * { flex: none; }
 .ses-sheet .ses-grp { display: block; }
-.ses-sheet .flab { display: block; font: 400 12px/16.2px 'Inter Variable', sans-serif; color: #6b5f57; margin: 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .flab { display: block; font: 400 12px/16.2px 'Inter Variable', sans-serif; color: #6b5f57; margin: 0; }
 .ses-sheet .ses-fld { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 0; padding: 12px; min-height: 50px; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; color: #1d0a03; font: 600 12px/16.2px 'Inter Variable', sans-serif; }
 .ses-sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ses-sheet .chipsw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
-.ses-sheet .tchip { min-height: 40px; padding: 8px 13px; border-radius: 99px; border: 1px solid #e8e2dc; background: transparent; color: #1d0a03; font: 600 14px/18.9px 'Inter Variable', sans-serif; cursor: pointer; }
-.ses-sheet .tchip[aria-pressed="true"] { background: #1d0a03; color: #fff; border-color: #1d0a03; }
-.ses-sheet .tchip:disabled { opacity: .4; cursor: default; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .chipsw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip { min-height: 40px; padding: 8px 13px; border-radius: 99px; border: 1px solid #e8e2dc; background: transparent; color: #1d0a03; font: 600 14px/18.9px 'Inter Variable', sans-serif; cursor: pointer; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip[aria-pressed="true"] { background: #1d0a03; color: #fff; border-color: #1d0a03; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .tchip:disabled { opacity: .4; cursor: default; }
 .ses-sheet .ses-why { margin: 0; font: 400 13px/17.55px 'Inter Variable', sans-serif; color: #6b5f57; }
 .ses-sheet .ses-alert { margin: 0; font: 600 14px/18.9px 'Inter Variable', sans-serif; color: #b3261e; }
 .ses-sheet .ses-main, .ses-sheet .ses-ghost, .ses-sheet .ses-quiet { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; font-family: 'Inter Variable', sans-serif; cursor: pointer; }

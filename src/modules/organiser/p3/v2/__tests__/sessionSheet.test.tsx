@@ -91,4 +91,12 @@ describe('SessionSheetV2 new look (organiserMatchEventPage)', () => {
     expect(btn('Done')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add it' })).toBeNull();
   });
+  it('stored session: type chips follow the locked rule, an unsaved draft row keeps them', () => {
+    flag.on = true;
+    open(stored());
+    expect(screen.queryByRole('button', { name: 'Party' })).toBeNull();
+    cleanup();
+    open(stored({ original: null }));
+    expect(btn('Party')).toBeTruthy();
+  });
 });

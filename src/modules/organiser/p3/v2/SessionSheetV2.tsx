@@ -153,7 +153,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
     );
     return (
       <V2Sheet open title={title} onClose={onClose} closeWord={SES.close} className="ses-sheet">
-        {isNew && chips}
+        {(isNew || !locked) && chips}
         <div>
           <label className="flab" htmlFor="ses-title">{SES.name}</label>
           <input id="ses-title" className="ses-fld" type="text" value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
@@ -198,8 +198,8 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         )}
         {!isNew && (
           <>
-            <button type="button" className="ses-quiet" disabled={count <= 1} onClick={() => onRemove(d)}>{SES.removeThis}</button>
-            {count <= 1 && <p className="ses-why">{SES.needOne}</p>}
+            <button type="button" className="ses-quiet" disabled={count <= 1} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            {count <= 1 && <p className="ses-why">{V2.session.needOne}</p>}
           </>
         )}
       </V2Sheet>

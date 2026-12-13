@@ -8,6 +8,4 @@ export const SES = {
   notRunning: (day: string) => `Not running on ${day}`,
   runningAgain: (day: string) => `Running again on ${day}`,
   room: 'Room',
-  removeThis: 'Remove this one',
-  needOne: 'An event needs at least one class or party.',
 } as const;
