@@ -13,6 +13,8 @@ vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
 // Signed in, as on the preview walk: the going card reads nothing for a signed-out viewer. One stable object (hook deps).
 const AUTH = vi.hoisted(() => ({ user: { id: 'fx-user', is_anonymous: false }, session: null, isLoading: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => AUTH }));
+// The going switch is on only in a preview build, which is where the frames are walked.
+vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: true }));
 import P3Routes from '../../../shell/P3Routes';
 import { DATE_CASES } from '../eventDatesFixture';
 import taps from '../eventDatesTaps.json';
