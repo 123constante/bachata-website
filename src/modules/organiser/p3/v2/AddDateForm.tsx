@@ -46,7 +46,7 @@ export const wantsAddDateReopen = (seriesId: string): boolean => { try { return 
 export const clearAddDateReopen = (seriesId: string) => { try { sessionStorage.removeItem(reopenKey(seriesId)); } catch { /* storage blocked */ } };
 export const clearStoredAddDate = (seriesId: string) => writeStored(seriesId, null);
 /** Longest the button waits for the fresh version after a version conflict. */
-export const CONFLICT_WAIT_MS = 10_000;
+const CONFLICT_WAIT_MS = 10_000;
 
 /** The "+ Add a date" floating button (spec 48/49). Draws nothing when the rules say no. */
 export function AddDateButton({ ws, today, onOpen, aboveBar }: { ws: EventWorkspace; today: string; onOpen: () => void; aboveBar?: boolean }) {
