@@ -21,10 +21,18 @@ const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new
 afterEach(() => { cleanup(); rpc.mockReset(); hoisted.on = true; hoisted.rows = []; });
 
 describe('picker', () => {
-  const picker = () => wrap(<PeoplePickerScreen role="teaching" onIds={new Set()} onPick={vi.fn()} onBack={vi.fn()} onInvite={vi.fn()} />);
-  it('flag on: new look, invite row without quotes', async () => {
-    hoisted.rows = [{ id: 'p1', name: 'Sofia', avatarUrl: null, sublabel: 'x' }];
+  const picker = (look?: 'match') => wrap(<PeoplePickerScreen role="teaching" onIds={new Set()} onPick={vi.fn()} onBack={vi.fn()} onInvite={vi.fn()} look={look} />);
+  it('flag on, no look prop: today\'s look and sublabel (Headliners, create flow)', async () => {
+    hoisted.rows = [{ id: 'p1', name: 'Sofia', avatarUrl: null, sublabel: 'Madrid' }];
     picker();
+    fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'so' } });
+    expect(await screen.findByText('Madrid')).toBeTruthy();
+    expect(screen.getByText('+ Invite \u201cso\u201d on WhatsApp')).toBeTruthy();
+    expect(screen.getByTestId('people-picker').className).not.toContain('pm-picker');
+  });
+  it('flag on + look match: new look, invite row without quotes', async () => {
+    hoisted.rows = [{ id: 'p1', name: 'Sofia', avatarUrl: null, sublabel: 'x' }];
+    picker('match');
     fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'so' } });
     expect(await screen.findByText('Sofia')).toBeTruthy();
     expect(screen.getByText('+ Invite so on WhatsApp')).toBeTruthy();
@@ -55,8 +63,30 @@ describe('invites', () => {
     wrap(<ClassInvites {...props} />);
     expect((await screen.findByText('Resend')).className).toBe('btn sec');
   });
-  it('message sheet has Copy, WhatsApp, Done and Close', () => {
+  it('flag on: no dashed invite button; sheet buttons carry no inline height', async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    wrap(<ClassInvites {...props} />);
+    await screen.findByTestId('class-invites');
+    expect(screen.queryByText(/Invite a teacher who isn/)).toBeNull();
+  });
+  it('flag off: dashed invite button stays', async () => {
+    hoisted.on = false;
+    rpc.mockResolvedValue({ data: [], error: null });
+    wrap(<ClassInvites {...props} />);
+    expect(await screen.findByText(/Invite a teacher who isn/)).toBeTruthy();
+  });
+  it('message sheet without look keeps today\'s look even with the flag on', () => {
     wrap(<InviteReadySheet ready={{ name: 'Zed Z', message: 'Hi Zed' }} onClose={vi.fn()} />);
+    expect(screen.getByTestId('class-invite-done').getAttribute('style')).toContain('48');
+    expect(document.querySelector('.pm-sheet')).toBeNull();
+  });
+  it('message sheet with look match: no inline height, pm-sheet', () => {
+    wrap(<InviteReadySheet look="match" ready={{ name: 'Zed Z', message: 'Hi Zed' }} onClose={vi.fn()} />);
+    expect(screen.getByTestId('class-invite-done').getAttribute('style')).toBeNull();
+    expect(document.querySelector('.pm-sheet')).not.toBeNull();
+  });
+  it('message sheet has Copy, WhatsApp, Done and Close', () => {
+    wrap(<InviteReadySheet look="match" ready={{ name: 'Zed Z', message: 'Hi Zed' }} onClose={vi.fn()} />);
     expect(screen.getByRole('dialog', { name: 'Send this to Zed' })).toBeTruthy();
     for (const w of ['Copy', 'WhatsApp', 'Done', 'Close']) expect(screen.getAllByText(w).length).toBeGreaterThan(0);
   });

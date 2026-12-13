@@ -22,7 +22,7 @@ export const PICKER_COPY = {
 };
 
 /** Words only the new look (flag organiserMatchEventPage) uses. */
-export const PM_COPY = {
+const PM_COPY = {
   back: '\u2039 Back',
   inviteRow: (name: string) => `+ Invite ${name} on WhatsApp`,
 };
@@ -63,10 +63,12 @@ export interface PeoplePickerScreenProps {
   teamIds?: ReadonlySet<string>;
   /** Set when the class can invite someone not on the site: a typed search ends with an invite row (flag organiserClassInvites). */
   onInvite?: (name: string) => void;
+  /** 'match' = the new night-page look (needs flag organiserMatchEventPage too). Other callers keep today's look. */
+  look?: 'match';
 }
 
 /** Full-screen search. Height follows the visual viewport so the keyboard never covers a row. */
-export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite }: PeoplePickerScreenProps) {
+export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite, look }: PeoplePickerScreenProps) {
   const [term, setTerm] = useState('');
   const [h, setH] = useState<number | null>(() => (typeof window !== 'undefined' ? window.visualViewport?.height ?? null : null));
   const input = useRef<HTMLInputElement>(null);
@@ -96,7 +98,7 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
     return () => vv.removeEventListener('resize', on);
   }, []);
 
-  if (flags.organiserMatchEventPage) {
+  if (look === 'match' && flags.organiserMatchEventPage) {
     const face = (r: PickerRow) => (r.avatarUrl
       ? <i className="pm-face"><img src={r.avatarUrl} alt="" loading="lazy" /></i>
       : <i className="pm-face" aria-hidden="true">{initialsOf(r.name)}</i>);

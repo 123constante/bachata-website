@@ -1,9 +1,9 @@
 /* ev-b3 S2 (flag organiserMatchEventPage): people picker, invite rows, invite + message sheets. Sizes in px. */
 .pm-picker, .pm-sheet, .pm-rows { font-family: 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
 .pm-picker { background: #fff; }
-.pm-head { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 57px; padding: 0 12px 0 0; border-bottom: 1px solid #e8e2dc; font-size: 18px; line-height: 24.3px; font-weight: 700; }
+.pm-head { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 57px; padding: 0 12px 0 0; column-gap: 8px; border-bottom: 1px solid #e8e2dc; font-size: 18px; line-height: 24.3px; font-weight: 700; }
 .pm-back { min-height: 56px; border: 0; background: none; color: #b9481a; font: inherit; font-size: 15px; font-weight: 700; text-align: center; }
-.pm-title { font-size: 18px; font-weight: 900; }
+.pm-title { font-size: 18px; font-weight: 900; text-align: center; }
 .pm-find { padding: 10px 14px; }
 .pm-find input { width: 100%; box-sizing: border-box; min-height: 50px; padding: 12px; font-size: 15px; font-weight: 600; line-height: 20.25px; color: #1d0a03; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; }
 .pm-hits { padding: 0 16px; flex: 1; min-height: 0; overflow-y: auto; }
@@ -22,13 +22,12 @@
 .pm-sheet .ev2-sheet-body { display: grid; gap: 10px; }
 .pm-sheet .flab { font-size: 12px; line-height: 16.2px; color: #6b5f57; }
 .pm-sheet .fld { box-sizing: border-box; min-height: 50px; padding: 12px; font-size: 15px; font-weight: 600; color: #1d0a03; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; margin: 3px 0 0; }
-.pm-sheet textarea.fld { min-height: 168px; font-weight: 400; }
-.pm-sheet .btn { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; margin: 0; }
-.pm-sheet .btn.pri { color: #fff; background: #1d0a03; min-height: 52px; margin-top: 10px; }
+.pm-sheet textarea.fld { min-height: 168px; font-weight: 600; }
+.pm-sheet .btn { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; margin: 10px 0 0; }
+.pm-sheet .btn.pri { color: #fff; background: #1d0a03; min-height: 52px; }
 .pm-sheet .btn.sec { color: #1d0a03; background: none; border: 1px solid #e8e2dc; font-weight: 600; }
 .pm-sheet .btn:disabled { opacity: 0.4; }
 .pm-sheet .err { margin: 4px 0; font-size: 15px; color: #b3261e; }
-.pm-sheet .btn.pri + .btn.sec { margin-top: 10px; }
 /* invite / claim rows */
 .pm-rows .pm-irow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; font-size: 15px; line-height: 20.25px; }
 .pm-rows .pm-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
