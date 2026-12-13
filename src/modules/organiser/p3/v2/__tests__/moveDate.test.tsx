@@ -12,6 +12,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? h.on : t[k as string]) }) };
 });
+import { MemoryRouter } from 'react-router-dom';
 import { NightDate } from '../NightDate';
 import { WhenSheet } from '../WhenSheet';
 import { isPeopleRefusal } from '../MoveDateSheet';
@@ -20,7 +21,7 @@ type D = { id: string; occurrence_date: string; lifecycle_status: string; versio
 const mk = (over: Partial<D> = {}): D => ({ id: 'a', occurrence_date: '2026-12-18', lifecycle_status: 'scheduled', version: 3, has_override: false, override_keys: [], ...over });
 const wsOf = (d: D, extra: D[] = [], format = 'recurring'): EventWorkspace =>
   ({ series: { id: 's1', format, name: 'Fridays', lifecycle_status: 'live', recurrence_rule: 'FREQ=WEEKLY', removed_dates: [] }, dates: [d, ...extra] }) as unknown as EventWorkspace;
-const show = (ws: EventWorkspace, d: D) => render(<NightDate ws={ws} date={d as never} soldCount={0} />);
+const show = (ws: EventWorkspace, d: D) => render(<MemoryRouter><NightDate ws={ws} date={d as never} soldCount={0} /></MemoryRouter>);
 const people = (msg: string, details?: unknown) => Object.assign(new Error(msg), { details });
 const pick = (day: string) => { fireEvent.click(screen.getByTestId('md-open')); fireEvent.change(screen.getByTestId('md-day'), { target: { value: day } }); };
 const cmd = (i: number) => (h.send.mock.calls[i][0] as { commands: { kind: string; payload: unknown }[]; version: number }).commands[0];
@@ -104,7 +105,7 @@ describe('move a date', () => {
     fireEvent.click(screen.getByTestId('md-go'));
     await waitFor(() => screen.getByTestId('md-done'));
     const moved = mk({ occurrence_date: '2027-01-15', version: 4 });
-    rerender(<NightDate ws={wsOf(moved)} date={moved as never} soldCount={0} />);
+    rerender(<MemoryRouter><NightDate ws={wsOf(moved)} date={moved as never} soldCount={0} /></MemoryRouter>);
     fireEvent.click(screen.getByTestId('md-undo'));
     await waitFor(() => screen.getByTestId('md-undo-error'));
     expect(screen.getByTestId('md-done')).toBeTruthy();
@@ -120,12 +121,12 @@ describe('move a date', () => {
     fireEvent.click(screen.getByTestId('md-go'));
     await waitFor(() => screen.getByTestId('md-done'));
     const other = mk({ id: 'z', occurrence_date: '2026-12-25', version: 7 });
-    rerender(<NightDate ws={wsOf(other)} date={other as never} soldCount={0} />);
+    rerender(<MemoryRouter><NightDate ws={wsOf(other)} date={other as never} soldCount={0} /></MemoryRouter>);
     expect(screen.queryByTestId('md-done')).toBeNull();
     expect(screen.queryByTestId('md-undo')).toBeNull();
     expect(h.send).toHaveBeenCalledTimes(1);
     const back = mk({ occurrence_date: '2027-01-15', version: 4 });
-    rerender(<NightDate ws={wsOf(back)} date={back as never} soldCount={0} />);
+    rerender(<MemoryRouter><NightDate ws={wsOf(back)} date={back as never} soldCount={0} /></MemoryRouter>);
     fireEvent.click(screen.getByTestId('md-undo'));
     await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
     const p = h.send.mock.calls[1][0] as { occurrenceId: string; version: number };

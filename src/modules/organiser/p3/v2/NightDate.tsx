@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -16,6 +17,9 @@ import './moveDate.css';
  */
 export function NightDate({ ws, date }: { ws: EventWorkspace; date: WorkspaceDate; soldCount: number; onOpenTickets?: () => void }) {
   const send = useSendPlan(ws.series.id);
+  const [, setParams] = useSearchParams();
+  // Pin this night in ?night= BEFORE the write: the reload that follows a move can make another night the default, and the done box and Undo would vanish.
+  const pinNight = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); return n; }, { replace: true, preventScrollReset: true });
   const ring = useRef(new KeyRing());
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<{ text: string; id: string; from: string; version: number | null } | null>(null);
@@ -31,6 +35,7 @@ export function NightDate({ ws, date }: { ws: EventWorkspace; date: WorkspaceDat
 
   const move = async (to: string, acknowledge: boolean): Promise<MoveReply> => {
     const plan = PLAN.move(date, to, acknowledge);
+    pinNight(date.id);
     // A confirmed resend is a NEW write: never reuse the key of the refused one.
     try {
       const reply = await send(plan, ring.current.for(plan), ws.series.version);
@@ -56,6 +61,7 @@ export function NightDate({ ws, date }: { ws: EventWorkspace; date: WorkspaceDat
     // Back to the old day at the date's NEW version, acknowledged: buyers were told the new day, so they are emailed again.
     const plan = PLAN.move({ ...date, id: done.id, version: done.version ?? date.version }, done.from, true);
     ring.current.forget(plan);
+    pinNight(done.id);
     try {
       await send(plan, ring.current.for(plan), ws.series.version);
       ring.current.forget(plan);

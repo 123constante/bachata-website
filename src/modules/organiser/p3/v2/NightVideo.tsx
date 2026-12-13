@@ -8,10 +8,12 @@ import { flags } from '@/lib/featureFlags';
 type FlyerProps = React.ComponentProps<typeof FlyerSheet>;
 
 /** The Video chip. Today it opens the flyer sheet (which also holds the gallery). NightBody owns the open state and save calls. */
-export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open, onOpen, onClose, onFlyer, onGallery, onBoth, onBackToUsual, onUsualGallery, onVideoSaved }: {
+export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open, onOpen, onClose, ownGallery, onFlyer, onGallery, onBoth, onBackToUsual, onUsualGallery, onVideoSaved }: {
   ws: EventWorkspace; date: WorkspaceDate; soldCount: number; onOpenTickets?: () => void;
   flyer: string | null; gallery: string[]; dateWords: string; changed: boolean; open: boolean;
   onOpen: () => void; onClose: () => void;
+  /** From the LOADED date detail: true when the date's gallery override is not null; null until the detail has loaded. */
+  ownGallery: boolean | null;
   /** Saves the usual (series) gallery; the video goes there unless this date has its own gallery. */
   onUsualGallery?: (next: string[], label: string) => void | Promise<unknown>;
   onVideoSaved?: (what: 'added' | 'removed') => void;
@@ -20,13 +22,14 @@ export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open,
   const on = flags.organiserMatchEventPage;
   const oneOff = ws.series.format === 'one_off';
   // A date with its own gallery keeps the per-date write (a usual save would not show there); a one-off has no usual.
-  const ownGallery = JSON.stringify(gallery) !== JSON.stringify(ws.gallery ?? []);
-  const usual = on && !oneOff && !ownGallery && !!onUsualGallery;
+  // Decided from the loaded detail only: until it loads the sheet stays shut, so nothing can save to the series by mistake.
+  const loaded = ownGallery !== null;
+  const usual = on && loaded && !oneOff && !ownGallery && !!onUsualGallery;
   const done = on && gallery.some(isVideoItem);
   return (
     <>
-      <button type="button" className={done ? 'nb-chip nb-chip-done' : 'nb-chip'} data-testid="nb-chip-video" onClick={onOpen}>{done ? '\u2713 Video' : 'Video'}</button>
-      {open && on && (
+      <button type="button" className={done ? 'nb-chip nb-chip-done' : 'nb-chip'} data-testid="nb-chip-video" onClick={() => { if (!on || loaded) onOpen(); }}>{done ? '\u2713 Video' : 'Video'}</button>
+      {open && on && loaded && (
         <VideoSheet gallery={gallery} mode={usual ? 'usual' : oneOff ? 'oneOff' : 'night'} dateWords={dateWords}
           onGallery={usual && onUsualGallery ? onUsualGallery : onGallery} onClose={onClose}
           onSaved={usual ? (w) => { if (w === 'added') onClose(); onVideoSaved?.(w); } : undefined} />

@@ -243,7 +243,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
         <Chip id="tickets" label="Tickets" onOpen={() => onOpenTickets?.()} />
         <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
-        <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'}
+        <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
         <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
