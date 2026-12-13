@@ -28,7 +28,6 @@ vi.mock('@/lib/seo', async (orig) => ({
 }));
 vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: () => undefined }));
 vi.mock('@/modules/person-page/AlsoRoles', () => ({ AlsoRoles: () => null }));
-vi.mock('@/modules/dancer-app/public-page/roleBarModel', () => ({ useDancerRoleBar: () => null }));
 vi.mock('@/modules/person-page/usePersonRoles', () => ({ usePersonSnapshot: () => ({ snapshot: null, answered: true }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 
