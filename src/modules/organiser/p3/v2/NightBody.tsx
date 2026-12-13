@@ -23,7 +23,6 @@ import { laterNights } from './forwardTeachers';
 import { NightPriceSheet } from './PriceSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
 import type { CancelResult } from './CancelNight';
-import { NightDate } from './NightDate';
 import { NightCancelled } from './NightCancelled';
 import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
@@ -231,7 +230,6 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   return (
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
-      <NightDate {...slot} />
       {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })}
