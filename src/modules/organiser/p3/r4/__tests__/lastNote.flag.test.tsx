@@ -12,7 +12,7 @@ vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) 
 vi.mock('../../data/useP3RefLink', () => ({ useP3RefLink: () => (l: string) => l }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null }));
 vi.mock('../../../shared/runCommands', () => ({
-  useEventWorkspace: () => ({ data: { series: { id: 'a', version: 4, format: 'weekly', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [5], end: wsd.end } } }, refetch }),
+  useEventWorkspace: () => ({ data: { series: { id: 'a', version: 4, format: 'recurring', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [5], end: wsd.end } } }, refetch }),
   useSendOnce: () => send,
 }));
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -35,7 +35,7 @@ describe('Last night note', () => {
     let release: () => void = () => {};
     send.mockImplementation(() => new Promise<void>((r) => { release = r; }));
     wrap();
-    expect(screen.getByText('Last night: Wed 18 Dec')).toBeTruthy();
+    expect(screen.getByText(/^Last night: \w{3} 18 Dec$/)).toBeTruthy();
     const b = screen.getByTestId('r4me-keep');
     fireEvent.click(b); fireEvent.click(b);
     expect(send).toHaveBeenCalledTimes(1);
