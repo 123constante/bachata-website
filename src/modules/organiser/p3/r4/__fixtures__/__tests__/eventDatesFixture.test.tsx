@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = await orig<typeof import('@/lib/featureFlags')>();
+  const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2', 'organiserMatchFixtures', 'organiserEditorV2', 'organiserGuestListLive', 'organiserMatchEventPage']);
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
+});
+vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
+import P3Routes from '../../../shell/P3Routes';
+import { DATE_CASES } from '../eventDatesFixture';
+import taps from '../eventDatesTaps.json';
+
+const at = (c: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/account/p3/fixture/event?case=${c}`]}><P3Routes /></MemoryRouter></QueryClientProvider>);
+afterEach(cleanup);
+
+/** The main words of each frame (docs/briefs/ev-dates-fixtures-frames.md), checked after its taps. */
+const WORDS: Record<(typeof DATE_CASES)[number], string[]> = {
+  'ev-d-list': ['Edit every Friday', 'Christmas Social', 'Past parties'],
+  'ev-d-date': ['Beginners class', 'Improvers class', 'Not claimed', 'Invited', 'Expired', '+ Add a class or party'],
+  'ev-d-date-later': ['Beginners class', 'Social', 'Not claimed'],
+  'ev-d-every': ['Beginners class', 'Bachata Fridays', 'Weekly on Friday'],
+  'ev-d-past-date': ['Fri 4 Dec', 'Sold', 'Came in', 'Raffle winner', 'Ana'],
+  'ev-d-past-events': ['Past events', 'Close'],
+  'ev-d-scope-sheet': ['Teachers', 'Publish change', 'Not running on Fri 11 Dec'],
+  'ev-d-changed': ['This week', 'Improver'],
+  'ev-d-changed-list': ['Changed'],
+  'ev-d-undo-ask': ['Undo my changes', 'Keep my changes'],
+  'ev-d-undone': ['Beginners class', 'Not claimed'],
+  'ev-d-one-date-page': ['Winter social', 'DJ Mia', 'Latin Nights London'],
+  'ev-d-date-sheet': ['Save the date', 'Close'],
+  'ev-d-date-empty': ['Add a date.', 'Save the date'],
+  'ev-d-date-saved': ['Winter social', 'Saturday 9 January'],
+  'ev-d-repeats': ['Mon', 'Sun', 'Last date', 'Done'],
+  'ev-d-repeats-warn': ['Change repeat?', 'Change repeat', 'Keep the current repeat', 'Fri 18 Dec'],
+  'ev-d-repeats-saved': ['Weekly on Monday'],
+};
+
+async function walk(c: (typeof DATE_CASES)[number]) {
+  at(c);
+  await screen.findByTestId('r4-shell', {}, { timeout: 6000 });
+  for (const t of (taps as Record<string, string[]>)[c]) {
+    if (t.startsWith('type:')) {
+      const [sel, val] = [t.slice(5, t.indexOf('=')), t.slice(t.indexOf('=') + 1)];
+      const el = await vi.waitFor(() => { const e = document.querySelector<HTMLInputElement>(sel); if (!e) throw new Error(sel); return e; });
+      fireEvent.change(el, { target: { value: val } });
+      continue;
+    }
+    const el = await vi.waitFor(() => { const e = document.querySelector<HTMLElement>(t); if (!e) throw new Error(`no ${t}`); return e; }, { timeout: 4000 });
+    await act(async () => { fireEvent.click(el); });
+  }
+}
+
+describe('ev-d fixture cases', () => {
+  for (const c of DATE_CASES) {
+    it(`${c} renders, and after its taps shows the frame's main words`, async () => {
+      await walk(c);
+      for (const w of WORDS[c]) await vi.waitFor(() => expect(document.body.textContent).toContain(w), { timeout: 4000 });
+      expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
+    });
+  }
+  it('has a taps entry for every case', () => {
+    expect(Object.keys(taps).sort()).toEqual([...DATE_CASES].sort());
+  });
+});
