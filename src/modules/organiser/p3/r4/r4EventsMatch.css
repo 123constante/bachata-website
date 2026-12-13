@@ -92,3 +92,4 @@
 .r4me .r4me-lastnote .r4me-berr { margin: 4px 0 0; }
 .r4me .r4me-lastlink { min-height: 40px; border: 0; background: none; color: rgb(185, 72, 26); font-size: 15px; font-weight: 600; cursor: pointer; }
 .r4me .r4me-lastlink:disabled { opacity: 0.6; cursor: default; }
+.r4me-tile .r4me-tile-changed { display: inline; font-size: 15px; line-height: 1.35; font-weight: 800; color: #1d0a03; }
