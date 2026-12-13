@@ -1,0 +1,23 @@
+/* ev-b3 A1: full-height Description sheet. Spec: docs/briefs/ev-b3-a1-frames.md */
+.ev2-sheet.am-sheet .ev2-sheet-panel { top: 0; max-height: none; height: 100%; border-radius: 0; padding: 0; gap: 0; overflow: hidden; background: #fff; color: #1d0a03; font: 400 15px/20.25px 'Inter Variable', sans-serif; animation: none; }
+.ev2-sheet.am-sheet .ev2-sheet-grab, .ev2-sheet.am-sheet .ev2-sheet-head { display: none; }
+.am-sheet .ev2-sheet-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; }
+.am-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.am-head { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; height: 57px; padding: 0 12px 0 0; gap: 8px; font: 700 18px/24.3px 'Inter Variable', sans-serif; }
+.am-head b { font: 900 18px/24.3px 'Inter Variable', sans-serif; }
+.am-x { height: 56px; border: 0; background: none; font: 700 22px/29.7px 'Inter Variable', sans-serif; color: #1d0a03; cursor: pointer; }
+.am-pub { height: 56px; padding: 0 4px; border: 0; background: none; font: 700 15px/20.25px 'Inter Variable', sans-serif; color: #b9481a; cursor: pointer; }
+.am-why { margin: 0; padding: 8px 16px 0; font: 400 13px/17.55px 'Inter Variable', sans-serif; color: #6b5f57; }
+.am-ai { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px 0; }
+.am-ai button { min-height: 48px; border: 0; border-radius: 14px; background: #fbeadf; font: 700 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; cursor: pointer; }
+.am-ai button:disabled { opacity: .4; cursor: default; }
+.am-msg { display: flex; align-items: center; gap: 8px; min-height: 6px; padding: 6px 16px 0; font: 400 13px/17.55px 'Inter Variable', sans-serif; color: #6b5f57; }
+.am-msg > span { flex: 1; }
+.am-bad { color: #b3261e; }
+.am-pad { margin: 0; padding: 4px 16px; font: 400 13px/17.55px 'Inter Variable', sans-serif; }
+.am-back { min-height: 40px; padding: 0; border: 0; background: none; font: 700 13px/17.55px 'Inter Variable', sans-serif; color: #b9481a; cursor: pointer; }
+.am-box { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; resize: none; background: #fff; font: 500 16px/24px 'Inter Variable', sans-serif; color: #1d0a03; }
+.am-box:focus { outline: none; }
+.am-links { padding: 8px 16px; font: 600 13px/17.55px 'Inter Variable', sans-serif; color: #17713a; }
+.am-usual { min-height: 44px; border: 0; background: none; font: 700 13px/17.55px 'Inter Variable', sans-serif; color: #b9481a; cursor: pointer; }
+.am-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
