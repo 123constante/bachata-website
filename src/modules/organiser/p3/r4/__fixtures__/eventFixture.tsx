@@ -53,7 +53,7 @@ const clockOf = (c: EventFixtureCase) => (['ev-end', 'ev-pause-ask', 'ev-cancela
 
 const dateRow = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: `${d}T20:00:00Z` });
 const RULE = { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } };
-const person = (id: string, name: string, type = 'teacher') => ({ profile_id: id, display_name: name, profile_type: type, role: type === 'dj' ? 'dj' : 'teacher', level: null });
+const person = (id: string, name: string, type = 'teacher') => ({ profile_id: id, display_name: name, profile_type: type, role: type === 'dj' ? 'djing' : 'teaching', level: null });
 const itemOf = (id: string, type: string, title: string, start: string, end: string, levels: string[], people: unknown[]) =>
   ({ item: { id, type, title, start_time: start, end_time: end, level_keys: levels }, people });
 /** The night's programme as series.program (the read the night editor uses, parseTree): Bachata Fridays = frame ev-night, Winter social = ev-one-night. */
@@ -109,7 +109,7 @@ const rowsOf = (c: EventFixtureCase) => {
 };
 /** Router state a frame that follows a save arrives with (the same state the status sheets navigate with). */
 const stateOf = (c: EventFixtureCase): Record<string, string> | undefined =>
-  c === 'ev-ended' ? { p3Finished: BF } : c === 'ev-one-ended' ? { p3Finished: WS } : c === 'ev-removed' ? { p3Toast: 'Removed from your events.' } : undefined;
+  c === 'ev-ended' ? { p3Finished: BF } : c === 'ev-one-ended' ? { p3Finished: WS } : c === 'ev-removed' ? { p3Toast: 'Removed from your events.', p3RemovedDay: 'Friday' } : undefined;
 
 /** The sessions of one night in the occurrence-programme read shape (organiser_get_occurrence_programme_v1): sessions plus session_people, roles teaching / djing. */
 const wire = (id: string, type: string, title: string, start: string, end: string, levels: string[], people: Array<[string, string, string]>) => ({
