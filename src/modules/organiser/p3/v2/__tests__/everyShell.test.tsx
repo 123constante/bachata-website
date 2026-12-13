@@ -56,11 +56,11 @@ describe('Every tab drawn like the new night page (flag on)', () => {
     fireEvent.click(screen.getByTestId('nn-block-0'));
     const title = (await screen.findByDisplayValue('Salsa basics')) as HTMLInputElement;
     fireEvent.change(title, { target: { value: 'Salsa two' } });
-    fireEvent.click(screen.getByText('Done'));
+    fireEvent.click(screen.getByText('Publish change'));
     await waitFor(() => expect(saveNow).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByTestId('nb-fail')).toBeTruthy());
     expect((screen.getByDisplayValue('Salsa two') as HTMLInputElement).value).toBe('Salsa two');
-    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getByText('Publish change')).toBeTruthy();
   });
   it('flag off: the old cards, no shell', () => {
     mount();
