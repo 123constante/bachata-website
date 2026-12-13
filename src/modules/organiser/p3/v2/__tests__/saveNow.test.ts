@@ -153,6 +153,26 @@ describe('useSaveNow (real timers)', () => {
     expect(b.ok).toBe(false);
     expect(net.series).toHaveBeenCalledTimes(1);
   });
+
+  it('a refused tap never reports the counts of an earlier run', async () => {
+    const two = () => [ser('series.upsert', { name: 'A' }), ser('series.upsert', { name: 'B' })];
+    net.series.mockResolvedValueOnce({ new_version: 4 }).mockRejectedValueOnce(new Error('boom'));
+    const h = hook();
+    let first!: Awaited<ReturnType<typeof h.result.current.saveNow>>;
+    await act(async () => { first = await h.result.current.saveNow(two()); });
+    expect(first).toMatchObject({ ok: false, landed: 1, total: 2 });
+    let release!: (v: unknown) => void;
+    net.series.mockReset().mockReturnValueOnce(new Promise((res) => { release = res; })).mockResolvedValue({ new_version: 6 });
+    let going!: ReturnType<typeof h.result.current.saveNow>;
+    let refused!: Awaited<ReturnType<typeof h.result.current.saveNow>>;
+    await act(async () => {
+      going = h.result.current.saveNow(two());
+      refused = await h.result.current.saveNow(two());
+    });
+    expect(refused.ok).toBe(false);
+    expect(refused.landed).toBeUndefined();
+    await act(async () => { release({ new_version: 5 }); await going; });
+  });
 });
 
 describe('V2Toast box at 390x844', () => {

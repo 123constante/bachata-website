@@ -7,6 +7,7 @@ import { weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
 import { publicPageOf } from '../data/eventPage';
 import { V2 } from './copy';
+import { allNightsCancelled } from './eventStatusModel';
 import { V2Sheet } from './V2Sheet';
 import './eventShell.css';
 
@@ -75,7 +76,8 @@ export interface EventShellProps {
 export function EventShell({ ws, weekly, every, picked, coming, day, onPick, sheetLink }: EventShellProps) {
   const [shareOpen, setShareOpen] = useState(false);
   const night = !every;
-  const pill = pillOf(ws.series.lifecycle_status, night && picked?.lifecycle_status === 'cancelled');
+  // Every tab: all coming nights cancelled reads Cancelled, the same fact the night page shows.
+  const pill = pillOf(ws.series.lifecycle_status, night ? picked?.lifecycle_status === 'cancelled' : allNightsCancelled(coming));
   const name = ws.series.name ?? '';
   const idx = picked ? coming.findIndex((d) => d.id === picked.id) : -1;
   const showArrows = weekly && night && !!picked;

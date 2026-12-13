@@ -35,7 +35,7 @@ import { doorPriceOf } from './payMode';
 import { ownerPassesFromStored, lifecycleCommand } from '../../shared/seriesCommands';
 import { endRunCommand, tonightDate } from '../../events/eventModel';
 import { EventStatus, type StatusResult } from './useEventStatus';
-import { seriesRuleDay } from './eventStatusModel';
+import { allNightsCancelled as allCancelled, partialNightsWords, seriesRuleDay } from './eventStatusModel';
 import { EndCard, offStatusWord, type LifeState } from './EndCard';
 import { REPEAT_SHAPE_COPY, repeatShape } from '../model/repeat';
 import { DRAFT_PILL, DraftNote, GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
@@ -89,6 +89,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const venues = useVenueOptions();
   const orgIds = ws.organiserIds ?? [];
   // Cancelling the event cancels every coming night, so the buyer warning counts every type of the event (same reads as EditorV2).
@@ -107,7 +108,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const comingNights = upcomingOf(ws.dates ?? [], londonTodayKey());
   /** The nights Cancel every <day> cancels; the status link reads the same rows. */
   const cancellableNights = comingNights.filter((x) => x.lifecycle_status !== 'cancelled');
-  const allNightsCancelled = comingNights.length > 0 && comingNights.every((x) => x.lifecycle_status === 'cancelled');
+  const allNightsCancelled = allCancelled(comingNights);
   const cancelled = s.lifecycle_status === 'cancelled' || allNightsCancelled;
   const firstCancelled = allNightsCancelled ? comingNights[0] : null;
   const reasonQ = useQuery({ queryKey: dateDetailQueryKey(firstCancelled?.id ?? ''), queryFn: () => fetchDateDetail(firstCancelled!.id), enabled: !!firstCancelled });
@@ -141,7 +142,10 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const name = s.name ?? '';
   const music = (ws.musicStyles ?? []).length ? ws.musicStyles.join(', ') : E.noneYet;
   const noRule = s.recurrence_rule == null;
-  const repeatsWord = noRule ? (repeatShape({ format: s.format, rule: null, dates: [] }).from === 'once' ? REPEAT_SHAPE_COPY.once : E.repeatsCustom) : null;
+  const onceShape = noRule && repeatShape({ format: s.format, rule: null, dates: [] }).from === 'once';
+  // An ended weekly series keeps no stored rule: new page reads the weekly wording it had, not "custom dates".
+  const endedWeekly = newStatus && noRule && !onceShape && s.lifecycle_status === 'ended';
+  const repeatsWord = noRule && !endedWeekly ? (onceShape ? REPEAT_SHAPE_COPY.once : E.repeatsCustom) : null;
   const repeats = repeatsWord ? repeatsWord : ws.endedOn ? E.repeatsEnds(day, fullDate(ws.endedOn, londonTodayKey())) : E.repeatsNoEnd(day);
   const orgs = orgIds.length === 0 ? E.noneYet : pages.data?.length ? pages.data.map((p) => p.name).join(', ') : E.organisersN(orgIds.length);
 
@@ -160,7 +164,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
-  const saveName = async (v: string) => { await send(E.name, { name: v }, {}); };
+  const saveName = (v: string) => send(E.name, { name: v }, {});
   const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
   const saveOrgs = async (command: OwnerCommand, _ids: string[]) => {
     const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
@@ -244,15 +248,25 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     setStatusError(null);
     const steps = cancellableNights.map((x) => nightStep(x, cancelCommand(reason)));
     const r = await saveNow(steps, [], E.toastCancelled, { noUndo: true });
-    if (r.ok) setSheet(null); else setStatusError(r.error ?? 'Not saved. Try again.');
-    return r;
+    if (r.ok) { setSheet(null); return r; }
+    // The daily change cap can stop it part-way: say how many nights went through (the page refetches, so it shows the real state).
+    const words = partialNightsWords(r, 'cancelled') ?? r.error ?? 'Not saved. Try again.';
+    setStatusError(words);
+    return { ok: false, error: words };
   };
   /** Make it live again when every coming night is cancelled: uncancel each one; Undo when inverseOf supports it. */
+  const reviving = useRef(false);
   const liveAgain = async () => {
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
     if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) { void setLife('live', E.toastLive); return; }
     const reason = reasonQ.data?.cancellationReason ?? '';
-    await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive);
+    if (reviving.current) return; // a second tap while the save runs sends nothing and shows no error
+    reviving.current = true;
+    setLiveError(null);
+    try {
+      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive);
+      if (!r.ok) setLiveError(partialNightsWords(r, 'brought back') ?? r.error ?? 'Not saved. Try again.');
+    } finally { reviving.current = false; }
   };
   const setLife = async (to: 'paused' | 'live', toast: string) => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
@@ -348,6 +362,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
         <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo} cancellable={cancellableNights.length}
           sold={{ state: soldState, count: soldCount, retry: retrySold }} onOpenTickets={onOpenTickets} />
       )}
+      {liveError && <p className="err" role="alert" data-testid="live-again-error">{liveError}</p>}
       {!draft && !(newStatus && s.lifecycle_status === 'live' && !cancelled) && <EndCard status={life} endDate={ws.endedOn ? fullDate(ws.endedOn, londonTodayKey()) : null} reason={cancelled ? (reasonQ.data?.cancellationReason ?? null) : null}
         onLive={() => void liveAgain()} onCancel={() => { setStatusError(null); setSheet('cancel'); }} onPause={() => { setStatusError(null); setSheet('pause'); }} onEnd={() => { setStatusError(null); setSheet('end'); }} />}
       {sheet === 'prog' && (

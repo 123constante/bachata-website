@@ -20,12 +20,15 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
   const held = useRef<SaveHold | null>(null);
   // a second tap before the re-render that disables Save must not start a second run
   const running = useRef(false);
+  // how many steps of the last run are in (a run that stopped part-way keeps the ones before the failure)
+  const lastRun = useRef<{ landed: number; total: number }>({ landed: 0, total: 0 });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const run = async (steps: WriteStep[]): Promise<boolean> => {
     if (!steps.length || running.current) return false;
     running.current = true;
+    lastRun.current = { landed: 0, total: 0 }; // never report an earlier run's counts for this one
     setBusy(true);
     setError(null);
     try {
@@ -36,6 +39,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
         return runOccurrenceCommand(envelope(step.id, occV, step.command, key));
       }, newIdempotencyKey);
       held.current = r.hold;
+      lastRun.current = { landed: r.landed, total: steps.length };
       setFailed(r.failed);
       if (r.error) { setError(commandErrorMessage(r.error)); return false; }
       return true;
@@ -52,7 +56,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     }
   };
   const forget = () => { held.current = null; setFailed([]); setError(null); };
-  return { run, busy, failed, error, forget };
+  return { run, busy, failed, error, forget, lastRun };
 }
 
 /** Finding 12: a toast above the save bar, at most 2 lines, shown at least 4 s. */

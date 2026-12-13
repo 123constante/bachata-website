@@ -239,7 +239,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      <NightCancelArea cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
+      {/* ADR-019 (apply_aggregate_write_p5, read live): an owner's occurrence.cancel on an ended series is admin-only, so no Cancel or Bring back button is offered; the lines stay. */}
+      <NightCancelArea noButtons={flags.organiserMatchEventPage && s.lifecycle_status === 'ended'} cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
         nightReason={dt?.cancellationReason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
         onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
