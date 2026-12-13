@@ -7,6 +7,23 @@ import { MemoryRouter } from 'react-router-dom';
 const net = vi.hoisted(() => ({ rpc: vi.fn(), venues: { data: undefined as unknown, isLoading: false } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => net.rpc(...a), from: () => ({ select: () => Promise.resolve({ data: [], error: null }) }) } }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => net.venues, venueName: (v: { id: string; name: string }[] | undefined, id: string | null) => v?.find((x) => x.id === id)?.name ?? null }));
+vi.mock('../../../dates/venueOverride', () => ({ venueOverridePatch: async (id: string | null) => ({ venue_id: id, city_id: id ? 'c1' : null }) }));
+vi.mock('../WhereSheet', () => ({
+  savedLabel: () => '', venueListFor: () => undefined,
+  WhereSheet: (p: { changed?: boolean; onSave: (id: string) => void; onBack: () => void; onClose: () => void }) => (
+    <div data-testid="sh-venue"><button data-testid="sh-venue-pick" onClick={() => p.onSave('v2')}>pick</button><button data-testid="sh-venue-usual" onClick={() => p.onSave('v1')}>usual</button>
+      {p.changed && <button data-testid="sh-venue-back" onClick={() => { p.onBack(); p.onClose(); }}>back</button>}<button data-testid="sh-close" onClick={p.onClose}>x</button></div>),
+}));
+vi.mock('../AboutSheet', () => ({
+  AboutSheet: (p: { changed?: boolean; onSave: (v: string | null) => void; onBack: () => void; onClose: () => void }) => (
+    <div data-testid="sh-about"><button data-testid="sh-about-save" onClick={() => p.onSave('New words')}>save</button><button data-testid="sh-about-same" onClick={() => p.onSave('Words')}>same</button>
+      {p.changed && <button data-testid="sh-about-back" onClick={() => { p.onBack(); p.onClose(); }}>back</button>}</div>),
+}));
+vi.mock('../FlyerSheet', () => ({
+  FlyerSheet: (p: { changed?: boolean; onFlyer: (u: string | null) => void; onGallery: (g: string[]) => void; onBackToUsual: () => void; onClose: () => void }) => (
+    <div data-testid="sh-flyer"><button data-testid="sh-flyer-save" onClick={() => p.onFlyer('https://x/f.png')}>f</button><button data-testid="sh-flyer-gal" onClick={() => p.onGallery(['https://x/g.png'])}>g</button>
+      {p.changed && <button data-testid="sh-flyer-back" onClick={() => { p.onBackToUsual(); p.onClose(); }}>back</button>}</div>),
+}));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn() }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
@@ -74,7 +91,7 @@ describe('add-date form', () => {
     show();
     expect(screen.getByTestId('adf-venue').textContent).toContain('Happy Feet Studios');
     expect(screen.getByTestId('adf-about').textContent).toContain('Same as usual');
-    expect(screen.getByTestId('adf-venue').tagName).toBe('DIV');
+    expect(screen.getByTestId('adf-venue').tagName).toBe('BUTTON');
     expect(screen.queryByTestId('adf-online')).toBeNull();
     cleanup();
     show(wsOf(), { ...props(), onSaleTypes: [{ pricePence: 800 }] });
@@ -324,5 +341,99 @@ describe('flag off', () => {
     expect(screen.getByTestId('ev2-page')).toBeTruthy();
     expect(screen.queryByTestId('adf-fab')).toBeNull();
     expect(screen.queryByTestId('adf-form')).toBeNull();
+  });
+});
+
+describe('add-date form: change venue, flyer and description', () => {
+  const sent = (i = 0) => (net.rpc.mock.calls[i][1] as { p_date_commands: { kind: string; payload: Record<string, unknown> }[] }).p_date_commands;
+  const tap = (id: string) => fireEvent.click(screen.getByTestId(id));
+  const add = async () => { net.rpc.mockResolvedValue(ok); tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalled()); };
+  it('an untouched form sends no override; the three boxes are 44px buttons with no changed label', async () => {
+    show();
+    for (const id of ['adf-venue', 'adf-flyer', 'adf-about']) { expect(screen.getByTestId(id).tagName).toBe('BUTTON'); expect(screen.getByTestId(id).textContent).not.toContain('changed'); }
+    await add();
+    expect(sent()).toEqual([]);
+  });
+  it.each([
+    ['venue', 'adf-venue', 'sh-venue-pick', 'sh-venue-back', 'Venue \u00B7 changed', { venue_id: 'v2', city_id: null }],
+    ['about', 'adf-about', 'sh-about-save', 'sh-about-back', 'Description \u00B7 changed', { description: 'New words' }],
+    ['flyer', 'adf-flyer', 'sh-flyer-save', 'sh-flyer-back', 'Flyer \u00B7 changed', { cover_image_url: 'https://x/f.png' }],
+  ])('%s: changed shows the label, sends only that key, back to usual sends nothing', async (_n, box, save, back, label, payload) => {
+    show();
+    tap(box); tap(save);
+    if (_n === 'venue') { await waitFor(() => expect(screen.getByTestId(box).textContent).toContain(label)); }
+    else expect(screen.getByTestId(box).textContent).toContain(label);
+    if (_n === 'flyer') expect(screen.getByTestId('sh-flyer')).toBeTruthy(); else expect(screen.queryByTestId('v2-sheet')).toBeNull();
+    // back to usual
+    tap(box === 'adf-flyer' ? 'sh-flyer-back' : box); if (box !== 'adf-flyer') tap(back); else { /* the flyer sheet closed itself */ }
+    expect(screen.getByTestId(box).textContent).not.toContain('changed');
+    cleanup(); sessionStorage.clear();
+    show();
+    tap(box); tap(save);
+    await waitFor(() => expect(screen.getByTestId(box).textContent).toContain('changed'));
+    await add();
+    const c = sent();
+    expect(c).toHaveLength(1);
+    expect(c[0].payload).toEqual(_n === 'venue' ? { venue_id: 'v2', city_id: 'c1' } : payload);
+    void back;
+  });
+  it('a value equal to the usual one sends nothing', async () => {
+    show();
+    tap('adf-venue'); tap('sh-venue-usual');
+    tap('adf-about'); tap('sh-about-same');
+    await add();
+    expect(sent()).toEqual([]);
+  });
+  it('photos change sends gallery only', async () => {
+    show();
+    tap('adf-flyer'); tap('sh-flyer-gal');
+    await add();
+    expect(sent()[0].payload).toEqual({ gallery: ['https://x/g.png'] });
+  });
+  it('the change survives a failed send and a remount from sessionStorage; Close clears it', async () => {
+    net.rpc.mockResolvedValueOnce({ data: null, error: { message: 'network' } });
+    show();
+    tap('adf-about'); tap('sh-about-save');
+    tap('adf-main');
+    await waitFor(() => expect(screen.getByTestId('adf-problem')).toBeTruthy());
+    expect(screen.getByTestId('adf-about').textContent).toContain('changed');
+    cleanup();
+    show();
+    expect(screen.getByTestId('adf-about').textContent).toContain('changed');
+    cleanup();
+    const p = show();
+    tap('adf-close');
+    expect(p.onClose).toHaveBeenCalled();
+    cleanup();
+    show();
+    expect(screen.getByTestId('adf-about').textContent).not.toContain('changed');
+  });
+  it('a new idempotency key after an override change; same key for a plain retry', async () => {
+    net.rpc.mockResolvedValue({ data: null, error: { message: 'network' } });
+    show();
+    tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(2));
+    expect(keyOf(1)).toEqual(keyOf(0));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    tap('adf-about'); tap('sh-about-save');
+    tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(3));
+    expect(keyOf(2)).not.toEqual(keyOf(1));
+  });
+  it('Back closes the open sheet first, then the form; closing a sheet keeps the form', () => {
+    const p = show();
+    tap('adf-venue');
+    expect(screen.getByTestId('sh-venue')).toBeTruthy();
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(screen.queryByTestId('sh-venue')).toBeNull();
+    expect(p.onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('adf-form')).toBeTruthy();
+    tap('adf-venue'); tap('sh-close');
+    expect(screen.queryByTestId('sh-venue')).toBeNull();
+    expect(p.onClose).not.toHaveBeenCalled();
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(p.onClose).not.toHaveBeenCalled(); // the skipped pop of the sheet's own entry
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(p.onClose).toHaveBeenCalled();
   });
 });

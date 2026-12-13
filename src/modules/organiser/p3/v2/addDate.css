@@ -31,3 +31,6 @@
 .adf-fab-bar { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .adf-pad { padding-bottom: 150px; }
 .adf-online { margin: 8px 0; }
+.adf-tap { width: 100%; box-sizing: border-box; background: #fff; color: #1d0a03; font: inherit; cursor: pointer; }
+.adf-changed { border-color: #b9481a; }
+.adf-changed small { color: #b9481a; }
