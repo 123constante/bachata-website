@@ -41,7 +41,7 @@ export interface PeopleGroupProps {
 }
 
 /** With flag organiserPickerList the picker reads the page's team itself unless a caller passes teamIds. */
-const Picker = (p: PeoplePickerScreenProps) => (flags.organiserMatchEventPage && p.look === 'match' ? <PeoplePickerScreen {...p} /> : flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
+const Picker = (p: PeoplePickerScreenProps) => (flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
 
 /** One people group of the session sheet: label, chips with x, "None yet", picker + Add, or read-only. */
 export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson }: PeopleGroupProps) {
@@ -99,7 +99,8 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
       {role && newPicker && (
         <>
           <button type="button" aria-label={`${label} add`} onClick={() => setOpen(true)}
-            style={{ width: '100%', minHeight: 44, border: '1px solid #C2410C', borderRadius: 8, background: '#FFFFFF', color: '#C2410C', fontSize: 15, textAlign: 'left', padding: '0 12px' }}>
+            className={match ? 'pm-addbtn' : undefined}
+            style={match ? undefined : { width: '100%', minHeight: 44, border: '1px solid #C2410C', borderRadius: 8, background: '#FFFFFF', color: '#C2410C', fontSize: 15, textAlign: 'left', padding: '0 12px' }}>
             {PICKER_COPY.addRow(roleWord(role))}
           </button>
           {open && (

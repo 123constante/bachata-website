@@ -43,3 +43,4 @@
 .pm-rows.pm-people { width: 100%; }
 .pm-rows.pm-people .pm-irow { min-height: 57px; box-sizing: border-box; flex-wrap: nowrap; }
 .pm-rows.pm-people .pm-link { flex: none; min-width: 58px; }
+.grp .pm-addbtn { box-sizing: border-box; display: block; width: 100%; height: 48px; margin-top: 8px; border: 1px dashed #d9b7a3; border-radius: 16px; background: none; color: #b9481a; font-family: 'Inter Variable', system-ui, sans-serif; font-size: 15px; font-weight: 700; text-align: center; }
