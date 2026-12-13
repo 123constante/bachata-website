@@ -2,11 +2,10 @@
 export const VID = {
   title: 'Video',
   close: 'Close',
-  upload: '⬆ Upload from my phone',
-  uploading: 'Uploading…',
+  upload: '\u2B06 Upload from my phone',
+  uploading: 'Uploading\u2026',
   add: 'Add',
   linkLabel: 'Video link',
-  placeholder: 'Paste a video link',
   why: 'YouTube or Vimeo link, or a short clip up to 50 MB.',
   social: 'Instagram and TikTok links do not play here. Upload the video instead.',
   badLink: 'Paste a YouTube or Vimeo link.',
@@ -18,6 +17,5 @@ export const VID = {
   every: 'Same every week.',
   night: (dateWords: string) => `This changes ${dateWords} only.`,
   full: 'The gallery is full. Remove a picture first.',
-  added: 'Video added',
-  removed: 'Video removed',
+  onEvery: 'Video is on every date.',
 } as const;

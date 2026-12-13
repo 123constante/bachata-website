@@ -17,7 +17,7 @@ export function isVideoItem(url: string): boolean {
 }
 
 /** Why a typed link cannot be added, or null when it can. */
-export function linkProblem(raw: string): 'social' | 'bad' | null {
+function linkProblem(raw: string): 'social' | 'bad' | null {
   const t = raw.trim();
   if (SOCIAL.test(t)) return 'social';
   if (!/^https?:\/\/\S+$/i.test(t) || !parseVenueVideoUrl(t)) return 'bad';
@@ -28,8 +28,10 @@ export function linkProblem(raw: string): 'social' | 'bad' | null {
  * SH-VID (flag organiserMatchEventPage): the video lives in the gallery list (as today's link field did), so every write is
  * `onGallery(next, label)` with the caller's scope. Flyer and photos are carried through unchanged. Opening and closing an untouched sheet sends nothing.
  */
-export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose }: {
+export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose, onSaved }: {
   gallery: string[]; mode: SheetMode; dateWords: string;
+  /** Called after a save went through (added, or removed). The night page closes the sheet and shows its note from here. */
+  onSaved?: (what: 'added' | 'removed') => void;
   onGallery: (next: string[], label: string) => void | Promise<unknown>; onClose: () => void;
 }) {
   const [link, setLink] = useState('');
@@ -61,7 +63,7 @@ export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose }: {
     setSocial(p === 'social');
     if (p) { setErr(p === 'social' ? null : VID.badLink); return; }
     if (noRoom) { setErr(VID.full); return; }
-    await save(withVideo(t), () => setLink(''));
+    await save(withVideo(t), () => { setLink(''); onSaved?.('added'); });
   };
   const upload = async (f: File | undefined) => {
     if (!f) return;
@@ -74,9 +76,9 @@ export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose }: {
     catch (e) { setBusy(false); const m = e instanceof Error ? e.message : ''; setErr(!m || /photo|jpg|png|webp/i.test(m) ? VID.failed : m); return; }
     setBusy(false);
     if (closed.current) return; // closed while uploading: nothing is saved
-    await save(withVideo(url));
+    await save(withVideo(url), () => onSaved?.('added'));
   };
-  const remove = () => void save(gallery.filter((_, k) => k !== idx));
+  const remove = () => void save(gallery.filter((_, k) => k !== idx), () => onSaved?.('removed'));
 
   const errP = err && <p className="vs1-bad" role="alert" data-testid="video-error">{err}</p>;
   const scopeP = scope && <p className="vs1-why" data-testid="video-scope">{scope}</p>;
@@ -97,7 +99,7 @@ export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose }: {
           <div className="vs1-prev" data-testid="video-preview" aria-hidden="true">&#9654;</div>
           {picker(VID.different)}
           {errP}
-          <button type="button" className="vs1-quiet" data-testid="video-remove" disabled={busy} onClick={remove}>{VID.remove}</button>
+          <button type="button" className="vs1-quiet" style={{ marginTop: 10 }} data-testid="video-remove" disabled={busy} onClick={remove}>{VID.remove}</button>
           {scopeP}
         </>
       ) : (
