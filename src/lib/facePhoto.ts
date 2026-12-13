@@ -7,11 +7,12 @@ import { withOptionalAssetLoad } from '@/lib/staleChunk';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 
 export type FaceVerdict = 'ok' | 'none' | 'many' | 'small' | 'cut' | 'unchecked';
+export type FaceRefusalVerdict = Exclude<FaceVerdict, 'ok' | 'unchecked'>;
 /** MediaPipe boundingBox, in pixels of the judged square. */
 export type Box = { originX: number; originY: number; width: number; height: number };
 type Mark = { x: number; y: number };
 
-const MP_BASE = '/mediapipe/0.10.14';
+export const MP_BASE = '/mediapipe/0.10.14';
 const DETECTOR_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
 const LANDMARKER_MODEL = '/mediapipe/models/face_landmarker.task';
 const SLACK = 0.02; // a face may leave the square by this fraction of its side
@@ -78,11 +79,13 @@ function cached<T>(make: () => Promise<T>) {
   };
 }
 
-const vision = cached(async () => {
-  const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as Mp;
+/** The one place that loads the self-hosted vision bundle and its wasm fileset (uncached: callers cache). */
+export async function loadVisionBundle<T extends { FilesetResolver: Mp['FilesetResolver'] } = Mp>(): Promise<{ mp: T; fs: unknown }> {
+  const mp = (await withOptionalAssetLoad(() => import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`))) as T;
   const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
   return { mp, fs };
-});
+}
+const vision = cached(() => loadVisionBundle());
 const detector = cached(async () => {
   const { mp, fs } = await vision.get();
   return mp.FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: DETECTOR_MODEL } });

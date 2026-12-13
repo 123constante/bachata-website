@@ -1,5 +1,5 @@
 import React from 'react';
-import type { FaceVerdict } from '@/lib/facePhoto';
+import type { FaceRefusalVerdict } from '@/lib/facePhoto';
 import { whatsAppWith } from '@/lib/auth-otp-routing';
 
 /**
@@ -8,7 +8,7 @@ import { whatsAppWith } from '@/lib/auth-otp-routing';
  */
 const FACE_RULE = 'Just you. Your whole face, looking at the camera.';
 
-export type FaceRefusalVerdict = Exclude<FaceVerdict, 'ok' | 'unchecked'>;
+export type { FaceRefusalVerdict };
 export type FaceTone = 'dark' | 'light';
 
 const RED = '#e0453a';
