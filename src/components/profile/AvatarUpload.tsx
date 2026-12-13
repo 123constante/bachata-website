@@ -17,6 +17,8 @@ interface AvatarUploadProps {
   name?: string | null;
   /** Optional: told true while a check or upload runs, false when it ends. */
   onBusyChange?: (busy: boolean) => void;
+  /** Optional: no new photo can be picked (the caller is saving and will leave). */
+  disabled?: boolean;
 }
 
 type Refusal = { verdict: FaceRefusalVerdict; url: string | null };
@@ -34,7 +36,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   onChange, 
   userId,
   name = null,
-  onBusyChange
+  onBusyChange,
+  disabled = false
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -46,6 +49,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const [tone, setTone] = useState<FaceTone>('light');
   const rootRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
+  const phaseRef = useRef<'checking' | 'uploading' | null>(null);
   const mountedRef = useRef(true);
   const refusedUrlRef = useRef<string | null>(null);
   const busyCbRef = useRef(onBusyChange);
@@ -65,8 +69,9 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       mountedRef.current = false;
       if (refusedUrlRef.current) URL.revokeObjectURL(refusedUrlRef.current);
       refusedUrlRef.current = null;
-      // A check or upload still running: the caller must not stay busy for ever.
-      if (busyRef.current) busyCbRef.current?.(false);
+      // A check still running: nothing will follow, so release the caller now. An upload
+      // still running releases it itself, after onChange (the caller must not save without the photo).
+      if (busyRef.current && phaseRef.current === 'checking') busyCbRef.current?.(false);
     };
   }, []);
 
@@ -114,6 +119,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     event.target.value = ''; // picking the same file again re-checks it
     if (busyRef.current) return;
     busyRef.current = true;
+    phaseRef.current = 'checking';
     showRefusal(null);
     setIsChecking(true);
     onBusyChange?.(true);
@@ -130,6 +136,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         return;
       }
 
+      phaseRef.current = 'uploading';
       setIsChecking(false);
       setIsUploading(true);
       const fileExt = file.name.split('.').pop();
@@ -143,11 +150,15 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       if (!mountedRef.current) return;
       toast({ title: "Upload failed", description: uploadErrorMessage(error), variant: "destructive" });
     } finally {
+      const wasUploading = phaseRef.current === 'uploading';
+      busyRef.current = false;
+      phaseRef.current = null;
       if (mountedRef.current) {
-        busyRef.current = false;
         setIsChecking(false);
         setIsUploading(false);
-        onBusyChange?.(false);
+        busyCbRef.current?.(false);
+      } else if (wasUploading) {
+        busyCbRef.current?.(false); // unmounted mid-upload: released only now, after onChange
       }
     }
   };
@@ -158,6 +169,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const busy = isUploading || isChecking;
+  const locked = busy || disabled;
   // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
   const DISC = 'rgb(33, 33, 33)';
 
@@ -185,6 +197,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <button
             type="button"
             onClick={handleRemove}
+            disabled={face && busy}
             aria-label="Remove photo"
             className={face
               ? 'absolute flex items-center justify-center rounded-full text-white'
@@ -201,7 +214,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <Button 
             type="button" 
             variant="outline" 
-            disabled={busy}
+            disabled={locked}
             className="relative min-h-[44px] overflow-hidden"
             style={face ? { height: 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
           >
@@ -223,7 +236,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               className="absolute inset-0 opacity-0 cursor-pointer" 
               accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               onChange={face ? handleFaceUpload : handleUpload}
-              disabled={busy}
+              disabled={locked}
             />
           </Button>
         </div>
