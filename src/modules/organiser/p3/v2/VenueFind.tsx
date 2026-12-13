@@ -4,6 +4,7 @@ import { VenueAddSheet } from '../../shared/VenueAddSheet';
 import { lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult } from '../../shared/venueAdd';
 import { V2Sheet } from './V2Sheet';
 import type { PickedCity, SheetMode } from './WhereSheet';
+import { flags } from '@/lib/featureFlags';
 import './venueFind.css';
 
 type How = 'name' | 'postcode' | 'link';
@@ -62,7 +63,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
       if (await save(v.id)) { setAdding(null); setRows(null); }
     };
     return (
-      <VenueAddSheet initialQuery={adding} onClose={() => setAdding(null)}
+      <VenueAddSheet initialQuery={adding} look={flags.organiserMatchEventPage ? 'match' : undefined} onClose={() => setAdding(null)}
         onPickListed={(v) => { void pickListed(v); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
     );
   }
