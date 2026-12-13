@@ -5,7 +5,7 @@ import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { endWithinCap } from '../../events/dateCap';
 import { weekdayOfKey } from '@/lib/londonDate';
 import { flags } from '@/lib/featureFlags';
-import { FD } from './FirstDateSheet';
+import { FD, shortDate } from './FirstDateSheet';
 import './firstDate.css';
 
 const E = V2.every;
@@ -41,7 +41,7 @@ export function RepeatSheetV2({ day, endedOn, startDate, today, lostFor, onSave,
     return (
       <V2Sheet open title={E.changeRepeatTitle} onClose={onClose} {...look}>
         <p className="fd-p">{E.changeRepeatText}</p>
-        {lost.map((n) => <p className="fd-p" key={n.id} data-testid="lost-row"><b>{fullDate(n.date, today)}</b></p>)}
+        {lost.map((n) => <p className="fd-p" key={n.id} data-testid="lost-row"><b>{shortDate(n.date)}</b></p>)}
         <button type="button" className="fd-main" data-testid="repeat-change" onClick={() => void onSave(d, endVal)}>{E.changeRepeatGo}</button>
         <button type="button" className="fd-ghost" data-testid="repeat-keep" onClick={onClose}>{E.changeRepeatKeep}</button>
       </V2Sheet>

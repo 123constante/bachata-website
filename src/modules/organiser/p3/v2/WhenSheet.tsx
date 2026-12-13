@@ -139,11 +139,10 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   };
 
   return (
-    <V2Sheet open title={V2.when} onClose={onClose} {...(newLook ? { closeWord: FD.close, className: 'fd-sheet' } : {})}>
+    <V2Sheet open title={newLook ? FD.dateTitle : V2.when} onClose={onClose} {...(newLook ? { closeWord: FD.close, className: 'fd-sheet' } : {})}>
       {oneOff && newLook ? (
         <div className="grp">
-          <label className="fd-why" htmlFor="w-date">{W.date}</label>
-          <input id="w-date" type="date" className="fd-input" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
+          <input id="w-date" type="date" aria-label={W.date} className="fd-input" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
           {dateErr && <p className="fd-err" role="alert">{W.addDate}</p>}
           <button type="button" className="fd-main" onClick={() => void saveDate()}>{W.saveDate}</button>
         </div>
@@ -155,7 +154,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
           <button type="button" className="btn sec" onClick={() => void saveDate()}>{W.saveDate}</button>
         </div>
       ) : <p className="txt" data-testid="when-long"><b>{long}</b></p>}
-      {blocked ? <p className="hint" data-testid="when-why">{blocked}</p> : (
+      {newLook ? null : blocked ? <p className="hint" data-testid="when-why">{blocked}</p> : (
         <div className="grp">
           <div className="flab">{W.tapToChange}</div>
           {prog.isPending && <p className="hint">{W.loading}</p>}

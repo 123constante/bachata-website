@@ -13,11 +13,9 @@ import { goLiveFixOn, v2FixFor, type V2FixTarget } from './goLiveFixV2';
 import { HowToPaySheet } from './HowToPaySheet';
 import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '../shell/paths';
-import { FD, FirstDateSheet } from './FirstDateSheet';
+import { FD, FirstDateSheet, pastDateMoves, shortDate } from './FirstDateSheet';
 import { V2Sheet } from './V2Sheet';
-import { moveDateStep } from '../../shared/seriesCommands';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
-import { fullDate } from '../../shared/dateWords';
 import './firstDate.css';
 export const WAYS_IN_REASON = 'Pick a way in: online ticket, door, link or free.';
 
@@ -74,7 +72,8 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const [gaps, setGaps] = useState(false);
   const [fixing, setFixing] = useState(false);
   const [changed, setChanged] = useState<string | null>(null);
-  if (!isDraftEvent(ws)) return null;
+  const [live, setLive] = useState(false);
+  if (!isDraftEvent(ws)) return live && flags.organiserMatchEventPage ? <div className="fd-done" role="status" data-testid="live-note">{FD.live}</div> : null;
   const today = londonTodayKey();
   const send: Send = (commands, version) => toast.run(commands, version);
   const sendOnce: SendOnce = (command, key) => once(command, ws.series.version, key);
@@ -88,13 +87,15 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const target = first ? v2FixFor(first.code) : null;
   const fixable = goLiveFixOn() && !!first && !!target && inRouter;
   const firstPast = flags.organiserMatchEventPage && !!check.data && check.data.eventMissing.some((i) => i.code === 'first_date_past');
-  const firstDate = [...(ws.dates ?? [])].filter((d) => d.lifecycle_status !== 'cancelled').sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date))[0];
-  const short = (k: string) => { const [w, ...r] = fullDate(k).split(' '); return `${w.slice(0, 3)} ${r[0]} ${r[1].slice(0, 3)}`; };
+  const dates = ws.dates ?? [];
+  const pastScheduled = dates.filter((d) => d.lifecycle_status === 'scheduled' && d.occurrence_date < today).sort((x, y) => x.occurrence_date.localeCompare(y.occurrence_date));
+  const firstDate = pastScheduled[0];
   const moveFirst = async (to: string): Promise<string | null> => {
-    if (!firstDate) return FD.empty;
+    const steps = pastDateMoves(dates, today, to);
+    if (!steps.length) return FD.empty;
     try {
-      await toast.run([moveDateStep(firstDate, to)], ws.series.version);
-      setChanged(FD.changed(short(to)));
+      await toast.run(steps, ws.series.version);
+      setChanged(FD.changed(shortDate((steps[0] as { payload: { to_date: string } }).payload.to_date)));
       void check.refetch?.();
       return null;
     } catch (e) { return commandErrorMessage(e); }
@@ -103,21 +104,22 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
     const gapItems = eventBlockers(check.data!.eventMissing);
     return (
       <>
+        <div className="fd-red" data-testid="firstpast-note"><b>{FD.past}</b><span>{FD.pastWhy}</span></div>
         <div data-testid="golive-bar" style={{ position: 'sticky', bottom: 'calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px))', zIndex: 5, background: '#FFFFFF', borderTop: '1px solid #E8E2DC', padding: '10px 16px 14px' }}>
-          <div className="fd-red" data-testid="firstpast-note"><b>{FD.past}</b><span>{FD.pastWhy}</span></div>
           <button type="button" className="fd-golive" data-testid="golive-btn" onClick={() => setGaps(true)}>{PUT_LIVE}</button>
         </div>
         {toast.node}
         {gaps && (
-          <V2Sheet open title={FD.gapsTitle} onClose={() => setGaps(false)} className="fd-sheet">
+          <V2Sheet open title={FD.gapsTitle} onClose={() => setGaps(false)} className="fd-sheet fd-nox">
             <p className="fd-why" style={{ marginTop: 0 }}>{gapItems.length === 1 ? FD.gapsOne : FD.gapsMany(gapItems.length)}</p>
             {gapItems.map((g) => {
               const isFirst = g.code === 'first_date_past';
               const t = v2FixFor(g.code);
+              const why = isFirst ? (firstDate ? null : FD.noDate) : (t && onFix ? null : FD.notHere);
               return (
                 <button key={g.code} type="button" className="fd-rowb" data-testid="gap-row" disabled={isFirst ? !firstDate : !(t && onFix)}
                   onClick={() => { if (isFirst) { setGaps(false); setFixing(true); } else if (t && onFix) { setGaps(false); onFix(t); } }}>
-                  <span>{goLiveLabel(g.code)}</span><span aria-hidden="true">{'\u203A'}</span>
+                  <span>{goLiveLabel(g.code)}{why && <small className="fd-small" data-testid="gap-why">{why}</small>}</span><span aria-hidden="true">{'\u203A'}</span>
                 </button>
               );
             })}
@@ -132,7 +134,7 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
     <>
       {changed && flags.organiserMatchEventPage && <div className="fd-done" role="status" data-testid="firstdate-changed">{changed}</div>}
       <div data-testid="golive-bar" style={{ position: 'sticky', bottom: 'calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px))', zIndex: 5, background: '#FFFFFF', borderTop: '1px solid #E9E9E9', padding: '8px 12px' }}>
-        <button type="button" className="v2-btn" data-testid="golive-btn" disabled={!ready} onClick={() => setOpen(true)} style={ready ? undefined : { background: '#E5E5E5', color: '#696969' }}>{PUT_LIVE}</button>
+        <button type="button" className={ready && changed && flags.organiserMatchEventPage ? 'fd-golive' : 'v2-btn'} data-testid="golive-btn" disabled={!ready} onClick={() => setOpen(true)} style={ready ? undefined : { background: '#E5E5E5', color: '#696969' }}>{PUT_LIVE}</button>
         {reason && (fixable
           ? <FixLine reason={reason} section={first!.section} code={first!.code} target={target!} seriesId={id} onFix={onFix} onPay={() => setPaying(true)} />
           : <p data-testid="golive-reason" style={{ margin: '6px 0 0', fontSize: 13, color: '#464646' }}>{reason}</p>)}
@@ -141,7 +143,7 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
       {paying && <HowToPaySheet ws={ws} send={send} onClose={() => setPaying(false)} />}
       {open && (
         <StatusSheet ws={ws} today={today} status={eventPageOf(ws, today).status} send={send} sendOnce={sendOnce} onClose={() => setOpen(false)}
-          onDone={(d) => { setOpen(false); toast.show(d); }} />
+          onDone={(d) => { setOpen(false); setLive(true); toast.show(d); }} />
       )}
     </>
   );

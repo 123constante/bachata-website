@@ -19,7 +19,7 @@ vi.mock('../../../shared/seriesCommands', async (orig) => orig());
 import { WhenSheet } from '../WhenSheet';
 import { RepeatSheetV2 } from '../RepeatSheetV2';
 import { GoLiveBar } from '../GoLiveBar';
-import { londonTodayKey } from '@/lib/londonDate';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); check.value = { data: undefined, isError: false, refetch: () => undefined }; });
 
@@ -76,7 +76,7 @@ describe('repeats sheet (frames ev-d-repeats, ev-d-repeats-warn)', () => {
     fireEvent.click(screen.getByText('Fri'));
     fireEvent.click(screen.getByTestId('repeat-done'));
     expect(screen.getByText('Change repeat?')).toBeTruthy();
-    expect(screen.getByTestId('lost-row').textContent).toBe('Friday 18 December');
+    expect(screen.getByTestId('lost-row').textContent).toBe('Fri 18 Dec');
     fireEvent.click(screen.getByTestId('repeat-keep'));
     expect(onSave).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -107,6 +107,7 @@ describe('first date passed (frames ev-d-firstpast*)', () => {
     expect(screen.getByText('One thing to fix.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('gap-row'));
     expect(screen.getByText('Today or later. This is the first date of the event.')).toBeTruthy();
+    expect(screen.queryByTestId('fd-error')).toBeNull();
     const today = londonTodayKey();
     // a past date is refused and sends nothing
     fireEvent.change(screen.getByTestId('fd-date'), { target: { value: '2020-11-29' } });
@@ -118,6 +119,42 @@ describe('first date passed (frames ev-d-firstpast*)', () => {
     fireEvent.click(screen.getByTestId('fd-done'));
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     expect(run).toHaveBeenCalledWith([{ kind: 'occurrence.move_date', payload: { to_date: today }, occurrence: { id: 'd1', version: 4 } }], 7);
+  });
+  it('a weekly draft with 2+ past dates ends with no past scheduled date; a cancelled past date stays', async () => {
+    const today = londonTodayKey();
+    const day = (n: number) => addDaysToKey(today, n);
+    const wk = { series: { id: 's1', name: 'W', version: 7, lifecycle_status: 'draft' }, dates: [
+      { id: 'p1', occurrence_date: day(-14), lifecycle_status: 'scheduled', version: 1 },
+      { id: 'p2', occurrence_date: day(-7), lifecycle_status: 'scheduled', version: 2 },
+      { id: 'pc', occurrence_date: day(-21), lifecycle_status: 'cancelled', version: 3 },
+      { id: 'f1', occurrence_date: day(0), lifecycle_status: 'scheduled', version: 4 },
+    ] } as unknown as EventWorkspace;
+    setCheck([['first_date_past', 'dates']]);
+    run.mockResolvedValue(8);
+    render(<MemoryRouter><GoLiveBar ws={wk} onFix={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId('golive-btn'));
+    fireEvent.click(screen.getByTestId('gap-row'));
+    expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe(day(-14));
+    fireEvent.change(screen.getByTestId('fd-date'), { target: { value: day(0) } });
+    fireEvent.click(screen.getByTestId('fd-done'));
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    // shift 14 days: p1 -> today is taken, so it steps a week; p2 -> day 7 is then taken, steps on
+    expect(run).toHaveBeenCalledWith([
+      { kind: 'occurrence.move_date', payload: { to_date: day(7) }, occurrence: { id: 'p1', version: 1 } },
+      { kind: 'occurrence.move_date', payload: { to_date: day(14) }, occurrence: { id: 'p2', version: 2 } },
+    ], 7);
+  });
+  it('a gap row with nothing to move says why', () => {
+    setCheck([['first_date_past', 'dates']]);
+    render(<MemoryRouter><GoLiveBar ws={{ ...ws, dates: [{ id: 'c', occurrence_date: '2020-01-01', lifecycle_status: 'cancelled', version: 1 }] } as unknown as EventWorkspace} onFix={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId('golive-btn'));
+    expect((screen.getByTestId('gap-row') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('gap-why').textContent).toContain('no date to move');
+  });
+  it('the red notice sits on the page, not in the sticky bar', () => {
+    setCheck([['first_date_past', 'dates']]);
+    bar();
+    expect(screen.getByTestId('golive-bar').contains(screen.getByTestId('firstpast-note'))).toBe(false);
   });
   it('with other gaps: lists each, and Back to the event closes the sheet', () => {
     setCheck([['first_date_past', 'dates'], ['cover', 'cover']]);
