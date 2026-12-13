@@ -56,7 +56,7 @@ export function addDateRequest(a: AddDateArgs): AddDateRpcArgs {
   return { p_envelope: envelope(a.seriesId, a.version, addDateCommand(a.date), a.key), p_date_commands: commands };
 }
 
-export type AddDateAction = 'open' | 'bring_back' | 'retry' | 'sign_in' | 'add';
+type AddDateAction = 'open' | 'bring_back' | 'retry' | 'sign_in' | 'add';
 export interface AddDateProblem {
   line: string;
   action: AddDateAction;

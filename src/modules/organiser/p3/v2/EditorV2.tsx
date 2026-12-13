@@ -18,6 +18,7 @@ import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
+import { AddDateButton, AddDateForm } from './AddDateForm';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -29,6 +30,7 @@ import { useP3RefLink } from '../data/useP3RefLink';
 import type { Night as RaffleNightRow } from '../events/eventsModel';
 import './v2.css';
 import './look.css';
+import './addDate.css';
 
 type Tab = 'night' | 'every';
 
@@ -49,6 +51,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [datesOpen, setDatesOpen] = useState(false);
+  const [addFormOpen, setAddFormOpen] = useState(false);
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
   const orgId = ws.organiserIds?.[0];
@@ -141,6 +144,20 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     const step: WriteStep = { part: V2.addADate, target: 'series', id: ws.series.id, version: ws.series.version, command: addDateCommand(date), order: 1 };
     return saveNow([step], [], V2.addDateSaved, { noUndo: true });
   };
+  // Extra date (flag organiserExtraDate): the floating button and its form; never on the "every week" tab.
+  const extraOn = flags.organiserExtraDate && weekly;
+  const afterAdded = (id: string | null) => {
+    setAddFormOpen(false);
+    if (id) setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; }, { replace: true, preventScrollReset: true });
+    say(V2.addDateSaved);
+  };
+  const openAddedNight = (id: string) => { setAddFormOpen(false); pickFromSheet(id); };
+  const bringBackDate = async (id: string) => {
+    const d = ws.dates.find((x) => x.id === id);
+    if (!d) return;
+    const r = await saveNow([nightStep(d, uncancelCommand(), false)], [], V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, '')), { noUndo: true });
+    if (r.ok) openAddedNight(id);
+  };
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
 
   const shell = flags.organiserMatchEventPage;
@@ -184,7 +201,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      <div data-ev2-slot={every ? 'every' : 'night'}>
+      {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => setAddFormOpen(true)} />}
+      <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
@@ -201,6 +219,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       </div>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
       <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} />
+      {extraOn && addFormOpen && !every && (
+        <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
+      )}
       <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
     </div>
   );
