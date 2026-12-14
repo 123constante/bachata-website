@@ -37,14 +37,27 @@ function shortDate(date: string, today: string): string {
   return `${wd} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}${year}`;
 }
 const repeatFreq = (live: CreateDraft) => (kindInfo(live.kind)?.when === 'repeat' ? live.repeat.freq : null);
+/** "Every Friday" / "Every Tue and Thu" / "Every day": all repeat weekdays, Monday first (0 = Sunday). */
+export function weeklyLabel(weekdays: number[] | undefined, firstDate: string): string {
+  const [y, m, d] = firstDate.split('-').map(Number);
+  const days = Array.from(new Set(weekdays ?? [])).filter((n) => n >= 0 && n <= 6);
+  if (!days.length) days.push(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
+  if (days.length === 7) return 'Every day';
+  const ordered = days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  if (ordered.length === 1) return `Every ${WEEKDAY_NAMES[ordered[0]]}`;
+  const list = (ns: number[]) => { const w = ns.map((n) => WEEKDAY_NAMES[n].slice(0, 3)); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0]; };
+  // Five or six days would not fit the 31px header line, so say what is left out.
+  if (ordered.length >= 5) return `Every day but ${list([0, 1, 2, 3, 4, 5, 6].filter((n) => !ordered.includes(n)).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)))}`;
+  const names = ordered.map((n) => WEEKDAY_NAMES[n].slice(0, 3));
+  return `Every ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
 /** The date button in the header: short form, or the repeat words. */
 function headDate(live: CreateDraft, dates: string[], today: string): string {
   if (!dates.length) return 'Pick a date';
   const freq = repeatFreq(live);
   if (freq === 'monthly') return 'Every month';
   if (freq === 'weekly') {
-    const [y, m, d] = dates[0].split('-').map(Number);
-    return `Every ${WEEKDAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`;
+    return weeklyLabel(live.repeat.weekdays, dates[0]);
   }
   return shortDate(dates[0], today);
 }
