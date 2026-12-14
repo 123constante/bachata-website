@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -20,7 +20,7 @@ import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
 import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from './AddDateForm';
 import { addDateButton } from '../../shared/addDate';
-import { RemoveExtraProvider, removeExtraFor } from './RemoveExtra';
+import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from './RemoveExtra';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -72,7 +72,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const coming = upcomingOf(ws.dates, today);
   const chips = coming.slice(0, UPCOMING_PAGE);
   const nightId = params.get('night');
-  const picked = (nightId && coming.find((d) => d.id === nightId)) || coming[0] || ws.dates[0] || null;
+  // Flag organiserExtraDate: a night that is gone (just removed) hands over to the next coming date after it, else the last one coming.
+  const seenDates = useRef(new Map<string, string>());
+  for (const d of ws.dates) seenDates.current.set(d.id, d.occurrence_date);
+  const goneDate = flags.organiserExtraDate && nightId && !coming.some((d) => d.id === nightId) ? seenDates.current.get(nightId) : undefined;
+  const picked = (nightId && coming.find((d) => d.id === nightId))
+    || nextComingAfter(coming, goneDate)
+    || coming[0] || ws.dates[0] || null;
   // ?open=when (flag organiserHomeClassesWeek): open that night's When sheet once, then drop the param
   const wantsWhen = flags.organiserHomeClassesWeek && params.get('open') === 'when';
   const openWhen = wantsWhen && !!nightId && !!picked && picked.id === nightId;

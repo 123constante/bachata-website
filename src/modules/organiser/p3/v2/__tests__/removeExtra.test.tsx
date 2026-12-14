@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({ wide: true }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...((await orig()) as object), flags: { get organiserMatchEventPage() { return h.wide; } } }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchCancellationReasons: async () => [{ key: 'no_reason', label: 'No reason' }] }));
 import { NightCancelArea, type CancelResult } from '../CancelNight';
-import { RemoveExtraProvider, removeExtraFor, cancelOnlyText, refusalText, type RemoveExtraValue } from '../RemoveExtra';
+import { commandErrorMessage, OFFLINE_SAVE_MESSAGE } from '../../../shared/selfServeErrors';
+import { RemoveExtraProvider, removeExtraFor, cancelOnlyText, refusalText, nextComingAfter, type RemoveExtraValue } from '../RemoveExtra';
 
 const ok: CancelResult = { ok: true, error: null };
 const TODAY = '2026-12-14';
@@ -60,19 +61,38 @@ describe.each([true, false])('removing an added date (organiserMatchEventPage %s
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  // The real chain: what useV2Save gives saveNow is commandErrorMessage(rawError), not the server code.
   it.each([
-    ['has_bookings: 3 sold', 'Somebody has now bought or joined, so this date can only be cancelled.'],
-    ['past_date', 'This date has passed, so it cannot be removed.'],
-    ['boom', 'That did not work. Nothing has changed.'],
-    [null, 'That did not work. Nothing has changed.'],
-  ])('refusal %s keeps the sheet open with one line', async (error, line) => {
-    mount({ save: mk(async () => ({ ok: false, error })) });
+    ['has_bookings', { message: 'has_bookings: 2 sold', code: 'P0001' }, 'People have already booked this date, so it cannot be removed. Cancel it instead, so they see why.'],
+    ['past_date', { message: 'past_date', code: 'P0001' }, 'This date has already happened, so it can no longer be changed.'],
+    ['network failure', new TypeError('Failed to fetch'), OFFLINE_SAVE_MESSAGE],
+    ['unknown error', { message: 'boom', code: 'P0001' }, 'Something went wrong. Please try again.'],
+  ])('refusal %s keeps the sheet open with the friendly line as it is', async (_n, raw, line) => {
+    mount({ save: mk(async () => ({ ok: false, error: commandErrorMessage(raw) })) });
     fireEvent.click(screen.getByTestId('remove-extra-open'));
     fireEvent.click(screen.getByTestId('remove-extra-go'));
     const a = await screen.findByRole('alert');
     expect(a.textContent).toBe(line);
     expect(screen.getByRole('dialog')).toBeTruthy();
     await waitFor(() => expect((screen.getByTestId('remove-extra-go') as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('an empty error says nothing has changed', async () => {
+    mount({ save: mk(async () => ({ ok: false, error: null })) });
+    fireEvent.click(screen.getByTestId('remove-extra-open'));
+    fireEvent.click(screen.getByTestId('remove-extra-go'));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Nothing has changed.');
+  });
+
+  it('phone Back while sending does not close the sheet', async () => {
+    let release: (r: { ok: boolean; error: string | null }) => void = () => {};
+    mount({ save: mk(() => new Promise((r) => { release = r; })) });
+    fireEvent.click(screen.getByTestId('remove-extra-open'));
+    fireEvent.click(screen.getByTestId('remove-extra-go'));
+    fireEvent(window, new PopStateEvent('popstate'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    release({ ok: false, error: commandErrorMessage({ message: 'past_date' }) });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/already happened/);
   });
 
   it('Keep it closes without sending; phone Back closes the sheet only', () => {
@@ -147,9 +167,17 @@ describe.each([true, false])('removing an added date (organiserMatchEventPage %s
 });
 
 describe('helpers', () => {
-  it('refusalText', () => {
-    expect(refusalText('x has_bookings y')).toMatch(/bought or joined/);
-    expect(refusalText('past_date')).toMatch(/has passed/);
-    expect(refusalText('?')).toBe('That did not work. Nothing has changed.');
+  it('nextComingAfter: next after the removed date, else the last left, else nothing', () => {
+    const c = [{ occurrence_date: '2026-12-08' }, { occurrence_date: '2026-12-18' }];
+    expect(nextComingAfter(c, '2026-12-15')).toBe(c[1]);
+    expect(nextComingAfter(c, '2026-12-20')).toBe(c[1]);
+    expect(nextComingAfter(c, '2026-12-01')).toBe(c[0]);
+    expect(nextComingAfter(c, undefined)).toBeUndefined();
+    expect(nextComingAfter([], '2026-12-15')).toBeUndefined();
+  });
+  it('refusalText shows the text as it is; empty gets the fallback', () => {
+    expect(refusalText('This date has already happened, so it can no longer be changed.')).toBe('This date has already happened, so it can no longer be changed.');
+    expect(refusalText(null)).toBe('That did not work. Nothing has changed.');
+    expect(refusalText('')).toBe('That did not work. Nothing has changed.');
   });
 });

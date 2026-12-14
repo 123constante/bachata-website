@@ -13,8 +13,6 @@ const RX = {
   keep: 'Keep it',
   close: 'Close',
   toast: 'Date removed',
-  hasBookings: 'Somebody has now bought or joined, so this date can only be cancelled.',
-  pastDate: 'This date has passed, so it cannot be removed.',
   failed: 'That did not work. Nothing has changed.',
   tickets: (n: number) => `${n === 1 ? '1 ticket' : `${n} tickets`} sold on this date, so it can only be cancelled.`,
   other: 'This date has other records, so it can only be cancelled.',
@@ -57,10 +55,9 @@ export function removeDateCommand(occurrenceId: string): OwnerCommand {
   return { kind: 'series.remove_date', payload: { occurrence_id: occurrenceId, remove_extra: true } };
 }
 
+/** `error` is already the friendly text from commandErrorMessage (shared/selfServeErrors.ts): show it as it is. */
 export function refusalText(error: string | null): string {
-  if (error && error.includes('has_bookings')) return RX.hasBookings;
-  if (error && error.includes('past_date')) return RX.pastDate;
-  return RX.failed;
+  return error && error.trim() ? error : RX.failed;
 }
 
 /** Why a live added date that cannot be removed can only be cancelled (frames 08, 09). */
@@ -78,12 +75,17 @@ function RemoveSheet({ dateLong, value, onClose }: { dateLong: string; value: Re
   const [sending, setSending] = useState(false);
   const inflight = useRef(false);
   const closeRef = useRef(onClose);
+  const sendingRef = useRef(false);
   useEffect(() => { closeRef.current = onClose; });
   // The phone Back button closes the sheet only.
   useEffect(() => {
     window.history.pushState({ removeExtraSheet: true }, '');
     let popped = false;
-    const onPop = () => { popped = true; closeRef.current(); };
+    const onPop = () => {
+      // Back while a removal is sending: keep the sheet, so a failure has somewhere to show.
+      if (sendingRef.current) { window.history.pushState({ removeExtraSheet: true }, ''); return; }
+      popped = true; closeRef.current();
+    };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
@@ -92,13 +94,13 @@ function RemoveSheet({ dateLong, value, onClose }: { dateLong: string; value: Re
   }, []);
   const go = async () => {
     if (inflight.current) return;
-    inflight.current = true; setError(null); setSending(true);
+    inflight.current = true; sendingRef.current = true; setError(null); setSending(true);
     try {
       const step: WriteStep = { part: 'date', target: 'series', id: value.seriesId, version: null, command: removeDateCommand(value.occurrenceId), order: 0 };
       const r = await value.onSave([step], [], RX.toast, { noUndo: true });
       if (r.ok) closeRef.current(); else setError(refusalText(r.error));
     } catch (e) { setError(refusalText(e instanceof Error ? e.message : null)); }
-    finally { inflight.current = false; setSending(false); }
+    finally { inflight.current = false; sendingRef.current = false; setSending(false); }
   };
   return (
     <V2Sheet open title={RX.title(dateLong.replace(/ \d{4}$/, ''))} onClose={() => { if (!sending) onClose(); }} closeWord={RX.close} className="cn1 rx1">
@@ -128,4 +130,10 @@ export function CancelOnlyNote() {
   const value = useRemoveExtra();
   if (!value?.cancelOnly) return null;
   return <p className="rx1-why" data-testid="cancel-only-note">{cancelOnlyText(value)}</p>;
+}
+
+/** The night to show once the one on screen is gone (removed): the next coming date after it, else the last one left. */
+export function nextComingAfter<T extends { occurrence_date: string }>(coming: T[], goneDate: string | undefined | false | null): T | undefined {
+  if (!goneDate) return undefined;
+  return coming.find((d) => d.occurrence_date > goneDate) ?? coming[coming.length - 1];
 }
