@@ -25,7 +25,7 @@ const RULE = { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' }
 const date = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: null });
 const program = [{ day: { id: 'd1' }, sections: [
   { section: { id: 's1', kind: 'classes' }, items: [{ item: { id: 'c1', type: 'class', title: 'Beginners class', start_time: '20:00', end_time: '21:00', level_keys: [] }, people: [{ profile_id: 'p-ana', display_name: 'Ana', profile_type: 'teacher', role: 'teaching', level: null }] }] },
-  { section: { id: 's2', kind: 'party' }, items: [{ item: { id: 'soc', type: 'party', title: 'Social', start_time: '21:00', end_time: '02:00', level_keys: [] }, people: [] }] },
+  { section: { id: 's2', kind: 'party' }, items: [{ item: { id: 'soc', type: 'party', title: 'Party night', start_time: '21:00', end_time: '02:00', level_keys: [] }, people: [] }] },
 ] }];
 const ws = { series: { id: 's1', version: 7, format: 'recurring', name: 'Thursdays', lifecycle_status: 'live', recurrence_rule: RULE, default_venue_id: null, default_description: null, default_cover_image_url: null, default_ticket_url: null }, program,
   gallery: [], musicStyles: [], organiserIds: ['org1'], endedOn: null, dates: [date('a', '2026-11-26'), date('b', '2026-12-03')] } as unknown as EventWorkspace;
