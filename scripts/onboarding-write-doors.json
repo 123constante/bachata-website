@@ -215,6 +215,10 @@
     {
       "name": "organiser_update_venue_facts_v1",
       "reason": "Edits a venue's own facts (the site sends only photo_url); a venue, not an event."
+    },
+    {
+      "name": "owner_add_date_v1",
+      "reason": "IS an event write, but every write goes through gated doors: it calls series_command_p5 first in the same transaction (the onboarding gate refuses before anything is written), then organiser_set_occurrence_programme_v1 and occurrence_command_p5 (both gated) and ticket_night_price_set_v1 (a price, listed here). Body: admin 20270325130000_extra_date_set_programme_v1.sql. Re-check this entry whenever an admin migration redefines owner_add_date_v1."
     }
   ]
 }
