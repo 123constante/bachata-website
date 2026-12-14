@@ -33,11 +33,28 @@ const linkedAtStart = (c: OrgCase): string[] => (c === 'ev-o-other-off' || c ===
 /** Where the page starts: the one-off case on its event page, the rest on the every tab. */
 export const orgStart = (c: OrgCase, ctx: Pick<OrgCtx, 'BF' | 'WS'>): string => (c === 'ev-o-oneoff-box' ? ctx.WS : `${ctx.BF}?tab=every`);
 
+/** The two-room night the ev-o-other-off and ev-o-two-pages pictures start from. Venue rooms "Main room" and "Studio". */
+const VENUE = 'fx-org-venue';
+const ROOMS = [{ id: 'fx-room-main', name: 'Main room' }, { id: 'fx-room-studio', name: 'Studio' }];
+const twoRooms = (c: OrgCase) => c === 'ev-o-other-off' || c === 'ev-o-two-pages';
+const who = (id: string, name: string, type = 'teacher') => ({ profile_id: id, display_name: name, profile_type: type, role: type === 'dj' ? 'djing' : 'teaching', level: null });
+const item = (id: string, type: string, title: string, start: string, end: string, levels: string[], room: string, people: unknown[]) =>
+  ({ item: { id, type, title, start_time: start, end_time: end, level_keys: levels, venue_room_id: room }, people });
+/** Beginners class (Ana, Marco) and Sensual class (Sofia) 20:00-21:00 in different rooms, Social 21:00-02:00 with DJ Leo. No James. */
+const twoRoomProgram = (id: string) => [{ day: { id: `${id}-d` }, sections: [
+  { section: { id: `${id}-sc`, kind: 'classes' }, items: [
+    item('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], ROOMS[0].id, [who('fx-p-ana', 'Ana'), who('fx-p-marco', 'Marco')]),
+    item('fx-it-sen', 'class', 'Sensual class', '20:00', '21:00', ['intermediate'], ROOMS[1].id, [who('fx-p-sofia', 'Sofia')]),
+  ] },
+  { section: { id: `${id}-sp`, kind: 'party' }, items: [item('fx-it-soc', 'party', 'Social', '21:00', '02:00', [], ROOMS[0].id, [who('fx-p-leo', 'DJ Leo', 'dj')])] },
+] }];
+
 const setLinked = (qc: QueryClient, c: OrgCase, ctx: OrgCtx, ids: string[]) => {
   const one = c === 'ev-o-oneoff-box';
   const sid = one ? ctx.WS : ctx.BF;
-  const raw = ctx.workspaceOf(sid, one ? 'Winter social' : 'Bachata Fridays', one ? 'one_off' : 'recurring', one ? ['2026-12-19'] : ctx.FRIDAYS, 'live') as { series: { series: { organiser_ids: string[] } } };
+  const raw = ctx.workspaceOf(sid, one ? 'Winter social' : 'Bachata Fridays', one ? 'one_off' : 'recurring', one ? ['2026-12-19'] : ctx.FRIDAYS, 'live') as { series: { program: unknown; series: { organiser_ids: string[]; default_venue_id?: string } } };
   raw.series.series.organiser_ids = ids;
+  if (twoRooms(c)) { raw.series.program = twoRoomProgram(sid); raw.series.series.default_venue_id = VENUE; }
   qc.setQueryData<EventWorkspace>(eventWorkspaceQueryKey(sid), parseEventWorkspace(raw));
   qc.setQueryData(['org-organiser-pages', ...ids], ids.map((id) => ({ id, name: NAMES[id], avatarUrl: null })));
 };
@@ -50,6 +67,7 @@ export function seedOrg(qc: QueryClient, c: OrgCase, ctx: OrgCtx) {
     const page = (id: string, series: unknown[]) => ({ ...runs, id, name: NAMES[id], slug: id, role: 'owner', lifecycle_status: 'live', series });
     qc.setQueryData(organiserHomeQueryKey(ctx.userId), { ...home, organisers: [page(ORG_LATIN, runs.series as unknown[]), page(ORG_SUNDAY, [])] });
   }
+  if (twoRooms(c)) qc.setQueryData(['p3-venue-rooms', VENUE], ROOMS);
   setLinked(qc, c, ctx, linkedAtStart(c));
 }
 

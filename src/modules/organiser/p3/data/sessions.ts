@@ -244,6 +244,10 @@ export function useDateProgramme(occurrenceId: string | null) {
 
 export const draftsOf = (p: Programme): DraftSession[] => toDraft(p.sessions, p.sessionPeople);
 
+/** Room chips and names show only when the venue has 2 or more rooms; a session's room is the one its stored venue_room_id names. */
+export const roomsShown = (rooms: Room[] | undefined): Room[] => ((rooms ?? []).length >= 2 ? rooms ?? [] : []);
+export const roomNameOf = (rooms: Room[], r: DraftSession | undefined): string | null => (r ? rooms.find((x) => x.id === storedRoomId(r))?.name ?? null : null);
+
 const venueRoomsKey = (venueId: string | null) => ['p3-venue-rooms', venueId] as const;
 
 /** The venue's rooms (venue_rooms is publicly readable). Chips show only when it has 2 or more. */

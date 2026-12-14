@@ -49,6 +49,14 @@ describe('ev-o fixture cases', () => {
       expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
     });
   }
+  it.each(['ev-o-other-off', 'ev-o-two-pages'] as const)('%s starts from the two-room night (room names, no James)', async (c) => {
+    at(c);
+    await screen.findByTestId('r4-shell', {}, { timeout: 6000 });
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="nn-timeline"]')?.textContent).toContain('to 9pm \u00b7 Beginner \u00b7 Main room'), { timeout: 4000 });
+    const t = document.querySelector('[data-testid="nn-timeline"]')?.textContent ?? '';
+    for (const w of ['Sensual class', 'Studio', 'Social', 'DJ Leo', 'Sofia', 'Marco']) expect(t).toContain(w);
+    expect(t).not.toContain('James');
+  });
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...ORG_CASES].sort());
   });

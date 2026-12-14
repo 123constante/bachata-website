@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { NightTimeline } from '../new/SheetSession';
+import { NightTimeline, type TimelineMark } from '../new/SheetSession';
 import type { SessForm } from '../data/sessions';
 import { FactRow } from './OneOffBody';
 import './nightBody.css';
@@ -12,14 +12,14 @@ export type EveryRow = { id: string; label: string; value: ReactNode; onOpen: ()
  * The "Every <day>" tab drawn like the new night page (flag organiserMatchEventPage): the usual programme as a timeline,
  * an add button, the five chips, then the four rows. It only draws; EveryBody owns every save and sheet.
  */
-export function EveryShell({ sessions, person, onOpenSession, onAdd, problem, editing, chips, rows, children }: {
-  sessions: readonly SessForm[]; person: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode;
+export function EveryShell({ sessions, person, mark, onOpenSession, onAdd, problem, editing, chips, rows, children }: {
+  sessions: readonly SessForm[]; mark?: (index: number) => TimelineMark; person: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode;
   onOpenSession: (index: number) => void; onAdd: () => void; problem: string | null; editing: boolean;
   chips: EveryChip[]; rows: EveryRow[]; children?: ReactNode;
 }) {
   return (
     <div className="nb-root" data-testid="every-shell">
-      <NightTimeline sessions={sessions} onOpen={onOpenSession} person={person} />
+      <NightTimeline sessions={sessions} onOpen={onOpenSession} person={person} mark={mark} />
       <button type="button" className="nb-add" data-testid="nb-add" onClick={onAdd}>+ Add a class or party</button>
       {problem && !editing && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       {problem && editing && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
