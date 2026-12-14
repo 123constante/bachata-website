@@ -2,6 +2,9 @@
 
 Branch: `claude/extra-date-s4a-list` (PR #3178). Everything stays behind `flags.organiserExtraDate`; with the flag off nothing may change.
 
+Size: 5 files, 150 lines
+Design: frozen mockup frames docs/design/extra-date/28..33 (branch brief/extra-date-s4)
+
 Read first: `docs/review/3178-r2.md` on branch `claude/review-3178-r2` (section "Screens"), and the frozen frames with their exact CSS: `docs/design/extra-date/28..33*.json` on branch `brief/extra-date-s4`. The frames win over the earlier brief's word "sheet".
 
 Changes (flag on only):
