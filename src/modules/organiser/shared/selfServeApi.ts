@@ -395,6 +395,28 @@ export async function searchPeople(query: string, role: PeopleRole): Promise<Per
     p_limit: PEOPLE_SEARCH_LIMIT,
   });
   if (error) throw error;
+  return mapPeopleRows(data, role);
+}
+
+/**
+ * One page of organiser_search_people_v1 with an EMPTY query (browse, no typing).
+ * Same row mapping as searchPeople. Needs the organiser_new_rules switch; with it
+ * off the call raises, so callers treat a throw as "no rows".
+ */
+export async function browsePeoplePage(role: PeopleRole, offset: number): Promise<{ rows: PersonResult[]; count: number }> {
+  const { data, error } = await programmeRpc('organiser_search_people_v1', {
+    p_query: '',
+    p_role: role,
+    p_limit: PEOPLE_SEARCH_LIMIT,
+    p_offset: offset,
+  });
+  if (error) throw error;
+  return { rows: mapPeopleRows(data, role), count: Array.isArray(data) ? data.length : 0 };
+}
+
+export const PEOPLE_BROWSE_PAGE = PEOPLE_SEARCH_LIMIT;
+
+function mapPeopleRows(data: unknown, role: PeopleRole): PersonResult[] {
   if (!Array.isArray(data)) return [];
   const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   return (data as Record<string, unknown>[]).flatMap((row) => {
