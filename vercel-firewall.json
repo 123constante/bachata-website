@@ -44,7 +44,7 @@
       "id": "rule_bypass_ai_search_bots_95fozn",
       "name": "Bypass AI search and user fetches",
       "active": true,
-      "description": "OAI-SearchBot, PerplexityBot (search) and ChatGPT-User (a person asked). ai_bots would deny them. Training bots stay denied. UA is spoofable and bypass skips later rules: revisit before bot_protection blocks.",
+      "description": "Named AI search and on-request fetchers. ai_bots would deny them. Training bots stay denied. UA is spoofable and bypass skips later rules: revisit before bot_protection blocks.",
       "conditionGroup": [
         {
           "conditions": [
@@ -59,6 +59,31 @@
         {
           "conditions": [
             { "type": "user_agent", "op": "sub", "value": "ChatGPT-User" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "Claude-User" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "Claude-SearchBot" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "Perplexity-User" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "MistralAI-User" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "DuckAssistBot" }
           ]
         }
       ],

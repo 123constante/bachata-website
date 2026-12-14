@@ -2,9 +2,9 @@
 # 2026-08-14, so this file exists to keep crawl volume off the meter without
 # costing search visibility.
 #
-# AI SEARCH bots (OAI-SearchBot, PerplexityBot; 2026-12-03) and user-requested
-# ChatGPT fetches (ChatGPT-User; 2026-12-14, owner click) are allowed so the site
-# can be cited and opened when a person asks; they fall through to the "*" group.
+# AI SEARCH bots and fetches a person asked for (OpenAI, Anthropic, Perplexity,
+# Mistral, DuckDuckGo) are allowed so the site can be cited and opened; they
+# fall through to the "*" group. vercel-firewall.json lists them by name.
 # AI TRAINING bots stay blocked. Watch the Vercel edge-request
 # meter after deploy.
 #
