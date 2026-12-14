@@ -18,8 +18,7 @@ import type { AboutCtx } from './eventAboutFixture';
  * into the cache (the date owns a venue, so the page says "Live now" with the Undo link); resolve_city_id answers nothing found so no cities table is read.
  * ev-v-venue-existing-saved picks The Vaults Bar, the night's own venue: the sheet just closes and nothing is sent. The night starts owning a change Undo cannot reset
  * (its frame shows "Live now for Fri 11 Dec." and no Undo link).
- * Not covered exactly (app differs from the frame; no app screen changed): ev-v-venue-findby says "Friday 11 December" (frame: "Fri 11 Dec");
- * ev-v-venue-none-of-these says "This changes Friday 11 December only." (frame: "Fri 11 Dec");
+ * Not covered exactly (app differs from the frame; no app screen changed):
  * ev-v-venue-isthis, -form, -form-noname draw a real map with blank tiles (frame: a grey "Map with a pin" box);
  * ev-v-venue-saved: the page also says "Saved for Friday 11 December only" with Undo (frame has neither); the venue-change step is the app's real one.
  * Not covered at all: ev-v-venue-photo-added: "Photo added" and "Remove" appear only after a file is chosen, a file cannot be tapped, and a photo cannot be

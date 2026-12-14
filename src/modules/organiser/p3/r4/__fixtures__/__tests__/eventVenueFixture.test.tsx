@@ -27,7 +27,7 @@ const TYPED = (t: string) => [t, 'Close', 'Find it', 'Back'];
 const FORM = ['Add a venue', 'Close', 'Drag the pin if it\u2019s in the wrong spot', 'Name', 'Number and street', 'City', 'Postcode', 'Nearest station: ', 'Parking nearby: ', 'Photo', 'Website', 'For dancers', 'Save venue', 'Start again'];
 const NIGHT = ['My events', 'Live now for', 'Beginners class', 'Improvers class', 'Social', 'Share Fri 11 Dec'];
 const WORDS: Record<VenueCase, string[]> = {
-  'ev-v-venue-findby': [...CHOOSE, 'This changes Friday 11 December only.'],
+  'ev-v-venue-findby': [...CHOOSE, 'This changes Fri 11 Dec only.'],
   'ev-v-venue-findby-every': CHOOSE,
   'ev-v-venue-name': TYPED('Venue name'),
   'ev-v-venue-postcode': TYPED('Postcode'),
@@ -35,7 +35,7 @@ const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-results': ['Which one is it?', 'Close', 'The Vaults Bar', 'Soho · already on Bachata Calendar', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Vaults Basement', '2 Example Street, W1 1AA', 'None of these'],
   'ev-v-venue-find-empty': ['Venue name', 'Close', 'Type it first.', 'Find it', 'Back'],
   'ev-v-venue-nearby': ['Add a venue', 'Close', 'Is it The Vaults Bar?', 'We already have a venue 40 m away: The Vaults Bar, Soho.', 'Yes, use that one', 'No, it’s a different place'],
-  'ev-v-venue-none-of-these': [...CHOOSE, 'This changes Friday 11 December only.'],
+  'ev-v-venue-none-of-these': [...CHOOSE, 'This changes Fri 11 Dec only.'],
   'ev-v-venue-form': FORM,
   'ev-v-venue-form-noname': [...FORM, 'Add the venue name to save.'],
   'ev-v-venue-web': ['Website and phone', 'Close', 'Website (optional)', 'Phone (optional)', 'Done'],

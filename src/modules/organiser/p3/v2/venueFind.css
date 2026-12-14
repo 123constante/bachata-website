@@ -13,3 +13,7 @@
 .vf-sheet .vf-ghost { min-height: 48px; font: 600 15px/20.25px 'Inter Variable', sans-serif; color: #1d0a03; background: #fff; border: 1px solid #e8e2dc; border-radius: 14px; cursor: pointer; }
 .vf-sheet .vf-link { min-height: 40px; padding: 0; font: 600 15px/20.25px 'Inter Variable', sans-serif; color: #b9481a; background: none; border: 0; cursor: pointer; }
 .vf-sheet .vf-red { margin: 15px 0; font: 700 15px/20.25px 'Inter Variable', sans-serif; color: #b3261e; text-align: center; }
+/* fix B (match look only): warm scrim, left-aligned Back, big centred placeholders. */
+.ev2-sheet.vf-look .ev2-sheet-scrim { background: rgba(20, 8, 0, 0.45); }
+.ev2-sheet.vf-look .vf-link { text-align: left; justify-content: flex-start; }
+.ev2-sheet.vf-look .vf-in::placeholder { font: 800 25px/33.75px 'Inter Variable', sans-serif; color: #b9ada2; text-align: center; opacity: 1; }
