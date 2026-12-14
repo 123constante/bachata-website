@@ -151,6 +151,28 @@ describe('the page it fills', () => {
     await screen.findByTestId('p3-new-night');
     expect(screen.getByTestId('nn-flyer-notes').textContent).toMatch(/Flyer says: /);
   });
+  it('flyer line shows under the nav, above the head, with a handoff', async () => {
+    await good();
+    const line = screen.getByTestId('nn-flyer-line');
+    expect(line.textContent).toBe('Read from your flyer. Please check.');
+    expect(line.classList.contains('nn-flyer-line')).toBe(true);
+    expect(line.previousElementSibling?.classList.contains('nn-nav')).toBe(true);
+    expect(line.nextElementSibling?.classList.contains('nn-head')).toBe(true);
+  });
+  it('flyer line shows even when the notes are empty', async () => {
+    invoke.mockImplementation(async () => ({ data: { ...ROWS[7].read, dates: [{ ...ROWS[7].read.dates[0], date_start: '2026-12-19', date_end: null }] }, error: null }));
+    await openFlyer();
+    fireEvent.change(screen.getByTestId('p3-flyer-pick'), { target: { files: [photo()] } });
+    await screen.findByTestId('p3-new-night');
+    expect(screen.queryByTestId('nn-flyer-notes')).toBeNull();
+    expect(screen.getByTestId('nn-flyer-line')).toBeTruthy();
+  });
+  it('no handoff: no flyer line', async () => {
+    setFlags(false, true);
+    at(P3_PATHS.createStep('form', 'one_date', null));
+    await screen.findByTestId('p3-new-night');
+    expect(screen.queryByTestId('nn-flyer-line')).toBeNull();
+  });
   it('no held file (reload): no main picture, no notes', async () => {
     await good();
     cleanup();
@@ -205,6 +227,18 @@ describe('header date and the line under the name', () => {
     expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([1, 2, 3, 4, 5]) })).head).toBe('Every day but Sat and Sun');
     cleanup();
     expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([0, 1, 2, 3, 4, 5, 6]) })).head).toBe('Every day');
+  });
+  it('weekly every 2 weeks: Every 2 weeks, plural weekday then From', async () => {
+    const rep = (weekdays: number[], interval = 2) => ({ ...blankCreate('weekly' as CreateKind).repeat, weekdays, interval });
+    expect(await show('weekly', { firstDate: '2026-12-18', repeat: rep([5]) })).toEqual({ head: 'Every 2 weeks', sub: 'Fridays. From Fri 18 Dec' });
+    cleanup();
+    expect(await show('weekly', { firstDate: '2026-12-18', repeat: rep([4, 2]) })).toEqual({ head: 'Every 2 weeks', sub: 'Tue and Thu. From Fri 18 Dec' });
+    cleanup();
+    expect(await show('weekly', { firstDate: '2026-12-18', repeat: rep([5], 1) })).toEqual({ head: 'Every Friday', sub: 'From Fri 18 Dec' });
+  });
+  it('monthly every 2 months: Every 2 months, From line unchanged', async () => {
+    const repeat = { ...blankCreate('monthly' as CreateKind).repeat, interval: 2 };
+    expect(await show('monthly', { firstDate: '2026-12-19', repeat })).toEqual({ head: 'Every 2 months', sub: 'From Sat 19 Dec' });
   });
   it('monthly: Every month, From line', async () => {
     expect(await show('monthly', { firstDate: '2026-12-19' })).toEqual({ head: 'Every month', sub: 'From Sat 19 Dec' });

@@ -58,5 +58,6 @@
 .nn-root .nn-sub { margin: 0; font-size: 12px; line-height: 16.2px; color: rgb(107, 95, 87); text-align: center; }
 .nn-root .nn-notes { margin: 0 0 8px; font-size: 12px; line-height: 16.2px; color: rgb(107, 95, 87); text-align: center; }
 .nn-root .nn-notes p { margin: 0; }
+.nn-root .nn-flyer-line { display: block; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgb(230, 244, 234); color: rgb(23, 113, 58); font-size: 15px; line-height: 20.25px; font-weight: 600; text-align: start; }
 .nn-root .nn-chip.nn-done { background: rgb(231, 244, 234); border-color: rgb(231, 244, 234); color: rgb(23, 113, 58); }
 .nn-root .nn-main-pic { display: block; width: 112px; height: 150px; margin: 16px auto 0; border-radius: 10px; background-size: cover; background-position: center; }
