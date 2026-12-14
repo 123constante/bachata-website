@@ -375,7 +375,7 @@ describe('gateView: Continue target, count and rows per shape', () => {
         { id: 'oB', name: 'B', role: 'manager', complete: false, missing: ['org_logo', 'org_link'] },
       ],
     };
-    expect(gateView(raw, 'oB')).toEqual({ kind: 'left', count: '3 things left', rows: ['Nationality', 'Page logo', 'Page link'], to: '/account/p3/start?o=oB&at=review', why: null });
+    expect(gateView(raw, 'oB')).toEqual({ kind: 'left', count: '3 things left', rows: ['Where are your roots?', 'Page logo', 'Page link'], to: '/account/p3/start?o=oB&at=review', why: null });
     // no page named: graceModel's own pick, the first page still missing something
     expect(gateView(raw, null)).toMatchObject({ kind: 'left', to: '/account/p3/start?o=oB&at=review' });
   });

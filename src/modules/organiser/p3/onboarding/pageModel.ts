@@ -385,7 +385,7 @@ export const REVIEW_ROWS: Record<string, Omit<ReviewRow, 'code'>> = {
   city: row('Your city', null, 'dancer'),
   dance_role: row('How you dance', 'role'),
   photo: row('Your photo', 'photo'),
-  nationality: row('Nationality', 'nat'),
+  nationality: row('Where are your roots?', 'nat'),
   languages: row('Languages', 'langs'),
   instagram: row('Your Instagram', null, 'app'),
   teach_answer: row('Do you teach?', 'teach'),
