@@ -2,6 +2,8 @@
 
 Read this brief with git only. Never run `gh api` (it hangs on a permission prompt).
 
+Size: 3 files, 20 lines.
+
 Branch: `claude/extra-date-nits` from `origin/main` (main must contain #3194).
 
 ## Change
