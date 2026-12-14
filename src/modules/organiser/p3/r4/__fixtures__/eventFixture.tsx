@@ -22,6 +22,7 @@ import { R4EventsMatch } from '../R4EventsMatch';
 import { eventsFixtureClient } from './eventsFixture';
 import { CANCEL_CASES, cancelClock, cancelRpc, cancelRows, cancelStart, isCancelCase, newCancelState, seedCancel, type CancelCtx, type CancelRpcState } from './eventCancelFixture';
 import { INVITE_CASES, inviteRpc, isInviteCase, newInviteState, seedInvite, type InviteRpcState } from './eventSessionInviteFixture';
+import { FLYER_CASES, flyerStart, isFlyerCase, seedFlyer } from './eventFlyerFixture';
 import { ABOUT_CASES, aboutFunction, aboutRpc, aboutStart, isAboutCase, seedAbout, type AboutCtx } from './eventAboutFixture';
 import { ORG_CASES, isOrgCase, newOrgState, orgRpc, orgStart, seedOrg, type OrgCtx, type OrgRpcState } from './eventOrgFixture';
 import { SESSION_CASES, isSessionCase, newSessionState, seedSession, sessionRpc, sessionStart, type SessionCtx, type SessionRpcState } from './eventSessionFixture';
@@ -37,7 +38,7 @@ import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, se
 export const EVENT_FIXTURE_CASES = [
   'ev-night', 'ev-every', 'ev-end', 'ev-pause-ask', 'ev-paused', 'ev-restarted', 'ev-ended', 'ev-liveagain', 'ev-lastnight', 'ev-cancelall',
   'ev-remove-sold', 'ev-remove-ask', 'ev-removed', 'ev-end-tonight', 'ev-one-night', 'ev-one-end', 'ev-one-paused', 'ev-one-ended',
-  ...DATE_CASES, ...CANCEL_CASES, ...ORG_CASES, ...SESSION_CASES, ...INVITE_CASES, ...ABOUT_CASES,
+  ...DATE_CASES, ...CANCEL_CASES, ...ORG_CASES, ...SESSION_CASES, ...INVITE_CASES, ...ABOUT_CASES, ...FLYER_CASES,
 ] as const;
 export type EventFixtureCase = (typeof EVENT_FIXTURE_CASES)[number];
 
@@ -209,6 +210,7 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   if (isSessionCase(c)) seedSession(qc, c, sessionCtx);
   if (isInviteCase(c)) seedInvite(qc, c, sessionCtx);
   if (isAboutCase(c)) seedAbout(qc, c, aboutCtx);
+  if (isFlyerCase(c)) seedFlyer(qc, c, aboutCtx);
   return qc;
 }
 
@@ -259,10 +261,23 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
     };
     // supabase.functions is a getter that builds a new client on every read, so the stub is an own property (removed again below).
     if (isAboutCase(c)) Object.defineProperty(client, 'functions', { configurable: true, get: () => ({ invoke: (name: string) => aboutFunction(c, name) }) });
+    // Every case: a picture picked on the page is never uploaded to the real bucket. Same own-property trick as functions (storage is a getter too).
+    const fx = client as { __fxStorage?: PropertyDescriptor | null };
+    if (!('__fxStorage' in fx)) fx.__fxStorage = Object.getOwnPropertyDescriptor(client, 'storage') ?? null;
+    Object.defineProperty(client, 'storage', { configurable: true, get: () => ({ from: () => ({
+      upload: (path: string) => Promise.resolve({ data: { path }, error: null }),
+      getPublicUrl: (path: string) => ({ data: { publicUrl: `https://example.invalid/${path}` } }),
+    }) }) });
   }, [c, client, qc, userId]);
   useEffect(() => () => {
     if (client.__fxReal) { client.rpc = client.__fxReal; delete client.__fxReal; }
     if (Object.prototype.hasOwnProperty.call(client, 'functions')) delete (client as { functions?: unknown }).functions;
+    const fx = client as { __fxStorage?: PropertyDescriptor | null };
+    if ('__fxStorage' in fx) {
+      delete (client as { storage?: unknown }).storage;
+      if (fx.__fxStorage) Object.defineProperty(client, 'storage', fx.__fxStorage);
+      delete fx.__fxStorage;
+    }
   }, [client]);
 }
 
@@ -306,7 +321,7 @@ export default function EventFixture() {
   const qc = useMemo(() => (name ? clientOf(name, userId) : null), [name, userId]);
   useStubbedRpc(name, qc, userId);
   if (!name || !qc) return <p data-testid="event-fixture-unknown">Unknown case. Use ?case={EVENT_FIXTURE_CASES.join(' | ')}</p>;
-  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : isCancelCase(name) ? cancelStart(name, { BF, WS }) : isOrgCase(name) ? orgStart(name, { BF, WS }) : isSessionCase(name) ? sessionStart(name, { BF }) : isInviteCase(name) ? BF : isAboutCase(name) ? aboutStart(name, { BF }) : null;
+  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : isCancelCase(name) ? cancelStart(name, { BF, WS }) : isOrgCase(name) ? orgStart(name, { BF, WS }) : isSessionCase(name) ? sessionStart(name, { BF }) : isInviteCase(name) ? BF : isAboutCase(name) ? aboutStart(name, { BF }) : isFlyerCase(name) ? flyerStart(name, { BF }) : null;
   const start = own ? `${P3_PATHS.event(own.split('?')[0])}${own.includes('?') ? `?${own.split('?')[1]}` : ''}` : (PAGE_CASES[name] ?? P3_PATHS.events);
   return (
     // Own router (a router cannot sit inside a router): the outer location and route contexts are cleared for this subtree.
