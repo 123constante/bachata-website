@@ -32,6 +32,8 @@ export interface EventWorkspace extends SeriesWorkspace {
   videoUrls: string[];
   /** event_series_p5.ended_on (an ended event's last day), YYYY-MM-DD. */
   endedOn: string | null;
+  /** event_series_p5.paused_on (the day a paused event stopped running), YYYY-MM-DD. */
+  pausedOn: string | null;
   /** The read holds only the newest 100 dates (admin_event_workspace_p5 meta.has_more). */
   hasMore: boolean;
   /** Every date of the series, whatever the page holds (meta.total, P3 A2 R3); null on an older read. */
@@ -87,6 +89,7 @@ export function parseEventWorkspace(raw: unknown): EventWorkspace {
     gallery: strings(row.gallery),
     videoUrls: strings(row.video_urls),
     endedOn: typeof row.ended_on === 'string' ? row.ended_on : null,
+    pausedOn: typeof row.paused_on === 'string' ? row.paused_on.slice(0, 10) : null,
     hasMore: root?.meta?.has_more === true,
     total: typeof root?.meta?.total === 'number' && Number.isFinite(root.meta.total) ? root.meta.total : null,
     level: typeof row.default_level === 'string' && row.default_level.trim() ? row.default_level : null,
