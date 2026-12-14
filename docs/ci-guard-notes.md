@@ -188,6 +188,12 @@ All in `scripts/check-*.mjs`, enforced by CI.
   (a WARN says so) until the guard returns names (scope Q3). The write net is a
   name heuristic (`isWriteShaped`), not a call graph; `flag_on` is printed, not
   gated. `expected_pending` entries WARN, never red.
+  Not scanned: tests and anything inside a `__fixtures__` directory (whole
+  segment; 2026-12-14). The r4 fixture pages ship lazy behind
+  `organiserMatchFixtures` and today only compare door names in a stubbed
+  `supabase.rpc`; a fixture that forwarded a door to the real client would be
+  invisible here. `owner_add_date_v1` is in `not_event_writes` because it calls
+  `series_command_p5` first; re-check that entry when admin redefines it.
 
 `scripts/check-going-legacy-rpcs.mjs` (`npm run check:going-legacy-rpcs`, Going
 P2) fails on any name of the retired interested/going attendance RPC family
