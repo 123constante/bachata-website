@@ -20,8 +20,8 @@ vi.mock('../../../shared/flyerModel', async (orig) => ({ ...(await orig<typeof i
 
 import CreateFlow from '../CreateFlow';
 import { flags } from '@/lib/featureFlags';
-import { P3_BASE } from '../../shell/paths';
-import { DRAFT_STORE_KEY, parseStoredDraft, type CreateDraft } from '../model';
+import { P3_BASE, P3_PATHS } from '../../shell/paths';
+import { DRAFT_STORE_KEY, blankCreate, parseStoredDraft, type CreateDraft, type CreateKind } from '../model';
 import { flyerHandoffFor, forgetFlyerHandoff } from '../useFlyerRead';
 import { heldCover, setHeldCover } from '../sheetsD';
 import { ROWS, TODAY, VENUES } from './flyerReadFixtures';
@@ -170,5 +170,55 @@ describe('flags off', () => {
     await waitFor(() => expect(document.querySelector('.nn-root') || document.querySelector('[data-testid="p3-new-kinds"]')).toBeTruthy());
     expect(document.querySelector('.nn-done')).toBeNull();
     expect(screen.queryByLabelText('Your main picture')).toBeNull();
+  });
+});
+
+describe('header date and the line under the name', () => {
+  const put = (kind: string, patch: Record<string, unknown>) => {
+    const d = { ...blankCreate(kind as CreateKind), ...patch };
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(d));
+  };
+  async function show(kind: string, patch: Record<string, unknown>) {
+    setFlags(false, true);
+    put(kind, patch);
+    at(P3_PATHS.createStep('form', kind, null));
+    await screen.findByTestId('p3-new-night');
+    return { head: screen.getByTestId('nn-date').textContent, sub: screen.queryByTestId('nn-sub')?.textContent ?? null };
+  }
+  it('one-off: short date, no line; Date row stays full', async () => {
+    const r = await show('one_date', { firstDate: '2026-12-19' });
+    expect(r).toEqual({ head: 'Sat 19 Dec', sub: null });
+    expect(screen.getByText('Saturday 19 December')).toBeTruthy();
+  });
+  it('one-off in another year carries the year', async () => {
+    expect((await show('one_date', { firstDate: '2027-01-08' })).head).toBe('Fri 8 Jan 2027');
+  });
+  it('weekly: Every Friday, From line', async () => {
+    expect(await show('weekly', { firstDate: '2026-12-18' })).toEqual({ head: 'Every Friday', sub: 'From Fri 18 Dec' });
+  });
+  it('monthly: Every month, From line', async () => {
+    expect(await show('monthly', { firstDate: '2026-12-19' })).toEqual({ head: 'Every month', sub: 'From Sat 19 Dec' });
+  });
+  it('picked dates: first date short, line until an extra date is picked', async () => {
+    expect(await show('other_dates', { firstDate: '2026-12-19' })).toEqual({ head: 'Sat 19 Dec', sub: 'More dates to pick' });
+    cleanup();
+    expect(await show('other_dates', { firstDate: '2026-12-19', extraDates: ['2026-12-26'] })).toEqual({ head: 'Sat 19 Dec', sub: null });
+  });
+  it('no date: Pick a date, no line', async () => {
+    expect(await show('weekly', {})).toEqual({ head: 'Pick a date', sub: null });
+  });
+});
+
+describe('flyer save record', () => {
+  it('onCreated records the flyer save once, then forgets the flyer', async () => {
+    invoke.mockImplementation(async () => ({ data: ROWS[0].read, error: null }));
+    await openFlyer();
+    fireEvent.change(screen.getByTestId('p3-flyer-pick'), { target: { files: [photo()] } });
+    await screen.findByTestId('p3-new-night');
+    const sid = stored().seriesId;
+    expect(flyerHandoffFor(sid)).toBeTruthy();
+    await waitFor(() => expect(flyerHandoffFor(sid)).toBeNull(), { timeout: 4000 });
+    const saves = ((window as unknown as { dataLayer: Array<Record<string, unknown>> }).dataLayer).filter((e) => JSON.stringify(e).includes('flyer_read_saved'));
+    expect(saves).toHaveLength(1);
   });
 });

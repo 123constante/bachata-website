@@ -51,9 +51,10 @@
 .nns-root .nns-quiet { display: block; width: 100%; height: 44px; margin-top: 10px; font-size: 14px; font-weight: 600; color: rgb(179, 38, 30); text-align: center; }
 /* flyer reader: reading overlay, notes, done chips, main picture (flags organiserMatchCreate + organiserFlyerReader) */
 .nn-reading { position: fixed; inset: 0; z-index: 60; padding: 10px 16px 20px; background: #fff; color: rgb(29, 10, 3); font-family: "Inter Variable", Inter, system-ui, sans-serif; }
-.nn-reading-t { margin: 24px 0 16px; font-size: 23px; font-weight: 700; line-height: 31.05px; text-align: center; color: rgb(29, 10, 3); }
+.nn-reading-t { margin: 24px 0 16px; font-size: 23px; font-weight: 700; line-height: 31.05px; letter-spacing: normal; text-align: center; color: rgb(29, 10, 3); }
 .nn-reading-thumb { display: block; width: 112px; height: 150px; margin: 16px auto 0; border-radius: 10px; object-fit: cover; }
 .nn-reading-grad { background: linear-gradient(150deg, #4a1606, #b9481a 60%, #f0a35e); }
+.nn-root .nn-sub { margin: 0; font-size: 12px; line-height: 16.2px; color: rgb(107, 95, 87); text-align: center; }
 .nn-root .nn-notes { margin: 0 0 8px; font-size: 12px; line-height: 16.2px; color: rgb(107, 95, 87); text-align: center; }
 .nn-root .nn-notes p { margin: 0; }
 .nn-root .nn-chip.nn-done { background: rgb(231, 244, 234); border-color: rgb(231, 244, 234); color: rgb(23, 113, 58); }
