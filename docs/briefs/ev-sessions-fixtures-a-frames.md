@@ -1,0 +1,763 @@
+# ev-sessions: mockup frames (390x844, CSS px)
+
+BEFORE building, write INVENTORY.md (every field, state and option of each frame, from the current Website app with file:line; admin app and public page not touched; GAPs listed) and end it with a coverage count.
+
+Each row: element "text" @ x,y,w,h style. Styles:
+
+- s1: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 22px 22px 0px 0px; pad 16px; gap 10px; display flex; align start
+- s2: font 19px/25.65px w700 ls normal; color rgb(29, 10, 3); display flex; align start
+- s3: font 19px/25.65px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- s4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- s5: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- s6: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 4px 0px 0px; gap 6px; display flex; align start
+- s7: font 14px/18.9px w600 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); border 1px solid rgb(29, 10, 3); radius 99px; pad 8px 13px; display block; align left
+- s8: font 14px/18.9px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 99px; pad 8px 13px; display block; align left
+- s9: font 12px/16.2px w600 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(185, 173, 162); radius 12px; pad 12px; margin 3px 0px 0px; display inline-block; align start
+- s10: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- s11: font 15px/20.25px w700 ls normal; color rgb(185, 72, 26); border 1px dashed rgb(217, 183, 163); radius 16px; margin 8px 0px 0px; display block; align center
+- s12: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(29, 10, 3); radius 14px; display block; align center
+- s13: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- s14: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 10px 16px 20px; display block; align start
+- s15: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display flex; align start
+- s16: font 15px/20.25px w600 ls normal; color rgb(185, 72, 26); display flex; align left
+- s17: font 12px/16.2px w700 ls normal; color rgb(23, 113, 58); bg rgb(230, 244, 234); radius 99px; pad 4px 10px; display block; align start
+- s18: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 2px 0px 14px; gap 8px; display flex; align start
+- s19: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center; opacity 0.3
+- s20: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align center
+- s21: font 23px/31.05px w700 ls -0.23px; color rgb(29, 10, 3); display block; align center
+- s22: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display inline; align center
+- s23: font 20px/27px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 12px; display block; align center
+- s24: font 15px/20.25px w600 ls normal; color rgb(23, 113, 58); bg rgb(230, 244, 234); radius 12px; pad 10px 12px; margin 0px 0px 12px; display block; align start
+- s25: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap normal 8px; display grid; align start
+- s26: font 13px/17.55px w700 ls normal; color rgb(29, 10, 3); pad 11px 0px 0px; display block; align start
+- s27: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 0px 6px; gap 6px; display flex; align start
+- s28: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 223); radius 16px; pad 10px 12px; gap 2px; display flex; align start
+- s29: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 2px; display flex; align left
+- s30: font 16px/21.6px w700 ls normal; color rgb(29, 10, 3); display block; align left
+- s31: font 12px/16.2px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- s32: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 6px 0px 0px; gap 6px; display flex; align start
+- s33: font 14px/18.9px w700 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 99px; pad 0px 12px 0px 5px; gap 6px; display flex; align start
+- s34: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); radius 50%; display flex; align start
+- s35: font 12px/16.2px w700 ls normal; color rgb(107, 95, 87); display block; align start
+- s36: font 11px/14.85px w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); radius 99px; pad 2px 8px; display block; align left
+- s37: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); bg rgb(236, 232, 251); radius 16px; pad 10px 12px; gap 2px; display flex; align start
+- s38: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); gap 2px; display flex; align left
+- s39: font 16px/21.6px w700 ls normal; color rgb(47, 35, 112); display block; align left
+- s40: font 15px/20.25px w400 ls normal; color rgb(47, 35, 112); margin 6px 0px 0px; gap 6px; display flex; align start
+- s41: font 13px/17.55px w600 ls normal; color rgb(107, 95, 87); display block; align start
+- s42: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 4px 0px 0px; gap 6px 4px; display flex; align start
+- s43: font 13px/17.55px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 99px; pad 8px 6px; display block; align center
+- s44: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 2px solid rgb(232, 226, 220); radius 18px; pad 10px 14px; margin 12px 0px 0px; gap 10px; display flex; align left
+- s45: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display flex; align left
+- s46: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 0px 10px 0px 0px; display flex; align left
+- s47: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); border 2px solid rgb(255, 255, 255); radius 50%; display flex; align left
+- s48: font 12px/16.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(15, 118, 110); border 2px solid rgb(255, 255, 255); radius 50%; margin 0px 0px 0px -8px; display flex; align left
+- s49: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display block; align left
+- s50: font 20px/27px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- s51: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); margin 12px 0px 0px; gap 8px; display grid; align start
+- s52: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display block; align center
+- s53: font 34px/37.4px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- s54: font 14px/18.9px w600 ls normal; color rgb(179, 38, 30); margin 10px 0px 0px; display block; align center
+- s55: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 10px 16px; display block; align start
+- s56: font 15px/18px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; pad 4px 8px; display block; align center
+- s57: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 8px 0px; gap 10px; display flex; align start
+- s58: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display inline; align start
+- s59: font 13px/15.6px w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 10px; display block; align center
+- s60: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); radius 14px; display block; align center
+- s61: font 12px/16.2px w400 ls normal; color rgb(179, 38, 30); display block; align start
+- s62: font 15px/20.25px w400 ls normal; color rgb(107, 95, 87); bg rgb(247, 244, 241); radius 16px; pad 10px 12px; gap 2px; display flex; align start
+- s63: font 15px/20.25px w400 ls normal; color rgb(107, 95, 87); gap 2px; display flex; align left
+- s64: font 16px/21.6px w700 ls normal; color rgb(107, 95, 87); display block; align left
+- s65: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- s66: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 8px 0px; gap 10px; display flex; align left
+- s67: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- s68: font 15px/20.25px w600 ls normal; color rgb(29, 10, 3); display inline; align left
+
+## ev-s-add
+
+- div.sheet @ 0,237.1,390,606.9 s1
+- header "Add a class or party" @ 16,253.1,358,40 s2
+- button.link "Close" @ 321.8,253.1,52.2,40 s3
+- div @ 16,303.1,358,106.2 s4
+- span.lab "Type" @ 16,303.1,358,16.2 s5
+- div.chips @ 16,323.3,358,86 s6
+- button "Class" @ 16,323.3,65.4,40 s7
+- button "Masterclass" @ 87.4,323.3,110.2,40 s8
+- button "Party" @ 203.6,323.3,64.3,40 s8
+- button "Performance" @ 16,369.3,116,40 s8
+- label "Name" @ 16,419.3,358,69.2 s5
+- input @ 16,438.4,358,50 s9
+- div.two @ 16,498.4,358,69.2 s10
+- label "Starts" @ 16,498.4,175,69.2 s5
+- input @ 16,517.6,175,50 s9
+- label "Ends" @ 199,498.4,175,69.2 s5
+- input @ 199,517.6,175,50 s9
+- div @ 16,577.6,358,106.2 s4
+- span.lab "Level" @ 16,577.6,358,16.2 s5
+- div.chips @ 16,597.8,358,86 s6
+- button "Beginner" @ 16,597.8,88.9,40 s8
+- button "Improver" @ 110.9,597.8,88.5,40 s8
+- button "Intermediate" @ 205.4,597.8,113.6,40 s8
+- button "Advanced" @ 16,643.8,96.7,40 s8
+- div @ 16,693.8,358,72.2 s4
+- span.lab "Teachers" @ 16,693.8,358,16.2 s5
+- button.add "+ Add a teacher" @ 16,718,358,48 s11
+- button.main "Add it" @ 16,776,358,52 s12
+
+## ev-s-add-party
+
+- div.sheet @ 0,353.3,390,490.8 s1
+- header "Add a class or party" @ 16,369.3,358,40 s2
+- button.link "Close" @ 321.8,369.3,52.2,40 s3
+- div @ 16,419.3,358,106.2 s4
+- span.lab "Type" @ 16,419.3,358,16.2 s5
+- div.chips @ 16,439.4,358,86 s6
+- button "Class" @ 16,439.4,65.4,40 s8
+- button "Masterclass" @ 87.4,439.4,110.2,40 s8
+- button "Party" @ 203.6,439.4,64.3,40 s7
+- button "Performance" @ 16,485.4,116,40 s8
+- label "Name" @ 16,535.4,358,69.2 s5
+- input @ 16,554.6,358,50 s9
+- div.two @ 16,614.6,358,69.2 s10
+- label "Starts" @ 16,614.6,175,69.2 s5
+- input @ 16,633.8,175,50 s9
+- label "Ends" @ 199,614.6,175,69.2 s5
+- input @ 199,633.8,175,50 s9
+- div @ 16,693.8,358,72.2 s4
+- span.lab "DJs" @ 16,693.8,358,16.2 s5
+- button.add "+ Add a DJ" @ 16,718,358,48 s11
+- button.main "Add it" @ 16,776,358,52 s12
+
+## ev-s-add-performance
+
+- div.sheet @ 0,407.9,390,436.1 s1
+- header "Add a class or party" @ 16,423.9,358,40 s2
+- button.link "Close" @ 321.8,423.9,52.2,40 s3
+- div @ 16,473.9,358,106.2 s4
+- span.lab "Type" @ 16,473.9,358,16.2 s5
+- div.chips @ 16,494.1,358,86 s6
+- button "Class" @ 16,494.1,65.4,40 s8
+- button "Masterclass" @ 87.4,494.1,110.2,40 s8
+- button "Party" @ 203.6,494.1,64.3,40 s8
+- button "Performance" @ 16,540.1,116,40 s7
+- label "Name" @ 16,590.1,358,69.2 s5
+- input @ 16,609.3,358,50 s9
+- div.two @ 16,669.3,358,69.2 s10
+- label "Starts" @ 16,669.3,175,69.2 s5
+- input @ 16,688.5,175,50 s9
+- label "Ends" @ 199,669.3,175,69.2 s5
+- input @ 199,688.5,175,50 s9
+- p.why "The team adds performers." @ 16,748.5,358,17.5 s13
+- button.main "Add it" @ 16,776,358,52 s12
+
+## ev-s-add-masterclass
+
+- div.sheet @ 0,237.1,390,606.9 s1
+- header "Add a class or party" @ 16,253.1,358,40 s2
+- button.link "Close" @ 321.8,253.1,52.2,40 s3
+- div @ 16,303.1,358,106.2 s4
+- span.lab "Type" @ 16,303.1,358,16.2 s5
+- div.chips @ 16,323.3,358,86 s6
+- button "Class" @ 16,323.3,65.4,40 s8
+- button "Masterclass" @ 87.4,323.3,110.2,40 s7
+- button "Party" @ 203.6,323.3,64.3,40 s8
+- button "Performance" @ 16,369.3,116,40 s8
+- label "Name" @ 16,419.3,358,69.2 s5
+- input @ 16,438.4,358,50 s9
+- div.two @ 16,498.4,358,69.2 s10
+- label "Starts" @ 16,498.4,175,69.2 s5
+- input @ 16,517.6,175,50 s9
+- label "Ends" @ 199,498.4,175,69.2 s5
+- input @ 199,517.6,175,50 s9
+- div @ 16,577.6,358,106.2 s4
+- span.lab "Level" @ 16,577.6,358,16.2 s5
+- div.chips @ 16,597.8,358,86 s6
+- button "Beginner" @ 16,597.8,88.9,40 s8
+- button "Improver" @ 110.9,597.8,88.5,40 s8
+- button "Intermediate" @ 205.4,597.8,113.6,40 s8
+- button "Advanced" @ 16,643.8,96.7,40 s8
+- div @ 16,693.8,358,72.2 s4
+- span.lab "Teachers" @ 16,693.8,358,16.2 s5
+- button.add "+ Add a teacher" @ 16,718,358,48 s11
+- button.main "Add it" @ 16,776,358,52 s12
+
+## ev-s-added
+
+- div.scroll @ 0,0,390,771 s14
+- div.nav @ 16,10,358,40 s15
+- button.link "‹ My events" @ 16,10,85.2,40 s16
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s17
+- div.date @ 16,52,358,47.2 s18
+- button.arrow "‹" @ 16,53.6,44,44 s19
+- div @ 68,52,254,47.2 s20
+- strong "Fri 11 Dec" @ 68,52,254,31 s21
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s22
+- button.arrow "›" @ 330,53.6,44,44 s23
+- div.note "Live now for Fri 11 Dec." @ 16,113.2,358,40.3 s24
+- div.slot @ 16,165.5,358,159.8 s25
+- time "8pm" @ 16,165.5,46,159.8 s26
+- div.cols @ 70,165.5,304,153.8 s27
+- div.block @ 70,165.5,149,153.8 s28
+- button.open @ 82,175.5,125,39.8 s29
+- b "Beginners class" @ 82,175.5,125,21.6 s30
+- small "to 9pm · Beginner" @ 82,199.1,125,16.2 s31
+- div.pills @ 82,223.3,125,86 s32
+- span "Ana" @ 82,223.3,80.3,40 s33
+- i.face "A" @ 87,228.3,30,30 s34
+- span "Marco" @ 82,269.3,125,40 s33
+- i.face "M" @ 87,274.3,30,30 s34
+- small "Invited" @ 163.3,273.1,31.7,32.4 s35
+- div.block @ 225,165.5,149,153.8 s28
+- button.open @ 237,175.5,125,125.8 s29
+- i.mine "This week" @ 237,175.5,70.6,18.8 s36
+- b "Class" @ 237,196.3,125,21.6 s30
+- small "to 9pm" @ 237,219.9,125,16.2 s31
+- div.slot @ 16,325.3,358,159.8 s25
+- time "9pm" @ 16,325.3,46,159.8 s26
+- div.cols @ 70,325.3,304,153.8 s27
+- div.block @ 70,325.3,304,153.8 s28
+- button.open @ 82,335.3,280,39.8 s29
+- b "Improvers class" @ 82,335.3,280,21.6 s30
+- small "to 10pm · Improver" @ 82,358.9,280,16.2 s31
+- div.pills @ 82,383,280,86 s32
+- span "Sofia" @ 82,383,164.3,40 s33
+- i.face "S" @ 87,388,30,30 s34
+- small "Not claimed" @ 164.4,395,69.9,16.2 s35
+- span "James" @ 82,429,148.7,40 s33
+- i.face "J" @ 87,434,30,30 s34
+- small "Expired" @ 174.3,441,44.4,16.2 s35
+- div.slot @ 16,485,358,134 s25
+- time "10pm" @ 16,485,46,134 s26
+- div.cols @ 70,485,304,128 s27
+- div.block.party @ 70,485,304,128 s37
+- button.open @ 82,495,280,60 s38
+- b "Social" @ 82,495,280,21.6 s39
+- small "to 2am" @ 82,518.6,280,16.2 s31
+- div.pills @ 82,563,280,40 s40
+- span "DJ Leo" @ 82,563,99.5,40 s33
+- i.face "DL" @ 87,568,30,30 s34
+- div.slot.last @ 16,619,358,17.5 s25
+- time "2am" @ 16,619,46,17.5 s41
+- span @ 70,619,304,17.5 s4
+- button.add "+ Add a class or party" @ 16,644.6,358,48 s11
+- div.chips.facts @ 16,696.6,358,86 s42
+- button "Venue" @ 16,696.6,116.7,40 s43
+- button "Tickets" @ 136.7,696.6,116.7,40 s43
+- button "Flyer" @ 257.3,696.6,116.7,40 s43
+- button "Video" @ 16,742.6,177,40 s43
+- button "Description" @ 197,742.6,177,40 s43
+- button.row @ 16,794.6,358,56 s44
+- span @ 32,807.6,308.3,30 s45
+- span @ 32,807.6,244.3,30 s46
+- i.face "A" @ 32,807.6,30,30 s47
+- i.face "B" @ 54,807.6,30,30 s48
+- i.face "C" @ 76,807.6,30,30 s48
+- i.face "+2" @ 98,807.6,30,30 s48
+- b "5 going" @ 286.3,812.5,54,20.3 s49
+- i "›" @ 350.3,809.1,7.7,27 s50
+- div.tiles.three @ 16,862.6,358,109.9 s51
+- button "Sold" @ 16,862.6,114,109.9 s52
+- b "12" @ 32,888.7,82,37.4 s53
+- button "Guests" @ 138,862.6,114,109.9 s52
+- b "4" @ 154,888.7,82,37.4 s53
+- button "In the raffle" @ 260,862.6,114,109.9 s52
+- b "12" @ 276,878.6,82,37.4 s53
+- button.quiet "Want Fri 11 Dec to be like every other Friday? Undo your changes here." @ 16,982.5,358,44 s54
+- button.quiet "Cancel Fri 11 Dec" @ 16,1036.5,358,44 s54
+- div.foot @ 0,771,390,73 s55
+- div @ 16,782,358,52 s10
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s56
+- button.main "Share Fri 11 Dec" @ 199,782,175,52 s12
+
+## ev-s-edit-class
+
+- div.sheet @ 0,149.7,390,694.3 s1
+- header "Class" @ 16,165.7,358,40 s2
+- button.link "Close" @ 321.8,165.7,52.2,40 s3
+- label "Name" @ 16,215.7,358,69.2 s5
+- input @ 16,234.9,358,50 s9
+- div.two @ 16,294.9,358,69.2 s10
+- label "Starts" @ 16,294.9,175,69.2 s5
+- input @ 16,314.1,175,50 s9
+- label "Ends" @ 199,294.9,175,69.2 s5
+- input @ 199,314.1,175,50 s9
+- div @ 16,374.1,358,106.2 s4
+- span.lab "Level" @ 16,374.1,358,16.2 s5
+- div.chips @ 16,394.3,358,86 s6
+- button "Beginner" @ 16,394.3,88.9,40 s7
+- button "Improver" @ 110.9,394.3,88.5,40 s8
+- button "Intermediate" @ 205.4,394.3,113.6,40 s8
+- button "Advanced" @ 16,440.3,96.7,40 s8
+- div @ 16,490.3,358,190.2 s4
+- span.lab "Teachers" @ 16,490.3,358,16.2 s5
+- div.row @ 16,506.5,358,57 s57
+- i.face "A" @ 16,519.5,30,30 s34
+- span @ 56,524.3,249.8,20.3 s4
+- b "Ana" @ 56,524.3,28.7,19 s58
+- button.link "Remove" @ 315.8,514.5,58.2,40 s16
+- div.row @ 16,563.5,358,61 s57
+- i.face "M" @ 16,578.5,30,30 s34
+- span @ 56,575.2,168.3,36.4 s4
+- b "Marco" @ 56,575.2,46,19 s58
+- small "Invited, not joined yet" @ 56,595.5,168.3,16.2 s5
+- button "Resend" @ 234.3,571.5,71.5,44 s59
+- button.link "Remove" @ 315.8,573.5,58.2,40 s16
+- button.add "+ Add a teacher" @ 16,632.5,358,48 s11
+- p.why "This changes Fri 11 Dec only." @ 16,690.5,358,17.5 s13
+- button.main "Publish change" @ 16,718,358,52 s12
+- button.ghost "Not running on Fri 11 Dec" @ 16,780,358,48 s60
+
+## ev-s-edit-class-invites
+
+- div.sheet @ 0,145.7,390,698.3 s1
+- header "Class" @ 16,161.7,358,40 s2
+- button.link "Close" @ 321.8,161.7,52.2,40 s3
+- label "Name" @ 16,211.7,358,69.2 s5
+- input @ 16,230.9,358,50 s9
+- div.two @ 16,290.9,358,69.2 s10
+- label "Starts" @ 16,290.9,175,69.2 s5
+- input @ 16,310.1,175,50 s9
+- label "Ends" @ 199,290.9,175,69.2 s5
+- input @ 199,310.1,175,50 s9
+- div @ 16,370.1,358,106.2 s4
+- span.lab "Level" @ 16,370.1,358,16.2 s5
+- div.chips @ 16,390.3,358,86 s6
+- button "Beginner" @ 16,390.3,88.9,40 s8
+- button "Improver" @ 110.9,390.3,88.5,40 s7
+- button "Intermediate" @ 205.4,390.3,113.6,40 s8
+- button "Advanced" @ 16,436.3,96.7,40 s8
+- div @ 16,486.3,358,194.2 s4
+- span.lab "Teachers" @ 16,486.3,358,16.2 s5
+- div.row @ 16,502.5,358,61 s57
+- i.face "S" @ 16,517.5,30,30 s34
+- span @ 56,514.2,135.8,36.4 s4
+- b "Sofia" @ 56,514.2,37.3,19 s58
+- small "Profile not claimed yet" @ 56,534.5,135.8,16.2 s5
+- button "Invite on WhatsApp" @ 201.8,510.5,104,44 s59
+- button.link "Remove" @ 315.8,512.5,58.2,40 s16
+- div.row @ 16,563.5,358,61 s57
+- i.face "J" @ 16,578.5,30,30 s34
+- span @ 56,575.2,168.3,36.4 s4
+- b "James" @ 56,575.2,47.9,19 s58
+- small "Link expired" @ 56,595.5,168.3,16.2 s61
+- button "Resend" @ 234.3,571.5,71.5,44 s59
+- button.link "Remove" @ 315.8,573.5,58.2,40 s16
+- button.add "+ Add a teacher" @ 16,632.5,358,48 s11
+- p.why "This changes Fri 11 Dec only." @ 16,690.5,358,17.5 s13
+- button.main "Publish change" @ 16,718,358,52 s12
+- button.ghost "Not running on Fri 11 Dec" @ 16,780,358,48 s60
+
+## ev-s-edit-party
+
+- div.sheet @ 0,326.9,390,517.1 s1
+- header "Party" @ 16,342.9,358,40 s2
+- button.link "Close" @ 321.8,342.9,52.2,40 s3
+- label "Name" @ 16,392.9,358,69.2 s5
+- input @ 16,412.1,358,50 s9
+- div.two @ 16,472.1,358,69.2 s10
+- label "Starts" @ 16,472.1,175,69.2 s5
+- input @ 16,491.3,175,50 s9
+- label "Ends" @ 199,472.1,175,69.2 s5
+- input @ 199,491.3,175,50 s9
+- div @ 16,551.3,358,129.2 s4
+- span.lab "DJs" @ 16,551.3,358,16.2 s5
+- div.row @ 16,567.5,358,57 s57
+- i.face "DL" @ 16,580.5,30,30 s34
+- span @ 56,585.3,249.8,20.3 s4
+- b "DJ Leo" @ 56,585.3,49.8,19 s58
+- button.link "Remove" @ 315.8,575.5,58.2,40 s16
+- button.add "+ Add a DJ" @ 16,632.5,358,48 s11
+- p.why "This changes Fri 11 Dec only." @ 16,690.5,358,17.5 s13
+- button.main "Publish change" @ 16,718,358,52 s12
+- button.ghost "Not running on Fri 11 Dec" @ 16,780,358,48 s60
+
+## ev-s-edit-every
+
+- div.sheet @ 0,171.3,390,672.8 s1
+- header "Class" @ 16,187.3,358,40 s2
+- button.link "Close" @ 321.8,187.3,52.2,40 s3
+- label "Name" @ 16,237.3,358,69.2 s5
+- input @ 16,256.4,358,50 s9
+- div.two @ 16,316.4,358,69.2 s10
+- label "Starts" @ 16,316.4,175,69.2 s5
+- input @ 16,335.6,175,50 s9
+- label "Ends" @ 199,316.4,175,69.2 s5
+- input @ 199,335.6,175,50 s9
+- div @ 16,395.6,358,106.2 s4
+- span.lab "Level" @ 16,395.6,358,16.2 s5
+- div.chips @ 16,415.8,358,86 s6
+- button "Beginner" @ 16,415.8,88.9,40 s7
+- button "Improver" @ 110.9,415.8,88.5,40 s8
+- button "Intermediate" @ 205.4,415.8,113.6,40 s8
+- button "Advanced" @ 16,461.8,96.7,40 s8
+- div @ 16,511.8,358,190.2 s4
+- span.lab "Teachers" @ 16,511.8,358,16.2 s5
+- div.row @ 16,528,358,57 s57
+- i.face "A" @ 16,541,30,30 s34
+- span @ 56,545.9,249.8,20.3 s4
+- b "Ana" @ 56,545.9,28.7,19 s58
+- button.link "Remove" @ 315.8,536,58.2,40 s16
+- div.row @ 16,585,358,61 s57
+- i.face "M" @ 16,600,30,30 s34
+- span @ 56,596.8,168.3,36.4 s4
+- b "Marco" @ 56,596.8,46,19 s58
+- small "Invited, not joined yet" @ 56,617,168.3,16.2 s5
+- button "Resend" @ 234.3,593,71.5,44 s59
+- button.link "Remove" @ 315.8,595,58.2,40 s16
+- button.add "+ Add a teacher" @ 16,654,358,48 s11
+- button.main "Publish change" @ 16,712,358,52 s12
+- button.quiet "Remove this one" @ 16,784,358,44 s54
+
+## ev-s-edit-rooms
+
+- div.sheet @ 0,79.5,390,764.5 s1
+- header "Class" @ 16,95.5,358,40 s2
+- button.link "Close" @ 321.8,95.5,52.2,40 s3
+- label "Name" @ 16,145.5,358,69.2 s5
+- input @ 16,164.7,358,50 s9
+- div.two @ 16,224.7,358,69.2 s10
+- label "Starts" @ 16,224.7,175,69.2 s5
+- input @ 16,243.9,175,50 s9
+- label "Ends" @ 199,224.7,175,69.2 s5
+- input @ 199,243.9,175,50 s9
+- div @ 16,303.9,358,60.2 s4
+- span.lab "Room" @ 16,303.9,358,16.2 s5
+- div.chips @ 16,324.1,358,40 s6
+- button "Main room" @ 16,324.1,99.6,40 s7
+- button "Studio" @ 121.6,324.1,71.5,40 s8
+- div @ 16,374.1,358,106.2 s4
+- span.lab "Level" @ 16,374.1,358,16.2 s5
+- div.chips @ 16,394.3,358,86 s6
+- button "Beginner" @ 16,394.3,88.9,40 s7
+- button "Improver" @ 110.9,394.3,88.5,40 s8
+- button "Intermediate" @ 205.4,394.3,113.6,40 s8
+- button "Advanced" @ 16,440.3,96.7,40 s8
+- div @ 16,490.3,358,190.2 s4
+- span.lab "Teachers" @ 16,490.3,358,16.2 s5
+- div.row @ 16,506.5,358,57 s57
+- i.face "A" @ 16,519.5,30,30 s34
+- span @ 56,524.3,249.8,20.3 s4
+- b "Ana" @ 56,524.3,28.7,19 s58
+- button.link "Remove" @ 315.8,514.5,58.2,40 s16
+- div.row @ 16,563.5,358,61 s57
+- i.face "M" @ 16,578.5,30,30 s34
+- span @ 56,575.2,168.3,36.4 s4
+- b "Marco" @ 56,575.2,46,19 s58
+- small "Invited, not joined yet" @ 56,595.5,168.3,16.2 s5
+- button "Resend" @ 234.3,571.5,71.5,44 s59
+- button.link "Remove" @ 315.8,573.5,58.2,40 s16
+- button.add "+ Add a teacher" @ 16,632.5,358,48 s11
+- p.why "This changes Fri 11 Dec only." @ 16,690.5,358,17.5 s13
+- button.main "Publish change" @ 16,718,358,52 s12
+- button.ghost "Not running on Fri 11 Dec" @ 16,780,358,48 s60
+
+## ev-s-rooms-timeline
+
+- div.scroll @ 0,0,390,771 s14
+- div.nav @ 16,10,358,40 s15
+- button.link "‹ My events" @ 16,10,85.2,40 s16
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s17
+- div.date @ 16,52,358,47.2 s18
+- button.arrow "‹" @ 16,53.6,44,44 s19
+- div @ 68,52,254,47.2 s20
+- strong "Fri 11 Dec" @ 68,52,254,31 s21
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s22
+- button.arrow "›" @ 330,53.6,44,44 s23
+- div.slot @ 16,113.2,358,176 s25
+- time "8pm" @ 16,113.2,46,176 s26
+- div.cols @ 70,113.2,304,170 s27
+- div.block @ 70,113.2,149,170 s28
+- button.open @ 82,123.2,125,56 s29
+- b "Beginners class" @ 82,123.2,125,21.6 s30
+- small "to 9pm · Beginner · Main room" @ 82,146.8,125,32.4 s31
+- div.pills @ 82,187.2,125,86 s32
+- span "Ana" @ 82,187.2,80.3,40 s33
+- i.face "A" @ 87,192.2,30,30 s34
+- span "Marco" @ 82,233.2,125,40 s33
+- i.face "M" @ 87,238.2,30,30 s34
+- small "Invited" @ 163.3,237,31.7,32.4 s35
+- div.block @ 225,113.2,149,170 s28
+- button.open @ 237,123.2,125,93.4 s29
+- b "Sensual class" @ 237,123.2,125,21.6 s30
+- small "to 9pm · Intermediate · Studio" @ 237,146.8,125,32.4 s31
+- div.pills @ 237,224.6,125,48.6 s32
+- span "Sofia" @ 237,224.6,125,48.6 s33
+- i.face "S" @ 242,233.9,30,30 s34
+- small "Not claimed" @ 306.2,224.6,43.8,48.6 s35
+- div.slot @ 16,289.2,358,134 s25
+- time "9pm" @ 16,289.2,46,134 s26
+- div.cols @ 70,289.2,304,128 s27
+- div.block.party @ 70,289.2,304,128 s37
+- button.open @ 82,299.2,280,60 s38
+- b "Social" @ 82,299.2,280,21.6 s39
+- small "to 2am · Main room" @ 82,322.8,280,16.2 s31
+- div.pills @ 82,367.2,280,40 s40
+- span "DJ Leo" @ 82,367.2,99.5,40 s33
+- i.face "DL" @ 87,372.2,30,30 s34
+- div.slot.last @ 16,423.2,358,17.5 s25
+- time "2am" @ 16,423.2,46,17.5 s41
+- span @ 70,423.2,304,17.5 s4
+- button.add "+ Add a class or party" @ 16,448.8,358,48 s11
+- div.chips.facts @ 16,500.8,358,86 s42
+- button "Venue" @ 16,500.8,116.7,40 s43
+- button "Tickets" @ 136.7,500.8,116.7,40 s43
+- button "Flyer" @ 257.3,500.8,116.7,40 s43
+- button "Video" @ 16,546.8,177,40 s43
+- button "Description" @ 197,546.8,177,40 s43
+- button.row @ 16,598.8,358,56 s44
+- span @ 32,611.8,308.3,30 s45
+- span @ 32,611.8,244.3,30 s46
+- i.face "A" @ 32,611.8,30,30 s47
+- i.face "B" @ 54,611.8,30,30 s48
+- i.face "C" @ 76,611.8,30,30 s48
+- i.face "+2" @ 98,611.8,30,30 s48
+- b "5 going" @ 286.3,616.6,54,20.3 s49
+- i "›" @ 350.3,613.3,7.7,27 s50
+- div.tiles.three @ 16,666.8,358,109.9 s51
+- button "Sold" @ 16,666.8,114,109.9 s52
+- b "12" @ 32,692.9,82,37.4 s53
+- button "Guests" @ 138,666.8,114,109.9 s52
+- b "4" @ 154,692.9,82,37.4 s53
+- button "In the raffle" @ 260,666.8,114,109.9 s52
+- b "12" @ 276,682.8,82,37.4 s53
+- button.quiet "Cancel Fri 11 Dec" @ 16,786.6,358,44 s54
+- div.foot @ 0,771,390,73 s55
+- div @ 16,782,358,52 s10
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s56
+- button.main "Share Fri 11 Dec" @ 199,782,175,52 s12
+
+## ev-s-not-running
+
+- div.scroll @ 0,0,390,771 s14
+- div.nav @ 16,10,358,40 s15
+- button.link "‹ My events" @ 16,10,85.2,40 s16
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s17
+- div.date @ 16,52,358,47.2 s18
+- button.arrow "‹" @ 16,53.6,44,44 s19
+- div @ 68,52,254,47.2 s20
+- strong "Fri 11 Dec" @ 68,52,254,31 s21
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s22
+- button.arrow "›" @ 330,53.6,44,44 s23
+- div.note "Live now for Fri 11 Dec." @ 16,113.2,358,40.3 s24
+- div.slot @ 16,165.5,358,107.5 s25
+- time "8pm" @ 16,165.5,46,107.5 s26
+- div.cols @ 70,165.5,304,101.5 s27
+- div.block.out @ 70,165.5,304,101.5 s62
+- button.open @ 82,175.5,280,81.5 s63
+- i.mine "This week" @ 82,175.5,70.6,18.8 s36
+- b "Beginners class" @ 82,196.3,280,21.6 s64
+- span "Not on this week" @ 82,219.9,280,18.9 s65
+- small "to 9pm · Beginner" @ 82,240.8,280,16.2 s31
+- div.slot @ 16,273,358,159.8 s25
+- time "9pm" @ 16,273,46,159.8 s26
+- div.cols @ 70,273,304,153.8 s27
+- div.block @ 70,273,304,153.8 s28
+- button.open @ 82,283,280,39.8 s29
+- b "Improvers class" @ 82,283,280,21.6 s30
+- small "to 10pm · Improver" @ 82,306.6,280,16.2 s31
+- div.pills @ 82,330.8,280,86 s32
+- span "Sofia" @ 82,330.8,164.3,40 s33
+- i.face "S" @ 87,335.8,30,30 s34
+- small "Not claimed" @ 164.4,342.7,69.9,16.2 s35
+- span "James" @ 82,376.8,148.7,40 s33
+- i.face "J" @ 87,381.8,30,30 s34
+- small "Expired" @ 174.3,388.7,44.4,16.2 s35
+- div.slot @ 16,432.8,358,134 s25
+- time "10pm" @ 16,432.8,46,134 s26
+- div.cols @ 70,432.8,304,128 s27
+- div.block.party @ 70,432.8,304,128 s37
+- button.open @ 82,442.8,280,60 s38
+- b "Social" @ 82,442.8,280,21.6 s39
+- small "to 2am" @ 82,466.4,280,16.2 s31
+- div.pills @ 82,510.8,280,40 s40
+- span "DJ Leo" @ 82,510.8,99.5,40 s33
+- i.face "DL" @ 87,515.8,30,30 s34
+- div.slot.last @ 16,566.8,358,17.5 s25
+- time "2am" @ 16,566.8,46,17.5 s41
+- span @ 70,566.8,304,17.5 s4
+- button.add "+ Add a class or party" @ 16,592.3,358,48 s11
+- div.chips.facts @ 16,644.3,358,86 s42
+- button "Venue" @ 16,644.3,116.7,40 s43
+- button "Tickets" @ 136.7,644.3,116.7,40 s43
+- button "Flyer" @ 257.3,644.3,116.7,40 s43
+- button "Video" @ 16,690.3,177,40 s43
+- button "Description" @ 197,690.3,177,40 s43
+- button.row @ 16,742.3,358,56 s44
+- span @ 32,755.3,308.3,30 s45
+- span @ 32,755.3,244.3,30 s46
+- i.face "A" @ 32,755.3,30,30 s47
+- i.face "B" @ 54,755.3,30,30 s48
+- i.face "C" @ 76,755.3,30,30 s48
+- i.face "+2" @ 98,755.3,30,30 s48
+- b "5 going" @ 286.3,760.2,54,20.3 s49
+- i "›" @ 350.3,756.8,7.7,27 s50
+- div.tiles.three @ 16,810.3,358,109.9 s51
+- button "Sold" @ 16,810.3,114,109.9 s52
+- b "12" @ 32,836.5,82,37.4 s53
+- button "Guests" @ 138,810.3,114,109.9 s52
+- b "4" @ 154,836.5,82,37.4 s53
+- button "In the raffle" @ 260,810.3,114,109.9 s52
+- b "12" @ 276,826.3,82,37.4 s53
+- button.quiet "Want Fri 11 Dec to be like every other Friday? Undo your changes here." @ 16,930.2,358,44 s54
+- button.quiet "Cancel Fri 11 Dec" @ 16,984.2,358,44 s54
+- div.foot @ 0,771,390,73 s55
+- div @ 16,782,358,52 s10
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s56
+- button.main "Share Fri 11 Dec" @ 199,782,175,52 s12
+
+## ev-s-not-running-sheet
+
+- div.sheet @ 0,149.7,390,694.3 s1
+- header "Class" @ 16,165.7,358,40 s2
+- button.link "Close" @ 321.8,165.7,52.2,40 s3
+- label "Name" @ 16,215.7,358,69.2 s5
+- input @ 16,234.9,358,50 s9
+- div.two @ 16,294.9,358,69.2 s10
+- label "Starts" @ 16,294.9,175,69.2 s5
+- input @ 16,314.1,175,50 s9
+- label "Ends" @ 199,294.9,175,69.2 s5
+- input @ 199,314.1,175,50 s9
+- div @ 16,374.1,358,106.2 s4
+- span.lab "Level" @ 16,374.1,358,16.2 s5
+- div.chips @ 16,394.3,358,86 s6
+- button "Beginner" @ 16,394.3,88.9,40 s7
+- button "Improver" @ 110.9,394.3,88.5,40 s8
+- button "Intermediate" @ 205.4,394.3,113.6,40 s8
+- button "Advanced" @ 16,440.3,96.7,40 s8
+- div @ 16,490.3,358,190.2 s4
+- span.lab "Teachers" @ 16,490.3,358,16.2 s5
+- div.row @ 16,506.5,358,57 s57
+- i.face "A" @ 16,519.5,30,30 s34
+- span @ 56,524.3,249.8,20.3 s4
+- b "Ana" @ 56,524.3,28.7,19 s58
+- button.link "Remove" @ 315.8,514.5,58.2,40 s16
+- div.row @ 16,563.5,358,61 s57
+- i.face "M" @ 16,578.5,30,30 s34
+- span @ 56,575.2,168.3,36.4 s4
+- b "Marco" @ 56,575.2,46,19 s58
+- small "Invited, not joined yet" @ 56,595.5,168.3,16.2 s5
+- button "Resend" @ 234.3,571.5,71.5,44 s59
+- button.link "Remove" @ 315.8,573.5,58.2,40 s16
+- button.add "+ Add a teacher" @ 16,632.5,358,48 s11
+- p.why "This changes Fri 11 Dec only." @ 16,690.5,358,17.5 s13
+- button.main "Publish change" @ 16,718,358,52 s12
+- button.ghost "Running again on Fri 11 Dec" @ 16,780,358,48 s60
+
+## ev-s-removed
+
+- div.scroll @ 0,0,390,771 s14
+- div.nav @ 16,10,358,40 s15
+- button.link "‹ My events" @ 16,10,85.2,40 s16
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s17
+- div.date @ 16,52,358,47.2 s18
+- div @ 16,52,358,47.2 s20
+- strong "Every Friday" @ 16,52,358,31 s21
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s22
+- div.note "Live now for every Friday." @ 16,113.2,358,40.3 s24
+- div.slot @ 16,165.5,358,113.8 s25
+- time "8pm" @ 16,165.5,46,113.8 s26
+- div.cols @ 70,165.5,304,107.8 s27
+- div.block @ 70,165.5,304,107.8 s28
+- button.open @ 82,175.5,280,39.8 s29
+- b "Beginners class" @ 82,175.5,280,21.6 s30
+- small "to 9pm · Beginner" @ 82,199.1,280,16.2 s31
+- div.pills @ 82,223.3,280,40 s32
+- span "Ana" @ 82,223.3,80.3,40 s33
+- i.face "A" @ 87,228.3,30,30 s34
+- span "Marco" @ 168.3,223.3,142.4,40 s33
+- i.face "M" @ 173.3,228.3,30,30 s34
+- small "Invited" @ 258.7,235.2,40.1,16.2 s35
+- div.slot @ 16,279.3,358,159.8 s25
+- time "9pm" @ 16,279.3,46,159.8 s26
+- div.cols @ 70,279.3,304,153.8 s27
+- div.block @ 70,279.3,304,153.8 s28
+- button.open @ 82,289.3,280,39.8 s29
+- b "Improvers class" @ 82,289.3,280,21.6 s30
+- small "to 10pm · Improver" @ 82,312.9,280,16.2 s31
+- div.pills @ 82,337,280,86 s32
+- span "Sofia" @ 82,337,164.3,40 s33
+- i.face "S" @ 87,342,30,30 s34
+- small "Not claimed" @ 164.4,349,69.9,16.2 s35
+- span "James" @ 82,383,148.7,40 s33
+- i.face "J" @ 87,388,30,30 s34
+- small "Expired" @ 174.3,395,44.4,16.2 s35
+- div.slot.last @ 16,439,358,17.5 s25
+- time "10pm" @ 16,439,46,17.5 s41
+- span @ 70,439,304,17.5 s4
+- button.add "+ Add a class or party" @ 16,464.6,358,48 s11
+- div.chips.facts @ 16,516.6,358,86 s42
+- button "Venue" @ 16,516.6,116.7,40 s43
+- button "Tickets" @ 136.7,516.6,116.7,40 s43
+- button "Flyer" @ 257.3,516.6,116.7,40 s43
+- button "Video" @ 16,562.6,177,40 s43
+- button "Description" @ 197,562.6,177,40 s43
+- button.row @ 16,602.6,358,56 s66
+- span @ 16,611.9,340.3,36.4 s67
+- small "Name" @ 16,611.9,340.3,16.2 s31
+- b "Bachata Fridays" @ 16,628.1,116,19 s68
+- i "›" @ 366.3,616.6,7.7,27 s50
+- button.row @ 16,658.6,358,56 s66
+- span @ 16,667.9,340.3,36.4 s67
+- small "Music" @ 16,667.9,340.3,16.2 s31
+- b "Bachata, Sensual" @ 16,684.1,125,19 s68
+- i "›" @ 366.3,672.6,7.7,27 s50
+- button.row @ 16,714.6,358,56 s66
+- span @ 16,723.9,340.3,36.4 s67
+- small "Repeats" @ 16,723.9,340.3,16.2 s31
+- b "Weekly on Friday" @ 16,740.1,124.6,19 s68
+- i "›" @ 366.3,728.6,7.7,27 s50
+- button.row @ 16,770.6,358,56 s66
+- span @ 16,779.9,340.3,36.4 s67
+- small "Organisers" @ 16,779.9,340.3,16.2 s31
+- b "Latin Nights London" @ 16,796.1,144.8,19 s68
+- i "›" @ 366.3,784.6,7.7,27 s50
+- button.quiet "Not running Bachata Fridays any more? End it here." @ 16,836.6,358,44 s54
+- div.foot @ 0,771,390,73 s55
+- div @ 16,782,358,52 s10
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s56
+- button.main "Share the event" @ 199,782,175,52 s12
+
+## ev-s-empty
+
+- div.scroll @ 0,0,390,771 s14
+- div.nav @ 16,10,358,40 s15
+- button.link "‹ My events" @ 16,10,85.2,40 s16
+- span.live "Live" @ 329.8,17.9,44.2,24.2 s17
+- div.date @ 16,52,358,47.2 s18
+- div @ 16,52,358,47.2 s20
+- strong "Every Friday" @ 16,52,358,31 s21
+- small "Bachata Fridays" @ 149.7,83,90.6,15 s22
+- div.note "Live now for every Friday." @ 16,113.2,358,40.3 s24
+- p.why "Nothing on the event yet. Add a class or a party." @ 16,165.5,358,17.5 s13
+- button.add "+ Add a class or party" @ 16,191,358,48 s11
+- div.chips.facts @ 16,243,358,86 s42
+- button "Venue" @ 16,243,116.7,40 s43
+- button "Tickets" @ 136.7,243,116.7,40 s43
+- button "Flyer" @ 257.3,243,116.7,40 s43
+- button "Video" @ 16,289,177,40 s43
+- button "Description" @ 197,289,177,40 s43
+- button.row @ 16,329,358,56 s66
+- span @ 16,338.3,340.3,36.4 s67
+- small "Name" @ 16,338.3,340.3,16.2 s31
+- b "Bachata Fridays" @ 16,354.5,116,19 s68
+- i "›" @ 366.3,343,7.7,27 s50
+- button.row @ 16,385,358,56 s66
+- span @ 16,394.3,340.3,36.4 s67
+- small "Music" @ 16,394.3,340.3,16.2 s31
+- b "Bachata, Sensual" @ 16,410.5,125,19 s68
+- i "›" @ 366.3,399,7.7,27 s50
+- button.row @ 16,441,358,56 s66
+- span @ 16,450.3,340.3,36.4 s67
+- small "Repeats" @ 16,450.3,340.3,16.2 s31
+- b "Weekly on Friday" @ 16,466.5,124.6,19 s68
+- i "›" @ 366.3,455,7.7,27 s50
+- button.row @ 16,497,358,56 s66
+- span @ 16,506.3,340.3,36.4 s67
+- small "Organisers" @ 16,506.3,340.3,16.2 s31
+- b "Latin Nights London" @ 16,522.5,144.8,19 s68
+- i "›" @ 366.3,511,7.7,27 s50
+- button.quiet "Not running Bachata Fridays any more? End it here." @ 16,563,358,44 s54
+- div.foot @ 0,771,390,73 s55
+- div @ 16,782,358,52 s10
+- button.ghost "See it as dancers see it" @ 16,782,175,52 s56
+- button.main "Share the event" @ 199,782,175,52 s12
