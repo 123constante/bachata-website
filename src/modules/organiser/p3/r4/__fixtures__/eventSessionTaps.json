@@ -1,0 +1,16 @@
+{
+  "ev-s-add": ["[data-testid=\"nb-add\"]"],
+  "ev-s-add-party": ["[data-testid=\"nb-add\"]", ".ses-sheet .chipsw .tchip:nth-child(3)"],
+  "ev-s-add-performance": ["[data-testid=\"nb-add\"]", ".ses-sheet .chipsw .tchip:nth-child(4)"],
+  "ev-s-add-masterclass": ["[data-testid=\"nb-add\"]", ".ses-sheet .chipsw .tchip:nth-child(2)"],
+  "ev-s-added": ["[data-testid=\"nb-add\"]", "type:#ses-start=20:00", "type:#ses-end=21:00", ".ses-main"],
+  "ev-s-edit-class": ["[data-testid=\"nn-block-0\"]"],
+  "ev-s-edit-class-invites": ["[data-testid=\"nn-block-1\"]"],
+  "ev-s-edit-party": ["[data-testid=\"nn-block-2\"]"],
+  "ev-s-edit-every": ["[data-testid=\"nn-block-0\"]"],
+  "ev-s-edit-rooms": ["[data-testid=\"nn-block-0\"]"],
+  "ev-s-rooms-timeline": [],
+  "ev-s-not-running": ["[data-testid=\"nn-block-0\"]", ".ses-ghost"],
+  "ev-s-not-running-sheet": ["[data-testid=\"nn-block-0\"]", ".ses-ghost", "[data-testid=\"nn-block-0\"]"],
+  "ev-s-removed": ["[data-testid=\"nn-block-2\"]", ".ses-quiet"]
+}
