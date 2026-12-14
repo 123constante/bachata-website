@@ -67,15 +67,12 @@ export const RemovedExtraDateScreen = ({ removedKey, title, eventKey, snapshot, 
   const nextLabel = nextKey ? withYear(nextKey, todayKey) : null;
 
   return (
-    <div
-      style={{
-        fontFamily: FONT,
-        background: 'rgb(23, 17, 14)',
-        color: 'rgb(245, 237, 230)',
-        padding: '10px 16px 20px',
-        minHeight: '100dvh',
-      }}
-    >
+    <div style={{ fontFamily: FONT, color: 'rgb(245, 237, 230)', padding: '10px 16px 20px' }}>
+      <div
+        className="fixed inset-0 -z-20 pointer-events-none"
+        style={{ background: 'rgb(23, 17, 14)' }}
+        aria-hidden="true"
+      />
       {removedLabel && (
         <p
           role="status"
@@ -87,7 +84,7 @@ export const RemovedExtraDateScreen = ({ removedKey, title, eventKey, snapshot, 
           {removedLabel} is no longer on.
         </p>
       )}
-      <h1 style={{ fontSize: 23, fontWeight: 700, lineHeight: '31.05px', margin: '6px 0 12px' }}>{title}</h1>
+      <h1 style={{ fontSize: 23, fontWeight: 700, lineHeight: '31.05px', margin: '6px 0 12px', letterSpacing: 'normal' }}>{title}</h1>
       {showButton && nextLabel && nextId && (
         <Link
           to={buildNightHref(eventKey, nextId)}

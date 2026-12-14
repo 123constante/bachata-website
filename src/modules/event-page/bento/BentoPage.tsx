@@ -245,7 +245,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const closeTickets = useCallback(() => setTicketsOpen(false), []);
 
   const occurrence = snapshot?.occurrenceEffective ?? null;
-  const state = pageModel.page.state;
+  // Flag organiserExtraDate: while the removed-date check is pending the page stays on its loading state,
+  // so no 'ready' gate (title, banners, night cards, sticky bar, sheets) shows the other night.
+  const state = removed.pending ? 'loading' : pageModel.page.state;
   // Festivals carry true-UTC instants in pageModel.dates; ordinary events carry a naive London wall
   // clock stamped +00 on the occurrence, shown as-stored (never Intl-converted), so read it as UTC.
   const festivalDates = (pageModel as { dates?: { startsAt?: Instant | null; endsAt?: Instant | null; timezone?: string | null } | null }).dates;
@@ -265,7 +267,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     ? new Intl.DateTimeFormat('en-GB', { ...dateLineOpts, timeZone: festivalDates?.timezone ?? 'Europe/London' })
         .format(festStart).replace(',', '')
     : (formatWallClockLocalIntl(occurrence?.startsAt, dateLineOpts)?.replace(',', '') ?? null);
-  const isLoading = state === 'loading' || removed.pending;
+  const isLoading = state === 'loading';
   // Past-event logic runs only on ready pages. Not-found / error / unavailable
   // short-circuit above; loading would race since occurrence is null then.
   //
@@ -488,7 +490,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           eventType: pageModel.identity.eventType,
           isLoading: false,
         })}
-        hero={{ titleWhite: '', titleOrange: '' }}
         gradientPalette="bento"
         floatingCount={0}
       >
@@ -1003,6 +1004,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           dancers get one consolidated bar. Fixed to the bottom edge; rendered
           via a body portal so it escapes the centred content column and any
           framer-motion transform ancestors. */}
+      {!removed.pending && (
       <EventStickyActionBar
         eventId={eventId}
         occurrenceId={barNight}
@@ -1031,6 +1033,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}
       />
+      )}
 
       {eventJsonLd && (
         <script
