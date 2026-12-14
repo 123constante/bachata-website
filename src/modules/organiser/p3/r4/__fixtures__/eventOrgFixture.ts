@@ -16,9 +16,9 @@ export const ORG_CASES = ['ev-o-box', 'ev-o-mine', 'ev-o-added', 'ev-o-other-off
 export type OrgCase = (typeof ORG_CASES)[number];
 export const isOrgCase = (c: string): c is OrgCase => (ORG_CASES as readonly string[]).includes(c);
 
-export const ORG_LATIN = 'fx-org';
-export const ORG_SUNDAY = 'fx-org-sunday';
-export const ORG_MAMBO = 'fx-org-mambo';
+const ORG_LATIN = 'fx-org';
+const ORG_SUNDAY = 'fx-org-sunday';
+const ORG_MAMBO = 'fx-org-mambo';
 const NAMES: Record<string, string> = { [ORG_LATIN]: 'Latin Nights London', [ORG_SUNDAY]: 'Sunday Social Crew', [ORG_MAMBO]: 'Mambo Collective' };
 
 /** What eventFixture.tsx hands over (its own builders), so this file stays data only. */
