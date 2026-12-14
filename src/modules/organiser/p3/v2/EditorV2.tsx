@@ -202,7 +202,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}{flags.organiserExtraDate && weekly && !every && picked?.added_by_hand === true && <span className="x-pill" data-testid="extra-pill">Extra</span>}</h1>}
+      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}{flags.organiserExtraDate && weekly && !every && picked?.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}</h1>}
       {!shell && weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
       {!weekly && ws.dates.length === 0 && (
         <div className="card">

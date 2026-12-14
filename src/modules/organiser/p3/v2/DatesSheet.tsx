@@ -36,6 +36,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
     const b = ws && onAddDate ? addDateButton(ws, today) : { show: false as const };
     const sorted = [...dates].sort((a, c) => a.occurrence_date.localeCompare(c.occurrence_date));
     const rows = sorted.slice(0, shown);
+    const left = sorted.length - rows.length;
     return (
       <V2Sheet open={open} title={V2.allDates} onClose={onClose}>
         {empty ? <p className="hint" data-testid="dates-empty">{V2.noUpcomingDates}</p> : <p className="hint">{V2.allDatesHint}</p>}
@@ -62,8 +63,8 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
                 <button key={d.id} type="button" className="row" data-testid="dates-row" onClick={() => onPick(d.id)}>
                   <span>
                     <b>{fullDate(d.occurrence_date, today)}</b>
-                    {d.added_by_hand === true && <span className="x-pill" data-testid="extra-pill">Extra</span>}
-                    {word && <small className="ds-tag">{word}</small>}
+                    {d.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}
+                    {word && <>{' '}<small className="ds-tag">{word}</small></>}
                   </span>
                   <span className="chev">&rsaquo;</span>
                 </button>
@@ -71,7 +72,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
             })}
           </div>
         )}
-        {sorted.length > shown && <button type="button" className="ds-more" data-testid="dates-more" onClick={() => setShown((n) => n + EXTRA_PAGE)}>Show more</button>}
+        {left > 0 && <button type="button" className="ds-more" data-testid="dates-more" onClick={() => setShown((n) => n + EXTRA_PAGE)}>Show {left} more {left === 1 ? 'date' : 'dates'}</button>}
       </V2Sheet>
     );
   }

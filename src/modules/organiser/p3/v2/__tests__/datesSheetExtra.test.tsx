@@ -31,6 +31,19 @@ describe('All dates, flag on', () => {
     expect(rows()).toHaveLength(shown);
     expect(!!screen.queryByTestId('dates-more')).toBe(more);
   });
+  it.each([[21, 'Show 1 more date'], [45, 'Show 25 more dates'], [52, 'Show 32 more dates']])('%i dates: button reads %s', (n, text) => {
+    show(mk(n));
+    expect(screen.getByTestId('dates-more').textContent).toBe(text);
+  });
+  it('after one tap on 45 it reads Show 5 more dates', () => {
+    show(mk(45));
+    fireEvent.click(screen.getByTestId('dates-more'));
+    expect(screen.getByTestId('dates-more').textContent).toBe('Show 5 more dates');
+  });
+  it('a space sits before the pill and the tag', () => {
+    show(mk(1, () => ({ added_by_hand: true })));
+    expect(screen.getByTestId('extra-pill').previousSibling?.textContent).toBe(' ');
+  });
   it('Show more adds 20, then the button goes', () => {
     show(mk(45));
     fireEvent.click(screen.getByTestId('dates-more'));

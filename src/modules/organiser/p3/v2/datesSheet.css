@@ -5,6 +5,6 @@
 .ds-list { margin-top: 8px; }
 .ds-list .row { min-height: 56px; padding: 8px 0; gap: 10px; }
 .ds-list .row b { font-size: 15px; font-weight: 600; }
-.ds-tag { margin-left: 10px; font-size: 12px; line-height: 15px; font-weight: 700; color: #b3261e; }
+.ds-tag { margin: 0; font-size: 12px; line-height: 15px; font-weight: 700; color: #b3261e; }
 .ds-more { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font-size: 15px; font-weight: 600; }
-.x-pill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: #fbeadf; color: #b9481a; font-size: 11px; line-height: 14.85px; font-weight: 700; vertical-align: middle; }
+.x-pill { display: inline-block; margin: 0; padding: 2px 8px; border-radius: 99px; background: #fbeadf; color: #b9481a; font-size: 11px; line-height: 14.85px; font-weight: 700; vertical-align: middle; }
