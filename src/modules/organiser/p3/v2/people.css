@@ -36,7 +36,7 @@
 .ev2-sheet.pm-sheet .ev2-sheet-panel .btn.pri { color: #fff; background: #1d0a03; border-color: #1d0a03; min-height: 52px; font-weight: 700; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .btn.sec { color: #1d0a03; background: transparent; border: 1px solid #e8e2dc; font-weight: 600; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .btn:disabled { opacity: 0.4; }
-.ev2-sheet.pm-sheet .ev2-sheet-panel .err { margin: 4px 0; font-size: 15px; line-height: 20.25px; font-weight: 400; color: #b3261e; }
+.ev2-sheet.pm-sheet .ev2-sheet-panel .err { font-family: 'Inter Variable', system-ui, sans-serif; letter-spacing: normal; margin: 4px 0; font-size: 15px; line-height: 20.25px; font-weight: 400; color: #b3261e; }
 /* a pm-sheet open: hide the session sheet behind it (state kept) */
 body:has(.ev2-sheet.pm-sheet) .ev2-sheet.ses-sheet { visibility: hidden; }
 /* invite / claim rows */
