@@ -25,6 +25,7 @@ import { NightPriceSheet } from './PriceSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
 import type { CancelResult } from './CancelNight';
 import { NightCancelled } from './NightCancelled';
+import { R4NightRefund } from '../r4/R4NightRefund';
 import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
 import { NightVideo } from './NightVideo';
@@ -282,10 +283,17 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   );
   // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
   if (evp && date.lifecycle_status === 'cancelled') {
+    const refundOn = flags.organiserRefundOnNight && flags.organiserTicketing && flags.organiserCancelRefund;
     return (
       <div className="nb-root" data-testid="night-body">
         <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
-        {soldCount > 0 && children}
+        {refundOn && (oneOff
+          // one-off: children also hold the one-off rows (name, date, music, organisers, end card), so they always stay
+          ? <><R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} />{soldCount > 0 && children}</>
+          // weekly: the block replaces the Sold tiles when it draws; a manager, no paid order or loading keeps them as before,
+          // and free orders on the date (server count) keep them under the block (the server lists only orders with money)
+          : <R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} fallback={soldCount > 0 ? children : null} />)}
+        {!refundOn && soldCount > 0 && children}
       </div>
     );
   }

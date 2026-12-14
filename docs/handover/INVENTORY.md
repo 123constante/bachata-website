@@ -1,30 +1,60 @@
-# INVENTORY: redeem outcomes x join screens (fix-join-outcomes-r1-cont)
+# INVENTORY: the cancelled date on the event page (refunds-on-night fix, dt_7dd39e06a93e)
 
-Source of outcomes: live body of `redeem_organiser_invite_v1` (pg_proc, prod `stsdtacfauprzrdebmzg`, read-only SELECT 2026-11-01).
-Client mapping: `interpretJoinRedeem` (`joinModel.ts:222`) -> `redeemAction` (`joinModel.ts:~250`) -> `applyRedeem` (`JoinPage.tsx:191`), called from the Join tap (`JoinPage.tsx:248`) and the post-sign-in safety stop (`JoinPage.tsx:235`).
+Scope: what an owner sees today on a CANCELLED date in the organiser event page (`organiserMatchEventPage` on),
+weekly and one-off, with and without `organiserRefundOnNight`. Website paths are under `src/modules/organiser/p3/`.
 
-| # | Server answer | Client outcome | Action | Screen (JoinScreens.tsx) | Test |
+| # | Field / state / option | Weekly | One-off | Website file:line | Fix batch |
 |---|---|---|---|---|---|
-| 1 | exception `authentication_required` | sign_in | sign out, clear step | email step | table row `sign_in` |
-| 2 | `sign_in_required` (anonymous) | sign_in | sign out | email step | `joinModel.test.ts` |
-| 3 | `unconfirmed_account` | refused | stop refused | StopScreen `refused` (:313) | table row `refused` |
-| 4 | exception `profile_incomplete` / reason | profile_incomplete | refetch completion | About step | table row |
-| 5 | `email_unproven` | email_unproven | stop | StopScreen `email_unproven` (:282) | table + page row |
-| 6 | `email_mismatch` (+hint) | wrong_account | stop | StopScreen `wrong_account` (:303) | table + page row |
-| 7 | `ok` `already_member` | done | done | DoneScreen (:164) | table row `done` |
-| 8 | `rate_limited` | rate_limited | stop | StopScreen `rate_limited` (:251) | table + page row |
-| 9 | `invalid` / 10 `used` / 11 `revoked` / 12 `expired` | dead | refetch preview | DeadScreen (:190) | table row `dead` |
-| 13 | `team_full` | refused | stop refused | StopScreen `refused` (:313) | page row |
-| 14 | `not_linked` (person-bound only; ONLY outcome that writes an attempt row) | not_linked | stop | StopScreen `not_linked` (:292), the only "told" copy | table + page row |
-| 15 | `ok` `redeemed` | done | done | DoneScreen | table row |
-| - | RPC transport error / unknown | failed | stop network | StopScreen `network` (:273) | table row `failed` |
+| 1 | "This date is cancelled." line | yes | yes | `v2/CancelNight.tsx:253` | kept |
+| 2 | Cancel reason | yes | yes | `v2/CancelNight.tsx:254` (`CancelledReason`) | kept |
+| 3 | Put back button (+ error line) | yes | yes | `v2/CancelNight.tsx:255-256` | kept |
+| 4 | Remove extra date link | extra dates only | no | `v2/CancelNight.tsx:257` | kept |
+| 5 | Ended series: line only, no buttons | yes | yes | `v2/NightCancelled.tsx:19`, `v2/CancelNight.tsx:261` | kept |
+| 6 | Event cancelled: event line only | yes | yes | `v2/CancelNight.tsx:239` | kept |
+| 7 | Sold tiles / hub (`children` = `hubEl`) | when sold > 0 | when sold > 0 | `v2/EditorV2.tsx:258`, `v2/NightBody.tsx` cancelled branch | changed (item 2: kept under the block when free guests exist) |
+| 8 | One-off rows (name, date, music, organisers, end card) = `OneOffRows` in `children` | no | when sold > 0 | `v2/EditorV2.tsx:258`, `v2/OneOffBody.tsx:118` | changed (item 1: never replaced by the block) |
+| 9 | Refund block: line ("N orders to refund, £X" / "Nothing left to refund." / "No paid tickets to refund.") | flag on | flag on | `r4/R4NightRefund.tsx` night look, `r4/r4RefundModel.ts` `refundBlockOf` | kept |
+| 10 | Refund all £X (red) | flag on, money left | flag on, money left | `r4/R4NightRefund.tsx` night look | changed (item 4: hidden while re-reading after a good Refund all) |
+| 11 | Order rows: name, tickets, amount, mixed note, Refund / Refunded | flag on | flag on | `r4/R4NightRefund.tsx` night look | changed (item 3: refunded row prints tickets only) |
+| 12 | Foot "All N orders show here." | flag on | flag on | `r4/R4NightRefund.tsx` `NIGHT_LOOK_COPY.foot` | changed (item 2: "paid orders" when free sales exist) |
+| 13 | Confirm sheet (Refund / Keep, mixed-night line, sheet error) | flag on | flag on | `r4/R4NightRefund.tsx` `sheetEl` | kept |
+| 14 | Loading / not allowed (manager) / no paid order: no block, tiles as before | flag on | flag on | `r4/R4NightRefund.tsx` fallback | kept (one-off: rows drawn by NightBody, not fallback) |
+| 15 | Load error + Try again, tiles under it | flag on | flag on | `r4/R4NightRefund.tsx` error branch | kept |
+| 16 | Green / red result note | flag on | flag on | `r4/R4NightRefund.tsx` `said` | kept |
+| 17 | `after` (EventStatus, one-off live) | n/a | NOT drawn on a cancelled date (branch returns before it) | `v2/NightBody.tsx` cancelled branch | kept, as on main |
 
-Coverage: 15 server outcomes, 15 mapped to a screen or action, none silently omitted. (The "refused" bucket carries unconfirmed_account and team_full via their own reason copy.)
-
-## Join page screens
-Email step (`EmailStep` :108), Code step (:123), About step, Join step (:153), Done (:164), WrongAccount (:177), Dead (:190), NoProfile (:202), StopScreen kinds (:235): blocked_domain, rate_limited, network, email_unproven, not_linked, wrong_account, already_bound, refused.
+Public page: a cancelled date on `/event/:id` shows the event's cancelled state only (no organiser fields, no
+refunds); unchanged by this PR (`src/modules/event-page/BentoPage.tsx`, not touched).
 
 ## GAPs
-- GAP: the admin app invite-issue screen lives in `bachata-admin-11april`, not in this repo; not inventoried here.
-- GAP: public invite page `/invite/:token` is this same JoinPage (`InviteRedeemPage.tsx` wraps it); the older redeem copy table (`inviteModel.ts` REDEEM_COPY) still has team_full copy but the join page shows it via `refused`. Not changed.
-- GAP: after sign-in, a `rate_limited` stop is tagged `from: 'join'` (same as the Join tap); its retry re-runs the Join tap. Acceptable, not changed.
+- GAP: admin app (`bachata-admin-11april`) file:line not inventoried: that repo is outside this session's scope.
+  The admin refund screen is the source of the R4 copy; this PR changes no shared copy.
+- GAP: free (total 0) orders are never listed by `organiser_night_refund_summary_v1`; the only way to reach free
+  guests on a cancelled weekly date is the Sold tiles, hence item 2.
+- GAP: on a one-off with 0 sold, `OneOffRows` is not drawn on a cancelled date (as on main).
+
+Coverage: 17 rows; kept 12, changed 5 (rows 7, 8, 10, 11, 12), missing 0.
+
+## refunds-on-night fix 2: when the Sold tiles stay under the block (weekly cancelled date)
+
+Flag on (`organiserRefundOnNight` + `organiserTicketing` + `organiserCancelRefund`), weekly, cancelled date.
+`children` = the Sold tiles/hub (`v2/EditorV2.tsx:255`); NightBody passes them as `fallback` only when sold > 0
+(`v2/NightBody.tsx:295`).
+
+| # | State | Tiles | Where (file:line) | Status |
+|---|---|---|---|---|
+| 1 | Loading | shown (fallback) | `r4/R4NightRefund.tsx:50` | kept |
+| 2 | Load error + Try again | shown under the error line | `r4/R4NightRefund.tsx:47` | kept |
+| 3 | Not allowed (manager) / no listed order (`refundBlockOf` null) | shown (fallback) | `r4/R4NightRefund.tsx:52` | kept |
+| 4 | Block drawn, server `free_orders_to_end` = 0 | hidden, foot "All N orders show here." | `r4/R4NightRefund.tsx:112,138,141` | kept |
+| 5 | Block drawn, `free_orders_to_end` > 0 | shown under the block, foot "All N paid orders show here." | `r4/R4NightRefund.tsx:112,138,141` | changed (was: sold > listed tickets, which hid free guests once a listed order was refunded) |
+| 6 | Sold = 0 | none to show (`fallback` null) | `v2/NightBody.tsx:295` | kept |
+| 7 | Flag off | shown when sold > 0 | `v2/NightBody.tsx:296` | kept |
+
+## GAPs (fix 2)
+- GAP: `soldCount` (from `ticketsSold`, `v2/EditorV2.tsx:142`) is the brief's "paid orders only" count; if a date has
+  free guests but no paid ticket left in it, `fallback` is null (row 6) and the free guests are not reachable from
+  the cancelled date. Not changed: outside the brief's 3 files / no change to `EditorV2.tsx`.
+- GAP: the drawn state (weekly, every sale paid) is row 4; not re-walked in a browser on prod data this round.
+
+Coverage (fix 2): 7 rows; kept 6, changed 1 (row 5), missing 0.

@@ -227,6 +227,10 @@ export const flags = {
   // hidden. Needs organiserTicketing. OFF = the night page is exactly as before and no refund read is called.
   // Turn on with VITE_ENABLE_ORGANISER_CANCEL_REFUND=true (Vercel env) -- no code change.
   organiserCancelRefund: import.meta.env.VITE_ENABLE_ORGANISER_CANCEL_REFUND === 'true',
+  // Refund block on the event page's cancelled date (docs/briefs/refunds-on-night.md on brief/refunds-on-night).
+  // Needs organiserTicketing and organiserCancelRefund. OFF = the cancelled date is exactly as before, no refund read.
+  // Turn on with VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT=true (Vercel env) -- no code change.
+  organiserRefundOnNight: import.meta.env.VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT === 'true',
   // T3 price steps (docs/briefs/ticket-t3-price-steps-editor.md): the "Price changes" block in the
   // ticket editor. Needs organiserTicketing. OFF = the editor is exactly as before.
   // Turn on with VITE_ENABLE_TICKET_PRICE_STEPS_EDITOR=true (Vercel env) -- no code change.
