@@ -2,6 +2,9 @@
 
 Branch: `claude/extra-date-s4b-remove` (PR #3179). Flag `organiserExtraDate`, off.
 
+Size: 3 files, 40 lines
+Design: frozen mockup frame docs/design/extra-date/06-remove-sheet (branch brief/extra-date-s4)
+
 Read first: `docs/review/3179-r2.md` on branch `claude/review-3179-r2`.
 
 Changes, all in `src/modules/organiser/p3/v2/RemoveExtra.tsx`:
