@@ -138,7 +138,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand, series: boolean): WriteStep => (series
     ? { part: V2.cancelNight, target: 'series', id: ws.series.id, version: null, command, order: 1 }
     : { part: V2.cancelNight, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
-  const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true });
+  const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true, quiet: flags.organiserMatchEventPage });
   const [plain, setPlain] = useState<V2ToastState | null>(null);
   const say = (text: string) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text }));
   const ref = publicEventRefOf(ws.series);
@@ -169,7 +169,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (r.ok) openAddedNight(id);
     return r;
   };
-  const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
+  const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true, quiet: flags.organiserMatchEventPage });
 
   const shell = flags.organiserMatchEventPage;
   const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
