@@ -24,6 +24,11 @@ Tests must use a real router (`BrowserRouter` in jsdom, so real history and pops
 ## Bug 3: "+ Add a date" looks light
 On the preview it renders in the page font at regular weight. Frame 28 shows Inter 700. Give `.ev2-sheet.ds-page .ds-add` (and `.ds-more`) the Inter family explicitly and make sure the 700 / 600 weight wins.
 
+## Review r3 (docs/review on claude/review-3178-r3): same PR, fix too
+- **B1 (blocker):** "+ Add a date" in the list (`DatesSheet.tsx` ~59) closes the list and opens the form in one click. The list cleanup calls `history.back()`, which arrives late; the add form (`AddDateForm.tsx` ~161) has by then added its own entry and Back listener, so it closes at once and clears its stored date. The same delayed Back is the likely cause of Bug 1. The test must use the real add form and a real, delayed `history.back()`.
+- **Font:** the hint, "+ Add a date", "Show N more dates" and the finished-event line fall back to the system font: `Inter` is not loaded, only `Inter Variable`. Set `font-family: 'Inter Variable', Inter, system-ui, sans-serif` on `.ev2-sheet.ds-page .ev2-sheet-body` and keep `inherit` on the buttons. This replaces the family wording in Bug 3.
+- **Night look flag:** `look.css` rules for sheet title, panel and hint are exactly as specific as the new `.ds-page` ones. Add one more class to the new selectors so order does not matter.
+
 Do not edit other sheets. Another session works on the organiser screens: keep any `EditorV2.tsx` change to the dates-list wiring only.
 
 Write docs/briefs/extra-date-s4a-fix3.handover.md: what was done, what was not verified.
