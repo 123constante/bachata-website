@@ -51,18 +51,29 @@ function parseNight(raw: unknown): RaffleWinCard['night'] {
 }
 
 /** The win to show: a locked win with a QR token. Anything else (no wins, error shape) = no card. */
-export function parseMyWins(data: unknown): RaffleWinCard | null {
+export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWinCard | null {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
+  // fix (raffleWinFixes2): a scanned win has no token; keep it as a fallback while the night is not over,
+  // and let a locked win with a token anywhere in the list beat it.
+  let fallback: RaffleWinCard | null = null;
   for (const r of rows) {
     if (!isObj(r)) continue;
     const win = isObj(r.win) ? r.win : r;
-    const attended = win.attended === true || r.attended === true;
+    const attended = win.attended === true || r.attended === true || (fix && str(win.state) === 'attended');
     if (str(win.state) !== 'locked' && !attended) continue;
     const qrToken = str(win.qr_token);
+    if (fix && attended && !qrToken) {
+      const nightRaw = isObj(win.night) ? win.night : null;
+      const endKey = nightRaw ? (str(nightRaw.end_local) ?? str(nightRaw.start_local) ?? '').slice(0, 10) : '';
+      const night = parseNight(nightRaw);
+      if (!fallback && night && /^\d{4}-\d{2}-\d{2}$/.test(endKey) && todayKey <= endKey) fallback = { winId: str(win.id), qrToken: '', attended: true, night };
+      continue;
+    }
     if (!qrToken) continue;
+    if (fix && attended) { fallback ??= { winId: str(win.id), qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) }; continue; }
     return { winId: str(win.id), qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) };
   }
-  return null;
+  return fallback;
 }
 
 /** Every QR token in a raffle_my_wins_v1 reply (the door page asks: is this visitor the winner?). */
