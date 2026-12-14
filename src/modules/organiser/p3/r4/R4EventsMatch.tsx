@@ -176,7 +176,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
     if (!link) return;
     setSaid(null);
-    const first = g.nights.find((n) => !n.old);
+    const first = g.nights.find((n) => !n.old && !n.cancelled);
     const when = first ? shortDay(first.date) : '';
     const out = await shareText(g.r.name, captionOf(g.r.name, when, link), link);
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
@@ -298,7 +298,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
           )}
           {lone && lone.nights.some((n) => !n.old) && (
             <Link to={P3_PATHS.event(lone.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={lone.row.id}>
-              <span><b>{(() => { const p = parts((lone.nights.find((n) => !n.old) as Night).date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : ''; })()}</b></span><i aria-hidden="true">&rsaquo;</i>
+              <span><b>{(() => { const n = lone.nights.find((x) => !x.old) as Night; const p = parts(n.date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${n.cancelled ? '' : p.mon}` : ''; })()}</b>{(lone.nights.find((x) => !x.old) as Night).cancelled ? <span data-testid="r4me-row-cancelled">Cancelled</span> : null}</span><i aria-hidden="true">&rsaquo;</i>
             </Link>
           )}
         </section>
