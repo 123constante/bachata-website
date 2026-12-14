@@ -4,7 +4,8 @@ export const FLY = {
   close: 'Close',
   tapHint: 'Tap a picture to move it, remove it or make it the main one.',
   start: 'Start with your flyer.',
-  thisNight: (dateWords: string) => `This changes ${dateWords} only.`,
+  /** Helper line only: short form of the date words ("Fri 11 Dec"). */
+  thisNight: (dateWords: string) => `This changes ${dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1')} only.`,
   main: 'Main',
   add: '+ Add',
   done: 'Done',

@@ -118,7 +118,7 @@ describe('VideoSheet', () => {
   });
   it('night scope line names the date', () => {
     setup([], 'night');
-    expect(screen.getByTestId('video-scope').textContent).toBe('This changes Thursday 26 November only.');
+    expect(screen.getByTestId('video-scope').textContent).toBe('This changes Thu 26 Nov only.');
   });
 });
 

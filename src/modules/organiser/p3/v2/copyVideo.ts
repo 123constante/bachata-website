@@ -15,7 +15,8 @@ export const VID = {
   different: 'Upload a different one',
   remove: 'Remove video',
   every: 'Same every week.',
-  night: (dateWords: string) => `This changes ${dateWords} only.`,
+  /** Helper line only: short form of the date words ("Fri 11 Dec"). */
+  night: (dateWords: string) => `This changes ${dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1')} only.`,
   full: 'The gallery is full. Remove a picture first.',
   onEvery: 'Video is on every date.',
 } as const;

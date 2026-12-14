@@ -10,7 +10,7 @@ import type { AboutCtx } from './eventAboutFixture';
  * (commands are answered by eventFixture.tsx's local stub).
  * Covered by data, not by an upload (the screen is the same one): ev-v-flyer-added, -photo, -video-tile and -full start with the pictures already in the gallery;
  * ev-v-flyer-empty starts with no flyer and no pictures (the app does not let the only picture be removed, so Remove cannot get there).
- * Differences (the app draws it differently; no app screen changed): the sheet says "This changes Friday 11 December only." (frame: "Fri 11 Dec");
+ * Differences (the app draws it differently; no app screen changed): the sheet says "This changes Fri 11 Dec only." (matches the frame);
  * the full count reads 10 pictures in the gallery plus the main one (frame: 10 pictures in all); the full frame's note "1 added. 2 did not fit: 10 is the most." needs an upload.
  * Not covered: ev-v-flyer-video-first-error. The app's add screen has no "Or paste a video link" field and no "Add the video" button (the frame's
  * ev-v-flyer-add shows them too, so that case is partly covered: the add screen with "Photos from your phone" and "Back to all pictures").

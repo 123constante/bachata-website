@@ -246,7 +246,7 @@ describe('FlyerSheet new look (flag organiserMatchEventPage)', () => {
   it('empty: starts with the flyer, no writes on Done', () => {
     const p = sheet({ mode: 'night' });
     expect(screen.getByText('Start with your flyer.')).toBeTruthy();
-    expect(screen.getByText('This changes Thursday 26 November only.')).toBeTruthy();
+    expect(screen.getByText('This changes Thu 26 Nov only.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('fl-done'));
     expect(p.onClose).toHaveBeenCalled();
     expect(p.onFlyer).not.toHaveBeenCalled();

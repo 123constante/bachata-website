@@ -26,9 +26,9 @@ const DESC = ['Description', 'Publish change', '\u2728 Write it for me', '\uD83E
 const VID = ['Video', 'Close'];
 const EMPTY_VID = [...VID, '\u2B06 Upload from my phone', 'Add', 'YouTube or Vimeo link, or a short clip up to 50 MB.', 'Same every week.'];
 const WORDS: Record<AboutCase, string[]> = {
-  'ev-v-desc': [...DESC, 'This changes Friday 11 December only.'],
+  'ev-v-desc': [...DESC, 'This changes Fri 11 Dec only.'],
   'ev-v-desc-every': DESC,
-  'ev-v-desc-empty': [...DESC, 'This changes Friday 11 December only.', 'To tidy, type or paste something first.'],
+  'ev-v-desc-empty': [...DESC, 'This changes Fri 11 Dec only.', 'To tidy, type or paste something first.'],
   'ev-v-desc-writing': [...DESC, 'Writing'],
   'ev-v-desc-written': [...DESC, 'Written from what is on this event. Check it.', 'Put my words back'],
   'ev-v-desc-tidying': [...DESC, 'Tidying'],

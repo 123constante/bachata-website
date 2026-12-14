@@ -23,7 +23,7 @@ afterEach(cleanup);
 
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-b-frames.md), checked after its taps. Differences are listed in eventFlyerFixture.ts. */
 const GRID = ['Flyer and photos', 'Close', 'Tap a picture to move it, remove it or make it the main one.', '\u2605 Main', '+ Add', 'Done'];
-const NIGHT = 'This changes Friday 11 December only.';
+const NIGHT = 'This changes Fri 11 Dec only.';
 const TILE = ['Close', '\u2605 Make it the main picture', '\u2190 Move earlier', 'Move later \u2192', 'Remove', 'Back to all pictures'];
 const WORDS: Record<FlyerCase, string[]> = {
   'ev-v-flyer': [...GRID, NIGHT],
