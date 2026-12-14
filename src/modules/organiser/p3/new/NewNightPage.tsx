@@ -51,19 +51,33 @@ function weeklyLabel(weekdays: number[] | undefined, firstDate: string): string 
   const names = ordered.map((n) => WEEKDAY_NAMES[n].slice(0, 3));
   return `Every ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+/** The gap between repeats: 1 when unset or not a whole number above 1. */
+const repeatGap = (live: CreateDraft): number => { const n = Number(live.repeat.interval); return Number.isInteger(n) && n > 1 ? n : 1; };
+/** "Fridays" / "Tue and Thu": the repeat weekdays for the line under the name of an every-N-weeks event. */
+function weekdaysPlain(weekdays: number[] | undefined, firstDate: string): string {
+  const [y, m, d] = firstDate.split('-').map(Number);
+  const days = Array.from(new Set(weekdays ?? [])).filter((n) => n >= 0 && n <= 6);
+  if (!days.length) days.push(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
+  const ordered = days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  if (ordered.length === 1) return `${WEEKDAY_NAMES[ordered[0]]}s`;
+  const names = ordered.map((n) => WEEKDAY_NAMES[n].slice(0, 3));
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
 /** The date button in the header: short form, or the repeat words. */
 function headDate(live: CreateDraft, dates: string[], today: string): string {
   if (!dates.length) return 'Pick a date';
   const freq = repeatFreq(live);
-  if (freq === 'monthly') return 'Every month';
+  const n = repeatGap(live);
+  if (freq === 'monthly') return n > 1 ? `Every ${n} months` : 'Every month';
   if (freq === 'weekly') {
-    return weeklyLabel(live.repeat.weekdays, dates[0]);
+    return n > 1 ? `Every ${n} weeks` : weeklyLabel(live.repeat.weekdays, dates[0]);
   }
   return shortDate(dates[0], today);
 }
 /** The quiet line under the name; '' = none. */
 function underName(live: CreateDraft, dates: string[], today: string): string {
   if (!dates.length) return '';
+  if (repeatFreq(live) === 'weekly' && repeatGap(live) > 1) return `${weekdaysPlain(live.repeat.weekdays, dates[0])}. From ${shortDate(dates[0], today)}`;
   if (repeatFreq(live)) return `From ${shortDate(dates[0], today)}`;
   if (kindInfo(live.kind)?.when === 'dates' && live.extraDates.length === 0) return 'More dates to pick';
   return '';
@@ -172,6 +186,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>
+        {handoff && <p className="nn-flyer-line" data-testid="nn-flyer-line">Read from your flyer. Please check.</p>}
         <div className="nn-head">
           <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{headDate(live, dates, today)}</button>
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
