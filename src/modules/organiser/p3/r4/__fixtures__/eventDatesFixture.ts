@@ -9,7 +9,8 @@ import { unclaimedKey } from '../../v2/ClassInvites';
  * Data for the ev-d-* cases of the event fixture page (the date screens: list, a date, its sheets, past dates, repeats).
  * Each case starts from a normal page and the taps in eventDatesTaps.json (real app controls) bring up the frame. A frame that
  * follows a save (changed, changed-list, undo-ask, date-saved, repeats-saved) is seeded as the state after the save: data or router state, never a server.
- * ev-d-undone: its note ("same as every Friday again") is local state of a run that needs the undo reads to answer, so the case shows the date after the undo without that note.
+ * Two cases are walked through their save (datesRpc answers it, never a server): ev-d-date-saved (the date write, then the workspace read with the new date)
+ * and ev-d-undone (seeded changed like ev-d-undo-ask; the undo write, then the reads after it, answer the undone state).
  */
 export const DATE_CASES = [
   'ev-d-list', 'ev-d-date', 'ev-d-date-later', 'ev-d-every', 'ev-d-past-date', 'ev-d-past-events', 'ev-d-scope-sheet', 'ev-d-changed', 'ev-d-changed-list',
@@ -27,14 +28,13 @@ export interface DatesCtx {
   seedNight: (qc: QueryClient, sid: string, i: number) => void;
 }
 
-const CHANGED: ReadonlySet<DateCase> = new Set(['ev-d-changed', 'ev-d-changed-list', 'ev-d-undo-ask']);
+const CHANGED: ReadonlySet<DateCase> = new Set(['ev-d-changed', 'ev-d-changed-list', 'ev-d-undo-ask', 'ev-d-undone']);
 const ONE: ReadonlySet<DateCase> = new Set(['ev-d-one-date-page', 'ev-d-date-sheet', 'ev-d-date-empty', 'ev-d-date-saved']);
 /** The Mondays of the repeats-saved frame (the page reads "Weekly on <weekday of the picked date>"). */
 const MONDAYS = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11'];
 
 /** Where the page starts: a page case lands on its event page, everything else on My events (the taps go from there). */
 export function datesStart(c: DateCase, ctx: Pick<DatesCtx, 'BF' | 'WS'>): string | null {
-  if (c === 'ev-d-date-saved') return ctx.WS;
   if (c === 'ev-d-repeats-saved') return `${ctx.BF}?tab=every`;
   return null;
 }
@@ -46,7 +46,7 @@ export function datesRows(c: DateCase, ctx: DatesCtx): unknown[] {
   const bfDates = c === 'ev-d-repeats-saved' ? MONDAYS : ctx.FRIDAYS;
   const bf = ctx.homeRow(ctx.BF, 'Bachata Fridays', c === 'ev-d-past-events' ? 'ended' : 'live', bfDates);
   if (CHANGED.has(c)) bf.next_dates = (bf.next_dates as Array<Record<string, unknown>>).map((n) => (n.occurrence_date === '2026-12-11' ? { ...n, has_own_changes: true } : n));
-  if (ONE.has(c)) return [bf, ctx.rows.sun, ctx.homeRow(ctx.WS, 'Winter social', 'live', [c === 'ev-d-date-saved' ? '2027-01-09' : '2026-12-19'])];
+  if (ONE.has(c)) return [bf, ctx.rows.sun, ctx.homeRow(ctx.WS, 'Winter social', 'live', ['2026-12-19'])];
   return [bf, ctx.rows.sun, ctx.rows.xmas, ctx.rows.past];
 }
 
@@ -72,7 +72,7 @@ export function seedDates(qc: QueryClient, c: DateCase, ctx: DatesCtx) {
     if (prog) qc.setQueryData(occurrenceProgrammeQueryKey(`${BF}-4`), { ...prog, sessions: prog.sessions.map((s) => (s.series_item_id === 'fx-it-beg' ? { ...s, level_keys: ['improver'] } : s)) });
   }
   if (c === 'ev-d-date-saved') {
-    qc.setQueryData(eventWorkspaceQueryKey(WS), parseEventWorkspace(ctx.workspaceOf(WS, 'Winter social', 'one_off', ['2027-01-09'], 'live')));
+    // The page starts on the one date of 19 Dec (the normal seed); the save is answered by datesRpc, which returns 9 Jan.
     // raffleNewDate: the raffle night follows the saved date (the tile reads its entries by date: 12, not a dash).
     const raffle = qc.getQueryData<{ kind: string; read: { nights: Array<Record<string, unknown>> } }>(raffleNightsQueryKey(WS));
     if (raffle) qc.setQueryData(raffleNightsQueryKey(WS), { ...raffle, read: { ...raffle.read, nights: raffle.read.nights.map((n) => ({ ...n, date: '2027-01-09' })) } });
@@ -102,4 +102,35 @@ export function seedDates(qc: QueryClient, c: DateCase, ctx: DatesCtx) {
   // Fri 18 Dec has its own changes: a new repeat would remove it.
   if (c === 'ev-d-repeats-warn') patch((raw) => { raw.occurrences[5] = { ...raw.occurrences[5], has_override: true, override_keys: ['venue_id'] }; }, ctx.FRIDAYS);
   if (c === 'ev-d-repeats-saved') patch((raw) => { raw.series.series.recurrence_rule = { ...(ctx.RULE as object), weekdays: [1] }; raw.series.series.default_start_date = MONDAYS[0]; }, MONDAYS);
+}
+
+/** What the fake client keeps between calls: whether the case's write has happened yet. */
+export interface DatesRpcState { written: boolean }
+const NEW_DATE = '2027-01-09';
+
+/**
+ * Local answers for the two walked-through cases (ev-d-date-saved, ev-d-undone). Returns the rpc result, or null to let the stub's default apply.
+ * A write answers success and flips state.written; the reads after it return the new state. Nothing reaches a server.
+ */
+export function datesRpc(c: DateCase, fn: string, state: DatesRpcState, qc: QueryClient, ctx: DatesCtx): { data: unknown; error: null } | null {
+  const ok = (data: unknown) => ({ data, error: null });
+  const isWrite = fn === 'series_command_p5' || fn === 'occurrence_command_p5' || fn === 'organiser_set_occurrence_programme_v1';
+  if (c === 'ev-d-date-saved') {
+    if (isWrite) { state.written = true; return ok({ ok: true, new_version: 8 }); }
+    if (fn === 'admin_event_workspace_p5' && state.written) return ok(ctx.workspaceOf(ctx.WS, 'Winter social', 'one_off', [NEW_DATE], 'live'));
+    return null;
+  }
+  if (c !== 'ev-d-undone') return null;
+  if (fn === 'organiser_set_occurrence_programme_v1') { state.written = true; return ok({ ok: true, changed: true, version: 2, sessions: [] }); }
+  if (isWrite) { state.written = true; return ok({ ok: true, new_version: 8 }); }
+  const occ = `${ctx.BF}-4`;
+  if (fn === 'organiser_get_occurrence_programme_v1') {
+    const prog = qc.getQueryData<{ sessions: Array<Record<string, unknown>>; sessionPeople: unknown[]; version: number }>(occurrenceProgrammeQueryKey(occ));
+    if (!prog) return null;
+    const sessions = state.written ? prog.sessions.map((s) => (s.series_item_id === 'fx-it-beg' ? { ...s, level_keys: ['beginner'] } : s)) : prog.sessions;
+    return ok({ occurrence_id: occ, series_id: ctx.BF, occurrence_date: ctx.FRIDAYS[4], version: prog.version, editable: true, not_editable_reason: null, sessions, session_people: prog.sessionPeople });
+  }
+  if (fn === 'event_view_p5') return ok({ event: {}, occurrence: { id: occ, date: ctx.FRIDAYS[4], version: 1, lifecycle_status: 'scheduled' }, schedule: { local_start_time: '20:00', local_end_time: '02:00' }, program: [], added_sessions: [] });
+  if (fn === 'admin_event_workspace_p5' && state.written) return ok(ctx.workspaceOf(ctx.BF, 'Bachata Fridays', 'recurring', ctx.FRIDAYS, 'live'));
+  return null;
 }
