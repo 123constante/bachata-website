@@ -14,13 +14,13 @@ import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { allItems } from '../../events/programmeSeriesModel';
-import { seriesTree } from '../data/sessions';
+import { peopleOfItem, seriesTree } from '../data/sessions';
 import { waysInLabel } from './Facts';
 import { doorPriceOf } from './payMode';
 import { useStripe } from '../tickets/data';
 import { AddDatePriceSheet, type PriceSheetResult } from './AddDatePriceSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
-import type { DraftSession } from '../../shared/programmeModel';
+import { buildPayload, changesOf, endsNextDay, peopleChanged, type DraftSession } from '../../shared/programmeModel';
 import { BringBackSheet, type CancelResult } from './CancelNight';
 import { savedLabel, venueListFor, WhereSheet, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
@@ -65,23 +65,27 @@ const readStoredOverride = (seriesId: string): OverridePatch => {
 const writeStoredOverride = (seriesId: string, o: OverridePatch) => {
   try { if (Object.keys(o).length) sessionStorage.setItem(ovKey(seriesId), JSON.stringify(o)); else sessionStorage.removeItem(ovKey(seriesId)); } catch { /* storage blocked */ }
 };
-/** Online ticket prices (pence by ticket type) and edited session times for this one date: kept beside the stored date. */
-interface Extras { tix: Record<string, number>; times: Record<string, { start: string; end: string }> }
+/** What the person changed on one session for this date (the rest comes from the usual session). */
+interface RowEdit { title: string; start: string; end: string; levels: string[]; removed: boolean; people: NonNullable<DraftSession['people']> }
+/** Online ticket prices (pence by ticket type) and edited sessions for this one date: kept beside the stored date. */
+interface Extras { tix: Record<string, number>; rows: Record<string, RowEdit> }
 const exKey = (seriesId: string) => `addDateEx:${seriesId}`;
 const readExtras = (seriesId: string): Extras => {
-  const out: Extras = { tix: {}, times: {} };
+  const out: Extras = { tix: {}, rows: {} };
   try {
     const raw = JSON.parse(sessionStorage.getItem(exKey(seriesId)) ?? 'null') as Partial<Extras> | null;
     for (const [k, v] of Object.entries(raw?.tix ?? {})) if (typeof v === 'number') out.tix[k] = v;
-    for (const [k, v] of Object.entries(raw?.times ?? {})) if (v && typeof v.start === 'string' && typeof v.end === 'string') out.times[k] = { start: v.start, end: v.end };
+    for (const [k, v] of Object.entries(raw?.rows ?? {})) {
+      if (v && typeof v.title === 'string' && typeof v.start === 'string' && typeof v.end === 'string' && Array.isArray(v.levels) && Array.isArray(v.people)) out.rows[k] = { title: v.title, start: v.start, end: v.end, levels: v.levels, removed: v.removed === true, people: v.people };
+    }
   } catch { /* nothing kept */ }
   return out;
 };
 const writeExtras = (seriesId: string, x: Extras) => {
-  try { if (Object.keys(x.tix).length || Object.keys(x.times).length) sessionStorage.setItem(exKey(seriesId), JSON.stringify(x)); else sessionStorage.removeItem(exKey(seriesId)); } catch { /* storage blocked */ }
+  try { if (Object.keys(x.tix).length || Object.keys(x.rows).length) sessionStorage.setItem(exKey(seriesId), JSON.stringify(x)); else sessionStorage.removeItem(exKey(seriesId)); } catch { /* storage blocked */ }
 };
 const writeStored = (seriesId: string, v: string | null) => {
-  if (!v) { writeStoredOverride(seriesId, {}); writeExtras(seriesId, { tix: {}, times: {} }); }
+  if (!v) { writeStoredOverride(seriesId, {}); writeExtras(seriesId, { tix: {}, rows: {} }); }
   try { if (v) sessionStorage.setItem(storeKey(seriesId), v); else sessionStorage.removeItem(storeKey(seriesId)); } catch { /* storage blocked: the date just does not survive the trip */ }
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,7 +96,7 @@ export const clearAddDateReopen = (seriesId: string) => { try { sessionStorage.r
 export const clearStoredAddDate = (seriesId: string) => writeStored(seriesId, null);
 /** Longest the button waits for the fresh version after a version conflict. */
 const CONFLICT_WAIT_MS = 10_000;
-type SheetKind = 'venue' | 'flyer' | 'about' | 'price';
+type SheetKind = 'venue' | 'flyer' | 'about' | 'price' | 'time';
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The "+ Add a date" floating button (spec 48/49). Draws nothing when the rules say no. */
@@ -110,7 +114,7 @@ export function AddDateButton({ ws, today, onOpen, aboveBar }: { ws: EventWorksp
 export interface AddDateFormProps {
   ws: EventWorkspace;
   /** Types on sale for the event (price and online line read them). */
-  onSaleTypes: { pricePence: number; id?: string; name?: string; occurrenceId?: string | null }[];
+  onSaleTypes: { pricePence: number; id?: string; name?: string; occurrenceId?: string | null; kind?: string }[];
   onClose: () => void;
   /** The new date's id, after the workspace reload was started. */
   onAdded: (occurrenceId: string | null, info?: { replay: boolean }) => void;
@@ -158,7 +162,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     const onPop = () => {
       if (skipPop.current) { skipPop.current = false; return; }
       // Back with a sheet open closes the sheet; the form stays.
-      if (sheetOpen.current) { sheetOpen.current = false; setSheet(null); return; }
+      if (sheetOpen.current) { sheetOpen.current = false; setSheet(null); setEditRow(null); return; }
       closing.current = true; writeStored(seriesId, null); onClose();
     };
     window.addEventListener('popstate', onPop);
@@ -178,7 +182,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const closeSheet = () => {
     if (!sheetOpen.current) return;
     sheetOpen.current = false; skipPop.current = true;
-    setSheet(null);
+    setSheet(null); setEditRow(null);
     window.history.back();
   };
   /** Set (value) or remove (null) override keys; an empty result means nothing is sent for them. */
@@ -197,13 +201,21 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
 
   const sessions = useMemo(() => allItems(seriesTree(ws)).sort((a, b) => a.start.localeCompare(b.start)), [ws]);
   const hm = (t: string) => t.slice(0, 5);
-  const usualHead = sessions.length ? { start: hm(sessions[0].start), end: hm([...sessions].sort((a, b) => a.end.localeCompare(b.end))[sessions.length - 1].end) } : null;
-  const timeOf = (it: { key: string; start: string; end: string }) => extras.times[it.key] ?? { start: hm(it.start), end: hm(it.end) };
-  const nowSessions = sessions.map((it) => ({ it, t: timeOf(it) }));
-  const head = nowSessions.length ? { start: [...nowSessions].sort((a, b) => a.t.start.localeCompare(b.t.start))[0].t.start, end: [...nowSessions].sort((a, b) => a.t.end.localeCompare(b.t.end))[nowSessions.length - 1].t.end } : null;
-  const timeChange = head && usualHead && (head.start !== usualHead.start || head.end !== usualHead.end) ? head : null;
+  /** The usual session as a draft row: the shape NightBody saves (buildPayload), with the series session as its original. */
+  const baseRow = (it: (typeof sessions)[number]): DraftSession => {
+    const start = hm(it.start); const end = hm(it.end);
+    const id = it.key.startsWith('i:') ? it.key.slice(2) : it.key;
+    return {
+      key: it.key, type: it.type, title: it.title ?? '', start, end, levels: [...(it.levels ?? [])], removed: false, people: peopleOfItem(it),
+      original: { series_item_id: id, type: it.type, removed: false, title: it.title ?? '', start_time: start, end_time: end, ends_next_day: endsNextDay(start, end), level_keys: [...(it.levels ?? [])] },
+    };
+  };
+  const rowNow = (it: (typeof sessions)[number]): DraftSession => { const e = extras.rows[it.key]; return e ? { ...baseRow(it), ...e } : baseRow(it); };
+  const allRows = sessions.map(rowNow);
+  const shownRows = allRows.filter((r) => !r.removed);
+  const sessionsToSend = Object.keys(extras.rows).length ? buildPayload(allRows) : null;
   const onlineTypes = canSetOnlinePrice
-    ? onSaleTypes.filter((t) => typeof t.id === 'string' && t.pricePence > 0 && !t.occurrenceId).slice(0, 10)
+    ? onSaleTypes.filter((t) => typeof t.id === 'string' && t.pricePence > 0 && !t.occurrenceId && (t.kind === undefined || t.kind === 'night')).slice(0, 10)
     : [];
   const prices = onlineTypes.filter((t) => t.id! in extras.tix && extras.tix[t.id!] !== t.pricePence).map((t) => ({ ticketTypeId: t.id!, pence: extras.tix[t.id!] }));
   const send = async () => {
@@ -212,7 +224,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     setSending(true);
     setProblem(null);
     try {
-      const r = await sendAddDate(addDateRequest({ seriesId, date, version: ws.series.version, key: keyFor(date), override: Object.keys(ov).length ? ov : null, time: timeChange, prices }));
+      const r = await sendAddDate(addDateRequest({ seriesId, date, version: ws.series.version, key: keyFor(date), override: Object.keys(ov).length ? ov : null, sessions: sessionsToSend, prices }));
       writeStored(seriesId, null);
       invalidatePublicEventCaches(qc);
       void reload();
@@ -249,7 +261,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const changedPrice = 'passes' in ov || prices.length > 0;
   const price0 = waysInLabel({ onSaleTypes, paymentMethods: s.payment_methods ?? null, link: s.default_ticket_url ?? null });
   const priceBits = changedPrice
-    ? [doorNow != null && 'passes' in ov ? `${penceLabel(Math.round(doorNow * 100))} door` : null, ...prices.map((p) => `${penceLabel(p.pence)} online`)].filter((x): x is string => !!x)
+    ? [doorNow != null ? `${penceLabel(Math.round(doorNow * 100))} door` : null, ...prices.map((p) => `${penceLabel(p.pence)} online`)].filter((x): x is string => !!x)
     : [];
   const price = priceBits.length ? { m: priceBits[0], s: priceBits.slice(1).join(' \u00B7 ') } : price0;
   const venueId = typeof ov.venue_id === 'string' ? ov.venue_id : s.default_venue_id;
@@ -293,20 +305,27 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     closeSheet();
   };
   const priceBack = () => { patchOv({ passes: undefined }); setExtras((x) => ({ ...x, tix: {} })); closeSheet(); };
-  const openTime = (it: (typeof sessions)[number]) => {
-    const t = timeOf(it);
-    setEditRow({ key: it.key, original: null, type: it.type, title: it.title ?? '', start: t.start, end: t.end, levels: [], removed: false, people: [] });
-  };
+  const openTime = (row: DraftSession) => { if (sheetOpen.current) return; setEditRow(row); openSheet('time'); };
+  const editOf = (row: DraftSession): RowEdit => ({ title: row.title, start: row.start.slice(0, 5), end: row.end.slice(0, 5), levels: row.levels, removed: row.removed, people: row.people ?? [] });
+  /** Keep a session edit only when it really differs from the usual session. */
+  const putRow = (it: (typeof sessions)[number], row: DraftSession) => setExtras((x) => {
+    const rows = { ...x.rows };
+    const base = baseRow(it);
+    const next = { ...row, original: base.original };
+    if (!row.removed && !changesOf(next).any && !peopleChanged(next)) delete rows[it.key]; else rows[it.key] = editOf(row);
+    return { ...x, rows };
+  });
   const saveTime = (row: DraftSession) => {
     const it = sessions.find((x) => x.key === row.key);
-    if (it) setExtras((x) => {
-      const times = { ...x.times };
-      if (row.start === hm(it.start) && row.end === hm(it.end)) delete times[it.key]; else times[it.key] = { start: row.start.slice(0, 5), end: row.end.slice(0, 5) };
-      return { ...x, times };
-    });
-    setEditRow(null);
+    if (it) putRow(it, row);
+    closeSheet();
   };
-  const timesBack = () => setExtras((x) => ({ ...x, times: {} }));
+  const removeSession = (row: DraftSession) => {
+    const it = sessions.find((x) => x.key === row.key);
+    if (it && shownRows.length > 1) setExtras((x) => ({ ...x, rows: { ...x.rows, [it.key]: { ...editOf(baseRow(it)), removed: true } } }));
+    closeSheet();
+  };
+  const timesBack = () => setExtras((x) => ({ ...x, rows: {} }));
   const clearFlyer = () => patchOv({ cover_image_url: undefined, gallery: undefined });
   const day = DATE_RE.test(date) ? fullDate(date).replace(/ \d{4}$/, '') : '';
 
@@ -355,14 +374,18 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
             onChange={(e) => { setDate(e.target.value); setProblem(null); setBringBackError(null); }} />
         </label>
         <div className="adf-blocks" data-testid="adf-blocks">
-          {sessions.map((it) => (
-            <button type="button" key={it.key} className={`${it.type === 'party' ? 'adf-block adf-party' : 'adf-block'} adf-tap${it.key in extras.times ? ' adf-changed' : ''}`} data-testid="adf-block" onClick={() => openTime(it)}>
-              <b>{it.title || (it.type === 'party' ? 'Bachata Party' : 'Bachata Class')}</b>
-              <small>{it.start && it.end ? `${timeOf(it).start} to ${timeOf(it).end}${it.key in extras.times ? ' \u00B7 changed' : ''}` : 'No time yet'}</small>
-            </button>
-          ))}
+          {shownRows.map((r) => {
+            const it = sessions.find((x) => x.key === r.key)!;
+            const changed = r.key in extras.rows;
+            return (
+              <button type="button" key={r.key} className={`${r.type === 'party' ? 'adf-block adf-party' : 'adf-block'} adf-tap${changed ? ' adf-changed' : ''}`} data-testid="adf-block" onClick={() => openTime(r)}>
+                <b>{r.title || (r.type === 'party' ? 'Bachata Party' : 'Bachata Class')}</b>
+                <small>{it.start && it.end ? `${r.start} to ${r.end}${changed ? ' \u00B7 changed' : ''}` : 'No time yet'}</small>
+              </button>
+            );
+          })}
         </div>
-        {Object.keys(extras.times).length > 0 && (
+        {Object.keys(extras.rows).length > 0 && (
           <button type="button" className="adf-ghost" data-testid="adf-times-back" onClick={timesBack}>Back to the usual times</button>
         )}
         <div className="adf-facts">
@@ -411,7 +434,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
           online={onlineTypes.map((t) => ({ id: t.id!, label: t.name ?? 'Online ticket', usual: t.pricePence, value: extras.tix[t.id!] ?? null }))}
           onDone={savePrice} onBack={priceBack} onClose={closeSheet} />
       )}
-      {editRow && <SessionSheetV2 row={editRow} count={1} ctx="night" dayLabel={dateWords} onDone={saveTime} onRemove={() => setEditRow(null)} onClose={() => setEditRow(null)} />}
+      {sheet === 'time' && editRow && <SessionSheetV2 row={editRow} count={shownRows.length} ctx="night" dayLabel={dateWords} onDone={saveTime} onRemove={removeSession} onClose={closeSheet} />}
       <div className="adf-foot">
         <button type="button" className="adf-main" data-testid="adf-main" disabled={mainOff} onClick={onMain}>{mainLabel}</button>
       </div>

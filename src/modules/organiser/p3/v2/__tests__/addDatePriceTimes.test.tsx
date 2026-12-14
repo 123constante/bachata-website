@@ -14,16 +14,27 @@ vi.mock('../WhereSheet', () => ({
 }));
 vi.mock('../AboutSheet', () => ({ AboutSheet: (p: { onSave: (v: string | null) => void }) => <button data-testid="sh-about-empty" onClick={() => p.onSave('')}>empty</button> }));
 vi.mock('../FlyerSheet', () => ({ FlyerSheet: () => null }));
+const ses = vi.hoisted(() => ({ count: [] as number[] }));
 vi.mock('../SessionSheetV2', () => ({
-  SessionSheetV2: (p: { row: { key: string; start: string; end: string }; onDone: (r: unknown) => void }) => (
-    <div><button data-testid="ses-move" onClick={() => p.onDone({ ...p.row, start: '20:00', end: p.row.end })}>move</button>
-      <button data-testid="ses-same" onClick={() => p.onDone({ ...p.row })}>same</button></div>),
+  SessionSheetV2: (p: { row: { key: string; start: string; end: string; title: string; people?: unknown[] }; count: number; onDone: (r: unknown) => void; onRemove: (r: unknown) => void; onClose: () => void }) => {
+    ses.count.push(p.count);
+    return (
+      <div><button data-testid="ses-move" onClick={() => p.onDone({ ...p.row, start: '20:00', end: p.row.end })}>move</button>
+        <button data-testid="ses-same" onClick={() => p.onDone({ ...p.row })}>same</button>
+        <button data-testid="ses-title" onClick={() => p.onDone({ ...p.row, title: 'Renamed' })}>title</button>
+        <button data-testid="ses-dj" onClick={() => p.onDone({ ...p.row, people: [...(p.row.people ?? []), { id: 'dj9', name: 'DJ Nine', role: 'djing', origin: 'added', removed: false }] })}>dj</button>
+        <button data-testid="ses-remove" disabled={p.count <= 1} onClick={() => p.onRemove(p.row)}>remove</button>
+        <button data-testid="ses-x" onClick={p.onClose}>x</button></div>);
+  },
 }));
-vi.mock('../../data/sessions', () => ({ seriesTree: () => ({}) }));
+vi.mock('../../data/sessions', () => ({
+  seriesTree: () => ({}),
+  peopleOfItem: (it: { people?: { profileId: string; name: string; role: string }[] }) => (it.people ?? []).map((p) => ({ id: p.profileId, name: p.name, role: p.role, origin: 'stored', removed: false })),
+}));
 vi.mock('../../../events/programmeSeriesModel', () => ({
   allItems: () => [
-    { key: 'a', type: 'class', title: 'Bachata Class', start: '19:00:00', end: '21:00:00' },
-    { key: 'b', type: 'party', title: 'Bachata Party', start: '21:00:00', end: '23:59:00' },
+    { key: 'i:ia', type: 'class', title: 'Bachata Class', start: '19:00:00', end: '21:00:00', levels: [], people: [] },
+    { key: 'i:ib', type: 'party', title: 'Bachata Party', start: '21:00:00', end: '02:00:00', levels: [], people: [] },
   ],
 }));
 import { AddDateForm, plusDays } from '../AddDateForm';
@@ -52,7 +63,10 @@ const type = (id: string, v: string) => fireEvent.change(screen.getByTestId(id),
 const args = (i = 0) => net.rpc.mock.calls[i][1] as { p_envelope: { idempotency_key?: string; key?: string }; p_date_commands: { kind: string; payload: Record<string, unknown> }[] };
 const setPrice = (door: string, online?: string) => { tap('adf-price'); type('adp-door', door); if (online !== undefined) type(`adp-${T1}`, online); tap('adp-done'); };
 
-beforeEach(() => { net.rpc.mockReset(); net.pend = []; sessionStorage.clear(); });
+const CLASS = { series_item_id: 'ia', type: 'class', removed: false, title: 'Bachata Class', start_time: '19:00', end_time: '21:00', ends_next_day: false, level_keys: [] };
+const PARTY = { series_item_id: 'ib', type: 'party', removed: false, title: 'Bachata Party', start_time: '21:00', end_time: '02:00', ends_next_day: true, level_keys: [] };
+const progCmd = (a: ReturnType<typeof args>) => a.p_date_commands.filter((c) => c.kind === 'occurrence.set_programme');
+beforeEach(() => { ses.count = []; net.rpc.mockReset(); net.pend = []; sessionStorage.clear(); });
 afterEach(cleanup);
 
 describe('parsePence', () => {
@@ -67,7 +81,6 @@ describe('request arguments', () => {
     ['door back to usual value', () => setPrice('10'), []],
     ['online changed', () => setPrice('10', '9.99'), [{ kind: 'ticket.night_price', payload: { ticket_type_id: T1, price_pence: 999 } }]],
     ['online equal to usual', () => setPrice('10', '8'), []],
-    ['time changed', () => { tapFirst('adf-block'); tap('ses-move'); }, [{ kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: '23:59' } }]],
     ['time edit equal to usual', () => { tapFirst('adf-block'); tap('ses-same'); }, []],
   ])('%s', async (_n, act, cmds) => {
     net.rpc.mockResolvedValue(ok);
@@ -162,5 +175,129 @@ describe('review fixes', () => {
     net.pend.forEach((f) => f());
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByTestId('adf-venue').textContent).not.toContain('changed');
+  });
+});
+
+describe('S3c fix round 2: sessions go as one set_programme with the complete set', () => {
+  const sent = async () => { tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(1)); return args(); };
+  it('(a) class start moved: the party still ends 02:00', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    tapFirst('adf-block'); tap('ses-move');
+    const a = await sent();
+    expect(a.p_date_commands.map((c) => c.kind)).toEqual(['occurrence.set_programme']);
+    expect(a.p_date_commands[0].payload).toEqual({ sessions: [{ ...CLASS, start_time: '20:00' }, PARTY] });
+  });
+  it('(b) only the party start changed: the command carries it', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    fireEvent.click(screen.getAllByTestId('adf-block')[1]); tap('ses-move');
+    expect(screen.getAllByTestId('adf-block')[1].textContent).toContain('changed');
+    const a = await sent();
+    expect(a.p_date_commands[0].payload).toEqual({ sessions: [CLASS, { ...PARTY, start_time: '20:00', ends_next_day: true }] });
+  });
+  it('(c) a new title shows changed and is sent', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    tapFirst('adf-block'); tap('ses-title');
+    expect(screen.getAllByTestId('adf-block')[0].textContent).toContain('changed');
+    const a = await sent();
+    expect(a.p_date_commands[0].payload).toEqual({ sessions: [{ ...CLASS, title: 'Renamed' }, PARTY] });
+  });
+  it('(c) an added DJ shows changed and is sent as people_add', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    fireEvent.click(screen.getAllByTestId('adf-block')[1]); tap('ses-dj');
+    expect(screen.getAllByTestId('adf-block')[1].textContent).toContain('changed');
+    const a = await sent();
+    expect((a.p_date_commands[0].payload as { sessions: Record<string, unknown>[] }).sessions[1].people_add).toEqual([{ profile_id: 'dj9', role: 'djing' }]);
+  });
+  it('(d) untouched form sends no commands; opening and saving a block unchanged also sends none', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    tapFirst('adf-block'); tap('ses-same');
+    expect(progCmd(await sent())).toEqual([]);
+    expect(args().p_date_commands).toEqual([]);
+  });
+  it('(e) Back to the usual times restores everything and sends nothing', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    tapFirst('adf-block'); tap('ses-move');
+    fireEvent.click(screen.getAllByTestId('adf-block')[1]); tap('ses-remove');
+    tap('adf-times-back');
+    expect(screen.getAllByTestId('adf-block')).toHaveLength(2);
+    expect(screen.queryByTestId('adf-times-back')).toBeNull();
+    expect((await sent()).p_date_commands).toEqual([]);
+  });
+  it('Remove hides that block for this date, is sent as removed, and Back to the usual times brings it back', async () => {
+    net.rpc.mockResolvedValue(ok); mount();
+    fireEvent.click(screen.getAllByTestId('adf-block')[1]);
+    expect(ses.count.at(-1)).toBe(2);
+    tap('ses-remove');
+    expect(screen.getAllByTestId('adf-block')).toHaveLength(1);
+    expect(screen.queryByTestId('ses-remove')).toBeNull();
+    const a = await sent();
+    expect(a.p_date_commands[0].payload).toEqual({ sessions: [CLASS, { ...PARTY, removed: true }] });
+  });
+  it('with one session left Remove is disabled', () => {
+    mount();
+    fireEvent.click(screen.getAllByTestId('adf-block')[1]); tap('ses-remove');
+    tapFirst('adf-block');
+    expect(ses.count.at(-1)).toBe(1);
+    expect((screen.getByTestId('ses-remove') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('S3c fix round 2: phone Back with the time editor open', () => {
+  it('closes only the editor; the form, typed changes and stored keys stay', async () => {
+    const { p } = mount();
+    setPrice('12'); await new Promise((r) => setTimeout(r, 30));
+    tapFirst('adf-block'); tap('ses-move'); await new Promise((r) => setTimeout(r, 30));
+    tapFirst('adf-block');
+    expect(screen.getByTestId('ses-move')).toBeTruthy();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await waitFor(() => expect(screen.queryByTestId('ses-move')).toBeNull());
+    expect(p.onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('adf-form')).toBeTruthy();
+    expect(screen.getByTestId('adf-price').textContent).toContain('changed');
+    expect(sessionStorage.getItem('addDateEx:s1')).not.toBeNull();
+    expect(sessionStorage.getItem('addDate:s1')).not.toBeNull();
+  });
+  it('X and Done leave the history balanced (one entry for the form only)', () => {
+    const base = vi.spyOn(window.history, 'back');
+    const push = vi.spyOn(window.history, 'pushState');
+    mount();
+    const pushed = push.mock.calls.length;
+    tapFirst('adf-block'); tap('ses-x');
+    tapFirst('adf-block'); tap('ses-same');
+    expect(push.mock.calls.length - pushed).toBe(2);
+    expect(base.mock.calls.length).toBe(2);
+  });
+});
+
+describe('S3c fix round 2: small ones', () => {
+  it('price box shows door AND online when either changed', () => {
+    mount(); setPrice('10', '9');
+    expect(screen.getByTestId('adf-price').textContent).toContain('\u00a310 door');
+    expect(screen.getByTestId('adf-price').textContent).toContain('\u00a39 online');
+  });
+  it('online field only for kind night', () => {
+    mount([{ ...one[0], kind: 'course' } as never, { pricePence: 900, id: T2, name: 'Night', occurrenceId: null, kind: 'night' } as never]);
+    tap('adf-price');
+    expect(screen.queryByTestId(`adp-${T1}`)).toBeNull();
+    expect(screen.getByTestId(`adp-${T2}`)).toBeTruthy();
+  });
+  it.each([
+    ['night_cancelled: ticket.night_price x'], ['command_failed: ticket.night_price x'],
+    ['invalid_payload: owner_add_date_v1 ticket.night_price payload bad'],
+  ])('%s has its own plain sentence', (m) => {
+    const line = addDateProblem({ message: m }, tomorrow).line;
+    expect(line).toMatch(/^Not added\./);
+    expect(line).not.toBe(addDateProblem({ message: 'boom' }, tomorrow).line);
+  });
+  it('price sheet is the mockup: own markup, Close text button, px sizes', () => {
+    mount(); tap('adf-price');
+    const d = screen.getByRole('dialog', { name: /price/i });
+    expect(d.getAttribute('aria-modal')).toBe('true');
+    expect(screen.getByTestId('adp-close').textContent).toBe('Close');
+    expect(screen.getByTestId('adp-done').className).toContain('adp-done');
+    expect(screen.getByLabelText('Price at the door (\u00a3)')).toBeTruthy();
+    expect(screen.getByLabelText('Online ticket (\u00a3)')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('adp-scrim'));
+    expect(screen.queryByTestId('adp-sheet')).toBeNull();
   });
 });

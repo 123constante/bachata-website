@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { parsePence, penceField } from '../../shared/addDate';
 import { V2 } from './copy';
-import { V2Sheet } from './V2Sheet';
 
 interface PriceField { id: string; label: string; usual: number | null; value: number | null }
 export interface PriceSheetResult { door: number | null; online: Record<string, number | null> }
@@ -18,6 +17,8 @@ export function AddDatePriceSheet({ dateLine, door, online, doorLocked, changed,
   onDone: (r: PriceSheetResult) => void; onBack: () => void; onClose: () => void;
 }) {
   const fields = [door, ...online];
+  // The page behind must not scroll while the sheet is open.
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, []);
   const [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.id, startText(f)])));
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = (id: string, v: string) => { setText((t) => ({ ...t, [id]: v })); setErrs((e) => { const n = { ...e }; delete n[id]; return n; }); };
@@ -35,24 +36,25 @@ export function AddDatePriceSheet({ dateLine, door, online, doorLocked, changed,
     if (Object.keys(bad).length) { setErrs(bad); return; }
     onDone({ door: out[door.id] ?? null, online: Object.fromEntries(online.map((f) => [f.id, out[f.id] ?? null])) });
   };
-  const field = (f: PriceField, label: string, locked?: string | null) => (
+  const field = (f: PriceField, label: ReactNode, locked?: string | null) => (
     <div key={f.id}>
-      <label className="flab" htmlFor={`adp-${f.id}`}>{label}</label>
-      <input id={`adp-${f.id}`} className="fld" type="text" inputMode="decimal" data-testid={`adp-${f.id}`} readOnly={!!locked} aria-readonly={!!locked}
+      <label className="adp-lab" htmlFor={`adp-${f.id}`}>{label}</label>
+      <input id={`adp-${f.id}`} className="adp-in" type="text" inputMode="decimal" data-testid={`adp-${f.id}`} readOnly={!!locked} aria-readonly={!!locked}
         aria-invalid={!!errs[f.id]} value={text[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} />
-      {locked ? <p className="txt" data-testid={`adp-lock-${f.id}`}>{locked}</p> : null}
-      {errs[f.id] ? <p className="err" role="alert" data-testid={`adp-err-${f.id}`}>{errs[f.id]}</p> : null}
+      {locked ? <p className="adp-note" data-testid={`adp-lock-${f.id}`}>{locked}</p> : null}
+      {errs[f.id] ? <p className="adp-err" role="alert" data-testid={`adp-err-${f.id}`}>{errs[f.id]}</p> : null}
     </div>
   );
   return (
-    <V2Sheet open title={V2.price} onClose={onClose}>
-      <div className="grp" data-testid="adp-sheet">
-        {field(door, V2.priceSheet.doorField, doorLocked)}
-        {online.map((f) => field(f, online.length > 1 ? V2.priceSheet.ticketField(f.label) : 'Online ticket price (£)'))}
-        <p className="txt" data-testid="adp-only">For {dateLine} only.</p>
-        <button type="button" className="btn pri" data-testid="adp-done" onClick={done}>{V2.done}</button>
-        {changed ? <button type="button" className="btn sec" data-testid="adp-back" onClick={onBack}>Back to the usual price</button> : null}
+    <div className="adp-scrim" data-testid="adp-scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="adp" role="dialog" aria-modal="true" aria-label="Price" data-testid="adp-sheet">
+        <div className="adp-head"><b className="adp-title">Price</b><button type="button" className="adp-close" data-testid="adp-close" onClick={onClose}>Close</button></div>
+        {field(door, <>Price at the door (&pound;)</>, doorLocked)}
+        {online.map((f) => field(f, online.length > 1 ? V2.priceSheet.ticketField(f.label) : <>Online ticket (&pound;)</>))}
+        <p className="adp-only" data-testid="adp-only">For {dateLine} only.</p>
+        <button type="button" className="adp-done" data-testid="adp-done" onClick={done}>Done</button>
+        {changed ? <button type="button" className="adp-done adp-usual" data-testid="adp-back" onClick={onBack}>Back to the usual price</button> : null}
       </div>
-    </V2Sheet>
+    </div>
   );
 }

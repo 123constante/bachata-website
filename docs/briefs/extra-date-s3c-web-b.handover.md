@@ -28,3 +28,25 @@ B3, price sheet restyle and small fixes (N-a..N-f) were not started, so nothing 
 
 Verified: read the brief, review 3168-r1, NightBody/programmeModel/addDate code; read prod function definitions (SELECT only).
 Not verified / not done: everything in the brief's change list; tsc not run (no code changed).
+
+## Fix round 2 (dt_f17f253a698a)
+
+### INVENTORY (price sheet and time editor)
+Price sheet (mockup frame 04), fields/states: title "Price", Close, door field (label, readOnly+reason when passes not owner-shaped), one online field per paid night ticket (label per type when more than one), "For <date> only.", Done, "Back to the usual price" (only when changed), error line per field. Sources: AddDatePriceSheet.tsx (all), AddDateForm.tsx:savePrice/priceBack, admin NightPriceSheet (other repo, not re-read this round), public page shows door price from passes[0] (doorPriceOf, payMode.ts). GAP: admin/public app not read again this round; counts below are for this repo's files only.
+Time editor: SessionSheetV2 (title, times, levels, line-up, remove, type locked for a stored session) opened per series session; Remove now works (hidden for this date, sent as removed), disabled with the sheet's own reason when one is left.
+Coverage: 14 of 14 items in the files above covered by tests (addDatePriceTimes.test.tsx); 0 items checked against admin/public source.
+
+### Done
+- B1+B2: sessions go as ONE `occurrence.set_programme {sessions: buildPayload(rows)}` with the complete set; rows are the series sessions as drafts (original = {series_item_id,type,title,start_time,end_time,ends_next_day,level_keys,removed:false}). set_time shortcut removed. Untouched sends nothing; "Back to the usual times" clears all. Server side (admin branch claude/extra-date-s3c-db2) NOT checked; RPC mocked.
+- B3: time editor goes through openSheet/sheetOpen/closeSheet; popstate closes only the editor.
+- Price sheet rebuilt to the mockup (own markup, .adp-* in addDate.css, px only), summary shows door AND online, online fields only when kind is undefined or 'night', plain sentences for night_cancelled, command_failed and envelope invalid_payload, &pound; entities.
+- Tests written first, run against 3e20a8c34 code: 13 failed, then 103 pass in addDate* tests.
+
+### Reports
+- TYPE_COLS (tickets/ticketsApi.ts:157) has no `kind` and is outside my files, so TicketType never carries kind; the filter is `kind === undefined || 'night'`, i.e. today it filters nothing. Add `kind` to TYPE_COLS/TicketType in another job to make N-a real.
+- Sheet edits the server may refuse on an existing session (type is locked by the sheet already; people/levels/title unknown): not disabled, could not verify the server rule.
+- Brief's file path `p3/shared/addDate.ts` is really `organiser/shared/addDate.ts`; `organiser/shared/__tests__/addDate.test.ts` was updated for the new args.
+
+### Verified / Not verified
+Verified: vitest addDate* (103 pass), mojibake check, tsc run on this head: 0 errors in organiser files (other repo-wide errors are missing generated route types).
+Not verified: 390x844 browser walk, real-data shape survey, pre-ship/lint chain, live RPC, server acceptance of set_programme.

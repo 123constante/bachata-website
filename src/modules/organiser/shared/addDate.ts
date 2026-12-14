@@ -4,7 +4,8 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { fullDate } from './dateWords';
-import { envelope, overrideCommand, setTimeCommand, addDateCommand } from './seriesCommands';
+import { envelope, overrideCommand, addDateCommand } from './seriesCommands';
+import type { WireSession } from './programmeModel';
 import type { CommandEnvelope, OwnerCommand, OverridePatch } from './seriesCommands';
 import { isNetworkFailure, isVersionConflict } from './selfServeErrors';
 import type { SeriesWorkspace } from './seriesModel';
@@ -38,8 +39,8 @@ export interface AddDateArgs {
   date: string;
   version: number | null;
   key: string;
-  /** Set only when the time was changed; London HH:MM as the set_time callers send it. */
-  time?: { start: string; end: string | null } | null;
+  /** The COMPLETE session set of the date (programmeModel.buildPayload), only when a session was touched. */
+  sessions?: WireSession[] | null;
   /** Only the changed keys. */
   override?: OverridePatch | null;
   /** One-night online ticket prices, only those that differ from the usual. At most 10 go. */
@@ -48,14 +49,16 @@ export interface AddDateArgs {
 
 /** owner_add_date_v1 takes this one extra item beside the occurrence commands; it is not a general owner command. */
 interface NightPriceItem { kind: 'ticket.night_price'; payload: { ticket_type_id: string; price_pence: number } }
+interface ProgrammeItem { kind: 'occurrence.set_programme'; payload: { sessions: WireSession[] } }
+type DateItem = OwnerCommand | NightPriceItem | ProgrammeItem;
 export interface AddDateRpcArgs {
   p_envelope: CommandEnvelope;
-  p_date_commands: (OwnerCommand | NightPriceItem)[];
+  p_date_commands: DateItem[];
 }
 
 export function addDateRequest(a: AddDateArgs): AddDateRpcArgs {
-  const commands: (OwnerCommand | NightPriceItem)[] = [];
-  if (a.time) commands.push(setTimeCommand(a.time.start, a.time.end));
+  const commands: DateItem[] = [];
+  if (a.sessions && a.sessions.length > 0) commands.push({ kind: 'occurrence.set_programme', payload: { sessions: a.sessions } });
   if (a.override && Object.keys(a.override).length > 0) commands.push(overrideCommand(a.override));
   for (const p of (a.prices ?? []).slice(0, 10)) commands.push({ kind: 'ticket.night_price', payload: { ticket_type_id: p.ticketTypeId, price_pence: p.pence } });
   return { p_envelope: envelope(a.seriesId, a.version, addDateCommand(a.date), a.key), p_date_commands: commands };
@@ -108,6 +111,9 @@ export function addDateProblem(error: unknown, date: string): AddDateProblem {
   const m = msgOf(error);
   const refused = m.match(/^(not_owner_or_admin|wrong_night|not_night_ticket|night_past|not_paid_ticket|invalid_price|not_found|invalid_payload): ticket\.night_price/);
   if (refused) return { line: PRICE_REFUSAL[refused[1]], action: 'add' };
+  if (/^night_cancelled: ticket\.night_price/.test(m)) return { line: 'Not added. The price could not be set because this date was cancelled. Your changes are kept.', action: 'add' };
+  if (/^command_failed: ticket\.night_price/.test(m)) return { line: 'Not added. The price could not be set. Your changes are kept. Tap Add again.', action: 'retry' };
+  if (/^invalid_payload: owner_add_date_v1 ticket\.night_price payload/.test(m)) return { line: PRICE_REFUSAL.invalid_payload, action: 'add' };
   const taken = m.match(/date_taken: ([0-9a-fA-F-]{36}) (scheduled|cancelled)/);
   if (taken) {
     return taken[2] === 'scheduled'
