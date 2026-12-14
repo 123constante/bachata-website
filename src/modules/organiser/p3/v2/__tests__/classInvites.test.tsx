@@ -7,10 +7,11 @@ import type { DraftSession } from '../../../shared/programmeModel';
 
 const rpc = vi.hoisted(() => vi.fn());
 const flag = vi.hoisted(() => ({ on: true }));
+const mf = vi.hoisted(() => ({ on: false }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserClassInvites' ? flag.on : (t as Record<string | symbol, unknown>)[k]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserClassInvites' ? flag.on : k === 'organiserMatchEventPage' ? mf.on : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 import { SessionSheetV2 } from '../SessionSheetV2';
 import { inviteMessage, invitesForClass, type ClassInvite } from '../ClassInvites';
@@ -33,7 +34,7 @@ function show(r: DraftSession | null, inv_: ReturnType<typeof invite> | null = i
 const calls = (fn: string) => rpc.mock.calls.filter((c) => c[0] === fn);
 const OPEN = /Invite a teacher who isn.t on the site/;
 
-afterEach(() => { cleanup(); rpc.mockReset(); flag.on = true; list = []; });
+afterEach(() => { cleanup(); rpc.mockReset(); flag.on = true; mf.on = false; list = []; });
 
 describe('model', () => {
   it('invitesForClass: this class only, claimed hidden', () => {
@@ -110,6 +111,17 @@ describe('session sheet', () => {
     fireEvent.click(screen.getByText('Remove'));
     await waitFor(() => expect(calls('organiser_class_invite_revoke_v1')[0][1]).toEqual({ p_invite_id: 'v1' }));
   });
+  it('flag on: failed Resend shows the error inside that invite row, once', async () => {
+    mf.on = true;
+    list = [inv(), inv({ invite_id: 'v2', display_name: 'Bo' })];
+    show(row());
+    rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_resend_v1' ? { data: null, error: { message: 'boom' } } : { data: list, error: null }));
+    fireEvent.click((await screen.findAllByText('Resend'))[1]);
+    const err = await screen.findByTestId('class-invite-error');
+    expect(screen.getAllByTestId('class-invite-error')).toHaveLength(1);
+    expect(err.closest('.pm-irow')).toBe(screen.getByText('Bo').closest('.pm-irow'));
+    expect(err.parentElement?.lastElementChild).toBe(err);
+  });
   it('cap and generic errors', async () => {
     show(row(), invite(false));
     rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1' ? { data: null, error: { message: 'cap: 20 open invites' } } : { data: [], error: null }));
@@ -119,7 +131,7 @@ describe('session sheet', () => {
     expect(await screen.findByText('You have 20 invites waiting. Remove one first.')).toBeTruthy();
     rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1' ? { data: null, error: { message: 'boom' } } : { data: [], error: null }));
     fireEvent.click(screen.getByText('Invite on WhatsApp'));
-    expect(await screen.findByText("Couldn't make the link. Try again.")).toBeTruthy();
+    expect(await screen.findByText('Couldn\u2019t make the link. Try again.')).toBeTruthy();
   });
   it('onboarding refusal opens the gate, keeps the typed name, shows no error line', async () => {
     const stop = subscribeGate(() => {});

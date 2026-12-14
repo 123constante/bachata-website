@@ -24,7 +24,7 @@ export const PICKER_COPY = {
 /** Words only the new look (flag organiserMatchEventPage) uses. */
 const PM_COPY = {
   back: '\u2039 Back',
-  inviteRow: (name: string) => `+ Invite ${name} on WhatsApp`,
+  inviteRow: (name: string) => `+ Invite \u201c${name}\u201d on WhatsApp`,
 };
 
 /** The role word the group's rows use: teacher, DJ, MC, performer, dancer. */
@@ -121,7 +121,7 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
           {groups && (
             <>
               {groups.team.length > 0 && <>{<div role="presentation" className="pm-why">{PICKER_COPY.team}</div>}{groups.team.map(mRow)}</>}
-              {groups.all.length > 0 && <>{<div role="presentation" className="pm-why">{PICKER_COPY.allTeachers}</div>}{groups.all.map(mRow)}</>}
+              {groups.all.length > 0 && <>{groups.team.length > 0 && <div role="presentation" className="pm-why">{PICKER_COPY.allTeachers}</div>}{groups.all.map(mRow)}</>}
             </>
           )}
           {ready && !q.isLoading && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}

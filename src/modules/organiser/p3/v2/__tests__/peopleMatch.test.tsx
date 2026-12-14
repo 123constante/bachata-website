@@ -32,12 +32,12 @@ describe('picker', () => {
     expect(screen.getByText('+ Invite \u201cso\u201d on WhatsApp')).toBeTruthy();
     expect(screen.getByTestId('people-picker').className).not.toContain('pm-picker');
   });
-  it('flag on + look match: new look, invite row without quotes', async () => {
+  it('flag on + look match: new look, invite row with curly quotes', async () => {
     hoisted.rows = [{ id: 'p1', name: 'Sofia', avatarUrl: null, sublabel: 'x' }];
     picker('match');
     fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'so' } });
     expect(await screen.findByText('Sofia')).toBeTruthy();
-    expect(screen.getByText('+ Invite so on WhatsApp')).toBeTruthy();
+    expect(screen.getByText('+ Invite \u201cso\u201d on WhatsApp')).toBeTruthy();
     expect(screen.getByTestId('people-picker').className).toContain('pm-picker');
   });
   it('flag off: today\'s words and DOM', async () => {

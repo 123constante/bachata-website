@@ -38,7 +38,7 @@ export const classInvitesKey = (occurrenceId: string) => ['class-invites', occur
 export const waitingInvitesKey = (organiserId: string) => ['class-invites-waiting', organiserId] as const;
 const MAX_NAME = 80;
 const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
-export const FAIL_COPY = "Couldn't make the link. Try again.";
+export const FAIL_COPY = 'Couldn\u2019t make the link. Try again.';
 
 export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
   const d = must(await rpc('organiser_class_invite_list_v1', { p_occurrence_id: occurrenceId }));
@@ -142,10 +142,11 @@ export function ClassInvites(p: ClassInvitesProps) {
   const [asking, setAsking] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorRow, setErrorRow] = useState<string | null>(null);
   const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
   useEffect(() => {
     if (!p.prefill) return;
-    setName(p.prefill.name.slice(0, MAX_NAME)); setError(null); setAsking(true);
+    setName(p.prefill.name.slice(0, MAX_NAME)); setError(null); setErrorRow(null); setAsking(true);
   }, [p.prefill]);
   const refresh = () => qc.invalidateQueries({ queryKey: classInvitesKey(p.occurrenceId) });
   const show = (n: string, l: InviteLink) => setReady({ name: n, message: inviteMessage({ name: n, classTitle: p.classTitle, eventName: p.eventName, dateLabel: p.dateLabel, link: joinLink(l.token) }) });
@@ -153,22 +154,23 @@ export function ClassInvites(p: ClassInvitesProps) {
   const create = useMutation({
     mutationFn: (forward: boolean) => createClassInvite({ occurrenceId: p.occurrenceId, itemId: p.itemId, addedId: p.itemId ? null : p.addedId, name: name.trim(), forward }),
     onSuccess: (l) => { const n = name.trim(); setAsking(false); setName(''); setError(null); show(n, l); void refresh(); },
-    onMutate: () => setError(null),
+    onMutate: () => { setError(null); setErrorRow(null); },
     onError: (e) => setError(gated(e, errorLine)),
   });
   const resend = useMutation({
     mutationFn: (i: ClassInvite) => resendClassInvite(i.invite_id).then((l) => ({ i, l })),
-    onSuccess: ({ i, l }) => { setError(null); show(i.display_name, l); void refresh(); },
-    onError: (e) => setError(errorLine(e)),
+    onSuccess: ({ i, l }) => { setError(null); setErrorRow(null); show(i.display_name, l); void refresh(); },
+    onError: (e, i) => { setErrorRow(i.invite_id); setError(errorLine(e)); },
   });
   const revoke = useMutation({
     mutationFn: (i: ClassInvite) => revokeClassInvite(i.invite_id),
-    onSuccess: () => { setError(null); void refresh(); },
-    onError: (e) => setError(errorLine(e)),
+    onSuccess: () => { setError(null); setErrorRow(null); void refresh(); },
+    onError: (e, i) => { setErrorRow(i.invite_id); setError(errorLine(e)); },
   });
 
   const pending = invitesForClass(q.data ?? [], p).filter((i) => !p.viewOnly || i.forward);
   const trimmed = name.trim();
+  const rowHasError = !!error && !asking && !!errorRow && pending.some((i) => i.invite_id === errorRow);
 
   return (
     <div className="grp" data-testid="class-invites">
@@ -181,6 +183,7 @@ export function ClassInvites(p: ClassInvitesProps) {
           </span>
           <button type="button" className="pm-chip" disabled={resend.isPending} onClick={() => resend.mutate(i)}>Resend</button>
           <button type="button" className="pm-link" disabled={revoke.isPending} onClick={() => revoke.mutate(i)}>Remove</button>
+          {error && !asking && errorRow === i.invite_id && <p className="pm-err" role="alert" data-testid="class-invite-error">{error}</p>}
         </div>
       ))}</div> : pending.map((i) => (
         <div key={i.invite_id} data-testid="class-invite-chip" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -193,10 +196,10 @@ export function ClassInvites(p: ClassInvitesProps) {
           <button type="button" className="btn sec" style={{ ...ROW, width: 'auto', padding: '0 12px' }} disabled={revoke.isPending} onClick={() => revoke.mutate(i)}>Remove</button>
         </div>
       ))}
-      {error && !asking && <p className={flags.organiserMatchEventPage ? 'pm-err' : 'err'} role="alert" data-testid="class-invite-error">{error}</p>}
+      {error && !asking && !(flags.organiserMatchEventPage && rowHasError) && <p className={flags.organiserMatchEventPage ? 'pm-err' : 'err'} role="alert" data-testid="class-invite-error">{error}</p>}
       {!flags.organiserMatchEventPage && <button type="button" className="btn sec" style={{ minHeight: 48, width: '100%' }} onClick={() => { setError(null); setAsking(true); }}>+ Invite a teacher who isn&rsquo;t on the site</button>}
       {asking && (
-        <V2Sheet open title="Invite a teacher" onClose={() => { setAsking(false); setError(null); }} {...(flags.organiserMatchEventPage ? { className: 'pm-sheet', closeWord: 'Back' } : {})}>
+        <V2Sheet open title="Invite a teacher" onClose={() => { setAsking(false); setError(null); setErrorRow(null); }} {...(flags.organiserMatchEventPage ? { className: 'pm-sheet', closeWord: 'Back' } : {})}>
           <label className="flab" htmlFor="ci-name">Their name</label>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <input id="ci-name" className="fld" type="text" autoFocus required maxLength={MAX_NAME} value={name} onChange={(e) => setName(e.target.value)} />
