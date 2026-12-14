@@ -3,7 +3,8 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOwnerCommand } from '../../shared/useOwnerCommand';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
-import { lifecycleCommand, newIdempotencyKey } from '../../shared/seriesCommands';
+import { lifecycleCommand, newIdempotencyKey, type OwnerCommand } from '../../shared/seriesCommands';
+import { resumeOrLive } from '../../shared/resumeRun';
 import { commandErrorMessage, selfServeErrorCopy } from '../../shared/selfServeErrors';
 import { eventWorkspaceQueryKey, fetchEventWorkspace, useEventWorkspace, useSendOnce } from '../../shared/runCommands';
 import { ownerWeeklyRule } from '../../shared/eventState';
@@ -50,15 +51,19 @@ export function useRestartStore(): RestartStore {
 }
 
 /** The same command the event page sends for "live again" (set_lifecycle to live). The key is kept until a success, so a retry after a lost reply replays instead of being refused. Any failure reloads the home read. */
-function useRestart(seriesId: string, onDone: () => void, store: RestartStore) {
+function useRestart(seriesId: string, onDone: () => void, store: RestartStore, ended = false) {
   const cmd = useOwnerCommand(seriesId);
   const qc = useQueryClient();
   const send = async () => {
     if (cmd.isPending) return;
     store.setError(seriesId, null);
     try {
-      await cmd.mutateAsync({ targetId: seriesId, version: null, command: lifecycleCommand('live'), idempotencyKey: store.keyFor(seriesId) });
+      const run = (command: OwnerCommand, idempotencyKey: string) => cmd.mutateAsync({ targetId: seriesId, version: null, command, idempotencyKey });
+      // An ended series goes through series.resume_run (puts the weekly rule back); set_lifecycle live is its fallback, under its own key.
+      if (ended) await resumeOrLive(run, { resume: store.keyFor(seriesId), live: store.keyFor(`${seriesId}:live`) });
+      else await run(lifecycleCommand('live'), store.keyFor(seriesId));
       store.done(seriesId);
+      store.done(`${seriesId}:live`);
       onDone();
     } catch (e) {
       store.setError(seriesId, selfServeErrorCopy(e).message);
@@ -85,7 +90,7 @@ export function LiveAgainLine() {
 }
 
 export function FinishedBlock({ id, name, canRestart, onLive, onAdd, onPast, store }: { id: string; name: string; canRestart: boolean; onLive: () => void; onAdd: () => void; onPast: () => void; store: RestartStore }) {
-  const r = useRestart(id, onLive, store);
+  const r = useRestart(id, onLive, store, true);
   return (
     <div className="r4me-block r4me-fin" data-testid="r4me-finished">
       <span className="r4me-finpill">Finished</span>
