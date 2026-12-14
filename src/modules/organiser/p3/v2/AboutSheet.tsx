@@ -8,6 +8,8 @@ import type { SheetMode } from './WhereSheet';
 import './aboutMatch.css';
 
 const W = V2.whereAbout;
+/** Short form of the passed date words for the helper line only: "Friday 11 December" reads "Fri 11 Dec". */
+const shortDate = (d: string) => d.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1');
 
 /** What Done sends: undefined = nothing to save, null = clear the night's own text, string = save it. */
 export function aboutToSave(text: string, current: string, usual: string | null | undefined): string | null | undefined {
@@ -27,7 +29,7 @@ const M = {
   title: 'Description',
   publish: 'Publish change',
   close: 'Close',
-  only: (d: string) => `This changes ${d} only.`,
+  only: (d: string) => `This changes ${shortDate(d)} only.`,
   write: '✨ Write it for me',
   tidy: '🧹 Tidy my words',
   writing: 'Writing \u2026',

@@ -8,7 +8,7 @@ import { parseEventWorkspace, type EventWorkspace } from '../../../events/eventM
  * (real app controls) bring up the frame. The AI write and tidy (edge function event-describe) and the upload (storage-sign-upload) are answered
  * by aboutFunction below: a "writing" / "tidying" case never gets its reply. Commands are answered by aboutRpc, which writes the saved gallery
  * into the cache (the chip turns to "Video done", the sheet then shows the video). No case reaches a network.
- * Differences (the app draws it differently; no app screen changed): the description sheet says "This changes Friday 11 December only." (frame: "Fri 11 Dec");
+ * Differences (the app draws it differently; no app screen changed): the description sheet says "This changes Fri 11 Dec only." (matches the frame);
  * "instagram.com/example" without https:// or www is not counted as a link, so ev-v-desc-links says "1 link. Dancers can tap it." (frame: "2 links");
  * after a save the night page says "Saved for Friday 11 December only" with Undo (frame ev-v-desc-saved: "Live now for Fri 11 Dec.").
  * Not covered: a file cannot be tapped, so the three video frames that follow an upload (video-added, video-has, video-removed) are reached by
