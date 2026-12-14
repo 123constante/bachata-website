@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2', 'organiserMatchFixtures', 'organiserEditorV2', 'organiserGuestListLive', 'organiserMatchEventPage', 'organiserP3']);
+  const on = new Set(['organiserLookEvents', 'organiserMatchMyEvents', 'organiserGuardsB', 'organiserDraftV2', 'organiserMatchFixtures', 'organiserEditorV2', 'organiserGuestListLive', 'organiserMatchEventPage', 'organiserClassInvites', 'organiserP3']);
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (on.has(String(k)) ? true : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
@@ -67,6 +67,21 @@ describe('ev-d fixture cases', () => {
       expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
     });
   }
+  it('ev-d-repeats-saved shows Sofia as not claimed', async () => {
+    await walk('ev-d-repeats-saved');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Not claimed'), { timeout: 4000 });
+  });
+  it('ev-d-date-saved shows the raffle tile with 12, not a dash', async () => {
+    await walk('ev-d-date-saved');
+    await vi.waitFor(() => expect(document.body.textContent).toMatch(/12In the raffle/), { timeout: 4000 });
+  });
+  it('ev-d-scope-sheet draws Marco once in the sheet and keeps Sofia Not claimed', async () => {
+    await walk('ev-d-scope-sheet');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Publish change'), { timeout: 4000 });
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Not claimed'), { timeout: 4000 });
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Marco'), { timeout: 4000 });
+    expect((document.body.textContent ?? '').split('Marco').length - 1).toBe(1);
+  });
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...DATE_CASES].sort());
   });
