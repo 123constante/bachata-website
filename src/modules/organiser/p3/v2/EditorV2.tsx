@@ -110,7 +110,12 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const tab: Tab = weekly && params.get('tab') === 'every' ? 'every' : 'night';
   useEffect(() => { setNote((n) => (n && n.id !== picked?.id ? null : n)); }, [picked?.id]);
   const day = weekly
-    ? (picked ? weekdayName(picked.occurrence_date) : WEEKDAY_NAMES[weekdayOfKey(today)])
+    ? (() => {
+      // The repeating day: the picked date's weekday unless that date was added by hand, then the first coming date that was not.
+      const anchor = (picked && (picked as { added_by_hand?: boolean }).added_by_hand !== true ? picked : null)
+        || coming.find((d) => (d as { added_by_hand?: boolean }).added_by_hand !== true) || picked;
+      return anchor ? weekdayName(anchor.occurrence_date) : WEEKDAY_NAMES[weekdayOfKey(today)];
+    })()
     : '';
 
   const setTab = (t: Tab) => setParams((p) => {

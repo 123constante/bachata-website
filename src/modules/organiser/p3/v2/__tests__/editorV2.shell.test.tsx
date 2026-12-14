@@ -57,6 +57,28 @@ describe('EditorV2', () => {
   });
 });
 
+describe('EditorV2 repeating day with a hand-added date', () => {
+  const withExtra = (all = false) => ws('recurring', [
+    date('o0', '2026-11-26', all ? { added_by_hand: true } : {}),
+    date('x1', '2026-11-28', { added_by_hand: true }),
+    date('o2', '2026-12-03', all ? { added_by_hand: true } : {}),
+  ]);
+  it('picking the hand-added Saturday: tab says Every Thursday, title keeps Saturday', () => {
+    at(withExtra(), '/e?night=x1');
+    expect(screen.getByTestId('ev2-tab-every').textContent).toBe('Every Thursday');
+    expect(screen.getByTestId('ev2-title').textContent).toMatch(/^Saturday/);
+  });
+  it('?tab=every&night=<Saturday id>: title and scope line say Thursday', () => {
+    at(withExtra(), '/e?tab=every&night=x1');
+    expect(screen.getByTestId('ev2-title').textContent).toBe('Every Thursday');
+    expect(document.body.textContent).toContain('Changes here are for every Thursday.');
+  });
+  it('every coming date hand-added: falls back to the picked date weekday', () => {
+    at(withExtra(true), '/e?night=x1');
+    expect(screen.getByTestId('ev2-tab-every').textContent).toBe('Every Saturday');
+  });
+});
+
 describe('V2Sheet', () => {
   it('closes on x, scrim and Escape and does nothing else', () => {
     const close = vi.fn();
