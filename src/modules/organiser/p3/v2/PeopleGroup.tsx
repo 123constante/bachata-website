@@ -38,13 +38,15 @@ export interface PeopleGroupProps {
   look?: 'match';
   /** New look: draws one person's row (merged teacher row). */
   renderPerson?: (p: GroupPerson) => ReactNode;
+  /** New look: drawn between the person rows and the Add button (pending invites). */
+  beforeAdd?: ReactNode;
 }
 
 /** With flag organiserPickerList the picker reads the page's team itself unless a caller passes teamIds. */
 const Picker = (p: PeoplePickerScreenProps) => (flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
 
 /** One people group of the session sheet: label, chips with x, "None yet", picker + Add, or read-only. */
-export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson }: PeopleGroupProps) {
+export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson, beforeAdd }: PeopleGroupProps) {
   const match = look === 'match' && flags.organiserMatchEventPage;
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState<PickerRow | null>(null);
@@ -96,6 +98,7 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
         )}
       </div>
       {hint && <p className="hint">{hint}</p>}
+      {beforeAdd}
       {role && newPicker && (
         <>
           <button type="button" aria-label={`${label} add`} onClick={() => setOpen(true)}
