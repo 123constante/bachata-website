@@ -31,10 +31,12 @@ vi.mock('../../data/sessions', () => ({
   seriesTree: () => ({}),
   peopleOfItem: (it: { people?: { profileId: string; name: string; role: string }[] }) => (it.people ?? []).map((p) => ({ id: p.profileId, name: p.name, role: p.role, origin: 'stored', removed: false })),
 }));
+const extraItems = vi.hoisted(() => ({ list: [] as Record<string, unknown>[] }));
 vi.mock('../../../events/programmeSeriesModel', () => ({
   allItems: () => [
     { key: 'i:ia', type: 'class', title: 'Bachata Class', start: '19:00:00', end: '21:00:00', levels: [], people: [] },
     { key: 'i:ib', type: 'party', title: 'Bachata Party', start: '21:00:00', end: '02:00:00', levels: [], people: [] },
+    ...extraItems.list,
   ],
 }));
 import { AddDateForm, plusDays } from '../AddDateForm';
@@ -66,7 +68,7 @@ const setPrice = (door: string, online?: string) => { tap('adf-price'); type('ad
 const CLASS = { series_item_id: 'ia', type: 'class', removed: false, title: 'Bachata Class', start_time: '19:00', end_time: '21:00', ends_next_day: false, level_keys: [] };
 const PARTY = { series_item_id: 'ib', type: 'party', removed: false, title: 'Bachata Party', start_time: '21:00', end_time: '02:00', ends_next_day: true, level_keys: [] };
 const progCmd = (a: ReturnType<typeof args>) => a.p_date_commands.filter((c) => c.kind === 'occurrence.set_programme');
-beforeEach(() => { ses.count = []; net.rpc.mockReset(); net.pend = []; sessionStorage.clear(); });
+beforeEach(() => { extraItems.list = []; ses.count = []; net.rpc.mockReset(); net.pend = []; sessionStorage.clear(); });
 afterEach(cleanup);
 
 describe('parsePence', () => {
@@ -299,5 +301,40 @@ describe('S3c fix round 2: small ones', () => {
     expect(screen.getByLabelText('Online ticket (\u00a3)')).toBeTruthy();
     fireEvent.click(screen.getByTestId('adp-scrim'));
     expect(screen.queryByTestId('adp-sheet')).toBeNull();
+  });
+});
+
+describe('S3c fix 3: untimed sessions and refusals with no retry', () => {
+  const sent = async () => { tap('adf-main'); await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(1)); return args(); };
+  const IC = { series_item_id: 'ic', type: 'performance', removed: false, title: '', ends_next_day: false, level_keys: [] };
+  it('a session with no time is sent with null times when another session is edited', async () => {
+    extraItems.list = [{ key: 'i:ic', type: 'performance', title: '', start: '', end: '', levels: [], people: [] }];
+    net.rpc.mockResolvedValue(ok); mount();
+    fireEvent.click(screen.getAllByTestId('adf-block')[2]); tap('ses-move');
+    const a = await sent();
+    const list = (a.p_date_commands[0].payload as { sessions: Record<string, unknown>[] }).sessions;
+    expect(list.find((x) => x.series_item_id === 'ic')).toEqual({ ...IC, start_time: null, end_time: null });
+    expect(list.find((x) => x.series_item_id === 'ib')).toMatchObject({ start_time: '20:00', end_time: '02:00' });
+  });
+  it('a session with only one time stored is sent as stored', async () => {
+    extraItems.list = [{ key: 'i:ic', type: 'performance', title: '', start: '22:00:00', end: '', levels: [], people: [] }];
+    net.rpc.mockResolvedValue(ok); mount();
+    tapFirst('adf-block'); tap('ses-move');
+    const a = await sent();
+    const list = (a.p_date_commands[0].payload as { sessions: Record<string, unknown>[] }).sessions;
+    expect(list.find((x) => x.series_item_id === 'ic')).toMatchObject({ start_time: '22:00', end_time: null });
+  });
+  it.each([
+    'invalid_payload: session 2 start_time and end_time must each be a HH:MM time or null',
+    'programme_incomplete',
+    'permission_denied: programme edit on an ended series',
+  ])('%s: plain sentence, add, no retry', async (msg) => {
+    net.rpc.mockResolvedValue({ data: null, error: { message: msg } });
+    mount();
+    tapFirst('adf-block'); tap('ses-move');
+    tap('adf-main');
+    const line = 'Not added. These session changes can\u2019t be saved. Tap Back to the usual times, then Add. Your changes are kept.';
+    await waitFor(() => expect(screen.getByTestId('adf-problem').textContent).toBe(line));
+    expect(addDateProblem({ message: msg }, tomorrow)).toEqual({ line, action: 'add' });
   });
 });

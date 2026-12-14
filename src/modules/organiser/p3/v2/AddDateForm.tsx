@@ -207,7 +207,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     const id = it.key.startsWith('i:') ? it.key.slice(2) : it.key;
     return {
       key: it.key, type: it.type, title: it.title ?? '', start, end, levels: [...(it.levels ?? [])], removed: false, people: peopleOfItem(it),
-      original: { series_item_id: id, type: it.type, removed: false, title: it.title ?? '', start_time: start, end_time: end, ends_next_day: endsNextDay(start, end), level_keys: [...(it.levels ?? [])] },
+      original: { series_item_id: id, type: it.type, removed: false, title: it.title ?? '', start_time: start || null, end_time: end || null, ends_next_day: endsNextDay(start, end), level_keys: [...(it.levels ?? [])] },
     };
   };
   const rowNow = (it: (typeof sessions)[number]): DraftSession => { const e = extras.rows[it.key]; return e ? { ...baseRow(it), ...e } : baseRow(it); };

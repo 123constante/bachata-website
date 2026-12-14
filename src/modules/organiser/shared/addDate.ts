@@ -114,6 +114,7 @@ export function addDateProblem(error: unknown, date: string): AddDateProblem {
   if (/^night_cancelled: ticket\.night_price/.test(m)) return { line: 'Not added. The price could not be set because this date was cancelled. Your changes are kept.', action: 'add' };
   if (/^command_failed: ticket\.night_price/.test(m)) return { line: 'Not added. The price could not be set. Your changes are kept. Tap Add again.', action: 'retry' };
   if (/^invalid_payload: owner_add_date_v1 ticket\.night_price payload/.test(m)) return { line: PRICE_REFUSAL.invalid_payload, action: 'add' };
+  if (/^(invalid_payload: session |programme_incomplete|permission_denied: programme)/.test(m)) return { line: 'Not added. These session changes can\u2019t be saved. Tap Back to the usual times, then Add. Your changes are kept.', action: 'add' };
   const taken = m.match(/date_taken: ([0-9a-fA-F-]{36}) (scheduled|cancelled)/);
   if (taken) {
     return taken[2] === 'scheduled'

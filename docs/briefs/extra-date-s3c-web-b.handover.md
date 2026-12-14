@@ -50,3 +50,9 @@ Coverage: 14 of 14 items in the files above covered by tests (addDatePriceTimes.
 ### Verified / Not verified
 Verified: vitest addDate* (103 pass), mojibake check, tsc run on this head: 0 errors in organiser files (other repo-wide errors are missing generated route types).
 Not verified: 390x844 browser walk, real-data shape survey, pre-ship/lint chain, live RPC, server acceptance of set_programme.
+
+## Fix 3 (dt_65b3cb0b4974)
+- R2-B1: `baseRow` builds `original.start_time/end_time` as `start || null` / `end || null`. An untimed series session is now sent with null times when any session is edited. Draft row `start`/`end` unchanged. Test written first, failed on 6093c6d.
+- N2: `addDateProblem` maps `invalid_payload: session ...`, `programme_incomplete`, `permission_denied: programme ...` to action 'add' with the "can't be saved. Tap Back to the usual times" line. One test per code.
+- Report: a session with only ONE stored time is sent exactly as stored (e.g. start "22:00", end null). Per the R2 review the server refuses that pair (`needs both start_time and end_time`), so such an add fails with the new N2 line until Back to the usual times. No time was invented. SessionSheetV2 validation not checked.
+- Verified: vitest src/modules/organiser (551 files pass). Not verified: browser walk, live RPC, pre-ship.
