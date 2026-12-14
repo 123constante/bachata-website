@@ -53,12 +53,15 @@ const quiet = 'flex h-[44px] w-full items-center justify-center text-[15px] font
 
 export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Props) {
   const fix = flags.raffleWinFixes;
+  const fx = flags.raffleWinFixes2;
+  const us = (t: string) => (fx ? t.replace('Message the organiser', 'Message us').replace('Message them if you think', 'Message us if you think') : t);
   const dead = fix && kind === 'cancel';
-  const c = dead ? DEAD_COPY : COPY[kind];
+  const base = dead ? DEAD_COPY : COPY[kind];
+  const c = fx && !dead ? { ...base, p: us(base.p) } : base;
   const bad = kind !== 'none' && kind !== 'ended' && !dead;
   const pill = kind === 'none' && typeof daysLeft === 'number' && winExpiryOn() ? (daysLeft === 0 ? { text: 'Last day', warn: true } : daysLeftLabel(daysLeft)) : null;
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]" data-testid={`win-status-${kind}`}>
+    <main className={`flex ${fx ? 'min-h-[calc(100svh-106px-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-var(--app-header-h,60px)-env(safe-area-inset-bottom))]' : 'min-h-[100dvh]'} flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]`} data-testid={`win-status-${kind}`}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
         <div aria-hidden="true" className={`flex h-[104px] w-[104px] items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-[48px] ${bad ? 'text-[#ff5470]' : 'text-[#f5b942]'}`}>{c.icon}</div>
         <h1 className="text-[34px] leading-[1.02] font-extrabold">{c.h}</h1>
@@ -78,7 +81,7 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
             className={quiet}
             data-testid="win-ended-message"
           >
-            Message the organiser
+            {us('Message the organiser')}
           </a>
         </>
       ) : null}
@@ -100,7 +103,7 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
           className={`${primary} mb-2`}
           data-testid="win-message-organiser"
         >
-          Message the organiser
+          {us('Message the organiser')}
         </a>
       ) : null}
       {(kind === 'other' || kind === 'cancel') && !dead ? <Link to="/" className={quiet}>See what is on</Link> : null}
