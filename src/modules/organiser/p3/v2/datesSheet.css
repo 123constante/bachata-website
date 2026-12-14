@@ -25,3 +25,10 @@
 .ev2-sheet.ds-page .ds-more { font-family: inherit; font-weight: 600; }
 .ev2-sheet.ds-page .ds-why { margin: 6px 0; }
 .x-pill { letter-spacing: normal; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
+
+/* Fix 3: header keeps its 40px, Inter Variable everywhere on the page, one extra class so look.css order does not matter. */
+.ev2-sheet.ds-page.ev2-sheet-page .ev2-sheet-panel > * { flex-shrink: 0; }
+.ev2-sheet.ds-page.ev2-sheet-page .ev2-sheet-body, .ev2-sheet.ds-page.ev2-sheet-page .ev2-sheet-panel { font-family: 'Inter Variable', Inter, system-ui, sans-serif; }
+.ev2-sheet.ds-page.ev2-sheet-page .ds-add { font-family: inherit; font-weight: 700; }
+.ev2-sheet.ds-page.ev2-sheet-page .ds-more { font-family: inherit; font-weight: 600; }
+.ev2-sheet.ds-page.ev2-sheet-page .hint, .ev2-sheet.ds-page.ev2-sheet-page .ds-why { font-family: inherit; }

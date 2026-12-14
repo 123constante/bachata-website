@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { weekdayName } from '../../events/eventModel';
 import { fullDate, MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -51,7 +51,19 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const openTickets = () => navigate(`${P3_PATHS.event(ws.series.id)}/tickets`);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [datesOpen, setDatesOpen] = useState(false);
+  // All dates list. Flag on: the router owns it (one pushed entry marked in location.state), so Back, the Back link and a pick
+  // all go through the router and nothing else touches history. Flag off: plain state, as before.
+  const location = useLocation();
+  const [datesState, setDatesState] = useState(false);
+  const datesOpen = flags.organiserExtraDate ? (location.state as { datesPage?: boolean } | null)?.datesPage === true : datesState;
+  const setDatesOpen = (open: boolean) => {
+    if (!flags.organiserExtraDate) { setDatesState(open); return; }
+    if (open) { if (!datesOpen) navigate({ pathname: location.pathname, search: location.search }, { state: { datesPage: true }, preventScrollReset: true }); return; }
+    if (!datesOpen) return;
+    // Closing: undo our own entry; if the list was reached some other way (reload), replace it instead.
+    if (typeof window !== 'undefined' && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
+  };
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   const [addFormOpen, setAddFormOpen] = useState(() => {
     if (!flags.organiserExtraDate || !wantsAddDateReopen(ws.series.id)) return false;
@@ -97,7 +109,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   }, { replace: true, preventScrollReset: true });
 
   const pickFromSheet = (id: string) => {
-    setDatesOpen(false);
+    if (!flags.organiserExtraDate) setDatesOpen(false);
     setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; }, { replace: true, preventScrollReset: true });
     window.scrollTo?.({ top: 0 });
   };
@@ -230,7 +242,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); } : undefined} />
+      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); setAddFormOpen(true); } : undefined} />
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}

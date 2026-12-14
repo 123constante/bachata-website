@@ -84,12 +84,12 @@ describe('All dates, flag on', () => {
     expect(rows()[0].textContent).not.toContain('Extra');
     expect(rows()[2].textContent).toContain('Cancelled');
   });
-  it('Add a date closes the sheet and opens the form once', () => {
+  it('Add a date hands over to the editor once (the router closes the list)', () => {
     const onAddDate = vi.fn(); const onClose = vi.fn();
     show(mk(2), { onAddDate, onClose });
     fireEvent.click(screen.getByTestId('dates-add-open'));
     expect(onAddDate).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
   it.each([
     ['paused', { lifecycle_status: 'paused' }, {}, 'Make the event live again to add a date.'],
@@ -129,12 +129,6 @@ describe('All dates full page, flag on', () => {
     const onClose = vi.fn();
     show(mk(3), { onClose });
     fireEvent.click(screen.getByTestId('v2-sheet-close'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-  it('the phone Back button (popstate) closes it', () => {
-    const onClose = vi.fn();
-    show(mk(3), { onClose });
-    window.dispatchEvent(new PopStateEvent('popstate'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

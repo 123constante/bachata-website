@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fullDate } from '../../shared/dateWords';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { V2 } from './copy';
@@ -26,20 +26,6 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
   const [val, setVal] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const empty = dates.length === 0;
-  // Full page: the phone Back button closes it too (one history entry while it is open).
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
-  useEffect(() => {
-    if (!open || !flags.organiserExtraDate || typeof window === 'undefined') return undefined;
-    let popped = false;
-    window.history.pushState({ ...(window.history.state ?? {}), datesPage: true }, '');
-    const onPop = () => { popped = true; onCloseRef.current(); };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      if (!popped && window.history.state?.datesPage) window.history.back();
-    };
-  }, [open]);
   const add = async () => {
     if (!onAdd || !val) return;
     const r = await onAdd(val);
@@ -56,7 +42,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
         {empty ? <p className="hint" data-testid="dates-empty">{V2.noUpcomingDates}</p> : <p className="hint">{V2.allDatesHint}</p>}
         {b.show && (
           <>
-            <button type="button" className="ds-add" data-testid="dates-add-open" disabled={!!b.blocked} onClick={() => { onClose(); onAddDate?.(); }}>+ {V2.addADate}</button>
+            <button type="button" className="ds-add" data-testid="dates-add-open" disabled={!!b.blocked} onClick={() => onAddDate?.()}>+ {V2.addADate}</button>
             {b.blocked && <p className="ds-why" data-testid="dates-add-blocked">{b.blocked}</p>}
           </>
         )}
