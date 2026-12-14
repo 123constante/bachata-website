@@ -13,3 +13,18 @@ PR body to paste:
 - Sizes checked: 390x844 NOT walked in a browser this run.
 - Walked: nothing in a browser; sheet reuses the existing V2Sheet look.
 - Not verified: the layout of the Price sheet and the session buttons on a phone. Design specs 03-price-change and 04-price-sheet are not on any pushed branch, so the sheet copies the existing night price sheet, not the spec.
+
+## Fix round 1 (dt_dac28d1ba3c8): STOPPED, no code changed
+
+Blocked on B1/B2. The brief says to send `buildPayload` (full wire sessions) as `occurrence.set_session_delta` in `p_date_commands`. On prod (read-only SELECT of function definitions, 2026-12-14) that is not what the command takes:
+- `_cmd_occurrence_set_session_delta_p5` requires `p_payload` to be a JSON ARRAY OF DELTAS: `{kind:'override', program_item_id, patch:{...}}`, `{kind:'added', session:{...}}`, plus remove_added / clear_override kinds. Anything else raises `invalid_payload: SessionDeltaPayload must be an array`.
+- `owner_add_date_v1` only whitelists the kind and forwards `payload` to `occurrence_command_p5` unchanged; it does no conversion.
+- The conversion from wire sessions (what `buildPayload` makes) to deltas is done INSIDE `organiser_set_occurrence_programme_v1`, which needs an existing occurrence, so it cannot be used before the date exists.
+- No client code in this repo builds a delta array (grep `set_session_delta` in src: types only).
+So the review's note ("already accepts it, no workaround needed") is true of the kind whitelist but not the payload shape. Sending `buildPayload` output would be refused for any session edit and would fail the whole add.
+
+Needed from owner: either (a) a brief that names the delta shapes (patch keys, people_added/modified/removed, how a per-date removed session is sent) and a client builder, tested against a staging write; or (b) an admin change so owner_add_date_v1 accepts `occurrence.set_programme` with wire sessions. I did not guess a payload: the connector is read-only so it cannot be checked.
+B3, price sheet restyle and small fixes (N-a..N-f) were not started, so nothing partial is on the branch.
+
+Verified: read the brief, review 3168-r1, NightBody/programmeModel/addDate code; read prod function definitions (SELECT only).
+Not verified / not done: everything in the brief's change list; tsc not run (no code changed).
