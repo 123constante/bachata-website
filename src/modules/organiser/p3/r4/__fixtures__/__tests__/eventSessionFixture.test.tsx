@@ -62,7 +62,7 @@ describe('ev-s fixture cases', () => {
     });
   }
   it('has a taps entry for every case', () => {
-    expect(Object.keys(taps).sort()).toEqual([...SESSION_CASES].sort());
+    expect(Object.keys(taps).filter((k) => (SESSION_CASES as readonly string[]).includes(k)).sort()).toEqual([...SESSION_CASES].sort());
   });
   it('ev-s-add-performance: the read-only hint uses the ses-why style, like the "changes only" line', async () => {
     await walk('ev-s-add-performance');

@@ -12,5 +12,22 @@
   "ev-s-rooms-timeline": [],
   "ev-s-not-running": ["[data-testid=\"nn-block-0\"]", ".ses-ghost"],
   "ev-s-not-running-sheet": ["[data-testid=\"nn-block-0\"]", ".ses-ghost", "[data-testid=\"nn-block-0\"]"],
-  "ev-s-removed": ["[data-testid=\"nn-block-2\"]", ".ses-quiet"]
+  "ev-s-removed": ["[data-testid=\"nn-block-2\"]", ".ses-quiet"],
+  "ev-s-picker": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]"],
+  "ev-s-picker-results": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=so"],
+  "ev-s-picker-noresult": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed"],
+  "ev-s-picker-picked": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=so", ".pm-picker .pm-row:not(.pm-invite)"],
+  "ev-s-picker-dj": ["[data-testid=\"nn-block-2\"]", "[aria-label=\"DJs add\"]"],
+  "ev-s-invite": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]"],
+  "ev-s-invite-blank": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", "type:#ci-name="],
+  "ev-s-invite-message": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", ".pm-sheet .btn.sec"],
+  "ev-s-invite-copied": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", ".pm-sheet .btn.sec", ".pm-sheet button.btn.sec"],
+  "ev-s-invited-row": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", ".pm-sheet .btn.sec", "[data-testid=\"class-invite-done\"]"],
+  "ev-s-invite-oneoff": [],
+  "ev-s-invite-full": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", ".pm-sheet .btn.pri"],
+  "ev-s-invite-fail": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Teachers add\"]", "type:input[aria-label=\"Search by name\"]=Zed", "[data-testid=\"picker-invite-row\"]", ".pm-sheet .btn.pri"],
+  "ev-s-claim-message": ["[data-testid=\"nn-block-1\"]", "[data-testid=\"teacher-row\"] .pm-chip"],
+  "ev-s-resend-message": ["[data-testid=\"nn-block-1\"]", "[data-testid=\"class-invite-chip\"] .pm-chip"],
+  "ev-s-resend-fail": ["[data-testid=\"nn-block-1\"]", "[data-testid=\"class-invite-chip\"] .pm-chip"],
+  "ev-s-person-removed": ["[data-testid=\"nn-block-0\"]", "[aria-label=\"Remove Ana\"]"]
 }
