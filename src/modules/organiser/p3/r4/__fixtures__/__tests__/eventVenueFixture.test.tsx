@@ -24,6 +24,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-c1-frames.md), checked after its taps. Differences are listed in eventVenueFixture.ts. */
 const CHOOSE = ['Find it by', 'Close', 'Now: The Vaults Bar, Soho', 'Venue name', 'Postcode', 'Google Maps link', 'Back'];
 const TYPED = (t: string) => [t, 'Close', 'Find it', 'Back'];
+const FORM = ['Add a venue', 'Close', 'Drag the pin if it\u2019s in the wrong spot', 'Name', 'Number and street', 'City', 'Postcode', 'Nearest station: ', 'Parking nearby: ', 'Photo', 'Website', 'For dancers', 'Save venue', 'Start again'];
+const NIGHT = ['My events', 'Live now for', 'Beginners class', 'Improvers class', 'Social', 'Share Fri 11 Dec'];
 const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-findby': [...CHOOSE, 'This changes Friday 11 December only.'],
   'ev-v-venue-findby-every': CHOOSE,
@@ -33,6 +35,14 @@ const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-results': ['Which one is it?', 'Close', 'The Vaults Bar', 'Soho · already on Bachata Calendar', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Vaults Basement', '2 Example Street, W1 1AA', 'None of these'],
   'ev-v-venue-find-empty': ['Venue name', 'Close', 'Type it first.', 'Find it', 'Back'],
   'ev-v-venue-nearby': ['Add a venue', 'Close', 'Is it The Vaults Bar?', 'We already have a venue 40 m away: The Vaults Bar, Soho.', 'Yes, use that one', 'No, it’s a different place'],
+  'ev-v-venue-none-of-these': [...CHOOSE, 'This changes Friday 11 December only.'],
+  'ev-v-venue-form': FORM,
+  'ev-v-venue-form-noname': [...FORM, 'Add the venue name to save.'],
+  'ev-v-venue-web': ['Website and phone', 'Close', 'Website (optional)', 'Phone (optional)', 'Done'],
+  'ev-v-venue-photo': ['Photo', 'Close', 'Add a photo', 'Done'],
+  'ev-v-venue-dancers': ['For dancers', 'Close', 'Step-free / wheelchair access', 'Floor', 'Wood', 'Sprung', 'Tiles', 'Concrete', 'Cloakroom', 'Bar', 'Free water', 'Skip any you don\u2019t know. Skipped ones don\u2019t show to dancers.', 'Done'],
+  'ev-v-venue-saved': NIGHT,
+  'ev-v-venue-existing-saved': NIGHT,
   'ev-v-venue-isthis': ['Is this it?', 'Close', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Yes, save venue', 'Change or add details', 'No, start again'],
 };
 
@@ -54,8 +64,13 @@ describe('ev-v-venue fixture cases', () => {
       await walk(c);
       for (const w of WORDS[c]) await vi.waitFor(() => expect(document.body.textContent).toContain(w), { timeout: 4000 });
       expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
+      // The night's venue change is the one written change; the page says so only when the night owns a venue.
+      if (c === 'ev-v-venue-saved') await vi.waitFor(() => expect(document.body.textContent).toContain('Undo your changes here'), { timeout: 4000 });
+      if (c === 'ev-v-venue-existing-saved') expect(document.body.textContent).not.toContain('Undo your changes here');
       // The night has a venue id: its rooms must come from the seeded cache, never from the database.
       expect(vi.mocked(supabase.from).mock.calls.map((a) => String(a[0]))).not.toContain('venue_rooms');
+      // C2: no case reads any table at all (the sheet, the save and the page after it answer from the cache and the local stubs).
+      expect(vi.mocked(supabase.from)).not.toHaveBeenCalled();
     });
   }
   it('has a taps entry for every case', () => {

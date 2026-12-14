@@ -212,7 +212,7 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   if (isInviteCase(c)) seedInvite(qc, c, sessionCtx);
   if (isAboutCase(c)) seedAbout(qc, c, aboutCtx);
   if (isFlyerCase(c)) seedFlyer(qc, c, aboutCtx);
-  if (isVenueCase(c)) seedVenue(qc, aboutCtx);
+  if (isVenueCase(c)) seedVenue(qc, c, aboutCtx);
   return qc;
 }
 
@@ -255,7 +255,7 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
         if (own) return Promise.resolve(own);
       }
       if (isVenueCase(c)) {
-        const own = venueRpc(String(fn), args);
+        const own = venueRpc(String(fn), args, qc, aboutCtx);
         if (own) return Promise.resolve(own);
       }
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
