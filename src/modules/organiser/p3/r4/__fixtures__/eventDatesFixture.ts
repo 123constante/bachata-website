@@ -3,6 +3,7 @@ import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
 import { parseEventWorkspace } from '../../../events/eventModel';
 import { occurrenceProgrammeQueryKey } from '../../../shared/selfServeApi';
 import { raffleNightsQueryKey } from '../../events/raffle/raffleApi';
+import { unclaimedKey } from '../../v2/ClassInvites';
 
 /**
  * Data for the ev-d-* cases of the event fixture page (the date screens: list, a date, its sheets, past dates, repeats).
@@ -70,12 +71,31 @@ export function seedDates(qc: QueryClient, c: DateCase, ctx: DatesCtx) {
     const prog = qc.getQueryData<{ sessions: Array<Record<string, unknown>> }>(occurrenceProgrammeQueryKey(`${BF}-4`));
     if (prog) qc.setQueryData(occurrenceProgrammeQueryKey(`${BF}-4`), { ...prog, sessions: prog.sessions.map((s) => (s.series_item_id === 'fx-it-beg' ? { ...s, level_keys: ['improver'] } : s)) });
   }
-  if (c === 'ev-d-date-saved') qc.setQueryData(eventWorkspaceQueryKey(WS), parseEventWorkspace(ctx.workspaceOf(WS, 'Winter social', 'one_off', ['2027-01-09'], 'live')));
+  if (c === 'ev-d-date-saved') {
+    qc.setQueryData(eventWorkspaceQueryKey(WS), parseEventWorkspace(ctx.workspaceOf(WS, 'Winter social', 'one_off', ['2027-01-09'], 'live')));
+    // raffleNewDate: the raffle night follows the saved date (the tile reads its entries by date: 12, not a dash).
+    const raffle = qc.getQueryData<{ kind: string; read: { nights: Array<Record<string, unknown>> } }>(raffleNightsQueryKey(WS));
+    if (raffle) qc.setQueryData(raffleNightsQueryKey(WS), { ...raffle, read: { ...raffle.read, nights: raffle.read.nights.map((n) => ({ ...n, date: '2027-01-09' })) } });
+  }
+  // Sofia's "Not claimed" tag on every Monday date (seedNight seeds it only for the Fridays' nights).
+  if (c === 'ev-d-repeats-saved') MONDAYS.forEach((_, i) => qc.setQueryData(unclaimedKey(`${BF}-${i}`, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia', 'fx-p-james']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]));
+  // withoutMarco: Marco is only a pending invite here, never a session person of the Beginners class (a real invite adds no session person).
+  if (c === 'ev-d-scope-sheet') {
+    const noMarco = (people: Array<{ profile_id: string }>) => people.filter((p) => p.profile_id !== 'fx-p-marco');
+    for (const i of [4, 5]) {
+      const prog = qc.getQueryData<{ sessionPeople: Array<{ series_item_id: string; people: Array<{ profile_id: string }> }> }>(occurrenceProgrammeQueryKey(`${BF}-${i}`));
+      if (prog) qc.setQueryData(occurrenceProgrammeQueryKey(`${BF}-${i}`), { ...prog, sessionPeople: prog.sessionPeople.map((l) => (l.series_item_id === 'fx-it-beg' ? { ...l, people: noMarco(l.people) } : l)) });
+    }
+  }
   const patch = (fn: (raw: { series: { series: Record<string, unknown> }; occurrences: Array<Record<string, unknown>> }) => void, dates: string[]) => {
     const raw = ctx.workspaceOf(BF, 'Bachata Fridays', 'recurring', dates, 'live') as Parameters<typeof fn>[0];
     fn(raw);
     qc.setQueryData(eventWorkspaceQueryKey(BF), parseEventWorkspace(raw));
   };
+  if (c === 'ev-d-scope-sheet') patch((raw) => {
+    const prog = (raw.series as unknown as { program: Array<{ sections: Array<{ items: Array<{ item: { id: string }; people: Array<{ profile_id: string }> }> }> }> }).program;
+    for (const it of prog[0].sections[0].items) if (it.item.id === 'fx-it-beg') it.people = it.people.filter((p) => p.profile_id !== 'fx-p-marco');
+  }, ctx.FRIDAYS);
   if (CHANGED.has(c)) patch((raw) => { raw.occurrences[4] = { ...raw.occurrences[4], has_override: true, session_overrides_count: 1 }; }, ctx.FRIDAYS);
   // Fri 18 Dec has its own changes: a new repeat would remove it.
   if (c === 'ev-d-repeats-warn') patch((raw) => { raw.occurrences[5] = { ...raw.occurrences[5], has_override: true, override_keys: ['venue_id'] }; }, ctx.FRIDAYS);
