@@ -13,12 +13,13 @@ vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
 const AUTH = vi.hoisted(() => ({ user: { id: 'fx-user', is_anonymous: false }, session: null, isLoading: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: true }));
+import { supabase } from '@/integrations/supabase/client';
 import P3Routes from '../../../shell/P3Routes';
 import { VENUE_CASES, type VenueCase } from '../eventVenueFixture';
 import taps from '../eventVenueTaps.json';
 
 const at = (c: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/account/p3/fixture/event?case=${c}`]}><P3Routes /></MemoryRouter></QueryClientProvider>);
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-c1-frames.md), checked after its taps. Differences are listed in eventVenueFixture.ts. */
 const CHOOSE = ['Find it by', 'Close', 'Now: The Vaults Bar, Soho', 'Venue name', 'Postcode', 'Google Maps link', 'Back'];
@@ -36,6 +37,7 @@ const WORDS: Record<VenueCase, string[]> = {
 };
 
 async function walk(c: VenueCase) {
+  vi.spyOn(supabase, 'from');
   at(c);
   await screen.findByTestId('r4-shell', {}, { timeout: 6000 });
   for (const t of (taps as Record<string, string[]>)[c]) {
@@ -52,6 +54,8 @@ describe('ev-v-venue fixture cases', () => {
       await walk(c);
       for (const w of WORDS[c]) await vi.waitFor(() => expect(document.body.textContent).toContain(w), { timeout: 4000 });
       expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
+      // The night has a venue id: its rooms must come from the seeded cache, never from the database.
+      expect(vi.mocked(supabase.from).mock.calls.map((a) => String(a[0]))).not.toContain('venue_rooms');
     });
   }
   it('has a taps entry for every case', () => {

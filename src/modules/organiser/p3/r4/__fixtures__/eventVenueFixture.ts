@@ -10,10 +10,9 @@ import type { AboutCtx } from './eventAboutFixture';
  * the taps in eventVenueTaps.json (real app controls) bring up the frame. The venue the night has now is The Vaults Bar, Soho (a saved venue in the venue list).
  * No case reaches a network: the venue-lookup edge function, the browser map search (Photon) and the map tiles are answered locally while a venue case is
  * mounted, and organiser_create_venue_v1 answers "nearby" (The Vaults Bar, 40 m) from eventFixture.tsx's stub (installVenueStubs / venueRpc here).
- * Differences (the app draws it differently; no app screen changed): the sheet says "This changes Friday 11 December only." (frame: "Fri 11 Dec");
- * the nearby sheet's title reads "Add a venue" and the body is the same card; the "Map with a pin" box is a real map with tiles blanked, not a grey box.
  * ev-v-venue-isthis and -nearby go through "Sample Dance Rooms" / "Vaults Basement" as the brief says.
- * Not covered: none that the app cannot show (see the test for each case's words).
+ * Not covered exactly (app differs from the frame; no app screen changed): ev-v-venue-findby says "Friday 11 December" (frame: "Fri 11 Dec");
+ * ev-v-venue-isthis draws a real map with blank tiles (frame: a grey "Map with a pin" box). The other 7 cases can match.
  */
 export const VENUE_CASES = [
   'ev-v-venue-findby', 'ev-v-venue-findby-every', 'ev-v-venue-name', 'ev-v-venue-postcode', 'ev-v-venue-link',
@@ -37,6 +36,7 @@ export function seedVenue(qc: QueryClient, ctx: AboutCtx) {
   raw.series.series.default_venue_id = VAULTS_ID;
   qc.setQueryData<EventWorkspace>(eventWorkspaceQueryKey(ctx.BF), parseEventWorkspace(raw));
   qc.setQueryData(venueOptionsQueryKey, VENUES);
+  qc.setQueryData(['p3-venue-rooms', VAULTS_ID], []);
 }
 
 /** Local answer to the venue-lookup edge function: a name search finds two places; every other mode finds nothing. */
