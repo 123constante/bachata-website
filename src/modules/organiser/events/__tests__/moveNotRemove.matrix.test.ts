@@ -85,9 +85,10 @@ describe('no organiser code sends series.remove_date', () => {
       return /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) ? [p] : [];
     });
 
-  it('the only mention left is the server allowlist mirror', () => {
+  it('the only mentions left are the server allowlist mirror and the extra-date remove', () => {
     const hits = files(join(process.cwd(), 'src/modules')).filter((p) => readFileSync(p, 'utf8').includes('series.remove_date'));
-    expect(hits.map((p) => p.slice(p.indexOf('src/')))).toEqual(['src/modules/organiser/shared/seriesCommands.ts']);
+    // The one other sender is the extra-date remove (flag organiserExtraDate): a date made by hand with nobody on it.
+    expect(hits.map((p) => p.slice(p.indexOf('src/'))).sort()).toEqual(['src/modules/organiser/p3/v2/RemoveExtra.tsx', 'src/modules/organiser/shared/seriesCommands.ts']);
     const mirror = readFileSync(join(process.cwd(), 'src/modules/organiser/shared/seriesCommands.ts'), 'utf8');
     expect(mirror.match(/series\.remove_date/g)).toHaveLength(1);
   });

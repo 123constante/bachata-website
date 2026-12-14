@@ -1,0 +1,4 @@
+/* Remove an added date (flag organiserExtraDate). px only: phones use a 13.5px root. */
+.rx1-link { display: block; width: 100%; min-height: 44px; margin-top: 10px; background: none; border: 0; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #B3261E; cursor: pointer; }
+.rx1-why { margin: 14px 0 0; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; color: #6B5F57; }
+.ev2-sheet.rx1 .rx1-body { margin: 5px 0 0; }

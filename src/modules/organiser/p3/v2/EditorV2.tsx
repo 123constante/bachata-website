@@ -20,6 +20,7 @@ import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
 import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from './AddDateForm';
 import { addDateButton } from '../../shared/addDate';
+import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from './RemoveExtra';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -92,7 +93,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const coming = upcomingOf(ws.dates, today);
   const chips = coming.slice(0, UPCOMING_PAGE);
   const nightId = params.get('night');
-  const picked = (nightId && coming.find((d) => d.id === nightId)) || coming[0] || ws.dates[0] || null;
+  // Flag organiserExtraDate: a night that is gone (just removed) hands over to the next coming date after it, else the last one coming.
+  const seenDates = useRef(new Map<string, string>());
+  for (const d of ws.dates) seenDates.current.set(d.id, d.occurrence_date);
+  const goneDate = flags.organiserExtraDate && nightId && !coming.some((d) => d.id === nightId) ? seenDates.current.get(nightId) : undefined;
+  const picked = (nightId && coming.find((d) => d.id === nightId))
+    || nextComingAfter(coming, goneDate)
+    || coming[0] || ws.dates[0] || null;
   // ?open=when (flag organiserHomeClassesWeek): open that night's When sheet once, then drop the param
   const wantsWhen = flags.organiserHomeClassesWeek && params.get('open') === 'when';
   const openWhen = wantsWhen && !!nightId && !!picked && picked.id === nightId;
@@ -192,6 +199,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true, quiet: flags.organiserMatchEventPage });
 
+  // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
+  const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
   const shell = flags.organiserMatchEventPage;
   const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
   return (
@@ -234,6 +243,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         </div>
       )}
       {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
+      <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
@@ -250,6 +260,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
+      </RemoveExtraProvider>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
       <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {extraOn && addFormOpen && !every && (
