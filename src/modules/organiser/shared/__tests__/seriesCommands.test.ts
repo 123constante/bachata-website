@@ -193,6 +193,7 @@ describe('series.remove (keep past dates)', () => {
     ['invalid_transition: series_has_sales tickets 2026-12-17', 'Tickets are sold for Thursday 17 December. Cancel that date first, then remove the event.'],
     ['invalid_transition: series_has_sales guest_list 2026-12-17', 'People are on the guest list for Thursday 17 December. Cancel that date first, then remove the event.'],
     ['invalid_transition: series_has_sales raffle 2026-12-17', 'There are raffle entries for Thursday 17 December. You can remove the event after that date.'],
+    ['invalid_transition: series_has_sales passes 2026-12-17', 'People hold passes for this event, so it cannot be removed here. Ask the Bachata Calendar team to remove it.'],
     ['permission_denied: this event is paused and has past nights; ending it needs an admin', 'This event has run before and is not live now, so only the Bachata Calendar team can remove it.'],
     ['something else broke', null],
     ['', null],

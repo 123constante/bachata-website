@@ -217,6 +217,15 @@ describe('RemoveBlockedSheet', () => {
     expect(screen.queryByText('See buyers')).toBeNull();
     expect(screen.getByText('Keep it')).toBeTruthy();
   });
+  it('passes refusal: team-only words, no date, no cancel or refund step', () => {
+    expect(refusalKind('invalid_transition: series_has_sales passes 2026-12-18').kind).toBe('other');
+    blocked('invalid_transition: series_has_sales passes 2026-12-18', { soldCount: 4, allFree: false });
+    const t = screen.getByTestId('evs-blocked-other').textContent;
+    expect(t).toBe('People hold passes for this event, so it cannot be removed here. Ask the Bachata Calendar team to remove it.');
+    expect(t).not.toMatch(/cancel|refund|December|18/i);
+    expect(screen.queryByText('See buyers')).toBeNull();
+    expect(screen.queryByText(/Cancel those dates|Refund the buyers/)).toBeNull();
+  });
   it('shows a plain sentence, never raw server text', () => {
     blocked('boom: internal server detail');
     const t = screen.getByTestId('evs-blocked-other').textContent;
