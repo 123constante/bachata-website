@@ -69,6 +69,7 @@ import { parsePayment } from '@/lib/paymentMethods';
 import { FinishedNightCard, CancelledNightBar } from '@/modules/event-page/bento/NightNotes';
 import { nextPublicNight } from '@/modules/event-page/bento/nextPublicNight';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
+import { RemovedExtraDateScreen, useRemovedExtraDate } from '@/modules/event-page/bento/RemovedExtraDateScreen';
 
 type BentoPageProps = {
   eventId: string | null;
@@ -196,6 +197,8 @@ const TileShimmer = () => (
 export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
   const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
+  // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
+  const removed = useRemovedExtraDate(occurrenceId, snapshot);
 
   // Phase 6D -- drives whether the bento grid reserves a slot for the raffle
   // tile. When the event has no raffle (config.enabled === false), 'raffle' is
@@ -242,7 +245,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const closeTickets = useCallback(() => setTicketsOpen(false), []);
 
   const occurrence = snapshot?.occurrenceEffective ?? null;
-  const state = pageModel.page.state;
+  // Flag organiserExtraDate: while the removed-date check is pending the page stays on its loading state,
+  // so no 'ready' gate (title, banners, night cards, sticky bar, sheets) shows the other night.
+  const state = removed.pending ? 'loading' : pageModel.page.state;
   // Festivals carry true-UTC instants in pageModel.dates; ordinary events carry a naive London wall
   // clock stamped +00 on the occurrence, shown as-stored (never Intl-converted), so read it as UTC.
   const festivalDates = (pageModel as { dates?: { startsAt?: Instant | null; endsAt?: Instant | null; timezone?: string | null } | null }).dates;
@@ -476,6 +481,30 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
     return hidden;
   }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, snapshot, eventVideo]);
+
+  if (state === 'ready' && removed.removedKey) {
+    return (
+      <GlobalLayout
+        breadcrumbs={buildBreadcrumbs('event.detail', {
+          entityName: pageModel.identity.title,
+          eventType: pageModel.identity.eventType,
+          isLoading: false,
+        })}
+        gradientPalette="bento"
+        floatingCount={0}
+      >
+        <RemovedExtraDateScreen
+          removedKey={removed.removedKey}
+          title={pageModel.identity.title}
+          eventKey={resolvedEventSlug ?? eventId}
+          snapshot={snapshot}
+          isPaused={pageModel.page.isPaused}
+          isEnded={pageModel.page.isEnded}
+          todayKey={londonTodayKey()}
+        />
+      </GlobalLayout>
+    );
+  }
 
   if (state === 'not-found' || state === 'error' || state === 'unavailable') {
     const copy = ERROR_COPY[state];
@@ -914,7 +943,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
         {/* Group-chat CTA — hidden on past/cancelled occurrences, matching the
             ticket pill in the sticky bar (a dead date must not advertise a chat). */}
-        {!over && !occurrence?.isCancelled && (
+        {state === 'ready' && !over && !occurrence?.isCancelled && (
           <GroupChatBlock
             url={pageModel.actions.whatsappLink}
             eventId={eventId}
@@ -975,6 +1004,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           dancers get one consolidated bar. Fixed to the bottom edge; rendered
           via a body portal so it escapes the centred content column and any
           framer-motion transform ancestors. */}
+      {!removed.pending && (
       <EventStickyActionBar
         eventId={eventId}
         occurrenceId={barNight}
@@ -1003,6 +1033,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}
       />
+      )}
 
       {eventJsonLd && (
         <script
