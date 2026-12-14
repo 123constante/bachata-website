@@ -351,8 +351,13 @@ export function removePlan(ws: EventWorkspace, today: IsoDate, answer: TodaySess
   };
 }
 
+/** series.remove refused because people hold passes (whole-event orders). */
+const REMOVE_BLOCKED_PASSES = 'People hold passes for this event, so it cannot be removed here. Ask the Bachata Calendar team to remove it.';
+
 /** The sentence for a series.remove refusal (the error's message), or null for any other error. */
 export function removeBlocked(message: string, today: IsoDate): string | null {
+  // P429: a whole-event pass order. Cancelling a night never clears it, so no date and no cancel step in the words.
+  if (/series_has_sales\s+passes\b/.test(message)) return REMOVE_BLOCKED_PASSES;
   const sales = message.match(/series_has_sales\s+(tickets|guest_list|raffle)\s+(\d{4}-\d{2}-\d{2})/);
   if (sales) {
     const day = fullDate(sales[2], today);
