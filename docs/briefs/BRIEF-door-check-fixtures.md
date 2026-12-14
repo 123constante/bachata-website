@@ -16,7 +16,7 @@ Read this brief with `git fetch origin brief/door-check-fixtures && git show FET
 ## Change (owner chose this on 2026-12-14)
 1. `scripts/check-onboarding-write-doors.mjs`: do not scan files inside a `__fixtures__` directory. Match the whole path segment only. Follow how the script already excludes test files. Update the header comment to say so.
 2. Add self-test cases in the same script: a door named in a `__fixtures__` file passes; the same call in a normal file, including one whose name merely contains "fixtures", still fails. Show the new pass case fails against the unfixed code.
-3. `scripts/onboarding-write-doors.json`: add `owner_add_date_v1` to `not_event_writes`. Reason: it IS an event write, but it saves only through `series_command_p5` and `occurrence_command_p5` (admin migration `20270325100000_extra_date_add_remove_v1.sql`), so the onboarding check applies through them. Check later extra-date migrations that redefine it and confirm that is still true. If it is not true, stop and report.
+3. `scripts/onboarding-write-doors.json`: add `owner_add_date_v1` to `not_event_writes`. Reason: it IS an event write. Latest body (admin `20270325130000_extra_date_set_programme_v1.sql`) calls `series_command_p5` first, in the same transaction, so the onboarding gate applies before anything else; then `organiser_set_occurrence_programme_v1` and `occurrence_command_p5` (both gated) and `ticket_night_price_set_v1` (already listed in `not_event_writes` as a price, not an event edit). If a newer migration redefines it and this is no longer true, stop and report.
 
 No app code changes. Do not change what the check does for any other file.
 
