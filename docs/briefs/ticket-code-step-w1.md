@@ -5,7 +5,7 @@ Brief-version: 2
 Size: 5 files, 250 lines
 
 ## What main lacks
-- No `src/lib/codeStep.ts`; the saved code step and the error classifiers live inside screens.
+- No `src/lib/codeStep.ts`; the saved code step and the error classifiers live inside screens. -- grep: classifySendKind
 
 ## Goal
 The ticket picker (part 2) needs logic that today lives inside other screens. Move it into `src/lib/codeStep.ts` so both can use it. No screen changes, no copy changes.
