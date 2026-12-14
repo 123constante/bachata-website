@@ -78,6 +78,7 @@ export const V2 = {
   bringNightBack: 'Bring this night back',
   shareNight: 'Share this night',
   copyLink: 'Copy link',
+  sendWhatsapp: 'Send to WhatsApp',
   share: 'Share',
   copied: 'Link copied',
   copyFrom: 'Copy changes from another date',

@@ -22,3 +22,8 @@
 
 /* The Pause, end or cancel block sits in the page's own 16px gutter: .ev2 .grp adds another 16px, which indented it past the rows above. */
 .evs-page .grp[data-testid='every-end'] { padding: 0; margin-top: 16px; }
+
+/* Share sheet: anchors sit beside buttons with the same width, height and gap. */
+.ev2-sheet.evs-sharesheet .ev2-sheet-body { display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.evs-sharesheet .ev2-sheet-body > * { flex: none; }
+.ev2-sheet.evs-sharesheet .ev2-sheet-body a.btn { box-sizing: border-box; text-decoration: none; }
