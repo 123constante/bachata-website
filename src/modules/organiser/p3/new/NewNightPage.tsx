@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
@@ -16,6 +16,7 @@ import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
 import { NightTimeline } from './SheetSession';
 import { heldCover } from './sheetsD';
+import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import './newNight.css';
 
 /** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
@@ -27,6 +28,18 @@ const CHIPS: { id: SheetId; label: string }[] = [
 ];
 
 const NONE = 'None yet';
+
+/** A chip is done when its fact is filled in. */
+const doneChip = (id: SheetId, d: CreateDraft, hasCover: boolean): boolean => {
+  switch (id) {
+    case 'place': return !!d.venue;
+    case 'price': return d.pay.length > 0 || !!d.ticketUrl.trim();
+    case 'flyer': return hasCover;
+    case 'video': return (d.videoUrls?.length ?? 0) > 0;
+    case 'words': return !!d.description.trim();
+    default: return false;
+  }
+};
 
 /** The route kind this page opened a draft under, kept only when the When sheet changed the draft's kind (so a reload finds it). */
 const ROUTE_KEY = `${DRAFT_STORE_KEY}:route`;
@@ -54,9 +67,23 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const cover = heldCover(live.seriesId);
+  const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
+  const [handoff] = useState(() => (flyerOn && !boot.open ? flyerHandoffFor(boot.draft.seriesId) : null));
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flyerOn || !cover || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') { setCoverUrl(null); return; }
+    const u = URL.createObjectURL(cover);
+    setCoverUrl(u);
+    return () => { try { URL.revokeObjectURL(u); } catch { /* ignore */ } };
+  }, [flyerOn, cover]);
   const save = useCreateSave({
     draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
-    onCreated: () => setLive((x) => ({ ...x, created: true })),
+    onCreated: () => {
+      if (handoff) { recordFlyerSave(handoff, liveRef.current); forgetFlyerHandoff(); }
+      setLive((x) => ({ ...x, created: true }));
+    },
   });
   const busy = save.state.s === 'busy';
   // While a save runs nothing can open a sheet, and an open one closes: what is typed now would be dropped by the running save.
@@ -109,6 +136,12 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
         </div>
+        {handoff && (handoff.notes.length > 0 || (handoff.venueSaid && !live.venue)) && (
+          <div className="nn-notes" data-testid="nn-flyer-notes">
+            {handoff.notes.map((n) => <p key={n.code + n.text}>{n.text}</p>)}
+            {handoff.venueSaid && !live.venue && <p>Flyer says: {handoff.venueSaid}</p>}
+          </div>
+        )}
         <NightTimeline sessions={live.sessions} onOpen={openSession} disabled={busy} />
         <button type="button" className="nn-add" onClick={open('session')} disabled={busy} data-testid="nn-add">+ Add a class or party</button>
         {block && <p className="nn-refused" role="alert" data-testid="nn-golive-block">{block}</p>}
@@ -142,9 +175,12 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           </div>
         )}
         <div className="nn-chips">
-          {CHIPS.map((c) => (
-            <button key={c.id} type="button" className={c.id === 'video' || c.id === 'words' ? 'nn-chip nn-chip2' : 'nn-chip nn-chip3'} onClick={open(c.id)} disabled={busy}>{c.label}</button>
-          ))}
+          {CHIPS.map((c) => {
+            const isDone = flyerOn && doneChip(c.id, live, hasCover);
+            return (
+              <button key={c.id} type="button" className={`${c.id === 'video' || c.id === 'words' ? 'nn-chip nn-chip2' : 'nn-chip nn-chip3'}${isDone ? ' nn-done' : ''}`} onClick={open(c.id)} disabled={busy}>{isDone ? <>&#10003; {c.label}</> : c.label}</button>
+            );
+          })}
         </div>
         <div className="nn-tiles">
           <div className="nn-tile"><b>0</b>Guests</div>
@@ -154,6 +190,9 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <button type="button" className="nn-row" onClick={open('date')} disabled={busy}><span className="nn-rt"><span className="nn-rl">Date</span><span className="nn-rv">{dates.length ? fullDate(dates[0], today) : NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
         <div className="nn-row" data-testid="nn-row-music"><span className="nn-rt"><span className="nn-rl">Music</span><span className="nn-rv">{NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
         <div className="nn-row" data-testid="nn-row-organisers"><span className="nn-rt"><span className="nn-rl">Organisers</span><span className="nn-rv">{organiser.name}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></div>
+        {flyerOn && cover && coverUrl && (
+          <button type="button" className="nn-main-pic" aria-label="Your main picture" onClick={open('flyer')} disabled={busy} style={{ backgroundImage: `url(${coverUrl})` }} data-testid="nn-main-pic" />
+        )}
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
       <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { setSheet(null); setEditIndex(null); }} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />

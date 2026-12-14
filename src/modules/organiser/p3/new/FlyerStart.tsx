@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flags } from '@/lib/featureFlags';
 import { useNavigate } from 'react-router-dom';
 import { FLYER_ACCEPT } from '../../shared/flyerModel';
 import { useVenueOptions } from '../../shared/publicVenues';
@@ -7,6 +8,7 @@ import { StateCard } from '../screens/parts';
 import { flyerToDraft, type FlyerDraftResult } from './flyerToDraft';
 import { DRAFT_STORE_KEY, afterKind } from './model';
 import { forgetStoredDraft } from './useCreateSave';
+import { setHeldCover } from './sheetsD';
 import { flyerHandoff, keepFlyerHandoff, resetWords, useFlyerRead, type FlyerReadDeps, type FlyerReadResult, browserFlyerDeps } from './useFlyerRead';
 
 /**
@@ -62,16 +64,26 @@ export function FlyerStart({ today, organiserId, pageCount, onBlank, deps = brow
   const venues = useVenueOptions();
   const flyer = useFlyerRead(today, deps);
   const st = flyer.state;
+  const nightOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
+  const [picked, setPicked] = useState<File | null>(null);
+  const [thumb, setThumb] = useState<string | null>(null);
+  useEffect(() => {
+    if (!picked || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') { setThumb(null); return; }
+    const u = URL.createObjectURL(picked);
+    setThumb(u);
+    return () => { try { URL.revokeObjectURL(u); } catch { /* ignore */ } };
+  }, [picked]);
 
   const open = (r: FlyerDraftResult, file: File) => {
     const { draft, handoff } = flyerHandoff(r, file);
     forgetStoredDraft();
     try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(draft)); } catch { /* storage off: the form still opens with it */ }
     keepFlyerHandoff(handoff);
+    if (nightOn) setHeldCover(file, draft.seriesId);
     // the kind comes from the flyer, never from a tile
     navigate(afterKind(draft.kind, organiserId, pageCount));
   };
-  const pick = (f: File) => { void flyer.start(f); };
+  const pick = (f: File) => { setPicked(f); void flyer.start(f); };
 
   // a good read goes straight to the form; not enough waits here to say what was found
   const result: FlyerReadResult | null = st.s === 'done' ? st.result : null;
@@ -111,7 +123,16 @@ export function FlyerStart({ today, organiserId, pageCount, onBlank, deps = brow
   );
 
   let body: ReactNode;
-  if (st.s === 'reading' || (goodRead && !held)) {
+  if (nightOn && (st.s === 'reading' || (goodRead && !held))) {
+    body = (
+      <div className="nn-reading" data-testid="p3-flyer-reading">
+        <h1 className="nn-reading-t" role="status">Reading your flyer &hellip;</h1>
+        {thumb
+          ? <img className="nn-reading-thumb" src={thumb} alt="" data-testid="nn-reading-thumb" />
+          : <div className="nn-reading-thumb nn-reading-grad" data-testid="nn-reading-thumb" />}
+      </div>
+    );
+  } else if (st.s === 'reading' || (goodRead && !held)) {
     body = (
       <StateCard title="Reading your flyer&hellip;" testId="p3-flyer-reading">
         <p role="status">This takes a few seconds. Nothing is saved until you save.</p>
