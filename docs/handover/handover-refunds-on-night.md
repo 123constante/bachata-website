@@ -1,0 +1,33 @@
+# Handover: refunds-on-night (dt_df91a6fbe3f5)
+
+Branch `claude/refunds-on-night`. Brief: `docs/briefs/refunds-on-night.md` on `brief/refunds-on-night`.
+
+## Done
+The build in the brief, items 1-4, behind `organiserRefundOnNight` (off). See the PR body below.
+
+## Not done / needs owner
+- PR not opened from this worker: the dispatch forbids `gh api` and `gh pr` is refused in this sandbox. Open it from
+  `claude/refunds-on-night` with the body below (it passes `check-pr-real-data-verified.mjs` and `check-pr-phone-qa.mjs`).
+- Preview URL: no Vercel token here.
+- Refunded rows show "£0" (shared model); a follow-up could print only "1 ticket" when refunded.
+
+## PR body
+refunds-on-night: the refund block on the event page's cancelled date (brief `docs/briefs/refunds-on-night.md` on `brief/refunds-on-night`), behind the new flag `organiserRefundOnNight` (`VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT`, off by default; also needs `organiserTicketing` and `organiserCancelRefund`).
+
+- `v2/NightBody.tsx`, cancelled branch only: draws `R4NightRefund look="night"` under `NightCancelled`, keyed by date id. The Sold tiles (`children`) are passed as the block's `fallback`, so they show exactly as before while loading, for a manager (`not_allowed`) and when there is no paid order, and under the error line with Try again.
+- `r4/R4NightRefund.tsx`: new `look` and `fallback` props. The two existing callers pass neither and render the same DOM. Money path unchanged: same summary RPC, same `refundNight` / `refundOneOrder` calls with the same expected pence and order count, same changed / unsure / partial / failure handling (the shared `go()` was not touched; the sheet JSX was moved into a const used by both looks).
+- `r4/r4NightRefundLook.css`: the ev-c values (px). `src/lib/featureFlags.ts`: the flag.
+- `v2/__tests__/refundOnNight.test.tsx`: 11 cases, the brief's list.
+
+Left out: refunded rows still read "1 ticket, £0" (the shared `refundBlockOf` model in `r4RefundModel.ts` prints the remaining amount; changing it would touch the old pages too and a 6th file). No new e2e spec in the gate list; the walk was a throwaway script.
+
+Preview: needs owner (no Vercel token in this session; the push builds a preview, URL not read from here).
+
+## Verified on real data
+- Shapes surveyed: prod `ticket_orders` x `event_occurrence_p5` (counts only, read-only): 0 orders on cancelled dates today; on live dates paid, part-refunded, fully refunded and free (total 0) orders, up to 15 orders on one night, no multi-line orders. Test and walk fixtures use those shapes (multi-ticket, no first name, refunded, mixed nights).
+- Checks run: vitest refundOnNight (11) + all r4 tests unchanged + evCancelMatch / nightBody.flag (2140 pass); full `test:unit`; `tsc --noEmit -p .` 0 errors; `check:mojibake` clean; `npm run lint`: 31 of 36 links green, the 5 red ones (no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid) are red identically on main and name none of this PR's files.
+- NOT verified: a real refund against Stripe (all refund endpoints mocked); no cancelled night with paid orders exists in prod to read; GitHub PR checks not read from this session.
+## Phone QA
+- Sizes checked: 390x844 (Playwright, dev server, flags on, refund endpoints mocked)
+- Walked: owner on a cancelled weekly date: line 20px, "Refund all £48" 52px / 15px / #B3261E / radius 14, rows 56px+, Refund tap 44px+, foot "All 5 orders show here.", no horizontal scroll; confirm sheet "Refund 3 orders, £48?" with Close, Refund, Keep; Refund sends `{series, occurrence, expected_pence: 4800, expected_orders: 3}` once; green "3 orders refunded." with no line and no button after; manager (`not_allowed`): no block, Sold tiles as before.
+- Not verified: a real phone; one-off event walk (covered by the same NightBody branch in unit tests only); dark mode not applicable (light-only screen).
