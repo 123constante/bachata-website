@@ -1,6 +1,6 @@
 # Brief: extra date S3c web-b FIX round (flag organiserExtraDate, off)
 Brief-version: 1
-Branch: claude/extra-date-s3c-web-b (PR #3168 is open; push to the SAME branch, head 3e20a8c34. Do not open a second PR.)
+Branch: claude/extra-date-s3c-web-b (PR #3168 is open; push to the SAME branch, head cc5f782e6, code same as 3e20a8c34. Do not open a second PR.)
 Lane: careful, Sonnet. Repo 123constante/bachata-website.
 Size: 5 files, 400 lines
 Design: price sheet = mockup frame 04, every value written below. Nothing else on the form changes look.
@@ -22,7 +22,7 @@ Before changing code write INVENTORY.md text INTO THE PR BODY or handover: every
 Write each test first and see it fail on 3e20a8c34.
 
 ## Blocking
-B1 + B2. Session edits must be sent exactly as the night editor sends them: build the full session set with the same `buildPayload` NightBody.tsx uses and send it as `occurrence.set_session_delta` in p_date_commands (owner_add_date_v1 already accepts it). Remove the `occurrence.set_time` first-start/last-end shortcut. Tests: (a) class 19:00-21:00 + party 21:00-02:00, move class start to 20:00: the party still ends 02:00; (b) change only the party start: the command carries it; (c) change title, type or a DJ in the sheet: the command carries it, and the block shows "changed"; (d) untouched form sends p_date_commands [] as today; (e) "Back to the usual times" restores everything and sends nothing.
+B1 + B2 (CHANGED after fix round 1: do NOT send set_session_delta). Session edits are sent as ONE new command, {kind:'occurrence.set_programme', payload:{sessions: buildPayload(rows)}}, with the same buildPayload NightBody.tsx uses and the COMPLETE session set of the date. The server side of this kind is built in parallel in the admin repo (branch claude/extra-date-s3c-db2); build the client to this contract, mock the RPC in tests. Remove the occurrence.set_time first-start/last-end shortcut. Send nothing when sessions are untouched. Tests: (a) class 19:00-21:00 + party 21:00-02:00, move class start to 20:00: the party still ends 02:00; (b) change only the party start: the command carries it; (c) change title, type or a DJ in the sheet: the command carries it, and the block shows "changed" (send only what organiser_set_occurrence_programme_v1 accepts for an existing session; if the sheet offers an edit the server refuses on an existing session, disable it with a reason if possible in your files, else report it); (d) untouched form sends p_date_commands [] as today; (e) "Back to the usual times" restores everything and sends nothing.
 The sheet's Remove button: pass the real count of remaining classes/parties, and make Remove work (that block disappears for this date only and is sent as removed, "Back to the usual times" brings it back). With one left it stays disabled with the sheet's own reason.
 
 B3. Phone Back with the time editor open closes only the editor. Route it through the same history entry mechanism as the other sheets (`openSheet` / `sheetOpen`). Also: closing it with X or Done must leave the history balanced. Test popstate with the editor open: form stays, earlier typed changes stay, stored keys not cleared.
