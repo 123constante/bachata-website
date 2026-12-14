@@ -56,11 +56,14 @@ export function seedSession(qc: QueryClient, c: SessionCase, ctx: SessionCtx) {
   qc.setQueryData(unclaimedKey(occ, ['fx-p-sofia']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
   // Real data: Marco is only a pending invite on the Beginners class, never one of its stored people (an invite adds no person until it is accepted).
   const noMarco = (people: Array<{ profile_id: string }>) => people.filter((p) => p.profile_id !== 'fx-p-marco');
+  // Same for James on the Improvers class in the invites case: his invite is expired, so he is not a stored person.
+  const noJames = c === 'ev-s-edit-class-invites';
+  const dropJames = (people: Array<{ profile_id: string }>) => (noJames ? people.filter((p) => p.profile_id !== 'fx-p-james') : people);
   ctx.FRIDAYS.forEach((_, i) => {
     const key = occurrenceProgrammeQueryKey(`${ctx.BF}-${i}`);
     const p = qc.getQueryData<Prog>(key);
-    if (p) qc.setQueryData(key, { ...p, sessionPeople: p.sessionPeople.map((l) => (l.series_item_id === 'fx-it-beg' ? { ...l, people: noMarco(l.people as Array<{ profile_id: string }>) } : l)) });
-    const ids = twoRooms(c) ? ['fx-p-ana', 'fx-p-sofia'] : ['fx-p-ana', 'fx-p-sofia', 'fx-p-james'];
+    if (p) qc.setQueryData(key, { ...p, sessionPeople: p.sessionPeople.map((l) => (l.series_item_id === 'fx-it-beg' ? { ...l, people: noMarco(l.people as Array<{ profile_id: string }>) } : l.series_item_id === 'fx-it-imp' ? { ...l, people: dropJames(l.people as Array<{ profile_id: string }>) } : l)) });
+    const ids = twoRooms(c) ? ['fx-p-ana', 'fx-p-sofia'] : noJames ? ['fx-p-ana', 'fx-p-sofia'] : ['fx-p-ana', 'fx-p-sofia', 'fx-p-james'];
     qc.setQueryData(unclaimedKey(`${ctx.BF}-${i}`, ids), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
     // The Every tab shows the invite that holds for every date: Marco's is forward.
     if (c === 'ev-s-edit-every') {
@@ -69,7 +72,7 @@ export function seedSession(qc: QueryClient, c: SessionCase, ctx: SessionCtx) {
     }
   });
   const stripWs = (raw: { series: { program: Array<{ sections: Array<{ items: Array<{ item: { id: string }; people: Array<{ profile_id: string }> }> }> }> } }) => {
-    for (const it of raw.series.program[0].sections[0].items) if (it.item.id === 'fx-it-beg') it.people = noMarco(it.people);
+    for (const it of raw.series.program[0].sections[0].items) { if (it.item.id === 'fx-it-beg') it.people = noMarco(it.people); if (it.item.id === 'fx-it-imp') it.people = dropJames(it.people); }
   };
   if (!twoRooms(c)) {
     const raw = ctx.workspaceOf(ctx.BF, 'Bachata Fridays', 'recurring', ctx.FRIDAYS, 'live') as Parameters<typeof stripWs>[0];

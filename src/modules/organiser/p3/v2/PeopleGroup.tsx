@@ -97,7 +97,7 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
           ))
         )}
       </div>}
-      {hint && <p className="hint">{hint}</p>}
+      {hint && <p className={match && role === null ? 'ses-why' : 'hint'}>{hint}</p>}
       {beforeAdd}
       {role && newPicker && (
         <>

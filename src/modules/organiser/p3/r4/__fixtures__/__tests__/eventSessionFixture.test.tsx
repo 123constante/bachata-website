@@ -64,6 +64,17 @@ describe('ev-s fixture cases', () => {
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...SESSION_CASES].sort());
   });
+  it('ev-s-add-performance: the read-only hint uses the ses-why style, like the "changes only" line', async () => {
+    await walk('ev-s-add-performance');
+    await vi.waitFor(() => expect(Array.from(document.querySelectorAll('.ses-why')).some((e) => e.textContent === 'The team adds performers.')).toBe(true), { timeout: 4000 });
+  });
+  it('ev-s-edit-class-invites: James (expired invite) is not a stored person, so the sheet lists him once', async () => {
+    await walk('ev-s-edit-class-invites');
+    await vi.waitFor(() => expect(document.querySelector('.ses-sheet')).not.toBeNull(), { timeout: 4000 });
+    const sheet = document.querySelector('.ses-sheet') as HTMLElement;
+    expect((sheet.textContent ?? '').match(/James/g)).toHaveLength(1);
+    expect(sheet.textContent).toContain('Link expired');
+  });
   it('ev-s-added closes the sheet after the save and keeps the new class on the night', async () => {
     await walk('ev-s-added');
     await vi.waitFor(() => expect(document.querySelector('.ses-sheet')).toBeNull(), { timeout: 4000 });
