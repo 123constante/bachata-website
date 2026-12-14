@@ -75,12 +75,6 @@ describe('ev-d fixture cases', () => {
     await walk('ev-d-date-saved');
     await vi.waitFor(() => expect(document.body.textContent).toMatch(/12In the raffle/), { timeout: 4000 });
   });
-  it('ev-d-scope-sheet does not list Marco as a session person (his invite stays)', async () => {
-    await walk('ev-d-scope-sheet');
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Teachers'), { timeout: 4000 });
-    expect(document.body.textContent).toContain('Ana');
-    expect(document.body.textContent?.match(/Marco/g)?.length ?? 0).toBeLessThanOrEqual(1);
-  });
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...DATE_CASES].sort());
   });

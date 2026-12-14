@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, isEditableRole, levelsApplyTo, removePerson,
   type DraftPerson, type DraftSession, type PeopleRole,
@@ -7,7 +8,7 @@ import { addRoleFor, onSessionIds, pickPerson, typeLabel } from '../../dates/dat
 import { PeopleGroup, type GroupPerson } from './PeopleGroup';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
-import { ClassInvites } from './ClassInvites';
+import { ClassInvites, classInvitesKey, invitesForClass, listClassInvites } from './ClassInvites';
 import { TeacherRow, UnclaimedTeachers } from './UnclaimedTeachers';
 import { flags } from '@/lib/featureFlags';
 import { SES } from './copySession';
@@ -83,6 +84,15 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
   const isNew = !row;
+  // One row per teacher: a session person who also has an open invite is drawn by the invite row only (flag organiserMatchEventPage).
+  const origItem = d.original && typeof d.original.series_item_id === 'string' ? d.original.series_item_id : null;
+  const origAdded = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
+  const inviteRows = useQuery({
+    queryKey: classInvitesKey(invite?.occurrenceId ?? ''), queryFn: () => listClassInvites(invite!.occurrenceId),
+    enabled: flags.organiserMatchEventPage && flags.organiserClassInvites && !!invite && !!d.original && (origItem !== null || origAdded !== null),
+  });
+  const pendingInvites = invitesForClass(inviteRows.data ?? [], { itemId: origItem, addedId: origAdded });
+  const invitedNames = new Set(pendingInvites.map((i) => i.display_name.trim().toLowerCase()));
   const locked = !!d.original; // a stored session keeps its stored type (setSessionType rule)
   const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage && ctx === 'night' ? typeLabel(d.type) : d.title || typeLabel(d.type);
   const people = d.people ?? [];
@@ -121,6 +131,8 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         const item = d.original && typeof d.original.series_item_id === 'string' ? d.original.series_item_id : null;
         const added = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
         const showInvites = flags.organiserClassInvites && !!invite && !!d.original && g.role === 'teaching' && (item !== null || added !== null);
+        const invitedOnce = flags.organiserMatchEventPage && showInvites;
+        const rowsShown = invitedOnce ? shown.filter((s) => !invitedNames.has(s.name.trim().toLowerCase())) : shown;
         const invitesNode = showInvites && invite ? (
           <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
             eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
@@ -129,7 +141,8 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
           <PeopleGroup
             key={g.label}
             label={g.label}
-            people={shown}
+            people={rowsShown}
+            extraRows={invitedOnce ? pendingInvites.length : 0}
             role={g.role}
             hint={g.hint}
             onIds={onSessionIds(d)}
