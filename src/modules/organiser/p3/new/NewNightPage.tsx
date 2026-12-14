@@ -3,12 +3,12 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
-import { fullDate } from '../../shared/dateWords';
+import { MONTH_NAMES, WEEKDAY_NAMES, fullDate } from '../../shared/dateWords';
 import { NoSignalBanner } from '../../ui/StateKit';
 import { P3Link, RetryButton, StateCard } from '../screens/parts';
 import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
-import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, kindInfo, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
 import { LANDED_PARAM, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
 import { storedDraft } from './CreateStepsV2.parts';
@@ -28,6 +28,33 @@ const CHIPS: { id: SheetId; label: string }[] = [
 ];
 
 const NONE = 'None yet';
+
+/** "Sat 19 Dec"; the year only when it is not this year (same rule as fullDate). */
+function shortDate(date: string, today: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const wd = WEEKDAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()].slice(0, 3);
+  const year = String(y) === today.slice(0, 4) ? '' : ` ${y}`;
+  return `${wd} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}${year}`;
+}
+const repeatFreq = (live: CreateDraft) => (kindInfo(live.kind)?.when === 'repeat' ? live.repeat.freq : null);
+/** The date button in the header: short form, or the repeat words. */
+function headDate(live: CreateDraft, dates: string[], today: string): string {
+  if (!dates.length) return 'Pick a date';
+  const freq = repeatFreq(live);
+  if (freq === 'monthly') return 'Every month';
+  if (freq === 'weekly') {
+    const [y, m, d] = dates[0].split('-').map(Number);
+    return `Every ${WEEKDAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`;
+  }
+  return shortDate(dates[0], today);
+}
+/** The quiet line under the name; '' = none. */
+function underName(live: CreateDraft, dates: string[], today: string): string {
+  if (!dates.length) return '';
+  if (repeatFreq(live)) return `From ${shortDate(dates[0], today)}`;
+  if (kindInfo(live.kind)?.when === 'dates' && live.extraDates.length === 0) return 'More dates to pick';
+  return '';
+}
 
 /** A chip is done when its fact is filled in. */
 const doneChip = (id: SheetId, d: CreateDraft, hasCover: boolean): boolean => {
@@ -133,8 +160,9 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <span className="nn-tag">Draft</span>
         </div>
         <div className="nn-head">
-          <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{dates.length ? fullDate(dates[0], today) : 'Pick a date'}</button>
+          <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{headDate(live, dates, today)}</button>
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
+          {underName(live, dates, today) && <p className="nn-sub" data-testid="nn-sub">{underName(live, dates, today)}</p>}
         </div>
         {handoff && (handoff.notes.length > 0 || (handoff.venueSaid && !live.venue)) && (
           <div className="nn-notes" data-testid="nn-flyer-notes">
