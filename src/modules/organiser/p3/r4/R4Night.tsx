@@ -27,6 +27,7 @@ import { R4GuestList } from './R4GuestList';
 import { R4CancelSheet } from './R4CancelSheet';
 import { R4CancelSheetV2 } from './R4CancelSheetV2';
 import { R4NightV2 } from './R4NightV2';
+import { R4FestivalTop } from './R4FestivalTop';
 import { R4NightRefund } from './R4NightRefund';
 import { refundNightsOf } from './r4RefundModel';
 import { R4Chevron } from './R4Shell';
@@ -63,6 +64,9 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     else navigate(kept.screen === 'details' ? P3_PATHS.eventDetails(id) : P3_PATHS.eventPrices(id), { replace: true, state: KEPT_BACK_STATE });
   }, [kept, id, navigate]);
   const row = useMemo(() => c.rows.find((r) => r.id === id) ?? null, [c.rows, id]);
+  // Festival top (flags organiserMatchEventPage + organiserLookNight): one date row, its date is the first day.
+  const festival = flags.organiserMatchEventPage && ws.series.format === 'festival';
+  const festivalFirst = festival ? [...ws.dates].map((d) => d.occurrence_date).sort()[0] ?? null : null;
   const shape = repeatShapeOf(ws);
   const v = eventPageOf(ws, today);
   const plan = cancelPlan(ws, today);
@@ -124,7 +128,8 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
         onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
         cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
         cancelSheet={plan && <R4CancelSheetV2 name={m.title} plan={plan} sold={door?.sold ?? null} send={sendOnce} onClose={() => setCancel(false)} onDone={done} />}
-        toast={toast.node} headliners={headliners} />
+        toast={toast.node} headliners={headliners}
+        festivalTop={festival && festivalFirst ? <R4FestivalTop ws={ws} firstDay={festivalFirst} ticketing={flags.organiserTicketing} headliners={headliners} sheetLink={link} cancelledNight={!!row?.next && row.next.status === 'cancelled'} /> : undefined} />
     );
   }
 
