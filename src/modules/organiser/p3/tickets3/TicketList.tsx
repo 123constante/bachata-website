@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { eventLock } from '../../shared/eventState';
 import { WorkspaceGate } from '../screens/EventPage';
@@ -7,7 +7,10 @@ import { P3_PATHS } from '../shell/paths';
 import { flags } from '@/lib/featureFlags';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { ticketListRows, type ListDate, type TicketListRow } from './ticketListModel';
+import { allNightsCancelled } from '../v2/eventStatusModel';
 import './ticketList.css';
+
+const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
 
 type TicketListState =
   | { kind: 'loading' }
@@ -24,11 +27,17 @@ export interface TicketListViewProps {
   onAdd?: () => void;
   /** one line after a save or remove (router state from the editor) */
   notice?: string;
+  /** flag on: the one line above the cards (event over, or every date cancelled) */
+  hint?: string;
+  /** flag on, every date cancelled: no Add button */
+  allCancelled?: boolean;
+  /** flag on, event over: opens the buyer list */
+  onSeeBuyers?: () => void;
 }
 
 
 /** The new tickets list (screen 1 of the mockup). Pure view: every state is a prop. */
-export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice }: TicketListViewProps) {
+export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice, hint, allCancelled, onSeeBuyers }: TicketListViewProps) {
   return (
     <div className="tix3" data-testid="tix3-page">
       <div className="tix3-top">
@@ -38,6 +47,7 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
       </div>
       <div className="tix3-body">
         {notice ? <p className="tix3-hint" role="status" data-testid="tix3-notice">{notice}</p> : null}
+        {hint ? <p className="tix3-hint" data-testid="tix3-state-hint">{hint}</p> : null}
         {state.kind === 'loading' ? (
           <div data-testid="tix3-loading" aria-busy="true">
             {[0, 1, 2].map((i) => <div key={i} className="tix3-card tix3-skel" />)}
@@ -66,7 +76,8 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
                 ? <div key={r.id} className="tix3-card" data-testid={`tix3-card-${r.id}`}>{inner}</div>
                 : <button key={r.id} type="button" className="tix3-card tix3-card-btn" data-testid={`tix3-card-${r.id}`} onClick={() => onOpen?.(r.id)}>{inner}</button>;
             })}
-            {!readOnly && <button type="button" className="tix3-btn" onClick={onAdd} data-testid="tix3-add">Add a ticket</button>}
+            {!readOnly && !allCancelled && <button type="button" className="tix3-btn" onClick={onAdd} data-testid="tix3-add">Add a ticket</button>}
+            {readOnly && onSeeBuyers && <button type="button" className="tix3-btn" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button>}
           </>
         )}
       </div>
@@ -76,11 +87,12 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
 
 /** Route element for events/:seriesId/tickets while switch ticketEditorV3 is on. */
 export function TicketList() {
-  return <WorkspaceGate>{(ws) => <Loaded seriesId={ws.series.id} name={ws.series.name ?? ''} orgId={ws.organiserIds?.[0]} dates={ws.dates ?? []} ended={eventLock(ws.series.lifecycle_status) !== null} />}</WorkspaceGate>;
+  return <WorkspaceGate>{(ws) => <Loaded seriesId={ws.series.id} name={ws.series.name ?? ''} orgId={ws.organiserIds?.[0]} dates={ws.dates ?? []} ended={eventLock(ws.series.lifecycle_status) !== null} lifecycle={ws.series.lifecycle_status} />}</WorkspaceGate>;
 }
 
-function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; name: string; orgId: string | undefined; ended: boolean; dates: readonly ListDate[] }) {
+function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle: string; seriesId: string; name: string; orgId: string | undefined; ended: boolean; dates: readonly ListDate[] }) {
   const nav = useNavigate();
+  const [buyers, setBuyers] = useState(false);
   const loc = useLocation();
   const [notice] = useState(() => (loc.state as { tix3Notice?: string } | null)?.tix3Notice);
   // show the notice once: clear it from history state so a refresh or back-forward does not repeat it
@@ -102,5 +114,14 @@ function Loaded({ seriesId, name, orgId, ended, dates }: { seriesId: string; nam
     if (state.kind === 'loading') return <KitLoading layout="hero" back={back} onRetry={() => void types.refetch()} testId="tix3-loading" />;
     if (state.kind === 'error') return <KitScreen back={back} testId="tix3-error"><StateBlock kind="error" onRetry={() => void types.refetch()} /></KitScreen>;
   }
-  return <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />;
+  const lockText = eventLock(lifecycle);
+  const cancelledAll = flags.organiserMatchEventPage && !ended && (lifecycle === 'cancelled' || allNightsCancelled(dates));
+  const hint = !flags.organiserMatchEventPage ? undefined
+    : ended ? (lifecycle === 'ended' ? 'This event is over, so its tickets cannot be changed.' : lockText ?? undefined)
+    : cancelledAll ? 'Every date is cancelled, so these tickets are not on sale.' : undefined;
+  const canSee = flags.organiserMatchEventPage && lifecycle === 'ended';
+  return <>
+    <TicketListView seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} hint={hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
+    {buyers && <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={() => setBuyers(false)} /></Suspense>}
+  </>;
 }

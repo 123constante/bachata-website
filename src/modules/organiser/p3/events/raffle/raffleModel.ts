@@ -3,6 +3,8 @@
 // docs/briefs/profile-dash-organiser-raffle-rpc-reference.md), the 4-step track, the status story, the gate that says
 // why the button is off, and the confirmation copy. The Website only toggles the per-night switch: the draw is admin's.
 
+import { flags } from '@/lib/featureFlags';
+
 const CHIPS = ['draft', 'cancelled', 'past', 'drawn', 'locked', 'open', 'closed'] as const;
 type Chip = (typeof CHIPS)[number];
 
@@ -166,7 +168,7 @@ export function story(n: RaffleNight): Story {
   const close = closesAt(n);
   switch (n.chip) {
     case 'draft': return { title: 'No raffle yet', body: 'Put the night live first. A raffle lives inside a live night.' };
-    case 'cancelled': return { title: 'No raffle', body: 'This night is cancelled, so it has no raffle.' };
+    case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This night is cancelled, so it has no raffle.' };
     case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this night. Open one and it shows on the night\u2019s event page straight away.' };
     case 'open': return { title: 'Raffle open', body: `Nobody has entered yet. You can still close it${close ? ` until ${close}` : ' until the night ends'}.` };
     case 'locked': return { title: `${entriesWord(n.entries)}, locked`, body: `Once anyone enters, you cannot close it here. Entries stay open until ${close ? close : 'the night ends'}. To cancel, message us.` };

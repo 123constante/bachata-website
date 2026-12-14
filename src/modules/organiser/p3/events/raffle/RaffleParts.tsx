@@ -116,7 +116,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div className="p3-grow">
           <strong className="p3-row-t">Raffle</strong>
-          {locked && <span className="p3-tag" data-testid="raffle-series-chip" style={{ marginLeft: 8 }}>Switched off by admin</span>}
+          {locked && !flags.organiserMatchEventPage && <span className="p3-tag" data-testid="raffle-series-chip" style={{ marginLeft: 8 }}>Switched off by admin</span>}
         </div>
         <button type="button" role="switch" aria-checked={on} aria-label={`Raffle: ${on ? 'On' : 'Off'}`} disabled={disabled} onClick={() => void flip()}
           data-testid="raffle-series-switch" style={{ ...TAP, display: 'flex', alignItems: 'center', gap: 8, opacity: locked ? 0.5 : 1 }}>
@@ -126,6 +126,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
           </span>
         </button>
       </div>
+      {locked && flags.organiserMatchEventPage && <p className="p3-note" data-testid="raffle-series-locked-note">Switched off by Bachata Calendar. Message us to change this.</p>}
       <p className="p3-note" data-testid="raffle-series-hint">Default for every night. Nights you set by hand stay as they are.</p>
       {ownerOnly && <p className="p3-note" data-testid="raffle-series-owner-only">Only an owner can switch this. Ask an owner.</p>}
       {flags.raffleAudience && on && (
