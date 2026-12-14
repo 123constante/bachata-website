@@ -13,4 +13,3 @@
 .ev2-sheet.nc .nc-main { min-height: 52px; border: 0; background: #1d0a03; color: #fff; font-weight: 700; }
 .ev2-sheet.nc .nc-ghost { min-height: 48px; border: 1px solid #e8e2dc; background: #fff; color: #1d0a03; }
 .ev2-sheet.nc .nc-main:disabled, .ev2-sheet.nc .nc-ghost:disabled { opacity: .4; cursor: default; }
-.ev2-sheet.nc .ev2-sheet-title { flex: 1 1 0; min-width: 0; white-space: nowrap; }
