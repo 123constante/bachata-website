@@ -1,5 +1,6 @@
-/* Extra date: floating button and add form. Sizes from docs/design/extra-date specs 48 and 02; px, not rem. */
-.adf-fab { position: fixed; right: 16px; bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 20px); z-index: 30; height: 52px; padding: 0 20px; border: 0; border-radius: 99px; background: #b9481a; color: #fff; font-size: 15px; line-height: 20.25px; font-weight: 700; box-shadow: 0 6px 18px rgba(29, 10, 3, .3); }
+/* Extra date: the in-page "+ Add a date" button (under the date heading) and add form. Sizes from docs/design/extra-date specs 48 and 02; px, not rem. */
+.adf-fab { display: block; width: fit-content; margin: 0 0 12px; height: 52px; padding: 0 20px; border: 0; border-radius: 99px; background: #b9481a; color: #fff; font-size: 15px; line-height: 20.25px; font-weight: 700; }
+.ev2-page:not(.evs-page) > .adf-fab { margin-left: 16px; }
 .adf-fab:disabled { opacity: .45; }
 .adf-why { margin: -4px 0 12px; font-size: 13px; line-height: 17.55px; color: #6b5f57; }
 .ev2-page:not(.evs-page) > .adf-why { padding: 0 16px; }
@@ -28,8 +29,6 @@
 .adf-foot { padding: 10px 16px; border-top: 1px solid #e8e2dc; }
 .adf-main { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; }
 .adf-main:disabled { opacity: .45; }
-.adf-fab-bar { bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 11px); }
-.adf-pad { padding-bottom: 150px; }
 .adf-online { margin: 8px 0; }
 .adf-tap { width: 100%; box-sizing: border-box; background: #fff; color: #1d0a03; font: inherit; cursor: pointer; }
 .adf-changed { border-color: #b9481a; }

@@ -99,14 +99,14 @@ const CONFLICT_WAIT_MS = 10_000;
 type SheetKind = 'venue' | 'flyer' | 'about' | 'price' | 'time';
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** The "+ Add a date" floating button (spec 48/49). Draws nothing when the rules say no. */
-export function AddDateButton({ ws, today, onOpen, aboveBar }: { ws: EventWorkspace; today: string; onOpen: () => void; aboveBar?: boolean }) {
+/** The "+ Add a date" button (spec 48/49), in the page under the date heading. Draws nothing when the rules say no. */
+export function AddDateButton({ ws, today, onOpen }: { ws: EventWorkspace; today: string; onOpen: () => void }) {
   const b = addDateButton(ws, today);
   if (!b.show) return null;
   return (
     <>
       {b.blocked && <p className="adf-why" data-testid="adf-blocked">{b.blocked}</p>}
-      <button type="button" className={aboveBar ? 'adf-fab adf-fab-bar' : 'adf-fab'} data-testid="adf-fab" disabled={!!b.blocked} onClick={onOpen}>+ Add a date</button>
+      <button type="button" className="adf-fab" data-testid="adf-fab" disabled={!!b.blocked} onClick={onOpen}>+ Add a date</button>
     </>
   );
 }

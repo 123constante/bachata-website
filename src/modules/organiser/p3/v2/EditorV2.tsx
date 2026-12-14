@@ -187,7 +187,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     const step: WriteStep = { part: V2.addADate, target: 'series', id: ws.series.id, version: ws.series.version, command: addDateCommand(date), order: 1 };
     return saveNow([step], [], V2.addDateSaved, { noUndo: true });
   };
-  // Extra date (flag organiserExtraDate): the floating button and its form; never on the "every week" tab.
+  // Extra date (flag organiserExtraDate): the in-page button and its form; never on the "every week" tab.
   const extraOn = flags.organiserExtraDate && weekly;
   const afterAdded = (id: string | null) => {
     setAddFormOpen(false);
@@ -247,9 +247,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
+      {extraOn && !every && <AddDateButton ws={ws} today={today} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
       <RemoveExtraProvider value={every ? null : removeCtx}>
-      <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
+      <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
