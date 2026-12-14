@@ -94,11 +94,19 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   // offsetLeft is measured from the nearest positioned ancestor, not the strip, so measure from the strip's first tile
   // (old tiles included); 46 = 62 minus the 16px page padding. No today tile: no scroll set.
   const datesRef = useRef<HTMLDivElement>(null);
+  // Only a NEW strip gets the start position: another strip element, another event chip, or changed tiles (dates or links).
+  // A re-render with the same strip + tiles (sheet, refresh, toast) leaves a hand-scrolled position alone.
+  const stripKey = useRef<{ el: HTMLDivElement | null; key: string }>({ el: null, key: '' });
   useLayoutEffect(() => {
     const el = datesRef.current;
-    const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
-    const first = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]');
-    if (el && t && first) el.scrollLeft = Math.max(0, t.offsetLeft - first.offsetLeft - 46);
+    if (!el) { stripKey.current = { el: null, key: '' }; return; }
+    const tiles = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="r4me-tile"]'));
+    const key = `${el.dataset.series ?? ''}|${tiles.map((x) => `${x.dataset.date}${x.classList.contains('r4me-tile-old') ? '-' : ''}${x.getAttribute('href') ?? ''}`).join(',')}`;
+    if (stripKey.current.el === el && stripKey.current.key === key) return;
+    stripKey.current = { el, key };
+    const t = el.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
+    const first = tiles[0];
+    if (t && first) el.scrollLeft = Math.max(0, t.offsetLeft - first.offsetLeft - 46);
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
@@ -285,7 +293,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
-              <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
+              <div className="r4me-dates" data-testid="r4me-dates" data-series={cur.row.id} ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
             </>
           )}
           {lone && lone.nights.some((n) => !n.old) && (
