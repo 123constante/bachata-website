@@ -43,12 +43,14 @@ const plan = (o: ReturnType<typeof order>[]) => {
 const TWO = plan([order('o1', 'Ana', 1200, { tickets: 2 }), order('o2', 'Ben', 600, { mixed_nights: false })]);
 const ok = (data: unknown) => Promise.resolve({ data, error: null });
 
-const body = (soldCount: number, id = 'a') => {
+const wsOne = { ...ws, series: { ...ws.series, format: 'one_off' } } as unknown as EventWorkspace;
+const body = (soldCount: number, id = 'a', w: EventWorkspace = ws) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const el = (d: string) => (
     <QueryClientProvider client={qc}><MemoryRouter>
-      <NightBody ws={ws} date={mk(d) as never} onSave={vi.fn() as never} onBack={vi.fn()} soldCount={soldCount} onCancelNight={vi.fn()} onBringBack={vi.fn()}>
+      <NightBody ws={w} date={mk(d) as never} onSave={vi.fn() as never} onBack={vi.fn()} soldCount={soldCount} onCancelNight={vi.fn()} onBringBack={vi.fn()}>
         <p data-testid="tiles">sold tiles</p>
+        {w !== ws && <p data-testid="one-off-rows">one-off rows</p>}
       </NightBody>
     </MemoryRouter></QueryClientProvider>
   );
@@ -145,5 +147,85 @@ describe('refunds on night: flag on', () => {
     expect(screen.getByTestId('r4-refund-sheet')).toBeTruthy();
     b.rerender('b');
     expect(screen.queryByTestId('r4-refund-sheet')).toBeNull();
+  });
+});
+
+// docs/briefs/refunds-on-night-fix.md (review findings on PR #3227)
+describe('refunds on night: review fixes', () => {
+  it('one-off cancelled date with a paid order keeps the one-off rows (and tiles) under the block', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok(TWO));
+    body(3, 'a', wsOne);
+    expect(await screen.findByTestId('r4-refund-line')).toBeTruthy();
+    expect(screen.getByTestId('one-off-rows')).toBeTruthy();
+    expect(screen.getAllByTestId('tiles')).toHaveLength(1);
+    expect(screen.getByTestId('r4-refund-foot').textContent).toBe('All 2 orders show here.');
+  });
+  it('one-off, manager: rows drawn once, no block', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok({ ok: false, reason: 'not_allowed' }));
+    body(3, 'a', wsOne);
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getAllByTestId('one-off-rows')).toHaveLength(1);
+    expect(screen.queryByTestId('r4-refund')).toBeNull();
+  });
+  it('weekly date with paid and free sales: tiles stay once under the block, foot says paid', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok(TWO)); // 3 paid tickets listed
+    body(5);
+    expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 2 paid orders show here.');
+    expect(screen.getAllByTestId('tiles')).toHaveLength(1);
+  });
+  it('one paid order and free sales: singular paid foot', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok(plan([order('o1', 'Ana', 600)])));
+    body(2);
+    expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 1 paid order shows here.');
+    expect(screen.getByTestId('tiles')).toBeTruthy();
+  });
+  it('sold equals listed tickets, or a listed order has unknown tickets: unchanged (no tiles, plain foot)', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok(TWO));
+    body(3);
+    expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 2 orders show here.');
+    expect(screen.queryByTestId('tiles')).toBeNull();
+    cleanup();
+    rpc.mockReturnValue(ok(plan([{ ...order('o1', 'Ana', 600), tickets: null as unknown as number }])));
+    body(9);
+    expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 1 order shows here.');
+    expect(screen.queryByTestId('tiles')).toBeNull();
+  });
+  it('refunded row prints the ticket count only, no £0', async () => {
+    hoisted.refund = true; rpc.mockReturnValue(ok(plan([order('o1', 'Ana', 0, { refunded: true }), order('o2', 'Ben', 600, { tickets: 2 })])));
+    body(3);
+    const rows = await screen.findAllByTestId('r4-refund-row');
+    expect(rows.map((r) => r.textContent)).toEqual(['Ana1 ticketRefunded', 'Ben2 tickets, £6Refund']);
+    expect(rows[0].textContent).not.toContain('£0');
+  });
+  it('per-order refund success: green note, the order reads Refunded after the re-read', async () => {
+    hoisted.refund = true;
+    rpc.mockReturnValueOnce(ok(TWO)).mockReturnValue(ok(plan([order('o1', 'Ana', 0, { refunded: true, tickets: 2 }), order('o2', 'Ben', 600)])));
+    invoke.mockReturnValue(Promise.resolve({ data: { ok: true }, error: null }));
+    body(3);
+    fireEvent.click((await screen.findAllByTestId('r4-refund-one'))[0]);
+    expect(screen.getByText('Refund Ana, £12?')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('r4-refund-go'));
+    const said = await screen.findByTestId('r4-refund-said');
+    expect(said.textContent).toBe('Ana refunded.');
+    expect(said.className).toBe('rn-ok');
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith('ticket-refund', { body: { order_id: 'o1' } });
+    await waitFor(() => expect(screen.getAllByTestId('r4-refund-row')[0].textContent).toBe('Ana2 ticketsRefunded'));
+    expect(screen.getByTestId('r4-refund-line').textContent).toBe('1 order to refund, £6');
+  });
+  it('after a good Refund all, no old line or red button while the list is re-read', async () => {
+    hoisted.refund = true;
+    let reread!: (v: unknown) => void;
+    rpc.mockReturnValueOnce(ok(TWO)).mockReturnValue(new Promise((r) => { reread = r; }));
+    invoke.mockReturnValue(Promise.resolve({ data: { ok: true, refunded_count: 2, failed_count: 0, free_ended: 0, free_failed: false, results: [{ order_id: 'o1', ok: true }, { order_id: 'o2', ok: true }] }, error: null }));
+    body(3);
+    fireEvent.click(await screen.findByTestId('r4-refund-all'));
+    fireEvent.click(screen.getByTestId('r4-refund-go'));
+    expect((await screen.findByTestId('r4-refund-said')).textContent).toBe('2 orders refunded.');
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('r4-refund-line')).toBeNull();
+    expect(screen.queryByTestId('r4-refund-all')).toBeNull();
+    reread(ok(plan([order('o1', 'Ana', 0, { refunded: true, tickets: 2 }), order('o2', 'Ben', 0, { refunded: true })])).then((x) => x));
   });
 });

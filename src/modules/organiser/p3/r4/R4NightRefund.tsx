@@ -15,15 +15,19 @@ type Ask = { kind: 'all'; orders: number; pence: number } | { kind: 'one'; order
 export const NIGHT_LOOK_COPY = {
   all: (pence: number) => `${REFUND_COPY.all} ${gbp(pence)}`,
   foot: (n: number) => (n === 1 ? 'All 1 order shows here.' : `All ${n} orders show here.`),
+  /** The date also sold free tickets: the server lists only orders with money. */
+  footPaid: (n: number) => (n === 1 ? 'All 1 paid order shows here.' : `All ${n} paid orders show here.`),
 } as const;
 
 /**
  * Board R4 cancel refund (flag organiserCancelRefund): the block under a cancelled night's numbers. Owner / admin only (server).
  * look 'night' = the event page's cancelled date (flag organiserRefundOnNight): same reads, same refund calls, another look.
  * fallback = what to draw instead when the block draws nothing (loading, not allowed, no paid order) and under the error line.
+ * soldCount (night look) = tickets sold on the date: more than the listed orders hold means free sales too, so the
+ * fallback is drawn under the block as well (the free guests are reachable only there) and the foot says "paid".
  */
-export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null }: {
-  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode;
+export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null, soldCount }: {
+  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode; soldCount?: number;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -102,9 +106,13 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
   );
 
   if (look === 'night') {
-    // after a success with nothing left, the green note says it all: no line, no button
-    const head = !(said?.ok && !b.allOn);
+    // after a success, the green note says it all: no line, no button while nothing is left or the list is re-read
+    const head = !(said?.ok && (!b.allOn || q.isFetching));
+    // an order with unknown tickets: not counted as more (no free sales assumed)
+    const listed = b.rows.reduce<number | null>((n, r) => (n === null || r.order.tickets === null ? null : n + r.order.tickets), 0);
+    const freeToo = soldCount !== undefined && listed !== null && soldCount > listed;
     return (
+      <>
       <section className="rn" aria-label={REFUND_COPY.title} data-testid="r4-refund">
         {said && <p className={said.ok ? 'rn-ok' : 'rn-err'} role="status" data-testid="r4-refund-said">{said.text}</p>}
         {head && <p className="rn-line" data-testid="r4-refund-line">{b.line}</p>}
@@ -118,7 +126,7 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
               <li key={r.order.orderId} className="rn-row" data-testid="r4-refund-row">
                 <span className="rn-body">
                   <span className="rn-name">{r.name}</span>
-                  <span className="rn-sub">{[r.tickets, r.amount].filter(Boolean).join(', ')}</span>
+                  <span className="rn-sub">{r.canRefund ? [r.tickets, r.amount].filter(Boolean).join(', ') : r.tickets}</span>
                   {r.note && <span className="rn-sub rn-note">{r.note}</span>}
                 </span>
                 {r.canRefund
@@ -128,9 +136,11 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
             ))}
           </ul>
         )}
-        {b.rows.length > 0 && <p className="rn-foot" data-testid="r4-refund-foot">{NIGHT_LOOK_COPY.foot(b.rows.length)}</p>}
+        {b.rows.length > 0 && <p className="rn-foot" data-testid="r4-refund-foot">{(freeToo ? NIGHT_LOOK_COPY.footPaid : NIGHT_LOOK_COPY.foot)(b.rows.length)}</p>}
         {sheetEl}
       </section>
+      {freeToo && fallback}
+      </>
     );
   }
 
