@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -30,9 +30,10 @@ Object.defineProperty(proto, 'offsetLeft', {
 });
 afterEach(() => { cleanup(); });
 
+const ui = () => <QueryClientProvider client={new QueryClient()}><MemoryRouter><R4EventsMatch c={ev as never} redirect={{ loading: false, to: null }} confirmation={null} /></MemoryRouter></QueryClientProvider>;
 const strip = (dates: string[]) => {
   nd.dates = dates;
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><R4EventsMatch c={ev as never} redirect={{ loading: false, to: null }} confirmation={null} /></MemoryRouter></QueryClientProvider>);
+  render(ui());
   return screen.getByTestId('r4me-dates');
 };
 
@@ -47,5 +48,24 @@ describe('date strip scroll', () => {
   });
   it('two past tiles: scrollLeft 170', () => {
     expect(strip(['2026-11-27', '2026-12-04', '2026-12-11']).scrollLeft).toBe(170);
+  });
+  it('same dates re-render: a hand scroll stays', () => {
+    nd.dates = ['2026-12-04', '2026-12-11', '2026-12-18'];
+    const r = render(ui());
+    const el = screen.getByTestId('r4me-dates');
+    expect(el.scrollLeft).toBe(62);
+    el.scrollLeft = 300;
+    r.rerender(ui());
+    expect(screen.getByTestId('r4me-dates')).toBe(el);
+    expect(el.scrollLeft).toBe(300);
+  });
+  it('dates change: start position applied again', () => {
+    nd.dates = ['2026-12-04', '2026-12-11', '2026-12-18'];
+    const r = render(ui());
+    const el = screen.getByTestId('r4me-dates');
+    el.scrollLeft = 300;
+    nd.dates = ['2026-11-27', '2026-12-04', '2026-12-11'];
+    act(() => { r.rerender(ui()); });
+    expect(el.scrollLeft).toBe(170);
   });
 });
