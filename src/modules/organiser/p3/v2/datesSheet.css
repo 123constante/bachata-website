@@ -32,3 +32,8 @@
 .ev2-sheet.ds-page.ev2-sheet-page .ds-add { font-family: inherit; font-weight: 700; }
 .ev2-sheet.ds-page.ev2-sheet-page .ds-more { font-family: inherit; font-weight: 600; }
 .ev2-sheet.ds-page.ev2-sheet-page .hint, .ev2-sheet.ds-page.ev2-sheet-page .ds-why { font-family: inherit; }
+
+/* Fix 4: title, panel and hint get the same extra class, so look.css wins nothing whatever the CSS order. */
+.ev2-sheet.ds-page.ev2-sheet-page .ev2-sheet-panel { top: 0; max-height: none; border-radius: 0; padding: 10px 16px 20px; gap: 0; animation: none; }
+.ev2-sheet.ds-page.ev2-sheet-page .ev2-sheet-title { font: 700 15px/20.25px "Inter Variable", Inter, system-ui, sans-serif; letter-spacing: normal; color: #1d0a03; margin: 0; }
+.ev2-sheet.ds-page.ev2-sheet-page .hint { margin: 6px 0 10px; font-size: 13px; line-height: 17.55px; color: #6b5f57; }

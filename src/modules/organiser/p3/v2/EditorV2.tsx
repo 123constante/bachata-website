@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -56,10 +56,15 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const location = useLocation();
   const [datesState, setDatesState] = useState(false);
   const datesOpen = flags.organiserExtraDate ? (location.state as { datesPage?: boolean } | null)?.datesPage === true : datesState;
+  const datesBusy = useRef(false);
+  // A navigation is async under the data router: ignore a second open/close until the location has changed.
+  useEffect(() => { datesBusy.current = false; }, [datesOpen]);
   const setDatesOpen = (open: boolean) => {
     if (!flags.organiserExtraDate) { setDatesState(open); return; }
-    if (open) { if (!datesOpen) navigate({ pathname: location.pathname, search: location.search }, { state: { datesPage: true }, preventScrollReset: true }); return; }
+    if (datesBusy.current) return;
+    if (open) { if (!datesOpen) { datesBusy.current = true; navigate({ pathname: location.pathname, search: location.search }, { state: { datesPage: true }, preventScrollReset: true }); } return; }
     if (!datesOpen) return;
+    datesBusy.current = true;
     // Closing: undo our own entry; if the list was reached some other way (reload), replace it instead.
     if (typeof window !== 'undefined' && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
     else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
@@ -242,7 +247,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); setAddFormOpen(true); } : undefined} />
+      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); void Promise.resolve(navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true })).then(() => setAddFormOpen(true)); } : undefined} />
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
