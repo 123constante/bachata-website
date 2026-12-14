@@ -130,7 +130,7 @@ export const PROFILE_GAP_TODO: Readonly<Record<'organiser' | 'dancer', Readonly<
     city: 'Add your city to your dancer profile',
     dance_role: 'Say if you lead or follow on your dancer profile',
     photo: 'Add a photo to your dancer profile',
-    nationality: 'Add your nationality to your dancer profile',
+    nationality: 'Add your roots to your dancer profile',
     languages: 'Add the languages you speak to your dancer profile',
     instagram: 'Add your Instagram to your dancer profile',
     phone_or_whatsapp: 'Add a phone or WhatsApp number to your dancer profile',

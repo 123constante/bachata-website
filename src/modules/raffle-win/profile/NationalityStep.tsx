@@ -6,11 +6,11 @@ import { ProfileStep, type StepProps } from './ProfileStep';
 /** value is the stored country code ('' = none yet). Single select from the real searchable list. */
 export function NationalityStep({ value, onChange, onContinue, chrome }: StepProps<string>) {
   return (
-    <ProfileStep chrome={chrome} heading="What is your nationality?" canContinue={value !== ''} onContinue={onContinue}>
+    <ProfileStep chrome={chrome} heading="Where are your roots?" canContinue={value !== ''} onContinue={onContinue}>
       <NationalityPicker
         value={value || undefined}
         onChange={(pick) => onChange(nationalityCodeForPick(pick))}
-        aria-label="Nationality"
+        aria-label="Where are your roots?"
         className="min-h-[56px] w-full"
       />
     </ProfileStep>
