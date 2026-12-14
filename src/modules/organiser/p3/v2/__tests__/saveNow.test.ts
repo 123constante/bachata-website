@@ -138,6 +138,13 @@ describe('useSaveNow quiet', () => {
     expect(r?.ok).toBe(true);
     expect(h.result.current.toast).toBeNull();
   });
+  it('a quiet success clears a toast that is already showing', async () => {
+    const h = hook();
+    await act(async () => { await h.result.current.saveNow([ser('series.upsert', { name: 'N' })], [{ name: 'O' }], 'Saved'); });
+    expect(h.result.current.toast?.text).toBe('Saved');
+    await act(async () => { await h.result.current.saveNow([ser('series.upsert', { name: 'M' })], [{ name: 'N' }], 'Undone', { noUndo: true, quiet: true }); });
+    expect(h.result.current.toast).toBeNull();
+  });
 });
 
 describe('useSaveNow (real timers)', () => {

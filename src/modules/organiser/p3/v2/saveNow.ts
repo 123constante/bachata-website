@@ -60,7 +60,8 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
         })();
       }
       : undefined;
-    if (!opts.quiet) show(label, onUndo);
+    // quiet: no new toast, and one already showing goes too
+    if (opts.quiet) setToast(null); else show(label, onUndo);
     return { ok: true, error: null };
   };
   return { saveNow, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };
