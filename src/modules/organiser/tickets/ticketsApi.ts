@@ -139,6 +139,7 @@ export const parseTypeRow = (r: Record<string, unknown>): TicketType => ({
   salesCloseAt: strOrNull(r.sales_close_at),
   status: asStatus(r.status),
   manualSoldOut: r.manual_sold_out === true,
+  kind: typeof r.kind === 'string' ? r.kind : undefined,
 });
 
 /**
@@ -155,7 +156,7 @@ export const withReserved = (types: readonly TicketType[], summary: SummaryResul
 
 /** Never `reserved_count` (see parseTypeRow): the admin repo revokes that column once this ships. */
 export const TYPE_COLS =
-  'id, event_series_id, occurrence_id, name, price_pence, capacity, sales_open_at, sales_close_at, status, manual_sold_out, created_at';
+  'id, event_series_id, occurrence_id, name, price_pence, capacity, sales_open_at, sales_close_at, status, manual_sold_out, kind, created_at';
 
 export async function fetchSeriesTypes(organiserId: string, seriesId: string): Promise<TicketType[]> {
   const out: TicketType[] = [];

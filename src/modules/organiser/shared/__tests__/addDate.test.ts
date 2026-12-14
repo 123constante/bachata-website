@@ -102,3 +102,18 @@ describe('parseWorkspace new keys', () => {
     expect(w.dates[0]).toMatchObject({ added_by_hand: true, removable: false, tickets_sold: 3, going: 4, guest_list: 5 });
   });
 });
+
+describe('addDateProblem programme refusals', () => {
+  const LINE = 'Not added. These session changes can\u2019t be saved. Tap Back to the usual times, then Add. Your changes are kept.';
+  it.each([
+    'invalid_payload: programme_incomplete: 1 session(s) of this date are missing from sessions; send every session the reader returned',
+    'invalid_payload: a programme id is not on this date',
+    'invalid_payload: a date holds at most 12 sessions',
+    'invalid_payload: session 3 has no start',
+    'permission_denied: programme',
+    'date_time_session_has_people: a session with people cannot move',
+    'people_remove names a person who is not on the session',
+  ])('%s', (m) => {
+    expect(addDateProblem({ message: m }, '2026-12-20')).toEqual({ line: LINE, action: 'add' });
+  });
+});
