@@ -20,8 +20,6 @@ export const CANCEL_CASES = [
 ] as const;
 export type CancelCase = (typeof CANCEL_CASES)[number];
 export const isCancelCase = (c: string): c is CancelCase => (CANCEL_CASES as readonly string[]).includes(c);
-/** The frames the app cannot draw (cancelled dates are not listed on My events; the refund block is not on the event page). */
-export const CANCEL_NOT_COVERED = ['ev-c-cancelled-list', 'ev-c-one-list', 'ev-c-all-done', 'ev-c-refund-all-ask', 'ev-c-refund-all-done', 'ev-c-refund-one-ask', 'ev-c-refund-one-done'] as const;
 
 /** What eventFixture.tsx hands over (its own builders), so this file stays data only. */
 export interface CancelCtx {
@@ -34,7 +32,6 @@ export interface CancelCtx {
 const ONE: ReadonlySet<CancelCase> = new Set(['ev-c-one-why', 'ev-c-one-confirm', 'ev-c-one-confirm-noreason', 'ev-c-one-cancelled']);
 const NOSALES: ReadonlySet<CancelCase> = new Set(['ev-c-ask-nosales', 'ev-c-cancelled-nosales', 'ev-c-cancelled-team', 'ev-c-all-ask-nosales']);
 const EVERY: ReadonlySet<CancelCase> = new Set(['ev-c-all-ask', 'ev-c-all-ask-nosales']);
-export const isOneCancel = (c: CancelCase) => ONE.has(c);
 /** The cancel-every-coming-date frames follow the existing ev-cancelall case: Thu 10 Dec (no "Did tonight happen?" question). */
 export const cancelClock = (c: CancelCase) => (EVERY.has(c) ? '2026-12-10T12:00:00Z' : '2026-12-11T12:00:00Z');
 
