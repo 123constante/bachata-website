@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -101,25 +101,26 @@ describe('flag on', () => {
     expect(screen.getByTestId('evs-share').textContent).toBe('Share the event');
     expect(screen.getByTestId('evs-see').getAttribute('href')).not.toContain('occurrenceId');
     fireEvent.click(screen.getByTestId('evs-share'));
-    expect(screen.getByTestId('evs-share-link').textContent).toContain('/event/');
+    expect(decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '')).toContain('/event/');
+    expect(screen.queryByTestId('evs-share-link')).toBeNull();
     expect(screen.getByTestId('evs-share-copy').textContent).toBe('Copy link');
   });
  it('Every view share link has no occurrenceId, even with sheetLink; sheet title matches button', () => {
     hoisted.on = true;
     at(ws('recurring', weekly), '/e?tab=every');
     fireEvent.click(screen.getByTestId('evs-share'));
-    expect(screen.getByTestId('evs-share-link').textContent).not.toContain('occurrenceId');
+    expect(decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '')).not.toContain('occurrenceId');
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share the event');
   });
   it('Every view keeps ref from sheetLink and drops occurrenceId', () => {
     const w = ws('recurring', weekly);
     render(<MemoryRouter initialEntries={['/e?tab=every']}><EventShell ws={w} weekly every picked={null} coming={[]} day="Friday" onPick={() => {}} sheetLink="https://x.test/event/1?ref=abc&occurrenceId=x" /></MemoryRouter>);
     fireEvent.click(screen.getByTestId('evs-share'));
-    const t = screen.getByTestId('evs-share-link').textContent ?? '';
+    const t = decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '');
     expect(t).toContain('ref=abc');
     expect(t).not.toContain('occurrenceId');
   });
-  it('date line is an h1; Link copied clears when the sheet closes', async () => {
+  it('date line is an h1; Link copied words change and clear when the sheet closes', async () => {
     hoisted.on = true;
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
     at(ws('recurring', weekly), '/e?night=b');
@@ -127,10 +128,35 @@ describe('flag on', () => {
     fireEvent.click(screen.getByTestId('evs-share'));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share Fri 11 Dec');
     fireEvent.click(screen.getByTestId('evs-share-copy'));
-    expect((await screen.findByTestId('evs-share-msg')).textContent).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('evs-share-copy').textContent).toBe('Link copied'));
+    expect(screen.queryByTestId('evs-share-link')).toBeNull();
+    expect(screen.queryByTestId('evs-share-msg')).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByTestId('evs-share'));
-    expect(screen.queryByTestId('evs-share-msg')).toBeNull();
+    expect(screen.getByTestId('evs-share-copy').textContent).toBe('Copy link');
+  });
+  it('copy refused: link box and message show', async () => {
+    hoisted.on = true;
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
+    at(ws('recurring', weekly), '/e?night=b');
+    fireEvent.click(screen.getByTestId('evs-share'));
+    expect(screen.queryByTestId('evs-share-link')).toBeNull();
+    fireEvent.click(screen.getByTestId('evs-share-copy'));
+    expect((await screen.findByTestId('evs-share-msg')).textContent).toBe('Select the link to copy it');
+    expect(screen.getByTestId('evs-share-link').textContent).toContain('/event/');
+    expect(screen.getByTestId('evs-share-copy').textContent).toBe('Copy link');
+  });
+  it('See it in the sheet goes where the footer button goes; WhatsApp opens in a new tab', () => {
+    hoisted.on = true;
+    at(ws('recurring', weekly), '/e?night=b');
+    fireEvent.click(screen.getByTestId('evs-share'));
+    const see = screen.getByTestId('evs-share-see');
+    expect(see.getAttribute('href')).toBe(screen.getByTestId('evs-see').getAttribute('href'));
+    expect(see.getAttribute('target')).toBe('_blank');
+    const wa = screen.getByTestId('evs-share-whatsapp');
+    expect(wa.getAttribute('href')).toContain('https://wa.me/?text=');
+    expect(wa.getAttribute('target')).toBe('_blank');
+    expect(wa.getAttribute('rel')).toBe('noopener noreferrer');
   });
   it('one-off: date heading, no arrows; no date: name only', () => {
     hoisted.on = true;

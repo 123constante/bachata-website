@@ -89,7 +89,7 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
         </div>
         {!pub.href && <p className="evs-why" data-testid="evs-why">{pub.why}</p>}
       </div>
-      <ShareBox open={shareOpen && !!link} title="Share the festival" link={link} onClose={() => setShareOpen(false)} />
+      <ShareBox open={shareOpen && !!link} title="Share the festival" link={link} seeHref={pub.href} onClose={() => setShareOpen(false)} />
     </>
   );
 }
