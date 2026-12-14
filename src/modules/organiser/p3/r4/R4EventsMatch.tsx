@@ -90,12 +90,15 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   }, [qc, pageId, c.page, c.rows]);
   useEffect(() => { setAsking(null); setDeleted(false); setChosen(null); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
 
-  // Past tiles sit left of today's: scroll so today's tile starts 62px in (0 when nothing is past).
+  // Past tiles sit left of today's: scroll so today's tile starts 62px from the screen edge (0 when nothing is past).
+  // offsetLeft is measured from the nearest positioned ancestor, not the strip, so measure from the strip's first tile
+  // (old tiles included); 46 = 62 minus the 16px page padding. No today tile: no scroll set.
   const datesRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = datesRef.current;
     const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
-    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 62);
+    const first = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]');
+    if (el && t && first) el.scrollLeft = Math.max(0, t.offsetLeft - first.offsetLeft - 46);
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
