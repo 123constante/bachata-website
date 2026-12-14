@@ -75,6 +75,16 @@ describe('Saved. note after a one-off date save', () => {
     await open('live'); doSave();
     expect((await screen.findByTestId('nc-saved')).textContent).toBe('Saved.');
   });
+  it('quiet only when the green note shows: live passes quiet, a paused event does not', async () => {
+    h.save = vi.fn().mockResolvedValue({ ok: true, error: null });
+    await open('live'); doSave();
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][3]).toMatchObject({ quiet: true });
+    cleanup(); h.save = vi.fn().mockResolvedValue({ ok: true, error: null });
+    await open('paused'); doSave();
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][3]?.quiet).toBeUndefined();
+  });
   it('failed save: no note', async () => {
     h.save = vi.fn().mockResolvedValue({ ok: false, error: 'Not saved.' });
     await open('live'); doSave();

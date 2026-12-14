@@ -129,7 +129,7 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
         onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
       {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}
       {o.sheets}
-      {whenOpen && <WhenSheet date={date} laterDates={ws.dates} eventName={ws.series.name ?? undefined} oneOff today={londonTodayKey()} onSave={async (...a) => { const r = await saveNow(...a); if (r.ok) onDateSaved?.(date.id); return r; }} onClose={() => setWhenOpen(false)} />}
+      {whenOpen && <WhenSheet date={date} laterDates={ws.dates} eventName={ws.series.name ?? undefined} oneOff today={londonTodayKey()} onSave={async (steps, before, label, opts) => { const r = await saveNow(steps, before, label, flags.organiserMatchEventPage && ws.series.lifecycle_status === 'live' && steps[0]?.target === 'occurrence' ? { ...opts, quiet: true } : opts); if (r.ok) onDateSaved?.(date.id); return r; }} onClose={() => setWhenOpen(false)} />}
     </div>
   );
 }

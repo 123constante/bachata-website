@@ -40,7 +40,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   const done = useCallback((n: number) => setToast((t) => (t && t.seq === n ? null : t)), []);
 
   const saveNow = async (
-    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean } = {},
+    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean; quiet?: boolean } = {},
   ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number }> => {
     if (!steps.length) return { ok: false, error: null };
     const ok = await runRef.current(steps);
@@ -60,7 +60,8 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
         })();
       }
       : undefined;
-    show(label, onUndo);
+    // quiet: no new toast, and one already showing goes too
+    if (opts.quiet) setToast(null); else show(label, onUndo);
     return { ok: true, error: null };
   };
   return { saveNow, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };
