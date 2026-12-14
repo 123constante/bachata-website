@@ -329,11 +329,14 @@ export function removePlan(ws: EventWorkspace, today: IsoDate, answer: TodaySess
   const born = ws.series.created_at ? londonDateKey(new Date(ws.series.created_at)) : null;
   // The server can only END a live or paused event; a draft (or any other status) is archived and leaves the list.
   const endable = ws.series.lifecycle_status === 'live' || ws.series.lifecycle_status === 'paused';
+  const pausedOn = ws.series.lifecycle_status === 'paused' ? ws.pausedOn ?? null : null;
   const kept = (endable ? ws.dates : [])
     .filter((d) => d.lifecycle_status !== 'cancelled')
     .map((d) => d.occurrence_date)
     .filter((d) => d < today || (d === today && answer === 'ran'))
     .filter((d) => !born || d >= born)
+    // A paused event ran nothing from its pause day on; the server does not keep those nights.
+    .filter((d) => !pausedOn || d >= today || d < pausedOn)
     .sort();
   const last = kept.length ? fullDate(kept[kept.length - 1], today) : null;
   const staysText = !last ? null

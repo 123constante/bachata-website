@@ -155,9 +155,10 @@ describe('date commands', () => {
 
 describe('series.remove (keep past dates)', () => {
   const T = '2026-10-25';
-  const mk = (dates: Array<[string, string?]>, extra: { created_at?: string | null; hasMore?: boolean; status?: string } = {}) => ({
+  const mk = (dates: Array<[string, string?]>, extra: { created_at?: string | null; hasMore?: boolean; status?: string; pausedOn?: string | null } = {}) => ({
     series: { created_at: extra.created_at ?? null, lifecycle_status: extra.status ?? 'live' },
     hasMore: extra.hasMore === true,
+    pausedOn: extra.pausedOn ?? null,
     dates: dates.map(([d, s]) => ({ occurrence_date: d, lifecycle_status: s ?? 'scheduled' })),
   }) as unknown as EventWorkspace;
 
@@ -180,6 +181,11 @@ describe('series.remove (keep past dates)', () => {
     ['draft with past dates', mk([['2026-08-12']], { status: 'draft' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
     ['pending_review with past dates', mk([['2026-08-12']], { status: 'pending_review' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
     ['paused with past dates', mk([['2026-08-12']], { status: 'paused' }), null, { stays: true, text: 'Wednesday 12 August', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['paused, nights both sides of the pause day', mk([['2026-08-12'], ['2026-10-01'], ['2026-10-08']], { status: 'paused', pausedOn: '2026-10-01' }), null, { stays: true, text: 'Wednesday 12 August', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['paused, only nights after the pause day', mk([['2026-10-01'], ['2026-10-08']], { status: 'paused', pausedOn: '2026-10-01' }), null, { stays: false, text: null, going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['paused with no pausedOn is unchanged', mk([['2026-10-01'], ['2026-10-08']], { status: 'paused' }), null, { stays: true, text: '2 dates, last Thursday 8 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['live ignores a stale pausedOn', mk([['2026-10-08']], { pausedOn: '2026-10-01' }), null, { stays: true, text: 'Thursday 8 October', going: 0, cmd: { kind: 'series.remove', payload: {} } }],
+    ['paused since today, tonight ran still counts', mk([[T]], { status: 'paused', pausedOn: T }), 'ran', { stays: true, text: 'Sunday 25 October', going: 0, cmd: { kind: 'series.remove', payload: { today_session: 'ran' } } }],
   ];
   it.each(cases)('removePlan: %s', (_n, ws, answer, want) => {
     const p = removePlan(ws, T, answer);
