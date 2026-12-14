@@ -22,5 +22,5 @@
 .cn1 .cn1-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; box-sizing: border-box; padding: 8px 0; border: 0; border-bottom: 1px solid #E8E2DC; background: none; text-align: left; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; cursor: pointer; }
 .cn1 .cn1-row b { font-weight: 600; }
 .cn1 .cn1-row i { font-style: normal; font-size: 20px; line-height: 27px; color: #6B5F57; }
-.cn1-area { display: flex; flex-direction: column; gap: 0; font-family: "Inter Variable", system-ui, sans-serif; }
+.cn1-area { display: flex; flex-direction: column; gap: 0; padding-top: 1px; font-family: "Inter Variable", system-ui, sans-serif; }
 .cn1-back-on { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #E6F4EA; color: #17713A; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }
