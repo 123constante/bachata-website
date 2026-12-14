@@ -25,7 +25,7 @@ Preview: needs owner (no Vercel token in this session; the push builds a preview
 
 ## Verified on real data
 - Shapes surveyed: prod `ticket_orders` x `event_occurrence_p5` (counts only, read-only): 0 orders on cancelled dates today; on live dates paid, part-refunded, fully refunded and free (total 0) orders, up to 15 orders on one night, no multi-line orders. Test and walk fixtures use those shapes (multi-ticket, no first name, refunded, mixed nights).
-- Checks run: vitest refundOnNight (11) + all r4 tests unchanged + evCancelMatch / nightBody.flag (2140 pass); full `test:unit`; `tsc --noEmit -p .` 0 errors; `check:mojibake` clean; `npm run lint`: 31 of 36 links green, the 5 red ones (no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid) are red identically on main and name none of this PR's files.
+- Checks run: vitest refundOnNight (11) + all r4 tests unchanged + evCancelMatch / nightBody.flag (2140 pass); full `test:unit` 39213 pass, 17 fail in 5 files under `tests/` (4 live-DB contract tests with no network here, integrityCouldNotRun environment), none touching this PR; tsc run on cb91417: 0 errors in branch files; `check:mojibake` clean; `npm run lint`: 31 of 36 links green, the 5 red ones (no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid) are red identically on main and name none of this PR's files.
 - NOT verified: a real refund against Stripe (all refund endpoints mocked); no cancelled night with paid orders exists in prod to read; GitHub PR checks not read from this session.
 ## Phone QA
 - Sizes checked: 390x844 (Playwright, dev server, flags on, refund endpoints mocked)
