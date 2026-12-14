@@ -65,7 +65,7 @@ describe.each([true, false])('removing an added date (organiserMatchEventPage %s
   it.each([
     ['has_bookings', { message: 'has_bookings: 2 sold', code: 'P0001' }, 'People have already booked this date, so it cannot be removed. Cancel it instead, so they see why.'],
     ['past_date', { message: 'past_date', code: 'P0001' }, 'This date has already happened, so it can no longer be changed.'],
-    ['network failure', new TypeError('Failed to fetch'), OFFLINE_SAVE_MESSAGE],
+    ['network failure (no "What you typed is still here.")', new TypeError('Failed to fetch'), OFFLINE_SAVE_MESSAGE.replace(' What you typed is still here.', '')],
     ['unknown error', { message: 'boom', code: 'P0001' }, 'Something went wrong. Please try again.'],
   ])('refusal %s keeps the sheet open with the friendly line as it is', async (_n, raw, line) => {
     mount({ save: mk(async () => ({ ok: false, error: commandErrorMessage(raw) })) });
@@ -75,6 +75,25 @@ describe.each([true, false])('removing an added date (organiserMatchEventPage %s
     expect(a.textContent).toBe(line);
     expect(screen.getByRole('dialog')).toBeTruthy();
     await waitFor(() => expect((screen.getByTestId('remove-extra-go') as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('the offline line in the sheet never says what you typed is still here', async () => {
+    mount({ save: mk(async () => ({ ok: false, error: commandErrorMessage(new TypeError('Failed to fetch')) })) });
+    fireEvent.click(screen.getByTestId('remove-extra-open'));
+    fireEvent.click(screen.getByTestId('remove-extra-go'));
+    const t = (await screen.findByRole('alert')).textContent ?? '';
+    expect(t).not.toMatch(/typed/);
+    expect(t).toMatch(/offline/);
+    expect(OFFLINE_SAVE_MESSAGE).toMatch(/still here/);
+  });
+
+  it('a thrown error shows the usual refusal line, never the raw text', async () => {
+    mount({ save: mk(async () => { throw new Error('secret raw boom'); }) });
+    fireEvent.click(screen.getByTestId('remove-extra-open'));
+    fireEvent.click(screen.getByTestId('remove-extra-go'));
+    const a = await screen.findByRole('alert');
+    expect(a.textContent).toBe('That did not work. Nothing has changed.');
+    expect(a.textContent).not.toMatch(/boom/);
   });
 
   it('an empty error says nothing has changed', async () => {

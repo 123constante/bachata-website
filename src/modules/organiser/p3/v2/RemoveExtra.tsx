@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { V2Sheet } from './V2Sheet';
+import { OFFLINE_SAVE_MESSAGE } from '../../shared/selfServeErrors';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import type { WriteStep } from './editorModel';
 import './removeExtra.css';
@@ -51,13 +52,16 @@ export function removeExtraFor(
   };
 }
 
-export function removeDateCommand(occurrenceId: string): OwnerCommand {
+function removeDateCommand(occurrenceId: string): OwnerCommand {
   return { kind: 'series.remove_date', payload: { occurrence_id: occurrenceId, remove_extra: true } };
 }
 
 /** `error` is already the friendly text from commandErrorMessage (shared/selfServeErrors.ts): show it as it is. */
 export function refusalText(error: string | null): string {
-  return error && error.trim() ? error : RX.failed;
+  if (!error || !error.trim()) return RX.failed;
+  // Nothing is typed in this sheet, so the offline line drops its last sentence here (the shared text is unchanged).
+  if (error === OFFLINE_SAVE_MESSAGE) return error.replace(/\s*What you typed is still here\.$/, '');
+  return error;
 }
 
 /** Why a live added date that cannot be removed can only be cancelled (frames 08, 09). */
@@ -99,7 +103,7 @@ function RemoveSheet({ dateLong, value, onClose }: { dateLong: string; value: Re
       const step: WriteStep = { part: 'date', target: 'series', id: value.seriesId, version: null, command: removeDateCommand(value.occurrenceId), order: 0 };
       const r = await value.onSave([step], [], RX.toast, { noUndo: true });
       if (r.ok) closeRef.current(); else setError(refusalText(r.error));
-    } catch (e) { setError(refusalText(e instanceof Error ? e.message : null)); }
+    } catch { setError(RX.failed); }
     finally { inflight.current = false; sendingRef.current = false; setSending(false); }
   };
   return (
