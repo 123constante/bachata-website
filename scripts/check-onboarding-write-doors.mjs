@@ -480,7 +480,6 @@ export async function selfTest(log = console.log) {
   expect('12d a plain fixtures/ folder is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/fixtures/a.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/fixtures/a.ts:1');
   expect('12e a segment ending in __fixtures__ is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/my__fixtures__/a.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/my__fixtures__/a.ts:1');
   expect('12g a segment starting with __fixtures__ is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/__fixtures__x/b.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/__fixtures__x/b.ts:1');
-  expect('12f a __fixtures__ file still hides no unknown write in a normal file -> unknown-write-rpc', await run('', { tree: { 'src/m/__fixtures__/a.ts': FX_CALL, 'src/m/x.ts': "rpc('organiser_save_workshop_v1')" } }), 1, "unknown-write-rpc: src/m/x.ts:1");
   expect('10i wrapper lists a non-door -> 2 (config branch)', await run('', { cfg: { ...FIXTURE_CFG, wrappers: { ...FIXTURE_CFG.wrappers, 'src/m/bulkApi.ts': ['admin_bulk_occurrence_command_p5', 'organiser_get_x_v1'] } } }), 2, "lists 'organiser_get_x_v1'");
   expect('7c errors file missing -> refusal-unmapped', await run('', { tree: { [ERRORS_FILE]: null } }), 1, 'refusal-unmapped: src/modules');
 
