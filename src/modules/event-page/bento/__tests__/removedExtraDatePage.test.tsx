@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * P260 (flag eventSheetBar): the bar's big-button kind is stored WITH the night it is about, so the
- * quick row never shows a previous night's kind on a new night. Same-night pending keeps the kind.
+ * Flag organiserExtraDate: while the removed-date check is pending, the page shows nothing about the
+ * other night (title, sticky bar, group chat card). Once answered, a removed date gets its own screen.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -67,7 +67,7 @@ h.snapshot = {
     location: null, status: 'published', lifecycleStatus: 'live', isPublished: true, createdBy: null, imageUrl: null,
     posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: null, keyTimes: null, metaDataPublic: {},
     tickets: [], promoCodes: [],
-    actions: { ticketUrl: null, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
+    actions: { ticketUrl: null, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: 'https://chat.whatsapp.com/abc', tiktokUrl: null, livestreamUrl: null, pricing: null },
   },
   organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: [occ], occurrenceEffective: occ,
   locationDefault: { city: null, venue: null, timezone: 'Europe/London' },
@@ -75,7 +75,7 @@ h.snapshot = {
 };
 
 
-afterEach(() => { cleanup(); h.rpc.mockReset(); });
+afterEach(() => { cleanup(); h.rpc.mockReset(); h.flag.organiserExtraDate = true; });
 const mount = (occurrenceId: string) =>
   render(
     <MemoryRouter>
@@ -92,13 +92,13 @@ describe('BentoPage while the removed-date check is pending (flag organiserExtra
     expect(screen.queryByTestId('sticky')).toBeNull();
     expect(screen.queryByText('Bachata Picnic')).toBeNull();
     expect(screen.queryByText(/This event has ended/)).toBeNull();
+    expect(screen.queryByText(/Join the group chat/)).toBeNull();
   });
   it('flag off: the page renders as before and makes no call', () => {
     h.flag.organiserExtraDate = false;
     mount('gone');
     expect(h.rpc).not.toHaveBeenCalled();
     expect(screen.getByTestId('sticky')).toBeTruthy();
-    h.flag.organiserExtraDate = true;
   });
   it('removed date answered: the removed-date screen replaces the page', async () => {
     h.rpc.mockResolvedValue({ data: '2099-01-14', error: null });

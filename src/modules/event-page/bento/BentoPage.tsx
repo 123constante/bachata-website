@@ -943,7 +943,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
         {/* Group-chat CTA — hidden on past/cancelled occurrences, matching the
             ticket pill in the sticky bar (a dead date must not advertise a chat). */}
-        {!over && !occurrence?.isCancelled && (
+        {state === 'ready' && !over && !occurrence?.isCancelled && (
           <GroupChatBlock
             url={pageModel.actions.whatsappLink}
             eventId={eventId}

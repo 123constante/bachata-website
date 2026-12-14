@@ -8,11 +8,12 @@ import { buildNightHref } from '@/modules/event-page/bento/nextPublicNight';
 import type { EventPageSnapshot } from '@/modules/event-page/types';
 
 /** The removed date as 'YYYY-MM-DD', or null (no such removed date, or the call failed). */
-export async function fetchRemovedExtraDate(occurrenceId: string): Promise<string | null> {
-  const { data, error } = await supabase.rpc('removed_extra_date_v1' as never, {
+async function fetchRemovedExtraDate(occurrenceId: string): Promise<string | null> {
+  const { data: raw, error } = await supabase.rpc('removed_extra_date_v1' as never, {
     p_occurrence_id: occurrenceId,
   } as never);
   if (error) return null;
+  const data: unknown = raw;
   return typeof data === 'string' && /^\d{4}-\d{2}-\d{2}/.test(data) ? data.slice(0, 10) : null;
 }
 
