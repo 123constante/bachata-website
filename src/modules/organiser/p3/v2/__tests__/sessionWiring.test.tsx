@@ -80,7 +80,7 @@ describe('session wiring (flag organiserMatchEventPage)', () => {
     hoisted.on = true; hoisted.sessions = [A, { ...B, removed: true }];
     at();
     fireEvent.click(await screen.findByTestId('nn-block-0'));
-    expect((screen.getByText('Remove this one') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText('Remove this one')).toBeNull(); // ev-d B: the night sheet shows only "Not running on"
     expect((screen.getByText(/^Not running on /) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('An event needs at least one class or party.')).toBeTruthy();
   });

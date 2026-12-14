@@ -33,7 +33,7 @@ import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { ownedKeys, backToUsualStep } from './NightCard';
-import { ChangedNote, NightUndo, UndoneNote, canUndo, ownsAnyFact, ownsUnresettable, programmeChanged, rowChanged } from './NightChanged';
+import { ChangedNote, NightUndo, SavedNote, UndoneNote, canUndo, ownsAnyFact, ownsUnresettable, programmeChanged, rowChanged } from './NightChanged';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
@@ -79,7 +79,11 @@ export const nightPerson = (p: { profileId: string; name: string }, tag: string 
  * The night page body (flag organiserMatchEventPage): the night's classes and parties as a timeline, an add button,
  * the Venue / Tickets / Flyer / Video / Description chips, then the cancel night area. Reads and saves exactly as WhenSheet and NightCard do.
  */
-export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children, after }: {
+export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children, after, undoneId: undoneProp, onUndone, savedId }: {
+  /** Kept by the page so a refetch cannot lose the note; local state when the page does not pass it. */
+  undoneId?: string | null; onUndone?: (id: string) => void;
+  /** Date id whose one-off date was just saved (the page clears it when another date is opened). */
+  savedId?: string | null;
   ws: EventWorkspace; date: WorkspaceDate; busy?: boolean; soldCount?: number;
   /** The night hub (NightHub), drawn between the chips and the quiet lines. */
   children?: ReactNode;
@@ -248,7 +252,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const [videoNote, setVideoNote] = useState(false);
   const [backOnId, setBackOnId] = useState<string | null>(null);
-  const [undoneId, setUndoneId] = useState<string | null>(null);
+  const [undoneLocal, setUndoneId] = useState<string | null>(null);
+  const undoneId = onUndone ? (undoneProp ?? null) : undoneLocal;
   // New look: a date is changed when it owns a fact or its programme differs from the series.
   const evp = flags.organiserMatchEventPage;
   const changed = evp && mine && date.lifecycle_status !== 'cancelled' && date.occurrence_date >= today && (ownsAnyFact(date) || (!!prog.data && programmeChanged(original, usualTree)));
@@ -264,6 +269,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
       {changed && s.lifecycle_status === 'live' && <ChangedNote date={date} />}
       {showUndone && <UndoneNote date={date} />}
+      {evp && savedId === date.id && s.lifecycle_status === 'live' && <SavedNote />}
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })} mark={flags.organiserMatchEventPage ? markOf : undefined}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
@@ -290,11 +296,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => setUndoneId(date.id)} />}
+      {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => (onUndone ? onUndone(date.id) : setUndoneId(date.id))} />}
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
-        <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx="night" dayLabel={long}
+        <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx="night" dayLabel={flags.organiserMatchEventPage ? shortDay(date.occurrence_date) : long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
           notRunning={flags.organiserMatchEventPage && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
           rooms={flags.organiserMatchEventPage && editing.row?.original && roomList.length ? { options: roomList.map((x) => x.name), value: roomOf(editing.row), onChange: () => undefined, fixedWhy: SES.roomKept } : undefined}

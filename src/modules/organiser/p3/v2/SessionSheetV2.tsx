@@ -84,7 +84,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
   const isNew = !row;
   const locked = !!d.original; // a stored session keeps its stored type (setSessionType rule)
-  const title = isNew ? V2.session.addTitle : d.title || typeLabel(d.type);
+  const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage && ctx === 'night' ? typeLabel(d.type) : d.title || typeLabel(d.type);
   const people = d.people ?? [];
   const lost = lostOnTypeChange(d, d.type);
   const skipped = !!row?.removed; // a skipped stored session: read only until it runs again
@@ -121,6 +121,10 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         const item = d.original && typeof d.original.series_item_id === 'string' ? d.original.series_item_id : null;
         const added = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
         const showInvites = flags.organiserClassInvites && !!invite && !!d.original && g.role === 'teaching' && (item !== null || added !== null);
+        const invitesNode = showInvites && invite ? (
+          <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
+            eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
+        ) : null;
         const group = (
           <PeopleGroup
             key={g.label}
@@ -137,6 +141,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
                 person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)}
                 onRemove={gp.canRemove ? () => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === gp.id); return i < 0 ? r : removePerson(r, i); }) : undefined} />
             ) : undefined}
+            beforeAdd={flags.organiserMatchEventPage ? invitesNode : undefined}
             onInvite={showInvites ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
           />
         );
@@ -146,8 +151,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             {group}
             {!flags.organiserMatchEventPage && <UnclaimedTeachers occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
               people={shown.filter((s) => savedIds.has(s.id)).map((s) => ({ id: s.id, name: s.name }))} />}
-            <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
-              eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
+            {!flags.organiserMatchEventPage && invitesNode}
           </div>
         );
       })}
@@ -214,7 +218,9 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         )}
         {!isNew && (
           <>
-            <button type="button" className="ses-quiet" disabled={lastRunning || skipped} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            {!(flags.organiserMatchEventPage && notRunning) && (
+              <button type="button" className="ses-quiet" disabled={lastRunning || skipped} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            )}
             {lastRunning && <p className="ses-why">{V2.session.needOne}</p>}
           </>
         )}

@@ -61,6 +61,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
+  // Notes under the date header live here, not in NightBody, so a refetch cannot lose them. One at a time, for one date.
+  const [note, setNote] = useState<{ kind: 'undone' | 'saved'; id: string } | null>(null);
   const orgId = ws.organiserIds?.[0];
   const refLink = useP3RefLink(orgId);
   const typesQ = useSeriesTypes(orgId, ws.series.id, true);
@@ -78,6 +80,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     setParams((p) => { const n = new URLSearchParams(p); n.delete('open'); return n; }, { replace: true, preventScrollReset: true });
   }, [wantsWhen, setParams]);
   const tab: Tab = weekly && params.get('tab') === 'every' ? 'every' : 'night';
+  useEffect(() => { setNote((n) => (n && n.id !== picked?.id ? null : n)); }, [picked?.id]);
   const day = weekly
     ? (picked ? weekdayName(picked.occurrence_date) : WEEKDAY_NAMES[weekdayOfKey(today)])
     : '';
@@ -213,8 +216,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
+            undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
-            {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} />}
+            {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}
           </NightBody>
         )}
         {!every && picked && !shell && (

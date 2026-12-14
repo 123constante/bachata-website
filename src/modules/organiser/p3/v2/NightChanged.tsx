@@ -13,6 +13,7 @@ import { shortDay } from './eventStatusModel';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
+import { saveWordsFor } from '../model/saveWords';
 import { V2Sheet } from './V2Sheet';
 import './nightChanged.css';
 
@@ -136,6 +137,11 @@ const weekdayOf = (key: string): string => fullDate(key).split(' ')[0];
 /** The note under the date row (frame ev-d-changed): live and changed. */
 export function ChangedNote({ date }: { date: Pick<WorkspaceDate, 'occurrence_date'> }) {
   return <div className="nc-note" role="status" data-testid="nc-note">{NC.live(shortDay(date.occurrence_date))}</div>;
+}
+
+/** The note after a one-off event's date is saved (live events only). Words: saveWords.ts, plain form. */
+export function SavedNote() {
+  return <div className="nc-note" role="status" data-testid="nc-saved">{saveWordsFor(true, 'quiet').detailsSaved}</div>;
 }
 
 /** The note after an undo (frame ev-d-undone). */
