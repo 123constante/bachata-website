@@ -22,6 +22,7 @@ import { R4EventsMatch } from '../R4EventsMatch';
 import { eventsFixtureClient } from './eventsFixture';
 import { CANCEL_CASES, cancelClock, cancelRpc, cancelRows, cancelStart, isCancelCase, newCancelState, seedCancel, type CancelCtx, type CancelRpcState } from './eventCancelFixture';
 import { INVITE_CASES, inviteRpc, isInviteCase, newInviteState, seedInvite, type InviteRpcState } from './eventSessionInviteFixture';
+import { ABOUT_CASES, aboutFunction, aboutRpc, aboutStart, isAboutCase, seedAbout, type AboutCtx } from './eventAboutFixture';
 import { ORG_CASES, isOrgCase, newOrgState, orgRpc, orgStart, seedOrg, type OrgCtx, type OrgRpcState } from './eventOrgFixture';
 import { SESSION_CASES, isSessionCase, newSessionState, seedSession, sessionRpc, sessionStart, type SessionCtx, type SessionRpcState } from './eventSessionFixture';
 import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, seedDates, type DatesCtx, type DatesRpcState } from './eventDatesFixture';
@@ -36,7 +37,7 @@ import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, se
 export const EVENT_FIXTURE_CASES = [
   'ev-night', 'ev-every', 'ev-end', 'ev-pause-ask', 'ev-paused', 'ev-restarted', 'ev-ended', 'ev-liveagain', 'ev-lastnight', 'ev-cancelall',
   'ev-remove-sold', 'ev-remove-ask', 'ev-removed', 'ev-end-tonight', 'ev-one-night', 'ev-one-end', 'ev-one-paused', 'ev-one-ended',
-  ...DATE_CASES, ...CANCEL_CASES, ...ORG_CASES, ...SESSION_CASES, ...INVITE_CASES,
+  ...DATE_CASES, ...CANCEL_CASES, ...ORG_CASES, ...SESSION_CASES, ...INVITE_CASES, ...ABOUT_CASES,
 ] as const;
 export type EventFixtureCase = (typeof EVENT_FIXTURE_CASES)[number];
 
@@ -165,6 +166,9 @@ const cancelCtx = (userId: string | undefined): CancelCtx => ({ BF, WS, FRIDAYS,
 /** What the ev-o-* cases need from this file's builders (their data is in eventOrgFixture.ts). */
 const orgCtx = (userId: string | undefined): OrgCtx => ({ BF, WS, FRIDAYS, userId, workspaceOf });
 
+/** What the ev-v-* cases need from this file's builders (their data is in eventAboutFixture.ts). */
+const aboutCtx: AboutCtx = { BF, FRIDAYS, workspaceOf };
+
 /** What the ev-s-* cases need from this file's builders (their data is in eventSessionFixture.ts). */
 const sessionCtx: SessionCtx = { BF, FRIDAYS, workspaceOf };
 
@@ -204,6 +208,7 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   if (isOrgCase(c)) seedOrg(qc, c, orgCtx(userId));
   if (isSessionCase(c)) seedSession(qc, c, sessionCtx);
   if (isInviteCase(c)) seedInvite(qc, c, sessionCtx);
+  if (isAboutCase(c)) seedAbout(qc, c, aboutCtx);
   return qc;
 }
 
@@ -241,6 +246,10 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
         const own = inviteRpc(c, String(fn), args, istate, qc);
         if (own) return Promise.resolve(own);
       }
+      if (qc && isAboutCase(c)) {
+        const own = aboutRpc(String(fn), args, qc, aboutCtx);
+        if (own) return Promise.resolve(own);
+      }
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
         const kind = String((args as { p_envelope?: { command?: { kind?: string } } })?.p_envelope?.command?.kind ?? '');
         if (c === 'ev-remove-sold' && kind === 'series.remove') return Promise.resolve({ data: null, error: { message: 'series_has_sales tickets 2026-12-18', code: 'P0001' } });
@@ -248,9 +257,12 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
       }
       return new Promise(() => undefined);
     };
+    // supabase.functions is a getter that builds a new client on every read, so the stub is an own property (removed again below).
+    if (isAboutCase(c)) Object.defineProperty(client, 'functions', { configurable: true, get: () => ({ invoke: (name: string) => aboutFunction(c, name) }) });
   }, [c, client, qc, userId]);
   useEffect(() => () => {
     if (client.__fxReal) { client.rpc = client.__fxReal; delete client.__fxReal; }
+    if (Object.prototype.hasOwnProperty.call(client, 'functions')) delete (client as { functions?: unknown }).functions;
   }, [client]);
 }
 
@@ -294,7 +306,7 @@ export default function EventFixture() {
   const qc = useMemo(() => (name ? clientOf(name, userId) : null), [name, userId]);
   useStubbedRpc(name, qc, userId);
   if (!name || !qc) return <p data-testid="event-fixture-unknown">Unknown case. Use ?case={EVENT_FIXTURE_CASES.join(' | ')}</p>;
-  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : isCancelCase(name) ? cancelStart(name, { BF, WS }) : isOrgCase(name) ? orgStart(name, { BF, WS }) : isSessionCase(name) ? sessionStart(name, { BF }) : isInviteCase(name) ? BF : null;
+  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : isCancelCase(name) ? cancelStart(name, { BF, WS }) : isOrgCase(name) ? orgStart(name, { BF, WS }) : isSessionCase(name) ? sessionStart(name, { BF }) : isInviteCase(name) ? BF : isAboutCase(name) ? aboutStart(name, { BF }) : null;
   const start = own ? `${P3_PATHS.event(own.split('?')[0])}${own.includes('?') ? `?${own.split('?')[1]}` : ''}` : (PAGE_CASES[name] ?? P3_PATHS.events);
   return (
     // Own router (a router cannot sit inside a router): the outer location and route contexts are cleared for this subtree.

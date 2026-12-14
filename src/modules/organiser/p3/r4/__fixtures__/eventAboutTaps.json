@@ -1,0 +1,18 @@
+{
+  "ev-v-desc": ["[data-testid=\"nb-chip-about\"]"],
+  "ev-v-desc-every": ["[data-testid=\"nb-chip-about\"]"],
+  "ev-v-desc-empty": ["[data-testid=\"nb-chip-about\"]", "type:#ab-t="],
+  "ev-v-desc-writing": ["[data-testid=\"nb-chip-about\"]", "[data-testid=\"about-write\"]"],
+  "ev-v-desc-written": ["[data-testid=\"nb-chip-about\"]", "[data-testid=\"about-write\"]"],
+  "ev-v-desc-tidying": ["[data-testid=\"nb-chip-about\"]", "[data-testid=\"about-tidy\"]"],
+  "ev-v-desc-tidied": ["[data-testid=\"nb-chip-about\"]", "[data-testid=\"about-tidy\"]"],
+  "ev-v-desc-undone": ["[data-testid=\"nb-chip-about\"]", "[data-testid=\"about-write\"]", "[data-testid=\"about-putback\"]"],
+  "ev-v-desc-links": ["[data-testid=\"nb-chip-about\"]", "type:#ab-t=Book at https://example.com or instagram.com/example"],
+  "ev-v-desc-saved": ["[data-testid=\"nb-chip-about\"]", "type:#ab-t=Two classes, then social.", "[data-testid=\"about-publish\"]"],
+  "ev-v-video": ["[data-testid=\"nb-chip-video\"]"],
+  "ev-v-video-instagram": ["[data-testid=\"nb-chip-video\"]", "type:.vs1-in=https://instagram.com/reel/abc", "[data-testid=\"video-add\"]"],
+  "ev-v-video-badlink": ["[data-testid=\"nb-chip-video\"]", "type:.vs1-in=hello", "[data-testid=\"video-add\"]"],
+  "ev-v-video-added": ["[data-testid=\"nb-chip-video\"]", "type:.vs1-in=https://youtu.be/abcdefghijk", "[data-testid=\"video-add\"]"],
+  "ev-v-video-has": ["[data-testid=\"nb-chip-video\"]", "type:.vs1-in=https://youtu.be/abcdefghijk", "[data-testid=\"video-add\"]", "[data-testid=\"nb-chip-video\"]"],
+  "ev-v-video-removed": ["[data-testid=\"nb-chip-video\"]", "type:.vs1-in=https://youtu.be/abcdefghijk", "[data-testid=\"video-add\"]", "[data-testid=\"nb-chip-video\"]", "[data-testid=\"video-remove\"]"]
+}
