@@ -7,5 +7,13 @@
   "ev-v-venue-results": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]"],
   "ev-v-venue-find-empty": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "[data-testid=\"vf-go\"]"],
   "ev-v-venue-nearby": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(3)", "[data-testid=\"venue-add-save\"]"],
-  "ev-v-venue-isthis": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)"]
+  "ev-v-venue-isthis": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)"],
+  "ev-v-venue-none-of-these": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-none\"]"],
+  "ev-v-venue-form": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-details\"]"],
+  "ev-v-venue-form-noname": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-details\"]", "type:#va-name="],
+  "ev-v-venue-web": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-details\"]", "[data-testid=\"venue-add-tile-web\"]"],
+  "ev-v-venue-photo": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-details\"]", "[data-testid=\"venue-add-tile-photo\"]"],
+  "ev-v-venue-dancers": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-details\"]", "[data-testid=\"venue-add-tile-dancers\"]"],
+  "ev-v-venue-saved": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)", "[data-testid=\"venue-add-save\"]"],
+  "ev-v-venue-existing-saved": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(1)"]
 }
