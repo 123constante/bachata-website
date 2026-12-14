@@ -563,7 +563,7 @@ function CountryRows({ value, onPick }: { value: string; onPick: (code: string) 
     </button>
   );
   return (
-    <div role="radiogroup" aria-label="Nationality">
+    <div role="radiogroup" aria-label="Where are your roots?">
       {POPULAR.map(row)}
       <div className="p3-ob-sect">All countries</div>
       {countries === null ? <p className="p3-ob-m" role="status">Loading&hellip;</p> : rest.map(row)}
