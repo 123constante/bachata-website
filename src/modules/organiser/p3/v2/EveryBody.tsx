@@ -16,7 +16,7 @@ import { flags } from '@/lib/featureFlags';
 import { ProgSheet, type OnSave } from './WhenSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
 import { addSession, allItems, buildDays, programCommand, profileTypeOf, removeSession, updateItem, validateTree, type PItem, type PTree } from '../../events/programmeSeriesModel';
-import { seriesTree } from '../data/sessions';
+import { roomNameOf, roomsShown, seriesTree, useVenueRooms } from '../data/sessions';
 import { isEditableRole, sessionLevels, type DraftSession, type PeopleRole } from '../../shared/programmeModel';
 import { VenueFind } from './VenueFind';
 import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
@@ -199,6 +199,9 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   const sortedRows = [...progRows].sort((a, b) => a.start.localeCompare(b.start));
   const tagOf = useInviteTags(cancellableNights[0]?.id ?? null, teachingIds(progRows), newStatus);
   const shellSessions = sortedRows.map(formOf);
+  // Room names on the timeline (new look): same rule as the night tab (2 or more rooms, named by the stored venue_room_id).
+  const everyRooms = roomsShown(useVenueRooms(flags.organiserMatchEventPage ? (s.default_venue_id ?? null) : null).data);
+  const markOf = (i: number) => ({ room: roomNameOf(everyRooms, sortedRows[i]) });
   const SECTION: Record<string, string> = { class: 'classes', masterclass: 'masterclass', party: 'party', performance: 'showcase' };
   /** Usual-week programme: one series.set_program with the whole programme; Undo puts the old days back. */
   const saveProg = async (next: PTree, label2: string): Promise<boolean> => {
@@ -314,7 +317,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   return (
     <>
       {newStatus && (
-        <EveryShell sessions={shellSessions} editing={!!editing} problem={progProblem}
+        <EveryShell sessions={shellSessions} mark={markOf} editing={!!editing} problem={progProblem}
           person={(p, sf) => {
             const raw = sortedRows[shellSessions.indexOf(sf)]?.original as { id?: unknown } | undefined;
             return nightPerson(p, tagOf({ itemId: typeof raw?.id === 'string' ? raw.id : null, addedId: null }, p));

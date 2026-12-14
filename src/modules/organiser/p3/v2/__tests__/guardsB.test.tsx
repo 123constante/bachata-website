@@ -105,6 +105,24 @@ describe('organiserMatchEventPage: organisers box and ask the team (ev-b3 O1)', 
     fireEvent.click(screen.getAllByTestId('org-tile')[0]);
     expect(screen.getByTestId('org-comes-off').textContent).toContain('comes off when you tap Done');
   });
+  it('own-page lock: the "needs at least one organiser" line is hidden; with no lock it shows', () => {
+    mountOne(vi.fn(), ['p1']);
+    expect(screen.getByTestId('org-own-tile')).toBeTruthy();
+    expect(screen.queryByText('An event needs at least one organiser.')).toBeNull();
+    cleanup();
+    role.myPages = [];
+    mountOne(vi.fn(), ['p1']);
+    expect(screen.queryByTestId('org-own-tile')).toBeNull();
+    expect(screen.getByText('An event needs at least one organiser.')).toBeTruthy();
+  });
+  it('words: allOn and comes-off end as briefed', () => {
+    mountOne(vi.fn(), ['p1', 'p3']);
+    expect(screen.getByTestId('org-add-empty').textContent).toContain('Every live organiser page you run is already linked. To add another organiser page, ask the Bachata Calendar team.');
+    cleanup();
+    mountOne(vi.fn(), ['p1', 'zz']);
+    fireEvent.click(screen.getAllByTestId('org-tile')[0]);
+    expect(screen.getByTestId('org-comes-off').textContent).toContain('Only the team can add them back.');
+  });
   it('flag off: today exactly (no new tiles)', () => {
     mut.organiserMatchEventPage = false;
     mountOne();
