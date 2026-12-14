@@ -35,6 +35,13 @@
  * untyped `const rpc = (fn: string, ...)` helper is caught because the name is
  * still a plain literal at the call.
  *
+ * Not scanned: tests (a __tests__ directory or *.test / *.spec) and test pages
+ * inside a __fixtures__ directory (whole path segment only; a file or folder
+ * whose name merely contains "fixtures" is still scanned). Owner's call,
+ * 2026-12-14: the fixture pages stand in for supabase.rpc and today only
+ * COMPARE door names; nothing here re-proves that, so a fixture that forwards
+ * a door to the real client would not be caught by this check.
+ *
  * Exit codes (R3): 0 clean, 1 a violation, 2 could not run (unreadable file,
  * scan floor not met, missing creds with --live, RPC missing or transport).
  * Canary: node scripts/check-onboarding-write-doors.mjs --self-test
@@ -69,6 +76,7 @@ export function isScanned(rel) {
   if (!/\.(ts|tsx|js|jsx|mjs)$/.test(rel)) return false;
   if (EXCLUDED_FILES.has(rel)) return false;
   if (/(^|\/)__tests__\//.test(rel)) return false;
+  if (/(^|\/)__fixtures__\//.test(rel)) return false;
   if (/\.(test|spec)\.(ts|tsx|js|jsx|mjs)$/.test(rel)) return false;
   return true;
 }
@@ -464,6 +472,15 @@ export async function selfTest(log = console.log) {
   expect('5c a new delete-verb door -> unknown-write-rpc', await run('', { tree: { 'src/x/k.ts': "rpc('organiser_delete_occurrence_v1')" } }), 1, "names 'organiser_delete_occurrence_v1'");
   expect('5d a non-RPC-shaped key is not a write -> 0', await run('', { tree: { 'src/x/l.ts': "localStorage.getItem('organiser_set_up_done')" } }), 0, null);
   expect('5e a door in app/ is scanned -> door-outside-wrapper', await run('', { tree: { 'app/routes/x.tsx': "rpc('series_command_p5')" } }), 1, 'door-outside-wrapper: app/routes/x.tsx:1');
+  // 12: a __fixtures__ directory (whole segment) is a test page, not a call site; a name that merely contains "fixtures" is still scanned.
+  const FX_CALL = "client.rpc = (fn) => fn === 'series_command_p5' || fn === 'organiser_save_workshop_v1' ? ok : pending;";
+  expect('12 a door in a __fixtures__ file -> 0', await run('', { tree: { 'src/m/r4/__fixtures__/eventFixture.tsx': FX_CALL } }), 0, null);
+  expect('12b the same call in a normal file -> door-outside-wrapper', await run('', { tree: { 'src/m/r4/eventPage.tsx': FX_CALL } }), 1, 'door-outside-wrapper: src/m/r4/eventPage.tsx:1');
+  expect('12c a file named *Fixtures* is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/r4/eventFixtures.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/r4/eventFixtures.ts:1');
+  expect('12d a plain fixtures/ folder is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/fixtures/a.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/fixtures/a.ts:1');
+  expect('12e a segment ending in __fixtures__ is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/my__fixtures__/a.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/my__fixtures__/a.ts:1');
+  expect('12g a segment starting with __fixtures__ is scanned -> door-outside-wrapper', await run('', { tree: { 'src/m/__fixtures__x/b.ts': FX_CALL } }), 1, 'door-outside-wrapper: src/m/__fixtures__x/b.ts:1');
+  expect('12f a __fixtures__ file still hides no unknown write in a normal file -> unknown-write-rpc', await run('', { tree: { 'src/m/__fixtures__/a.ts': FX_CALL, 'src/m/x.ts': "rpc('organiser_save_workshop_v1')" } }), 1, "unknown-write-rpc: src/m/x.ts:1");
   expect('10i wrapper lists a non-door -> 2 (config branch)', await run('', { cfg: { ...FIXTURE_CFG, wrappers: { ...FIXTURE_CFG.wrappers, 'src/m/bulkApi.ts': ['admin_bulk_occurrence_command_p5', 'organiser_get_x_v1'] } } }), 2, "lists 'organiser_get_x_v1'");
   expect('7c errors file missing -> refusal-unmapped', await run('', { tree: { [ERRORS_FILE]: null } }), 1, 'refusal-unmapped: src/modules');
 
