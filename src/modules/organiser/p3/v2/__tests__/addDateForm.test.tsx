@@ -106,7 +106,7 @@ describe('add-date form', () => {
     expect(main().textContent).toBe('Adding…');
     expect(main().disabled).toBe(true);
     done(ok);
-    await waitFor(() => expect(p.onAdded).toHaveBeenCalledWith(NEW));
+    await waitFor(() => expect(p.onAdded).toHaveBeenCalledWith(NEW, { replay: false }));
     expect(net.rpc).toHaveBeenCalledTimes(1);
     expect(net.rpc.mock.calls[0][0]).toBe('owner_add_date_v1');
   });

@@ -49,12 +49,12 @@ describe('addDateRequest', () => {
     });
     expect(r.p_envelope).not.toHaveProperty('expected_version');
   });
-  it('with time and override', () => {
+  it('with sessions and override', () => {
     const passes = [{ id: ID, name: 'Door', price: 10 }];
-    const r = addDateRequest({ seriesId: 's1', date: '2027-01-01', version: 4, key: 'k', time: { start: '20:00', end: null }, override: { venue_id: 'v', passes } });
+    const r = addDateRequest({ seriesId: 's1', date: '2027-01-01', version: 4, key: 'k', sessions: [{ series_item_id: 'i1', start_time: '20:00' }], override: { venue_id: 'v', passes } });
     expect(r.p_envelope.expected_version).toBe(4);
     expect(r.p_date_commands).toEqual([
-      { kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: null } },
+      { kind: 'occurrence.set_programme', payload: { sessions: [{ series_item_id: 'i1', start_time: '20:00' }] } },
       { kind: 'occurrence.set_override', payload: { venue_id: 'v', passes } },
     ]);
   });
