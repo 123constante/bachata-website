@@ -1,0 +1,11 @@
+{
+  "ev-v-venue-findby": ["[data-testid=\"nb-chip-venue\"]"],
+  "ev-v-venue-findby-every": ["[data-testid=\"nb-chip-venue\"]"],
+  "ev-v-venue-name": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]"],
+  "ev-v-venue-postcode": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-postcode\"]"],
+  "ev-v-venue-link": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-link\"]"],
+  "ev-v-venue-results": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]"],
+  "ev-v-venue-find-empty": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "[data-testid=\"vf-go\"]"],
+  "ev-v-venue-nearby": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(3)", "[data-testid=\"venue-add-save\"]"],
+  "ev-v-venue-isthis": ["[data-testid=\"nb-chip-venue\"]", "[data-testid=\"vf-how-name\"]", "type:.vf-in=vaults", "[data-testid=\"vf-go\"]", "[data-testid=\"vf-row\"]:nth-of-type(2)"]
+}
