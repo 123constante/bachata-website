@@ -208,6 +208,13 @@ export function BackOnNote() {
   return <div className="cn1-back-on" role="status" data-testid="bring-done">{CN.backOn}</div>;
 }
 
+/** Reads the reasons list only where the line can show, so other night pages never mount the query. */
+function CancelledReason({ reason }: { reason?: string | null }) {
+  const reasons = useCancelReasons();
+  const realReason = !!reason && !!reasons.data && reason !== noReasonLabel(reasons.data);
+  return realReason ? <p className="cn1-why">{CN.dancersSee(reason)}</p> : null;
+}
+
 /** The button and line at the bottom of the facts (N-27..N-30). The whole event cancelled: a line only, never a button. */
 export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
   /** Night page (flag organiserMatchEventPage): a full-width text button with this word instead of the red button. */
@@ -244,7 +251,7 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
     return (
       <div className="cn1-area" data-testid="cancel-area">
         <p className="cn1-p"><b>{CN.isCancelled}</b></p>
-        {nightReason ? <p className="cn1-why">{CN.dancersSee(nightReason)}</p> : null}
+        <CancelledReason reason={nightReason} />
         {putBackError && <p className="cn1-err" role="alert" data-testid="bring-error">{putBackError}</p>}
         <button type="button" className="cn1-ghost" data-testid="bring-open" disabled={putting || !!busy} onClick={() => void putBack()}>{CN.putBack(short)}</button>
       </div>

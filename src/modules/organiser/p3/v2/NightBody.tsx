@@ -263,6 +263,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
     <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} onClick={onOpen}>{label}</button>
   );
+  // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
+  if (evp && date.lifecycle_status === 'cancelled') {
+    return (
+      <div className="nb-root" data-testid="night-body">
+        <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
+        {soldCount > 0 && children}
+      </div>
+    );
+  }
   return (
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
