@@ -5,7 +5,7 @@ Brief-version: 2
 Size: 4 files, 400 lines
 
 ## What main lacks
-- No `ticketCodeStep` switch, no saved code step in the picker, no connection or blocked-provider lines; phone Back closes the picker from any card.
+- No `ticketCodeStep` switch, no saved code step in the picker, no connection or blocked-provider lines; phone Back closes the picker from any card. -- grep: ticketCodeStep
 
 ## Goal
 Fewer lost ticket buyers at the email code step. Spec: `docs/design/ticket-code-step-mockup.html.md` (on branch `brief/ticket-code-step`). Its CSS, sizes and words are exact: copy them, do not reinterpret. Where the mockup element already exists in the picker, keep the picker's element. Read it with `git show origin/brief/ticket-code-step:docs/design/ticket-code-step-mockup.html.md`.
