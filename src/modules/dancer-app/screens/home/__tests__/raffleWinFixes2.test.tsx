@@ -71,7 +71,7 @@ describe('home card', () => {
     expect(await screen.findByTestId('gt-flyer-title')).toBeTruthy();
     expect(screen.queryByTestId('raffle-win-flyer')).toBeNull();
   });
-  it('scanned win shows You’re in with a 32px stamp and reloads when the door closes', async () => {
+  it('scanned win shows You\u2019re in with a 32px stamp and reloads when the door closes', async () => {
     rpc.mockResolvedValueOnce({ data: locked, error: null });
     shell();
     fireEvent.click(await screen.findByTestId('raffle-win-qr'));
@@ -86,7 +86,7 @@ describe('home card', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     shell();
     const box = await screen.findByTestId('raffle-win-load-failed');
-    expect(box.textContent).toContain('Your free night didn’t load, if you have one.');
+    expect(box.textContent).toContain('Your free night didn\u2019t load, if you have one.');
     expect(screen.getByRole('alert')).toBeTruthy();
     rpc.mockResolvedValue({ data: locked, error: null });
     fireEvent.click(screen.getByTestId('raffle-win-retry'));
