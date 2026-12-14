@@ -27,3 +27,6 @@
 .ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows .pm-irow { box-sizing: border-box; padding: 8px 0; border-bottom: 1px solid #e8e2dc; }
 .ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows.pm-people .pm-irow { min-height: 57px; }
 .ev2-sheet.ses-sheet .ev2-sheet-body .grp > .grp .pm-rows .pm-irow { min-height: 61px; }
+/* Teacher rows of this sheet: the chip wraps to two lines ("Invite on WhatsApp"), "Profile not claimed yet" stays on one. */
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows .pm-chip { max-width: 104px; flex: none; line-height: 1.2; white-space: normal; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows .pm-sub { white-space: nowrap; }
