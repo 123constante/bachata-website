@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PEOPLE_SEARCH_MIN } from '@/modules/organiser/shared/selfServeApi';
 import type { PeopleRole } from '../../shared/programmeModel';
-import { pickerQueryKey, searchPickerRows, type PickerRow } from '../../dates/peoplePicker';
+import { browsePickerRows, browseQueryKey, pickerQueryKey, searchPickerRows, type PickerRow } from '../../dates/peoplePicker';
 import { fetchAllTeacherRows, groupTeachers, teacherListQueryKey } from '../../dates/teacherList';
 import { flags } from '@/lib/featureFlags';
 import './people.css';
@@ -76,6 +76,12 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
   const ready = t.length >= PEOPLE_SEARCH_MIN;
   const q = useQuery({ queryKey: pickerQueryKey(role, t), queryFn: () => searchPickerRows(t, role), enabled: ready, staleTime: 60_000 });
   const rows = ready ? (q.data ?? []).filter((r) => !onIds.has(r.id)) : [];
+  // New look + DJ: list every DJ before 2 characters are typed (one character filters the list).
+  const browseMode = look === 'match' && flags.organiserMatchEventPage && role === 'djing';
+  const browse = useQuery({ queryKey: browseQueryKey(role), queryFn: () => browsePickerRows(role), enabled: browseMode && !ready, staleTime: 5 * 60_000, retry: false });
+  const browsed = browseMode && !ready
+    ? (browse.data ?? []).filter((r) => !onIds.has(r.id) && (t === '' || r.name.toLowerCase().includes(t.toLowerCase())))
+    : [];
   const word = roleWord(role);
   const listMode = flags.organiserPickerList && role === 'teaching';
   const all = useQuery({ queryKey: teacherListQueryKey, queryFn: fetchAllTeacherRows, enabled: listMode && t.length === 0, staleTime: 5 * 60_000 });
@@ -126,6 +132,7 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
           )}
           {ready && !q.isLoading && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
           {rows.map(mRow)}
+          {browsed.map(mRow)}
           {onInvite && ready && !q.isLoading && (
             <button type="button" role="option" aria-selected={false} className="pm-row pm-invite" data-testid="picker-invite-row" onClick={() => onInvite(t)}>
               <b>{PM_COPY.inviteRow(t)}</b>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const hoisted = vi.hoisted(() => ({ on: true, rows: [] as unknown[] }));
@@ -125,5 +125,74 @@ describe('merged teacher row and claim sheet', () => {
     expect(document.querySelector('.pm-people .pm-irow')).not.toBeNull();
     cleanup(); hoisted.on = false; grp('match');
     expect(document.querySelector('.pchip')).not.toBeNull();
+  });
+});
+
+describe('DJ browse (empty box lists DJs)', () => {
+  const dj = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `d${i}`, display_name: `Dj ${String(i).padStart(2, '0')}`, dj_name: `DJ ${String(i).padStart(2, '0')}` }));
+  const open = (role: 'djing' | 'teaching' = 'djing', onIds: string[] = [], look: 'match' | 'none' = 'match') =>
+    wrap(<PeoplePickerScreen role={role} onIds={new Set(onIds)} onPick={vi.fn()} onBack={vi.fn()} look={look === 'none' ? undefined : look} />);
+  const type = (v: string) => fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: v } });
+  const browseCalls = () => rpc.mock.calls.filter((c) => c[1]?.p_query === '');
+
+  it('flag on: empty box lists the DJs with no "No one found" line', async () => {
+    rpc.mockResolvedValue({ data: dj(3), error: null });
+    open();
+    expect(await screen.findByText('DJ 00')).toBeTruthy();
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(screen.queryByText('No one found for that name.')).toBeNull();
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_query: '', p_role: 'djing', p_limit: 20, p_offset: 0 });
+  });
+  it('a DJ already on the session is hidden', async () => {
+    rpc.mockResolvedValue({ data: dj(3), error: null });
+    open('djing', ['d1']);
+    await screen.findByText('DJ 00');
+    expect(screen.queryByText('DJ 01')).toBeNull();
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+  it('one character filters, case-insensitively', async () => {
+    rpc.mockResolvedValue({ data: [{ id: 'a', display_name: 'Ana', dj_name: 'Ana' }, { id: 'b', display_name: 'Ben', dj_name: 'Ben' }], error: null });
+    open();
+    await screen.findByText('Ana');
+    type('B');
+    expect(screen.queryByText('Ana')).toBeNull();
+    expect(screen.getByText('Ben')).toBeTruthy();
+  });
+  it('two characters use today\'s search', async () => {
+    rpc.mockResolvedValue({ data: dj(2), error: null });
+    hoisted.rows = [{ id: 's1', name: 'Searched', avatarUrl: null, sublabel: 'x' }];
+    open();
+    await screen.findByText('DJ 00');
+    type('se');
+    expect(await screen.findByText('Searched')).toBeTruthy();
+    expect(screen.queryByText('DJ 00')).toBeNull();
+  });
+  it('a browse error shows no rows, no "No one found", and the box still works', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    hoisted.rows = [{ id: 's1', name: 'Searched', avatarUrl: null, sublabel: 'x' }];
+    open();
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.queryByText('No one found for that name.')).toBeNull();
+    type('se');
+    expect(await screen.findByText('Searched')).toBeTruthy();
+  });
+  it('21+ DJs read a second page', async () => {
+    rpc.mockImplementation((_n: string, a: { p_offset: number }) => Promise.resolve({ data: a.p_offset === 0 ? dj(20) : dj(25).slice(20), error: null }));
+    open();
+    await screen.findByText('DJ 24');
+    expect(browseCalls().map((c) => c[1].p_offset)).toEqual([0, 20]);
+    expect(screen.getAllByRole('option')).toHaveLength(25);
+  });
+  it.each([
+    ['flag off', 'djing', false, 'match'],
+    ['teacher role', 'teaching', true, 'match'],
+    ['no look prop', 'djing', true, 'none'],
+  ] as const)('%s: never calls browse', async (_l, role, on, look) => {
+    hoisted.on = on;
+    rpc.mockResolvedValue({ data: dj(2), error: null });
+    open(role, [], look);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

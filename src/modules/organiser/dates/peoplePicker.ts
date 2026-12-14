@@ -1,7 +1,7 @@
 import { withPublicNames } from '@/lib/publicDancerNames';
 import { supabase } from '@/integrations/supabase/client';
 import { PEOPLE_ROLE_LABEL, type PeopleRole } from '@/modules/organiser/shared/programmeModel';
-import { searchPeople, type PersonResult } from '@/modules/organiser/shared/selfServeApi';
+import { browsePeoplePage, PEOPLE_BROWSE_PAGE, searchPeople, type PersonResult } from '@/modules/organiser/shared/selfServeApi';
 
 /**
  * The people picker shows each person by the name the LINE-UP will show once
@@ -43,7 +43,11 @@ export function pickerRow(result: PersonResult, role: PeopleRole, profile?: Prof
 
 /** The search, then ONE read of the line-up names for its results. A failed read keeps the search names. */
 export async function searchPickerRows(term: string, role: PeopleRole): Promise<PickerRow[]> {
-  const results = await searchPeople(term, role);
+  return pickerRowsFor(await searchPeople(term, role), role);
+}
+
+/** ONE read of the line-up names for a list of people, then the rows. A failed read keeps the search names. */
+async function pickerRowsFor(results: PersonResult[], role: PeopleRole): Promise<PickerRow[]> {
   if (results.length === 0) return [];
   let byId = new Map<string, ProfileNames>();
   try {
@@ -73,3 +77,18 @@ export async function loadAvatarUrls(ids: string[]): Promise<Record<string, stri
 }
 
 export const pickerQueryKey = (role: PeopleRole, term: string) => ['organiser-people-picker', role, term] as const;
+
+export const browseQueryKey = (role: PeopleRole) => ['organiser-people-browse', role] as const;
+const BROWSE_MAX_PAGES = 10;
+
+/** Everyone holding the role, no typing: pages of 20 until a short page (at most 10 pages), sorted by shown name. */
+export async function browsePickerRows(role: PeopleRole): Promise<PickerRow[]> {
+  const all: PersonResult[] = [];
+  for (let page = 0; page < BROWSE_MAX_PAGES; page += 1) {
+    const { rows, count } = await browsePeoplePage(role, page * PEOPLE_BROWSE_PAGE);
+    all.push(...rows);
+    if (count < PEOPLE_BROWSE_PAGE) break;
+  }
+  const rows = await pickerRowsFor(all, role);
+  return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
