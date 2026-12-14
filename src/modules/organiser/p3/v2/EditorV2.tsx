@@ -32,7 +32,6 @@ import { useP3RefLink } from '../data/useP3RefLink';
 import type { Night as RaffleNightRow } from '../events/eventsModel';
 import './v2.css';
 import './look.css';
-import './addDate.css';
 
 type Tab = 'night' | 'every';
 
@@ -65,7 +64,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const addAfterList = useRef(false);
   const [addFormOpen, setAddFormOpen] = useState(() => {
     if (!flags.organiserExtraDate || !wantsAddDateReopen(ws.series.id)) return false;
-    const b = addDateButton(ws, londonTodayKey());
+    const b = addDateButton(ws);
     return ws.series.format !== 'one_off' && params.get('tab') !== 'every' && b.show && !b.blocked;
   });
   useEffect(() => { if (!datesOpen && addAfterList.current) { addAfterList.current = false; setAddFormOpen(true); } }, [datesOpen]);
@@ -247,7 +246,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {extraOn && !every && <AddDateButton ws={ws} today={today} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
+      {extraOn && !every && <AddDateButton ws={ws} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
       <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && shell && (

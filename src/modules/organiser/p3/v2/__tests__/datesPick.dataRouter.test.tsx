@@ -12,14 +12,13 @@ vi.mock('../../../shared/selfServeApi', () => ({
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
 import { EditorV2 } from '../EditorV2';
-import { plusDays } from '../AddDateForm';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import { flags } from '@/lib/featureFlags';
-import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const F = flags as { organiserExtraDate: boolean };
 const today = londonTodayKey();
-const dates = Array.from({ length: 45 }, (_, i) => ({ id: `d${i}`, occurrence_date: plusDays(today, 7 * i + 1), lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 }));
+const dates = Array.from({ length: 45 }, (_, i) => ({ id: `d${i}`, occurrence_date: addDaysToKey(today, 7 * i + 1), lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 }));
 const ws = {
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 7, recurrence_rule: { freq: 'weekly' }, default_venue_id: null, default_description: 'Words', default_cover_image_url: null, payment_methods: null, default_ticket_url: null, removed_dates: [] },
   dates, program: null, organiserIds: ['o1'],

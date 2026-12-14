@@ -30,12 +30,12 @@ vi.mock('../../../shared/selfServeApi', () => ({
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
 import { EditorV2 } from '../EditorV2';
-import { AddDateButton, AddDateForm, defaultAddDate, plusDays, plusMonths } from '../AddDateForm';
-import { londonTodayKey } from '@/lib/londonDate';
+import { AddDateButton, AddDateForm, defaultAddDate, plusMonths } from '../AddDateForm';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const today = londonTodayKey();
-const tomorrow = plusDays(today, 1);
+const tomorrow = addDaysToKey(today, 1);
 const wsOf = (over: Record<string, unknown> = {}, dates: { id: string; occurrence_date: string; lifecycle_status?: string }[] = []) => ({
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 7, recurrence_rule: { freq: 'weekly' }, default_venue_id: 'v1', default_description: 'Words', default_cover_image_url: null, payment_methods: null, default_ticket_url: null, removed_dates: [], ...over },
   dates: dates.map((d) => ({ lifecycle_status: 'scheduled', version: 1, ...d })),
@@ -63,27 +63,27 @@ describe('add-date button states', () => {
     ['ended', null, 'This event has finished'],
   ])('%s', (status, _x, text) => {
     const ws = wsOf({ lifecycle_status: status });
-    render(<AddDateButton ws={ws} today={today} onOpen={() => {}} />);
+    render(<AddDateButton ws={ws} onOpen={() => {}} />);
     if (status === 'live') { expect(screen.getByTestId('adf-fab').hasAttribute('disabled')).toBe(false); return; }
     if (text === 'none') { expect(screen.queryByTestId('adf-fab')).toBeNull(); return; }
     expect((screen.getByTestId('adf-fab') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('adf-blocked').textContent).toContain(text);
   });
   it('ten extras is greyed with its line; festival and one-off draw nothing', () => {
-    render(<AddDateButton ws={{ ...wsOf(), extra_coming: 10, extra_cap: 10 } as EventWorkspace} today={today} onOpen={() => {}} />);
+    render(<AddDateButton ws={{ ...wsOf(), extra_coming: 10, extra_cap: 10 } as EventWorkspace} onOpen={() => {}} />);
     expect(screen.getByTestId('adf-blocked').textContent).toContain('10 extra dates');
     cleanup();
-    render(<AddDateButton ws={wsOf({ format: 'festival' })} today={today} onOpen={() => {}} />);
+    render(<AddDateButton ws={wsOf({ format: 'festival' })} onOpen={() => {}} />);
     expect(screen.queryByTestId('adf-fab')).toBeNull();
   });
 });
 
 describe('add-date form', () => {
   it('default date skips taken days and removed days', () => {
-    const ws = wsOf({ removed_dates: [plusDays(today, 2)] }, [{ id: 'a', occurrence_date: tomorrow }]);
-    expect(defaultAddDate(ws, today)).toBe(plusDays(today, 3));
+    const ws = wsOf({ removed_dates: [addDaysToKey(today, 2)] }, [{ id: 'a', occurrence_date: tomorrow }]);
+    expect(defaultAddDate(ws, today)).toBe(addDaysToKey(today, 3));
     show(ws);
-    expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(plusDays(today, 3));
+    expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(addDaysToKey(today, 3));
     expect(screen.getByTestId('adf-date').getAttribute('min')).toBe(today);
     expect(screen.getByTestId('adf-date').getAttribute('max')).toBe(plusMonths(today, 12));
   });
@@ -140,7 +140,7 @@ describe('add-date form', () => {
     await waitFor(() => expect(net.rpc).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(main().disabled).toBe(false));
     expect(JSON.stringify(keyOf(1))).toBe(JSON.stringify(keyOf(0)));
-    fireEvent.change(screen.getByTestId('adf-date'), { target: { value: plusDays(today, 9) } });
+    fireEvent.change(screen.getByTestId('adf-date'), { target: { value: addDaysToKey(today, 9) } });
     fireEvent.click(main());
     await waitFor(() => expect(p.onAdded).toHaveBeenCalled());
     expect(JSON.stringify(keyOf(2))).not.toBe(JSON.stringify(keyOf(0)));
@@ -154,9 +154,9 @@ describe('add-date form', () => {
     expect(sessionStorage.getItem('addDate:s1')).toBeNull();
   });
   it('a stored date comes back after sign-in', () => {
-    sessionStorage.setItem('addDate:s1', plusDays(today, 20));
+    sessionStorage.setItem('addDate:s1', addDaysToKey(today, 20));
     show();
-    expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(plusDays(today, 20));
+    expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(addDaysToKey(today, 20));
   });
 });
 
@@ -167,7 +167,7 @@ describe('pre-tap states', () => {
     expect(document.querySelector('.adf-note')?.textContent).toBe('Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.');
   });
   it('past day (restored from storage): line and button off before any tap', () => {
-    sessionStorage.setItem('addDate:s1', plusDays(today, -3));
+    sessionStorage.setItem('addDate:s1', addDaysToKey(today, -3));
     show();
     expect(screen.getByTestId('adf-problem').textContent).toBe('That day has passed. Pick today or later.');
     expect(main().disabled).toBe(true);
@@ -175,7 +175,7 @@ describe('pre-tap states', () => {
     expect(net.rpc).not.toHaveBeenCalled();
   });
   it('more than a year away', () => {
-    sessionStorage.setItem('addDate:s1', plusDays(today, 500));
+    sessionStorage.setItem('addDate:s1', addDaysToKey(today, 500));
     show();
     expect(screen.getByTestId('adf-problem').textContent).toBe('That is more than a year away.');
     expect(main().disabled).toBe(true);
@@ -272,7 +272,7 @@ describe('pre-tap states', () => {
   });
   it('date changes clear nothing wrongly: moving to a free day lifts the block', () => {
     show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow }]));
-    setDate(plusDays(today, 9));
+    setDate(addDaysToKey(today, 9));
     expect(screen.queryByTestId('adf-problem')).toBeNull();
     expect(main().disabled).toBe(false);
   });
@@ -305,7 +305,7 @@ describe('reopen only after its own sign-in trip', () => {
     const editor = async (over: Record<string, unknown> = {}) => {
       const { flags } = await import('@/lib/featureFlags');
       (flags as { organiserExtraDate: boolean }).organiserExtraDate = true;
-      render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring', ...over }, [{ id: 'a', occurrence_date: plusDays(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
+      render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring', ...over }, [{ id: 'a', occurrence_date: addDaysToKey(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
     };
     afterEach(async () => { const { flags } = await import('@/lib/featureFlags'); (flags as { organiserExtraDate: boolean }).organiserExtraDate = false; });
     it('a stored date alone does not reopen the form (after Open that date, leaving, bring-back)', async () => {
@@ -315,11 +315,11 @@ describe('reopen only after its own sign-in trip', () => {
       expect(screen.queryByTestId('adf-form')).toBeNull();
     });
     it('reopens after sign-in, then removes the key', async () => {
-      sessionStorage.setItem('addDate:s1', plusDays(today, 20));
+      sessionStorage.setItem('addDate:s1', addDaysToKey(today, 20));
       sessionStorage.setItem('addDateReopen:s1', '1');
       await editor();
       expect(screen.getByTestId('adf-form')).toBeTruthy();
-      expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(plusDays(today, 20));
+      expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(addDaysToKey(today, 20));
       expect(sessionStorage.getItem('addDateReopen:s1')).toBeNull();
     });
     it('does not reopen when the button is greyed, and drops the key', async () => {
@@ -337,7 +337,7 @@ describe('flag off', () => {
     const { flags } = await import('@/lib/featureFlags');
     expect(flags.organiserExtraDate).toBe(false);
     sessionStorage.setItem('addDate:s1', tomorrow);
-    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring' }, [{ id: 'a', occurrence_date: plusDays(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EditorV2 ws={wsOf({ format: 'recurring' }, [{ id: 'a', occurrence_date: addDaysToKey(today, 2), override_keys: [], has_override: false, session_overrides_count: 0, added_sessions_count: 0 } as never])} /></MemoryRouter></QueryClientProvider>);
     expect(screen.getByTestId('ev2-page')).toBeTruthy();
     expect(screen.queryByTestId('adf-fab')).toBeNull();
     expect(screen.queryByTestId('adf-form')).toBeNull();

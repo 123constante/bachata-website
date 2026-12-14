@@ -37,7 +37,7 @@ describe('addDateButton', () => {
     ['under cap', ws({}, { extra_coming: 9, extra_cap: 10 }), { show: true, blocked: null }],
     ['cap unknown', ws(), { show: true, blocked: null }],
   ];
-  it.each(rows)('%s', (_n, w, want) => expect(addDateButton(w, '2026-12-13')).toEqual(want));
+  it.each(rows)('%s', (_n, w, want) => expect(addDateButton(w)).toEqual(want));
 });
 
 describe('addDateRequest', () => {

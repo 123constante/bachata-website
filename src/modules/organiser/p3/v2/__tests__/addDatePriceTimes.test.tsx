@@ -39,12 +39,12 @@ vi.mock('../../../events/programmeSeriesModel', () => ({
     ...extraItems.list,
   ],
 }));
-import { AddDateForm, plusDays } from '../AddDateForm';
-import { londonTodayKey } from '@/lib/londonDate';
+import { AddDateForm } from '../AddDateForm';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import { parsePence, addDateRequest, addDateProblem } from '../../../shared/addDate';
 import type { EventWorkspace } from '../../../events/eventModel';
 
-const tomorrow = plusDays(londonTodayKey(), 1);
+const tomorrow = addDaysToKey(londonTodayKey(), 1);
 const T1 = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const T2 = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const passes = [{ id: '11111111-2222-3333-4444-555555555555', name: 'Entry', price: 10 }];

@@ -33,7 +33,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
   };
   if (flags.organiserExtraDate) {
     const today = londonTodayKey();
-    const b = ws && onAddDate ? addDateButton(ws, today) : { show: false as const };
+    const b = ws && onAddDate ? addDateButton(ws) : { show: false as const };
     const sorted = [...dates].sort((a, c) => a.occurrence_date.localeCompare(c.occurrence_date));
     const rows = sorted.slice(0, shown);
     const left = sorted.length - rows.length;
