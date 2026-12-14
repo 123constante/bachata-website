@@ -11,7 +11,7 @@ import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { useVenueOptions, venueName } from '../../shared/publicVenues';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
-import { londonTodayKey } from '@/lib/londonDate';
+import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { allItems } from '../../events/programmeSeriesModel';
 import { peopleOfItem, seriesTree } from '../data/sessions';
@@ -25,24 +25,14 @@ import { BringBackSheet, type CancelResult } from './CancelNight';
 import { savedLabel, venueListFor, WhereSheet, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
+import { addMonthsKey } from '../model/repeat';
 import './addDate.css';
 
-/** YYYY-MM-DD plus whole days / months, on the calendar (no timezone maths). */
-export function plusDays(key: string, n: number): string {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-export function plusMonths(key: string, n: number): string {
-  const [y, m, d] = key.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
-}
 /** First day from tomorrow that has no date (a cancelled or removed date also counts as taken). */
 export function defaultAddDate(ws: Pick<EventWorkspace, 'dates' | 'series'>, today: string): string {
   const taken = new Set([...ws.dates.map((d) => d.occurrence_date), ...(ws.series.removed_dates ?? [])]);
-  let d = plusDays(today, 1);
-  for (let i = 0; i < 400 && taken.has(d); i += 1) d = plusDays(d, 1);
+  let d = addDaysToKey(today, 1);
+  for (let i = 0; i < 400 && taken.has(d); i += 1) d = addDaysToKey(d, 1);
   return d;
 }
 const storeKey = (seriesId: string) => `addDate:${seriesId}`;
@@ -100,8 +90,8 @@ type SheetKind = 'venue' | 'flyer' | 'about' | 'price' | 'time';
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The "+ Add a date" button (spec 48/49), in the page under the date heading. Draws nothing when the rules say no. */
-export function AddDateButton({ ws, today, onOpen }: { ws: EventWorkspace; today: string; onOpen: () => void }) {
-  const b = addDateButton(ws, today);
+export function AddDateButton({ ws, onOpen }: { ws: EventWorkspace; onOpen: () => void }) {
+  const b = addDateButton(ws);
   if (!b.show) return null;
   return (
     <>
@@ -111,7 +101,7 @@ export function AddDateButton({ ws, today, onOpen }: { ws: EventWorkspace; today
   );
 }
 
-export interface AddDateFormProps {
+interface AddDateFormProps {
   ws: EventWorkspace;
   /** Types on sale for the event (price and online line read them). */
   onSaleTypes: { pricePence: number; id?: string; name?: string; occurrenceId?: string | null; kind?: string }[];
@@ -128,7 +118,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const qc = useQueryClient();
   const seriesId = ws.series.id;
   const today = londonTodayKey();
-  const max = plusMonths(today, 12);
+  const max = addMonthsKey(today, 12);
   const venues = useVenueOptions();
   // Only a person whose card payouts work can change the online price.
   const canSetOnlinePrice = useStripe(ws.organiserIds?.[0]).state === 'connected';
@@ -370,7 +360,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
         </div>
         <p className="adf-note">Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.</p>
         <label className="adf-label">Date
-          <input type="date" className="adf-input" data-testid="adf-date" value={date} min={plusDays(today, 0)} max={max}
+          <input type="date" className="adf-input" data-testid="adf-date" value={date} min={today} max={max}
             onChange={(e) => { setDate(e.target.value); setProblem(null); setBringBackError(null); }} />
         </label>
         <div className="adf-blocks" data-testid="adf-blocks">

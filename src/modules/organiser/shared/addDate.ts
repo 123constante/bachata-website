@@ -10,14 +10,13 @@ import type { CommandEnvelope, OwnerCommand, OverridePatch } from './seriesComma
 import { isNetworkFailure, isVersionConflict } from './selfServeErrors';
 import type { SeriesWorkspace } from './seriesModel';
 
-export type AddDateButton = { show: false } | { show: true; blocked: string | null };
+type AddDateButton = { show: false } | { show: true; blocked: string | null };
 
 const FINISHED = 'This event has finished, so its dates can\u2019t change here. Ask the Bachata Calendar team.';
 const PAUSED = 'Make the event live again to add a date.';
 const CAP = 'You have 10 extra dates coming up. Remove one or wait until one has passed.';
 
-/** `today` is accepted for the screens that pass it; the rules need none (the server judges past dates). */
-export function addDateButton(ws: SeriesWorkspace, _today?: string): AddDateButton {
+export function addDateButton(ws: SeriesWorkspace): AddDateButton {
   const s = ws.series;
   if (s.format === 'festival' || s.format === 'course' || s.festival_id) return { show: false };
   // In prod an ended series has no recurrence_rule; several dates still mean it was a repeating event.
@@ -34,7 +33,7 @@ export function addDateButton(ws: SeriesWorkspace, _today?: string): AddDateButt
   return { show: true, blocked: null };
 }
 
-export interface AddDateArgs {
+interface AddDateArgs {
   seriesId: string;
   date: string;
   version: number | null;
@@ -51,7 +50,7 @@ export interface AddDateArgs {
 interface NightPriceItem { kind: 'ticket.night_price'; payload: { ticket_type_id: string; price_pence: number } }
 interface ProgrammeItem { kind: 'occurrence.set_programme'; payload: { sessions: WireSession[] } }
 type DateItem = OwnerCommand | NightPriceItem | ProgrammeItem;
-export interface AddDateRpcArgs {
+interface AddDateRpcArgs {
   p_envelope: CommandEnvelope;
   p_date_commands: DateItem[];
 }
@@ -64,7 +63,7 @@ export function addDateRequest(a: AddDateArgs): AddDateRpcArgs {
   return { p_envelope: envelope(a.seriesId, a.version, addDateCommand(a.date), a.key), p_date_commands: commands };
 }
 
-export type PenceResult = { ok: true; pence: number } | { ok: false; line: string };
+type PenceResult = { ok: true; pence: number } | { ok: false; line: string };
 /** Typed money to whole pence with no float maths. "8" and "8.50" pass; empty, 0, letters and a third decimal do not. */
 export function parsePence(text: string): PenceResult {
   const t = text.trim().replace(/^\u00a3/, '');
@@ -144,7 +143,7 @@ export function addDateProblem(error: unknown, date: string): AddDateProblem {
   return { line: 'Not added. Something went wrong. Your changes are kept.', action: 'retry' };
 }
 
-export interface AddDateResult {
+interface AddDateResult {
   ok: boolean;
   occurrence_id: string | null;
   new_version: number | null;

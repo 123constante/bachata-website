@@ -3,17 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
-import { londonTodayKey } from '@/lib/londonDate';
+import { londonTodayKey, addDaysToKey } from '@/lib/londonDate';
 import { DatesSheet } from '../DatesSheet';
 import { EventShell } from '../EventShell';
-import { plusDays } from '../AddDateForm';
 import type { EventWorkspace } from '../../../events/eventModel';
 import type { WorkspaceDate } from '../../../shared/seriesModel';
 
 const F = flags as { organiserExtraDate: boolean };
 const today = londonTodayKey();
 const mk = (n: number, over: (i: number) => Partial<WorkspaceDate> = () => ({})) =>
-  Array.from({ length: n }, (_, i) => ({ id: `d${i}`, occurrence_date: plusDays(today, i + 1), lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides: [], ...over(i) })) as unknown as WorkspaceDate[];
+  Array.from({ length: n }, (_, i) => ({ id: `d${i}`, occurrence_date: addDaysToKey(today, i + 1), lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides: [], ...over(i) })) as unknown as WorkspaceDate[];
 const wsOf = (series: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 1, recurrence_rule: { freq: 'weekly' }, ...series },
   dates: [], ...extra,

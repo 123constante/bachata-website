@@ -11,18 +11,13 @@
 
 /* Fix 2 (frames 28-33): All dates is a full page. Everything under .ds-page, so other sheets are unchanged. */
 .ev2-sheet.ds-page { background: #fff; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
-.ev2-sheet.ds-page .ev2-sheet-panel { top: 0; max-height: none; border-radius: 0; padding: 10px 16px 20px; gap: 0; animation: none; }
 .ev2-sheet.ds-page .ev2-sheet-head { position: relative; height: 40px; justify-content: center; }
 .ev2-sheet.ds-page .ev2-sheet-back { position: absolute; left: 0; top: 0; height: 40px; padding: 0; border: 0; background: none; display: flex; align-items: center; color: #b9481a; font: 600 15px/20.25px "Inter Variable", Inter, system-ui, sans-serif; letter-spacing: normal; }
-.ev2-sheet.ds-page .ev2-sheet-title { font: 700 15px/20.25px "Inter Variable", Inter, system-ui, sans-serif; letter-spacing: normal; color: #1d0a03; margin: 0; }
-.ev2-sheet.ds-page .hint { margin: 6px 0 10px; font-size: 13px; line-height: 17.55px; color: #6b5f57; }
-.ev2-sheet.ds-page .ds-add { font-family: inherit; font-weight: 700; }
 .ev2-sheet.ds-page .ds-list { margin-top: 0; }
 .ev2-sheet.ds-page .ds-list .row { min-height: 56px; padding: 8px 0; gap: 10px; border-top: 1px solid #e8e2dc; font: 400 15px/20.25px "Inter Variable", Inter, system-ui, sans-serif; color: #1d0a03; }
 .ev2-sheet.ds-page .ds-list .row:first-child { border-top: 0; }
 .ev2-sheet.ds-page .ds-list .row b { font-weight: 600; }
 .ev2-sheet.ds-page .chev { font-size: 20px; line-height: 27px; color: #6b5f57; }
-.ev2-sheet.ds-page .ds-more { font-family: inherit; font-weight: 600; }
 .ev2-sheet.ds-page .ds-why { margin: 6px 0; }
 .x-pill { letter-spacing: normal; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
 
