@@ -21,8 +21,7 @@ export const ABOUT_CASES = [
 export type AboutCase = (typeof ABOUT_CASES)[number];
 export const isAboutCase = (c: string): c is AboutCase => (ABOUT_CASES as readonly string[]).includes(c);
 
-export const ABOUT_WORDS = 'Two classes, then social.';
-const LINK = 'https://youtu.be/abcdefghijk';
+const ABOUT_WORDS = 'Two classes, then social.';
 
 export interface AboutCtx {
   BF: string; FRIDAYS: string[];
@@ -61,4 +60,3 @@ export function aboutFunction(c: AboutCase, name: string): Promise<{ data: unkno
   return new Promise(() => undefined);
 }
 
-export const ABOUT_LINK = LINK;
