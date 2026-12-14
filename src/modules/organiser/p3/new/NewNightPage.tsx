@@ -38,7 +38,7 @@ function shortDate(date: string, today: string): string {
 }
 const repeatFreq = (live: CreateDraft) => (kindInfo(live.kind)?.when === 'repeat' ? live.repeat.freq : null);
 /** "Every Friday" / "Every Tue and Thu" / "Every day": all repeat weekdays, Monday first (0 = Sunday). */
-export function weeklyLabel(weekdays: number[] | undefined, firstDate: string): string {
+function weeklyLabel(weekdays: number[] | undefined, firstDate: string): string {
   const [y, m, d] = firstDate.split('-').map(Number);
   const days = Array.from(new Set(weekdays ?? [])).filter((n) => n >= 0 && n <= 6);
   if (!days.length) days.push(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
