@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fullDate } from '../../shared/dateWords';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { V2 } from './copy';
@@ -26,6 +26,20 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
   const [val, setVal] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const empty = dates.length === 0;
+  // Full page: the phone Back button closes it too (one history entry while it is open).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+  useEffect(() => {
+    if (!open || !flags.organiserExtraDate || typeof window === 'undefined') return undefined;
+    let popped = false;
+    window.history.pushState({ ...(window.history.state ?? {}), datesPage: true }, '');
+    const onPop = () => { popped = true; onCloseRef.current(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!popped && window.history.state?.datesPage) window.history.back();
+    };
+  }, [open]);
   const add = async () => {
     if (!onAdd || !val) return;
     const r = await onAdd(val);
@@ -38,7 +52,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
     const rows = sorted.slice(0, shown);
     const left = sorted.length - rows.length;
     return (
-      <V2Sheet open={open} title={V2.allDates} onClose={onClose}>
+      <V2Sheet page className="ds-page" open={open} title={V2.allDates} onClose={onClose}>
         {empty ? <p className="hint" data-testid="dates-empty">{V2.noUpcomingDates}</p> : <p className="hint">{V2.allDatesHint}</p>}
         {b.show && (
           <>
@@ -55,7 +69,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
           </div>
         )}
         {!empty && (
-          <div className="card ds-list">
+          <div className="ds-list">
             {rows.map((d) => {
               const tag = dateTagOf(d, seriesStatus);
               const word = tag === 'cancelled' || tag === 'changed' ? DATE_TAG_WORD[tag] : '';

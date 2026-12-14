@@ -116,7 +116,40 @@ describe('All dates, flag on', () => {
   });
 });
 
+describe('All dates full page, flag on', () => {
+  it('is a page: Back link and title, no scrim, no round X, no card', () => {
+    show(mk(3));
+    expect(screen.getByTestId('v2-sheet').className).toContain('ev2-sheet-page');
+    expect(screen.queryByTestId('v2-sheet-scrim')).toBeNull();
+    expect(screen.getByTestId('v2-sheet-close').textContent).toBe('\u2039 Back');
+    expect(screen.getByRole('heading').textContent).toBe('All dates');
+    expect(document.querySelector('.ds-list.card')).toBeNull();
+  });
+  it('the Back link closes it', () => {
+    const onClose = vi.fn();
+    show(mk(3), { onClose });
+    fireEvent.click(screen.getByTestId('v2-sheet-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('the phone Back button (popstate) closes it', () => {
+    const onClose = vi.fn();
+    show(mk(3), { onClose });
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('flag off = today\'s sheet', () => {
+  it('is still the bottom sheet: scrim, round X, card, no history entry', () => {
+    F.organiserExtraDate = false;
+    const before = window.history.length;
+    show(mk(3));
+    expect(screen.getByTestId('v2-sheet').className).not.toContain('ev2-sheet-page');
+    expect(screen.getByTestId('v2-sheet-scrim')).toBeTruthy();
+    expect(screen.getByLabelText('Close')).toBeTruthy();
+    expect(document.querySelector('.card')).toBeTruthy();
+    expect(window.history.length).toBe(before);
+  });
   it('12 rows, no pill, no add button, no Show more', () => {
     F.organiserExtraDate = false;
     show(mk(30, () => ({ added_by_hand: true })));
