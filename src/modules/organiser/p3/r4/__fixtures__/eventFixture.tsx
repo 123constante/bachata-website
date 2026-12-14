@@ -20,7 +20,7 @@ import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
 import { eventsFixtureClient } from './eventsFixture';
-import { DATE_CASES, datesRows, datesStart, datesState, isDateCase, seedDates, type DatesCtx } from './eventDatesFixture';
+import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, seedDates, type DatesCtx, type DatesRpcState } from './eventDatesFixture';
 
 /**
  * Test page for the event page and its status frames (flags organiserMatchFixtures + organiserEditorV2, route /account/p3/fixture/event?case=<case>).
@@ -190,13 +190,18 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
 
 /** supabase.rpc answers locally while the page is mounted: a command succeeds, ev-remove-sold's remove is refused, every read stays pending.
  *  Installed during render (useMemo), not in an effect: a child's effects run before its parent's, so an effect-installed stub let the children's first reads reach the real client. */
-function useStubbedRpc(c: EventFixtureCase | null) {
+function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userId: string | undefined) {
   const client = supabase as unknown as { rpc: (...a: unknown[]) => unknown; __fxReal?: (...a: unknown[]) => unknown };
   useMemo(() => {
     if (!c) return;
     const real = client.__fxReal ?? client.rpc;
     client.__fxReal = real;
+    const state: DatesRpcState = { written: false };
     client.rpc = (fn: unknown, args: unknown) => {
+      if (qc && isDateCase(c)) {
+        const own = datesRpc(c, String(fn), state, qc, datesCtx(userId));
+        if (own) return Promise.resolve(own);
+      }
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
         const kind = String((args as { p_envelope?: { command?: { kind?: string } } })?.p_envelope?.command?.kind ?? '');
         if (c === 'ev-remove-sold' && kind === 'series.remove') return Promise.resolve({ data: null, error: { message: 'series_has_sales tickets 2026-12-18', code: 'P0001' } });
@@ -204,7 +209,7 @@ function useStubbedRpc(c: EventFixtureCase | null) {
       }
       return new Promise(() => undefined);
     };
-  }, [c, client]);
+  }, [c, client, qc, userId]);
   useEffect(() => () => {
     if (client.__fxReal) { client.rpc = client.__fxReal; delete client.__fxReal; }
   }, [client]);
@@ -247,8 +252,8 @@ export default function EventFixture() {
   const raw = params.get('case');
   const name = raw && (EVENT_FIXTURE_CASES as readonly string[]).includes(raw) ? (raw as EventFixtureCase) : null;
   useFixedClock(name ? clockOf(name) : null);
-  useStubbedRpc(name);
   const qc = useMemo(() => (name ? clientOf(name, userId) : null), [name, userId]);
+  useStubbedRpc(name, qc, userId);
   if (!name || !qc) return <p data-testid="event-fixture-unknown">Unknown case. Use ?case={EVENT_FIXTURE_CASES.join(' | ')}</p>;
   const own = isDateCase(name) ? datesStart(name, { BF, WS }) : null;
   const start = own ? `${P3_PATHS.event(own.split('?')[0])}${own.includes('?') ? `?${own.split('?')[1]}` : ''}` : (PAGE_CASES[name] ?? P3_PATHS.events);
