@@ -127,6 +127,26 @@ describe('useSaveNow', () => {
   });
 });
 
+describe('useSaveNow quiet', () => {
+  beforeEach(() => { net.series.mockReset().mockResolvedValue({ new_version: 9 }); });
+  afterEach(() => { cleanup(); });
+  const hook = () => renderHook(() => useSaveNow('s1', 3), { wrapper: wrap });
+  it('a quiet success shows no toast; the result is still ok', async () => {
+    const h = hook();
+    let r: { ok: boolean } | undefined;
+    await act(async () => { r = await h.result.current.saveNow([ser('series.upsert', { name: 'N' })], [{ name: 'O' }], 'Undone', { noUndo: true, quiet: true }); });
+    expect(r?.ok).toBe(true);
+    expect(h.result.current.toast).toBeNull();
+  });
+  it('a quiet success clears a toast that is already showing', async () => {
+    const h = hook();
+    await act(async () => { await h.result.current.saveNow([ser('series.upsert', { name: 'N' })], [{ name: 'O' }], 'Saved'); });
+    expect(h.result.current.toast?.text).toBe('Saved');
+    await act(async () => { await h.result.current.saveNow([ser('series.upsert', { name: 'M' })], [{ name: 'N' }], 'Undone', { noUndo: true, quiet: true }); });
+    expect(h.result.current.toast).toBeNull();
+  });
+});
+
 describe('useSaveNow (real timers)', () => {
   beforeEach(() => { net.series.mockReset().mockResolvedValue({ new_version: 9 }); });
   afterEach(cleanup);

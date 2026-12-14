@@ -9,11 +9,11 @@
   "ev-d-changed": ["[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]"],
   "ev-d-changed-list": [],
   "ev-d-undo-ask": ["[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]", "[data-testid=\"nc-link\"]"],
-  "ev-d-undone": ["[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]"],
+  "ev-d-undone": ["[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]", "[data-testid=\"nc-link\"]", "[data-testid=\"nc-undo\"]"],
   "ev-d-one-date-page": ["[data-testid=\"r4-events-later\"] [data-testid=\"r4me-tile\"]"],
   "ev-d-date-sheet": ["[data-testid=\"r4-events-later\"] [data-testid=\"r4me-tile\"]", "[data-testid=\"nb-fact-date\"]"],
   "ev-d-date-empty": ["[data-testid=\"r4-events-later\"] [data-testid=\"r4me-tile\"]", "[data-testid=\"nb-fact-date\"]", "type:#w-date=", ".fd-sheet .fd-main"],
-  "ev-d-date-saved": [],
+  "ev-d-date-saved": ["[data-testid=\"r4-events-later\"] [data-testid=\"r4me-tile\"]", "[data-testid=\"nb-fact-date\"]", "type:#w-date=2027-01-09", ".fd-sheet .fd-main"],
   "ev-d-repeats": ["[data-testid=\"r4me-edit-all\"]", "[data-testid=\"nb-fact-repeats\"]"],
   "ev-d-repeats-warn": ["[data-testid=\"r4me-edit-all\"]", "[data-testid=\"nb-fact-repeats\"]", ".fd-days > button:nth-child(1)", "[data-testid=\"repeat-done\"]"],
   "ev-d-repeats-saved": []

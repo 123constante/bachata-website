@@ -110,6 +110,8 @@ describe('undo commands', () => {
     const [facts, prog] = onSave.mock.calls.map((c) => (c as unknown as [{ target: string; version: number; command: unknown; payload: unknown }[]])[0][0]);
     expect(facts).toMatchObject({ target: 'occurrence', version: 3, command: { kind: 'occurrence.set_override', payload: { venue_id: null, city_id: null, cover_image_url: null } } });
     expect(prog).toMatchObject({ target: 'programme', version: 4 });
+    // both writes are quiet and leave no Undo: the undone note replaces the toast
+    for (const c of onSave.mock.calls) expect((c as unknown as unknown[])[3]).toEqual({ noUndo: true, quiet: true });
     expect(prog.payload).toEqual([
       { series_item_id: 'i1', type: 'class', removed: false, title: 'Beginners class', start_time: '20:00', end_time: '21:00', ends_next_day: false, level_keys: ['beginner'], people_add: [{ profile_id: 'ana', role: 'teaching' }], people_remove: ['bo'] },
       { ...(h.sessions[1] as object), removed: true },

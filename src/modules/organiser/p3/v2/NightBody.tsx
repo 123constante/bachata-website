@@ -16,7 +16,7 @@ import { useGatedCopy } from '../onboarding/gate';
 import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
-import { draftsOf, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
+import { draftsOf, roomNameOf, roomsShown, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
 import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvites, unclaimedKey } from './ClassInvites';
@@ -135,9 +135,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   // Rooms (new look): the venue's rooms name a session's stored room. The date writer keeps a stored room as it is,
   // so the sheet shows every room but only the session's own room is enabled, with the reason beside the others.
   const venueRooms = useVenueRooms(flags.organiserMatchEventPage ? (venueId ?? null) : null);
-  const roomList = (venueRooms.data ?? []).length >= 2 ? venueRooms.data ?? [] : [];
+  const roomList = roomsShown(venueRooms.data);
   const running = rows.filter((r) => !r.removed).length;
-  const roomOf = (r: DraftSession | undefined): string | null => (r ? roomList.find((x) => x.id === storedRoomId(r))?.name ?? null : null);
+  const roomOf = (r: DraftSession | undefined): string | null => roomNameOf(roomList, r);
   const usualTree = seriesTree(ws);
   const markOf = (i: number) => {
     const r = rows[i];
@@ -263,6 +263,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
     <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} onClick={onOpen}>{label}</button>
   );
+  // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
+  if (evp && date.lifecycle_status === 'cancelled') {
+    return (
+      <div className="nb-root" data-testid="night-body">
+        <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
+        {soldCount > 0 && children}
+      </div>
+    );
+  }
   return (
     <div className="nb-root" data-testid="night-body">
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}

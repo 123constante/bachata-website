@@ -21,7 +21,7 @@ const W = V2.whenSheet;
 
 /** Saves through the shell's saveNow (which shows the toast and Undo). */
 export type OnSave = (
-  steps: WriteStep[], before: (Record<string, unknown> | null)[], label: string, opts?: { noUndo?: boolean },
+  steps: WriteStep[], before: (Record<string, unknown> | null)[], label: string, opts?: { noUndo?: boolean; quiet?: boolean },
 ) => Promise<{ ok: boolean; error: string | null; landed?: number; total?: number }>;
 
 const hm = (t: string) => t.slice(0, 5);

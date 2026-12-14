@@ -174,7 +174,7 @@ export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; 
       try { detail = await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id), staleTime: 0 }); } catch { setError(NC.unreadable); return; }
       const facts = factsDone.current ? null : factsUndoStep(date, detail);
       if (facts) {
-        const r = await onSave([facts.step], [facts.before], NC.undone(day, weekday), { noUndo: true });
+        const r = await onSave([facts.step], [facts.before], NC.undone(day, weekday), { noUndo: true, quiet: true });
         if (!r.ok) { setError(NC.factsFailed); return; }
         factsDone.current = true;
       }
@@ -183,7 +183,7 @@ export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; 
       try { prog = await qc.fetchQuery({ queryKey: occurrenceProgrammeQueryKey(date.id), queryFn: () => fetchOccurrenceProgramme(date.id), staleTime: 0 }); } catch { setError(facts || factsDone.current ? NC.progFailed : NC.unreadable); return; }
       const sessions = programmeUndoStep(date.id, prog, seriesTree(ws));
       if (sessions) {
-        const r = await onSave([sessions.step], [sessions.before], NC.undone(day, weekday), { noUndo: true });
+        const r = await onSave([sessions.step], [sessions.before], NC.undone(day, weekday), { noUndo: true, quiet: true });
         if (!r.ok) { setError(factsDone.current ? NC.progFailed : NC.progFailedBoth); return; }
       }
       factsDone.current = false;

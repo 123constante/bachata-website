@@ -1,0 +1,55 @@
+{
+  "ev-c-ask-sold": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]"
+  ],
+  "ev-c-ask-nosales": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]"
+  ],
+  "ev-c-cancelled-owner": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-go\"]"
+  ],
+  "ev-c-cancelled-nosales": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-go\"]"
+  ],
+  "ev-c-cancelled-team": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-go\"]"
+  ],
+  "ev-c-back-on": [
+    "[data-testid=\"r4me-tile\"][data-date=\"2026-12-11\"]",
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-go\"]",
+    "[data-testid=\"bring-open\"]"
+  ],
+  "ev-c-one-why": [
+    "[data-testid=\"cancel-open\"]"
+  ],
+  "ev-c-one-confirm": [
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-reason\"]:nth-of-type(1)"
+  ],
+  "ev-c-one-confirm-noreason": [
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-reason\"]:nth-of-type(6)"
+  ],
+  "ev-c-one-cancelled": [
+    "[data-testid=\"cancel-open\"]",
+    "[data-testid=\"cancel-reason\"]:nth-of-type(1)",
+    "[data-testid=\"cancel-go\"]"
+  ],
+  "ev-c-all-ask": [
+    "[data-testid=\"evs-link\"]",
+    "[data-testid=\"evs-cancelall-instead\"]"
+  ],
+  "ev-c-all-ask-nosales": [
+    "[data-testid=\"evs-link\"]",
+    "[data-testid=\"evs-cancelall-instead\"]"
+  ]
+}

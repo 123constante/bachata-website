@@ -28,7 +28,7 @@ const parts = (iso: string) => {
   return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
 };
 
-interface Night { date: string; occ: string | null; old: boolean; changed?: boolean }
+interface Night { date: string; occ: string | null; old: boolean; changed?: boolean; cancelled?: boolean }
 interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
 
 function Tile({ n, seriesId, name, onPast }: { n: Night; seriesId: string; name?: string; onPast?: (d: PastDate) => void }) {
@@ -44,7 +44,7 @@ function Tile({ n, seriesId, name, onPast }: { n: Night; seriesId: string; name?
   }
   return (
     <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'r4me-tile r4me-tile-old' : 'r4me-tile'} data-testid="r4me-tile" data-date={n.date}>
-      {p.dow.slice(0, 3)}<b>{p.day}</b>{n.changed && !n.old ? <span className="r4me-tile-changed" data-testid="r4me-tile-changed">Changed</span> : p.mon}
+      {p.dow.slice(0, 3)}<b>{p.day}</b>{n.cancelled && !n.old ? <span className="r4me-tile-cancelled" data-testid="r4me-tile-cancelled">Cancelled</span> : n.changed && !n.old ? <span className="r4me-tile-changed" data-testid="r4me-tile-changed">Changed</span> : p.mon}
       {name && <span className="r4me-tile-name">{name}</span>}
     </Link>
   );
@@ -90,12 +90,23 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   }, [qc, pageId, c.page, c.rows]);
   useEffect(() => { setAsking(null); setDeleted(false); setChosen(null); setGone((g) => (g.size ? new Set() : g)); }, [pageId]);
 
-  // Past tiles sit left of today's: scroll so today's tile starts 62px in (0 when nothing is past).
+  // Past tiles sit left of today's: scroll so today's tile starts 62px from the screen edge (0 when nothing is past).
+  // offsetLeft is measured from the nearest positioned ancestor, not the strip, so measure from the strip's first tile
+  // (old tiles included); 46 = 62 minus the 16px page padding. No today tile: no scroll set.
   const datesRef = useRef<HTMLDivElement>(null);
+  // Only a NEW strip gets the start position: another strip element, another event chip, or changed tiles (dates or links).
+  // A re-render with the same strip + tiles (sheet, refresh, toast) leaves a hand-scrolled position alone.
+  const stripKey = useRef<{ el: HTMLDivElement | null; key: string }>({ el: null, key: '' });
   useLayoutEffect(() => {
     const el = datesRef.current;
-    const t = el?.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
-    if (el && t) el.scrollLeft = Math.max(0, t.offsetLeft - 62);
+    if (!el) { stripKey.current = { el: null, key: '' }; return; }
+    const tiles = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="r4me-tile"]'));
+    const key = `${el.dataset.series ?? ''}|${tiles.map((x) => `${x.dataset.date}${x.classList.contains('r4me-tile-old') ? '-' : ''}${x.getAttribute('href') ?? ''}`).join(',')}`;
+    if (stripKey.current.el === el && stripKey.current.key === key) return;
+    stripKey.current = { el, key };
+    const t = el.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
+    const first = tiles[0];
+    if (t && first) el.scrollLeft = Math.max(0, t.offsetLeft - first.offsetLeft - 46);
   });
 
   if (redirect.to) return <Navigate to={redirect.to} replace />;
@@ -108,8 +119,8 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const nightsOf = (row: P3Row): Night[] => {
     const raw = organiserOfSeries(home.data, row.id)?.series.next_dates;
     const list = raw
-      ? raw.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null, old: d.occurrence_date < c.today, ...(evp && d.has_own_changes === true ? { changed: true } : {}) }))
-      : row.next && row.next.status !== 'cancelled' ? [{ date: row.next.date, occ: null, old: false }] : [];
+      ? raw.filter((d) => evp || d.lifecycle_status !== 'cancelled').map((d) => ({ date: d.occurrence_date as string, occ: (d.occurrence_id as string | null) ?? null, old: d.occurrence_date < c.today, ...(evp && d.lifecycle_status === 'cancelled' ? { cancelled: true } : evp && d.has_own_changes === true ? { changed: true } : {}) }))
+      : row.next && (evp || row.next.status !== 'cancelled') ? [{ date: row.next.date, occ: null, old: false, ...(evp && row.next.status === 'cancelled' ? { cancelled: true } : {}) }] : [];
     return list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   };
   const groups: Group[] = coming.flatMap((r) => {
@@ -165,7 +176,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
     if (!link) return;
     setSaid(null);
-    const first = g.nights.find((n) => !n.old);
+    const first = g.nights.find((n) => !n.old && !n.cancelled);
     const when = first ? shortDay(first.date) : '';
     const out = await shareText(g.r.name, captionOf(g.r.name, when, link), link);
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
@@ -282,12 +293,12 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
             <>
               <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
               <p className="r4me-h"><b>Or one event</b></p>
-              <div className="r4me-dates" data-testid="r4me-dates" ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
+              <div className="r4me-dates" data-testid="r4me-dates" data-series={cur.row.id} ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
             </>
           )}
           {lone && lone.nights.some((n) => !n.old) && (
             <Link to={P3_PATHS.event(lone.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={lone.row.id}>
-              <span><b>{(() => { const p = parts((lone.nights.find((n) => !n.old) as Night).date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : ''; })()}</b></span><i aria-hidden="true">&rsaquo;</i>
+              <span><b>{(() => { const n = lone.nights.find((x) => !x.old) as Night; const p = parts(n.date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${n.cancelled ? '' : p.mon}` : ''; })()}</b>{(lone.nights.find((x) => !x.old) as Night).cancelled ? <span data-testid="r4me-row-cancelled">Cancelled</span> : null}</span><i aria-hidden="true">&rsaquo;</i>
             </Link>
           )}
         </section>

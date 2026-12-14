@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { weekdayName } from '../../events/eventModel';
 import { fullDate, MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -52,13 +52,34 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const openTickets = () => navigate(`${P3_PATHS.event(ws.series.id)}/tickets`);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [datesOpen, setDatesOpen] = useState(false);
-  // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
+  // All dates list. Flag on: the router owns it (one pushed entry marked in location.state), so Back, the Back link and a pick
+  // all go through the router and nothing else touches history. Flag off: plain state, as before.
+  const location = useLocation();
+  const [datesState, setDatesState] = useState(false);
+  const datesOpen = flags.organiserExtraDate ? (location.state as { datesPage?: boolean } | null)?.datesPage === true : datesState;
+  const datesBusy = useRef(false);
+  // A navigation is async under the data router: ignore a second open/close until the location has changed.
+  useEffect(() => { datesBusy.current = false; }, [datesOpen]);
+  // + Add a date inside the list: leave the list first (its entry is replaced), and only once the location has committed
+  // without it open the form, so the form's own history entry is pushed after the replace. Nothing depends on navigate()'s return.
+  const addAfterList = useRef(false);
   const [addFormOpen, setAddFormOpen] = useState(() => {
     if (!flags.organiserExtraDate || !wantsAddDateReopen(ws.series.id)) return false;
     const b = addDateButton(ws, londonTodayKey());
     return ws.series.format !== 'one_off' && params.get('tab') !== 'every' && b.show && !b.blocked;
   });
+  useEffect(() => { if (!datesOpen && addAfterList.current) { addAfterList.current = false; setAddFormOpen(true); } }, [datesOpen]);
+  const setDatesOpen = (open: boolean) => {
+    if (!flags.organiserExtraDate) { setDatesState(open); return; }
+    if (datesBusy.current) return;
+    if (open) { if (!datesOpen) { datesBusy.current = true; navigate({ pathname: location.pathname, search: location.search }, { state: { datesPage: true }, preventScrollReset: true }); } return; }
+    if (!datesOpen) return;
+    datesBusy.current = true;
+    // Closing: undo our own entry; if the list was reached some other way (reload), replace it instead.
+    if (typeof window !== 'undefined' && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
+  };
+  // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const today = londonTodayKey();
@@ -104,7 +125,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   }, { replace: true, preventScrollReset: true });
 
   const pickFromSheet = (id: string) => {
-    setDatesOpen(false);
+    if (!flags.organiserExtraDate) setDatesOpen(false);
     setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; }, { replace: true, preventScrollReset: true });
     window.scrollTo?.({ top: 0 });
   };
@@ -145,7 +166,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand, series: boolean): WriteStep => (series
     ? { part: V2.cancelNight, target: 'series', id: ws.series.id, version: null, command, order: 1 }
     : { part: V2.cancelNight, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
-  const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true });
+  const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true, quiet: flags.organiserMatchEventPage });
   const [plain, setPlain] = useState<V2ToastState | null>(null);
   const say = (text: string) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text }));
   const ref = publicEventRefOf(ws.series);
@@ -176,7 +197,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (r.ok) openAddedNight(id);
     return r;
   };
-  const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
+  const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true, quiet: flags.organiserMatchEventPage });
 
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
@@ -211,7 +232,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}</h1>}
+      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}{flags.organiserExtraDate && weekly && !every && picked?.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}</h1>}
       {!shell && weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
       {!weekly && ws.dates.length === 0 && (
         <div className="card">
@@ -241,7 +262,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       </div>
       </RemoveExtraProvider>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} />
+      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}

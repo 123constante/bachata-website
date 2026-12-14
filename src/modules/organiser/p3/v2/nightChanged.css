@@ -2,7 +2,7 @@
 .nb-root .nc-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #e6f4ea; color: #17713a; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }
 .nb-root .nc-link { display: block; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0; border: 0; background: none; text-align: center; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #b3261e; cursor: pointer; }
 .ev2-sheet.nc .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
-.ev2-sheet.nc .ev2-sheet-panel { background: #fff; border-radius: 22px 22px 0 0; padding: 16px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.nc .ev2-sheet-panel { gap: 10px; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
 .ev2-sheet.nc .ev2-sheet-panel .ev2-sheet-head { min-height: 40px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; }
 .ev2-sheet.nc .ev2-sheet-panel .ev2-sheet-title { margin: 0; font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; color: #1d0a03; }
 .ev2-sheet.nc .ev2-sheet-panel .ev2-sheet-close-word { min-height: 40px; min-width: 52px; padding: 0; border: 0; background: none; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; color: #b9481a; cursor: pointer; }
@@ -13,4 +13,3 @@
 .ev2-sheet.nc .nc-main { min-height: 52px; border: 0; background: #1d0a03; color: #fff; font-weight: 700; }
 .ev2-sheet.nc .nc-ghost { min-height: 48px; border: 1px solid #e8e2dc; background: #fff; color: #1d0a03; }
 .ev2-sheet.nc .nc-main:disabled, .ev2-sheet.nc .nc-ghost:disabled { opacity: .4; cursor: default; }
-.ev2-sheet.nc .ev2-sheet-title { flex: 1 1 0; min-width: 0; white-space: nowrap; }

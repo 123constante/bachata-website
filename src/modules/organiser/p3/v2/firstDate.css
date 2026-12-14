@@ -39,3 +39,7 @@
 .fd-sheet.fd-ev .fd-main { margin: 0; }
 .fd-sheet.fd-ev .fd-ghost { border: 1px solid #e8e2dc; border-radius: 14px; font-weight: 600; margin: 0; }
 .fd-sheet.fd-ev .fd-why { margin: 0; }
+/* Date sheet (frames ev-d-date-sheet, ev-d-date-empty): the gap under the date input is 10px, and the "Add a date." line sits 25px from the input and the button. The Repeats sheet has no .fd-input, so it is untouched. */
+.fd-sheet.fd-ev .fd-input + .fd-main { margin-top: 2px; }
+.fd-sheet.fd-ev .fd-input + .fd-err { margin-top: 17px; }
+.fd-sheet.fd-ev .fd-input + .fd-err + .fd-main { margin-top: 2px; }

@@ -1,0 +1,10 @@
+{
+  "ev-o-box": ["[data-testid=\"nb-fact-organisers\"]"],
+  "ev-o-mine": ["[data-testid=\"nb-fact-organisers\"]", "[data-testid=\"org-own-tile\"]"],
+  "ev-o-added": ["[data-testid=\"nb-fact-organisers\"]", "[data-testid=\"org-tile\"][aria-pressed=\"false\"]"],
+  "ev-o-other-off": ["[data-testid=\"nb-fact-organisers\"]", "[data-testid=\"org-tile\"][aria-pressed=\"true\"]"],
+  "ev-o-two-pages": ["[data-testid=\"nb-fact-organisers\"]"],
+  "ev-o-ask-team": ["[data-testid=\"nb-fact-organisers\"]", "[data-testid=\"org-own-tile\"]", "[data-testid=\"org-own-ask\"]"],
+  "ev-o-saved": ["[data-testid=\"nb-fact-organisers\"]", "[data-testid=\"org-tile\"][aria-pressed=\"false\"]", "[data-testid=\"org-done\"]"],
+  "ev-o-oneoff-box": ["[data-testid=\"nb-fact-organisers\"]"]
+}

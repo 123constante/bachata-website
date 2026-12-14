@@ -34,11 +34,11 @@ const WORDS: Record<(typeof DATE_CASES)[number], string[]> = {
   'ev-d-changed': ['This week', 'Improver'],
   'ev-d-changed-list': ['Changed'],
   'ev-d-undo-ask': ['Undo my changes', 'Keep my changes'],
-  'ev-d-undone': ['Beginners class', 'Not claimed'],
+  'ev-d-undone': ['Beginners class', 'Not claimed', 'Fri 11 Dec is the same as every Friday again.'],
   'ev-d-one-date-page': ['Winter social', 'DJ Mia', 'Latin Nights London'],
   'ev-d-date-sheet': ['Save the date', 'Close'],
   'ev-d-date-empty': ['Add a date.', 'Save the date'],
-  'ev-d-date-saved': ['Winter social', 'Saturday 9 January'],
+  'ev-d-date-saved': ['Winter social', 'Saturday 9 January', 'Saved.'],
   'ev-d-repeats': ['Mon', 'Sun', 'Last date', 'Done'],
   'ev-d-repeats-warn': ['Change repeat?', 'Change repeat', 'Keep the current repeat', 'Fri 18 Dec'],
   'ev-d-repeats-saved': ['Weekly on Monday'],
@@ -81,6 +81,20 @@ describe('ev-d fixture cases', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Not claimed'), { timeout: 4000 });
     await vi.waitFor(() => expect(document.body.textContent).toContain('Marco'), { timeout: 4000 });
     expect((document.body.textContent ?? '').split('Marco').length - 1).toBe(1);
+  });
+  it('ev-d-date-saved reaches its Saved. note by tapping, and the date is the new one', async () => {
+    await walk('ev-d-date-saved');
+    await vi.waitFor(() => expect(screen.getByTestId('nc-saved').textContent).toBe('Saved.'), { timeout: 4000 });
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Sat 9 Jan'), { timeout: 4000 });
+  });
+  it('ev-d-undone reaches its note by undoing a changed date', async () => {
+    await walk('ev-d-undone');
+    await vi.waitFor(() => expect(screen.getByTestId('nc-undone').textContent).toBe('Fri 11 Dec is the same as every Friday again.'), { timeout: 4000 });
+    expect(screen.queryByTestId('nc-note')).toBeNull();
+  });
+  it('the two walked cases have their taps (an empty list fails the notes above)', () => {
+    expect((taps as Record<string, string[]>)['ev-d-date-saved']).toHaveLength(4);
+    expect((taps as Record<string, string[]>)['ev-d-undone']).toHaveLength(3);
   });
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...DATE_CASES].sort());
