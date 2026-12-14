@@ -202,7 +202,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           </button>
         </div>
       )}
-      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}</h1>}
+      {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}{flags.organiserExtraDate && weekly && !every && picked?.added_by_hand === true && <span className="x-pill" data-testid="extra-pill">Extra</span>}</h1>}
       {!shell && weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
       {!weekly && ws.dates.length === 0 && (
         <div className="card">
@@ -230,7 +230,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} />
+      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); } : undefined} />
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
