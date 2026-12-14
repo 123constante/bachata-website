@@ -2,6 +2,9 @@
 export const SES = {
   close: 'Close',
   name: 'Name',
+  namePhParty: 'Social',
+  namePhOther: 'Beginners class',
+  everyLive: (day: string) => `Live now for every ${day}.`,
   addIt: 'Add it',
   publish: 'Publish change',
   changesOnly: (day: string) => `This changes ${day} only.`,

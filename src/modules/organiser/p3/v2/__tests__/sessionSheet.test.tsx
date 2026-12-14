@@ -38,6 +38,7 @@ describe('SessionSheetV2 new look (organiserMatchEventPage)', () => {
     flag.on = true;
     const f = open(null);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Keep me' } });
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '' } });
     fireEvent.click(btn('Add it'));
     expect(f.onDone).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toBeTruthy();

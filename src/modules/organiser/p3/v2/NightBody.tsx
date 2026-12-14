@@ -60,13 +60,28 @@ export function useInviteTags(dateId: string | null, ids: string[], enabled: boo
   const unclaimed = useQuery({ queryKey: unclaimedKey(dateId ?? '', ids), queryFn: () => fetchUnclaimedTeachers(dateId ?? '', ids), enabled: ids.length > 0 && on });
   const notClaimed = new Set((unclaimed.data ?? []).map((u) => u.profile_id));
   const invites = useQuery({ queryKey: classInvitesKey(dateId ?? ''), queryFn: () => listClassInvites(dateId ?? ''), enabled: on });
-  return (c: { itemId: string | null; addedId: string | null }, p: { profileId: string; name: string }): string | null => {
+  const tag = (c: { itemId: string | null; addedId: string | null }, p: { profileId: string; name: string }): string | null => {
     const mineInv = invitesForClass(invites.data ?? [], c).filter((i) => i.display_name.trim().toLowerCase() === p.name.trim().toLowerCase());
     if (mineInv.some((i) => i.status === 'open')) return 'Invited';
     if (mineInv.length) return 'Expired';
     return notClaimed.has(p.profileId) ? 'Not claimed' : null;
   };
+  /** Open or expired invites on this class whose person is not already in it (invited teachers join the programme only when they accept). One per name. */
+  const invitedFor = (c: { itemId: string | null; addedId: string | null }, have: string[], forwardOnly = false) => {
+    const seen = new Set(have.map((n) => n.trim().toLowerCase()));
+    return invitesForClass(invites.data ?? [], c).filter((i) => (i.status === 'open' || i.status === 'expired') && (!forwardOnly || i.forward)).filter((i) => {
+      const k = i.display_name.trim().toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).map((i) => ({ profileId: `invite-${i.invite_id}`, name: i.display_name, role: 'teaching' }));
+  };
+  return Object.assign(tag, { invitedFor });
 }
+
+/** The form of one session with its invited teachers added as people (new look): they show as a pill with "Invited" / "Expired". */
+export const withInvited = (form: SessForm, c: { itemId: string | null; addedId: string | null }, invitedFor: (c: { itemId: string | null; addedId: string | null }, have: string[], forwardOnly?: boolean) => SessForm['people'], forwardOnly = false): SessForm =>
+  ({ ...form, people: [...(form.people ?? []), ...invitedFor(c, (form.people ?? []).map((p) => p.name), forwardOnly)] });
 
 /** One person under a block: face, name and tag. The ONE renderer for the night page and the Every tab. */
 export const nightPerson = (p: { profileId: string; name: string }, tag: string | null): ReactNode => (
@@ -123,13 +138,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const mine = !oneOff;
   const own = { flyer: mine && ownedKeys(date, 'flyer').length > 0, where: mine && ownedKeys(date, 'where').length > 0, about: mine && ownedKeys(date, 'about').length > 0 };
 
-  const sessions = rows.map(formOf);
   const tagOf = useInviteTags(date.id, teachingIds(rows), !blocked);
+  const idsOf = (r: DraftSession | undefined) => ({
+    itemId: r?.original && typeof r.original.series_item_id === 'string' ? r.original.series_item_id : null,
+    addedId: r?.original && typeof r.original.added_session_id === 'string' ? r.original.added_session_id : null,
+  });
+  const sessions = rows.map((r) => (flags.organiserMatchEventPage ? withInvited(formOf(r), idsOf(r), tagOf.invitedFor) : formOf(r)));
   const tagFor = (s: SessForm, p: { profileId: string; name: string }): string | null => {
     const r = rows[sessions.indexOf(s)];
-    const item = r?.original && typeof r.original.series_item_id === 'string' ? r.original.series_item_id : null;
-    const added = r?.original && typeof r.original.added_session_id === 'string' ? r.original.added_session_id : null;
-    return tagOf({ itemId: item, addedId: added }, p);
+    return tagOf(idsOf(r), p);
   };
 
   // Rooms (new look): the venue's rooms name a session's stored room. The date writer keeps a stored room as it is,

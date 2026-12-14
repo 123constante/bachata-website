@@ -37,7 +37,7 @@ const item = (id: string, type: string, title: string, start: string, end: strin
 /** The two-room night: Beginners class (Ana, Marco) in the Main room and Sensual class (Sofia) in the Studio 20:00-21:00, Social 21:00-02:00 with DJ Leo. */
 const twoRoomProgram = (id: string) => [{ day: { id: `${id}-d` }, sections: [
   { section: { id: `${id}-sc`, kind: 'classes' }, items: [
-    item('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], ROOMS[0].id, [who('fx-p-ana', 'Ana'), who('fx-p-marco', 'Marco')]),
+    item('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], ROOMS[0].id, [who('fx-p-ana', 'Ana')]),
     item('fx-it-sen', 'class', 'Sensual class', '20:00', '21:00', ['intermediate'], ROOMS[1].id, [who('fx-p-sofia', 'Sofia')]),
   ] },
   { section: { id: `${id}-sp`, kind: 'party' }, items: [item('fx-it-soc', 'party', 'Social', '21:00', '02:00', [], ROOMS[0].id, [who('fx-p-leo', 'DJ Leo', 'dj')])] },
@@ -54,18 +54,40 @@ export function seedSession(qc: QueryClient, c: SessionCase, ctx: SessionCtx) {
   const occ = `${ctx.BF}-4`;
   // The class sheet reads each saved teacher on their own (TeacherRow): Sofia is not claimed, so her row says so and offers the WhatsApp invite.
   qc.setQueryData(unclaimedKey(occ, ['fx-p-sofia']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
+  // Real data: Marco is only a pending invite on the Beginners class, never one of its stored people (an invite adds no person until it is accepted).
+  const noMarco = (people: Array<{ profile_id: string }>) => people.filter((p) => p.profile_id !== 'fx-p-marco');
+  ctx.FRIDAYS.forEach((_, i) => {
+    const key = occurrenceProgrammeQueryKey(`${ctx.BF}-${i}`);
+    const p = qc.getQueryData<Prog>(key);
+    if (p) qc.setQueryData(key, { ...p, sessionPeople: p.sessionPeople.map((l) => (l.series_item_id === 'fx-it-beg' ? { ...l, people: noMarco(l.people as Array<{ profile_id: string }>) } : l)) });
+    const ids = twoRooms(c) ? ['fx-p-ana', 'fx-p-sofia'] : ['fx-p-ana', 'fx-p-sofia', 'fx-p-james'];
+    qc.setQueryData(unclaimedKey(`${ctx.BF}-${i}`, ids), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
+    // The Every tab shows the invite that holds for every date: Marco's is forward.
+    if (c === 'ev-s-edit-every') {
+      const inv = qc.getQueryData<Array<Record<string, unknown>>>(['class-invites', `${ctx.BF}-${i}`]);
+      if (inv) qc.setQueryData(['class-invites', `${ctx.BF}-${i}`], inv.map((x) => (x.display_name === 'Marco' ? { ...x, forward: true } : x)));
+    }
+  });
+  const stripWs = (raw: { series: { program: Array<{ sections: Array<{ items: Array<{ item: { id: string }; people: Array<{ profile_id: string }> }> }> }> } }) => {
+    for (const it of raw.series.program[0].sections[0].items) if (it.item.id === 'fx-it-beg') it.people = noMarco(it.people);
+  };
+  if (!twoRooms(c)) {
+    const raw = ctx.workspaceOf(ctx.BF, 'Bachata Fridays', 'recurring', ctx.FRIDAYS, 'live') as Parameters<typeof stripWs>[0];
+    stripWs(raw);
+    qc.setQueryData(eventWorkspaceQueryKey(ctx.BF), parseEventWorkspace(raw));
+  }
   if (!twoRooms(c)) return;
   const list = [
-    wireOf('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], ROOMS[0].id, [['fx-p-ana', 'Ana'], ['fx-p-marco', 'Marco']]),
+    wireOf('fx-it-beg', 'class', 'Beginners class', '20:00', '21:00', ['beginner'], ROOMS[0].id, [['fx-p-ana', 'Ana']]),
     wireOf('fx-it-sen', 'class', 'Sensual class', '20:00', '21:00', ['intermediate'], ROOMS[1].id, [['fx-p-sofia', 'Sofia']]),
     wireOf('fx-it-soc', 'party', 'Social', '21:00', '02:00', [], ROOMS[0].id, [['fx-p-leo', 'DJ Leo']]),
   ];
   const prog = qc.getQueryData<Prog>(occurrenceProgrammeQueryKey(occ));
   if (prog) qc.setQueryData(occurrenceProgrammeQueryKey(occ), { ...prog, sessions: list.map((x) => x.session), sessionPeople: list.map((x) => x.line) });
   qc.setQueryData(['p3-venue-rooms', VENUE], ROOMS);
-  qc.setQueryData(unclaimedKey(occ, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
   const raw = ctx.workspaceOf(ctx.BF, 'Bachata Fridays', 'recurring', ctx.FRIDAYS, 'live') as { series: { program: unknown; series: { default_venue_id?: string } } };
   raw.series.program = twoRoomProgram(ctx.BF);
+  stripWs(raw as unknown as Parameters<typeof stripWs>[0]);
   raw.series.series.default_venue_id = VENUE;
   qc.setQueryData(eventWorkspaceQueryKey(ctx.BF), parseEventWorkspace(raw));
 }

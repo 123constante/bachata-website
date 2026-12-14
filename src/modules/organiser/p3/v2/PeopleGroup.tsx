@@ -70,8 +70,8 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
   };
   return (
     <div className="grp" data-testid={`grp-${label}`}>
-      <div className="flab">{label}</div>
-      <div className="chipsw">
+      {!(match && people.length === 0 && role === null) && <div className="flab">{label}</div>}
+      {!(match && people.length === 0) && <div className="chipsw">
         {people.length === 0 ? (
           <span className="hint">{V2.session.noneYet}</span>
         ) : match ? (
@@ -96,7 +96,7 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
             </span>
           ))
         )}
-      </div>
+      </div>}
       {hint && <p className="hint">{hint}</p>}
       {beforeAdd}
       {role && newPicker && (

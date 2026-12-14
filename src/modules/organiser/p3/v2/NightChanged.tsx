@@ -140,8 +140,8 @@ export function ChangedNote({ date }: { date: Pick<WorkspaceDate, 'occurrence_da
 }
 
 /** The note after a one-off event's date is saved (live events only). Words: saveWords.ts, plain form. */
-export function SavedNote() {
-  return <div className="nc-note" role="status" data-testid="nc-saved">{saveWordsFor(true, 'quiet').detailsSaved}</div>;
+export function SavedNote({ words }: { words?: string } = {}) {
+  return <div className="nc-note" role="status" data-testid="nc-saved">{words ?? saveWordsFor(true, 'quiet').detailsSaved}</div>;
 }
 
 /** The note after an undo (frame ev-d-undone). */

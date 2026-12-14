@@ -152,11 +152,11 @@ export function NightTimeline({ sessions, onOpen, disabled = false, person, mark
                 <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={mk?.out ? { minHeight: h, background: 'rgb(247, 244, 241)', color: 'rgb(107, 95, 87)' } : { minHeight: h }} data-testid="nn-block">
                   <button type="button" className="nnt-open" onClick={() => onOpen(i)} disabled={disabled} data-testid={`nn-block-${i}`}>
                     {mk?.thisWeek && <i className="nnt-mine" data-testid="nn-this-week" style={{ alignSelf: 'flex-start', font: '700 11px/14.85px "Inter Variable", system-ui, sans-serif', color: 'rgb(185, 72, 26)', background: '#fff', borderRadius: 99, padding: '2px 8px', fontStyle: 'normal' }}>This week</i>}
-                    <b>{sessionName(s)}</b>
+                    <b style={mk?.out ? { textDecoration: 'line-through' } : undefined}>{sessionName(s)}</b>
                     {mk?.out && <span data-testid="nn-not-on" style={{ font: '400 14px/18.9px "Inter Variable", system-ui, sans-serif' }}>Not on this week</span>}
                     {line && <small>{line}</small>}
                   </button>
-                  {(s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => (person ? <span key={p.profileId}>{person(p, s)}</span> : <i key={p.profileId} className="nnt-pill">{p.name}</i>))}</span>}
+                  {!mk?.out && (s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => (person ? <span key={p.profileId}>{person(p, s)}</span> : <i key={p.profileId} className="nnt-pill">{p.name}</i>))}</span>}
                 </div>
               );
             })}

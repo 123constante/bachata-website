@@ -112,6 +112,8 @@ export interface ClassInvitesProps {
   classTitle: string; eventName: string; dateLabel: string; canForward: boolean;
   /** From the picker's invite row: opens the invite sheet with this name filled (n changes on every tap). */
   prefill?: { name: string; n: number } | null;
+  /** Every tab: only the invites for every date (forward), no way to make one. */
+  viewOnly?: boolean;
 }
 
 const ROW = { minHeight: 44, display: 'inline-flex', alignItems: 'center' } as const;
@@ -165,7 +167,7 @@ export function ClassInvites(p: ClassInvitesProps) {
     onError: (e) => setError(errorLine(e)),
   });
 
-  const pending = invitesForClass(q.data ?? [], p);
+  const pending = invitesForClass(q.data ?? [], p).filter((i) => !p.viewOnly || i.forward);
   const trimmed = name.trim();
 
   return (

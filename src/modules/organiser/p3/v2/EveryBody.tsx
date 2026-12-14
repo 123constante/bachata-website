@@ -46,7 +46,9 @@ import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from './StatusSheet
 import { cancelCommand, uncancelCommand } from '../../shared/seriesCommands';
 import { upcomingOf, organisersPayload } from './editorModel';
 import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
-import { formOf, nightPerson, teachingIds, useInviteTags } from './NightBody';
+import { formOf, nightPerson, teachingIds, useInviteTags, withInvited } from './NightBody';
+import { SavedNote } from './NightChanged';
+import { SES } from './copySession';
 import { EveryShell } from './EveryShell';
 
 const E = V2.every;
@@ -198,7 +200,10 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   // New page (flag on): the usual programme as a timeline; tags come from the next coming night that is not cancelled (no night = no tags).
   const sortedRows = [...progRows].sort((a, b) => a.start.localeCompare(b.start));
   const tagOf = useInviteTags(cancellableNights[0]?.id ?? null, teachingIds(progRows), newStatus);
-  const shellSessions = sortedRows.map(formOf);
+  const idsOf = (r: DraftSession | undefined) => { const raw = r?.original as { id?: unknown } | undefined | null; return { itemId: typeof raw?.id === 'string' ? raw.id : null, addedId: null }; };
+  // Invited teachers who are not in the class yet show as a pill too; only invites for every date (forward).
+  const shellSessions = sortedRows.map((r) => (flags.organiserMatchEventPage ? withInvited(formOf(r), idsOf(r), tagOf.invitedFor, true) : formOf(r)));
+  const [savedNote, setSavedNote] = useState(false);
   // Room names on the timeline (new look): same rule as the night tab (2 or more rooms, named by the stored venue_room_id).
   const everyRooms = roomsShown(useVenueRooms(flags.organiserMatchEventPage ? (s.default_venue_id ?? null) : null).data);
   const markOf = (i: number) => ({ room: roomNameOf(everyRooms, sortedRows[i]) });
@@ -222,7 +227,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       // An untouched session sends no command: just close the sheet.
       if (keep && JSON.stringify(buildDays(t)) === JSON.stringify(buildDays(progTree))) { setProgProblem(null); setEditing(null); return; }
       if (keep) progBusy.current = true;
-      void saveProg(t, label).then((ok) => { if (keep && ok) setEditing(null); }).finally(() => { progBusy.current = false; });
+      void saveProg(t, label).then((ok) => { if (keep && ok) { setEditing(null); setSavedNote(true); } }).finally(() => { progBusy.current = false; });
     };
     const peopleOf = (it: PItem | null, list: DraftSession['people']): PItem['people'] => {
       const all = list ?? [];
@@ -244,7 +249,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     if (!row.original) return;
     if (keep && progBusy.current) return; // a second Remove while a save is in flight sends nothing
     if (keep) progBusy.current = true;
-    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) { if (keep) setEditing(null); setSheet(null); } }).finally(() => { progBusy.current = false; });
+    void saveProg(removeSession(progTree, row.key), label).then((ok) => { if (ok) { if (keep) { setEditing(null); setSavedNote(true); } setSheet(null); } }).finally(() => { progBusy.current = false; });
   };
   const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : cancelled ? 'Cancelled' : status === 'paused' ? 'Paused' : status === 'ended' ? 'Ended' : 'Live';
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand): WriteStep => ({ part: E.toastCancelled, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
@@ -318,12 +323,10 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
     <>
       {newStatus && (
         <EveryShell sessions={shellSessions} mark={markOf} editing={!!editing} problem={progProblem}
-          person={(p, sf) => {
-            const raw = sortedRows[shellSessions.indexOf(sf)]?.original as { id?: unknown } | undefined;
-            return nightPerson(p, tagOf({ itemId: typeof raw?.id === 'string' ? raw.id : null, addedId: null }, p));
-          }}
-          onOpenSession={(i) => { setProgProblem(null); setEditing({ row: sortedRows[i] }); }}
-          onAdd={() => { setProgProblem(null); setEditing({ row: null }); }}
+          person={(p, sf) => nightPerson(p, tagOf(idsOf(sortedRows[shellSessions.indexOf(sf)]), p))}
+          note={savedNote && s.lifecycle_status === 'live' ? <SavedNote words={SES.everyLive(day)} /> : undefined}
+          onOpenSession={(i) => { setProgProblem(null); setSavedNote(false); setEditing({ row: sortedRows[i] }); }}
+          onAdd={() => { setProgProblem(null); setSavedNote(false); setEditing({ row: null }); }}
           chips={[
             { id: 'venue', label: 'Venue', onOpen: () => setSheet('where') },
             { id: 'tickets', label: 'Tickets', onOpen: () => onOpenTickets?.() },
@@ -380,7 +383,8 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       )}
       {sheet === 'prog' && progProblem && !newStatus && <p className="err" role="alert" data-testid="prog-problem">{progProblem}</p>}
       {(sheet === 'prog' || newStatus) && editing && (
-        <SessionSheetV2 row={editing.row} count={progRows.length} ctx="usual" dayLabel={day} onDone={(r) => progDone(r, newStatus)} onRemove={(r) => progRemove(r, newStatus)} onClose={() => { if (newStatus) setProgProblem(null); setEditing(null); }} />
+        <SessionSheetV2 row={editing.row} count={progRows.length} ctx="usual" dayLabel={day}
+          invite={newStatus && cancellableNights[0] ? { occurrenceId: cancellableNights[0].id, eventName: s.name ?? 'the event', dateLabel: fullDate(cancellableNights[0].occurrence_date), canForwardItem: false, viewOnly: true } : undefined} onDone={(r) => progDone(r, newStatus)} onRemove={(r) => progRemove(r, newStatus)} onClose={() => { if (newStatus) setProgProblem(null); setEditing(null); }} />
       )}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={statusError} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && <CancelEventSheetV2 soldCount={soldCount} soldState={soldState} onRetrySold={retrySold} error={statusError} onCancel={cancelEventDo} onClose={() => setSheet(null)} />}

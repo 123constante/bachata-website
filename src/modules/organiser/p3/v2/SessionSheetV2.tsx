@@ -25,7 +25,8 @@ export interface SessionSheetProps {
   /** "Thursday 26 November" for a night, "Thursday" for the usual week. */
   dayLabel: string;
   /** Night sheet only: lets a stored class invite a teacher who is not on the site (flagged). */
-  invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean };
+  invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean;
+    /** Every tab: shows the next date's forward invites (Resend / Remove) and offers no way to make one. */ viewOnly?: boolean };
   /** New look, edit only (a later brief wires it): lets one date be skipped or restored. Absent: no button. */
   notRunning?: { running: boolean; dateLabel: string; onToggle: (row: DraftSession) => void };
   /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
@@ -77,14 +78,14 @@ export function timesProblem(start: string, end: string): boolean {
 
 /** SH-SES: add, change or remove one class or party. Controlled: it hands the finished row back and saves nothing. */
 export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, onDone, onRemove, onClose }: SessionSheetProps) {
-  const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: '', end: '', levels: [], removed: false, people: [] });
+  const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: flags.organiserMatchEventPage ? '20:00' : '', end: flags.organiserMatchEventPage ? '21:00' : '', levels: [], removed: false, people: [] });
   const [tried, setTried] = useState(false);
   const [warnLose, setWarnLose] = useState(false);
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
   const isNew = !row;
   const locked = !!d.original; // a stored session keeps its stored type (setSessionType rule)
-  const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage && ctx === 'night' ? typeLabel(d.type) : d.title || typeLabel(d.type);
+  const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage ? typeLabel(d.type) : d.title || typeLabel(d.type);
   const people = d.people ?? [];
   const lost = lostOnTypeChange(d, d.type);
   const skipped = !!row?.removed; // a skipped stored session: read only until it runs again
@@ -118,12 +119,13 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
           idx.set(p.id, i);
           shown.push({ id: p.id, name: p.name, canRemove: g.editable && isEditableRole(p.role) });
         });
-        const item = d.original && typeof d.original.series_item_id === 'string' ? d.original.series_item_id : null;
+        const orig = d.original as Record<string, unknown> | null;
+        const item = orig && typeof orig.series_item_id === 'string' ? orig.series_item_id : invite?.viewOnly && orig && typeof orig.id === 'string' ? orig.id : null;
         const added = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
         const showInvites = flags.organiserClassInvites && !!invite && !!d.original && g.role === 'teaching' && (item !== null || added !== null);
         const invitesNode = showInvites && invite ? (
           <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
-            eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
+            eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} viewOnly={invite.viewOnly} />
         ) : null;
         const group = (
           <PeopleGroup
@@ -136,13 +138,13 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             onAdd={(p) => setD((r) => pickPerson(r, p))}
             onRemove={(id) => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === id); return i < 0 ? r : removePerson(r, i); })}
             look={flags.organiserMatchEventPage ? 'match' : undefined}
-            renderPerson={flags.organiserMatchEventPage && showInvites && invite ? (gp) => (
+            renderPerson={flags.organiserMatchEventPage && showInvites && invite && !invite.viewOnly ? (gp) => (
               <TeacherRow occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
                 person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)}
                 onRemove={gp.canRemove ? () => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === gp.id); return i < 0 ? r : removePerson(r, i); }) : undefined} />
             ) : undefined}
             beforeAdd={flags.organiserMatchEventPage ? invitesNode : undefined}
-            onInvite={showInvites ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
+            onInvite={showInvites && !invite?.viewOnly ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
           />
         );
         if (!showInvites || !invite) return group;
@@ -173,7 +175,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
         {(isNew || !locked) && chips}
         <div>
           <label className="flab" htmlFor="ses-title">{SES.name}</label>
-          <input id="ses-title" className="ses-fld" type="text" disabled={skipped} value={d.title} placeholder={V2.session.titlePh} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
+          <input id="ses-title" className="ses-fld" type="text" disabled={skipped} value={d.title} placeholder={d.type === 'party' ? SES.namePhParty : SES.namePhOther} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
         </div>
         <div className="two">
           <div>

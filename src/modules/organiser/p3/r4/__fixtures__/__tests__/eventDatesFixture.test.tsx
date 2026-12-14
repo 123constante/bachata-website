@@ -80,7 +80,8 @@ describe('ev-d fixture cases', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Publish change'), { timeout: 4000 });
     await vi.waitFor(() => expect(document.body.textContent).toContain('Not claimed'), { timeout: 4000 });
     await vi.waitFor(() => expect(document.body.textContent).toContain('Marco'), { timeout: 4000 });
-    expect((document.body.textContent ?? '').split('Marco').length - 1).toBe(1);
+    // The timeline behind the sheet also shows Marco as an Invited pill (an invited teacher is not in the class); the sheet itself draws him once.
+    expect((document.querySelector('.ev2-sheet-panel')?.textContent ?? '').split('Marco').length - 1).toBe(1);
   });
   it('ev-d-date-saved reaches its Saved. note by tapping, and the date is the new one', async () => {
     await walk('ev-d-date-saved');

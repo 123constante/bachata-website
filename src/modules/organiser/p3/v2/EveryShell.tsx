@@ -12,13 +12,15 @@ export type EveryRow = { id: string; label: string; value: ReactNode; onOpen: ()
  * The "Every <day>" tab drawn like the new night page (flag organiserMatchEventPage): the usual programme as a timeline,
  * an add button, the five chips, then the four rows. It only draws; EveryBody owns every save and sheet.
  */
-export function EveryShell({ sessions, person, mark, onOpenSession, onAdd, problem, editing, chips, rows, children }: {
+export function EveryShell({ note, sessions, person, mark, onOpenSession, onAdd, problem, editing, chips, rows, children }: {
   sessions: readonly SessForm[]; mark?: (index: number) => TimelineMark; person: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode;
   onOpenSession: (index: number) => void; onAdd: () => void; problem: string | null; editing: boolean;
   chips: EveryChip[]; rows: EveryRow[]; children?: ReactNode;
+  /** Drawn first: the saved banner after a session save. */ note?: ReactNode;
 }) {
   return (
     <div className="nb-root" data-testid="every-shell">
+      {note}
       <NightTimeline sessions={sessions} onOpen={onOpenSession} person={person} mark={mark} />
       <button type="button" className="nb-add" data-testid="nb-add" onClick={onAdd}>+ Add a class or party</button>
       {problem && !editing && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
