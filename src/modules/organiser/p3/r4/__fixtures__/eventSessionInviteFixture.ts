@@ -39,7 +39,7 @@ export function seedInvite(qc: QueryClient, c: InviteCase, ctx: SessionCtx) {
   qc.setQueryData(pickerQueryKey('teaching', 'so'), [SOFIA]);
   qc.setQueryData(pickerQueryKey('teaching', 'Zed'), []);
   // The DJ picker with nothing typed lists DJs (browse), A to Z.
-  qc.setQueryData(browseQueryKey('djing'), [row('fx-p-leo', 'DJ Leo'), row('fx-p-mia', 'DJ Mia'), row('fx-p-sam', 'DJ Sam')]);
+  qc.setQueryData(browseQueryKey('djing'), [row('fx-p-dj-leo', 'DJ Leo'), row('fx-p-mia', 'DJ Mia'), row('fx-p-sam', 'DJ Sam')]);
 }
 
 export interface InviteRpcState { invited: string | null }

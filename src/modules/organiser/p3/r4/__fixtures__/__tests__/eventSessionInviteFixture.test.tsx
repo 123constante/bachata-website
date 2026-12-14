@@ -64,6 +64,10 @@ describe('ev-s invite fixture cases', () => {
       expect(screen.queryByTestId('event-fixture-unknown')).toBeNull();
     });
   }
+  it('ev-s-picker-dj: the picker itself lists all three DJs', async () => {
+    await walk('ev-s-picker-dj');
+    for (const n of ['DJ Leo', 'DJ Mia', 'DJ Sam']) await vi.waitFor(() => expect(screen.getByTestId('people-picker').textContent).toContain(n), { timeout: 4000 });
+  });
   it('has a taps entry for every case, and every not-covered case has an empty or unreachable walk', () => {
     expect(INVITE_CASES.every((c) => c in taps)).toBe(true);
     expect(NOT_COVERED).toEqual(['ev-s-invite-oneoff']);
