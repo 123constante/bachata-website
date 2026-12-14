@@ -28,7 +28,7 @@
 .adf-foot { padding: 10px 16px; border-top: 1px solid #e8e2dc; }
 .adf-main { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; }
 .adf-main:disabled { opacity: .45; }
-.adf-fab-bar { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+.adf-fab-bar { bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 11px); }
 .adf-pad { padding-bottom: 150px; }
 .adf-online { margin: 8px 0; }
 .adf-tap { width: 100%; box-sizing: border-box; background: #fff; color: #1d0a03; font: inherit; cursor: pointer; }
@@ -50,4 +50,4 @@
 .adp-done { display: block; box-sizing: border-box; width: 100%; height: 52px; flex: none; border: 0; border-radius: 14px; background: rgb(29, 10, 3); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .adp-done.adp-usual { background: #fff; color: rgb(29, 10, 3); border: 1px solid rgb(185, 173, 162); font-weight: 700; }
 /* The app loads "Inter Variable"; a bare "Inter" falls back to the system font. */
-.adf-fab, .adf, .adp-scrim { font-family: "Inter Variable", Inter, system-ui, sans-serif; }
+.adf-fab, .adf, .adp-scrim, .adf-why { font-family: "Inter Variable", Inter, system-ui, sans-serif; }
