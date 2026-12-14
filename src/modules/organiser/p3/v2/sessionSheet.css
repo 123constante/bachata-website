@@ -22,8 +22,8 @@
 .ses-sheet .ses-quiet { min-height: 44px; margin-top: 10px; background: none; border: 0; color: #b3261e; font-weight: 600; font-size: 14px; line-height: 18.9px; }
 .ses-sheet .ses-main:disabled, .ses-sheet .ses-ghost:disabled, .ses-sheet .ses-quiet:disabled { opacity: .4; cursor: default; }
 /* Teacher rows sit flush under their label and under each other (frame ev-d-scope-sheet): no flex gap or chip margin between the label, the people rows and the invite rows. */
-.ses-sheet .grp { gap: 0; }
-.ses-sheet .grp .chipsw { margin: 0; }
-.ses-sheet .grp .pm-rows .pm-irow { box-sizing: border-box; padding: 8px 0; border-bottom: 1px solid #e8e2dc; }
-.ses-sheet .grp .pm-rows.pm-people .pm-irow { height: 57px; min-height: 57px; }
-.ses-sheet .grp > .grp .pm-rows .pm-irow { min-height: 61px; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp { gap: 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp .chipsw { margin: 0; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows .pm-irow { box-sizing: border-box; padding: 8px 0; border-bottom: 1px solid #e8e2dc; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp .pm-rows.pm-people .pm-irow { min-height: 57px; }
+.ev2-sheet.ses-sheet .ev2-sheet-body .grp > .grp .pm-rows .pm-irow { min-height: 61px; }
