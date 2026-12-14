@@ -34,3 +34,27 @@ refunds); unchanged by this PR (`src/modules/event-page/BentoPage.tsx`, not touc
 - GAP: on a one-off with 0 sold, `OneOffRows` is not drawn on a cancelled date (as on main).
 
 Coverage: 17 rows; kept 12, changed 5 (rows 7, 8, 10, 11, 12), missing 0.
+
+## refunds-on-night fix 2: when the Sold tiles stay under the block (weekly cancelled date)
+
+Flag on (`organiserRefundOnNight` + `organiserTicketing` + `organiserCancelRefund`), weekly, cancelled date.
+`children` = the Sold tiles/hub (`v2/EditorV2.tsx:255`); NightBody passes them as `fallback` only when sold > 0
+(`v2/NightBody.tsx:295`).
+
+| # | State | Tiles | Where (file:line) | Status |
+|---|---|---|---|---|
+| 1 | Loading | shown (fallback) | `r4/R4NightRefund.tsx:50` | kept |
+| 2 | Load error + Try again | shown under the error line | `r4/R4NightRefund.tsx:47` | kept |
+| 3 | Not allowed (manager) / no listed order (`refundBlockOf` null) | shown (fallback) | `r4/R4NightRefund.tsx:52` | kept |
+| 4 | Block drawn, server `free_orders_to_end` = 0 | hidden, foot "All N orders show here." | `r4/R4NightRefund.tsx:112,138,141` | kept |
+| 5 | Block drawn, `free_orders_to_end` > 0 | shown under the block, foot "All N paid orders show here." | `r4/R4NightRefund.tsx:112,138,141` | changed (was: sold > listed tickets, which hid free guests once a listed order was refunded) |
+| 6 | Sold = 0 | none to show (`fallback` null) | `v2/NightBody.tsx:295` | kept |
+| 7 | Flag off | shown when sold > 0 | `v2/NightBody.tsx:296` | kept |
+
+## GAPs (fix 2)
+- GAP: `soldCount` (from `ticketsSold`, `v2/EditorV2.tsx:142`) is the brief's "paid orders only" count; if a date has
+  free guests but no paid ticket left in it, `fallback` is null (row 6) and the free guests are not reachable from
+  the cancelled date. Not changed: outside the brief's 3 files / no change to `EditorV2.tsx`.
+- GAP: the drawn state (weekly, every sale paid) is row 4; not re-walked in a browser on prod data this round.
+
+Coverage (fix 2): 7 rows; kept 6, changed 1 (row 5), missing 0.

@@ -36,9 +36,9 @@ const ws = { series: { id: 's1', format: 'recurring', name: 'Fridays', lifecycle
 const order = (id: string, name: string | null, pence: number, extra: Partial<{ refunded: boolean; mixed_nights: boolean; tickets: number }> = {}) =>
   ({ order_id: id, first_name: name, tickets: extra.tickets ?? 1, remaining_pence: pence, refunded: extra.refunded ?? false, mixed_nights: extra.mixed_nights ?? false });
 /** Prod shape of organiser_night_refund_summary_v1. */
-const plan = (o: ReturnType<typeof order>[]) => {
+const plan = (o: ReturnType<typeof order>[], free = 0) => {
   const open = o.filter((x) => !x.refunded && !x.mixed_nights && x.remaining_pence > 0);
-  return { ok: true, night_cancelled: true, orders_to_refund: open.length, pence_to_refund: open.reduce((s, x) => s + x.remaining_pence, 0), free_orders_to_end: 0, orders: o };
+  return { ok: true, night_cancelled: true, orders_to_refund: open.length, pence_to_refund: open.reduce((s, x) => s + x.remaining_pence, 0), free_orders_to_end: free, orders: o };
 };
 const TWO = plan([order('o1', 'Ana', 1200, { tickets: 2 }), order('o2', 'Ben', 600, { mixed_nights: false })]);
 const ok = (data: unknown) => Promise.resolve({ data, error: null });
@@ -169,18 +169,25 @@ describe('refunds on night: review fixes', () => {
     expect(screen.queryByTestId('r4-refund')).toBeNull();
   });
   it('weekly date with paid and free sales: tiles stay once under the block, foot says paid', async () => {
-    hoisted.refund = true; rpc.mockReturnValue(ok(TWO)); // 3 paid tickets listed
+    hoisted.refund = true; rpc.mockReturnValue(ok({ ...TWO, free_orders_to_end: 1 }));
     body(5);
     expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 2 paid orders show here.');
     expect(screen.getAllByTestId('tiles')).toHaveLength(1);
   });
   it('one paid order and free sales: singular paid foot', async () => {
-    hoisted.refund = true; rpc.mockReturnValue(ok(plan([order('o1', 'Ana', 600)])));
+    hoisted.refund = true; rpc.mockReturnValue(ok(plan([order('o1', 'Ana', 600)], 1)));
     body(2);
     expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 1 paid order shows here.');
     expect(screen.getByTestId('tiles')).toBeTruthy();
   });
-  it('sold equals listed tickets, or a listed order has unknown tickets: unchanged (no tiles, plain foot)', async () => {
+  it('a refunded order plus one free order: tiles stay, foot says paid', async () => {
+    // sold counts paid orders only (1), the list also holds the refunded one (2 tickets): free guests must still show
+    hoisted.refund = true; rpc.mockReturnValue(ok(plan([order('o1', 'Ana', 0, { refunded: true }), order('o2', 'Ben', 600)], 1)));
+    body(2);
+    expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 2 paid orders show here.');
+    expect(screen.getAllByTestId('tiles')).toHaveLength(1);
+  });
+  it('no free order: unchanged (no tiles, plain foot), whatever the ticket counts', async () => {
     hoisted.refund = true; rpc.mockReturnValue(ok(TWO));
     body(3);
     expect((await screen.findByTestId('r4-refund-foot')).textContent).toBe('All 2 orders show here.');

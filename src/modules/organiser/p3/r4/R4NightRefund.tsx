@@ -12,7 +12,7 @@ import './r4NightRefundLook.css';
 type Ask = { kind: 'all'; orders: number; pence: number } | { kind: 'one'; order: RefundOrderRow };
 
 /** Words only the event page's look uses (owner mockup ev-c). */
-export const NIGHT_LOOK_COPY = {
+const NIGHT_LOOK_COPY = {
   all: (pence: number) => `${REFUND_COPY.all} ${gbp(pence)}`,
   foot: (n: number) => (n === 1 ? 'All 1 order shows here.' : `All ${n} orders show here.`),
   /** The date also sold free tickets: the server lists only orders with money. */
@@ -23,11 +23,11 @@ export const NIGHT_LOOK_COPY = {
  * Board R4 cancel refund (flag organiserCancelRefund): the block under a cancelled night's numbers. Owner / admin only (server).
  * look 'night' = the event page's cancelled date (flag organiserRefundOnNight): same reads, same refund calls, another look.
  * fallback = what to draw instead when the block draws nothing (loading, not allowed, no paid order) and under the error line.
- * soldCount (night look) = tickets sold on the date: more than the listed orders hold means free sales too, so the
- * fallback is drawn under the block as well (the free guests are reachable only there) and the foot says "paid".
+ * Night look: the server says the date also has free orders (free_orders_to_end), so the fallback is drawn under the
+ * block as well (the free guests are reachable only there) and the foot says "paid".
  */
-export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null, soldCount }: {
-  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode; soldCount?: number;
+export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null }: {
+  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -108,9 +108,8 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
   if (look === 'night') {
     // after a success, the green note says it all: no line, no button while nothing is left or the list is re-read
     const head = !(said?.ok && (!b.allOn || q.isFetching));
-    // an order with unknown tickets: not counted as more (no free sales assumed)
-    const listed = b.rows.reduce<number | null>((n, r) => (n === null || r.order.tickets === null ? null : n + r.order.tickets), 0);
-    const freeToo = soldCount !== undefined && listed !== null && soldCount > listed;
+    // the server's count, never a sum here: sold counts paid orders only while the list also holds refunded ones
+    const freeToo = (summary?.freeOrdersToEnd ?? 0) > 0;
     return (
       <>
       <section className="rn" aria-label={REFUND_COPY.title} data-testid="r4-refund">

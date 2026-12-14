@@ -291,8 +291,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           // one-off: children also hold the one-off rows (name, date, music, organisers, end card), so they always stay
           ? <><R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} />{soldCount > 0 && children}</>
           // weekly: the block replaces the Sold tiles when it draws; a manager, no paid order or loading keeps them as before,
-          // and free sales on the date keep them under the block (the server lists only orders with money)
-          : <R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} fallback={soldCount > 0 ? children : null} soldCount={soldCount} />)}
+          // and free orders on the date (server count) keep them under the block (the server lists only orders with money)
+          : <R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} fallback={soldCount > 0 ? children : null} />)}
         {!refundOn && soldCount > 0 && children}
       </div>
     );
