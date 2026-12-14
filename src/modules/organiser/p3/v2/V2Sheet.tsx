@@ -10,12 +10,14 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * Editor v2 bottom sheet (prototype G-09..G-12): slides up from the bottom, portalled to the body, focus kept
  * inside, Escape / scrim tap / the round close button all close it. Closing never saves anything.
  */
-export function V2Sheet({ open, title, onClose, children, closeWord, className }: {
+export function V2Sheet({ open, title, onClose, children, closeWord, className, page }: {
   open: boolean; title: string; onClose: () => void; children?: ReactNode;
   /** A text Close button in the header (no grab handle). Absent: the round x and the grab handle, as before. */
   closeWord?: string;
   /** Extra class on the sheet root. */
   className?: string;
+  /** Full page (frames 28-33): no scrim, no grab handle, a "‹ Back" link and a centred title. */
+  page?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -41,13 +43,14 @@ export function V2Sheet({ open, title, onClose, children, closeWord, className }
   }, [open]);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`${flags.organiserLookNight ? 'ev2-sheet ev2-look' : 'ev2-sheet'}${className ? ` ${className}` : ''}`} data-testid="v2-sheet">
-      <div className="ev2-sheet-scrim" data-testid="v2-sheet-scrim" onClick={onClose} />
+    <div className={`${flags.organiserLookNight ? 'ev2-sheet ev2-look' : 'ev2-sheet'}${page ? ' ev2-sheet-page' : ''}${className ? ` ${className}` : ''}`} data-testid="v2-sheet">
+      {!page && <div className="ev2-sheet-scrim" data-testid="v2-sheet-scrim" onClick={onClose} />}
       <div className="ev2-sheet-panel" role="dialog" aria-modal="true" aria-label={title} ref={panel} tabIndex={-1}>
-        {!closeWord && <div className="ev2-sheet-grab" aria-hidden="true" />}
+        {!closeWord && !page && <div className="ev2-sheet-grab" aria-hidden="true" />}
         <div className="ev2-sheet-head">
+          {page && <button type="button" className="ev2-sheet-back" data-testid="v2-sheet-close" onClick={onClose}>&lsaquo; Back</button>}
           <h2 className="ev2-sheet-title">{title}</h2>
-          {closeWord
+          {page ? null : closeWord
             ? <button type="button" className="ev2-sheet-close-word" data-testid="v2-sheet-close" onClick={onClose}>{closeWord}</button>
             : <button type="button" className="ev2-sheet-x" aria-label="Close" data-testid="v2-sheet-close" onClick={onClose}>&times;</button>}
         </div>

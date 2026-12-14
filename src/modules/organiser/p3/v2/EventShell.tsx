@@ -9,7 +9,9 @@ import { publicPageOf } from '../data/eventPage';
 import { V2 } from './copy';
 import { allNightsCancelled } from './eventStatusModel';
 import { V2Sheet } from './V2Sheet';
+import { flags } from '@/lib/featureFlags';
 import './eventShell.css';
+import './datesSheet.css';
 
 export type Pill = { word: string; color: string; bg: string; nowrap?: boolean };
 const GREY = { color: '#1d0a03', bg: '#e8e2dc', nowrap: true } as const;
@@ -117,7 +119,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
         )}
         <div className="evs-mid">
           <h1 className="evs-l1" data-testid="evs-l1">{line1}</h1>
-          {line2 && <div className="evs-l2" data-testid="evs-l2">{line2}</div>}
+          {line2 && <div className="evs-l2" data-testid="evs-l2">{line2}{flags.organiserExtraDate && weekly && night && picked?.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}</div>}
         </div>
         {showArrows && (
           <button type="button" className="evs-arrow" aria-label="Later date" data-testid="evs-next" disabled={!next} onClick={() => next && onPick(next.id)}>&rsaquo;</button>
