@@ -20,6 +20,7 @@ import { useEventChoice } from '../EventChoice';
 import { useNoPageRedirect } from '../r4Notices';
 import { R4EventsMatch } from '../R4EventsMatch';
 import { eventsFixtureClient } from './eventsFixture';
+import { CANCEL_CASES, cancelClock, cancelRpc, cancelRows, cancelStart, isCancelCase, newCancelState, seedCancel, type CancelCtx, type CancelRpcState } from './eventCancelFixture';
 import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, seedDates, type DatesCtx, type DatesRpcState } from './eventDatesFixture';
 
 /**
@@ -32,7 +33,7 @@ import { DATE_CASES, datesRows, datesRpc, datesStart, datesState, isDateCase, se
 export const EVENT_FIXTURE_CASES = [
   'ev-night', 'ev-every', 'ev-end', 'ev-pause-ask', 'ev-paused', 'ev-restarted', 'ev-ended', 'ev-liveagain', 'ev-lastnight', 'ev-cancelall',
   'ev-remove-sold', 'ev-remove-ask', 'ev-removed', 'ev-end-tonight', 'ev-one-night', 'ev-one-end', 'ev-one-paused', 'ev-one-ended',
-  ...DATE_CASES,
+  ...DATE_CASES, ...CANCEL_CASES,
 ] as const;
 export type EventFixtureCase = (typeof EVENT_FIXTURE_CASES)[number];
 
@@ -51,7 +52,7 @@ const PAGE_CASES: Partial<Record<EventFixtureCase, string>> = {
   'ev-one-night': P3_PATHS.event(WS), 'ev-one-end': P3_PATHS.event(WS),
 };
 /** Fri 11 Dec noon, except the cases whose frame has no "Did tonight happen?" question (Thu 10 Dec). */
-const clockOf = (c: EventFixtureCase) => (['ev-end', 'ev-pause-ask', 'ev-cancelall', 'ev-remove-sold', 'ev-remove-ask'].includes(c) ? '2026-12-10T12:00:00Z' : '2026-12-11T12:00:00Z');
+const clockOf = (c: EventFixtureCase) => isCancelCase(c) ? cancelClock(c) : (['ev-end', 'ev-pause-ask', 'ev-cancelall', 'ev-remove-sold', 'ev-remove-ask'].includes(c) ? '2026-12-10T12:00:00Z' : '2026-12-11T12:00:00Z');
 
 const dateRow = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: `${d}T20:00:00Z` });
 const RULE = { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } };
@@ -97,6 +98,7 @@ const PAST = homeRow('fx-past', 'Summer social', 'ended', []);
 const SUN = homeRow('fx-bs', 'Bachata Sundays', 'live', SUNDAYS);
 const rowsOf = (c: EventFixtureCase) => {
   if (isDateCase(c)) return datesRows(c, datesCtx(undefined));
+  if (isCancelCase(c)) return cancelRows(c, cancelCtx(undefined));
   const bf = (life: string) => homeRow(BF, 'Bachata Fridays', life, FRIDAYS);
   const ws = (life: string) => homeRow(WS, 'Winter social', life, ['2026-12-19']);
   switch (c) {
@@ -154,6 +156,9 @@ function seedNight(qc: QueryClient, sid: string, i: number, userId: string | und
   if (sid === BF) qc.setQueryData(unclaimedKey(occId, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia', 'fx-p-james']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
 }
 
+/** What the ev-c-* cases need from this file's builders (their data is in eventCancelFixture.ts). */
+const cancelCtx = (userId: string | undefined): CancelCtx => ({ BF, WS, FRIDAYS, userId, homeRow, workspaceOf, rows: { sun: SUN, xmas: XMAS, past: PAST } });
+
 /** What the ev-d-* cases need from this file's builders (their data is in eventDatesFixture.ts). */
 const datesCtx = (userId: string | undefined): DatesCtx => ({
   BF, WS, FRIDAYS, RULE, homeRow, workspaceOf, rows: { sun: SUN, xmas: XMAS, past: PAST },
@@ -185,6 +190,8 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   // The cache holds parsed TicketType rows (parseTypeRow: pricePence, seriesId ...), not raw table rows: a raw seed read as pricePence undefined, "Online ticket £NaN".
   for (const sid of [BF, WS]) qc.setQueryData(ticketKeys.types(ORG, sid), [parseTypeRow({ id: `${sid}-t1`, event_series_id: sid, name: 'Ticket', status: 'on_sale', price_pence: 800, capacity: 100, ...(sid === BF ? { occurrence_id: `${BF}-4` } : {}) })]);
   qc.setQueryData([...ticketKeys.summary(ORG), 'money'], { ok: true, types: [BF, WS].map((sid) => ({ id: `${sid}-t1`, ticketsSold: 12, reserved: 0 })) });
+  // Last: the ev-c cases replace the base reasons list and sold count.
+  if (isCancelCase(c)) seedCancel(qc, c, cancelCtx(userId));
   return qc;
 }
 
@@ -197,9 +204,14 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
     const real = client.__fxReal ?? client.rpc;
     client.__fxReal = real;
     const state: DatesRpcState = { written: false };
+    const cstate: CancelRpcState = newCancelState();
     client.rpc = (fn: unknown, args: unknown) => {
       if (qc && isDateCase(c)) {
         const own = datesRpc(c, String(fn), state, qc, datesCtx(userId));
+        if (own) return Promise.resolve(own);
+      }
+      if (qc && isCancelCase(c)) {
+        const own = cancelRpc(c, String(fn), args, cstate, qc, cancelCtx(userId));
         if (own) return Promise.resolve(own);
       }
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
@@ -255,7 +267,7 @@ export default function EventFixture() {
   const qc = useMemo(() => (name ? clientOf(name, userId) : null), [name, userId]);
   useStubbedRpc(name, qc, userId);
   if (!name || !qc) return <p data-testid="event-fixture-unknown">Unknown case. Use ?case={EVENT_FIXTURE_CASES.join(' | ')}</p>;
-  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : null;
+  const own = isDateCase(name) ? datesStart(name, { BF, WS }) : isCancelCase(name) ? cancelStart(name, { BF, WS }) : null;
   const start = own ? `${P3_PATHS.event(own.split('?')[0])}${own.includes('?') ? `?${own.split('?')[1]}` : ''}` : (PAGE_CASES[name] ?? P3_PATHS.events);
   return (
     // Own router (a router cannot sit inside a router): the outer location and route contexts are cleared for this subtree.
