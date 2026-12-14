@@ -12,7 +12,7 @@ Before editing, list in your notes every state that renders the date strip (file
 In `src/modules/organiser/p3/r4/R4EventsMatch.tsx` the `useLayoutEffect` on `datesRef` has no dependency list. It sets `scrollLeft` on every re-render, so any re-render (sheet opening, data refresh, toast) throws away a hand-scrolled date strip.
 
 ## What main lacks
-- fixes: the strip scroll position survives a re-render with the same dates.
+- fixes: the strip scroll position survives a re-render with the same dates -- grep: stripKey in src/modules/organiser/p3/r4/R4EventsMatch.tsx
 
 ## Files
 - `src/modules/organiser/p3/r4/R4EventsMatch.tsx`
