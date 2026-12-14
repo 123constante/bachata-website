@@ -1,7 +1,7 @@
 /* ev-b3 S2 (flag organiserMatchEventPage): people picker, invite rows, invite + message sheets. Sizes in px. */
 .pm-picker, .pm-sheet, .pm-rows { font-family: 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
 .pm-picker { background: #fff; }
-.pm-head { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 57px; padding: 0 12px 0 0; column-gap: 8px; border-bottom: 1px solid #e8e2dc; font-size: 18px; line-height: 24.3px; font-weight: 700; }
+.pm-head { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 57px; padding: 0 12px 0 0; column-gap: 0; border-bottom: 1px solid #e8e2dc; font-size: 18px; line-height: 24.3px; font-weight: 700; }
 .pm-back { min-height: 56px; border: 0; background: none; color: #b9481a; font: inherit; font-size: 15px; font-weight: 700; text-align: center; }
 .pm-title { font-size: 18px; font-weight: 900; text-align: center; }
 .pm-find { padding: 10px 14px; }
@@ -19,12 +19,14 @@
 .pm-why { margin: 0; padding: 6px 0; font-size: 13px; line-height: 17.55px; color: #6b5f57; }
 /* sheets: scoped .ev2-sheet.pm-sheet so they win over v2.css (.ev2-sheet .x) and look.css (.ev2-look:is(.ev2,.ev2-sheet) .btn) without !important */
 .ev2-sheet.pm-sheet .ev2-sheet-panel { display: flex; flex-direction: column; gap: 10px; border-radius: 22px 22px 0 0; padding: 16px; background: #fff; font-family: 'Inter Variable', system-ui, sans-serif; }
-.ev2-sheet.pm-sheet .ev2-sheet-panel button, .ev2-sheet.pm-sheet .ev2-sheet-panel input, .ev2-sheet.pm-sheet .ev2-sheet-panel textarea, .ev2-sheet.pm-sheet .ev2-sheet-panel a { font-family: inherit; }
+.ev2-sheet.pm-sheet .ev2-sheet-panel button, .ev2-sheet.pm-sheet .ev2-sheet-panel input, .ev2-sheet.pm-sheet .ev2-sheet-panel textarea, .ev2-sheet.pm-sheet .ev2-sheet-panel a { font-family: 'Inter Variable', system-ui, sans-serif; }
+.ev2-sheet.pm-sheet .ev2-sheet-scrim { background: rgba(20,8,0,.45); }
+.ev2-sheet.pm-sheet .ev2-sheet-panel #ci-name { font-size: 12px; }
 .ev2-sheet.pm-sheet .ev2-sheet-head { margin: 0; padding: 0; min-height: 40px; align-items: center; }
 .ev2-sheet.pm-sheet .ev2-sheet-title { text-align: center; font-size: 19px; line-height: 25.65px; font-weight: 700; color: #1d0a03; }
 .ev2-sheet.pm-sheet .ev2-sheet-close-word { min-height: 40px; font-size: 19px; font-weight: 600; color: #b9481a; background: none; border: 0; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .ev2-sheet-body { display: grid; gap: 10px; }
-.ev2-sheet.pm-sheet .ev2-sheet-panel .flab { font-size: 12px; line-height: 16.2px; font-weight: 400; color: #6b5f57; }
+.ev2-sheet.pm-sheet .ev2-sheet-panel .flab { font-family: 'Inter Variable', system-ui, sans-serif; font-size: 12px; line-height: 16.2px; font-weight: 400; color: #6b5f57; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .fld { box-sizing: border-box; min-height: 50px; padding: 12px; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #1d0a03; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; margin: 3px 0 0; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .fld:focus { border-color: #b9ada2; }
 .ev2-sheet.pm-sheet .ev2-sheet-panel .flab + .fld { margin-top: -7px; }
@@ -48,6 +50,7 @@ body:has(.ev2-sheet.pm-sheet) .ev2-sheet.ses-sheet { visibility: hidden; }
 .pm-rows .pm-chip:disabled, .pm-rows .pm-link:disabled { opacity: 0.4; }
 .pm-rows .pm-add { box-sizing: border-box; display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 1px dashed #d9b7a3; border-radius: 16px; background: none; color: #b9481a; font-size: 15px; font-weight: 700; }
 .pm-rows .pm-err { margin: 4px 0; font-size: 15px; color: #b3261e; }
+.pm-rows .pm-irow .pm-err { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; line-height: 20.25px; font-weight: 400; color: #b3261e; }
 /* merged people rows of the session sheet (frames s27-s31) */
 .pm-rows.pm-people { width: 100%; }
 .pm-rows.pm-people .pm-irow { min-height: 57px; box-sizing: border-box; flex-wrap: nowrap; }
