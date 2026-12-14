@@ -35,6 +35,7 @@ import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { ownerWeeklyRule } from '@/modules/organiser/shared/eventState';
 import { doorPriceOf } from './payMode';
 import { ownerPassesFromStored, lifecycleCommand } from '../../shared/seriesCommands';
+import { isResumeFallback, resumeRunCommand } from '../../shared/resumeRun';
 import { endRunCommand, tonightDate } from '../../events/eventModel';
 import { EventStatus, type StatusResult } from './useEventStatus';
 import { allNightsCancelled as allCancelled, partialNightsWords, seriesRuleDay } from './eventStatusModel';
@@ -266,7 +267,20 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
   };
   /** Make it live again when every coming night is cancelled: uncancel each one; Undo when inverseOf supports it. */
   const reviving = useRef(false);
+  /** An ENDED series: series.resume_run puts the weekly rule back (set_lifecycle live would not). No Undo. If the server has no rule to resume, fall back to set_lifecycle live. */
+  const resumeEnded = async () => {
+    if (reviving.current) return;
+    reviving.current = true;
+    setLiveError(null);
+    try {
+      const step = (command: OwnerCommand): WriteStep => ({ part: E.toastLive, target: 'series', id: s.id, version: s.version, command, order: 1 });
+      let r = await saveNow([step(resumeRunCommand())], [], E.toastLive, { noUndo: true });
+      if (!r.ok && isResumeFallback(r.error)) r = await saveNow([step(lifecycleCommand('live'))], [{ to: 'ended' }], E.toastLive);
+      if (!r.ok) setLiveError(r.error ?? 'Not saved. Try again.');
+    } finally { reviving.current = false; }
+  };
   const liveAgain = async () => {
+    if (s.lifecycle_status === 'ended') { await resumeEnded(); return; }
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
     if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) { void setLife('live', E.toastLive); return; }
     const reason = reasonQ.data?.cancellationReason ?? '';
