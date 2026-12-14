@@ -446,7 +446,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
           />
         </Field>
 
-        <Field id="nationality" label="Where are your roots?" error={shown('nationality')}>
+        <Field id="nationality" label="Nationality" error={shown('nationality')}>
           <NationalityPicker id="nationality" value={draft.nationality || undefined} onChange={(pick) => set('nationality', nationalityCodeForPick(pick))} className="min-h-[48px] w-full" />
         </Field>
 
