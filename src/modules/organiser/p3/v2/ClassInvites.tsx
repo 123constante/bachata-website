@@ -38,7 +38,7 @@ export const classInvitesKey = (occurrenceId: string) => ['class-invites', occur
 export const waitingInvitesKey = (organiserId: string) => ['class-invites-waiting', organiserId] as const;
 const MAX_NAME = 80;
 const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
-export const FAIL_COPY = "Couldn't make the link. Try again.";
+export const FAIL_COPY = 'Couldn\u2019t make the link. Try again.';
 
 export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
   const d = must(await rpc('organiser_class_invite_list_v1', { p_occurrence_id: occurrenceId }));

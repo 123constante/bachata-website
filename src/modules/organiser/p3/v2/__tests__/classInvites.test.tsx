@@ -119,7 +119,7 @@ describe('session sheet', () => {
     expect(await screen.findByText('You have 20 invites waiting. Remove one first.')).toBeTruthy();
     rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1' ? { data: null, error: { message: 'boom' } } : { data: [], error: null }));
     fireEvent.click(screen.getByText('Invite on WhatsApp'));
-    expect(await screen.findByText("Couldn't make the link. Try again.")).toBeTruthy();
+    expect(await screen.findByText('Couldn\u2019t make the link. Try again.')).toBeTruthy();
   });
   it('onboarding refusal opens the gate, keeps the typed name, shows no error line', async () => {
     const stop = subscribeGate(() => {});
