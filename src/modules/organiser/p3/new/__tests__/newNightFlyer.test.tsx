@@ -21,7 +21,7 @@ vi.mock('../../../shared/flyerModel', async (orig) => ({ ...(await orig<typeof i
 import CreateFlow from '../CreateFlow';
 import { flags } from '@/lib/featureFlags';
 import { P3_BASE } from '../../shell/paths';
-import { DRAFT_STORE_KEY } from '../model';
+import { DRAFT_STORE_KEY, parseStoredDraft, type CreateDraft } from '../model';
 import { flyerHandoffFor, forgetFlyerHandoff } from '../useFlyerRead';
 import { heldCover, setHeldCover } from '../sheetsD';
 import { ROWS, TODAY, VENUES } from './flyerReadFixtures';
