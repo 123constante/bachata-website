@@ -12,7 +12,7 @@ const offered = (t: { kind?: string }) => t.kind === undefined || t.kind === 'ni
 describe('ticket type kind', () => {
   it('is selected', () => expect(TYPE_COLS).toMatch(/\bkind\b/));
   it('a course pass on sale is not offered in the add form', () => {
-    expect(offered(parseTypeRow(row('course_pass')))).toBe(false);
+    expect(offered(parseTypeRow(row('course')))).toBe(false);
   });
   it('a night type is offered', () => {
     expect(offered(parseTypeRow(row('night')))).toBe(true);

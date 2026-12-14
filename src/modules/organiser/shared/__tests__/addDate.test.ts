@@ -111,6 +111,9 @@ describe('addDateProblem programme refusals', () => {
     'invalid_payload: a date holds at most 12 sessions',
     'invalid_payload: session 3 has no start',
     'permission_denied: programme',
+    'invalid_payload: the programme of this date would span more than 20 hours',
+    'permission_denied: session 3 carries a key that is not yours',
+    'permission_denied: session 3 type is admin-only',
     'date_time_session_has_people: a session with people cannot move',
     'people_remove names a person who is not on the session',
   ])('%s', (m) => {
