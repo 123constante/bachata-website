@@ -3,6 +3,7 @@ import { flags } from '@/lib/featureFlags';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
+import { CancelOnlyNote, RemoveExtraLink, useRemoveExtra } from './RemoveExtra';
 import './cancelSheets.css';
 
 export interface CancelResult { ok: boolean; error: string | null }
@@ -228,6 +229,7 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const [putting, setPutting] = useState(false);
   const wide = flags.organiserMatchEventPage;
+  const extra = useRemoveExtra();
   if (eventCancelled) return <div className="why" data-testid="cancel-area-event">{V2.eventCancelledLine(eventReason)}</div>;
   const close = () => setSheet(null);
   const short = shortDate(cancelLabel, dateLong);
@@ -247,6 +249,7 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
         {nightReason ? <p className="cn1-why">{CN.dancersSee(nightReason)}</p> : null}
         {putBackError && <p className="cn1-err" role="alert" data-testid="bring-error">{putBackError}</p>}
         <button type="button" className="cn1-ghost" data-testid="bring-open" disabled={putting || !!busy} onClick={() => void putBack()}>{CN.putBack(short)}</button>
+        {extra?.removable && <RemoveExtraLink dateLong={dateLong} />}
       </div>
     );
   }
@@ -257,9 +260,11 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
         <>
           <button type="button" className="btn sec" data-testid="bring-open" onClick={() => setSheet('bring')}>{V2.bringBackNight}</button>
           <div className="why">{V2.nightCancelledLine(nightReason)}</div>
+          {extra?.removable && <RemoveExtraLink dateLong={dateLong} />}
         </>
-      ) : (
+      ) : extra?.removable ? <RemoveExtraLink dateLong={dateLong} /> : (
         <>
+          <CancelOnlyNote />
           {cancelLabel
             ? <button type="button" className="nb-cancel" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{cancelLabel}</button>
             : <><button type="button" className="btn dan fcan" data-testid="cancel-open" onClick={() => setSheet('cancel')}>{V2.cancelNight}</button>

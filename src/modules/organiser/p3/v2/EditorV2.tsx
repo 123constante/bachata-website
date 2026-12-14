@@ -20,6 +20,7 @@ import { EveryBody } from './EveryBody';
 import { NightHub } from './NightHub';
 import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from './AddDateForm';
 import { addDateButton } from '../../shared/addDate';
+import { RemoveExtraProvider, removeExtraFor } from './RemoveExtra';
 import { EventShell } from './EventShell';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
@@ -171,6 +172,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true });
 
+  // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
+  const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
   const shell = flags.organiserMatchEventPage;
   const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
   return (
@@ -213,6 +216,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         </div>
       )}
       {extraOn && !every && <AddDateButton ws={ws} today={today} aboveBar={shell} onOpen={() => { clearStoredAddDate(ws.series.id); setAddFormOpen(true); }} />}
+      <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'} className={extraOn && !every ? 'adf-pad' : undefined}>
         {!every && picked && shell && (
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
@@ -229,6 +233,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
       </div>
+      </RemoveExtraProvider>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
       <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} />
       {extraOn && addFormOpen && !every && (
