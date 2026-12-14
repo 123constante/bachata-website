@@ -52,7 +52,11 @@ describe('festival top', () => {
     view(props(true));
     expect(screen.queryByTestId('r4-night-card')).toBeNull();
     cleanup();
-    view(props(true, { door: { sold: 5, cameIn: 1 }, m: props(true).m }));
+    const door = { sold: 5, cameIn: 1 };
+    const m = r4NightOf({ row: { id: 'f1', name: 'Big Fest', lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date: '2026-02-06', status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: 'f1' } as never, name: 'Big Fest', place: null, repeatWords: null, door, cancellable: true });
+    view(props(true, { door, m }));
+    expect(screen.getByTestId('r4-night-card')).toBeTruthy();
+    expect(screen.getByTestId('r4-night-big').textContent).toBe('5');
     expect(screen.queryByTestId('r4-night-title')).toBeNull();
   });
   it('read error: single square', () => {

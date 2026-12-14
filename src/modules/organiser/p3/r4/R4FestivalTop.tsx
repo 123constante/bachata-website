@@ -16,7 +16,7 @@ import '../v2/eventShell.css';
 const MUTED = '#6b5f57';
 const PILL: CSSProperties = { flex: 1, minWidth: 0, minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #e8e2dc', borderRadius: 99, background: '#fff', color: '#1d0a03', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box' };
 
-export const FESTIVAL_ASK = 'Festival days are set by the Bachata Calendar team. Ask them to move a day.';
+const FESTIVAL_ASK = 'Festival days are set by the Bachata Calendar team. Ask them to move a day.';
 
 export interface R4FestivalTopProps {
   ws: EventWorkspace;
@@ -36,7 +36,7 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
   const pub = publicPageOf(ws);
   // The workspace read carries no end. Use the public read; without a public page (or while loading / on error) show the first day only.
   const read = useEventPageQuery(pub.href ? id : null);
-  const endsAt = pub.href && !read.isError ? (read.data?.occurrenceEffective?.endsAt as unknown as string | null | undefined) ?? null : null;
+  const endsAt = pub.href && !read.isError ? read.data?.occurrenceEffective?.endsAt ?? null : null;
   const days = festivalDays(firstDay, endsAt);
   const [daysOpen, setDaysOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -60,7 +60,7 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
           const tag = days.length > 1 ? (i === 0 ? 'First day' : i === days.length - 1 ? 'Last day' : '') : '';
           return (
             <button key={k} type="button" data-testid="fest-day" onClick={() => setDaysOpen(true)}
-              style={{ flex: '1 0 104px', minHeight: 120, padding: '10px 0', border: '2px solid #e8e2dc', borderRadius: 16, background: '#fff', color: MUTED, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', cursor: 'pointer' }}>
+              style={{ flex: '0 0 104px', minHeight: 120, padding: '10px 0', border: '2px solid #e8e2dc', borderRadius: 16, background: '#fff', color: MUTED, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', cursor: 'pointer' }}>
               <span>{WEEKDAY_NAMES[weekdayOfKey(k)].slice(0, 3)}</span>
               <span style={{ fontSize: 34, fontWeight: 900, color: '#1d0a03', lineHeight: 1.1 }}>{d}</span>
               <span>{MONTH_NAMES[m - 1].slice(0, 3)}</span>
@@ -69,8 +69,8 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
           );
         })}
       </div>
-      <p style={{ fontSize: 13, color: MUTED, margin: '10px 0 12px' }} data-testid="fest-note">Festival sessions are set with the Bachata Calendar team. Ask us to change the programme.</p>
-      <div style={{ display: 'flex', gap: 8 }} data-testid="fest-pills">
+      <p style={{ fontSize: 13, color: MUTED, margin: '10px 0 18px' }} data-testid="fest-note">Festival sessions are set with the Bachata Calendar team. Ask us to change the programme.</p>
+      <div style={{ display: 'flex', gap: 6 }} data-testid="fest-pills">
         {ticketing && <Link to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} style={PILL} data-testid="fest-tickets">Tickets</Link>}
         <Link to={P3_PATHS.eventDetails(id)} style={PILL} data-testid="fest-description">Description</Link>
         {headliners && <Link to={`${P3_PATHS.event(id)}/headliners`} style={PILL} data-testid="fest-headliners">Headliners</Link>}

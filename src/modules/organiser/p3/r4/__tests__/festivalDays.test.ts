@@ -13,6 +13,10 @@ describe('lastFestivalDay', () => {
     expect(lastFestivalDay('2026-02-06', null)).toBe('2026-02-06');
     expect(lastFestivalDay('2026-02-06', 'nonsense')).toBe('2026-02-06');
   });
+  it('end with no time part does not move the last day back', () => {
+    expect(lastFestivalDay('2026-02-06', '2026-02-08')).toBe('2026-02-08');
+    expect(festivalDays('2026-02-06', '2026-02-08')).toHaveLength(3);
+  });
   it('never earlier than the first day', () => expect(lastFestivalDay('2026-02-06', '2026-02-06T01:00:00+00')).toBe('2026-02-06'));
   it('month boundary', () => expect(festivalDays('2026-01-30', '2026-02-02T01:00:00+00')).toEqual(['2026-01-30', '2026-01-31', '2026-02-01']));
 });
