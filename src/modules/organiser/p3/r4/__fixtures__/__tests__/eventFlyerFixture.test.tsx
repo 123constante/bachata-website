@@ -13,6 +13,7 @@ vi.mock('../../../onboarding/GateHost', () => ({ GateHost: () => null }));
 const AUTH = vi.hoisted(() => ({ user: { id: 'fx-user', is_anonymous: false }, session: null, isLoading: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: true }));
+import { supabase } from '@/integrations/supabase/client';
 import P3Routes from '../../../shell/P3Routes';
 import { FLYER_CASES, type FlyerCase } from '../eventFlyerFixture';
 import taps from '../eventFlyerTaps.json';
@@ -58,8 +59,21 @@ describe('ev-v-flyer fixture cases', () => {
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...FLYER_CASES].sort());
   });
-  it('full: the add tile is disabled and says Full; the empty case has no main picture', async () => {
+  it('full: the add tile is disabled', async () => {
     await walk('ev-v-flyer-full');
     expect((document.querySelector('[data-testid="fl-add-tile"]') as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('storage is faked while a flyer case is mounted (no real upload) and the real one is back after unmount', async () => {
+    const realFrom = vi.spyOn(supabase.storage, 'from');
+    const before = supabase.storage;
+    const view = at('ev-v-flyer-add');
+    await screen.findByTestId('r4-shell', {}, { timeout: 6000 });
+    const res = await supabase.storage.from('flyers').upload('a/b.jpg', new Blob(['x']));
+    expect(res.error).toBeNull();
+    expect(supabase.storage.from('flyers').getPublicUrl('a/b.jpg').data.publicUrl).toBe('https://example.invalid/a/b.jpg');
+    expect(realFrom).not.toHaveBeenCalled();
+    view.unmount();
+    expect(supabase.storage).toBe(before);
+    realFrom.mockRestore();
   });
 });

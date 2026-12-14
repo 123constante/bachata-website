@@ -261,10 +261,23 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
     };
     // supabase.functions is a getter that builds a new client on every read, so the stub is an own property (removed again below).
     if (isAboutCase(c)) Object.defineProperty(client, 'functions', { configurable: true, get: () => ({ invoke: (name: string) => aboutFunction(c, name) }) });
+    // Every case: a picture picked on the page is never uploaded to the real bucket. Same own-property trick as functions (storage is a getter too).
+    const fx = client as { __fxStorage?: PropertyDescriptor | null };
+    if (!('__fxStorage' in fx)) fx.__fxStorage = Object.getOwnPropertyDescriptor(client, 'storage') ?? null;
+    Object.defineProperty(client, 'storage', { configurable: true, get: () => ({ from: () => ({
+      upload: (path: string) => Promise.resolve({ data: { path }, error: null }),
+      getPublicUrl: (path: string) => ({ data: { publicUrl: `https://example.invalid/${path}` } }),
+    }) }) });
   }, [c, client, qc, userId]);
   useEffect(() => () => {
     if (client.__fxReal) { client.rpc = client.__fxReal; delete client.__fxReal; }
     if (Object.prototype.hasOwnProperty.call(client, 'functions')) delete (client as { functions?: unknown }).functions;
+    const fx = client as { __fxStorage?: PropertyDescriptor | null };
+    if ('__fxStorage' in fx) {
+      delete (client as { storage?: unknown }).storage;
+      if (fx.__fxStorage) Object.defineProperty(client, 'storage', fx.__fxStorage);
+      delete fx.__fxStorage;
+    }
   }, [client]);
 }
 
