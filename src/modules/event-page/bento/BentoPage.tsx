@@ -69,6 +69,7 @@ import { parsePayment } from '@/lib/paymentMethods';
 import { FinishedNightCard, CancelledNightBar } from '@/modules/event-page/bento/NightNotes';
 import { nextPublicNight } from '@/modules/event-page/bento/nextPublicNight';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
+import { RemovedExtraDateScreen, useRemovedExtraDate } from '@/modules/event-page/bento/RemovedExtraDateScreen';
 
 type BentoPageProps = {
   eventId: string | null;
@@ -196,6 +197,8 @@ const TileShimmer = () => (
 export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
   const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
+  // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
+  const removed = useRemovedExtraDate(occurrenceId, snapshot);
 
   // Phase 6D -- drives whether the bento grid reserves a slot for the raffle
   // tile. When the event has no raffle (config.enabled === false), 'raffle' is
@@ -262,7 +265,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     ? new Intl.DateTimeFormat('en-GB', { ...dateLineOpts, timeZone: festivalDates?.timezone ?? 'Europe/London' })
         .format(festStart).replace(',', '')
     : (formatWallClockLocalIntl(occurrence?.startsAt, dateLineOpts)?.replace(',', '') ?? null);
-  const isLoading = state === 'loading';
+  const isLoading = state === 'loading' || removed.pending;
   // Past-event logic runs only on ready pages. Not-found / error / unavailable
   // short-circuit above; loading would race since occurrence is null then.
   //
@@ -476,6 +479,31 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
     return hidden;
   }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, snapshot, eventVideo]);
+
+  if (state === 'ready' && removed.removedKey) {
+    return (
+      <GlobalLayout
+        breadcrumbs={buildBreadcrumbs('event.detail', {
+          entityName: pageModel.identity.title,
+          eventType: pageModel.identity.eventType,
+          isLoading: false,
+        })}
+        hero={{ titleWhite: '', titleOrange: '' }}
+        gradientPalette="bento"
+        floatingCount={0}
+      >
+        <RemovedExtraDateScreen
+          removedKey={removed.removedKey}
+          title={pageModel.identity.title}
+          eventKey={resolvedEventSlug ?? eventId}
+          snapshot={snapshot}
+          isPaused={pageModel.page.isPaused}
+          isEnded={pageModel.page.isEnded}
+          todayKey={londonTodayKey()}
+        />
+      </GlobalLayout>
+    );
+  }
 
   if (state === 'not-found' || state === 'error' || state === 'unavailable') {
     const copy = ERROR_COPY[state];
