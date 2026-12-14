@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { pickerQueryKey, type PickerRow } from '../../../dates/peoplePicker';
+import { browseQueryKey, pickerQueryKey, type PickerRow } from '../../../dates/peoplePicker';
 import { teacherListQueryKey } from '../../../dates/teacherList';
 import { classInvitesKey, type ClassInvite } from '../../v2/ClassInvites';
 import { seedSession, type SessionCtx } from './eventSessionFixture';
@@ -11,7 +11,6 @@ import { seedSession, type SessionCtx } from './eventSessionFixture';
  * inviteRpc, and the invite list after a make is served with the new invite in it. Failure frames get the error the app already maps to its line. Nothing reaches a network.
  *
  * Not covered:
- * - ev-s-picker-dj: the app lists no one for a DJ search that is still empty (the full team list is for teachers only), so "DJ Leo, DJ Mia, DJ Sam" cannot show.
  * - ev-s-invite-oneoff: the app offers an invite only on a teacher group; a one-off party's DJs have none, so "Invited" under a DJ cannot show.
  * Words the app draws differently from the frames are listed in the commit body.
  */
@@ -23,7 +22,7 @@ export const INVITE_CASES = [
 export type InviteCase = (typeof INVITE_CASES)[number];
 export const isInviteCase = (c: string): c is InviteCase => (INVITE_CASES as readonly string[]).includes(c);
 /** The cases with no working way to show their frame (see above): the page and the taps file still list them, the test checks they stay uncovered. */
-export const NOT_COVERED: readonly InviteCase[] = ['ev-s-picker-dj', 'ev-s-invite-oneoff'];
+export const NOT_COVERED: readonly InviteCase[] = ['ev-s-invite-oneoff'];
 
 /** The cases on the Improvers class (the second session): Sofia not claimed, James with an expired invite and not a stored person. */
 const onImprovers = (c: InviteCase) => c === 'ev-s-claim-message' || c === 'ev-s-resend-message' || c === 'ev-s-resend-fail';
@@ -39,6 +38,8 @@ export function seedInvite(qc: QueryClient, c: InviteCase, ctx: SessionCtx) {
   qc.setQueryData(teacherListQueryKey, [JAMES, SOFIA]);
   qc.setQueryData(pickerQueryKey('teaching', 'so'), [SOFIA]);
   qc.setQueryData(pickerQueryKey('teaching', 'Zed'), []);
+  // The DJ picker with nothing typed lists DJs (browse), A to Z.
+  qc.setQueryData(browseQueryKey('djing'), [row('fx-p-leo', 'DJ Leo'), row('fx-p-mia', 'DJ Mia'), row('fx-p-sam', 'DJ Sam')]);
 }
 
 export interface InviteRpcState { invited: string | null }

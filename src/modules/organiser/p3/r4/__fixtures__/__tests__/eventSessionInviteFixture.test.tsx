@@ -31,6 +31,7 @@ const WORDS: Partial<Record<InviteCase, string[]>> = {
   'ev-s-picker-results': [...PICKER, 'Sofia', 'on WhatsApp', 'Not on the site yet? They join from your link.'],
   'ev-s-picker-noresult': [...PICKER, 'No one found for that name.', 'Zed', 'Not on the site yet? They join from your link.'],
   'ev-s-picker-picked': [...CLASS_SHEET, 'Marco', 'Invited, not joined yet', 'Resend', 'Sofia'],
+  'ev-s-picker-dj': ['Add a DJ', 'Back', 'DJ Leo', 'DJ Mia', 'DJ Sam'],
   'ev-s-invite': INVITE_SHEET,
   'ev-s-invite-blank': INVITE_SHEET,
   'ev-s-invite-message': [...SEND_ZED, 'Copy'],
@@ -65,7 +66,7 @@ describe('ev-s invite fixture cases', () => {
   }
   it('has a taps entry for every case, and every not-covered case has an empty or unreachable walk', () => {
     expect(INVITE_CASES.every((c) => c in taps)).toBe(true);
-    expect(NOT_COVERED).toEqual(['ev-s-picker-dj', 'ev-s-invite-oneoff']);
+    expect(NOT_COVERED).toEqual(['ev-s-invite-oneoff']);
   });
   it('ev-s-invite-blank: with the name emptied both send buttons are disabled', async () => {
     await walk('ev-s-invite-blank');
