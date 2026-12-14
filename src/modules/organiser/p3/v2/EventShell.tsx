@@ -38,7 +38,18 @@ export function shortDate(key: string): string {
   return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
 }
 
-function ShareBox({ open, title, link, onClose }: { open: boolean; title: string; link: string; onClose: () => void }) {
+/** The link for the whole event: never a single night, even when `sheetLink` carries one. */
+export function everyLinkOf(sheetLink: string | null, href: string | null, origin: string): string {
+  const base = sheetLink ?? (href ? `${origin}${href}` : '');
+  if (!base) return '';
+  try {
+    const u = new URL(base, origin || 'http://localhost');
+    u.searchParams.delete('occurrenceId');
+    return /^https?:/i.test(base) ? u.toString() : `${u.pathname}${u.search}${u.hash}`;
+  } catch { return base; }
+}
+
+export function ShareBox({ open, title, link, onClose }: { open: boolean; title: string; link: string; onClose: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => { if (!open) setMsg(null); }, [open]);
   const copy = async () => {
@@ -92,16 +103,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const occ = weekly && night && picked ? `occurrenceId=${encodeURIComponent(picked.id)}` : '';
   const pageHref = pub.href ? (occ ? `${pub.href}${pub.href.includes('?') ? '&' : '?'}${occ}` : pub.href) : null;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  // Every view shares the whole event: never a single night, even when sheetLink carries one.
-  const everyLink = (() => {
-    const base = sheetLink ?? (pub.href ? `${origin}${pub.href}` : '');
-    if (!base) return '';
-    try {
-      const u = new URL(base, origin || 'http://localhost');
-      u.searchParams.delete('occurrenceId');
-      return /^https?:/i.test(base) ? u.toString() : `${u.pathname}${u.search}${u.hash}`;
-    } catch { return base; }
-  })();
+  const everyLink = everyLinkOf(sheetLink, pub.href, origin);
   const link = every ? everyLink : sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
   const shareText = night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
 
