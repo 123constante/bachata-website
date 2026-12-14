@@ -10,6 +10,7 @@ import { V2 } from './copy';
 import { whatsappHref } from '../dash/shareLinks';
 import { allNightsCancelled } from './eventStatusModel';
 import { V2Sheet } from './V2Sheet';
+import './sessionSheet.css';
 import { flags } from '@/lib/featureFlags';
 import './eventShell.css';
 import './datesSheet.css';
@@ -50,7 +51,7 @@ export function everyLinkOf(sheetLink: string | null, href: string | null, origi
   } catch { return base; }
 }
 
-export function ShareBox({ open, title, link, seeHref, onClose }: { open: boolean; title: string; link: string; seeHref: string | null; onClose: () => void }) {
+export function ShareBox({ open, link, seeHref, onClose }: { open: boolean; link: string; seeHref: string | null; onClose: () => void }) {
   const [state, setState] = useState<'idle' | 'copied' | 'blocked'>('idle');
   useEffect(() => { if (!open) setState('idle'); }, [open]);
   const copy = async () => {
@@ -65,16 +66,16 @@ export function ShareBox({ open, title, link, seeHref, onClose }: { open: boolea
     sel.addRange(r);
   };
   return (
-    <V2Sheet open={open} title={title} onClose={onClose} className="evs-sharesheet">
-      <a className="btn pri" data-testid="evs-share-whatsapp" href={whatsappHref(link)} target="_blank" rel="noopener noreferrer">{V2.sendWhatsapp}</a>
-      <button type="button" className="btn sec" data-testid="evs-share-copy" onClick={() => { void copy(); }}>{state === 'copied' ? V2.linkCopied : V2.copyLink}</button>
+    <V2Sheet open={open} title="Share" onClose={onClose} closeWord="Close" className="ses-sheet evs-sharesheet">
+      <a className="ses-main" data-testid="evs-share-whatsapp" href={whatsappHref(link)} target="_blank" rel="noopener noreferrer">{V2.sendWhatsapp}</a>
+      <button type="button" className="ses-ghost" data-testid="evs-share-copy" onClick={() => { void copy(); }}>{state === 'copied' ? V2.linkCopied : V2.copyLink}</button>
       {state === 'blocked' && (
         <>
           <p className="txt" role="status" data-testid="evs-share-msg">{V2.linkBlocked}</p>
           <div className="box" data-testid="evs-share-link" onClick={selectAll}>{link}</div>
         </>
       )}
-      {seeHref && <a className="btn sec" data-testid="evs-share-see" href={seeHref} target="_blank" rel="noopener noreferrer">See it as dancers see it</a>}
+      {seeHref && <a className="ses-ghost" data-testid="evs-share-see" href={seeHref} target="_blank" rel="noopener noreferrer">See it as dancers see it</a>}
     </V2Sheet>
   );
 }
@@ -142,7 +143,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
         </div>
         {!pageHref && <p className="evs-why" data-testid="evs-why">{pub.why}</p>}
       </div>
-      <ShareBox open={shareOpen && !!link} title={shareText} link={link} seeHref={pageHref} onClose={() => setShareOpen(false)} />
+      <ShareBox open={shareOpen && !!link} link={link} seeHref={pageHref} onClose={() => setShareOpen(false)} />
     </div>
   );
 }

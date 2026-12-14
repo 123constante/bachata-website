@@ -101,6 +101,9 @@ describe('flag on', () => {
     expect(screen.getByTestId('evs-share').textContent).toBe('Share the event');
     expect(screen.getByTestId('evs-see').getAttribute('href')).not.toContain('occurrenceId');
     fireEvent.click(screen.getByTestId('evs-share'));
+    expect(screen.getByTestId('v2-sheet').className).toContain('ses-sheet');
+    expect(screen.getByTestId('evs-share-whatsapp').className).toBe('ses-main');
+    expect(screen.getByTestId('evs-share-copy').className).toBe('ses-ghost');
     expect(decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '')).toContain('/event/');
     expect(screen.queryByTestId('evs-share-link')).toBeNull();
     expect(screen.getByTestId('evs-share-copy').textContent).toBe('Copy link');
@@ -110,7 +113,7 @@ describe('flag on', () => {
     at(ws('recurring', weekly), '/e?tab=every');
     fireEvent.click(screen.getByTestId('evs-share'));
     expect(decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '')).not.toContain('occurrenceId');
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share the event');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share');
   });
   it('Every view keeps ref from sheetLink and drops occurrenceId', () => {
     const w = ws('recurring', weekly);
@@ -126,7 +129,7 @@ describe('flag on', () => {
     at(ws('recurring', weekly), '/e?night=b');
     expect(screen.getByTestId('evs-l1').tagName).toBe('H1');
     fireEvent.click(screen.getByTestId('evs-share'));
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share Fri 11 Dec');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Share');
     fireEvent.click(screen.getByTestId('evs-share-copy'));
     await waitFor(() => expect(screen.getByTestId('evs-share-copy').textContent).toBe('Link copied'));
     expect(screen.queryByTestId('evs-share-link')).toBeNull();
