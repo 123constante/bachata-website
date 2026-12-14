@@ -13,6 +13,9 @@ The build in the brief, items 1-4, behind `organiserRefundOnNight` (off). See th
 - Fix 2 (`docs/briefs/refunds-on-night-fix2.md`): done. The known limit above (free guests hidden on a part-refunded
   date) is fixed by using the server's `free_orders_to_end`. Inventory appended to `docs/handover/INVENTORY.md`.
 - Owner: please paste the PR body below into PR #3227 (this worker cannot call gh).
+- Fix 2 code head: 3d71d7b (tsc run on 3d71d7b: 0 errors in branch files). Branch merges cleanly with main (merge-tree).
+- Preview URL fix 2: needs owner (VERCEL_TOKEN is set but `api.vercel.com` is blocked by this session's network policy).
+- PR checks for fix 2: not read from here (no gh); knip was the red job, `node scripts/check-knip.mjs` passes locally.
 
 ## PR body
 refunds-on-night: the refund block on the event page's cancelled date (brief `docs/briefs/refunds-on-night.md` on `brief/refunds-on-night`), behind the new flag `organiserRefundOnNight` (`VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT`, off by default; also needs `organiserTicketing` and `organiserCancelRefund`).
