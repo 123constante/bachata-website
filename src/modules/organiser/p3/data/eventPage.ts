@@ -349,7 +349,7 @@ export function removePlan(ws: EventWorkspace, today: IsoDate, answer: TodaySess
 }
 
 /** series.remove refused because people hold passes (whole-event orders). */
-export const REMOVE_BLOCKED_PASSES = 'People hold passes for this event, so it cannot be removed here. Ask the Bachata Calendar team to remove it.';
+const REMOVE_BLOCKED_PASSES = 'People hold passes for this event, so it cannot be removed here. Ask the Bachata Calendar team to remove it.';
 
 /** The sentence for a series.remove refusal (the error's message), or null for any other error. */
 export function removeBlocked(message: string, today: IsoDate): string | null {
