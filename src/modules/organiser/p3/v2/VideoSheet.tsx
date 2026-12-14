@@ -7,6 +7,7 @@ import { VID } from './copyVideo';
 import './videoSheet.css';
 
 const LIMIT = 10;
+const VID_PLACEHOLDER = 'Or paste a YouTube link';
 const SOCIAL = /^https?:\/\/([a-z0-9-]+\.)*(instagram\.com|instagr\.am|tiktok\.com)(\/|$)/i;
 
 /** A gallery item is a video when it is a YouTube / Vimeo link or a direct video file. Same rule as FlyerSheet. */
@@ -106,7 +107,7 @@ export function VideoSheet({ gallery, mode, dateWords, onGallery, onClose, onSav
         <>
           {picker(VID.upload)}
           <div className="vs1-row">
-            <input type="url" className="vs1-in" aria-label={VID.linkLabel} placeholder="https://" value={link} disabled={busy || noRoom} data-testid="video-link"
+            <input type="url" className="vs1-in" aria-label={VID.linkLabel} placeholder={VID_PLACEHOLDER} value={link} disabled={busy || noRoom} data-testid="video-link"
               onChange={(e) => { setLink(e.target.value); setErr(null); setSocial(false); }} />
             <button type="button" className="vs1-main" data-testid="video-add" disabled={busy || noRoom || !link.trim()} onClick={() => void addLink()}>{VID.add}</button>
           </div>

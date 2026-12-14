@@ -15,3 +15,9 @@
 .vs1 .vs1-prev { height: 180px; border-radius: 12px; background: linear-gradient(#14161C, #565B69); color: #FFFFFF; font-size: 34px; line-height: 45.9px; display: flex; align-items: center; justify-content: center; }
 .vs1 .vs1-quiet { min-height: 44px; border: 0; background: none; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #B3261E; text-align: center; cursor: pointer; }
 .vs1 .vs1-quiet:disabled { opacity: 0.4; cursor: default; }
+/* fix B: beat look.css (22px title), bold buttons, helper text at frame size, warm scrim. */
+.ev2-sheet.vs1 .ev2-sheet-scrim { background: rgba(20, 8, 0, 0.45); }
+.ev2-sheet.vs1 .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; margin: 0; color: #1D0A03; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-main, .ev2-sheet.vs1 .ev2-sheet-panel .vs1-quiet { font-weight: 700; font-family: "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-why, .ev2-sheet.vs1 .ev2-sheet-panel .vs1-bad { font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; text-align: left; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-in::placeholder { font-weight: 400; color: #6B5F57; opacity: 1; }

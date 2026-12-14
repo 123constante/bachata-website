@@ -111,12 +111,12 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
   const back = () => { req.current++; setBusy(false); setError(null); setTypeFirst(false); if (rows) setRows(null); else setHow(null); };
 
   return (
-    <V2Sheet open title={title} closeWord={FIND.close} onClose={onClose} className="vf-sheet">
+    <V2Sheet open title={title} closeWord={FIND.close} onClose={onClose} className={look ? 'vf-sheet vf-look' : 'vf-sheet'}>
       <div data-testid="venue-find" data-mode={mode} data-date={dateWords}>
         {!how && (
           <>
             {now && <p className="vf-why" data-testid="vf-now">Now: {now}</p>}
-            {mode === 'night' && <p className="vf-why">This changes {dateWords} only.</p>}
+            {mode === 'night' && <p className="vf-why">This changes {look ? dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1') : dateWords} only.</p>}
             <div className="vf-sq">
               {HOW.map((h) => <button key={h.id} type="button" data-testid={`vf-how-${h.id}`} onClick={() => setHow(h.id)}>{h.label}</button>)}
             </div>
@@ -125,7 +125,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
         )}
         {how && !rows && (
           <>
-            <input className="vf-in" data-testid="vf-input" aria-label={title} autoComplete="off" value={texts[how]}
+            <input className="vf-in" data-testid="vf-input" aria-label={title} placeholder={look && how !== 'postcode' ? title : undefined} autoComplete="off" value={texts[how]}
               onChange={(e) => { const v = e.target.value; setTexts((t) => ({ ...t, [how]: v })); setTypeFirst(false); req.current++; setBusy(false); }} />
             {typeFirst && <p className="vf-red" role="alert" data-testid="vf-type-first">{FIND.typeFirst}</p>}
             {venues.isLoading && <p className="vf-why" data-testid="vf-loading">Loading venues&hellip;</p>}
@@ -147,7 +147,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
             <button type="button" className="vf-ghost" data-testid="vf-none" onClick={() => { if (look) { setRows(null); setHow(null); } else openAdd(texts[how].trim()); }}>{FIND.none}</button>
           </>
         )}
-        {how && <button type="button" className="vf-link" data-testid="vf-back" onClick={back}>{FIND.back}</button>}
+        {how && !(look && rows) && <button type="button" className="vf-link" data-testid="vf-back" onClick={back}>{FIND.back}</button>}
         {!how && <button type="button" className="vf-link" data-testid="vf-back" onClick={onClose}>{FIND.back}</button>}
       </div>
     </V2Sheet>
