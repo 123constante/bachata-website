@@ -30,7 +30,8 @@ vi.mock('../../../shared/selfServeApi', () => ({
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
 import { EditorV2 } from '../EditorV2';
-import { AddDateButton, AddDateForm, defaultAddDate, plusMonths } from '../AddDateForm';
+import { AddDateButton, AddDateForm, defaultAddDate } from '../AddDateForm';
+import { addMonthsKey } from '../../model/repeat';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../../events/eventModel';
 
@@ -85,7 +86,7 @@ describe('add-date form', () => {
     show(ws);
     expect((screen.getByTestId('adf-date') as HTMLInputElement).value).toBe(addDaysToKey(today, 3));
     expect(screen.getByTestId('adf-date').getAttribute('min')).toBe(today);
-    expect(screen.getByTestId('adf-date').getAttribute('max')).toBe(plusMonths(today, 12));
+    expect(screen.getByTestId('adf-date').getAttribute('max')).toBe(addMonthsKey(today, 12));
   });
   it('shows usual facts as plain boxes and the online line only with online tickets', () => {
     show();

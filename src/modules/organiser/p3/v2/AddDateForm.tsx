@@ -25,15 +25,9 @@ import { BringBackSheet, type CancelResult } from './CancelNight';
 import { savedLabel, venueListFor, WhereSheet, type PickedCity } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
+import { addMonthsKey } from '../model/repeat';
 import './addDate.css';
 
-/** YYYY-MM-DD plus whole months, on the calendar (no timezone maths). */
-export function plusMonths(key: string, n: number): string {
-  const [y, m, d] = key.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
-}
 /** First day from tomorrow that has no date (a cancelled or removed date also counts as taken). */
 export function defaultAddDate(ws: Pick<EventWorkspace, 'dates' | 'series'>, today: string): string {
   const taken = new Set([...ws.dates.map((d) => d.occurrence_date), ...(ws.series.removed_dates ?? [])]);
@@ -124,7 +118,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
   const qc = useQueryClient();
   const seriesId = ws.series.id;
   const today = londonTodayKey();
-  const max = plusMonths(today, 12);
+  const max = addMonthsKey(today, 12);
   const venues = useVenueOptions();
   // Only a person whose card payouts work can change the online price.
   const canSetOnlinePrice = useStripe(ws.organiserIds?.[0]).state === 'connected';
