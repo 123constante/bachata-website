@@ -9,6 +9,7 @@
 .ses-sheet .ses-grp { display: block; }
 .ev2-sheet.ses-sheet .ev2-sheet-body .flab { display: block; font: 400 12px/16.2px 'Inter Variable', sans-serif; color: #6b5f57; margin: 0; }
 .ses-sheet .ses-fld { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 0; padding: 12px; min-height: 50px; background: #fff; border: 1px solid #b9ada2; border-radius: 12px; color: #1d0a03; font: 600 12px/16.2px 'Inter Variable', sans-serif; }
+.ses-sheet .ses-fld::placeholder { color: rgb(117, 117, 117); opacity: 1; }
 .ses-sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ev2-sheet.ses-sheet .ev2-sheet-body .chipsw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
 .ev2-sheet.ses-sheet .ev2-sheet-body .tchip { min-height: 40px; padding: 8px 13px; border-radius: 99px; border: 1px solid #e8e2dc; background: transparent; color: #1d0a03; font: 600 14px/18.9px 'Inter Variable', sans-serif; cursor: pointer; }
