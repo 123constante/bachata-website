@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchNightRefundSummary, refundKeys, refundNight, refundOneOrder, type RefundOrderRow } from '../door/refundData';
@@ -6,11 +6,25 @@ import { Sheet } from '../screens/Sheet';
 import { fullDate } from '../../shared/dateWords';
 import { REFUND_COPY, nameOf, nightDoneText, refundBlockOf } from './r4RefundModel';
 import { nightMoneyQueryKey } from './r4MoneyApi';
+import { gbp } from './r4MoneyModel';
+import './r4NightRefundLook.css';
 
 type Ask = { kind: 'all'; orders: number; pence: number } | { kind: 'one'; order: RefundOrderRow };
 
-/** Board R4 cancel refund (flag organiserCancelRefund): the block under a cancelled night's numbers. Owner / admin only (server). */
-export function R4NightRefund({ seriesId, occurrenceId, date }: { seriesId: string; occurrenceId: string; date: string }) {
+/** Words only the event page's look uses (owner mockup ev-c). */
+export const NIGHT_LOOK_COPY = {
+  all: (pence: number) => `${REFUND_COPY.all} ${gbp(pence)}`,
+  foot: (n: number) => (n === 1 ? 'All 1 order shows here.' : `All ${n} orders show here.`),
+} as const;
+
+/**
+ * Board R4 cancel refund (flag organiserCancelRefund): the block under a cancelled night's numbers. Owner / admin only (server).
+ * look 'night' = the event page's cancelled date (flag organiserRefundOnNight): same reads, same refund calls, another look.
+ * fallback = what to draw instead when the block draws nothing (loading, not allowed, no paid order) and under the error line.
+ */
+export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null }: {
+  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode;
+}) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({
@@ -26,12 +40,12 @@ export function R4NightRefund({ seriesId, occurrenceId, date }: { seriesId: stri
   const [said, setSaid] = useState<{ text: string; ok: boolean } | null>(null);
 
   if (q.isError && !q.data) {
-    return <p className="r4-err" role="alert" data-testid="r4-refund-error">{REFUND_COPY.error} <button type="button" className="r4-linkbtn" onClick={() => void q.refetch()}>{REFUND_COPY.retry}</button></p>;
+    return <><p className="r4-err" role="alert" data-testid="r4-refund-error">{REFUND_COPY.error} <button type="button" className="r4-linkbtn" onClick={() => void q.refetch()}>{REFUND_COPY.retry}</button></p>{fallback}</>;
   }
   // quiet while loading: most cancelled nights have no paid order and draw nothing at all
-  if (!q.data) return null;
+  if (!q.data) return <>{fallback}</>;
   const b = refundBlockOf(q.data);
-  if (!b) return null;
+  if (!b) return <>{fallback}</>;
   const summary = q.data.kind === 'ok' ? q.data : null;
 
   const close = () => { if (!busy) { setAsk(null); setSheetErr(null); } };
@@ -76,6 +90,50 @@ export function R4NightRefund({ seriesId, occurrenceId, date }: { seriesId: stri
     }
   };
 
+  const sheetEl = ask && (
+    <Sheet title={ask.kind === 'all' ? REFUND_COPY.askAll(ask.orders, ask.pence) : REFUND_COPY.askOne(ask.order)} onClose={close} locked={busy}>
+      <div className={look === 'night' ? 'r4-stack r4-sheet rn-sheet' : 'r4-stack r4-sheet'} data-testid="r4-refund-sheet">
+        {ask.kind === 'one' && ask.order.mixedNights && <p className="r4-sub">{REFUND_COPY.askOneMixed}</p>}
+        {sheetErr && <p className="r4-err" role="alert" data-testid="r4-refund-sheet-error">{sheetErr}</p>}
+        <button type="button" className="r4-btn r4-btn-danger" disabled={busy} onClick={() => void go()} data-testid="r4-refund-go">{REFUND_COPY.go}</button>
+        <button type="button" className="r4-btn r4-btn-quiet" disabled={busy} onClick={close} data-testid="r4-refund-keep">{REFUND_COPY.keep}</button>
+      </div>
+    </Sheet>
+  );
+
+  if (look === 'night') {
+    // after a success with nothing left, the green note says it all: no line, no button
+    const head = !(said?.ok && !b.allOn);
+    return (
+      <section className="rn" aria-label={REFUND_COPY.title} data-testid="r4-refund">
+        {said && <p className={said.ok ? 'rn-ok' : 'rn-err'} role="status" data-testid="r4-refund-said">{said.text}</p>}
+        {head && <p className="rn-line" data-testid="r4-refund-line">{b.line}</p>}
+        {head && b.allOn && summary && (
+          <button type="button" className="rn-all" data-testid="r4-refund-all"
+            onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'all', orders: summary.ordersToRefund, pence: summary.penceToRefund }); }}>{NIGHT_LOOK_COPY.all(summary.penceToRefund)}</button>
+        )}
+        {b.rows.length > 0 && (
+          <ul className="rn-list" data-testid="r4-refund-list">
+            {b.rows.map((r) => (
+              <li key={r.order.orderId} className="rn-row" data-testid="r4-refund-row">
+                <span className="rn-body">
+                  <span className="rn-name">{r.name}</span>
+                  <span className="rn-sub">{[r.tickets, r.amount].filter(Boolean).join(', ')}</span>
+                  {r.note && <span className="rn-sub rn-note">{r.note}</span>}
+                </span>
+                {r.canRefund
+                  ? <button type="button" className="rn-one" data-testid="r4-refund-one" onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'one', order: r.order }); }}>{REFUND_COPY.one}</button>
+                  : <span className="rn-done" data-testid="r4-refund-done">{REFUND_COPY.refunded}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {b.rows.length > 0 && <p className="rn-foot" data-testid="r4-refund-foot">{NIGHT_LOOK_COPY.foot(b.rows.length)}</p>}
+        {sheetEl}
+      </section>
+    );
+  }
+
   return (
     <section className="r4-section" aria-label={REFUND_COPY.title} data-testid="r4-refund">
       <h2 className="r4-label" data-testid="r4-refund-title">{REFUND_COPY.night(fullDate(date))}</h2>
@@ -103,16 +161,7 @@ export function R4NightRefund({ seriesId, occurrenceId, date }: { seriesId: stri
           ))}
         </ul>
       )}
-      {ask && (
-        <Sheet title={ask.kind === 'all' ? REFUND_COPY.askAll(ask.orders, ask.pence) : REFUND_COPY.askOne(ask.order)} onClose={close} locked={busy}>
-          <div className="r4-stack r4-sheet" data-testid="r4-refund-sheet">
-            {ask.kind === 'one' && ask.order.mixedNights && <p className="r4-sub">{REFUND_COPY.askOneMixed}</p>}
-            {sheetErr && <p className="r4-err" role="alert" data-testid="r4-refund-sheet-error">{sheetErr}</p>}
-            <button type="button" className="r4-btn r4-btn-danger" disabled={busy} onClick={() => void go()} data-testid="r4-refund-go">{REFUND_COPY.go}</button>
-            <button type="button" className="r4-btn r4-btn-quiet" disabled={busy} onClick={close} data-testid="r4-refund-keep">{REFUND_COPY.keep}</button>
-          </div>
-        </Sheet>
-      )}
+      {sheetEl}
     </section>
   );
 }
