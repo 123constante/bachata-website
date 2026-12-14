@@ -196,6 +196,16 @@ describe('header date and the line under the name', () => {
   it('weekly: Every Friday, From line', async () => {
     expect(await show('weekly', { firstDate: '2026-12-18' })).toEqual({ head: 'Every Friday', sub: 'From Fri 18 Dec' });
   });
+  it('weekly with several weekdays names each, Monday first', async () => {
+    const rep = (weekdays: number[]) => ({ ...blankCreate('weekly' as CreateKind).repeat, weekdays });
+    expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([4, 2]) })).head).toBe('Every Tue and Thu');
+    cleanup();
+    expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([4, 0, 1]) })).head).toBe('Every Mon, Thu and Sun');
+    cleanup();
+    expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([1, 2, 3, 4, 5]) })).head).toBe('Every day but Sat and Sun');
+    cleanup();
+    expect((await show('weekly', { firstDate: '2026-12-18', repeat: rep([0, 1, 2, 3, 4, 5, 6]) })).head).toBe('Every day');
+  });
   it('monthly: Every month, From line', async () => {
     expect(await show('monthly', { firstDate: '2026-12-19' })).toEqual({ head: 'Every month', sub: 'From Sat 19 Dec' });
   });
@@ -215,6 +225,7 @@ describe('flyer save record', () => {
     await openFlyer();
     fireEvent.change(screen.getByTestId('p3-flyer-pick'), { target: { files: [photo()] } });
     await screen.findByTestId('p3-new-night');
+    (window as unknown as { dataLayer: unknown[] }).dataLayer = [];
     const sid = stored().seriesId;
     expect(flyerHandoffFor(sid)).toBeTruthy();
     await waitFor(() => expect(flyerHandoffFor(sid)).toBeNull(), { timeout: 4000 });
