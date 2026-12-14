@@ -115,7 +115,7 @@ export function FactRow({ id, label, value, onOpen }: { id: string; label: strin
 }
 
 /** One-off rows on the new event page (flag organiserMatchEventPage): Name, Date, Music, Organisers. */
-export function OneOffRows({ ws, date, saveNow }: { ws: EventWorkspace; date: WorkspaceDate; saveNow: OnSave }) {
+export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorkspace; date: WorkspaceDate; saveNow: OnSave; onDateSaved?: (id: string) => void }) {
   const o = useOneOffSave(ws, saveNow);
   const off = !isDraftEvent(ws) && ws.series.lifecycle_status !== 'live';
   const [whenOpen, setWhenOpen] = useState(false);
@@ -129,7 +129,7 @@ export function OneOffRows({ ws, date, saveNow }: { ws: EventWorkspace; date: Wo
         onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
       {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}
       {o.sheets}
-      {whenOpen && <WhenSheet date={date} laterDates={ws.dates} eventName={ws.series.name ?? undefined} oneOff today={londonTodayKey()} onSave={saveNow} onClose={() => setWhenOpen(false)} />}
+      {whenOpen && <WhenSheet date={date} laterDates={ws.dates} eventName={ws.series.name ?? undefined} oneOff today={londonTodayKey()} onSave={async (...a) => { const r = await saveNow(...a); if (r.ok) onDateSaved?.(date.id); return r; }} onClose={() => setWhenOpen(false)} />}
     </div>
   );
 }
