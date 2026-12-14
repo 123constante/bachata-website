@@ -22,6 +22,7 @@ import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, cle
 import { addDateButton } from '../../shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from './RemoveExtra';
 import { EventShell } from './EventShell';
+import { StripeStrip } from './StripeStrip';
 import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { OneOffBody, OneOffRows } from './OneOffBody';
@@ -209,6 +210,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
   return (
     <div className={pageClass} data-testid="ev2-page">
+      {shell && <StripeStrip ws={ws} every={every} />}
       {shell && <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />}
       {!shell && <Link to={P3_PATHS.events} className="ev2-back" data-testid="ev2-back">&larr; Events</Link>}
       {!shell && weekly && (
