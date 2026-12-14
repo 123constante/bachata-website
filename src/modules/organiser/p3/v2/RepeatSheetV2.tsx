@@ -36,7 +36,7 @@ export function RepeatSheetV2({ day, endedOn, startDate, today, lostFor, onSave,
     if (l.length === 0) { void onSave(d, endVal); return; }
     setLost(l);
   };
-  const look = flags.organiserMatchEventPage ? { closeWord: FD.close, className: 'fd-sheet' } : {};
+  const look = flags.organiserMatchEventPage ? { closeWord: FD.close, className: 'fd-sheet fd-ev' } : {};
   if (lost && flags.organiserMatchEventPage) {
     return (
       <V2Sheet open title={E.changeRepeatTitle} onClose={onClose} {...look}>

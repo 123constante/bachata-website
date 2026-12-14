@@ -139,7 +139,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   };
 
   return (
-    <V2Sheet open title={newLook ? FD.dateTitle : V2.when} onClose={onClose} {...(newLook ? { closeWord: FD.close, className: 'fd-sheet' } : {})}>
+    <V2Sheet open title={newLook ? FD.dateTitle : V2.when} onClose={onClose} {...(newLook ? { closeWord: FD.close, className: 'fd-sheet fd-ev' } : {})}>
       {oneOff && newLook ? (
         <div className="grp">
           <input id="w-date" type="date" aria-label={W.date} className="fd-input" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />

@@ -15,3 +15,4 @@
 .pst-dates { display: flex; gap: 8px; padding: 0 0 6px; overflow-x: auto; }
 .pst-old { flex: none; width: 103.8px; padding: 10px 0; border: 2px solid #e8e2dc; border-radius: 16px; background: #f7f4f1; color: #6b5f57; text-align: center; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
 .pst-old b { display: block; color: #6b5f57; font: 900 34px/37.4px "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.pst-sheet [data-testid="pst-date"] { display: flex; flex-direction: column; gap: 10px; }
