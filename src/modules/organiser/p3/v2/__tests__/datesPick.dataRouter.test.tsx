@@ -32,8 +32,10 @@ const dataStrategy = async ({ matches }: { matches: Array<{ route: { id: string 
   await Promise.all(matches.map(async (m) => { out[m.route.id] = await m.resolve(); }));
   return out;
 };
-const mount = () => {
+const mount = (appLike = false) => {
   const router = createBrowserRouter([{ path: '/event/:id', element: <EditorV2 ws={ws} /> }], { dataStrategy: dataStrategy as never });
+  // As in the app: navigate() gives back nothing to wait on, and its history write lands later than the call.
+  if (appLike) { const orig = router.navigate.bind(router); (router as { navigate: unknown }).navigate = ((...a: unknown[]) => { if (!(a[1] as { replace?: boolean } | undefined)?.replace) return orig(...(a as Parameters<typeof orig>)); setTimeout(() => void (orig as (...x: unknown[]) => unknown)(...a), 200); return undefined; }) as never; }
   return render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
 };
 const openList = async () => { fireEvent.click(screen.getByTestId('ev2-more-dates')); await tick(); };
@@ -51,6 +53,20 @@ describe('All dates list, data router with async timing', () => {
     expect(screen.queryByTestId('adf-form')).toBeNull();
     expect(screen.queryByTestId('dates-row')).toBeNull();
     expect(window.location.pathname).toBe('/event/s1');
+  });
+  it('+ Add a date: the list entry is replaced before the form pushes its own', async () => {
+    mount(true); await openList();
+    const log: string[] = [];
+    const push = vi.spyOn(window.history, 'pushState').mockImplementation(function (this: History, ...a) { log.push(`push ${JSON.stringify(a[0]?.addDateForm ? 'form' : 'other')}`); return Reflect.apply(Object.getPrototypeOf(window.history).pushState, this, a); });
+    const rep = vi.spyOn(window.history, 'replaceState').mockImplementation(function (this: History, ...a) { log.push('replace'); return Reflect.apply(Object.getPrototypeOf(window.history).replaceState, this, a); });
+    fireEvent.click(screen.getByTestId('dates-add-open')); await tick(); await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    push.mockRestore(); rep.mockRestore();
+    expect(screen.getByTestId('adf-form')).toBeTruthy();
+    expect(log.indexOf('replace')).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf('replace')).toBeLessThan(log.indexOf('push "form"'));
+    await back();
+    expect(screen.queryByTestId('adf-form')).toBeNull();
+    expect(screen.queryByTestId('dates-row')).toBeNull();
   });
   it('Add a date, X, then phone Back: the list does not reopen', async () => {
     mount(); await openList();
