@@ -228,6 +228,8 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const [putting, setPutting] = useState(false);
   const wide = flags.organiserMatchEventPage;
+  const reasons = useCancelReasons();
+  const realReason = !!nightReason && !!reasons.data && nightReason !== noReasonLabel(reasons.data);
   if (eventCancelled) return <div className="why" data-testid="cancel-area-event">{V2.eventCancelledLine(eventReason)}</div>;
   const close = () => setSheet(null);
   const short = shortDate(cancelLabel, dateLong);
@@ -244,7 +246,7 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
     return (
       <div className="cn1-area" data-testid="cancel-area">
         <p className="cn1-p"><b>{CN.isCancelled}</b></p>
-        {nightReason ? <p className="cn1-why">{CN.dancersSee(nightReason)}</p> : null}
+        {realReason ? <p className="cn1-why">{CN.dancersSee(nightReason)}</p> : null}
         {putBackError && <p className="cn1-err" role="alert" data-testid="bring-error">{putBackError}</p>}
         <button type="button" className="cn1-ghost" data-testid="bring-open" disabled={putting || !!busy} onClick={() => void putBack()}>{CN.putBack(short)}</button>
       </div>

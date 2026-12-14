@@ -94,7 +94,7 @@ describe('cancel sheets new look', () => {
     const onBringBack = vi.fn(async (): Promise<CancelResult> => ({ ok: false, error: 'Nope' }));
     const { rerender } = area({ nightCancelled: true, nightReason: 'Venue closed', onBringBack });
     expect(screen.getByText('This date is cancelled.')).toBeTruthy();
-    expect(screen.getByText('Dancers see: Venue closed')).toBeTruthy();
+    expect(await screen.findByText('Dancers see: Venue closed')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Put Fri 11 Dec back on' }));
     await waitFor(() => expect(screen.getByTestId('bring-error').textContent).toBe('Nope'));
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
@@ -145,5 +145,15 @@ describe('cancel sheets new look', () => {
     fireEvent.click(screen.getByTestId('cancel-open'));
     expect(screen.getByLabelText('Venue not available')).toBeTruthy();
     expect(screen.queryByText('Yes, cancel it')).toBeNull();
+  });
+  it('Dancers see line: hidden for No reason and while loading, shown for a real reason', async () => {
+    area({ nightCancelled: true, nightReason: 'Venue closed' });
+    expect(screen.queryByText('Dancers see: Venue closed')).toBeNull();
+    expect(await screen.findByText('Dancers see: Venue closed')).toBeTruthy();
+    cleanup();
+    area({ nightCancelled: true, nightReason: 'No reason' });
+    await waitFor(() => expect(screen.getByTestId('cancel-area')).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(/Dancers see/)).toBeNull();
   });
 });

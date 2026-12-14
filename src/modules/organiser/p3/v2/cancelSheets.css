@@ -6,7 +6,9 @@
 .ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-close-word { min-height: 40px; min-width: 52px; padding: 0; border: 0; background: none; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; color: #B9481A; cursor: pointer; }
 .ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ev2-sheet.cn1 .ev2-sheet-body > * { flex: none; }
-.cn1 .cn1-p, .cn1-area .cn1-p { margin: 15px 0; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; }
+.cn1 .cn1-p { margin: 15px 0; }
+.cn1-area .cn1-p { margin: 0 0 15px; }
+.cn1 .cn1-p, .cn1-area .cn1-p { font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; }
 .cn1 .cn1-sold { margin: 15px 0; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #B3261E; }
 .cn1 .cn1-why, .cn1-area .cn1-why { margin: 0; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; color: #6B5F57; }
 .cn1 .cn1-err, .cn1-area .cn1-err { margin: 0; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #B3261E; }
@@ -20,5 +22,5 @@
 .cn1 .cn1-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; box-sizing: border-box; padding: 8px 0; border: 0; border-bottom: 1px solid #E8E2DC; background: none; text-align: left; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; cursor: pointer; }
 .cn1 .cn1-row b { font-weight: 600; }
 .cn1 .cn1-row i { font-style: normal; font-size: 20px; line-height: 27px; color: #6B5F57; }
-.cn1-area { display: flex; flex-direction: column; gap: 10px; font-family: "Inter Variable", system-ui, sans-serif; }
+.cn1-area { display: flex; flex-direction: column; gap: 0; font-family: "Inter Variable", system-ui, sans-serif; }
 .cn1-back-on { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #E6F4EA; color: #17713A; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }
