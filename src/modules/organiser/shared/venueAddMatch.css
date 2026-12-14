@@ -32,3 +32,14 @@
 .vam .vam-mapbox-it .vam-map { height: 150px; }
 
 .vam .vam-red[data-testid="venue-add-reason"] { margin: 15px 0; }
+
+/* fix C: label-to-input gap 3px (flex gap 10px less 7px), "+" above the word, station and parking on their own lines, dancers section gaps, warm scrim, no on-open ring. */
+.vam .vam-lab + .vam-in { margin-top: -7px; }
+.vam .vam-tile b { order: -1; }
+.vam .vam-line { display: block; }
+.vam [role="group"] > .vam-q { margin: 15px 0 25px; }
+.vam [role="group"] > .vam-sq.vam-row { margin-top: 0; }
+.p3-theme .p3-scrim:has(.vam) { background: rgba(20, 8, 0, 0.45); }
+.vam-fresh { display: none; }
+.p3-theme .p3-sheet:has(.vam-fresh) :focus { outline: none !important; box-shadow: none !important; }
+.vam .vam-in:focus-visible, .vam .vam-tile:focus-visible, .vam .vam-sqb:focus-visible, .vam .vam-main:focus-visible, .vam .vam-ghost:focus-visible, .vam .vam-link:focus-visible { outline: 2px solid #b9481a; outline-offset: 2px; }

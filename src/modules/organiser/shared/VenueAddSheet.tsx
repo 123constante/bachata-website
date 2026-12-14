@@ -26,6 +26,14 @@ const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
 export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart }: Props) {
   const match = look === 'match';
+  // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
+  const [fresh, setFresh] = useState(true);
+  useEffect(() => {
+    if (!match) return;
+    const off = () => setFresh(false);
+    document.addEventListener('keydown', off, { once: true });
+    return () => document.removeEventListener('keydown', off);
+  }, [match]);
   // With initialPlace the stored draft is used only when it is that same place (same osm, or same pin), so typed input survives a reopen.
   const draft = useRef((() => {
     const d = loadDraft();
@@ -206,6 +214,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const webSet = !!(ex.website || ex.phone);
   return (
     <Sheet title={match ? matchTitle : 'Add a venue'} onClose={closeSheet}>
+      {match && fresh && <span className="vam-fresh" aria-hidden="true" />}
       {savedVenue ? (
         <div className="p3-card p3-warn p3-stack-s" role="alert" data-testid="venue-add-photo-failed">
           <strong>Venue saved. The photo didn&rsquo;t upload.</strong>
@@ -304,8 +313,8 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
               <label className="vam-lab" htmlFor="va-post">Postcode</label>
               <input id="va-post" className="vam-in" value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
               <p className="vam-why" aria-live="polite" data-testid="venue-add-facts-list">
-                <span data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>{' '}
-                <span data-testid="venue-add-parking">Parking nearby: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</span>
+                <span className="vam-line" data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>{' '}
+                <span className="vam-line" data-testid="venue-add-parking">Parking nearby: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</span>
               </p>
               <div className="vam-tiles">
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('photo')} data-testid="venue-add-tile-photo">Photo<b>{photo ? '\u2713' : '+'}</b></button>
