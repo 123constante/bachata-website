@@ -40,15 +40,13 @@ export interface PeopleGroupProps {
   renderPerson?: (p: GroupPerson) => ReactNode;
   /** New look: drawn between the person rows and the Add button (pending invites). */
   beforeAdd?: ReactNode;
-  /** New look: rows drawn inside beforeAdd (pending invites); "None yet" stays off while there are any. */
-  extraRows?: number;
 }
 
 /** With flag organiserPickerList the picker reads the page's team itself unless a caller passes teamIds. */
 const Picker = (p: PeoplePickerScreenProps) => (flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
 
 /** One people group of the session sheet: label, chips with x, "None yet", picker + Add, or read-only. */
-export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson, beforeAdd, extraRows = 0 }: PeopleGroupProps) {
+export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson, beforeAdd }: PeopleGroupProps) {
   const match = look === 'match' && flags.organiserMatchEventPage;
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState<PickerRow | null>(null);
@@ -74,7 +72,7 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
     <div className="grp" data-testid={`grp-${label}`}>
       <div className="flab">{label}</div>
       <div className="chipsw">
-        {people.length === 0 && !(match && extraRows > 0) ? (
+        {people.length === 0 ? (
           <span className="hint">{V2.session.noneYet}</span>
         ) : match ? (
           <div className="pm-rows pm-people">
