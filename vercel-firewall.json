@@ -42,9 +42,9 @@
     },
     {
       "id": "rule_bypass_ai_search_bots_95fozn",
-      "name": "Bypass AI search bots",
+      "name": "Bypass AI search and user fetches",
       "active": true,
-      "description": "OAI-SearchBot (ChatGPT search) and PerplexityBot may crawl, so our pages can be cited. The ai_bots managed rule would deny them; custom rules run before it. Training bots stay denied.",
+      "description": "OAI-SearchBot, PerplexityBot (search) and ChatGPT-User (a person asked). ai_bots would deny them. Training bots stay denied. UA is spoofable and bypass skips later rules: revisit before bot_protection blocks.",
       "conditionGroup": [
         {
           "conditions": [
@@ -54,6 +54,11 @@
         {
           "conditions": [
             { "type": "user_agent", "op": "sub", "value": "PerplexityBot" }
+          ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "ChatGPT-User" }
           ]
         }
       ],
