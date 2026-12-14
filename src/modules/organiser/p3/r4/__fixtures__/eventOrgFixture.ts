@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
 import { parseEventWorkspace, type EventWorkspace } from '../../../events/eventModel';
 import { organiserHomeQueryKey } from '../../../shared/selfServeApi';
+import { unclaimedKey } from '../../v2/ClassInvites';
 
 /**
  * Data for the ev-o-* cases of the event fixture page (the Organisers box on the event page: docs/briefs/ev-organisers-fixtures-frames.md).
@@ -67,7 +68,11 @@ export function seedOrg(qc: QueryClient, c: OrgCase, ctx: OrgCtx) {
     const page = (id: string, series: unknown[]) => ({ ...runs, id, name: NAMES[id], slug: id, role: 'owner', lifecycle_status: 'live', series });
     qc.setQueryData(organiserHomeQueryKey(ctx.userId), { ...home, organisers: [page(ORG_LATIN, runs.series as unknown[]), page(ORG_SUNDAY, [])] });
   }
-  if (twoRooms(c)) qc.setQueryData(['p3-venue-rooms', VENUE], ROOMS);
+  if (twoRooms(c)) {
+    qc.setQueryData(['p3-venue-rooms', VENUE], ROOMS);
+    // The two-room night has no James, so the base fixture's unclaimed key is missed: seed the one for its teachers, every Friday.
+    ctx.FRIDAYS.forEach((_, i) => qc.setQueryData(unclaimedKey(`${ctx.BF}-${i}`, ['fx-p-ana', 'fx-p-marco', 'fx-p-sofia']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]));
+  }
   setLinked(qc, c, ctx, linkedAtStart(c));
 }
 

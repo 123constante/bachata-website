@@ -57,6 +57,12 @@ describe('ev-o fixture cases', () => {
     for (const w of ['Sensual class', 'Studio', 'Social', 'DJ Leo', 'Sofia', 'Marco']) expect(t).toContain(w);
     expect(t).not.toContain('James');
   });
+  it.each(['ev-o-other-off', 'ev-o-two-pages'] as const)('%s shows Not claimed on Sofia in the two-room night', async (c) => {
+    at(c);
+    await screen.findByTestId('r4-shell', {}, { timeout: 6000 });
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="nn-timeline"]')?.textContent).toContain('Sofia'), { timeout: 4000 });
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="nn-timeline"]')?.textContent).toContain('Not claimed'), { timeout: 4000 });
+  });
   it('has a taps entry for every case', () => {
     expect(Object.keys(taps).sort()).toEqual([...ORG_CASES].sort());
   });
