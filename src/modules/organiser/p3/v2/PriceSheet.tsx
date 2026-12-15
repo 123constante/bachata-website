@@ -18,6 +18,7 @@ import { shortDay } from './eventStatusModel';
 import './people.css';
 import './tickets-sheet.css';
 import { flags } from '@/lib/featureFlags';
+import { eventLock } from '../../shared/eventState';
 
 const P = V2.priceSheet;
 
@@ -83,6 +84,8 @@ export interface PriceSheetProps {
   matchSelling?: boolean;
   /** matched look: the short date line, "Fri 18 Dec" (falls back to `long`). */
   shortDate?: string;
+  /** matched look, ended or archived event: the prices are shown, nothing can be saved (set only from NightPriceSheetInner). */
+  readOnlyOver?: boolean;
 }
 
 /** Matched look date line: "Fri 18 Dec" (London date, English, no year). Falls back to the long words. */
@@ -162,6 +165,15 @@ export function PriceSheet(p: PriceSheetProps) {
   let body;
   if (p.state === 'loading') {
     body = <p className="txt" data-testid="price-loading">{P.loading}</p>;
+  } else if (p.state === 'door' && p.readOnlyOver) {
+    body = (
+      <>
+        <p className="txt" data-testid="price-date"><b>{p.shortDate || p.long}</b></p>
+        <p className="txt" data-testid="price-over" style={{ fontSize: 13, lineHeight: '17.55px', color: 'rgb(107, 95, 87)' }}>{P.matchOver}</p>
+        <label className="flab" htmlFor="p-door">{P.doorField}</label>
+        <input id="p-door" className="fld" type="number" readOnly aria-readonly value={door} />
+      </>
+    );
   } else if (p.state === 'door') {
     body = (
       <>
@@ -210,6 +222,21 @@ export function PriceSheet(p: PriceSheetProps) {
       <>
         <p className="txt" data-testid="price-notickets">{P.noTickets}</p>
         <button type="button" className="btn pri" data-testid="price-add" onClick={p.onGoTickets}>{P.addFirst}</button>
+      </>
+    );
+  } else if (p.readOnlyOver) {
+    body = (
+      <>
+        <p className="txt" data-testid="price-date"><b>{p.shortDate || p.long}</b></p>
+        <p className="txt" data-testid="price-over" style={{ fontSize: 13, lineHeight: '17.55px', color: 'rgb(107, 95, 87)' }}>{P.matchOver}</p>
+        {p.tickets.map((t) => (t.pence <= 0
+          ? <p key={t.id} className="txt" data-testid={`price-free-${t.id}`}><b>{t.name}</b>: {P.free}</p>
+          : (
+            <div key={t.id}>
+              <label className="flab" htmlFor={`p-${t.id}`} style={{ fontSize: 12, lineHeight: '16.2px', fontWeight: 400, color: 'rgb(107, 95, 87)' }}>{P.ticketField(t.name)}</label>
+              <input id={`p-${t.id}`} className="fld" type="number" readOnly aria-readonly value={String(t.pence / 100)} />
+            </div>
+          )))}
       </>
     );
   } else {
@@ -266,6 +293,7 @@ type NightPriceSheetProps = {
 };
 function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, long, day, dateWords, oneOff, changed, onSave, onBack, onGoTickets, onLink, onClose }: NightPriceSheetProps & { early: Set<string> | null; matchSelling?: boolean }) {
   const s = ws.series;
+  const over = !!matchSelling && eventLock(s.lifecycle_status) !== null;
   const orgId = ws.organiserIds?.[0];
   const stripe = useStripe(orgId);
   const types = useSeriesTypes(orgId, s.id, false);
@@ -358,6 +386,6 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   return (
     <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
-      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} shortDate={matchSelling ? shortNightDate(date.occurrence_date, dateWords) : undefined} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
+      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} readOnlyOver={over || undefined} shortDate={matchSelling ? shortNightDate(date.occurrence_date, dateWords) : undefined} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );
 }
