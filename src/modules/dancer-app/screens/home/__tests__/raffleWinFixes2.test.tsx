@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** raffleWinFixes2: model, home card and status pages; switch off = today, on = the fixes. */
+/** raffleWinFixes2: model, home card and status pages (the ON path; the switch is always on). */
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -34,7 +34,6 @@ beforeEach(() => { flag.fx = true; flag.fix = false; setTestUser({ id: 'u1' }); 
 afterEach(cleanup);
 
 describe('parseMyWins scanned win', () => {
-  it('off: skipped', () => expect(parseMyWins(scanned())).toBeNull());
   it('on: a card, attended, no token', () => {
     const c = parseMyWins(scanned(), true, '2026-11-30');
     expect(c?.attended).toBe(true);
@@ -55,7 +54,7 @@ describe('parseMyWins scanned win', () => {
 });
 
 describe('home card', () => {
-  it('flyer shows whole, blurred backdrop, no title in box; switch off keeps the gradient', async () => {
+  it('flyer shows whole, blurred backdrop, no title in box', async () => {
     rpc.mockResolvedValue({ data: locked, error: null });
     shell();
     const fly = await screen.findByTestId('raffle-win-flyer');
@@ -64,12 +63,6 @@ describe('home card', () => {
     expect(screen.getByTestId('gt-heading').style.color).toBe('var(--b-ink, var(--da-text))');
     fireEvent.error(fly);
     expect(await screen.findByTestId('gt-flyer-title')).toBeTruthy();
-    cleanup();
-    flag.fx = false;
-    rpc.mockResolvedValue({ data: locked, error: null });
-    shell();
-    expect(await screen.findByTestId('gt-flyer-title')).toBeTruthy();
-    expect(screen.queryByTestId('raffle-win-flyer')).toBeNull();
   });
   it('scanned win shows You\u2019re in with a 32px stamp and reloads when the door closes', async () => {
     rpc.mockResolvedValueOnce({ data: locked, error: null });
@@ -82,7 +75,7 @@ describe('home card', () => {
     expect(screen.queryByTestId('gt-flyer-title')).toBeNull();
     expect(rpc).toHaveBeenCalledTimes(2);
   });
-  it('load failed shows on any visit with the new box; off shows nothing', async () => {
+  it('load failed shows on any visit with the new box', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     shell();
     const box = await screen.findByTestId('raffle-win-load-failed');
@@ -91,12 +84,6 @@ describe('home card', () => {
     rpc.mockResolvedValue({ data: locked, error: null });
     fireEvent.click(screen.getByTestId('raffle-win-retry'));
     await waitFor(() => expect(screen.getByTestId('raffle-win-card')).toBeTruthy());
-    cleanup();
-    flag.fx = false;
-    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    shell();
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
-    expect(screen.queryByTestId('raffle-win-load-failed')).toBeNull();
   });
 });
 
@@ -112,12 +99,6 @@ describe('status pages', () => {
     cleanup();
     page('ended');
     expect(screen.getByTestId('win-ended-message').textContent).toBe('Message us');
-  });
-  it('off: today', () => {
-    flag.fx = false;
-    page('other');
-    expect(screen.getByText(/Message the organiser if that was not you/)).toBeTruthy();
-    expect(screen.getByTestId('win-status-other').className).toContain('min-h-[100dvh]');
   });
 });
 
@@ -153,17 +134,5 @@ describe('status page look (mockup, 390x844)', () => {
     expect(msg.style.fontWeight).toBe('600');
     expect(msg.style.fontSize).toBe('16px');
     expect(msg.style.textDecoration).toBe('underline');
-  });
-  it('off: classes unchanged, no inline look', () => {
-    flag.fx = false;
-    flag.fix = true;
-    page('other');
-    expect(screen.getByTestId('win-status-other').getAttribute('style')).toBeNull();
-    const wa = screen.getByTestId('win-message-whatsapp');
-    expect(wa.getAttribute('style')).toBeNull();
-    expect(wa.className).toContain('font-bold');
-    const see = screen.getByText('See what is on');
-    expect(see.getAttribute('style')).toBeNull();
-    expect(see.className).toContain('underline underline-offset-4');
   });
 });

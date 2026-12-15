@@ -159,13 +159,12 @@ describe('golden door sheet and icons (prototype A)', () => {
 
 describe('homeGoldenLook (prototype A)', () => {
   const Probe = () => <i data-testid="probe">{String(useHasRaffleWin())}</i>;
-  it('gradient even with a poster, gold chip, Fraunces heading, win store true', async () => {
+  it('whole flyer with a poster, gold chip, Fraunces heading, win store true', async () => {
     flag.look = true;
     rpc.mockResolvedValue({ data: WIN(NIGHT), error: null });
     render(<QueryClientProvider client={new QueryClient()}><Probe /><HomeRaffleWin /></QueryClientProvider>);
-    const title = await screen.findByTestId('gt-flyer-title');
-    expect((title.parentElement as HTMLElement).style.background).toContain('linear-gradient');
-    expect(screen.queryByTestId('raffle-win-flyer')).toBeNull();
+    expect(await screen.findByTestId('raffle-win-flyer')).toBeTruthy();
+    expect(screen.queryByTestId('gt-flyer-title')).toBeNull();
     expect((screen.getByTestId('gt-chip') as HTMLElement).style.background).toBe('rgb(242, 181, 68)');
     expect((screen.getByTestId('gt-heading') as HTMLElement).style.fontFamily).toContain('Fraunces');
     expect(screen.getByTestId('probe').textContent).toBe('true');
