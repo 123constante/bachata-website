@@ -290,3 +290,4 @@ h2.v2-card-h { display: block; color: #1a1a1a; visibility: visible; }
 .ev2 .tcard .s { font-size: 14px; color: #464646; }
 .ev2 .plist { margin: 6px 0 0; font-size: 13px; color: #696969; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-variant-numeric: tabular-nums; }
 .ev2 .v2-fixline:focus-visible { text-decoration: underline; }
+.ev2-sheet-close-word { min-height: 40px; min-width: 52px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; cursor: pointer; }

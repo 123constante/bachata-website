@@ -30,3 +30,31 @@ GAP (fixed): states 2-3 showed the round X while every other organiser sheet (`E
 GAP (fixed): states 9-10 had no `.row` rule outside `.ev2-sheet`. `EditorV2.tsx` not edited (classes exist).
 
 covered 12 of 12
+
+## Place 3: every `V2Sheet` caller that passes `closeWord` (brief 2)
+
+Default rule added: `v2.css` `.ev2-sheet-close-word` (one class, lowest specificity; every scoped rule below is 2+ classes or a later, equal-or-higher selector, so it still wins).
+
+| # | Caller (file:line) | Class that styles its close word | Changes from default rule? |
+|---|--------------------|----------------------------------|----------------------------|
+| 1 | `v2/FlyerSheet.tsx:193` | `.fl1` `flyerSheet.css:6` | Partial rule: now also padding 0, Inter font family, pointer cursor (was browser button defaults) |
+| 2 | `v2/OrgSheet.tsx:88` | `.org-sheet` `orgSheet.css:6` | No (full) |
+| 3 | `v2/VideoSheet.tsx:97` | `.vs1` `videoSheet.css:5` | Partial rule: same as #1 (padding 0, Inter, pointer) |
+| 4 | `v2/EventStatusSheets.tsx:25` | `.evs-sheet` `eventStatus.css:6,35` | No (full) |
+| 5 | `v2/EventShell.tsx:69` | `.ses-sheet` `sessionSheet.css:6` | No (full) |
+| 6 | `v2/ClassInvites.tsx:128` | `.pm-sheet` `people.css:27` | Partial rule: now also min-width 52, padding 0, line-height 25.65, Inter, pointer |
+| 7 | `v2/ClassInvites.tsx:202` | `.pm-sheet` `people.css:27` | Partial rule: same as #6 |
+| 8 | `v2/NightChanged.tsx:200` | `.nc` `nightChanged.css:8` | No (full) |
+| 9 | `v2/RemoveExtra.tsx:110` | `.cn1` `cancelSheets.css:6` (`rx1` adds nowrap) | No (full) |
+| 10 | `v2/RepeatSheetV2.tsx:39` | `.fd-sheet.fd-ev` `firstDate.css:36` | No (full) |
+| 11 | `v2/WhenSheet.tsx:142` | `.fd-sheet.fd-ev` `firstDate.css:36` | No (full) |
+| 12 | `v2/SessionSheetV2.tsx:174` | `.ses-sheet` `sessionSheet.css:6` | No (full) |
+| 13 | `v2/VenueFind.tsx:114` | `.vf-sheet` `venueFind.css:5` | No (full) |
+| 14 | `v2/CancelNight.tsx:63` | `.cn1` `cancelSheets.css:6` | No (full) |
+| 15 | `r4/PastSheets.tsx:41` | `.pst-sheet` `pastSheets.css:6` | No (full) |
+| 16 | `r4/PastSheets.tsx:73` | `.pst-sheet` `pastSheets.css:6` | No (full) |
+| 17 | `r4/R4FestivalTop.tsx:78` | NONE (the fixed gap) | Yes, intended: now terracotta 19px/600, 40px tap height |
+
+Sheets that change slightly because their scoped rule sets only some properties: #1, #3 (padding, font family, cursor), #6, #7 (min-width, padding, line-height, font family, cursor). All four already set colour, size, weight, min-height, no background and no border, so the look is the same; only the hidden button padding goes to 0.
+
+covered 17 of 17
