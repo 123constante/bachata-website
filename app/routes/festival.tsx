@@ -26,7 +26,6 @@ import type { Route } from "./+types/festival";
 import { redirect } from "react-router";
 import { subdomainRedirectQuery } from "@/lib/refCode";
 import {
-  eventSubdomainLinksEnabled,
   eventSubdomainOrigin,
   isSubdomainLabel,
   isWwwOrApexHost,
@@ -54,7 +53,7 @@ export const loader = withSsrLoaderTimeout("festival-loader", async function loa
   // subdomain hosts, or a slug that is not a valid label: today's flow below.
   const requestHost =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
-  if (eventSubdomainLinksEnabled() && isWwwOrApexHost(requestHost) && isSubdomainLabel(ref.slug)) {
+  if (isWwwOrApexHost(requestHost) && isSubdomainLabel(ref.slug)) {
     const search = new URL(request.url).searchParams;
     const occ = search.get("occurrenceId");
     const qs = subdomainRedirectQuery(occ && UUID_RE.test(occ) ? occ : null, search);

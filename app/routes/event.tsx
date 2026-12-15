@@ -18,8 +18,6 @@ import { hiddenEventResponse } from "../lib/hiddenEventResponse";
 import { buildEventSeoHead } from "../lib/eventSeoText";
 import {
   EVENT_SUBDOMAIN_WWW_HOME,
-  eventHostServable,
-  eventSubdomainLinksEnabled,
   eventSubdomainOrigin,
   isSubdomainLabel,
   isWwwOrApexHost,
@@ -50,8 +48,7 @@ const ENDED_DOOR_BUDGET_MS = 1500;
 const OG_TALL_BUDGET_MS = 2500;
 const OG_TALL_HEADER = "X-OG-Tall";
 const OG_LAYOUT_HEADER = "X-OG-Layout";
-// Event SEO title/description switch (server env, default OFF). Same read style
-// as EVENT_SUBDOMAIN_LINKS. Off: loader data + meta are exactly as before.
+// Event SEO title/description switch (server env, default OFF). Off: loader data + meta are exactly as before.
 const SEO_TITLE_HEADER = "X-Seo-Title";
 const SEO_GEO_BUDGET_MS = 1500;
 export function eventSeoTitlesEnabled(env: Record<string, string | undefined> = process.env): boolean {
@@ -155,9 +152,6 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
     request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
   const hostInfo = parseEventHost(requestHost);
   if (hostInfo.kind !== "none") {
-    // Flag OFF and label not in EVENT_SUBDOMAIN_TEST_LABELS (default): not live,
-    // send everyone to the main site.
-    if (!eventHostServable(hostInfo.label)) throw redirect(EVENT_SUBDOMAIN_WWW_HOME, 302);
     if (hostInfo.kind === "www-event") {
       const night = new URL(request.url).searchParams.get("night");
       throw redirect(`${eventSubdomainOrigin(hostInfo.label)}${night ? `/${night}` : ""}`, 301);
@@ -228,11 +222,10 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
   }
 
   // D2a: www/apex /event/<slug|uuid|old-slug> -> the CURRENT slug's subdomain in
-  // ONE hop, flag ON only. Runs before the 301s below so it replaces them when it
+  // ONE hop. Runs before the 301s below so it replaces them when it
   // applies. Not for the subdomain's own path (hostInfo none only) nor *.vercel.app.
   if (
     hostInfo.kind === "none" &&
-    eventSubdomainLinksEnabled() &&
     isWwwOrApexHost(requestHost) &&
     isSubdomainLabel(resolved?.slug)
   ) {

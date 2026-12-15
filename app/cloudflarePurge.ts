@@ -53,7 +53,7 @@ import {
   STAMP_PLACEHOLDER_ID,
   STAMP_PLACEHOLDER_SLUG,
 } from "./cacheTags";
-import { eventSubdomainLinksEnabled, eventSubdomainOrigin, isSubdomainLabel } from "./lib/eventSubdomain";
+import { eventSubdomainOrigin, isSubdomainLabel } from "./lib/eventSubdomain";
 
 // The production hostname Cloudflare caches. Apex redirects here; previews are
 // not behind Cloudflare. Mirrors BASE_URL in app/routes/sitemap.tsx.
@@ -290,8 +290,8 @@ export async function planCloudflarePurge(
           break;
         }
         const slug = await slugFor(rule.table, id);
-        // D2a: an /event page also lives at <slug>.bachatacalendar.co.uk/ (flag ON).
-        if (slug && rule.basePaths.includes("/event") && eventSubdomainLinksEnabled() && isSubdomainLabel(slug)) {
+        // D2a: an /event page also lives at <slug>.bachatacalendar.co.uk/ .
+        if (slug && rule.basePaths.includes("/event") && isSubdomainLabel(slug)) {
           subdomainUrls.add(`${eventSubdomainOrigin(slug)}/`);
         }
         for (const base of rule.basePaths) {

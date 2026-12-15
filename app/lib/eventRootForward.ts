@@ -1,6 +1,5 @@
 import {
   RESERVED_LABELS,
-  eventSubdomainLinksEnabled,
   isSubdomainLabel,
   isWwwOrApexHost,
   parseEventHost,
@@ -32,13 +31,8 @@ export const APP_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 /** The lower-cased label to resolve as an event name, or null. */
-export function rootForwardCandidate(
-  host: string | null,
-  seg: string,
-  env: Record<string, string | undefined> = process.env,
-): string | null {
+export function rootForwardCandidate(host: string | null, seg: string): string | null {
   if (parseEventHost(host).kind !== "none") return null;
-  if (!eventSubdomainLinksEnabled(env)) return null;
   if (!isWwwOrApexHost(host)) return null;
   if (parseNightPath(seg)) return null;
   const label = seg.toLowerCase();

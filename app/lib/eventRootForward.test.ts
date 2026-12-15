@@ -45,15 +45,15 @@ describe("rootForwardCandidate", () => {
     [WWW, "UnidosFlow", "unidosflow"],
     ["bachatacalendar.co.uk", "unidosflow", "unidosflow"],
   ])("%s /%s -> %s", (host, seg, want) => {
-    expect(rootForwardCandidate(host, seg, {})).toBe(want);
+    expect(rootForwardCandidate(host, seg)).toBe(want);
   });
 
   it.each(["tonight", "home", "account", "www", "admin", "19-dec", "uni-dos"])("/%s -> null", (seg) => {
-    expect(rootForwardCandidate(WWW, seg, {})).toBeNull();
+    expect(rootForwardCandidate(WWW, seg)).toBeNull();
   });
 
   it.each(["x.vercel.app", "localhost:3000", "unidosflow.bachatacalendar.co.uk", null])("host %s -> null", (host) => {
-    expect(rootForwardCandidate(host, "unidosflow", {})).toBeNull();
+    expect(rootForwardCandidate(host, "unidosflow")).toBeNull();
   });
 });
 
