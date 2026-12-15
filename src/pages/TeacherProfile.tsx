@@ -34,6 +34,8 @@ import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
 import { personTemplateModel } from '@/modules/person-page/template/model';
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
 import { TeacherCard, classesStateOf } from '@/modules/person-page/template/TeacherCard';
+import { RestoreRolePage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
+import { TeacherCards } from '@/modules/person-page/restore/TeacherDjCards';
 
 type TeacherRow = {
   id: string;
@@ -76,7 +78,8 @@ type TeacherRow = {
  */
 const noSubscribe = () => () => {};
 
-function TeacherTemplatePage({ id, slug, teacher }: { id: string; slug?: string | null; teacher: TeacherRow }) {
+/** restore: the dancer-restore look (flags.dancerRestore && personTemplate), same reads and model. */
+function TeacherTemplatePage({ id, slug, teacher, restore = false }: { id: string; slug?: string | null; teacher: TeacherRow; restore?: boolean }) {
   const person = usePersonSnapshot(id);
   // The timeline is not dehydrated by the loader: read it after mount (server and first client render match).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -109,7 +112,12 @@ function TeacherTemplatePage({ id, slug, teacher }: { id: string; slug?: string 
     [id, slug, snap, teacher, timeline.data],
   );
   const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: model.top.name ?? undefined, isLoading: false });
-  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data })} /> : null;
+  const classesState = classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data });
+  if (restore) {
+    const cards = model.roleCard.kind === 'teacher' ? <TeacherCards card={model.roleCard} about={model.about} state={classesState} /> : null;
+    return <RestoreRolePage role="teacher" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, teacher.photo_url)} cards={cards} onRetry={() => {}} />;
+  }
+  const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesState} /> : null;
   return (
     <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/teachers">
       <PersonTemplate model={model} photo={personCardPhoto(null, teacher.photo_url)} roleCard={card} tabsPending={!person.answered} />
@@ -181,7 +189,7 @@ const TeacherProfile = () => {
     buildPath: (s) => `/teachers/${s}`,
   });
   const navigate = useNavigate();
-  const { data: teacher, isLoading, error } = useQuery({
+  const { data: teacher, isLoading, error, refetch } = useQuery({
     queryKey: ['teacher-profile', id],
     queryFn: async () => {
       if (!id) throw new Error('Teacher ID is required');
@@ -271,6 +279,12 @@ const TeacherProfile = () => {
   const { citySlug } = useCity();
   const classesPath = buildCityPath(citySlug, 'classes');
 
+  // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, not-found and failed too, in the restored page.
+  if (flags.dancerRestore && flags.personTemplate) {
+    const status = restoreStatus(isLoading || resolved.isLoading, error, !!(teacher && id), 'Teacher not found');
+    if (status === 'ready' && teacher && id) return <TeacherTemplatePage id={id} slug={resolved.slug} teacher={teacher} restore />;
+    return <RestoreRolePage role="teacher" id={id} slug={resolved.slug} status={status} onRetry={() => void refetch()} />;
+  }
   // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls through to
   // the existing not-found state below. Flag OFF: this block is skipped and the page is as before.
   if (flags.personTemplate && (isLoading || (teacher && id && !error))) {

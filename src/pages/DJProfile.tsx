@@ -29,6 +29,8 @@ import { personTemplateModel, type TemplateClass } from '@/modules/person-page/t
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
 import { classesStateOf } from '@/modules/person-page/template/TeacherCard';
 import { DjCard } from '@/modules/person-page/template/DjCard';
+import { RestoreRolePage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
+import { DjCards } from '@/modules/person-page/restore/TeacherDjCards';
 
 type DJRow = {
   id: string;
@@ -120,7 +122,8 @@ const DjShare = ({ title, path }: { title: string; path: string }) => {
  */
 const noSubscribe = () => () => {};
 
-function DjTemplatePage({ id, slug, dj, appearances }: { id: string; slug?: string | null; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined } }) {
+/** restore: the dancer-restore look (flags.dancerRestore && personTemplate), same reads and model. */
+function DjTemplatePage({ id, slug, dj, appearances, restore = false }: { id: string; slug?: string | null; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined }; restore?: boolean }) {
   const person = usePersonSnapshot(id);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   // Hidden profile (null) or error = no bio and no extras languages; About is optional, so never an error line.
@@ -162,9 +165,12 @@ function DjTemplatePage({ id, slug, dj, appearances }: { id: string; slug?: stri
     [id, slug, snap, dj, extras, appearances.rows],
   );
   const breadcrumbs = buildBreadcrumbs('dj.detail', { entityName: model.top.name ?? undefined, isLoading: false });
-  const card = model.roleCard.kind === 'dj'
-    ? <DjCard card={model.roleCard} eventsState={classesStateOf({ mounted, isLoading: appearances.isLoading, isError: appearances.isError, data: appearances.data })} />
-    : null;
+  const eventsState = classesStateOf({ mounted, isLoading: appearances.isLoading, isError: appearances.isError, data: appearances.data });
+  if (restore) {
+    const cards = model.roleCard.kind === 'dj' ? <DjCards card={model.roleCard} about={model.about} state={eventsState} /> : null;
+    return <RestoreRolePage role="dj" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, firstPhoto(dj.photo_url))} cards={cards} onRetry={() => {}} />;
+  }
+  const card = model.roleCard.kind === 'dj' ? <DjCard card={model.roleCard} eventsState={eventsState} /> : null;
   return (
     <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/djs">
       <PersonTemplate model={model} photo={personCardPhoto(null, firstPhoto(dj.photo_url))} roleCard={card} tabsPending={!person.answered} />
@@ -190,7 +196,7 @@ const DJProfile = () => {
   const worlds = flags.personWorlds;
   const person = usePersonSnapshot(worlds ? id : undefined);
 
-  const { data: dj, isLoading, error } = useQuery({
+  const { data: dj, isLoading, error, refetch } = useQuery({
     queryKey: ['dj-profile', id],
     queryFn: async () => {
       if (!id) throw new Error('DJ ID is required');
@@ -260,6 +266,13 @@ const DJProfile = () => {
     return { upcoming: up, past: pastGigs, isLive: live };
   }, [appearances]);
 
+  // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, not-found and failed too, in the restored page.
+  if (flags.dancerRestore && flags.personTemplate) {
+    const status = restoreStatus(isLoading || resolved.isLoading, error, !!(dj && id), 'DJ not found');
+    const rows = { data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances };
+    if (status === 'ready' && dj && id) return <DjTemplatePage id={id} slug={resolved.slug} dj={dj} appearances={rows} restore />;
+    return <RestoreRolePage role="dj" id={id} slug={resolved.slug} status={status} onRetry={() => void refetch()} />;
+  }
   // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls
   // through to the existing not-found states. Flag OFF: skipped, the page is as before.
   if (flags.personTemplate && (isLoading || (dj && id && !error))) {
