@@ -76,7 +76,7 @@ export function parseNight(v: unknown): RaffleNight | null {
     winner: w ? { firstName: str(w.first_name), drawnAt: str(w.drawn_at) ?? str(w.locked_at), entriesAtDraw: num(w.entries_at_draw) } : null,
     canSet: o.can_set === true,
     refuseReason: str(o.refuse_reason),
-    winnerRole: !('winner_role' in o) ? 'absent' : o.winner_role === 'leader' || o.winner_role === 'follower' ? o.winner_role : null,
+    winnerRole: !('winner_role' in o) ? 'absent' : (() => { const k = typeof o.winner_role === 'string' ? o.winner_role.toLowerCase() : ''; return k === 'leader' || k === 'follower' ? k : null; })(),
     winnersCount: (() => { const c = num(o.winners_count); return c !== null && c >= 1 ? Math.min(10, Math.floor(c)) : null; })(),
   };
 }

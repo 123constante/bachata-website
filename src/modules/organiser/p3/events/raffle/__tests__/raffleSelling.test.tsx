@@ -51,6 +51,13 @@ describe('organiserMatchSelling', () => {
     expect(screen.queryByTestId('raffle-role')).toBeNull();
     expect(screen.queryByText('Anyone')).toBeNull();
   });
+  it('winner_role as the database stores it (Follower): Followers chip is selected', async () => {
+    serve(read(row({ winner_role: 'Follower' })));
+    wrap();
+    await screen.findByTestId('raffle-winners');
+    expect(screen.getByText('Followers').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Anyone').getAttribute('aria-pressed')).toBe('false');
+  });
   it('manager: greyed, view only line, nothing sent', async () => {
     serve(read(row(), { role: 'manager' }));
     wrap();

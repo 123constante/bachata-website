@@ -17,5 +17,5 @@ Read: `organiser_raffle_nights_v1` (raffleApi.ts `fetchRaffleNights`, parsed in 
 | Loading / error / no row | query state | legacy | |
 | Refusals | raffle_locked, night_past, invalid_role, permission_denied, network | one line, saved value restored, refetch | refusedLine |
 
-GAPs: `winner_role` / `winners_count` not yet in prod (separate DB change; role value strings `leader`/`follower` assumed, `null` = Anyone). One-off detection (drops "(same every week)") = single night in the series read and no more dates; no explicit field. "Off by us" = the series admin lock on a closed night.
-Coverage: 12 rows, 12 handled, 2 GAPs.
+GAPs: `winner_role` and `winners_count` are in prod since 2026-12-15 (admin#3401); the row returns `Leader`/`Follower`/null, the model lowercases it, the RPC takes `leader`/`follower`/null. One-off detection (drops "(same every week)") = single night in the series read and no more dates; no explicit field. "Off by us" = the series admin lock on a closed night.
+Coverage: 12 rows, 12 handled, 1 GAP (one-off detection).
