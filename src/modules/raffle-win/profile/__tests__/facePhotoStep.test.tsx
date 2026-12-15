@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
   hasFace: vi.fn(),
   check: vi.fn(),
   cutout: vi.fn(),
-  flags: { raffleCutout: false, raffleWinnerRules: true, facePhoto: true },
+  flags: { raffleCutout: false, facePhoto: true },
 }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
@@ -31,7 +31,7 @@ afterEach(() => {
   vi.clearAllMocks();
   created.length = 0;
   revoked.length = 0;
-  Object.assign(m.flags, { raffleCutout: false, raffleWinnerRules: true, facePhoto: true });
+  Object.assign(m.flags, { raffleCutout: false, facePhoto: true });
 });
 
 const file = (name = 'a.jpg') => new File(['x'], name, { type: 'image/jpeg' });

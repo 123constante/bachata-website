@@ -96,7 +96,7 @@ export async function cutOutPerson(file: File): Promise<Blob | null> {
 }
 
 // Same-origin assets (public/mediapipe): prod CSP script-src blocks the CDN.
-// Face check only (flag raffleWinnerRules). Own loader: never builds the segmenter.
+// Face check only. Own loader: never builds the segmenter.
 // true / false = answer; null = could not check (loader failed, threw, over 8s). Never throws.
 let faceLoading: Promise<Awaited<ReturnType<Mp['FaceDetector']['createFromOptions']>>> | null = null;
 function loadFace() {
