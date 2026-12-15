@@ -37,18 +37,23 @@ describe('PauseUntilSheet', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith('2027-01-20');
   });
-  it('Pick a date is a month calendar: any day tomorrow..today+365, one pick, ONE confirm', () => {
+  it('Pick a date is a month calendar inside the picker: only the event\'s own nights, one pick, ONE confirm', () => {
     const { onConfirm } = mount();
     fireEvent.click(btn('Pick a date'));
     expect(screen.getByTestId('pu-cal-month').textContent).toBe('December 2026');
     expect((btn('Tue 15 Dec') as HTMLButtonElement).disabled).toBe(true);
     expect(btn('Wed 16 Dec').disabled).toBe(false);
+    expect(btn('Thu 17 Dec').disabled).toBe(true);
+    
     fireEvent.click(btn('Next month'));
     expect(screen.getByTestId('pu-cal-month').textContent).toBe('January 2027');
-    fireEvent.click(btn('Thu 7 Jan'));
-    fireEvent.click(btn('Pause until 7 Jan'));
+    expect(btn('Thu 7 Jan').disabled).toBe(true);
+    expect(btn('Wed 20 Jan').disabled).toBe(false);
+    fireEvent.click(btn('Wed 6 Jan'));
+    expect(btn('Pick a date').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(btn('Pause until 6 Jan'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onConfirm).toHaveBeenCalledWith('2027-01-07');
+    expect(onConfirm).toHaveBeenCalledWith('2027-01-06');
   });
   it('Not sure yet is only a choice: it shows the line, the button says Pause, and nothing saves until Pause', () => {
     const { onConfirm } = mount();
@@ -73,13 +78,14 @@ describe('PauseUntilSheet', () => {
     for (let i = 0; i < 12; i++) fireEvent.click(btn('Next month'));
     expect(screen.getByTestId('pu-cal-month').textContent).toBe('December 2027');
     expect(btn('Wed 15 Dec').disabled).toBe(false);
-    expect(btn('Thu 16 Dec').disabled).toBe(true);
+    expect(btn('Wed 22 Dec').disabled).toBe(true);
     expect(btn('Next month').disabled).toBe(true);
   });
   it('busy: Loading shows, the button says Pausing and a second tap sends nothing', () => {
     const { onConfirm } = mount({ busy: true });
     expect(screen.getByTestId('evs-loading').textContent).toBe('Loading');
-    expect(screen.getByTestId('evs-skeleton').querySelectorAll('.pu-skel')).toHaveLength(5);
+    expect(screen.queryByTestId('evs-skeleton')).toBeNull();
+    expect(screen.getAllByTestId('evs-quick').length).toBeGreaterThan(0);
     expect(btn('Pausing\u2026').disabled).toBe(true);
     fireEvent.click(btn('Pausing\u2026'));
     expect(onConfirm).not.toHaveBeenCalled();

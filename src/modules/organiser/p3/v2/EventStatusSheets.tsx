@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { PauseCalendar } from './PauseCalendar';
-import { addDaysToKey } from '@/lib/londonDate';
+import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
   EVS, PAUSE_UNTIL, dayMonth, pauseFailure, pausePicks, shortDay, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
@@ -131,6 +131,8 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const [noDate, setNoDate] = useState(false);
   const picks = pausePicks(p.nights, p.today);
   const fail = p.failure ? pauseFailure(p.failure) : null;
+  const weekdays = [...new Set(p.nights.map(weekdayOfKey))];
+  const customPick = !!pick && !picks.some((o) => o.date === pick);
   const ready = !!pick || noDate;
   const go = () => { if (!p.busy && ready) p.onConfirm(pick); };
   const goLabel = p.busy ? T.pausing : pick ? T.go(dayMonth(pick)) : noDate ? T.goNoDateBtn : T.pickPrompt;
@@ -168,43 +170,28 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
     );
   }
 
-  if (cal) {
-    return (
-      <PU onClose={p.onClose} title={T.pickDate}>
-        <PauseCalendar min={addDaysToKey(p.today, 1)} max={addDaysToKey(p.today, 365)} value={pick}
-          onPick={(d) => { setPick(d); setNoDate(false); setCal(false); }} />
-        <button type="button" className="pu-btn" data-testid="evs-back" onClick={() => setCal(false)}>{T.back}</button>
-      </PU>
-    );
-  }
-
   return (
     <PU onClose={p.onClose} title={T.title(p.name)}>
-      {p.busy ? (
-        <div className="pu-skel-wrap" aria-hidden="true" data-testid="evs-skeleton">
-          <div className="pu-skel pu-skel-wide" />
-          <div className="pu-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="pu-skel" />)}</div>
-        </div>
-      ) : (
-        <>
-          <h3 className="pu-h2">{T.ask}</h3>
-          <div className="pu-grid" role="group" aria-label={T.ask}>
-            {picks.map((o) => (
-              <button key={o.label} type="button" className="pu-tile" data-testid="evs-quick" aria-pressed={pick === o.date}
-                onClick={() => { setPick(o.date); setNoDate(false); }}><span>{o.label}</span><span className="pu-sub">{shortDay(o.date)}</span></button>
-            ))}
-            <button type="button" className="pu-tile" data-testid="evs-cal" onClick={() => setCal(true)}><span>{T.pickDate}</span></button>
-          </div>
-          <button type="button" className="pu-btn pu-quiet" data-testid="evs-not-sure" aria-pressed={noDate} onClick={() => { setPick(null); setNoDate(true); }}>{T.notSure}</button>
-          {pick && (
-            <div className="pu-target" data-testid="evs-back-on-box">
-              <b>{T.backOn(shortDay(pick))}</b>
-              <p className="pu-sub">{T.hiddenLine}</p>
-            </div>
-          )}
-          {noDate && !pick && <p className="pu-sub" data-testid="evs-no-date-line">{T.noDateLine}</p>}
-        </>
+      <h3 className="pu-h2">{T.ask}</h3>
+      <div className="pu-grid" role="group" aria-label={T.ask}>
+        {picks.map((o) => (
+          <button key={o.label} type="button" className="pu-tile" data-testid="evs-quick" aria-pressed={pick === o.date} disabled={p.busy}
+            onClick={() => { setPick(o.date); setNoDate(false); setCal(false); }}><span>{o.label}</span><span className="pu-sub">{shortDay(o.date)}</span></button>
+        ))}
+        <button type="button" className="pu-tile" data-testid="evs-cal" aria-pressed={cal || customPick} disabled={p.busy} onClick={() => setCal(!cal)}><span>{T.pickDate}</span></button>
+      </div>
+      {cal && (
+        <PauseCalendar min={addDaysToKey(p.today, 1)} max={addDaysToKey(p.today, 365)} value={pick} weekdays={weekdays}
+          onPick={(d) => { setPick(d); setNoDate(false); setCal(false); }} />
       )}
+      <button type="button" className="pu-btn pu-quiet" data-testid="evs-not-sure" aria-pressed={noDate} disabled={p.busy} onClick={() => { setPick(null); setNoDate(true); setCal(false); }}>{T.notSure}</button>
+      {pick && (
+        <div className="pu-target" data-testid="evs-back-on-box">
+          <b>{T.backOn(shortDay(pick))}</b>
+          <p className="pu-sub pu-hidden-line">{T.hiddenLine}</p>
+        </div>
+      )}
+      {noDate && !pick && <p className="pu-sub" data-testid="evs-no-date-line">{T.noDateLine}</p>}
       {p.busy && <p className="pu-sub" role="status" data-testid="evs-loading">{T.loading}</p>}
       <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy || !ready} onClick={go}>{goLabel}</button>
       <button type="button" className="pu-btn" data-testid="evs-keep" onClick={p.onClose}>{T.back}</button>
