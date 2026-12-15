@@ -35,7 +35,8 @@ describe('polished copy keeps every control', () => {
     expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Choose my night' }));
     expect(onChoose).toHaveBeenCalled();
-    expect(screen.getByText('Your photo is how the venue recognises you at the door.')).toBeTruthy();
+    expect(screen.queryByText('Your photo is how the venue recognises you at the door.')).toBeNull();
+    expect(screen.getByText('Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.')).toBeTruthy();
     expect(screen.queryByText(/agree to your photo/)).toBeNull();
   });
   it('status other', () => {

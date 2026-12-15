@@ -50,19 +50,18 @@ describe('WonScreen', () => {
     const onChoose = vi.fn();
     wrap(<WonScreen onChoose={onChoose} />);
     expect(screen.getByRole('heading', { name: 'You won!' })).toBeTruthy();
-    expect(screen.getByText('Free entry · one night')).toBeTruthy();
     expect(screen.getByText('Free entry to a bachata night. Pick which one.')).toBeTruthy();
-    expect(screen.getByText('Night')).toBeTruthy();
-    expect(screen.getByText('your pick goes here')).toBeTruthy();
+    expect(screen.queryByText('Night')).toBeNull();
+    expect(screen.queryByText('your pick goes here')).toBeNull();
     expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
-    expect(screen.getByText('Winners\u2019 photo and first name are shown on the site.')).toBeTruthy();
+    expect(screen.getByText('Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Choose my night' }));
     expect(onChoose).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('HonestySheet', () => {
-  it('shows the dialog, mini card, checkbox, fine print and buttons', () => {
+  it('shows the dialog, mini card, checkbox and buttons', () => {
     sheet();
     const d = screen.getByRole('dialog', { name: 'One last thing' });
     expect(d.getAttribute('aria-modal')).toBe('true');
@@ -74,7 +73,7 @@ describe('HonestySheet', () => {
     expect(card.textContent).toContain('Friday 4 Dec');
     expect(card.textContent).toContain('Bar Luna');
     expect(screen.getByRole('checkbox', { name: /I have never been to this event\./ }).getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByText('Once you lock it, only the organiser can change it.')).toBeTruthy();
+    expect(screen.queryByText('Once you lock it, only the organiser can change it.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Confirm and get my QR' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
   });

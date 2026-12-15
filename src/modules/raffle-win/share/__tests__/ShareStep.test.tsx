@@ -29,8 +29,8 @@ describe('ShareStep keep-list', () => {
   it('copy: label, title, lead, aria', async () => {
     setup();
     expect(screen.getByText('Night confirmed')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Share your win' })).toBeTruthy();
-    expect(screen.getByText('Tell your friends you are going. Your QR code is one tap back.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'You won! Show your friends' })).toBeTruthy();
+    expect(screen.getByText('Your friends can enter the next draw too.')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Share poster: won a free night at Sensual Thursdays' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/Drawing your poster/)).toBeNull());
   });

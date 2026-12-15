@@ -59,8 +59,8 @@ describe('v2 OFF', () => {
     cleanup(); photo();
     expect(screen.getByTestId('photo-door-note')).toBeTruthy();
     cleanup(); sheet();
-    expect(screen.getByText(HINT)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Confirm and get my QR' }).getAttribute('aria-describedby')).toBe('honesty-hint');
+    expect(screen.queryByText(HINT)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Confirm and get my QR' }).hasAttribute('aria-describedby')).toBe(false);
     cleanup(); sheet(false, true);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and get my QR' }));
     expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
