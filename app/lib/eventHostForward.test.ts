@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { eventHostForwardUrl } from "./eventHostForward";
-import { eventHostServable } from "./eventSubdomain";
 
 type Cond = { type: string; value?: string };
 const cfg = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
@@ -54,11 +53,5 @@ describe("eventHostForwardUrl", () => {
     expect(eventHostForwardUrl(h, "/_vercel/insights/script.js")).toBeNull();
     expect(eventHostForwardUrl(h, "/_root.data")).toBeNull();
     expect(eventHostForwardUrl(h, "/city/london-gb.data")).toBeNull();
-  });
-});
-
-describe("event host gate", () => {
-  it("serves every label (the switch is gone)", () => {
-    expect(eventHostServable("anything", {})).toBe(true);
   });
 });

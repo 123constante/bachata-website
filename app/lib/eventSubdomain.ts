@@ -16,12 +16,6 @@ export const RESERVED_LABELS: readonly string[] = [
   "www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs",
 ];
 
-/** The EVENT_SUBDOMAIN_LINKS server switch is gone: it was ON in prod and was removed
- *  2026-12-15. Always true; kept (with its signature) until the call sites go in M2c. */
-export function eventSubdomainLinksEnabled(_env: Record<string, string | undefined> = process.env): boolean {
-  return true;
-}
-
 /** Server env EVENT_SUBDOMAIN_TEST_LABELS: comma list of labels served on their own
  *  subdomain (prod test of one real event). Default empty. No longer gates anything
  *  now that the switch is gone; kept because organiserSubdomain.ts still imports it. */
@@ -30,12 +24,6 @@ export function eventSubdomainTestLabels(env: Record<string, string | undefined>
     .split(",")
     .map((l) => l.trim().toLowerCase())
     .filter(Boolean);
-}
-
-/** Every <label>.<domain> may serve its event page: the switch is gone (ON in prod,
- *  removed 2026-12-15). Always true; signature kept until the call sites go in M2c. */
-export function eventHostServable(_label: string, _env: Record<string, string | undefined> = process.env): boolean {
-  return true;
 }
 
 export type EventHost =

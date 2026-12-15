@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  eventSubdomainLinksEnabled,
   isSubdomainLabel,
   isWwwOrApexHost,
   parseEventHost,
@@ -67,12 +66,6 @@ describe("parseEventHost (rows 1, 4, 5, 7)", () => {
   it.each(RESERVED_LABELS)("reserved label %s is never an event", (l) => {
     expect(parseEventHost(`${l}.bachatacalendar.co.uk`)).toEqual({ kind: "none" });
     expect(parseEventHost(`www.${l}.bachatacalendar.co.uk`)).toEqual({ kind: "none" });
-  });
-});
-
-describe("flag (row 5)", () => {
-  it("is always on", () => {
-    expect(eventSubdomainLinksEnabled({})).toBe(true);
   });
 });
 
