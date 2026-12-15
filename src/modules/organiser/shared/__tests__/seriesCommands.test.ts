@@ -12,6 +12,7 @@ import {
   cancelCommand,
   envelope,
   lifecycleCommand,
+  setBackOnCommand,
   moveDateStep,
   overrideCommand,
   resetTimeCommand,
@@ -206,5 +207,18 @@ describe('series.remove (keep past dates)', () => {
   ];
   it.each(blocked)('removeBlocked: %s', (msg, want) => {
     expect(removeBlocked(msg, T)).toBe(want);
+  });
+
+  it('lifecycleCommand carries back_on only on a pause that names it', () => {
+    expect(lifecycleCommand('paused')).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused' } });
+    expect(lifecycleCommand('paused', {})).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused' } });
+    expect(lifecycleCommand('paused', { backOn: '2027-03-01' }).payload).toEqual({ to: 'paused', back_on: '2027-03-01' });
+    expect(lifecycleCommand('paused', { backOn: null }).payload).toEqual({ to: 'paused', back_on: null });
+    expect(lifecycleCommand('live', { backOn: '2027-03-01' }).payload).toEqual({ to: 'live' });
+  });
+
+  it('setBackOnCommand sends exactly {back_on}', () => {
+    expect(setBackOnCommand('2027-03-01')).toEqual({ kind: 'series.set_back_on', payload: { back_on: '2027-03-01' } });
+    expect(setBackOnCommand(null)).toEqual({ kind: 'series.set_back_on', payload: { back_on: null } });
   });
 });

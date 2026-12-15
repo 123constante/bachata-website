@@ -390,6 +390,9 @@ export const flags = {
   // Teachers page "Other cities" under London's list (teacher onboarding S1b), and the same group on the server list.
   // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change.
   teacherOtherCities:  import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true',
+  // Pause until a date (pause-until W1): data, command and error mapper only; no screen reads it yet.
+  // OFF = today's pause exactly. Turn on with VITE_ENABLE_PAUSE_UNTIL=true (Vercel env) -- no code change.
+  pauseUntil:          import.meta.env.VITE_ENABLE_PAUSE_UNTIL === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

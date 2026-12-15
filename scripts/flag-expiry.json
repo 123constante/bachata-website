@@ -132,5 +132,7 @@
     "waysInV2",
     "weekendPoster"
   ],
-  "expires": {}
+  "expires": {
+    "pauseUntil": "2027-01-12"
+  }
 }
