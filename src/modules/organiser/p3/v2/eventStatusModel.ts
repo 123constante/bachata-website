@@ -254,7 +254,7 @@ export const PAUSED_CARD = {
   noDate: (since: string | null) => (since ? `Paused since ${since}, no date.` : 'Paused, no date.'),
   addDate: 'Add a back-on date',
   resume: 'Resume now',
-  resuming: 'Resuming…',
+  resuming: 'Resuming\u2026',
   change: 'Change the date',
   changed: (long: string) => `Back on ${long}`,
   cleared: 'Back date cleared',
