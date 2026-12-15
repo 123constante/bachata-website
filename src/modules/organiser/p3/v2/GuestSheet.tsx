@@ -6,6 +6,7 @@ import { readNight, setNight } from '../guestlist/guestListApi';
 import { PAGE, READ_ONLY_WORDS, reasonWords } from '../guestlist/guestListModel';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
+import { GuestSelling } from './GuestSelling';
 
 export interface GuestProps {
   occurrenceId: string;
@@ -14,6 +15,9 @@ export interface GuestProps {
   /** The public event-page link of this night (the same one Share this night uses). */
   link: string | null;
   toast: (text: string) => void;
+  /** Flag organiserMatchSelling: the series id (prices) and whether the event repeats (Every week tick). */
+  seriesId?: string;
+  weekly?: boolean;
 }
 
 export const useGuestRead = (occurrenceId: string) =>
@@ -48,7 +52,11 @@ export function GuestRow(p: GuestProps) {
 }
 
 /** SH-GUEST: switch, names with their extra count, the link and Copy link. Stays open on every toggle. */
-export function GuestSheet({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
+export function GuestSheet(p: GuestProps & { open: boolean; onClose: () => void }) {
+  return flags.organiserMatchSelling ? <GuestSelling {...p} /> : <GuestSheetToday {...p} />;
+}
+
+function GuestSheetToday({ occurrenceId, longDate, link, toast, open, onClose }: GuestProps & { open: boolean; onClose: () => void }) {
   const q = useGuestRead(occurrenceId);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);

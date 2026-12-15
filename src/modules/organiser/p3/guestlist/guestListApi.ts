@@ -29,6 +29,29 @@ export async function readNight(occurrenceId: string, tab: GuestTab, query: stri
 }
 export const setNight = async (occurrenceId: string, enabled: boolean, capacity: number | null, cutoff: string | null): Promise<Outcome> =>
   asOutcome(await call('organiser_guest_list_set_night_v1', { p_occurrence_id: occurrenceId, p_enabled: enabled, p_capacity_max: capacity, p_cutoff_time: cutoff }));
+export type PriceKey = 'regular_party_price' | 'guest_list_party_price' | 'regular_class_party_price' | 'guest_list_class_party_price';
+export interface SeriesPrices extends Record<PriceKey, number | null> { description: string }
+
+/** The series' guest_list_config (prices + note). Owner screens only; a refused read throws so the sheet can say so. */
+export async function readPrices(seriesId: string): Promise<SeriesPrices> {
+  const raw = await call('organiser_guest_list_prices_get_v1', { p_series_id: seriesId });
+  const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const n = (k: string): number | null => (typeof c[k] === 'number' && Number.isFinite(c[k] as number) ? (c[k] as number) : null);
+  return {
+    regular_party_price: n('regular_party_price'), guest_list_party_price: n('guest_list_party_price'),
+    regular_class_party_price: n('regular_class_party_price'), guest_list_class_party_price: n('guest_list_class_party_price'),
+    description: typeof c.description === 'string' ? c.description : '',
+  };
+}
+/** Owner only. The patch holds ONLY the changed keys; the RPC raises on a bad value, so this maps the message to a reason. */
+export async function setPrices(seriesId: string, patch: Record<string, number | string | null>): Promise<Outcome> {
+  try {
+    await call('organiser_guest_list_prices_set_v1', { p_series_id: seriesId, p_patch: patch });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? (/^([a-z_]+):/.exec(e.message)?.[1] ?? 'unknown') : 'unknown' };
+  }
+}
 export const addName = async (occurrenceId: string, name: string, everyWeek: boolean): Promise<Outcome> =>
   asOutcome(await call('organiser_guest_list_add_v1', { p_occurrence_id: occurrenceId, p_first_name: name, p_every_week: everyWeek }));
 export const removeName = async (entryId: string, occurrenceId: string): Promise<Outcome> =>
