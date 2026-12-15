@@ -70,7 +70,7 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
         ) : (
           <>
             {state.rows.length === 0 ? (
-              <p className="tix3-empty" data-testid="tix3-empty">
+              !readOnly && (refunds || allCancelled) ? null : <p className="tix3-empty" data-testid="tix3-empty">
                 {readOnly ? 'This event had no tickets.' : 'No tickets yet. Add your first one and people can buy it.'}
               </p>
             ) : state.rows.map((r) => {
