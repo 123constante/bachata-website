@@ -83,12 +83,12 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       if (need('dance_role')) body.dance_role = a.dance_role;
       if (need('avatar_url')) body.avatar_url = a.avatar_url;
       await saveMyDancerProfile(body);
+      // Switch on only: ask for the teaching role BEFORE the re-check, so the area never opens ahead of the answer (never throws).
+      const status = isTeacherRoleSignupOn() ? await ensureMyTeachingRole() : null;
       const fresh = await completion.refetch();
       resetDancerGate(qc);
       // Open the area only on a re-check that says complete; otherwise keep the typed answers.
       if (fresh.status === 'complete') {
-        // Switch on only: the one place the teaching role is asked for (never throws).
-        const status = isTeacherRoleSignupOn() ? await ensureMyTeachingRole() : null;
         onSaved(cityName, status);
       }
       else setRecheck(finishScreenNotice(fresh, true));

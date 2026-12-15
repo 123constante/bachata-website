@@ -6,7 +6,7 @@ export type TeachingRoleStatus = 'created' | 'exists' | 'not_teacher' | 'possibl
 const KNOWN: readonly string[] = ['created', 'exists', 'not_teacher', 'possible_duplicate', 'incomplete'];
 type UntypedRpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: unknown }> };
 
-export const ensureMyTeachingRole = async (): Promise<TeachingRoleStatus> => {
+const callOnce = async (): Promise<TeachingRoleStatus> => {
   try {
     const { data, error } = await (supabase as unknown as UntypedRpc).rpc('ensure_my_teaching_role_v1');
     if (error || !data || typeof data !== 'object') return 'error';
@@ -15,4 +15,14 @@ export const ensureMyTeachingRole = async (): Promise<TeachingRoleStatus> => {
   } catch {
     return 'error';
   }
+};
+
+const RETRY_WAIT_MS = 1500;
+
+// One automatic retry after an 'error' (the call is idempotent on the server). At most 2 calls; never throws.
+export const ensureMyTeachingRole = async (): Promise<TeachingRoleStatus> => {
+  const first = await callOnce();
+  if (first !== 'error') return first;
+  await new Promise<void>((resolve) => setTimeout(resolve, RETRY_WAIT_MS));
+  return callOnce();
 };

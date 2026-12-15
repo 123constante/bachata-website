@@ -262,11 +262,24 @@ describe('TeacherProfileCheck', () => {
       expect(screen.getByTestId('area')).toBeTruthy();
     });
 
-    it('re-check incomplete: the RPC is not called', async () => {
+    it('order: the RPC is called before the re-check', async () => {
       h.roleFlag = true;
+      const order: string[] = [];
+      h.ensure.mockImplementation(async () => { order.push('rpc'); return 'created'; });
+      h.refetch.mockImplementation(async () => { order.push('refetch'); return { status: 'complete', missing: [], profileId: 'p1' }; });
+      await saveAll();
+      expect(order).toEqual(['rpc', 'refetch']);
+    });
+
+    it('re-check incomplete after created: no banner, area closed, form keeps typed answers', async () => {
+      h.roleFlag = true;
+      h.ensure.mockResolvedValue('created');
       h.refetch.mockResolvedValueOnce({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
       await saveAll();
-      expect(h.ensure).not.toHaveBeenCalled();
+      expect(h.ensure).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
+      expect(screen.queryByTestId('area')).toBeNull();
+      expect(btn()).toBeTruthy();
     });
 
     it('double tap calls it once', async () => {
