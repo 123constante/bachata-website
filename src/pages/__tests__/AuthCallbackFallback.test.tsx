@@ -23,11 +23,13 @@ const maybeSingle = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const saveMyDancerProfile = vi.hoisted(() => vi.fn());
 const resolveCanonicalCity = vi.hoisted(() => vi.fn());
+const rpc = vi.hoisted(() => vi.fn());
 const user = vi.hoisted(() => ({ id: 'u1', user_metadata: {} as Record<string, unknown> }));
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+    rpc,
     auth: {
       getSession,
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
@@ -123,6 +125,8 @@ beforeEach(() => {
   maybeSingle.mockReset();
   saveMyDancerProfile.mockReset();
   resolveCanonicalCity.mockReset();
+  rpc.mockReset();
+  rpc.mockRejectedValue(new Error('no rpc'));
   user.user_metadata = {};
   getSession.mockResolvedValue({ data: { session: { user } } });
 });
@@ -144,4 +148,51 @@ describe('AuthCallback fallback after a successful sign-in', () => {
       });
     }
   }
+});
+
+describe('AuthCallback fallback after a sign-up: Teacher/DJ ticks', () => {
+  const signup = (roles: string[] | null, seats: unknown[] | null, returnTo?: string) => {
+    maybeSingle.mockResolvedValue({ data: STUB, error: null }); // thin metadata -> fallback
+    if (roles) localStorage.setItem('pending_role_intent', JSON.stringify(roles));
+    localStorage.setItem('pending_profile_role', 'dancer');
+    rpc.mockImplementation(async (name: string) =>
+      name === 'organiser_home_v1' && seats ? { data: { organisers: seats }, error: null } : { data: null, error: { message: 'x' } },
+    );
+    const q = `?mode=signup${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`;
+    return render(
+      <MemoryRouter initialEntries={[`/auth/callback${q}`]}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="*" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: WithQueryClient },
+    );
+  };
+  const landedAt = async () => (await screen.findByTestId('landed')).textContent;
+
+  it('teacher ticks, no seat -> teacher area', async () => {
+    signup(['dancer', 'teacher'], []);
+    await waitFor(async () => expect(await landedAt()).toBe('/account/t'));
+  });
+  it('dj ticks, no seat -> dj area', async () => {
+    signup(['dancer', 'dj'], []);
+    await waitFor(async () => expect(await landedAt()).toBe('/account/dj'));
+  });
+  it('no ticks -> /', async () => {
+    signup(['dancer'], []);
+    expect(await landedAt()).toBe('/');
+  });
+  it('an organiser seat keeps today', async () => {
+    signup(['dancer', 'teacher'], [{ id: 'o1' }]);
+    expect(await landedAt()).toBe('/');
+  });
+  it('an unknown seat keeps today', async () => {
+    signup(['dancer', 'teacher'], null);
+    expect(await landedAt()).toBe('/');
+  });
+  it('an explicit returnTo still wins', async () => {
+    signup(['dancer', 'teacher'], [], '/account');
+    expect(await landedAt()).toBe('/account');
+  });
 });

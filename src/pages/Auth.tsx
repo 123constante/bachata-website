@@ -335,7 +335,10 @@ const AuthContent = () => {
       }
     }
     const isCreateAccount = mode === "signup";
-    if (isCreateAccount) {
+    // A resend keeps what the first send stored: after a reload the form is empty and would overwrite the ticks.
+    if (resend) {
+      /* leave pending_profile_role and PENDING_ROLE_INTENT_KEY as they are */
+    } else if (isCreateAccount) {
       localStorage.setItem("pending_profile_role", selectedRole as EntryRole);
       localStorage.setItem(PENDING_ROLE_INTENT_KEY, JSON.stringify(rolesDraft));
     } else {
@@ -356,7 +359,8 @@ const AuthContent = () => {
         options: {
           shouldCreateUser: isCreateAccount,
           emailRedirectTo: callbackUrl.toString(),
-          data: isCreateAccount ? {
+          // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
+          data: isCreateAccount && !resend ? {
             user_type: selectedRole,
             first_name: firstName.trim(),
             city_id: cityId,
