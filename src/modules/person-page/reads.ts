@@ -34,8 +34,7 @@ export type PersonSnapshot = {
    */
   partial?: true;
   /**
-   * Organiser pages this person is on the public team of. Present ONLY when flags.hubOrganiserCard is
-   * on (flag off = the same snapshot shape as before); a failed or missing read is [].
+   * Organiser pages this person is on the public team of; a failed or missing read is [].
    */
   organisers?: PersonOrganiser[];
 };
@@ -141,10 +140,10 @@ export async function loadPersonSnapshot(qc: QueryClient, id: string): Promise<P
         })
     : Promise.resolve(false);
 
-  const organisersP = flags.hubOrganiserCard ? fetchPersonOrganisers(id) : null;
+  const organisersP = fetchPersonOrganisers(id);
 
   const [dancer, dj, isTeacher, publicRoles] = await Promise.all([dancerP, djP, teacherP, rolesP]);
-  const organisers = organisersP ? await organisersP : null;
+  const organisers = await organisersP;
   if (!dancer) return null;
 
   const view = mapDancerPublicProfile(dancer as never);
@@ -168,7 +167,7 @@ export async function loadPersonSnapshot(qc: QueryClient, id: string): Promise<P
     roles,
     heldRoles: publicRoles ?? roles,
     djPhoto: ((Array.isArray(djPhoto) ? djPhoto[0] : djPhoto) as string | null | undefined) ?? null,
-    ...(organisers ? { organisers } : {}),
+    organisers,
     // A failed DJ read loses something only when it could show: the DJ tab (inferred roles, or the DB
     // says dj) or the DJ photo standing in for a missing avatar.
     ...((djFailed && (publicRoles === null || publicRoles.includes('dj') || !view.avatarUrl)) ||

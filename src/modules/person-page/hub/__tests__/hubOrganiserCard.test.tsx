@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * flags.hubOrganiserCard: the hub shows one Organiser card per organiser page the person is on the
- * public team of, after the role cards. Flag off = no card and no `organisers` key in the snapshot.
+ * The hub shows one Organiser card per organiser page the person is on the
+ * public team of, after the role cards.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({
-  flags: { teacherDetail: true, hubOrganiserCard: false },
+  flags: { teacherDetail: true },
   orgs: { data: [] as unknown, error: null as null | { code?: string }, throws: false },
 }));
 
@@ -59,17 +59,11 @@ const renderHub = (person: PersonSnapshot) =>
     </MemoryRouter>,
   );
 
-beforeEach(() => { h.flags.hubOrganiserCard = false; h.orgs.data = ORGS; h.orgs.error = null; h.orgs.throws = false; });
+beforeEach(() => { h.orgs.data = ORGS; h.orgs.error = null; h.orgs.throws = false; });
 afterEach(cleanup);
 
 describe('loader snapshot', () => {
-  it('flag off: no organisers key', async () => {
-    const s = await loadPersonSnapshot(new QueryClient(), 'p1');
-    expect(s).not.toBeNull();
-    expect('organisers' in (s as object)).toBe(false);
-  });
-  it('flag on: organisers mapped', async () => {
-    h.flags.hubOrganiserCard = true;
+  it('organisers mapped', async () => {
     const s = await loadPersonSnapshot(new QueryClient(), 'p1');
     expect(s?.organisers).toEqual([
       { id: 'o1', slug: 'salsa-nights', name: 'Salsa Nights' },
@@ -81,8 +75,7 @@ describe('loader snapshot', () => {
     ['missing function', () => { h.orgs.error = { code: 'PGRST202' }; }],
     ['throws', () => { h.orgs.throws = true; }],
     ['non-array', () => { h.orgs.data = null; }],
-  ])('flag on, read failure (%s): [] and the page still loads', async (_n, arrange) => {
-    h.flags.hubOrganiserCard = true;
+  ])('read failure (%s): [] and the page still loads', async (_n, arrange) => {
     arrange();
     const s = await loadPersonSnapshot(new QueryClient(), 'p1');
     expect(s?.organisers).toEqual([]);
@@ -91,7 +84,7 @@ describe('loader snapshot', () => {
 });
 
 describe('hub model and render', () => {
-  it('flag off / no organisers: only the role cards', () => {
+  it('no organisers: only the role cards', () => {
     renderHub(snap());
     expect(screen.getAllByTestId('hub-role-card').map((c) => c.getAttribute('data-role'))).toEqual(['dancer']);
   });
