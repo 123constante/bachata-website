@@ -7,6 +7,8 @@ export type UnclaimedTeacher = {
   upcomingClasses: number; linkStatus: LinkStatus;
 };
 export type PeekStatus = 'open' | 'used' | 'revoked' | 'expired' | 'invalid';
+/** city: added to the peek answer by a later admin PR; missing or empty reads as null. */
+export type PeekAnswer = { status: PeekStatus; displayName: string | null; city: string | null };
 export type RedeemStatus = 'redeemed' | 'already_linked' | 'used' | 'revoked' | 'expired' | 'invalid' | 'email_unproven' | 'taken' | 'rate_limited';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -49,12 +51,12 @@ export async function issueTeacherClaimLink(profileId: string): Promise<{ token:
   return { token: String(data.token), displayName: str(data.display_name) };
 }
 
-export async function peekTeacherAdminClaim(token: string): Promise<{ status: PeekStatus; displayName: string | null }> {
+export async function peekTeacherAdminClaim(token: string): Promise<PeekAnswer> {
   const { data, error } = await rpcLoose('peek_teacher_admin_claim_link_v1', { p_token: token });
   if (error) throw new Error(error.message);
   if (!isObj(data)) throw new Error('malformed_answer');
   const s = PEEK.find((x) => x === data.status) ?? 'invalid';
-  return { status: s === 'open' && data.valid === false ? 'invalid' : s, displayName: str(data.display_name) };
+  return { status: s === 'open' && data.valid === false ? 'invalid' : s, displayName: str(data.display_name), city: str(data.city) };
 }
 
 export async function redeemTeacherAdminClaim(token: string): Promise<{ status: RedeemStatus; ok: boolean; profileId: string | null }> {

@@ -22,11 +22,12 @@ vi.mock('@/modules/organiser/shared/components/EmailCodeProof', () => ({ EmailCo
 import ClaimPage from '../TeacherLinkClaimPage';
 import { teacherLinkReturnTo } from '../teacherAdminClaimApi';
 import { sanitizeReturnTo } from '@/lib/authRouting';
+import { shouldHonorReturnTo } from '@/lib/auth-otp-routing';
 
 const TOKEN = 'a'.repeat(64);
 const RETURN = encodeURIComponent(`/claim/teacher-link/${TOKEN}`);
 const page = () => render(<MemoryRouter><ClaimPage /></MemoryRouter>);
-const open = () => api.peek.mockResolvedValue({ status: 'open', displayName: 'Carlos & Paz' });
+const open = (city: string | null = 'Madrid') => api.peek.mockResolvedValue({ status: 'open', displayName: 'Carlos & Paz', city });
 
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); sw.on = true; auth.user = null; open(); });
@@ -45,6 +46,19 @@ describe('switch ON, signed out, open link', () => {
     expect(sanitizeReturnTo(teacherLinkReturnTo(TOKEN))).toBe(`/claim/teacher-link/${TOKEN}`);
     expect(decodeURIComponent(RETURN)).toBe(teacherLinkReturnTo(TOKEN));
   });
+  it('a new account comes back to the claim link (needs organiser self-serve on)', () => {
+    expect(shouldHonorReturnTo({ returnTo: teacherLinkReturnTo(TOKEN), isSignupFlow: true, organiserSelfServe: true, organiserSignup: true })).toBe(true);
+  });
+  it('card: city present shows Teacher \u00b7 Madrid', async () => {
+    page();
+    expect((await screen.findByTestId('claim-role')).textContent).toBe('Teacher \u00b7 Madrid');
+    expect(screen.getByTestId('claim-card')).toBeTruthy();
+  });
+  it.each([null, ''])('card: city %j shows just Teacher', async (city) => {
+    open(city as string | null);
+    page();
+    expect((await screen.findByTestId('claim-role')).textContent).toBe('Teacher');
+  });
 });
 
 describe('switch OFF', () => {
@@ -54,6 +68,10 @@ describe('switch OFF', () => {
     expect(await screen.findByText('Sign in with email code')).toBeTruthy();
     expect(screen.getByText('Sign in with your email. We send you a code. This link works once.')).toBeTruthy();
     expect(screen.queryByText('Create account')).toBeNull();
+    expect(screen.queryByTestId('claim-card')).toBeNull();
+    expect(screen.queryByTestId('claim-role')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Is this you?' }).className).toBe('text-[22px] font-bold');
+    expect(screen.getByTestId('claim-name').className).toBe('text-[18px] font-semibold');
     expect(screen.getByRole('link', { name: 'Sign in with email code' }).getAttribute('href')).toBe(`/auth?mode=signin&returnTo=${RETURN}`);
   });
 });

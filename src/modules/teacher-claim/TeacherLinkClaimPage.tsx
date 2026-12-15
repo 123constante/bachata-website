@@ -8,7 +8,7 @@ import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from './claimSignupFlag';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import {
-  peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekStatus, type RedeemStatus,
+  peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekAnswer, type RedeemStatus,
 } from './teacherAdminClaimApi';
 
 const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
@@ -28,7 +28,7 @@ export default function TeacherLinkClaimPage() {
   const { token = '' } = useParams<{ token: string }>();
   const { user, authStatus } = useAuth();
   const navigate = useNavigate();
-  const [peek, setPeek] = useState<{ status: PeekStatus; displayName: string | null } | null>(null);
+  const [peek, setPeek] = useState<PeekAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
@@ -79,8 +79,24 @@ export default function TeacherLinkClaimPage() {
   } else {
     body = (
       <>
-        <h1 className="text-[22px] font-bold">Is this you?</h1>
-        <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
+        {signup && !user ? (
+          // Mockup D card (switch ON, signed out). No city yet (older peek answer): just "Teacher".
+          <>
+            <h1 className="-mx-4 -mt-3 border-b border-border px-[14px] py-[10px] text-[13px] font-bold">Is this you?</h1>
+            <div className="flex items-center gap-[10px] rounded-[10px] border border-border p-2" data-testid="claim-card">
+              <span aria-hidden="true" className="h-[38px] w-[38px] flex-none rounded-full border-2 border-dashed border-muted-foreground" />
+              <div>
+                <p className="text-[13px] font-bold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
+                <p className="text-[12px] text-muted-foreground" data-testid="claim-role">{peek.city ? <>Teacher &middot; {peek.city}</> : 'Teacher'}</p>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="text-[22px] font-bold">Is this you?</h1>
+            <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
+          </>
+        )}
         <p className="text-[14px] text-muted-foreground">{signup ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
         {error && <p role="alert" className="text-[14px] text-destructive">{error}</p>}
         {user ? (
