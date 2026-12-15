@@ -55,9 +55,6 @@ const ERROR_ID = 'email-code-error';
 /** Wrong codes accepted before the box stops and asks for a new code. */
 const MAX_WRONG_CODES = 3;
 
-// The saved step itself lives in lib/codeStep (shared with the ticket picker); re-exported for existing importers.
-export { readCodeStep, rememberCodeStep, forgetCodeStep };
-
 const storedWrongCodes = (email: string): number => {
   const step = readRaw();
   return step && step.email === email ? step.wrong : 0;

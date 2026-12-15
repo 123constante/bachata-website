@@ -6,9 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { JOIN_COPY, inviterName } from '../joinCopy';
 import {
-  checkTypedEmail, classifySendError, classifyVerifyError, codeStepFromSearch, codeStepSearch, deriveJoinStep, failureTag,
+  checkTypedEmail, classifySendError, codeStepFromSearch, codeStepSearch, deriveJoinStep, failureTag,
   interpretBind, interpretJoinRedeem, isPersonBound, joinProgress, parseJoinPreview, type DeriveInput,
 } from '../joinModel';
+import { classifyVerifyError } from '@/lib/codeStep';
 
 const OPEN = { status: 'open', organiser_name: 'Sensual Vibes', inviter_first_name: 'Ricky', email_hint: null };
 

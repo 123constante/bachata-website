@@ -93,8 +93,8 @@ const SEND_FAILED_LINE = 'We could not send the code. Please try again.';
 const VERIFY_FAILED_LINE = 'Something went wrong. Please try again.';
 
 /** signInWithOtp failed (or timed out: `error` null): the line under the email field. */
-export function codeSendLine(error: AuthErrorLike | null, timedOut: boolean): string {
-  if (timedOut || !error || isConnectionError(error)) return NO_CONNECTION_LINE;
+export function codeSendLine(error: AuthErrorLike | null): string {
+  if (!error || isConnectionError(error)) return NO_CONNECTION_LINE;
   if (error.code === 'email_address_invalid') return sendCodeError(error);
   const kind = classifySendKind(error);
   if (kind === 'invite_only') return INVITE_ONLY_LINE;
@@ -108,11 +108,11 @@ export const isSendRateLimited = (error: AuthErrorLike | null): boolean =>
   !!error && !isConnectionError(error) && (rateLimited(error) || classifySendKind(error) === 'rate_limited');
 
 /** wrong = red boxes, shake, cleared; wait = rate limited, digits kept; retry = digits kept + Try again. */
-export type VerifyLine = { kind: 'wrong' | 'wait' | 'retry'; line: string };
+type VerifyLine = { kind: 'wrong' | 'wait' | 'retry'; line: string };
 
-/** verifyOtp failed (or timed out): what the code card says and does. */
-export function codeVerifyLine(error: AuthErrorLike | null, timedOut: boolean): VerifyLine {
-  if (timedOut || !error || isConnectionError(error)) return { kind: 'retry', line: NO_CONNECTION_LINE };
+/** verifyOtp failed (or timed out: `error` null): what the code card says and does. */
+export function codeVerifyLine(error: AuthErrorLike | null): VerifyLine {
+  if (!error || isConnectionError(error)) return { kind: 'retry', line: NO_CONNECTION_LINE };
   // A server fault is never the buyer's code, whatever its message says.
   if ((error.status ?? 0) >= 500) return { kind: 'retry', line: VERIFY_FAILED_LINE };
   const kind = rateLimited(error) ? 'rate_limited' : classifyVerifyError(error);
