@@ -9,10 +9,12 @@ Size: 5 files, 400 lines. Branch: claude/dancer-restore-w4. Needs W3 merged. Sam
 4. Tests (one new file): FEATURE "Done when" 6, 8, 10.
 
 ## Rules (all dancer-restore briefs)
+- `Row` in `restore/Card.tsx` gets only cleaned `https:`, `http:` or `wa.me` hrefs; anything else is shown as plain text or not at all. Read the merged W2a/W2b parts before writing; do not rebuild them. The copy box heading is "Copy this link" (mockup wins over plan wording).
+- Only seam files may import from `@/modules/dancer-app/` (CI rule; `scripts/dancer-area-isolation-allowlist.json`). Do not import it here without a seam entry and `seamNotes` reason.
 - New branch from origin/main. Read files from the brief branch with `git fetch origin brief/dancer-restore && git show FETCH_HEAD:<path>`. Never run `gh api` (it hangs on a permission prompt).
 - Plan: `docs/plans/FEATURE-dancer-restore.md` (journeys, grid, decisions S1-S17, build rules B1-B5). Mockup (FROZEN): `docs/design/dancer-restore-mockup.html.md`. Exact CSS per case: `docs/design/dancer-restore/SPEC.md`. Build from the SPEC numbers, not from a description. If a screen cannot match, say so in the PR; do not invent.
 - Max 5 files / 400 lines. PR body from the template with "## Verified" and "## Not verified". Never merge.
-- Done when: `npx vitest run` for touched areas, `npx tsc --noEmit`, `npm run lint` chain pass. HTML entities in JSX, explicit px sizes.
+- Done when: `npx vitest run` for touched areas, `npm run typecheck` (NOT `tsc -p .`, which checks nothing here), `npm run check:dancer-area-isolation`, `node scripts/check-knip.mjs`, `npm run lint` chain pass. HTML entities in JSX, explicit px sizes.
 
 Design: https://claude.ai/artifact/JMCMkgHDDAxwSPNDPNw3VH (frozen; source on this branch)
 
