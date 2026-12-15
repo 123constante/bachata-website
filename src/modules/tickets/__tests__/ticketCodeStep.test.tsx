@@ -73,8 +73,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resto
 
 describe('pure lines (pickerModel)', () => {
   it.each([
-    ['timeout', null, true, NO_SIGNAL],
-    ['offline', offline.error, false, NO_SIGNAL],
+    ['timeout', null, NO_SIGNAL],
+    ['offline', offline.error, NO_SIGNAL],
     ['blocked provider', { status: 403, message: 'Sign-up with this email provider is not accepted. Please use another email.' }, 'This email provider is not accepted. Please use another email address.'],
     ['invite only', { status: 403, message: 'Sign-up is limited to approved organisers.' }, 'Sign-up is invite only right now. Use the email you were invited with.'],
     ['rate limited', { status: 429, code: 'over_email_send_rate_limit', message: 'x' }, 'Too many codes were asked for. Wait a minute, then try again.'],
