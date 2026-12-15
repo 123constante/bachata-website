@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { eventLock } from '../../../shared/eventState';
 import { PriceSheet, shortNightDate, type PriceSheetProps } from '../PriceSheet';
 
 const base = (o: Partial<PriceSheetProps> = {}): PriceSheetProps => ({
@@ -90,5 +91,48 @@ describe('match selling price pop-up', () => {
     expect(screen.getByText(/this night only/)).toBeTruthy();
     expect(screen.queryByText('Publish change')).toBeNull();
     expect(screen.getByTestId('price-done')).toBeTruthy();
+  });
+});
+
+const OVER = 'This night is over, so its price cannot be changed.';
+/** The same predicate NightPriceSheetInner uses: matchSelling and eventLock(lifecycle) !== null. */
+const overFor = (flagOn: boolean, lifecycle: string) => flagOn && eventLock(lifecycle) !== null;
+
+describe('match selling price pop-up on an ended event', () => {
+  const cases: Array<[string, boolean, boolean]> = [
+    ['live', true, false], ['ended', true, true], ['archived', true, true],
+    ['live', false, false], ['ended', false, false], ['archived', false, false],
+  ];
+  for (const [life, flagOn, view] of cases) {
+    it(`${life}, flag ${flagOn ? 'on' : 'off'}: ${view ? 'view-only' : 'editable'}`, () => {
+      expect(overFor(flagOn, life)).toBe(view);
+      render(<PriceSheet {...base({ weekly: false, matchSelling: flagOn, readOnlyOver: overFor(flagOn, life) || undefined })} />);
+      const std = screen.getByLabelText('Standard (£)') as HTMLInputElement;
+      if (view) {
+        expect(screen.queryByTestId('price-done')).toBeNull();
+        expect(screen.queryByTestId('price-back')).toBeNull();
+        expect(screen.queryByTestId('price-usual-link')).toBeNull();
+        expect(screen.queryByText('Publish change')).toBeNull();
+        expect(screen.getByText(OVER)).toBeTruthy();
+        expect(std.readOnly).toBe(true);
+        expect(std.value).toBe('12');
+        expect(screen.getByText('Close')).toBeTruthy();
+      } else {
+        expect(screen.getByTestId('price-done')).toBeTruthy();
+        expect(screen.queryByText(OVER)).toBeNull();
+        expect(std.readOnly).toBe(false);
+        if (flagOn) expect(screen.getByText('Publish change')).toBeTruthy();
+      }
+    });
+  }
+
+  it('flag on, ended, door mode: price shown read-only, only Close', () => {
+    render(<PriceSheet {...base({ state: 'door', weekly: false, doorPrice: 8, tickets: [], matchSelling: true, readOnlyOver: true })} />);
+    expect(screen.getByText(OVER)).toBeTruthy();
+    expect((screen.getByLabelText(/./, { selector: '#p-door' }) as HTMLInputElement).readOnly).toBe(true);
+    expect(screen.queryByTestId('price-done')).toBeNull();
+    expect(screen.queryByTestId('price-back')).toBeNull();
+    expect(screen.queryByTestId('price-usual-link')).toBeNull();
+    expect(screen.getByText('Close')).toBeTruthy();
   });
 });

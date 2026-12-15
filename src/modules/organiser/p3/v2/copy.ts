@@ -376,6 +376,7 @@ export const V2 = {
     gone: 'This night has gone.',
     matchTitle: 'Tickets',
     matchWhy: 'This changes the price for this event only. Other events keep the usual price.',
+    matchOver: 'This night is over, so its price cannot be changed.',
     publish: 'Publish change',
     earlyBirdWhy: 'This ticket has an early bird, so its price can\u2019t change for one night.',
   },

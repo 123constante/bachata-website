@@ -1,14 +1,13 @@
-# INVENTORY match-selling fix-f (guest list main sheet, raffle scrim)
+# INVENTORY: night price pop-up (PriceSheet.tsx), flag organiserMatchSelling
 
-| Element | Where | Fix |
-|---|---|---|
-| Sheet class (main V2Sheet only) | GuestSelling.tsx:176 | `pm-sheet tk-sheet gs-sheet` |
-| Scrim | people.css:23 (reaches once class added); tickets-sheet.css gs rule | rgba(20,8,0,.45) |
-| Title | people.css:26 | weight 700 (explicit) |
-| Switch row / `.sw` | v2.css:248-253, look.css:62 | 600, 48x28, green, knob 22px, translate 20px |
-| Tiles | nightHub.css:9-14 | margin-top 8, height 89.6, 800 / 700 |
-| Done `.btn.pri` | people.css:36, look.css:39 | dark brown, 700, 52px, margin-top 0 |
-| Raffle scrim | RaffleSheet.tsx:78, Sheet.tsx:31, p3.css:176 | `:has(> .p3-sheet-match)` rule in p3.css |
+| State | Title / date | Fields | Buttons / links | Change for ended |
+|---|---|---|---|---|
+| tickets | title Tickets, date line (~L221) | one input per ticket | Publish change, Back to usual, Change the usual price | view-only: date, matchOver line, readOnly inputs, Close |
+| door | long date (`only`), ~L128 | door input | Done, back, usual link | view-only: date, matchOver line, readOnly input, Close |
+| link | text only | none | change link, usual link | unchanged (no price saved) |
+| noStripe | text | none | set up / own site | unchanged |
+| noTickets | text | none | add first ticket | unchanged |
+| loading | text | none | none | unchanged |
 
-GAPs: title 6.5px lower: not applied (pm-sheet already re-lays the head; needs a live measure). Coverage: 6 of 7 rows.
-| Tiles margin (f2) | tickets-sheet.css:25 | margin-top -2 (grid gap 10 + -2 = 8 total) |
+GAPs: a past night of a still-live event is not covered (server refuses it as night_past).
+Coverage: 6 of 6 states listed, 2 changed.
