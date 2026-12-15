@@ -62,8 +62,6 @@ export const flags = {
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // Person photo face check (src/lib/facePhoto.ts); slice 1 has no caller yet. OFF = no check.
   facePhoto:           import.meta.env.VITE_ENABLE_FACE_PHOTO === 'true',
-  // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
-  raffleWinCopyV2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true',
   // Winner honesty sheet asks "first time?" with two buttons; "been before" saves a mark (brief been-here-w3b). OFF = today's tick sheet, unchanged.
   raffleBeenHereWinner: import.meta.env.VITE_ENABLE_RAFFLE_BEEN_HERE_WINNER === 'true',
   // Hides the site-wide "Finish your profile" banner (owner decision 2026-12-02). OFF = today's banner, unchanged.
