@@ -79,4 +79,34 @@ describe('organiserMatchSelling', () => {
     expect((await screen.findByTestId('raffle-off-why')).textContent).toBe('Switched off by Bachata Calendar. Message us to change this.');
     expect((screen.getByTestId('raffle-off-switch') as HTMLButtonElement).disabled).toBe(true);
   });
+  it('entries in (chip locked): choices stay editable, steps on Entries, no story card', async () => {
+    serve(read(row({ chip: 'locked', locked: true })));
+    wrap();
+    await screen.findByTestId('raffle-winners');
+    expect(screen.queryByTestId('raffle-story')).toBeNull();
+    expect(screen.getByTestId('raffle-track').getAttribute('data-step')).toBe('1');
+    expect((screen.getByText('Leaders') as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByText('Leaders'));
+    await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('organiser_raffle_night_role_set_v1', { p_occurrence_id: 'o1', p_role: 'leader' }));
+  });
+  it('network error on a choice: one line, nothing lost', async () => {
+    h.rpc.mockImplementation((fn: string) => fn === 'organiser_raffle_nights_v1' ? Promise.resolve({ data: read(row()), error: null }) : Promise.reject(new Error('net')));
+    wrap();
+    fireEvent.click(await screen.findByText('Leaders'));
+    expect((await screen.findByTestId('raffle-failed')).textContent).toMatch(/Nothing changed/);
+    await waitFor(() => expect(screen.getByText('Anyone').getAttribute('aria-pressed')).toBe('true'));
+  });
+  it('winners stop at 10', async () => {
+    serve(read(row({ winners_count: 10 })));
+    wrap();
+    await screen.findByTestId('raffle-winners');
+    expect((screen.getByLabelText('One more') as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('can_edit false: no stepper, note under a disabled button', async () => {
+    serve(read(row(), { can_edit: false, view_only_reason: 'ask an owner' }));
+    wrap();
+    await screen.findByTestId('raffle-viewonly');
+    expect(screen.queryByTestId('raffle-winners')).toBeNull();
+    expect((screen.getByTestId('raffle-button') as HTMLButtonElement).disabled).toBe(true);
+  });
 });
