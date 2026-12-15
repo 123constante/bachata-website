@@ -310,9 +310,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const shareSubtitle =
     [pageModel.schedule.dateLabel, pageModel.location.venueName].filter(Boolean).join(' at ') || null;
 
-  // Night notes (flag-gated, brief #2148). Per-night truth: the occurrence on screen, not the series.
+  // Night notes (brief #2148). Per-night truth: the occurrence on screen, not the series.
   // Whole-series cancelled, paused and ended pages keep today's banners.
-  const nightNotesOn = flags.nightNotes && state === 'ready' && !isEnded && !pageModel.page.isPaused;
+  const nightNotesOn = state === 'ready' && !isEnded && !pageModel.page.isPaused;
   const nightCancelled = nightNotesOn && !!occurrence?.isCancelled && !pageModel.page.isCancelled;
   const nightFinished = nightNotesOn && past && !occurrence?.isCancelled;
   const nextNight = nightCancelled || nightFinished
