@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/home/rolesApi';
-import { joinHref } from '@/modules/dancer-app/public-page/model';
+import { buildSignInHref } from '@/lib/authRouting';
 import { showsJoinInvite } from '../facts';
 import { rt } from './tokens';
 
@@ -45,7 +45,7 @@ export function JoinBox() {
   if (!inBrowser || !kind) return null;
   const copy = JOIN_COPY[kind];
   // "create" returns here after sign-up with no role pre-ticked (S13); "add" opens Your areas (J4).
-  const href = kind === 'create' ? joinHref(pathname) : AREA_PATHS.areas;
+  const href = kind === 'create' ? buildSignInHref(pathname, 'signup') : AREA_PATHS.areas;
   return (
     <>
       <hr style={{ border: 0, borderTop: '1px solid #22314F', margin: '4px -12px -14px', width: 'calc(100% + 24px)' }} />
