@@ -6,7 +6,7 @@ export type UnclaimedTeacher = {
   profileId: string; displayName: string; firstName: string | null; lastName: string | null; cityName: string | null; hasPhoto: boolean;
   upcomingClasses: number; linkStatus: LinkStatus;
 };
-export type PeekStatus = 'open' | 'used' | 'revoked' | 'expired' | 'invalid';
+type PeekStatus = 'open' | 'used' | 'revoked' | 'expired' | 'invalid';
 /** city: added to the peek answer by a later admin PR; missing or empty reads as null. */
 export type PeekAnswer = { status: PeekStatus; displayName: string | null; city: string | null };
 export type RedeemStatus = 'redeemed' | 'already_linked' | 'used' | 'revoked' | 'expired' | 'invalid' | 'email_unproven' | 'taken' | 'rate_limited';
