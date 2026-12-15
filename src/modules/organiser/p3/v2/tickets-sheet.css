@@ -1,4 +1,6 @@
 /* match-selling-fix-c (flag organiserMatchSelling): the night Tickets sheet, per tickets-date-SPEC. Sizes in px. Scoped over people.css pm-sheet. */
+/* fix-e: the portalled sheet root and its text carry the Inter Variable face the page scroll sets (flag-on class only). */
+.ev2-sheet.tk-sheet, .ev2-sheet.tk-sheet .ev2-sheet-panel, .ev2-sheet.tk-sheet .ev2-sheet-panel .txt, .ev2-sheet.tk-sheet .ev2-sheet-panel .txt b { font-family: 'Inter Variable', system-ui, sans-serif; }
 .ev2-sheet.tk-sheet .ev2-sheet-grab { display: none; }
 .ev2-sheet.tk-sheet .ev2-sheet-title { text-align: left; }
 .ev2-sheet.tk-sheet .ev2-sheet-panel .txt { margin: 0; font-size: 15px; line-height: 20.25px; color: #1d0a03; }

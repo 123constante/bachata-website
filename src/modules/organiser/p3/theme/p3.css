@@ -185,6 +185,11 @@
 .p3-theme[data-theme="dark"] .p3-sheet.p3-sheet-match { --m-mut: #a3a9b3; --m-line: #3d4148; }
 .p3-theme .p3-sheet.p3-sheet-match .p3-sheet-head .p3-link { font-size: 19px; line-height: 25.65px; text-decoration: none; }
 .p3-theme .p3-sheet.p3-sheet-match h3 { font-size: 19px; line-height: 25.65px; }
+/* fix-e (raffle sheet, flag on): the portal sits outside .tix3-se-scroll, so set the Inter Variable face here; header is 40 tall like the mockup (shared 44 stays for other sheets) */
+.p3-theme .p3-sheet.p3-sheet-match { font-family: 'Inter Variable', system-ui, sans-serif; }
+.p3-theme .p3-sheet.p3-sheet-match button { font-family: inherit; }
+.p3-theme .p3-sheet.p3-sheet-match .p3-sheet-head { min-height: 40px; }
+.p3-theme .p3-sheet.p3-sheet-match .p3-sheet-head .p3-link { min-height: 40px; }
 .p3-theme .p3-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* p3-prefix-d D4: Close was 38 wide; a whole 44px square, the word centred */
 .p3-theme .p3-sheet-head .p3-link { min-width: var(--tap); justify-content: center; flex: none; }
