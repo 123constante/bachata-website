@@ -207,7 +207,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
           {chips([['Anyone', role === null, () => pickRole(null)], ['Leaders', role === 'leader', () => pickRole('leader')], ['Followers', role === 'follower', () => pickRole('follower')]], greyed, 'raffle-role-chips')}
         </div>
       )}
-      <div data-testid="raffle-aud"><span style={lab}>First time or everyone{oneOff ? '' : ' (same every week)'}</span>
+      <div data-testid="raffle-aud"><span style={lab}>First time or everyone{oneOff || viewOnly ? '' : ' (same every week)'}</span>
         {chips([['New people only', aud === 'new_only', () => pickAud('new_only')], ['Everyone', aud === 'anyone', () => pickAud('anyone')]], greyed || read.audienceAdminSet, 'raffle-aud-chips')}
       </div>
       {!viewOnly && <div data-testid="raffle-winners"><span style={lab}>How many winners</span>
