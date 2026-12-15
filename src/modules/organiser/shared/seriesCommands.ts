@@ -13,7 +13,7 @@
 
 export const OWNER_COMMAND_KINDS = [
   'series.upsert', 'series.add_date', 'series.remove_date', 'occurrence.set_time',
-  'series.set_lifecycle', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
+  'series.set_lifecycle', 'series.set_back_on', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
   // D39 (admin A1): apply_aggregate_write_p5 gains the move arm.
   'occurrence.move_date',
@@ -211,7 +211,13 @@ export const seriesRemoveCommand = (todaySession: 'ran' | 'not_running' | null):
   payload: todaySession ? { today_session: todaySession } : {},
 });
 
-export const lifecycleCommand = (to: 'paused' | 'live' | 'archived'): OwnerCommand => ({ kind: 'series.set_lifecycle', payload: { to } });
+/** back_on (YYYY-MM-DD or null) rides along ONLY on a pause, same transaction; with no opts the output is unchanged. */
+export const lifecycleCommand = (to: 'paused' | 'live' | 'archived', opts?: { backOn?: string | null }): OwnerCommand => ({
+  kind: 'series.set_lifecycle',
+  payload: to === 'paused' && opts?.backOn !== undefined ? { to, back_on: opts.backOn } : { to },
+});
+/** series.set_back_on: payload exactly {back_on}, a YYYY-MM-DD (tomorrow..today+365, London) or null to clear. */
+export const setBackOnCommand = (backOn: string | null): OwnerCommand => ({ kind: 'series.set_back_on', payload: { back_on: backOn } });
 
 // ---- one date (W5) -------------------------------------------------------------
 

@@ -12,6 +12,7 @@ import {
   cancelCommand,
   envelope,
   lifecycleCommand,
+  setBackOnCommand,
   moveDateStep,
   overrideCommand,
   resetTimeCommand,
@@ -36,7 +37,7 @@ import {
 // changes, this spec and the mirror change together.
 const SERVER_OWNER_KINDS = [
   'series.upsert', 'series.add_date', 'series.remove_date', 'occurrence.set_time',
-  'series.set_lifecycle', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
+  'series.set_lifecycle', 'series.set_back_on', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
   // admin 20261212142419: series.remove
   'series.remove',
@@ -206,5 +207,18 @@ describe('series.remove (keep past dates)', () => {
   ];
   it.each(blocked)('removeBlocked: %s', (msg, want) => {
     expect(removeBlocked(msg, T)).toBe(want);
+  });
+
+  it('lifecycleCommand carries back_on only on a pause that names it', () => {
+    expect(lifecycleCommand('paused')).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused' } });
+    expect(lifecycleCommand('paused', {})).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused' } });
+    expect(lifecycleCommand('paused', { backOn: '2027-03-01' }).payload).toEqual({ to: 'paused', back_on: '2027-03-01' });
+    expect(lifecycleCommand('paused', { backOn: null }).payload).toEqual({ to: 'paused', back_on: null });
+    expect(lifecycleCommand('live', { backOn: '2027-03-01' }).payload).toEqual({ to: 'live' });
+  });
+
+  it('setBackOnCommand sends exactly {back_on}', () => {
+    expect(setBackOnCommand('2027-03-01')).toEqual({ kind: 'series.set_back_on', payload: { back_on: '2027-03-01' } });
+    expect(setBackOnCommand(null)).toEqual({ kind: 'series.set_back_on', payload: { back_on: null } });
   });
 });

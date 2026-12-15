@@ -67,4 +67,12 @@ describe('eventModel', () => {
   it('previews the public card', () => {
     expect(cardPreview(base, ws, TODAY, 'Studio One')).toEqual({ title: 'Friday Party', coverUrl: null, when: 'Friday 9 October', where: 'Studio One' });
   });
+
+  it('reads back_on tolerantly (missing or non-string = null)', () => {
+    const raw = rawWorkspace() as any;
+    expect(parseEventWorkspace(raw).backOn).toBeNull();
+    const withRow = (v: unknown) => { const r = JSON.parse(JSON.stringify(raw)); r.series.series.back_on = v; return r; };
+    expect(parseEventWorkspace(withRow('2027-03-01T00:00:00Z')).backOn).toBe('2027-03-01');
+    expect(parseEventWorkspace(withRow(5)).backOn).toBeNull();
+  });
 });
