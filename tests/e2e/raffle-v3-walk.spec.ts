@@ -9,7 +9,6 @@ import { projectRef } from './helpers/organiserFake';
 // Tokens below are fake placeholders.
 
 const WALK = process.env.WALK_DIR ?? 'docs/design/raffle-v3/walk';
-const V2 = process.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true';
 const WIN = '/raffle/win/walk-link-token';
 const DOOR = '/raffle/door/walk-qr-token';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -79,15 +78,13 @@ const MY_DANCER = { profile_id: 'p1', avatar_url: 'https://x.test/a.png', first_
 test.use({ viewport: { width: 390, height: 844 } });
 
 const SUB_WON = 'Free entry to a bachata night. Pick which one.';
-// Copy V2 drops the intro line, so there is no sub text to assert.
-const SUB_PICK = V2 ? undefined : 'Once you lock a night, only the organiser can change it.';
 
 test.describe('winner screens', () => {
   test('claim (signed out) -> Sign in to claim goes to Auth returnTo', async ({ page }) => {
     await mock(page, {});
     await page.route('**/auth/v1/**', (r) => json(r, { message: 'no session' }, 401));
     await page.goto(WIN);
-    await check(page, 'claim', 'You won a free night', V2 ? 'The first account to sign in keeps the prize. Do not forward this link.' : 'Sign in to claim it. This link works until an organiser cancels it, so keep it private.');
+    await check(page, 'claim', 'You won a free night', 'The first account to sign in keeps the prize. Do not forward this link.');
     await expect(page.getByText('The first account to sign in keeps the prize. Do not forward this link.')).toBeVisible();
     const g = page.getByRole('link', { name: 'Sign in to claim' });
     await expect(g).toHaveAttribute('href', `/auth?returnTo=${encodeURIComponent(WIN)}`);
@@ -105,7 +102,7 @@ test.describe('winner screens', () => {
     await expect(page.getByText('You are signed in, so no WhatsApp needed.')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Choose my night' }).click();
-    await check(page, 'pick', 'Pick your night', SUB_PICK);
+    await check(page, 'pick', 'Pick your night');
     const lock = page.getByRole('button', { name: 'Lock this night' });
     await expect(lock).toBeDisabled();
     await pickFirstDate(page);
