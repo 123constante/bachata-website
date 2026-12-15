@@ -125,6 +125,9 @@ const AuthCallback = () => {
   // (returnTo, then a stashed one), else home.
   const claimedRef = useRef<ClaimedOrganiser[]>([]);
   const claimNoticeShown = useRef(false);
+  // What the sign-up chose and whether it holds an organiser seat, kept for the fallback landing.
+  const signupRolesRef = useRef<SignupRole[] | null>(null);
+  const holdsSeatRef = useRef<boolean | null>(null);
   // C13: armed by a Teacher/DJ sign-up the dancer claim found no person for. The first landing
   // then shows "Already listed?" instead, and its Continue lands where that landing was going.
   const alreadyListedPending = useRef(false);
@@ -163,7 +166,14 @@ const AuthCallback = () => {
     // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
     // facts this fallback does not have, so it keeps today's landing.
     const fallbackEvent = callbackMode === "signin" ? eventReturn : null;
-    land(safeReturnTo ?? fallbackEvent ?? pendingReturnTo ?? claimPath ?? "/");
+    const explicit = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
+    if (explicit) {
+      land(explicit);
+      return;
+    }
+    // A sign-up's Teacher/DJ ticks move the landing by the same rule as the normal path. Both refs
+    // stay null until the roles are read, and null keeps today's landing.
+    land(signupIntentLanding({ roles: signupRolesRef.current, holdsOrganiserSeat: holdsSeatRef.current, todays: claimPath ?? "/" }));
   };
 
   const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout") => {
@@ -248,6 +258,8 @@ const AuthCallback = () => {
           // sign-up form used again on an existing account must not overwrite what it chose then.
           if (isFirstSignIn(user)) await recordRoleIntent(signupRoles);
           if (holdsOrganiserSeat === null && choseTeacherOrDj(signupRoles)) holdsOrganiserSeat = await readHoldsOrganiserSeat();
+          signupRolesRef.current = signupRoles;
+          holdsSeatRef.current = holdsOrganiserSeat;
           alreadyListedPending.current = showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status });
         }
         // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the

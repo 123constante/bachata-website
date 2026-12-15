@@ -65,7 +65,7 @@ describe("shouldHonorReturnTo: a ticket buyer's sign-up", () => {
 describe("shouldHonorReturnTo: an organiser sign-up", () => {
   const signup = (returnTo: string) => shouldHonorReturnTo({ returnTo, isSignupFlow: true, organiserSelfServe: true, organiserSignup: true });
 
-  it.each(["/", "/parties", "/classes", "/event/abc-123", "/dancers/ana", "/bachata-london-monday", "/festivals?city=london", "/organisers", "/organisers/", "/organisers?city=london"])(
+  it.each(["/", "/parties", "/classes", "/event/abc-123", "/dancers/ana", "/bachata-london-monday", "/festivals?city=london", "/organisers", "/organisers/", "/organisers?city=london", "/join/class", "/join/class/", "/claim", "/claim/", "/join/a/abc"])(
     "a plain public page (%s) gives way to /account/o",
     (rt) => {
       expect(signup(rt)).toBe(false);
@@ -76,6 +76,10 @@ describe("shouldHonorReturnTo: an organiser sign-up", () => {
     "/organisers/ritmo?claim=1",
     "/event/abc-123?claim=1",
     "/organisers/ritmo",
+    "/join/class/abc",
+    "/claim/tok",
+    "/claim/teacher/x",
+    "/claim/teacher-link/x",
     "/invite/tok-1",
     "/invite?token=tok-1",
     "/account/o/events/s1",

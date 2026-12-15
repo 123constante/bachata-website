@@ -111,7 +111,8 @@ const isBuyerTicketsReturnTo = (returnTo: string): boolean => BUYER_TICKETS_RETU
 // /door: a door invite link (organiser R4 slice a) and a door-seat holder's door screen.
 const TASK_PATHS = ["/invite", "/account", "/app", "/finish-profile", "/door"];
 // Only UNDER it: /organisers/<page> holds the claim card; /organisers alone is the browse directory.
-const TASK_PREFIXES = ["/organisers/"];
+// /join/class/<code> (class invite) and /claim/<token> (claim, teacher claim, teacher link) are tasks too.
+const TASK_PREFIXES = ["/organisers/", "/join/class/", "/claim/"];
 
 /** A returnTo that carries a task (claim, invite, a signed-in screen), not just a page someone was browsing. */
 export function isTaskReturnTo(returnTo: string): boolean {
