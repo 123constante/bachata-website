@@ -49,7 +49,6 @@ beforeEach(() => {
   h.rpcLoose.mockResolvedValue({ data: { ok: true, pool_id: 'p1' }, error: null });
   h.flag.raffleV2 = true;
   h.flag.raffleRoleTap = true;
-  h.flag.raffleWinnerHeadsup = false;
   window.sessionStorage.clear();
 });
 
@@ -121,7 +120,6 @@ describe('raffle role tap', () => {
   });
 
   it('flag on: no skip button, no explainer text, no winner heads-up repeat', async () => {
-    h.flag.raffleWinnerHeadsup = true;
     await toDone();
     expect(screen.queryByTestId('raffle-role-skip')).toBeNull();
     expect(screen.queryByTestId('raffle-role-help')).toBeNull();
@@ -135,7 +133,6 @@ describe('raffle role tap', () => {
 
   it('flag off: output unchanged (no role block, winner heads-up still shown)', async () => {
     h.flag.raffleRoleTap = false;
-    h.flag.raffleWinnerHeadsup = true;
     await toDone();
     expect(screen.queryByTestId('raffle-role-tap')).toBeNull();
     expect(screen.queryByTestId('raffle-role-skip')).toBeNull();

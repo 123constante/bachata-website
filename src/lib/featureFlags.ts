@@ -90,8 +90,6 @@ export const flags = {
   raffleGoldenTicket:  import.meta.env.VITE_ENABLE_RAFFLE_GOLDEN_TICKET === 'true',
   // Dancer home drawn in prototype A's look (Golden Ticket + rest of home). OFF = today's screen, unchanged.
   homeGoldenLook:      import.meta.env.VITE_ENABLE_HOME_GOLDEN_LOOK === 'true',
-  // Raffle entry: one-line "Winners get a WhatsApp from Ricky" heads-up. OFF = today's screens, unchanged.
-  raffleWinnerHeadsup: import.meta.env.VITE_ENABLE_RAFFLE_WINNER_HEADSUP === 'true',
   // Raffle entry "You're in!" screen: one-tap dance role (Leader / Follower / Both). OFF = today's screen, unchanged.
   raffleRoleTap: import.meta.env.VITE_ENABLE_RAFFLE_ROLE_TAP === 'true',
   // /raffles "Winners" wall under the open nights (raffle_winners_wall_v1, 20 per page). Only read when the
