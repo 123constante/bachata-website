@@ -125,9 +125,6 @@ export const flags = {
   // Public organiser page, mobile: a full-width photo header from the logo (brief organiser-photo-header).
   // OFF = today's round-avatar hero, unchanged. Turn on with VITE_ENABLE_ORGANISER_PHOTO_HEADER=true.
   organiserPhotoHeader: import.meta.env.VITE_ENABLE_ORGANISER_PHOTO_HEADER === 'true',
-  // Event links point at https://<name>.bachatacalendar.co.uk (brief D2b, src/lib/seo/eventHref.ts).
-  // OFF = today's /event/<slug> links. Turn on with VITE_ENABLE_EVENT_SUBDOMAIN_LINKS=true (Vercel env).
-  eventSubdomainLinks: import.meta.env.VITE_ENABLE_EVENT_SUBDOMAIN_LINKS === 'true',
   // Teacher picker lists all teachers with an empty search (layout B). OFF = today's picker.
   // Turn on with VITE_ENABLE_ORGANISER_PICKER_LIST=true (Vercel env) -- no code change.
   organiserPickerList: import.meta.env.VITE_ENABLE_ORGANISER_PICKER_LIST === 'true',
