@@ -26,7 +26,7 @@ type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'load
  */
 interface PriceTicket { id: string; name: string; pence: number; nightPence?: number | null; canChange?: boolean; earlyBird?: boolean }
 
-export interface TicketChange { id: string; pence: number }
+interface TicketChange { id: string; pence: number }
 type Outcome = { ok: boolean; error: string | null };
 
 // The toast has to outlive the sheet (NightCard unmounts it on close), so it lives in its own root on the body.
