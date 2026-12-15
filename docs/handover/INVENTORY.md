@@ -1,13 +1,14 @@
-# INVENTORY: teacher onboarding fix2b (touched screens)
+# INVENTORY match-selling fix-f (guest list main sheet, raffle scrim)
 
-Auth sign-up City step (src/pages/Auth.tsx)
-- City label + CityPicker id=signup-city (Auth.tsx ~901): option list = switched-on cities by default; with VITE_ENABLE_TEACHER_ROLE_SIGNUP on AND Teacher ticked, anyCity (search_cities_any_v1). COVERED (new test).
-- Role step Teacher toggle (rolesDraft, ~813): drives anyCity. COVERED.
-- "City is required." error, "Message us to add your city" link: unchanged. COVERED.
-- States: switch off / on-no-Teacher / on+Teacher. COVERED (3 tests).
+| Element | Where | Fix |
+|---|---|---|
+| Sheet class (main V2Sheet only) | GuestSelling.tsx:176 | `pm-sheet tk-sheet gs-sheet` |
+| Scrim | people.css:23 (reaches once class added); tickets-sheet.css gs rule | rgba(20,8,0,.45) |
+| Title | people.css:26 | weight 700 (explicit) |
+| Switch row / `.sw` | v2.css:248-253, look.css:62 | 600, 48x28, green, knob 22px, translate 20px |
+| Tiles | nightHub.css:9-14 | margin-top 8, height 89.6, 800 / 700 |
+| Done `.btn.pri` | people.css:36, look.css:39 | dark brown, 700, 52px, margin-top 0 |
+| Raffle scrim | RaffleSheet.tsx:78, Sheet.tsx:31, p3.css:176 | `:has(> .p3-sheet-match)` rule in p3.css |
 
-Claim page (src/modules/teacher-claim/TeacherLinkClaimPage.tsx)
-- Intro line (~100): switch on+signed out = Create line; switch on+signed in = "Sign in with your email..." wording (same as switch off). COVERED.
-- Buttons (This is me / Create account / sign-in links): unchanged. COVERED.
-
-GAPS: none. Coverage: 8 of 8 covered.
+GAPs: title 6.5px lower: not applied (pm-sheet already re-lays the head; needs a live measure). Coverage: 6 of 7 rows.
+| Tiles margin (f2) | tickets-sheet.css:25 | margin-top -2 (grid gap 10 + -2 = 8 total) |
