@@ -33,3 +33,5 @@ The change touches 11 files (4 source, 7 test). The brief's soft cap is 5 files 
 - Browser walk at 390x844 not performed (no screen change; the ON path is what renders today).
 - No Supabase reads: this change touches no schema or data.
 - Lint note: the tsc baseline number (106) in pre-ship was not re-derived.
+
+- tsc run on efcb0fe: 0 errors in branch files (tsc -p tsconfig.app.json --noEmit).
