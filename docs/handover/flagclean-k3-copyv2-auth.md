@@ -21,7 +21,8 @@ Ticket: dt_082035b66614. Brief: `docs/briefs/BRIEF-flagclean-k3-copyv2-auth.md` 
 - `scripts/prepush-check.mjs` does not exist in this repo. Checked by hand: PR body labels are exact; no Undo SQL and no new entry-point scripts in this PR.
 
 ## Not verified
-- Browser walk at 390x844 with prod-shaped data: not done. This is a copy-only change on the ON path, which is the live production path; the ON rendering is unchanged.
+- Browser walk at 390x844: the raffle email screen was walked (ON copy shown, dev server with the v3 and copy-v2 flags on). The code screen was not walked (needs a live OTP send). Prod-shaped data walk: not done; this is copy-only on the live ON path.
+- PR not opened: no GitHub PR tool is reachable from this worker (`gh pr` and `gh api` are refused here). The PR body is ready in the worker scratch copy; the owner or an orchestrator needs to open the PR from `claude/flagclean-k3-copyv2-auth`.
 - Shape survey on prod Supabase: not applicable (no data read or written).
 - Vercel preview: see PR body.
 
