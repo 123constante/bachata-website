@@ -109,4 +109,17 @@ describe('organiserMatchSelling', () => {
     expect(screen.queryByTestId('raffle-winners')).toBeNull();
     expect((screen.getByTestId('raffle-button') as HTMLButtonElement).disabled).toBe(true);
   });
+  it('spec look: step labels centred, ink is the literal brown rgb(29, 10, 3), not the page --fg', async () => {
+    serve(read(row()));
+    wrap();
+    const hero = await screen.findByTestId('raffle-hero');
+    expect(hero.style.color).toBe('rgb(29, 10, 3)');
+    const steps = screen.getAllByTestId('raffle-step');
+    expect(steps).toHaveLength(4);
+    for (const li of steps) expect(li.style.textAlign).toBe('center');
+    expect(steps[0].style.borderTop).toContain('rgb(29, 10, 3)');
+    expect(steps[0].style.color).toBe('rgb(29, 10, 3)');
+    expect((screen.getByTestId('raffle-button') as HTMLButtonElement).style.background).toBe('rgb(29, 10, 3)');
+    expect(screen.getByText('Anyone').style.background).toBe('rgb(29, 10, 3)');
+  });
 });
