@@ -6,8 +6,6 @@ const verifyOtp = vi.fn().mockResolvedValue({ error: null });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { verifyOtp: (...a: unknown[]) => verifyOtp(...a) } } }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
-const flagState = vi.hoisted(() => ({ v2: true }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleWinCopyV2() { return flagState.v2; } } }));
 vi.mock('../onboardingV3Flag', () => ({ DANCER_ONBOARDING_V3_ENABLED: true }));
 
 import MagicLinkConfirmation from '@/components/MagicLinkConfirmation';
