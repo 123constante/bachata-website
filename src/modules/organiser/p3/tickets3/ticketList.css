@@ -67,3 +67,17 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3 .tix3-pd-more { border: 1px solid #dcdcd6; border-radius: 12px; padding: 11px; font-weight: 600; text-align: center; background: #fff; min-height: 44px; width: 100%; font-size: 14px; cursor: pointer; }
 
 .tix3-admin{background:#1a1a1a;color:#fff;font-size:12px;padding:6px 14px}
+
+/* flag organiserMatchSelling, ended event: spec sell-ended (390x844) */
+.tix3-se-scroll { padding: 10px 16px 20px; color: #1d0a03; font-size: 15px; line-height: 1.35; }
+.tix3-se-nav { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.tix3-se-link { font-size: 15px; font-weight: 600; color: #b9481a; text-decoration: none; min-height: 40px; display: flex; align-items: center; }
+.tix3-se-tag { display: inline-block; font-size: 12px; line-height: 1.35; font-weight: 700; color: #1d0a03; background: #e8e2dc; border-radius: 99px; padding: 3px 10px; margin-left: 6px; }
+.tix3-se-head { text-align: center; margin: 2px 0 14px; }
+.tix3-se-title { display: block; font-size: 23px; line-height: 1.35; font-weight: 700; letter-spacing: -0.23px; }
+.tix3-se-sub { font-size: 12px; color: #6b5f57; }
+.tix3-se-tk { border: 2px solid #e8e2dc; border-radius: 18px; padding: 14px; margin: 0 0 10px; }
+.tix3-se-name { display: block; font-size: 17px; line-height: 1.35; font-weight: 700; }
+.tix3-se-line { display: block; font-size: 12.5px; line-height: 1.35; color: #6b5f57; margin: 2px 0 0; }
+.tix3-se-hint { font-size: 15px; font-weight: 600; color: #6b5f57; background: #f7f4f1; border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+.tix3-se-main { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; padding: 0 16px; background: #b9481a; color: #fff; font-size: 15px; font-weight: 700; text-align: center; cursor: pointer; }

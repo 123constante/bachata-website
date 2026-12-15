@@ -101,7 +101,7 @@ function ShareSheet({ open, link, onClose, toast }: { open: boolean; link: strin
 }
 
 /** Flag-on tiles: Sold / Guests / In the raffle. Numbers only when the read is trustworthy, else a dash. */
-function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold, shareLink, toast }: { occurrenceId: string; raffleNight: Night; ticketsSold: number; online: boolean; onOpenSold?: () => void; shareLink: string | null; toast: (text: string) => void }) {
+function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold, shareLink, toast, oneOff }: { occurrenceId: string; oneOff: boolean; raffleNight: Night; ticketsSold: number; online: boolean; onOpenSold?: () => void; shareLink: string | null; toast: (text: string) => void }) {
   const gq = useGuestRead(occurrenceId);
   const rq = useRaffleNights(raffleNight.seriesId);
   const [guestOpen, setGuestOpen] = useState(false);
@@ -124,7 +124,7 @@ function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold
         {showGuests && tile('hub-guest', guestN === null ? '\u2014' : String(guestN), V2.guests, () => setGuestOpen(true))}
         {tile('hub-raffle', raffleTop, raffleLab, () => setRaffleOpen(true))}
       </div>
-      {showGuests && <GuestSheet occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} open={guestOpen} onClose={() => setGuestOpen(false)} />}
+      {showGuests && <GuestSheet occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} seriesId={raffleNight.seriesId} weekly={!oneOff} open={guestOpen} onClose={() => setGuestOpen(false)} />}
       {raffleOpen && <RaffleSheet night={raffleNight} onClose={() => setRaffleOpen(false)} />}
     </>
   );
@@ -158,7 +158,7 @@ export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneO
     return (
       <div className="nh" data-testid="night-hub">
         {p3GoingOn() && <GoingCard shell seriesId={seriesId} seriesName={seriesName} occurrenceId={occurrenceId} />}
-        <ShellTiles occurrenceId={occurrenceId} raffleNight={raffleNight} ticketsSold={ticketsSold} online={online ?? ticketsSold > 0} onOpenSold={onOpenSold} shareLink={shareLink} toast={toast} />
+        <ShellTiles occurrenceId={occurrenceId} raffleNight={raffleNight} ticketsSold={ticketsSold} online={online ?? ticketsSold > 0} onOpenSold={onOpenSold} shareLink={shareLink} toast={toast} oneOff={oneOff} />
         {children}
       </div>
     );
@@ -174,7 +174,7 @@ export function NightHub({ seriesId, seriesName, occurrenceId, raffleNight, oneO
         <div className="lab hd">{oneOff ? V2.onTheNight : V2.thisNight}</div>
         <div className="card">
           <div className="fb-list">
-            <GuestRow occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} />
+            <GuestRow occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} seriesId={seriesId} weekly={!oneOff} />
             <RaffleRow night={raffleNight} />
             {children}
           </div>
