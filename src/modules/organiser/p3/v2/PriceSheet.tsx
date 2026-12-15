@@ -7,7 +7,7 @@ import { UNDONE_TEXT, UNDO_FAILED_TEXT } from './saveNow';
 import { ownerPassesFromStored, PRICE_RE } from '../../shared/seriesCommands';
 import type { EventWorkspace } from '../../events/eventModel';
 import type { DateDetail, WorkspaceDate } from '../../shared/seriesModel';
-import { useSeriesTypes, useStripe } from '../tickets/data';
+import { useManagedTypes, useSeriesTypes, useStripe } from '../tickets/data';
 import type { StripeState } from '../../tickets/ticketModel';
 import type { OnSave } from './WhenSheet';
 import type { WriteStep } from './editorModel';
@@ -24,7 +24,7 @@ type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'load
  * `pence` is what the field shows (night price, else usual). `canChange` is true only when the per-night read said so;
  * a ticket that is not changeable is read-only (loading, failed read, manager, night gone). `nightPence` null = no override.
  */
-interface PriceTicket { id: string; name: string; pence: number; nightPence?: number | null; canChange?: boolean }
+interface PriceTicket { id: string; name: string; pence: number; nightPence?: number | null; canChange?: boolean; earlyBird?: boolean }
 
 export interface TicketChange { id: string; pence: number }
 type Outcome = { ok: boolean; error: string | null };
@@ -76,6 +76,8 @@ export interface PriceSheetProps {
   /** weekly, link mode: the SERIES has its own link, so "change every <day>" opens the link sheet (onLink) */
   seriesLink?: boolean;
   onClose: () => void;
+  /** organiserMatchSelling: the tickets state in the matched look (title, bold date, "Publish change"). */
+  matchSelling?: boolean;
 }
 
 /** SH-PRICE: the price of this one night, in the prototype's five states. */
@@ -127,7 +129,7 @@ export function PriceSheet(p: PriceSheetProps) {
     if (!p.ticketsKnown || !p.onSaveTickets) { p.onClose(); return; }
     const changes: TicketChange[] = [];
     for (const t of p.tickets) {
-      if (t.pence <= 0 || !t.canChange) continue;
+      if (t.pence <= 0 || !t.canChange || t.earlyBird) continue;
       const text = (raw[t.id] ?? '').trim();
       if (text === '') continue;
       if (!PRICE_RE.test(text)) { setProblem(P.bad); return; }
@@ -200,25 +202,31 @@ export function PriceSheet(p: PriceSheetProps) {
   } else {
     body = (
       <>
-        {only}
+        {p.matchSelling ? (
+          <>
+            <p className="txt" data-testid="price-date"><b>{p.long}</b></p>
+            <p className="txt">{P.matchWhy}</p>
+          </>
+        ) : only}
         {p.tickets.map((t) => (t.pence <= 0
           ? <p key={t.id} className="txt" data-testid={`price-free-${t.id}`}><b>{t.name}</b>: {P.free}</p>
           : (
             <div key={t.id}>
               <label className="flab" htmlFor={`p-${t.id}`}>{P.ticketField(t.name)}</label>
-              <input id={`p-${t.id}`} className="fld" type="number" min="0" step="0.5" inputMode="decimal" readOnly={!t.canChange} aria-readonly={!t.canChange}
+              <input id={`p-${t.id}`} className="fld" type="number" min="0" step="0.5" inputMode="decimal" readOnly={!t.canChange || !!t.earlyBird} disabled={!!t.earlyBird} aria-readonly={!t.canChange || !!t.earlyBird}
                 value={raw[t.id] ?? String(t.pence / 100)} onChange={(e) => { setRaw({ ...raw, [t.id]: e.target.value }); setProblem(null); }} />
+              {t.earlyBird ? <p className="txt" data-testid={`price-early-${t.id}`}>{P.earlyBirdWhy}</p> : null}
             </div>
           )))}
         {problem ? <p className="err" role="alert" data-testid="price-err">{problem}</p> : null}
-        <button type="button" className="btn pri" data-testid="price-done" disabled={busy} aria-busy={busy} onClick={() => { void doneTickets(); }}>{V2.done}</button>
+        <button type="button" className="btn pri" data-testid="price-done" disabled={busy} aria-busy={busy} onClick={() => { void doneTickets(); }}>{p.matchSelling ? P.publish : V2.done}</button>
         {goBack(P.backTickets)}
         {usual}
       </>
     );
   }
   return (
-    <V2Sheet open title={V2.price} onClose={p.onClose}>
+    <V2Sheet open title={p.matchSelling && p.state === 'tickets' ? P.matchTitle : V2.price} onClose={p.onClose}>
       <div className="grp" data-testid="price-sheet" data-state={p.state}>{body}</div>
     </V2Sheet>
   );
@@ -228,11 +236,21 @@ export function PriceSheet(p: PriceSheetProps) {
  * Reads the pay mode, Stripe and ticket list for this night, then shows the sheet. Mounted only while the sheet is
  * open, so the Night card itself makes no ticket reads. Door Done writes the one-night `passes` override.
  */
-export function NightPriceSheet({ ws, date, detail, weekly, long, day, dateWords, oneOff, changed, onSave, onBack, onGoTickets, onLink, onClose }: {
+export function NightPriceSheet(props: NightPriceSheetProps) {
+  return flags.organiserMatchSelling ? <NightPriceSheetEarly {...props} /> : <NightPriceSheetInner {...props} early={null} />;
+}
+/** Flag on: reads which tickets carry an early bird (the database refuses a night price on those). */
+function NightPriceSheetEarly(props: NightPriceSheetProps) {
+  const m = useManagedTypes(props.ws.series.id, true);
+  const early = m.data?.ok ? new Set(m.data.types.filter((t) => t.earlyPricePence != null).map((t) => t.id)) : null;
+  return <NightPriceSheetInner {...props} early={early} matchSelling />;
+}
+type NightPriceSheetProps = {
   ws: EventWorkspace; date: WorkspaceDate; detail: DateDetail | undefined; weekly: boolean; long: string; day: string;
   dateWords: string; oneOff: boolean; changed: boolean; onSave: OnSave;
   onBack: () => void | Promise<unknown>; onGoTickets: () => void; onLink: () => void; onClose: () => void;
-}) {
+};
+function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, long, day, dateWords, oneOff, changed, onSave, onBack, onGoTickets, onLink, onClose }: NightPriceSheetProps & { early: Set<string> | null; matchSelling?: boolean }) {
   const s = ws.series;
   const orgId = ws.organiserIds?.[0];
   const stripe = useStripe(orgId);
@@ -259,7 +277,7 @@ export function NightPriceSheet({ ws, date, detail, weekly, long, day, dateWords
   const ticketRows = here.map((t) => {
     const n = known ? byId.get(t.id) : undefined;
     return n
-      ? { id: t.id, name: t.name, pence: n.nightPence ?? n.usualPence, nightPence: n.nightPence, canChange: n.canChange }
+      ? { id: t.id, name: t.name, pence: n.nightPence ?? n.usualPence, nightPence: n.nightPence, canChange: n.canChange, earlyBird: early?.has(t.id) }
       : { id: t.id, name: t.name, pence: t.pricePence, nightPence: null, canChange: false };
   });
   const refreshNight = () => { void qc.invalidateQueries({ queryKey: ticketKeys.all }); };
@@ -326,6 +344,6 @@ export function NightPriceSheet({ ws, date, detail, weekly, long, day, dateWords
   return (
     <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
-      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
+      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );
 }
