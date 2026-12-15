@@ -124,7 +124,7 @@ describe('status pages', () => {
 describe('status page look (mockup, 390x844)', () => {
   const FAM = 'Bricolage Grotesque, system-ui, sans-serif'; // jsdom drops the quotes
   const page = (kind: 'other' | 'ended') => render(<MemoryRouter><StatusScreen kind={kind} /></MemoryRouter>);
-  it('on: font family, WhatsApp 17px/800, quiet links 16px/600 no underline, heading and body', () => {
+  it('on: font family, WhatsApp 17px/800, quiet links 16px/600 underlined, heading and body', () => {
     flag.fix = true;
     page('other');
     expect(screen.getByTestId('win-status-other').style.fontFamily).toContain('Bricolage Grotesque');
@@ -139,16 +139,20 @@ describe('status page look (mockup, 390x844)', () => {
     expect(see.style.fontSize).toBe('16px');
     expect(see.style.fontWeight).toBe('600');
     expect(see.style.color).toBe('rgb(247, 236, 217)');
-    expect(see.className).toContain('no-underline');
+    expect(see.style.textDecoration).toBe('underline');
     expect(see.className).not.toContain('underline-offset');
     const h = screen.getByRole('heading', { level: 1 });
     expect(h.style.fontSize).toBe('34px');
     expect(h.style.fontWeight).toBe('800');
+    expect(h.style.letterSpacing).toBe('normal');
+    expect(h.style.lineHeight).toBe('1.05');
+    expect(screen.getByText(/claimed by a different account/).style.lineHeight).toBe('1.4');
     cleanup();
     page('ended');
     const msg = screen.getByTestId('win-ended-message');
     expect(msg.style.fontWeight).toBe('600');
     expect(msg.style.fontSize).toBe('16px');
+    expect(msg.style.textDecoration).toBe('underline');
   });
   it('off: classes unchanged, no inline look', () => {
     flag.fx = false;
