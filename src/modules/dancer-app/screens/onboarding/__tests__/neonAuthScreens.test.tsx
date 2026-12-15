@@ -6,7 +6,7 @@ const verifyOtp = vi.fn().mockResolvedValue({ error: null });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { verifyOtp: (...a: unknown[]) => verifyOtp(...a) } } }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
-const flagState = vi.hoisted(() => ({ v2: false }));
+const flagState = vi.hoisted(() => ({ v2: true }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleWinCopyV2() { return flagState.v2; } } }));
 vi.mock('../onboardingV3Flag', () => ({ DANCER_ONBOARDING_V3_ENABLED: true }));
 
@@ -25,16 +25,10 @@ const setup = (extra = {}) => {
 };
 
 describe('raffleWinCopyV2 code screen copy', () => {
-  afterEach(() => { flagState.v2 = false; });
   it('v2 ON: short sub, old sub gone', () => {
-    flagState.v2 = true;
     setup();
     expect(screen.getByText('Type the 8 digit code we sent.')).toBeTruthy();
     expect(screen.queryByText('Open it on this phone and type the 8 digit code we sent.')).toBeNull();
-  });
-  it('v2 OFF: old sub', () => {
-    setup();
-    expect(screen.getByText('Open it on this phone and type the 8 digit code we sent.')).toBeTruthy();
   });
 });
 
@@ -42,7 +36,7 @@ describe('neon code screen (flag on, raffle claimant)', () => {
   it('keep-list: heading, sub, 8 boxes, Sign me in disabled, resend line', () => {
     setup();
     expect(screen.getByRole('heading').textContent).toBe('Check your email');
-    expect(screen.getByText('Open it on this phone and type the 8 digit code we sent.')).toBeTruthy();
+    expect(screen.getByText('Type the 8 digit code we sent.')).toBeTruthy();
     expect(document.querySelectorAll('.nauth-slot').length).toBe(8);
     expect((screen.getByText('Sign me in') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/^Resend code \(\d+s\)$/)).toBeTruthy();

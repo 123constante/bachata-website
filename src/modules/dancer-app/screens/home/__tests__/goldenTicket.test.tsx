@@ -23,7 +23,7 @@ const NIGHT = { title: 'Noche Dominicana', start_local: '2026-11-29T20:00', venu
 const WIN = (night: unknown, extra = {}) => [{ win: { id: 'w1', state: 'locked', qr_token: 'a'.repeat(64), night, ...extra } }];
 const shell = () => render(<QueryClientProvider client={new QueryClient()}><HomeRaffleWin /></QueryClientProvider>);
 
-beforeEach(() => { flag.look = false; flag.v2 = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
+beforeEach(() => { flag.look = false; flag.v2 = true; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
 afterEach(cleanup);
 
 describe('model helpers', () => {
@@ -48,10 +48,10 @@ describe('golden ticket states', () => {
     expect(screen.getByText('Opens big and bright')).toBeTruthy();
     expect(screen.getByText(/Make it big/)).toBeTruthy();
     expect(screen.getByText(/Tell a friend/)).toBeTruthy();
-    expect(screen.getByText('Your code never runs out. Only the organiser can cancel it.')).toBeTruthy();
+    expect(screen.queryByText('Your code never runs out. Only the organiser can cancel it.')).toBeNull();
   });
 
-  it('2 upcoming: greeting, countdown, share, safe line; stub opens the door and Done returns', async () => {
+  it('2 upcoming: greeting, countdown, share, no safe line; stub opens the door and Done returns', async () => {
     rpc.mockResolvedValue({ data: WIN(NIGHT), error: null });
     shell();
     expect(await screen.findByText('Your free night is in 3 days')).toBeTruthy();
@@ -62,20 +62,20 @@ describe('golden ticket states', () => {
     expect(await screen.findByText('Show this at the door')).toBeTruthy();
     expect(screen.getByText('Free entry, Noche Dominicana')).toBeTruthy();
     expect(screen.getByText('Maya')).toBeTruthy();
-    expect(screen.getByText(/Turn your screen brightness all the way up/)).toBeTruthy();
+    expect(screen.queryByText(/Turn your screen brightness all the way up/)).toBeNull();
     expect(document.activeElement?.textContent).toBe('Done');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(await screen.findByTestId('raffle-win-card')).toBeTruthy();
   });
 
-  it('3 night unknown: lock box, Try again refetches, stub and safe line stay, no share', async () => {
+  it('3 night unknown: lock box, Try again refetches, stub stays, no safe line, no share', async () => {
     rpc.mockResolvedValue({ data: WIN(null), error: null });
     shell();
     expect(await screen.findByText('Your night is locked')).toBeTruthy();
     expect(screen.getByText('Your free night')).toBeTruthy();
     expect(screen.getByText(/We can.t show the details right now/)).toBeTruthy();
     expect(screen.getByTestId('raffle-win-qr')).toBeTruthy();
-    expect(screen.getByTestId('gt-safe')).toBeTruthy();
+    expect(screen.queryByTestId('gt-safe')).toBeNull();
     expect(screen.queryByTestId('gt-share')).toBeNull();
     fireEvent.click(screen.getByText('Try again'));
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
@@ -111,7 +111,7 @@ describe('golden ticket states', () => {
     bare(r.container);
     expect(screen.getByTestId('gt-notch-l')).toBeTruthy();
     expect(screen.getByTestId('gt-notch-r')).toBeTruthy();
-    expect(r.container.querySelectorAll('svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5);
+    expect(r.container.querySelectorAll('svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(4);
     cleanup(); sessionStorage.clear();
     r = shell();
     await screen.findByText('Your free night is in 3 days');
@@ -169,7 +169,7 @@ describe('homeGoldenLook (prototype A)', () => {
     expect((screen.getByTestId('gt-heading') as HTMLElement).style.fontFamily).toContain('Fraunces');
     expect(screen.getByTestId('probe').textContent).toBe('true');
     expect(screen.getByText(/Tell a friend/)).toBeTruthy();
-    expect(screen.getByTestId('gt-safe')).toBeTruthy();
+    expect(screen.queryByTestId('gt-safe')).toBeNull();
     expect(screen.getByText(/Make it big/)).toBeTruthy();
   });
   it('flag off keeps the poster and the old chip', async () => {
@@ -181,24 +181,13 @@ describe('homeGoldenLook (prototype A)', () => {
 });
 
 describe('raffleWinCopyV2 trims the safe line and brightness line', () => {
-  let safe: HTMLElement | null = null;
-  const open = async () => {
+  it('v2 ON: gt-safe and brightness text absent', async () => {
     rpc.mockResolvedValue({ data: WIN(NIGHT), error: null });
     shell();
     await screen.findByText('Your free night is in 3 days');
-    safe = screen.queryByTestId('gt-safe');
+    expect(screen.queryByTestId('gt-safe')).toBeNull();
     fireEvent.click(screen.getByTestId('raffle-win-qr'));
     await screen.findByText('Show this at the door');
-  };
-  it('v2 ON: gt-safe and brightness text absent', async () => {
-    flag.v2 = true;
-    await open();
-    expect(safe).toBeNull();
     expect(screen.queryByText(/Turn your screen brightness all the way up/)).toBeNull();
-  });
-  it('v2 OFF: both present', async () => {
-    await open();
-    expect(safe).not.toBeNull();
-    expect(screen.getByText(/Turn your screen brightness all the way up/)).toBeTruthy();
   });
 });

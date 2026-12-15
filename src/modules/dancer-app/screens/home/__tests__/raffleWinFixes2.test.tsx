@@ -16,7 +16,7 @@ vi.mock('../../../../tickets/TicketQrCode', () => ({ default: () => <svg data-te
 vi.mock('../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ data: { first_name: 'Maya', avatar_url: null } }) }));
 const flag = vi.hoisted(() => ({ fx: true, fix: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: {
-  raffleGoldenTicket: true, homeGoldenLook: true, raffleWinCopyV2: false, get raffleWinFixes() { return flag.fix; }, raffleWinPolish: false,
+  raffleGoldenTicket: true, homeGoldenLook: true, raffleWinCopyV2: true, get raffleWinFixes() { return flag.fix; }, raffleWinPolish: false,
   get raffleWinFixes2() { return flag.fx; },
 } }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-11-26' }));
