@@ -89,12 +89,7 @@ export const flags = {
   homeGoldenLook:      import.meta.env.VITE_ENABLE_HOME_GOLDEN_LOOK === 'true',
   // Raffle entry "You're in!" screen: one-tap dance role (Leader / Follower / Both). OFF = today's screen, unchanged.
   raffleRoleTap: import.meta.env.VITE_ENABLE_RAFFLE_ROLE_TAP === 'true',
-  // /raffles "Winners" wall under the open nights (raffle_winners_wall_v1, 20 per page). Only read when the
-  // redesign variant is on. OFF = today's page, no wall, no RPC call. VITE_ENABLE_RAFFLE_WINNERS_WALL_PAGE=true.
-  raffleWinnersWallPage: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_WALL_PAGE === 'true',
-  // /raffles: ONE winners list in the round-medal look (replaces the top "This week's winners" block and the
-  // small-card wall). Needs raffleWinnersWallPage too. OFF = today's page, byte for byte. VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST=true.
-  raffleWinnersOneList: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST === 'true',
+
   // Federated search overlay (Cmd+K / mobile full-screen).
   // When false the existing HeaderSearch omnibox renders unchanged, so prod is
   // untouched until this flips per-environment.
@@ -335,12 +330,7 @@ export const flags = {
   // and "You agreed on 24 Nov 2026" on the export page. OFF = every screen exactly as before.
   // Turn on with VITE_ENABLE_RAFFLE_PRIVACY_LINE=true (Vercel env) -- no code change.
   rafflePrivacyLine:   import.meta.env.VITE_ENABLE_RAFFLE_PRIVACY_LINE === 'true',
-  // Raffle waiting (brief #2233): once the visitor is in, the event-page raffle tile shows "Recent winners"
-  // (up to 6) and "The more draws you're in, the more chances you get." OFF = today's tile, unchanged.
-  // Event-page raffle tile: "Recent winners" strip (6 latest, from raffle_winners_wall_v1) for everyone, with a
-  // "See all winners" link to /raffles. Replaces the joined-only wall above when it has winners.
-  // OFF = today's tile, unchanged. Turn on with VITE_ENABLE_RAFFLE_WINNERS_STRIP=true.
-  raffleWinnersStrip:  import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_STRIP === 'true',
+
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',

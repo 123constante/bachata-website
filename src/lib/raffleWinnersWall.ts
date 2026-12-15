@@ -1,4 +1,4 @@
-// Winners wall on /raffles (flag raffleWinnersWallPage). RPC raffle_winners_wall_v1 (admin repo) returns
+// Winners wall on /raffles. RPC raffle_winners_wall_v1 (admin repo) returns
 // { winners: [{ winId, firstName, avatarUrl, profileSlug, nightTitle, nightDate, wonAt }], next: { beforeAt, beforeId } | null }.
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
