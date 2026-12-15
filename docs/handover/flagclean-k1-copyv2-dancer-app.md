@@ -19,3 +19,10 @@ Brief: docs/briefs/BRIEF-flagclean-k1-copyv2-dancer-app.md (branch brief/flagcle
 
 ## Left / next steps
 - Once the flag is removed from `src/lib/featureFlags.ts` (separate PR), the remaining raffle-win and auth copy OFF branches can go.
+
+## Status at hand-off
+- tsc run on f175699-based branch head: 0 errors in branch files.
+- check:mojibake: clean. check-flag-expiry: passed. vitest home + onboarding: 658 passed.
+- PR not opened: `gh pr` and `gh api` are refused for this worker. The orchestrator or owner must open it from this branch, using the body drafted in the transcript.
+- Not verified: browser walk at 390x844 (none run). check-pr-phone-qa.mjs needs a real viewport walk and fails on a unit-test-only body, so this PR is not auto-merge eligible until that walk is done. No automerge-ok label was added.
+- Not verified: real-data shape survey (no Supabase reads run; none needed for this flag-branch removal).
