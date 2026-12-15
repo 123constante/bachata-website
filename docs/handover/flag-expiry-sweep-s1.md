@@ -15,3 +15,5 @@ check:rpc-typing, check:wallclock-brand, check:journey-grid). None read files th
 a spec not listed in test:e2e; no-social-word: classesTwoDoors.test.tsx); not re-run on a clean main, so "pre-existing" is
 inferred, not proven. Both flag-expiry links passed; every link ran. check:mojibake clean.
 tsc not run (only .mjs/.json/docs changed).
+
+Fix for PR #3281 red CI (brief flag-expiry-sweep-s1-fix): added `check:flag-expiry:self-test` and `check:flag-expiry` to CHECKS in `scripts/pre-ship.mjs` after `check:rpc-typing` (same order as the lint chain); added `scripts/check-flag-expiry.mjs` to TARGETS in `scripts/prove-entry-point-dispatch.mjs`. `npx vitest run tests/reviewScope.test.ts tests/entryPointCoverage.test.ts tests/lintChain.test.ts`: 3 files, 176 tests pass. `unit-shard` file `newNightGaps.test.tsx` passes locally (15/15) on this branch; not run on a clean main. `npm run check:mojibake`: clean.
