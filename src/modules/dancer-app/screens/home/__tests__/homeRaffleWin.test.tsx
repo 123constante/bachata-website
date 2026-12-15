@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** W5 keep-list: every element of the prototype checklist, per state. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
 import { parseMyWins, RAFFLE_FRESH_KEY, winDateLine } from '../raffleWinModel';
@@ -26,7 +26,7 @@ const WIN = (night: unknown) => [{ win: { id: 'w1', state: 'locked', qr_token: '
 const shell = () => render(<QueryClientProvider client={new QueryClient()}><HomeRaffleWin onShare={onShare} /></QueryClientProvider>);
 const onShare = vi.fn();
 
-beforeEach(() => { ff.fixes = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); confetti.mockReset(); onShare.mockReset(); });
+beforeEach(() => { setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); confetti.mockReset(); onShare.mockReset(); });
 afterEach(cleanup);
 
 describe('model', () => {
@@ -42,36 +42,28 @@ describe('model', () => {
 
 describe('raffleWinFixes load-failure card', () => {
   const fresh = () => sessionStorage.setItem(RAFFLE_FRESH_KEY, '1');
-  it('flag OFF: RPC error + fresh renders nothing', async () => {
-    fresh(); rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    const { container } = shell();
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
-    expect(container.innerHTML).toBe('');
-  });
-  it('flag ON: RPC error + fresh shows failure card; Retry re-calls and success shows the ticket', async () => {
-    ff.fixes = true; fresh();
+  it('RPC error + fresh shows failure box; Retry re-calls and success shows the ticket', async () => {
+    fresh();
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'x' } }).mockResolvedValueOnce({ data: WIN(NIGHT), error: null });
     shell();
-    expect((await screen.findByRole('alert')).textContent).toBe('Your QR didn\u2019t load. Check your connection.');
-    expect(screen.getByText('Your dashboard')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toContain('Your free night didn\u2019t load, if you have one.');
     fireEvent.click(screen.getByTestId('raffle-win-retry'));
     expect(await screen.findByTestId('raffle-win-qr')).toBeTruthy();
     expect(rpc.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByTestId('raffle-win-retry')).toBeNull();
   });
-  it('flag ON: thrown RPC + fresh shows failure card', async () => {
-    ff.fixes = true; fresh(); rpc.mockRejectedValue(new Error('net'));
+  it('thrown RPC + fresh shows failure card', async () => {
+    fresh(); rpc.mockRejectedValue(new Error('net'));
     shell();
     expect(await screen.findByTestId('raffle-win-retry')).toBeTruthy();
   });
-  it('flag ON: RPC error + not fresh renders nothing', async () => {
-    ff.fixes = true; rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    const { container } = shell();
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
-    expect(container.innerHTML).toBe('');
+  it('RPC error + not fresh still shows the failure box (the switch is always on)', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    shell();
+    expect(await screen.findByTestId('raffle-win-load-failed')).toBeTruthy();
   });
-  it('flag ON: RPC error + fresh shows failure card too', async () => {
-    ff.fixes = true; fresh(); rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+  it('RPC error + fresh shows failure card too', async () => {
+    fresh(); rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     shell();
     expect(await screen.findByTestId('raffle-win-retry')).toBeTruthy();
   });
