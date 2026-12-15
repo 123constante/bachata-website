@@ -170,7 +170,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
     setBusy(true); setErr(null); setPend(set);
     try {
       const r = await call();
-      if (!r.ok) { setErr(refusedLine(r.reason)); void refresh(); }
+      if ('reason' in r) { setErr(refusedLine(r.reason)); void refresh(); }
       else await refresh();
     } catch {
       setErr('Nothing changed. We could not reach the server, so it is as it was.');
