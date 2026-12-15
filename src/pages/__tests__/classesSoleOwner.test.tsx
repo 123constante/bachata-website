@@ -8,22 +8,12 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const learnMerged = vi.hoisted(() => ({ value: false }));
 vi.mock('@/lib/seoLandingEvents', () => ({
   SEO_LANDING_WINDOWS: { guide: 7, learn: 28, weekday: 28 },
   useSeoLandingEvents: () => ({ data: [] }),
 }));
 vi.mock('@/lib/listImpressions', () => ({ useListImpressions: () => () => () => {} }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-27' }));
-vi.mock('@/lib/featureFlags', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('@/lib/featureFlags')>();
-  return {
-    ...mod,
-    flags: new Proxy(mod.flags, {
-      get: (t, k) => (k === 'learnMerged' ? learnMerged.value : Reflect.get(t, k)),
-    }),
-  };
-});
 vi.mock('@/pages/seo/BachataInLondon', () => ({ GuideSections: () => <div data-testid="guide" /> }));
 vi.mock('@/pages/seo/Faq', () => ({ FAQS: [] }));
 vi.mock('@/components/layout/GlobalLayout', () => ({
@@ -40,27 +30,24 @@ const classesLinks = (root: HTMLElement) =>
 afterEach(cleanup);
 
 describe('/learn-bachata-london points at /classes for "bachata classes London"', () => {
-  for (const merged of [false, true]) {
-    it(`every /classes link uses the exact anchor (learnMerged=${merged})`, () => {
-      learnMerged.value = merged;
-      const { container } = render(
-        <MemoryRouter>
-          <LearnBachataLondon serverTodayKey="2026-11-27" />
-        </MemoryRouter>,
-      );
-      // empty-state line + the note under the list + "Where to go next"
-      expect(classesLinks(container)).toEqual([
-        'bachata classes in London',
-        'bachata classes in London',
-        'bachata classes in London',
-      ]);
-      expect(container.textContent).not.toContain('Classes page');
-      // Beginner-aimed heading, not the /classes phrase.
-      const h1 = container.querySelector('h1')?.textContent ?? '';
-      expect(h1).toContain('Beginner');
-      expect(h1.toLowerCase()).not.toContain('bachata classes');
-    });
-  }
+  it('every /classes link uses the exact anchor', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <LearnBachataLondon serverTodayKey="2026-11-27" />
+      </MemoryRouter>,
+    );
+    // empty-state line + the note under the list + "Where to go next"
+    expect(classesLinks(container)).toEqual([
+      'bachata classes in London',
+      'bachata classes in London',
+      'bachata classes in London',
+    ]);
+    expect(container.textContent).not.toContain('Classes page');
+    // Beginner-aimed heading, not the /classes phrase.
+    const h1 = container.querySelector('h1')?.textContent ?? '';
+    expect(h1).toContain('Beginner');
+    expect(h1.toLowerCase()).not.toContain('bachata classes');
+  });
 
   it('title stays beginner-aimed', () => {
     expect(SEO_INPUT.title).toContain('Beginner');

@@ -17,33 +17,12 @@ import { buildOrganizationJsonLd } from "@/lib/buildOrganizationJsonLd";
 import LiveEventsSection from "@/components/seo/LiveEventsSection";
 import { SEO_LANDING_WINDOWS } from "@/lib/seoLandingEvents";
 import { serialiseJsonLd } from "@/lib/serialiseJsonLd";
-import { flags } from "@/lib/featureFlags";
 import { GuideSections } from "@/pages/seo/BachataInLondon";
-import { FAQS as MERGED_FAQS } from "@/pages/seo/Faq";
+import { FAQS } from "@/pages/seo/Faq";
 
 const CANONICAL = `${SITE_ORIGIN}/learn-bachata-london`;
 
-// Beginner-focused Q&A -> rendered on-page AND emitted as FAQPage JSON-LD.
-const FAQS: { q: string; a: string }[] = [
-  {
-    q: "Is bachata hard to learn for a total beginner?",
-    a: "No. Bachata is one of the easiest partner dances to start. The basic step is a simple side-to-side weight shift on counts one, two, three, tap. Most London schools run dedicated beginner classes that assume zero experience, and you can pick up the basic in your first hour.",
-  },
-  {
-    q: "Do I need a partner to learn bachata in London?",
-    a: "No. Almost every beginner class in London rotates partners every couple of minutes, so turning up alone is completely normal. You will dance with most of the room across the hour and never need to bring anyone.",
-  },
-  {
-    q: "How many classes until I can social dance?",
-    a: "Most beginners feel comfortable on a social floor after four to eight weeks of weekly classes. A short progressive course is usually enough to be confident at a beginner-friendly social, and staying for the social after class is the fastest way to improve.",
-  },
-  {
-    q: "What should I wear and bring to my first class?",
-    a: "Comfortable clothes you can move in, plus shoes with a smooth sole that lets you turn. London's studios run wood or sprung floors, so grippy trainers can fight you. Bring water; you will warm up quickly.",
-  },
-];
-
-const FaqJsonLd = ({ items = FAQS }: { items?: { q: string; a: string }[] }) => {
+const FaqJsonLd = ({ items }: { items: { q: string; a: string }[] }) => {
   const payload = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -115,7 +94,7 @@ const LearnBachataLondon = ({ serverTodayKey }: { serverTodayKey?: string }) => 
   return (
     <GlobalLayout showSubheader={false}>
       <ArticleJsonLd />
-      <FaqJsonLd items={flags.learnMerged ? MERGED_FAQS : FAQS} />
+      <FaqJsonLd items={FAQS} />
       <article className="mx-auto max-w-3xl px-4 py-8 space-y-8">
         <header className="space-y-3">
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">
@@ -175,63 +154,29 @@ const LearnBachataLondon = ({ serverTodayKey }: { serverTodayKey?: string }) => 
           </p>
         </section>
 
-        {flags.learnMerged ? (
-          <>
-            <GuideSections omitFirstClass omitLiveEvents serverTodayKey={serverTodayKey} />
+        <GuideSections omitFirstClass omitLiveEvents serverTodayKey={serverTodayKey} />
 
-            <section className="space-y-3" id="faq">
-              <h2 className="text-2xl font-bold">Common questions</h2>
-              <div className="space-y-5">
-                {MERGED_FAQS.map(({ q, body }) => (
-                  <section key={q} className="rounded-lg border border-border/60 p-4 bg-card/30">
-                    <h3 className="text-lg font-bold mb-2">{q}</h3>
-                    <div className="text-sm leading-relaxed text-muted-foreground">{body}</div>
-                  </section>
-                ))}
-              </div>
-            </section>
+        <section className="space-y-3" id="faq">
+          <h2 className="text-2xl font-bold">Common questions</h2>
+          <div className="space-y-5">
+            {FAQS.map(({ q, body }) => (
+              <section key={q} className="rounded-lg border border-border/60 p-4 bg-card/30">
+                <h3 className="text-lg font-bold mb-2">{q}</h3>
+                <div className="text-sm leading-relaxed text-muted-foreground">{body}</div>
+              </section>
+            ))}
+          </div>
+        </section>
 
 
-            <section className="space-y-3">
-              <h2 className="text-2xl font-bold">Where to go next</h2>
-              <p className="leading-relaxed">
-                Ready to pick a night? Browse every night on{' '}
-                <Link to="/classes" className="text-primary underline">bachata classes in London</Link>{' '}or see what&rsquo;s on this evening on the{' '}
-                <Link to="/tonight" className="text-primary underline">Tonight page</Link>.
-              </p>
-            </section>
-          </>
-        ) : (
-          <>
-            <section className="space-y-3">
-              <h2 className="text-2xl font-bold">Sensual or Dominican &mdash; which should a beginner pick?</h2>
-              <p className="leading-relaxed">
-                Bachata splits into two broad styles. <em>Dominican</em> is the original style &mdash; faster footwork, free improvisation, less torso movement. <em>Sensual</em> is the modern European style &mdash; slower, with body waves, dips and choreographed turn patterns. As a beginner you don&rsquo;t have to choose: most London rooms play both, and a general beginners&rsquo; course will expose you to each so you can specialise later. Start with whatever class is nearest and friendliest; you&rsquo;ll quickly work out which one you enjoy.
-              </p>
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="text-2xl font-bold">Common questions from beginners</h2>
-              <dl className="space-y-4">
-                {FAQS.map(({ q, a }) => (
-                  <div key={q}>
-                    <dt className="font-semibold">{q}</dt>
-                    <dd className="leading-relaxed text-muted-foreground mt-1">{a}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="text-2xl font-bold">Where to go next</h2>
-              <p className="leading-relaxed">
-                Ready to pick a night? Browse every night on{' '}
-                <Link to="/classes" className="text-primary underline">bachata classes in London</Link>{' '}or see what&rsquo;s on this evening on the{' '}
-                <Link to="/tonight" className="text-primary underline">Tonight page</Link>.
-              </p>
-            </section>
-          </>
-        )}
+        <section className="space-y-3">
+          <h2 className="text-2xl font-bold">Where to go next</h2>
+          <p className="leading-relaxed">
+            Ready to pick a night? Browse every night on{' '}
+            <Link to="/classes" className="text-primary underline">bachata classes in London</Link>{' '}or see what&rsquo;s on this evening on the{' '}
+            <Link to="/tonight" className="text-primary underline">Tonight page</Link>.
+          </p>
+        </section>
       </article>
     </GlobalLayout>
   );

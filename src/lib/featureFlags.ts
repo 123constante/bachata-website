@@ -295,9 +295,6 @@ export const flags = {
   // the look row's title takes 2 lines, the stamp is one line, remote rows show the city. Flag alone gates it.
   // OFF = every row exactly as before. Turn on with VITE_ENABLE_HOME_FESTIVAL_ROWS=true (Vercel env).
   homeFestivalRows:    import.meta.env.VITE_ENABLE_HOME_FESTIVAL_ROWS === 'true',
-  // Site structure S3a: /learn-bachata-london absorbs the London Guide + FAQ (every question once, one FAQPage
-  // JSON-LD). OFF = the Learn page exactly as before. Turn on with VITE_ENABLE_LEARN_MERGED=true (Vercel env).
-  learnMerged:         import.meta.env.VITE_ENABLE_LEARN_MERGED === 'true',
   // Weekend page poster look. OFF = the page exactly as today.
   // Turn on with VITE_ENABLE_WEEKEND_POSTER=true (Vercel env).
   weekendPoster:       import.meta.env.VITE_ENABLE_WEEKEND_POSTER === 'true',
