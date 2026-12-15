@@ -166,3 +166,15 @@ describe('tickets list refund rows', () => {
     expect(screen.getByTestId('tix3-refund-back')).toBeTruthy();
   });
 });
+
+describe('invite line with refund dates (P468 r2)', () => {
+  it('no ticket types, one cancelled date with no orders, other dates on: the invite line shows', async () => {
+    q.range = async () => ({ data: [], error: null });
+    h.ws = { ...(h.ws as object), dates: [d('fut', '2026-12-19'), d('live', '2026-12-26', 'scheduled')] };
+    summaries = { fut: plan([]) };
+    at();
+    expect((await screen.findByTestId('tix3-empty')).textContent).toBe('No tickets yet. Add your first one and people can buy it.');
+    expect(screen.getAllByTestId('tix3-empty')).toHaveLength(1);
+    expect(screen.queryByTestId('tix3-refunds')).toBeNull();
+  });
+});
