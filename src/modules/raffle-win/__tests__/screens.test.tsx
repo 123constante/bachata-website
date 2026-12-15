@@ -90,9 +90,9 @@ describe('HonestySheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and get my QR' }));
     expect(p.onConfirm).toHaveBeenCalledTimes(1);
   });
-  it('nudge highlights the hint as an alert', () => {
+  it('nudge shows the tick line as the alert', () => {
     sheet({ nudge: true });
-    expect(screen.getByRole('alert').textContent).toBe('Once you lock it, only the organiser can change it.');
+    expect(screen.getByRole('alert').textContent).toBe('Tick the box to confirm.');
   });
   it('ticked: confirm is enabled and fires', () => {
     const p = sheet({ ticked: true });

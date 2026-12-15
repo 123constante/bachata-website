@@ -26,11 +26,6 @@ const sheet = (nudge: boolean, ticked = false) =>
   render(<HonestySheet night={night} ticked={ticked} busy={false} nudge={nudge} onTick={vi.fn()} onConfirm={vi.fn()} onBack={vi.fn()} />);
 
 describe('HonestySheet', () => {
-  it('flag OFF: old hint is the alert, no honesty-nudge', () => {
-    flagState.on = false; sheet(true);
-    expect(screen.queryByTestId('honesty-nudge')).toBeNull();
-    expect(screen.getByText('Once you lock it, only the organiser can change it.').getAttribute('role')).toBe('alert');
-  });
   it('flag ON: nudge shows line + red border; hint muted; ticking clears', () => {
     flagState.on = true; sheet(true);
     expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
@@ -76,15 +71,6 @@ describe('RaffleWin page', () => {
     expect(await screen.findByTestId('honesty-nudge')).toBeTruthy();
     expect(screen.getByRole('checkbox')).toBeTruthy();
     expect(screen.queryByTestId('pick-banner')).toBeNull();
-  });
-
-  it('flag OFF: honesty_required goes back to pick with the banner (today)', async () => {
-    flagState.on = false;
-    setup({ claims: [claim([N('o1')])], lock: { ok: false, reason: 'honesty_required' } });
-    await pickAndLock();
-    fireEvent.click(await screen.findByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and get my QR' }));
-    expect(await screen.findByTestId('pick-banner')).toBeTruthy();
   });
 
   it('night gone after profile shows the just-filled line with the weekday date', async () => {
