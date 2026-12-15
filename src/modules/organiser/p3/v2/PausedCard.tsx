@@ -6,7 +6,7 @@ import { setBackOnCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { mapPauseError } from '../data/pauseError';
 import { PauseUntilSheet } from './EventStatusSheets';
-import { PAUSED_CARD, allNightsCancelled, dayMonth, pauseNights, shortDay } from './eventStatusModel';
+import { PAUSED_CARD, allNightsCancelled, dayMonth, longDay, pauseNights, pausedEveryLine } from './eventStatusModel';
 import { upcomingOf } from './editorModel';
 import { isDraftEvent } from './GoLiveBar';
 import type { OnSave } from './WhenSheet';
@@ -46,7 +46,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
   const today = londonTodayKey();
   const allNights = pauseNights(ws.dates, s.removed_dates ?? [], today);
   const nights = push && ws.backOn && allNights ? allNights.filter((n) => n > ws.backOn!) : allNights;
-  const long = ws.backOn ? shortDay(ws.backOn) : null;
+  const long = ws.backOn ? longDay(ws.backOn, today) : null;
 
   // The email params act once, then EditorV2 clears them.
   useEffect(() => {
@@ -60,7 +60,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     setFail(null);
     try {
       const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b), order: 1 };
-      const r = await saveNow([step], [], b ? P.changed(shortDay(b)) : P.cleared, { noUndo: true });
+      const r = await saveNow([step], [], b ? P.changed(longDay(b, today)) : P.cleared, { noUndo: true });
       if (r.ok) { setOpen(false); return; }
       const raw = r.raw ?? { text: '', network: false };
       if (!raw.network && mapPauseError(raw.text).kind === 'notPaused') {
@@ -78,6 +78,10 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
   return (
     <div className="grp" data-testid="paused-card" ref={ref}>
       <section className="pu-paused">
+        <div data-testid="paused-header">
+          <b style={{ display: 'block', fontSize: '17px', lineHeight: '22px' }}>{s.name}</b>
+          <p className="pp-sub" data-testid="paused-every">{pausedEveryLine(s)}</p>
+        </div>
         {long ? (
           <div className="pp-target" data-testid="paused-target" data-kept={kept ? 'true' : 'false'}>
             <b data-testid="paused-head">{P.head(long)}</b>

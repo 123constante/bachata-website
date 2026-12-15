@@ -63,6 +63,25 @@ export function shortDay(key: string): string {
   return `${WEEKDAY_NAMES[weekdayOfKey(key)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
 }
 
+/** Day number of a YYYY-MM-DD key (naive civil-date maths: no Date, no Intl, no time zone). */
+function civilDayNumber(key: string): number {
+  const [y0, m, d] = key.split('-').map(Number);
+  const y = m <= 2 ? y0 - 1 : y0;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+}
+
+/**
+ * pause-until W5 year rule, the ONE place it lives: "Wed 20 Jan 2027" when the key's year differs from the London
+ * year of `today` OR the key is more than 183 days after `today`; else "Wed 20 Jan". Both are London YYYY-MM-DD keys.
+ */
+export function longDay(key: string, today: string): string {
+  const withYear = key.slice(0, 4) !== today.slice(0, 4) || civilDayNumber(key) - civilDayNumber(today) > 183;
+  return withYear ? `${shortDay(key)} ${key.slice(0, 4)}` : shortDay(key);
+}
+
 /**
  * The one weekday (0-6, Sunday first) a weekly series ends on: the rule's weekday, else the shown day's weekday, else Sunday.
  * The end sheet and the end command both read this, so the sheet never offers a date the command refuses.
@@ -194,6 +213,12 @@ export const PAUSE_UNTIL = {
   noNights: 'No coming dates to pick.',
 } as const;
 
+/** W5 paused-card header line from the series' own weekly rule: "Every Wednesday · Paused", or "Paused" with none. */
+export const pausedEveryLine = (series: { format: string | null; recurrence_rule: unknown }): string => {
+  const w = ownerWeeklyRule(series)?.weekdays[0];
+  return PAUSED_CARD.every(w === undefined ? null : WEEKDAY_NAMES[w] ?? null);
+};
+
 /** "Wed 20 Jan" -> "20 Jan" (the spec words the button and the blocked line without the weekday). */
 export const dayMonth = (key: string): string => shortDay(key).slice(4);
 
@@ -249,6 +274,8 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
 /** pause-until W3: words of the paused card (spec paused.json). */
 export const PAUSED_CARD = {
   head: (long: string) => `Paused, back ${long}`,
+  /** W5 in-card header under the series name: "Every Wednesday · Paused", or "Paused" with no weekly rule. */
+  every: (weekday: string | null) => (weekday ? `Every ${weekday} · Paused` : 'Paused'),
   auto: 'Goes live by itself at 6am that day.',
   /** Screen G: "Paused since 10 Nov, no date." then the tappable "Add a back-on date". */
   noDate: (since: string | null) => (since ? `Paused since ${since}, no date.` : 'Paused, no date.'),

@@ -3,7 +3,7 @@ import { V2Sheet } from './V2Sheet';
 import { PauseCalendar } from './PauseCalendar';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
-  EVS, PAUSE_UNTIL, dayMonth, inPauseWindow, pauseFailure, pausePicks, shortDay, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
+  EVS, PAUSE_UNTIL, dayMonth, inPauseWindow, longDay, pauseFailure, pausePicks, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -150,7 +150,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const goLabel = p.busy ? (p.change ? T.changeSaving : T.pausing) : pick ? goWord(dayMonth(pick)) : noDate ? noDateWord : T.pickPrompt;
   const back = () => { setSent(undefined); p.onClearFailure(); };
   const kept = sent === undefined ? pick : sent;
-  const target = kept ? <div className="pu-target" data-testid="evs-kept"><b>{T.backOn(shortDay(kept))}</b></div> : null;
+  const target = kept ? <div className="pu-target" data-testid="evs-kept"><b>{T.backOn(longDay(kept, p.today))}</b></div> : null;
 
   if (p.nights === null && !p.busy) {
     return (
@@ -166,8 +166,8 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
     return (
       <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
-          <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? dayMonth(kept) : null)}</b>
-          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{shortDay(d)}</li>)}</ul>
+          <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? longDay(kept, p.today).slice(4) : null)}</b>
+          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{longDay(d, p.today)}</li>)}</ul>
         </div>
         <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
         <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
@@ -199,7 +199,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
       <div className="pu-grid" role="group" aria-label={T.ask}>
         {picks.map((o) => (
           <button key={o.label} type="button" className="pu-tile" data-testid="evs-quick" aria-pressed={pick === o.date} disabled={p.busy}
-            onClick={() => { setPick(o.date); setNoDate(false); setCal(false); }}><span>{o.label}</span><span className="pu-sub">{shortDay(o.date)}</span></button>
+            onClick={() => { setPick(o.date); setNoDate(false); setCal(false); }}><span>{o.label}</span><span className="pu-sub">{longDay(o.date, p.today)}</span></button>
         ))}
         <button type="button" className="pu-tile" data-testid="evs-cal" aria-pressed={customPick} disabled={p.busy} onClick={() => setCal(!cal)}><span>{T.pickDate}</span></button>
       </div>
@@ -209,7 +209,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
         : <div className="pu-card pu-note" data-testid="evs-no-nights">{T.noNights} Tap Not sure yet to pause with no date.</div>)}
       {pick && (
         <div className="pu-target" data-testid="evs-back-on-box">
-          <b>{T.backOn(shortDay(pick))}</b>
+          <b>{T.backOn(longDay(pick, p.today))}</b>
           <p className="pu-hidden-line">{T.hiddenLine}</p>
         </div>
       )}
