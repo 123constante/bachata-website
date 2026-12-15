@@ -43,13 +43,16 @@ export interface TicketListViewProps {
   allCancelled?: boolean;
   /** flag on, event over: opens the buyer list */
   onSeeBuyers?: () => void;
+  /** flag organiserMatchSelling, event ended: the finished-event look (spec sell-ended) */
+  sellEnded?: { hint: string };
   /** flag organiserRefundOnList: the refund rows under the cards */
   refunds?: ReactNode;
 }
 
 
 /** The new tickets list (screen 1 of the mockup). Pure view: every state is a prop. */
-export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice, hint, allCancelled, onSeeBuyers, refunds }: TicketListViewProps) {
+export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice, hint, allCancelled, onSeeBuyers, refunds, sellEnded }: TicketListViewProps) {
+  if (sellEnded && state.kind === 'ready' && state.rows.length > 0) return <TicketListSellEnded seriesName={seriesName} rows={state.rows} hint={sellEnded.hint} onSeeBuyers={onSeeBuyers} refunds={refunds} />;
   return (
     <div className="tix3" data-testid="tix3-page">
       <div className="tix3-top">
@@ -98,6 +101,33 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
   );
 }
 
+/** Flag organiserMatchSelling + ended event: the finished-event Tickets screen (spec sell-ended). Look only. */
+function TicketListSellEnded({ seriesName, rows, hint, onSeeBuyers, refunds }: { seriesName: string; rows: TicketListRow[]; hint: string; onSeeBuyers?: () => void; refunds?: ReactNode }) {
+  return (
+    <div className="tix3 tix3-se" data-testid="tix3-page">
+      <div className="tix3-se-scroll">
+        <div className="tix3-se-nav">
+          <Link to={P3_PATHS.events} className="tix3-se-link" data-testid="tix3-back">&lsaquo; My events</Link>
+          <span className="tix3-se-tag" data-testid="tix3-se-finished">Finished</span>
+        </div>
+        <div className="tix3-se-head">
+          <strong className="tix3-se-title" data-testid="tix3-title">{seriesName}</strong>
+          <small className="tix3-se-sub" data-testid="tix3-sub">Tickets</small>
+        </div>
+        {rows.map((r) => (
+          <div key={r.id} className="tix3-se-tk" data-testid={`tix3-card-${r.id}`}>
+            <b className="tix3-se-name">{r.name}<span className="tix3-se-tag" data-testid={`tix3-word-${r.id}`}>Ended</span></b>
+            <small className="tix3-se-line" data-testid={`tix3-line-${r.id}`}>{r.line}</small>
+          </div>
+        ))}
+        {refunds}
+        <p className="tix3-se-hint" data-testid="tix3-state-hint">{hint}</p>
+        {onSeeBuyers && <button type="button" className="tix3-se-main" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button>}
+      </div>
+    </div>
+  );
+}
+
 /** Route element for events/:seriesId/tickets while switch ticketEditorV3 is on. */
 export function TicketList() {
   return <WorkspaceGate>{(ws) => <Loaded seriesId={ws.series.id} name={ws.series.name ?? ''} orgId={ws.organiserIds?.[0]} dates={ws.dates ?? []} ended={eventLock(ws.series.lifecycle_status) !== null} lifecycle={ws.series.lifecycle_status} />}</WorkspaceGate>;
@@ -125,12 +155,13 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
   const pushed = useRef(false);
   const openRefund = (id: string) => { pushed.current = true; nav(loc.pathname, { state: { tix3Refund: id } }); };
   const closeRefund = () => { if (pushed.current) { pushed.current = false; nav(-1); } else nav(loc.pathname, { replace: true, state: null }); };
+  const sellEnded = flags.organiserMatchSelling && lifecycle === 'ended';
   let state: TicketListState;
   if (types.isError) state = { kind: 'error', onRetry: () => { void types.refetch(); } };
   else if (!types.isSuccess || !types.data) state = { kind: 'loading' };
   else {
     const sales = summary.data?.ok ? summary.data.types : undefined;
-    state = { kind: 'ready', rows: ticketListRows(types.data.filter((t) => t.status !== 'closed'), sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, dates }) };
+    state = { kind: 'ready', rows: ticketListRows(types.data.filter((t) => t.status !== 'closed'), sales, managed.data?.types, { eventEnded: ended, earlyFlag: flags.ticketEarlyBird, shortClosed: sellEnded, dates }) };
   }
   if (flags.organiserMatchStates) {
     const back = { label: 'Event', onClick: () => nav(P3_PATHS.event(seriesId)) };
@@ -142,13 +173,13 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
   const hint = !flags.organiserMatchEventPage ? undefined
     : ended ? (lifecycle === 'ended' ? 'This event is over, so its tickets cannot be changed.' : lockText ?? undefined)
     : cancelledAll ? 'Every date is cancelled, so these tickets are not on sale.' : undefined;
-  const canSee = flags.organiserMatchEventPage && lifecycle === 'ended';
+  const canSee = (flags.organiserMatchEventPage || sellEnded) && lifecycle === 'ended';
   // P468 r2: the refunds block decides the invite line, since only it knows whether it drew any rows
   const empty = state.kind === 'ready' && state.rows.length === 0 && !ended && !cancelledAll
     ? <p className="tix3-empty" data-testid="tix3-empty">{EMPTY_COPY.open}</p> : undefined;
   if (refundNight) return <TicketListRefundDate seriesId={seriesId} night={refundNight} today={today} onBack={closeRefund} />;
   return <>
-    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} empty={empty} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} hint={hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
+    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} empty={empty} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} sellEnded={sellEnded ? { hint: 'This event is over, so its tickets cannot be changed.' } : undefined} hint={sellEnded && state.kind === 'ready' && state.rows.length > 0 ? undefined : hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
     {buyers && <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={() => setBuyers(false)} /></Suspense>}
   </>;
 }

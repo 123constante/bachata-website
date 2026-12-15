@@ -190,7 +190,9 @@ describe('G1: one date reads the same on Home, One event, Details and Team: full
   it('no short weekday or month names anywhere in the module source', () => {
     // The date chip's month box ("Oct" over the day number) is a glyph, not copy; its label is full.
     const CHIP_BOX = 'ui/londonDate.ts';
-    const hits = ALL.filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
+    // The ended-match ticket list prints its sales-closed day short ("Fri 8 Jan") on purpose (shortClosed option).
+    const ENDED_LIST = 'p3/tickets3/ticketListModel.ts';
+    const hits = ALL.filter(({ file, src }) => file !== ENDED_LIST).filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
       || (file !== CHIP_BOX && /month: *'(short|narrow)'/.test(stripComments(src))))
       .map((f) => f.file);
     expect(hits).toEqual([]);
