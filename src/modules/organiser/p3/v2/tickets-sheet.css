@@ -7,3 +7,4 @@
 .ev2-sheet.tk-sheet .ev2-sheet-panel .lnk { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; text-align: left; font-family: 'Inter Variable', system-ui, sans-serif; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #b9481a; text-decoration: none; }
 .ev2-sheet.tk-sheet .ev2-sheet-panel .fld, .ev2-sheet.tk-sheet .ev2-sheet-panel textarea.fld { font-size: 12px; line-height: 16.2px; font-weight: 600; }
 .ev2-sheet.tk-sheet .ev2-sheet-panel .txt b { font-size: 15px; font-weight: 700; }
+.ev2-sheet.pm-sheet.tk-sheet .ev2-sheet-panel .flab + .fld { margin-top: 3px; }

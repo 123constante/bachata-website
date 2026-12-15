@@ -63,6 +63,11 @@ describe('match selling price pop-up', () => {
     expect(shortNightDate(undefined, 'Friday 18 December')).toBe('Friday 18 December');
   });
 
+  it('a September date reads "Sep", never "Sept"', () => {
+    expect(shortNightDate('2026-09-18', 'x')).toBe('Fri 18 Sep');
+    expect(shortNightDate('2026-09-18', 'x')).not.toMatch(/Sept/);
+  });
+
   it('flag off: old look and words kept', () => {
     render(<PriceSheet {...base({ weekly: false })} />);
     expect(document.querySelector('.tk-sheet')).toBeNull();

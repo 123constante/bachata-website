@@ -14,6 +14,7 @@ import type { WriteStep } from './editorModel';
 import { payModeOf, doorPriceOf } from './payMode';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
+import { shortDay } from './eventStatusModel';
 import './people.css';
 import './tickets-sheet.css';
 import { flags } from '@/lib/featureFlags';
@@ -88,10 +89,8 @@ export interface PriceSheetProps {
 export function shortNightDate(iso: string | null | undefined, fallback: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   if (!m) return fallback;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
-  if (Number.isNaN(d.getTime())) return fallback;
-  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
-  return `${f({ weekday: 'short' })} ${f({ day: 'numeric' })} ${f({ month: 'short' })}`;
+  if (Number.isNaN(Date.UTC(+m[1], +m[2] - 1, +m[3]))) return fallback;
+  return shortDay(`${m[1]}-${m[2]}-${m[3]}`);
 }
 
 /** SH-PRICE: the price of this one night, in the prototype's five states. */
