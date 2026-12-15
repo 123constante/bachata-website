@@ -27,8 +27,7 @@ export const RESEND_COOLDOWN_SECONDS = 30;
 
 /**
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
- * default: every other caller proves a mailbox that already has an account. Same new-account metadata as the
- * join flow (organiser role only).
+ * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
 export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean }) {
   const [sent, setSent] = useState(false);
