@@ -28,3 +28,11 @@ featureFlags.ts, flag-expiry.json, RaffleParts.tsx, homeRaffleWin.tsx, homeRaffl
 - Production env: the brief says all three switches are ON in prod. I did not check Vercel env (no access from this session). The removal keeps the ON path as the code renders it today, but that is by reading, not by a browser walk.
 - Browser walk at 390x844: not done.
 - Vercel env vars: not touched (orchestrator removes them after merge).
+
+## npm run lint (branch head)
+- Result: 6 of 38 links not green: check:onboarding-write-doors, check:no-social-word, lint:architecture, check:rpc-typing, check:wallclock-brand, check:journey-grid.
+- None of the failing findings are in files this PR adds or changes except one: `raffleAudience.test.tsx` flags `no-legacy-organiser-fields` on the onboarding-refusal test (`organiser_id` in a mocked payload). That line is on main already (it moved from line 79 to 76); this PR did not add it.
+- The other findings are in untouched files (raffleApi.ts, guestListApi.ts, BachataWeekend.tsx, the journey-grid baseline, the legacy-redirects e2e list).
+- Not verified: I did not run lint on main to confirm each of the six links fails there too. Those files are outside this diff.
+- `check:flag-expiry` and its self-test pass.
+- `scripts/prepush-check.mjs` does not exist on this branch, so the hand check was done: no new entry-point scripts, PR body labels are bot-owned.
