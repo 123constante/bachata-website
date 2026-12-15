@@ -66,8 +66,8 @@ describe('organiserMatchSelling', () => {
     fireEvent.click(screen.getByText('Leaders'));
     expect(sets()).toHaveLength(0);
   });
-  it('refusal: one plain line, control back to saved value', async () => {
-    serve(read(row()), { ok: false, reason: 'raffle_locked' });
+  it('refusal as prod raises it: one plain line, control back to saved value', async () => {
+    h.rpc.mockImplementation((fn: string) => Promise.resolve(fn === 'organiser_raffle_nights_v1' ? { data: read(row()), error: null } : { data: null, error: { message: 'raffle_locked: the raffle for this event is locked' } }));
     wrap();
     fireEvent.click(await screen.findByText('Followers'));
     expect((await screen.findByTestId('raffle-failed')).textContent).toMatch(/Nothing was changed/);

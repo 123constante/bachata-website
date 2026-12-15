@@ -67,7 +67,7 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
   const viewOnlyBody = !read.canEdit || (read.role !== null && read.role !== 'owner' && read.role !== 'admin');
   if (flags.organiserMatchSelling && (n.chip === 'open' || n.chip === 'locked' || (n.chip === 'closed' && read.adminLocked))) {
     const button = g.action === 'message' ? (phase.kind !== 'message'
-      ? <button type="button" className="p3-btn" style={mainBtn(false)} onClick={() => setPhase({ kind: 'message' })} data-testid="raffle-button" data-action="message">{g.label}</button>
+      ? <button type="button" className="p3-btn" style={mainBtn(viewOnlyBody)} disabled={viewOnlyBody} onClick={() => setPhase({ kind: 'message' })} data-testid="raffle-button" data-action="message">{g.label}</button>
       : <MessageUs topic={`Cancel the raffle on ${night.dayLabel}`} />)
       : n.chip === 'closed' ? null : (
         <button type="button" className="p3-btn" style={mainBtn(!g.enabled || viewOnlyBody)} disabled={!g.enabled || viewOnlyBody} onClick={() => setPhase({ kind: 'confirm', action: 'close' })} data-testid="raffle-button" data-action={g.action}>
@@ -122,8 +122,8 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
 
 // Spec light values as fallbacks; the p3 theme variables win so the dark sheet stays readable.
 const INK = 'var(--fg, rgb(29, 10, 3))';
-const MUTE = 'var(--mut, rgb(107, 95, 87))';
-const LINE = 'var(--line, rgb(232, 226, 220))';
+const MUTE = 'var(--m-mut, rgb(107, 95, 87))';
+const LINE = 'var(--m-line, rgb(232, 226, 220))';
 const lab = { display: 'block', fontSize: 12, lineHeight: '16.2px', color: MUTE } as const;
 const mainBtn = (off: boolean) => ({ width: '100%', minHeight: 52, borderRadius: 14, background: INK, color: 'var(--sheet, #fff)', fontSize: 15, fontWeight: 700, border: 0, opacity: off ? 0.4 : 1 }) as const;
 const chipStyle = (on: boolean, off: boolean) => ({
@@ -199,7 +199,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="raffle-sheet" data-chip={n.chip}>
       <div style={{ textAlign: 'center', padding: '8px 0', fontSize: 17, fontWeight: 700 }} data-testid="raffle-hero">
-        <b style={{ display: 'block', fontSize: 112, lineHeight: '106px', fontWeight: 800, letterSpacing: -4.48 }} data-testid="raffle-hero-n">{n.entries}</b>entered
+        <b style={{ display: 'block', fontSize: 112, lineHeight: '106.4px', fontWeight: 800, letterSpacing: -4.48 }} data-testid="raffle-hero-n">{n.entries}</b>entered
       </div>
       {step >= 0 && <MatchSteps step={step} />}
       {saved !== undefined && (

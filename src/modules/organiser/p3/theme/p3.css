@@ -180,6 +180,10 @@
   display: flex; flex-direction: column; gap: 12px;
 }
 .p3-theme .p3-sheet.p3-sheet-match { border-radius: 22px 22px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+.p3-theme .p3-sheet.p3-sheet-match { --m-mut: rgb(107, 95, 87); --m-line: rgb(232, 226, 220); }
+@media (prefers-color-scheme: dark) { .p3-theme:not([data-theme="light"]) .p3-sheet.p3-sheet-match { --m-mut: #a3a9b3; --m-line: #3d4148; } }
+.p3-theme[data-theme="dark"] .p3-sheet.p3-sheet-match { --m-mut: #a3a9b3; --m-line: #3d4148; }
+.p3-theme .p3-sheet.p3-sheet-match .p3-sheet-head .p3-link { font-size: 19px; line-height: 25.65px; text-decoration: none; }
 .p3-theme .p3-sheet.p3-sheet-match h3 { font-size: 19px; line-height: 25.65px; }
 .p3-theme .p3-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* p3-prefix-d D4: Close was 38 wide; a whole 44px square, the word centred */

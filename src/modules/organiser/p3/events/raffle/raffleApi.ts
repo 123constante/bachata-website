@@ -49,16 +49,23 @@ const choice = (data: unknown): ChoiceResult => {
   return { ok: false, reason: typeof o.reason === 'string' ? o.reason : typeof o.error === 'string' ? o.error : 'unknown' };
 };
 
+// Prod raises these ("raffle_locked: ...", "permission_denied: ...") instead of returning ok:false: the reason leads the message.
+const refusal = (message: string): ChoiceResult => {
+  const m = /^([a-z_]+):/.exec(message);
+  if (!m) throw new Error(message);
+  return { ok: false, reason: m[1] };
+};
+
 /** Who can win on one night: null = Anyone. Owner only. */
 export async function setRaffleNightRole(occurrenceId: string, role: 'leader' | 'follower' | null): Promise<ChoiceResult> {
   const { data, error } = await rpc('organiser_raffle_night_role_set_v1', { p_occurrence_id: occurrenceId, p_role: role });
-  if (error) throw new Error(error.message);
+  if (error) return refusal(error.message);
   return choice(data);
 }
 
 /** How many winners on one night, 1 to 10. Owner only. */
 export async function setRaffleNightWinners(occurrenceId: string, count: number): Promise<ChoiceResult> {
   const { data, error } = await rpc('organiser_raffle_night_winners_set_v1', { p_occurrence_id: occurrenceId, p_count: count });
-  if (error) throw new Error(error.message);
+  if (error) return refusal(error.message);
   return choice(data);
 }
