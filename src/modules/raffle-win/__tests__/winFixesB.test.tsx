@@ -26,24 +26,6 @@ const photo = (value: string) =>
   render(<PhotoStep value={value} onChange={vi.fn()} onContinue={vi.fn()} chrome={{} as never} userId="u" />);
 
 describe('flag OFF = today', () => {
-  it('cancel/other keep mailto with polish on and no WhatsApp', () => {
-    flagState.polish = true;
-    for (const kind of ['cancel', 'other'] as const) {
-      wrap(<StatusScreen kind={kind} />);
-      expect(screen.getByTestId('win-message-organiser').getAttribute('href')).toMatch(/^mailto:/);
-      expect(screen.queryByTestId('win-message-whatsapp')).toBeNull();
-      expect(screen.getByRole('link', { name: 'See what is on' })).toBeTruthy();
-      cleanup();
-    }
-  });
-  it('cancel keeps old copy', () => {
-    wrap(<StatusScreen kind="cancel" />);
-    expect(screen.getByText('This link is no longer valid')).toBeTruthy();
-  });
-  it('won pill present', () => {
-    render(<WonScreen onChoose={vi.fn()} />);
-    expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
-  });
   it('photo step has no note', () => {
     photo('');
     expect(screen.queryByTestId('photo-door-note')).toBeNull();

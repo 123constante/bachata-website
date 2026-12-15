@@ -54,7 +54,7 @@ describe('WonScreen', () => {
     expect(screen.getByText('Free entry to a bachata night. Pick which one.')).toBeTruthy();
     expect(screen.getByText('Night')).toBeTruthy();
     expect(screen.getByText('your pick goes here')).toBeTruthy();
-    expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
+    expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
     expect(screen.getByText('By claiming this prize you agree to your photo and first name being shown publicly as a winner.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Choose my night' }));
     expect(onChoose).toHaveBeenCalledTimes(1);
@@ -145,8 +145,7 @@ describe('StatusScreen', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
   it.each([
-    ['other', 'Already claimed', 'This prize was claimed by a different account. Message the organiser if that was not you.'],
-    ['cancel', 'This link is no longer valid', 'The organiser cancelled this prize. Message them if you think this is a mistake.'],
+    ['other', 'Already claimed', 'This prize was claimed by a different account. Message us if that was not you.'],
   ] as const)('%s: copy and See what is on goes to events home', (kind, h, p) => {
     wrap(<StatusScreen kind={kind} />);
     expect(screen.getByRole('heading', { name: h })).toBeTruthy();

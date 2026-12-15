@@ -76,9 +76,9 @@ describe('ShareStep keep-list', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('Skip, show my QR calls onDone, even while drawing', () => {
+  it('Show my QR calls onDone, even while drawing', () => {
     const onDone = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip, show my QR' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show my QR' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

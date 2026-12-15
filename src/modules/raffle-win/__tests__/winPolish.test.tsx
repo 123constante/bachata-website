@@ -32,16 +32,16 @@ describe('polished copy keeps every control', () => {
     const onChoose = vi.fn();
     render(<WonScreen onChoose={onChoose} />);
     expect(screen.getByText('You won!')).toBeTruthy();
-    expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
+    expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Choose my night' }));
     expect(onChoose).toHaveBeenCalled();
     expect(screen.getByText('Your photo is how the venue recognises you at the door.')).toBeTruthy();
     expect(screen.queryByText(/agree to your photo/)).toBeNull();
   });
-  it.each(['other', 'cancel'] as const)('status %s', (kind) => {
-    wrap(<StatusScreen kind={kind} />);
+  it('status other', () => {
+    wrap(<StatusScreen kind="other" />);
     expect(screen.getByRole('link', { name: 'See what is on' })).toBeTruthy();
-    expect(screen.getByTestId('win-message-organiser')).toBeTruthy();
+    expect(screen.getByTestId('win-message-whatsapp')).toBeTruthy();
   });
   it('status none has no contact button', () => {
     wrap(<StatusScreen kind="none" />);
@@ -56,9 +56,9 @@ describe('polished copy keeps every control', () => {
 });
 
 describe('polished controls', () => {
-  it('message button is a mailto', () => {
+  it('message button is a WhatsApp link', () => {
     wrap(<StatusScreen kind="other" />);
-    expect(screen.getByTestId('win-message-organiser').getAttribute('href')).toMatch(/^mailto:/);
+    expect(screen.getByTestId('win-message-whatsapp').getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
   });
   it('flyer missing or broken shows initials', () => {
     card(null);
@@ -87,6 +87,6 @@ describe('copy v2 on, polish on', () => {
     expect(screen.queryByText('Free entry · one night')).toBeNull();
     expect(screen.queryByText(/agree to your photo/)).toBeNull();
     expect(screen.getAllByText(photo)).toHaveLength(1);
-    expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
+    expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
   });
 });

@@ -82,7 +82,7 @@ describe('RaffleWin orchestrator', () => {
     ['none', claim(undefined, []), 'No nights open right now'],
     ['error', { data: null, error: { message: 'x' } }, 'Something went wrong'],
     ['other', { data: { ok: false, reason: 'bound_to_other_account' }, error: null }, 'Already claimed'],
-    ['cancel', { data: { ok: false, reason: 'link_not_found' }, error: null }, 'This link is no longer valid'],
+    ['cancel', { data: { ok: false, reason: 'link_not_found' }, error: null }, 'This link can’t be used'],
   ])('status screen: %s', async (_k, res, text) => {
     setup({ raffle_win_claim_link_v1: res });
     go();
