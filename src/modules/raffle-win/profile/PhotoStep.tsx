@@ -82,14 +82,12 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     try {
       const check = validateImageFile(file);
       if (check.ok === false) throw new Error(check.message);
-      if (featureFlags.raffleWinnerRules) {
-        const f = await hasFace(file);
-        if (f === false) {
-          setNoFace(true);
-          // The server files any kind outside its list as 'error'; say so here (no 'warning' kind exists).
-          reportClientErrorLazy(new Error('raffle_photo:no_face'), 'error');
-          return;
-        }
+      const f = await hasFace(file);
+      if (f === false) {
+        setNoFace(true);
+        // The server files any kind outside its list as 'error'; say so here (no 'warning' kind exists).
+        reportClientErrorLazy(new Error('raffle_photo:no_face'), 'error');
+        return;
       }
       stage = 'upload';
       if (featureFlags.raffleCutout) {
@@ -175,7 +173,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
       )}
-      {!face && featureFlags.raffleWinnerRules && noFace && (
+      {!face && noFace && (
         <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
       )}
       {featureFlags.raffleWinFixes && !featureFlags.raffleWinCopyV2 && (

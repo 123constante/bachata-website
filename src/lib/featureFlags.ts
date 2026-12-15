@@ -66,8 +66,6 @@ export const flags = {
   raffleWinFixes:      import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES === 'true',
   // Raffle winner fixes 2: readable greeting, whole flyer, scanned card, load-failed box, short status pages. OFF = today's screens.
   raffleWinFixes2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES2 === 'true',
-  // Winner must give a real first name + a photo with a face (brief 2026-12-04). OFF = today's screens, unchanged.
-  raffleWinnerRules:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_RULES === 'true',
   // Person photo face check (src/lib/facePhoto.ts); slice 1 has no caller yet. OFF = no check.
   facePhoto:           import.meta.env.VITE_ENABLE_FACE_PHOTO === 'true',
   // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.

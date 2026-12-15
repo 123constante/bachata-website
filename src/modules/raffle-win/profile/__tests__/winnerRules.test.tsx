@@ -5,14 +5,14 @@ import { isRealFirstName } from '../../profileFields';
 import { NameStep } from '../NameStep';
 import { PhotoStep } from '../PhotoStep';
 
-const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), face: vi.fn(), flags: { raffleCutout: false, raffleWinnerRules: true } }));
+const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), face: vi.fn(), flags: { raffleCutout: false } }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/featureFlags', () => ({ flags: m.flags }));
 vi.mock('../cutout', () => ({ cutOutPerson: vi.fn(), hasFace: m.face }));
 
 const chrome = { index: 0, total: 6, intro: null, night: null, onBack: vi.fn(), onBackToPick: vi.fn() };
-afterEach(() => { cleanup(); vi.clearAllMocks(); m.flags.raffleWinnerRules = true; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('isRealFirstName', () => {
   it.each([
@@ -29,13 +29,7 @@ describe('NameStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     return { onContinue, onChange };
   };
-  it('flag off: any non-blank name continues, no error', () => {
-    m.flags.raffleWinnerRules = false;
-    const { onContinue } = go('Li');
-    expect(onContinue).toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-  it('flag on: bad name shows error, keeps text, error clears on typing', () => {
+  it('bad name shows error, keeps text, error clears on typing', () => {
     const { onContinue, onChange } = go('Li');
     expect(onContinue).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toBe('Use your real first name (3 letters or more).');
@@ -44,7 +38,7 @@ describe('NameStep', () => {
     expect(onChange).toHaveBeenCalledWith('Lia');
     expect(screen.queryByRole('alert')).toBeNull();
   });
-  it('flag on: real name continues', () => {
+  it('real name continues', () => {
     expect(go('Ana').onContinue).toHaveBeenCalled();
   });
 });
@@ -95,12 +89,5 @@ describe('PhotoStep face rule', () => {
     m.upload.mockResolvedValue('new.jpg');
     pick();
     await waitFor(() => expect(m.upload).toHaveBeenCalled());
-  });
-  it('flag off never checks', async () => {
-    m.flags.raffleWinnerRules = false;
-    m.upload.mockResolvedValue('new.jpg');
-    pick();
-    await waitFor(() => expect(m.upload).toHaveBeenCalled());
-    expect(m.face).not.toHaveBeenCalled();
   });
 });
