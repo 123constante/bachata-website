@@ -216,7 +216,7 @@ describe('series switch card', () => {
 });
 
 describe('model', () => {
-  const n = (over: Partial<RaffleNight> = {}): RaffleNight => ({ occurrenceId: 'o', date: 'd', startLocal: null, cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0, locked: false, winner: null, canSet: true, refuseReason: null, ...over });
+  const n = (over: Partial<RaffleNight> = {}): RaffleNight => ({ occurrenceId: 'o', date: 'd', startLocal: null, cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0, locked: false, winner: null, canSet: true, refuseReason: null, winnerRole: 'absent', winnersCount: null, ...over });
   it('closing time reads the server cutoff_time', () => {
     expect(closesAt(n({ cutoffTime: '22:00' }))).toBe('10pm');
     expect(closesAt(n({ cutoffTime: '03:00' }))).toBe('3am');
