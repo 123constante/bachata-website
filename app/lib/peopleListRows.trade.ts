@@ -15,6 +15,13 @@ type TeacherRpcRow = {
   hide_surname: boolean | null;
 };
 
+function teacherRowsFrom(data: unknown): PeopleRow[] {
+  return ((data ?? []) as TeacherRpcRow[]).slice(0, MAX_ROWS).map((t) => ({
+    name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
+    href: `/teachers/${t.entity_id}`,
+  }));
+}
+
 // Same RPC call as src/pages/Teachers.tsx (London list); same name rule as the card.
 // Never throws.
 export async function loadTeacherRows(): Promise<PeopleRow[]> {
@@ -25,10 +32,7 @@ export async function loadTeacherRows(): Promise<PeopleRow[]> {
       p_offset: 0,
     });
     if (error) throw error;
-    return ((data ?? []) as TeacherRpcRow[]).slice(0, MAX_ROWS).map((t) => ({
-      name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
-      href: `/teachers/${t.entity_id}`,
-    }));
+    return teacherRowsFrom(data);
   } catch {
     return [];
   }
@@ -41,10 +45,7 @@ export async function loadOtherCityTeacherRows(): Promise<PeopleRow[]> {
   try {
     const { data, error } = await supabase.rpc(OTHER_CITIES_RPC, OTHER_CITIES_ARGS);
     if (error) throw error;
-    return ((data ?? []) as TeacherRpcRow[]).slice(0, MAX_ROWS).map((t) => ({
-      name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
-      href: `/teachers/${t.entity_id}`,
-    }));
+    return teacherRowsFrom(data);
   } catch {
     return [];
   }
