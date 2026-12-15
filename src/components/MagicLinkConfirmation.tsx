@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import { OTP_CODE_LENGTH, OTP_LIFETIME_SECONDS, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
+import { readRaw, write, readCodeStep, rememberCodeStep, forgetCodeStep } from '@/lib/codeStep';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
@@ -51,50 +52,11 @@ const ERROR_ID = 'email-code-error';
 // sessionStorage (this tab only), cleared with every other person-scoped key at sign-out
 // (lib/personScopedStorage) and on verify / "Use a different email".
 
-const CODE_STEP_KEY = 'auth_code_step_v1';
-/** A reload this long after the send still reopens the code box. */
-const CODE_STEP_TTL_MS = 10 * 60 * 1000;
 /** Wrong codes accepted before the box stops and asks for a new code. */
 const MAX_WRONG_CODES = 3;
 
-type CodeStep = { email: string; mode: string; at: number; wrong: number };
-
-const readRaw = (): CodeStep | null => {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(CODE_STEP_KEY) ?? 'null') as Partial<CodeStep> | null;
-    if (!parsed || typeof parsed.email !== 'string' || !parsed.email || typeof parsed.mode !== 'string' || typeof parsed.at !== 'number') return null;
-    return { email: parsed.email, mode: parsed.mode, at: parsed.at, wrong: typeof parsed.wrong === 'number' ? parsed.wrong : 0 };
-  } catch {
-    return null;
-  }
-};
-
-const write = (step: CodeStep) => {
-  try {
-    sessionStorage.setItem(CODE_STEP_KEY, JSON.stringify(step));
-  } catch {
-    /* storage blocked: a reload goes back to the e-mail form, as before */
-  }
-};
-
-/** The code step sent within the last 10 minutes for this /auth mode, else null. */
-export const readCodeStep = (mode: string): CodeStep | null => {
-  const step = readRaw();
-  if (!step || step.mode !== mode) return null;
-  const age = Date.now() - step.at;
-  return age >= 0 && age <= CODE_STEP_TTL_MS ? step : null;
-};
-
-/** A code was just sent (first send or resend): a fresh 10 minutes and no wrong codes. */
-export const rememberCodeStep = (email: string, mode: string) => write({ email, mode, at: Date.now(), wrong: 0 });
-
-export const forgetCodeStep = () => {
-  try {
-    sessionStorage.removeItem(CODE_STEP_KEY);
-  } catch {
-    /* nothing stored */
-  }
-};
+// The saved step itself lives in lib/codeStep (shared with the ticket picker); re-exported for existing importers.
+export { readCodeStep, rememberCodeStep, forgetCodeStep };
 
 const storedWrongCodes = (email: string): number => {
   const step = readRaw();

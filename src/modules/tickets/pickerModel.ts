@@ -5,6 +5,7 @@
 import { BOOKING_FEE_PENCE, MAX_PER_ORDER, THANKS_PATH, cancelReturnPath, formatPence, maxQuantity, type PublicTicketType } from './ticketCheckoutModel';
 import type { BasketCheckoutBody, PriceChanged } from './priceSteps';
 import { OTP_CODE_LENGTH } from '@/lib/auth-otp-routing';
+import { classifySendKind, classifyVerifyError, isConnectionError } from '@/lib/codeStep';
 
 export type Basket = Record<string, number>;
 
@@ -78,6 +79,51 @@ export function sendCodeError(e: AuthErrorLike): string {
 export function verifyCodeError(e: AuthErrorLike): string {
   return rateLimited(e) ? 'Too many tries. Wait a minute, then try again.' : 'That code is wrong or expired.';
 }
+
+// ---- flag ticketCodeStep: the code step's lines (docs/design/ticket-code-step-mockup.html.md) ----
+
+/** Mode of the saved code step (lib/codeStep) for the ticket picker. */
+export const CODE_STEP_MODE = 'tickets';
+/** Send and verify give up after this long; the buyer sees the connection line. */
+export const CODE_STEP_TIMEOUT_MS = 20_000;
+const NO_CONNECTION_LINE = 'No connection. Check your signal and try again.';
+const BLOCKED_PROVIDER_LINE = 'This email provider is not accepted. Please use another email address.';
+const INVITE_ONLY_LINE = 'Sign-up is invite only right now. Use the email you were invited with.';
+const SEND_FAILED_LINE = 'We could not send the code. Please try again.';
+const VERIFY_FAILED_LINE = 'Something went wrong. Please try again.';
+
+/** signInWithOtp failed (or timed out: `error` null): the line under the email field. */
+export function codeSendLine(error: AuthErrorLike | null, timedOut: boolean): string {
+  if (timedOut || !error || isConnectionError(error)) return NO_CONNECTION_LINE;
+  if (error.code === 'email_address_invalid') return sendCodeError(error);
+  const kind = classifySendKind(error);
+  if (kind === 'invite_only') return INVITE_ONLY_LINE;
+  if (kind === 'blocked_domain') return BLOCKED_PROVIDER_LINE;
+  if (kind === 'rate_limited' || rateLimited(error)) return sendCodeError({ status: 429 });
+  return SEND_FAILED_LINE;
+}
+
+/** True when the send failure is a rate limit (a timed-out send to the same address may have gone). */
+export const isSendRateLimited = (error: AuthErrorLike | null): boolean =>
+  !!error && !isConnectionError(error) && (rateLimited(error) || classifySendKind(error) === 'rate_limited');
+
+/** wrong = red boxes, shake, cleared; wait = rate limited, digits kept; retry = digits kept + Try again. */
+export type VerifyLine = { kind: 'wrong' | 'wait' | 'retry'; line: string };
+
+/** verifyOtp failed (or timed out): what the code card says and does. */
+export function codeVerifyLine(error: AuthErrorLike | null, timedOut: boolean): VerifyLine {
+  if (timedOut || !error || isConnectionError(error)) return { kind: 'retry', line: NO_CONNECTION_LINE };
+  // A server fault is never the buyer's code, whatever its message says.
+  if ((error.status ?? 0) >= 500) return { kind: 'retry', line: VERIFY_FAILED_LINE };
+  const kind = rateLimited(error) ? 'rate_limited' : classifyVerifyError(error);
+  if (kind === 'rate_limited') return { kind: 'wait', line: verifyCodeError({ status: 429 }) };
+  if (kind === 'wrong_code') return { kind: 'wrong', line: verifyCodeError(error) };
+  return { kind: 'retry', line: VERIFY_FAILED_LINE };
+}
+
+/** Resend countdown for a code sent at `at`: 60 s minus the time since, never below 0. */
+export const resendSecsLeft = (at: number, nowMs: number): number =>
+  Math.max(0, Math.min(RESEND_SECONDS, RESEND_SECONDS - Math.floor((nowMs - at) / 1000)));
 
 export interface BasketTotals {
   count: number;

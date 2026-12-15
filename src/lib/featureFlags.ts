@@ -252,6 +252,11 @@ export const flags = {
   // against the regular one, "Early bird price" / "Early bird sold out" lines, "you save" on the pay bar.
   // OFF = exactly as before. Turn on with VITE_ENABLE_TICKET_EARLY_BIRD=true (Vercel env).
   ticketEarlyBird: import.meta.env.VITE_ENABLE_TICKET_EARLY_BIRD === 'true',
+  // Ticket picker code step: a reload reopens the code card (no second email), plain lines for no
+  // signal / blocked provider / invite only, kept digits on a fault with Try again, 20 s timeouts,
+  // late replies ignored, phone Back from the email or code card goes to the tickets.
+  // OFF = exactly as before. Turn on with VITE_ENABLE_TICKET_CODE_STEP=true (Vercel env).
+  ticketCodeStep: import.meta.env.VITE_ENABLE_TICKET_CODE_STEP === 'true',
   // Gallery sheet: choose photo order and the cover (tap a photo, then Move left/right, Make cover).
   // OFF = the sheet is exactly as before. Turn on with VITE_ENABLE_ORGANISER_PHOTO_ORDER=true (Vercel env).
   organiserPhotoOrder: import.meta.env.VITE_ENABLE_ORGANISER_PHOTO_ORDER === 'true',

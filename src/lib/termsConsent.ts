@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { withTimeout as withTimeoutMs } from '@/lib/codeStep';
 import { TERMS_VERSION } from '@/lib/legalVersions';
 
 /** D8. The one clickwrap line records kind `terms_privacy` at this document version (admin accept_terms_v1). */
@@ -16,20 +17,7 @@ export const PRIVACY_PATH = '/privacy';
 type Rpc = (fn: string, args?: Record<string, string>) => PromiseLike<{ data: unknown; error: unknown }>;
 const rpc = (fn: string, args?: Record<string, string>) => (supabase.rpc as unknown as Rpc).call(supabase, fn, args);
 
-/** Resolves `fallback` if `work` has not settled in `ms` (or throws). Never rejects. */
-const withTimeout = <T>(work: () => PromiseLike<T>, fallback: T, ms = CONSENT_TIMEOUT_MS): Promise<T> =>
-  new Promise<T>((resolve) => {
-    const timer = setTimeout(() => resolve(fallback), ms);
-    try {
-      Promise.resolve(work()).then(
-        (v) => { clearTimeout(timer); resolve(v); },
-        () => { clearTimeout(timer); resolve(fallback); },
-      );
-    } catch {
-      clearTimeout(timer);
-      resolve(fallback);
-    }
-  });
+const withTimeout = <T>(work: () => PromiseLike<T>, fallback: T, ms = CONSENT_TIMEOUT_MS): Promise<T> => withTimeoutMs(work, fallback, ms);
 
 /** Records the acceptance. Idempotent server-side. Resolves false (never throws) when it could not. */
 export function acceptTerms(): Promise<boolean> {
