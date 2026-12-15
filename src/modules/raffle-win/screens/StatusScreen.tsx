@@ -53,8 +53,8 @@ const primary = 'flex h-[56px] w-full items-center justify-center rounded-[18px]
 const quiet = 'flex h-[44px] w-full items-center justify-center text-[15px] font-semibold text-[#f7ecd9]/70 underline underline-offset-4';
 // raffleWinFixes2 (mockup, 390x844): inline styles beat any inherited or global rule on the links.
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
-const QUIET_FX = 'flex h-[44px] w-full items-center justify-center no-underline';
-const quietStyle: CSSProperties = { fontSize: 16, fontWeight: 600, color: '#f7ecd9' };
+const QUIET_FX = 'flex h-[44px] w-full items-center justify-center';
+const quietStyle: CSSProperties = { fontSize: 16, fontWeight: 600, color: '#f7ecd9', textDecoration: 'underline' };
 const waStyle: CSSProperties = { fontSize: 17, fontWeight: 800, color: '#0b2e17', backgroundColor: '#25d366', borderRadius: 18 };
 
 export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Props) {
@@ -73,9 +73,9 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
     <main className={`flex ${fx ? 'min-h-[calc(100svh-106px-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-var(--app-header-h,60px)-env(safe-area-inset-bottom))]' : 'min-h-[100dvh]'} flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]`} data-testid={`win-status-${kind}`} style={fx ? { fontFamily: FONT } : undefined}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
         <div aria-hidden="true" className={`flex h-[104px] w-[104px] items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-[48px] ${bad ? 'text-[#ff5470]' : 'text-[#f5b942]'}`}>{c.icon}</div>
-        <h1 className="text-[34px] leading-[1.02] font-extrabold" style={fx ? { fontSize: 34, fontWeight: 800 } : undefined}>{c.h}</h1>
+        <h1 className="text-[34px] leading-[1.02] font-extrabold" style={fx ? { fontSize: 34, fontWeight: 800, letterSpacing: 'normal', lineHeight: 1.05 } : undefined}>{c.h}</h1>
         {pill ? <DaysLeftPill {...pill} /> : null}
-        <p className="max-w-[300px] text-[16px] text-[#f7ecd9]/70" style={fx ? { fontSize: 16, fontWeight: 400 } : undefined}>{c.p}</p>
+        <p className="max-w-[300px] text-[16px] text-[#f7ecd9]/70" style={fx ? { fontSize: 16, fontWeight: 400, lineHeight: 1.4 } : undefined}>{c.p}</p>
         {kind === 'error' && afterLock ? <p className="text-[13.5px] text-[#f7ecd9]/70">If your night did lock, Retry brings up your QR.</p> : null}
       </div>
       {kind === 'none' ? <button type="button" className={primary} onClick={onAction}>Check again</button> : null}

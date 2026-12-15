@@ -13,22 +13,32 @@ export function shareUrlFor(current: PersonRole, slug: string | null | undefined
   return here ? `${SITE_ORIGIN}${here.pathname}` : SITE_ORIGIN;
 }
 
-/** navigator.share where there is one, else copy the link. The URL is worked out on tap only (SSR-safe). */
-export async function sharePage(title: string, current: PersonRole, slug: string | null | undefined): Promise<void> {
-  const url = shareUrlFor(current, slug, typeof window !== 'undefined' ? window.location : null);
+/** What a share attempt came to: the sheet took it, the link was copied, the person closed the sheet, or nothing worked. */
+export type ShareOutcome = 'shared' | 'copied' | 'closed' | 'failed';
+
+/** navigator.share where there is one, else copy the link; reports the outcome and shows nothing itself. */
+export async function shareLink(title: string, url: string): Promise<ShareOutcome> {
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
       await navigator.share({ title, url });
-      return;
+      return 'shared';
     } catch (err) {
       // The person closed the sheet: nothing to say. Any other failure falls through to copying the link.
-      if ((err as { name?: string } | null)?.name === 'AbortError') return;
+      if ((err as { name?: string } | null)?.name === 'AbortError') return 'closed';
     }
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast.success('Link copied');
+    return 'copied';
   } catch {
-    toast.error("Couldn't copy the link. Try again.");
+    return 'failed';
   }
+}
+
+/** The toast flavour: share, then say "Link copied" or the failure. The URL is worked out on tap only (SSR-safe). */
+export async function sharePage(title: string, current: PersonRole, slug: string | null | undefined): Promise<void> {
+  const url = shareUrlFor(current, slug, typeof window !== 'undefined' ? window.location : null);
+  const outcome = await shareLink(title, url);
+  if (outcome === 'copied') toast.success('Link copied');
+  else if (outcome === 'failed') toast.error("Couldn't copy the link. Try again.");
 }
