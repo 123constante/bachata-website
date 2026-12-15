@@ -26,7 +26,7 @@ afterEach(() => { cleanup(); h.on = true; h.navigate.mockClear(); });
 
 describe('EventStatus pause until', () => {
   it('sends ONE set_lifecycle with back_on, and a blocked refusal shows the list with the date kept', async () => {
-    const saveNow = vi.fn(async () => ({ ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-23","occurrence_id":"a"}]', network: false } }));
+    const saveNow = vi.fn(async (..._a: unknown[]) => ({ ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-23","occurrence_id":"a"}]', network: false } }));
     mount(saveNow);
     fireEvent.click(screen.getByText('2 weeks'));
     fireEvent.click(screen.getByTestId('evs-confirm'));
@@ -39,7 +39,7 @@ describe('EventStatus pause until', () => {
     expect(screen.getByRole('button', { name: 'Pause until 20 Jan' })).toBeTruthy();
   });
   it('Not sure yet then Pause sends back_on null (one call) and leaves on success', async () => {
-    const saveNow = vi.fn(async () => ({ ok: true, error: null }));
+    const saveNow = vi.fn(async (..._a: unknown[]) => ({ ok: true, error: null }));
     mount(saveNow);
     fireEvent.click(screen.getByTestId('evs-not-sure'));
     expect(saveNow).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('EventStatus pause until', () => {
     expect((saveNow.mock.calls[0][0] as { command: unknown }[])[0].command).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused', back_on: null } });
   });
   it('Go to those dates navigates to the event dates page', async () => {
-    const saveNow = vi.fn(async () => ({ ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-23","occurrence_id":"a"}]', network: false } }));
+    const saveNow = vi.fn(async (..._a: unknown[]) => ({ ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-23","occurrence_id":"a"}]', network: false } }));
     mount(saveNow);
     fireEvent.click(screen.getByText('1 week'));
     fireEvent.click(screen.getByTestId('evs-confirm'));
@@ -58,7 +58,7 @@ describe('EventStatus pause until', () => {
   });
   it('flag off: the old one-tap sheet and a plain pause command', async () => {
     h.on = false;
-    const saveNow = vi.fn(async () => ({ ok: true, error: null }));
+    const saveNow = vi.fn(async (..._a: unknown[]) => ({ ok: true, error: null }));
     mount(saveNow);
     expect(screen.queryByText('When is it back?')).toBeNull();
     fireEvent.click(screen.getByTestId('evs-confirm'));

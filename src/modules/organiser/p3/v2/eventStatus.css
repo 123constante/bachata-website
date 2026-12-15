@@ -79,9 +79,9 @@
 .evs-pu .pu-target { padding: 10px 14px; background: #3b2415; border: 1px solid rgba(251, 138, 60, .55); border-radius: 12px; }
 .evs-pu .pu-target > b { font: 700 20px/27px 'Inter Variable', sans-serif; color: #ffa668; }
 .evs-pu .pu-toast { padding: 10px 12px; background: #3a2d12; border: 1px solid #8a6a22; border-radius: 10px; font: 400 14px/20px 'Inter Variable', sans-serif; color: #f1ecf5; }
-.evs-pu .pu-cal { display: flex; flex-direction: column; gap: 8px; }
+.evs-pu .pu-cal { display: flex; flex-direction: column; gap: 8px; color: #f1ecf5; }
 /* Calendar as drawn (mockup v3 screen B .card + .cal): card #272030 1px #493E57 r12 pad 10/12. */
-.evs-pu .pu-cal-head { display: flex; align-items: center; justify-content: space-between; font: 700 16px/21px 'Inter Variable', sans-serif; }
+.evs-pu .pu-cal-head { display: flex; align-items: center; justify-content: space-between; color: #f1ecf5; font: 700 16px/21px 'Inter Variable', sans-serif; }
 .evs-pu .pu-cal-nav { width: 40px; height: 40px; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font-size: 22px; cursor: pointer; }
 .evs-pu .pu-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 13px; }
 .evs-pu .pu-cal-dow { font-style: normal; text-align: center; font-size: 11px; line-height: 15px; color: #ada2b9; }
