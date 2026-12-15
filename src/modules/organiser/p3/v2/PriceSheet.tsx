@@ -205,14 +205,14 @@ export function PriceSheet(p: PriceSheetProps) {
         {p.matchSelling ? (
           <>
             <p className="txt" data-testid="price-date"><b>{p.long}</b></p>
-            <p className="txt">{P.matchWhy}</p>
+            <p className="txt" style={{ fontSize: 13, lineHeight: '17.55px', color: 'rgb(107, 95, 87)' }}>{P.matchWhy}</p>
           </>
         ) : only}
         {p.tickets.map((t) => (t.pence <= 0
           ? <p key={t.id} className="txt" data-testid={`price-free-${t.id}`}><b>{t.name}</b>: {P.free}</p>
           : (
             <div key={t.id}>
-              <label className="flab" htmlFor={`p-${t.id}`}>{P.ticketField(t.name)}</label>
+              <label className="flab" htmlFor={`p-${t.id}`} style={p.matchSelling ? { fontSize: 12, lineHeight: '16.2px', fontWeight: 400, color: 'rgb(107, 95, 87)' } : undefined}>{P.ticketField(t.name)}</label>
               <input id={`p-${t.id}`} className="fld" type="number" min="0" step="0.5" inputMode="decimal" readOnly={!t.canChange || !!t.earlyBird} disabled={!!t.earlyBird} aria-readonly={!t.canChange || !!t.earlyBird}
                 value={raw[t.id] ?? String(t.pence / 100)} onChange={(e) => { setRaw({ ...raw, [t.id]: e.target.value }); setProblem(null); }} />
               {t.earlyBird ? <p className="txt" data-testid={`price-early-${t.id}`}>{P.earlyBirdWhy}</p> : null}
