@@ -101,7 +101,7 @@ describe('finding 8: render in server order even when it is neither name nor dat
     ]);
     mount(<TeacherAreaPage />);
     const rows = await screen.findAllByTestId('lineup-row');
-    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['/event/mid', '/event/zeta', '/event/alpha']);
+    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['https://mid.bachatacalendar.co.uk/', 'https://zeta.bachatacalendar.co.uk/', 'https://alpha.bachatacalendar.co.uk/']);
   });
 });
 

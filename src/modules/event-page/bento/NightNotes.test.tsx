@@ -51,7 +51,7 @@ describe('FinishedNightCard (row 1)', () => {
     expect(html).toContain('This night has finished');
     expect(html).toContain('Thursday 19 November');
     expect(html).toContain('Go to the next night, Thursday 26 November');
-    expect(html).toContain('href="/event/lux?occurrenceId=d"');
+    expect(html).toContain('href="https://lux.bachatacalendar.co.uk/?occurrenceId=d"');
     expect(html).toMatch(/#24352c/);
     expect(html).toMatch(/1\.5px solid #5d7a6a/);
     expect(html).toMatch(/background:#f5a623/);
