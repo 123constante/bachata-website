@@ -120,6 +120,8 @@ export interface PauseUntilSheetProps extends EventStatusCommon {
   /** Clears the last refusal (Back, Pick another day). */
   onClearFailure: () => void;
   onSeeDates?: () => void;
+  /** Paused card > Change the date: same picker, words say Change, not Pause. */
+  change?: boolean;
 }
 
 function PU({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -128,6 +130,9 @@ function PU({ title, onClose, children }: { title: string; onClose: () => void; 
 
 export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const T = PAUSE_UNTIL;
+  const title = p.change ? T.changeTitle : T.title(p.name);
+  const goWord = (d: string) => (p.change ? T.changeGo(d) : T.go(d));
+  const noDateWord = p.change ? T.changeNoDate : T.goNoDateBtn;
   const [pick, setPick] = useState<string | null>(null);
   const [cal, setCal] = useState(false);
   /** "Not sure yet" is a CHOICE (no date); nothing saves until Pause. */
@@ -142,14 +147,14 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const hasNight = (p.nights ?? []).some((k) => inPauseWindow(k, p.today));
   const send = (d: string | null) => { if (p.busy) return; setSent(d); p.onConfirm(d); };
   const go = () => { if (ready) send(pick); };
-  const goLabel = p.busy ? T.pausing : pick ? T.go(dayMonth(pick)) : noDate ? T.goNoDateBtn : T.pickPrompt;
+  const goLabel = p.busy ? (p.change ? T.changeSaving : T.pausing) : pick ? goWord(dayMonth(pick)) : noDate ? noDateWord : T.pickPrompt;
   const back = () => { setSent(undefined); p.onClearFailure(); };
   const kept = sent === undefined ? pick : sent;
   const target = kept ? <div className="pu-target" data-testid="evs-kept"><b>{T.backOn(shortDay(kept))}</b></div> : null;
 
   if (p.nights === null && !p.busy) {
     return (
-      <PU onClose={p.onClose} title={T.title(p.name)}>
+      <PU onClose={p.onClose} title={title}>
         <div className="pu-card pu-skel-wide" data-testid="evs-skeleton" aria-hidden="true" />
         <div className="pu-grid" aria-hidden="true">{[0, 1, 2, 3].map((i) => <div key={i} className="pu-card pu-skel-tile" />)}</div>
         <p className="pu-sub pu-loading" role="status" data-testid="evs-loading">{T.loading}</p>
@@ -159,12 +164,12 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
 
   if (fail?.kind === 'blocked') {
     return (
-      <PU onClose={p.onClose} title={T.blockedTitle}>
+      <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
           <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? dayMonth(kept) : null)}</b>
           <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{shortDay(d)}</li>)}</ul>
         </div>
-        <p className="pu-help">{T.blockedHelp}</p>
+        <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
         <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
         <button type="button" className="pu-btn" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
       </PU>
@@ -174,14 +179,14 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   if (fail) {
     const offline = fail.kind === 'offline';
     return (
-      <PU onClose={p.onClose} title={T.title(p.name)}>
+      <PU onClose={p.onClose} title={title}>
         {offline
           ? <div className="pu-toast" role="alert" data-testid="evs-error">{T.noSignal}</div>
-          : <div className="pu-card pu-red" role="alert"><b>{T.errTitle}</b><p className="pu-sub" data-testid="evs-error">{fail.line}</p></div>}
+          : <div className="pu-card pu-red" role="alert"><b>{p.change ? T.changeErrTitle : T.errTitle}</b><p className="pu-sub" data-testid="evs-error">{fail.line}</p></div>}
         {target}
         {(offline || fail.retry) && (
           <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy}
-            onClick={() => send(kept)}>{p.busy ? T.pausing : offline ? (kept ? T.go(dayMonth(kept)) : T.goNoDateBtn) : T.tryAgain}</button>
+            onClick={() => send(kept)}>{p.busy ? (p.change ? T.changeSaving : T.pausing) : offline ? (kept ? goWord(dayMonth(kept)) : noDateWord) : T.tryAgain}</button>
         )}
         <button type="button" className="pu-btn" data-testid="evs-back" onClick={back}>{T.back}</button>
       </PU>
@@ -189,7 +194,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   }
 
   return (
-    <PU onClose={p.onClose} title={T.title(p.name)}>
+    <PU onClose={p.onClose} title={title}>
       <h3 className="pu-h2">{T.ask}</h3>
       <div className="pu-grid" role="group" aria-label={T.ask}>
         {picks.map((o) => (
@@ -212,7 +217,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
       {p.busy && <p className="pu-sub" role="status" data-testid="evs-loading">{T.loading}</p>}
       <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy || !ready} onClick={go}>{goLabel}</button>
       <button type="button" className="pu-btn" data-testid="evs-keep" onClick={p.onClose}>{T.back}</button>
-      <p className="pu-sub">{T.backNote}</p>
+      <p className="pu-sub">{p.change ? T.changeNote : T.backNote}</p>
     </PU>
   );
 }
