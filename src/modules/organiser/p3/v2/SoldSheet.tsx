@@ -17,7 +17,7 @@ const STEP = 50;
 const COUNTED = ['paid', 'refunded', 'disputed'];
 
 /** Tickets sold on ONE night for one type: the summary's nights[] entry, else (a one-off, or a night-tied type) the type total. */
-export function soldHere(
+function soldHere(
   type: Pick<TicketType, 'id' | 'occurrenceId'>,
   sales: { ticketsSold: number; nights?: { occurrenceId: string; ticketsSold: number }[] } | undefined,
   occurrenceId: string | null,
