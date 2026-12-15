@@ -179,7 +179,7 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
     ? <p className="tix3-empty" data-testid="tix3-empty">{EMPTY_COPY.open}</p> : undefined;
   if (refundNight) return <TicketListRefundDate seriesId={seriesId} night={refundNight} today={today} onBack={closeRefund} />;
   return <>
-    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} empty={empty} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} sellEnded={sellEnded ? { hint: 'This event is over, so its tickets cannot be changed.' } : undefined} hint={sellEnded ? undefined : hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
+    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} empty={empty} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} sellEnded={sellEnded ? { hint: 'This event is over, so its tickets cannot be changed.' } : undefined} hint={sellEnded && state.kind === 'ready' && state.rows.length > 0 ? undefined : hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
     {buyers && <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={() => setBuyers(false)} /></Suspense>}
   </>;
 }
