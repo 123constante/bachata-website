@@ -49,7 +49,7 @@ describe('PickScreen keep-list', () => {
   it('static copy, search aria, disabled lock', () => {
     render(<Harness />);
     expect(screen.getByRole('heading', { name: 'Pick your night' })).toBeTruthy();
-    expect(screen.getByText('Once you lock a night, only the organiser can change it.')).toBeTruthy();
+    expect(screen.queryByText('Once you lock a night, only the organiser can change it.')).toBeNull();
     expect(screen.getByText('Any night in the next 2 months')).toBeTruthy();
     const q = screen.getByLabelText('Search event or venue') as HTMLInputElement;
     expect(q.placeholder).toBe('Search event or venue');

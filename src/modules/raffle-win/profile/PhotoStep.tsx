@@ -176,9 +176,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       {!face && noFace && (
         <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
       )}
-      {!featureFlags.raffleWinCopyV2 && (
-        <div data-testid="photo-door-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
-      )}
+
       <div className="flex gap-[10px]">
         <button type="button" className={btn} disabled={busy} onClick={() => camera.current?.click()}>
           {has ? 'Retake photo' : 'Take a photo'}

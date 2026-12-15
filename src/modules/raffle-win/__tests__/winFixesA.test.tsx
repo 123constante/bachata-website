@@ -88,9 +88,10 @@ describe('RaffleWin page', () => {
     expect(screen.queryByTestId('pick-banner-text')).toBeNull();
   });
 
-  it('photo note shows only with avatar_url set', async () => {
+  it('photo note is gone with or without avatar_url (V2 always on)', async () => {
     setup({ claims: [claim([N('o1')])] });
-    expect(await screen.findByTestId('pick-photo-note')).toBeTruthy();
+    await screen.findByRole('button', { name: /Friday Bachata/ });
+    expect(screen.queryByTestId('pick-photo-note')).toBeNull();
   });
   it('no avatar = no note', async () => {
     setup({ claims: [claim([N('o1')])], profile: { profile_id: 'p', avatar_url: '' } });
