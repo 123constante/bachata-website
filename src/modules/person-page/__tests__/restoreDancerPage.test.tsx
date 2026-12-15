@@ -65,6 +65,9 @@ describe('pure rules', () => {
     ['with skills', ['Musicality', 'Footwork', 'Ladies styling', 'Tradicional', 'Kizomba'], [G('Bachata', ['Traditional']), G('Other dances', ['Kizomba']), G('Skills', ['Musicality', 'Footwork', 'Ladies styling'])]],
     ['junk, repeats, blanks', ['ghghg', 'ghghg', 'moderna', 'Moderna', null, ' '], [G('Bachata', ['Moderna']), G('Other dances', ['Ghghg'])]],
     ['none', [], []],
+    ['inherited keys', ['constructor', '__proto__', 'toString'], [G('Other dances', ['Constructor', '__proto__', 'ToString'])]],
+    ['word break', ['Bachatango', 'Salsation'], [G('Other dances', ['Bachatango', 'Salsation'])]],
+    ['bare extras', ['Dominican', 'Influence', 'Body movement', 'Shines', 'Technique'], [G('Bachata', ['Dominican', 'Influence']), G('Skills', ['Body movement', 'Shines', 'Technique'])]],
   ])('styles grouped: %s', (_n, input, want) => { expect(styleFamilies(input)).toEqual(want); });
   it('Row hrefs: only http(s) (wa.me is https)', () => {
     const got = ['https://wa.me/447700900123', 'http://example.com', 'mailto:a@b.c', 'javascript:alert(1)', 'tel:+44', 'example.com', null].map(cleanHref);
