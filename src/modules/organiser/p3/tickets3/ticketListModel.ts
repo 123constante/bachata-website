@@ -20,6 +20,12 @@ export interface TicketListRow {
 /** The bits of a workspace date the list needs (a recurring ticket is tied to one of these). */
 export interface ListDate { id: string; occurrence_date: string; lifecycle_status?: string | null }
 
+const DAY_SHORT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
+const shortDayOf = (iso: string): string | null => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? DAY_SHORT.format(new Date(t)).replace(',', '') : null;
+};
+
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long' });
 export const dayOf = (iso: string): string | null => {
   const t = Date.parse(iso);
@@ -45,7 +51,7 @@ export function ticketListRows(
   types: readonly TicketType[],
   sales: readonly Pick<TypeSales, 'id' | 'ticketsSold'>[] | undefined,
   managed?: readonly ManagedType[],
-  opts: { eventEnded?: boolean; earlyFlag?: boolean; dates?: readonly ListDate[] } = {},
+  opts: { eventEnded?: boolean; earlyFlag?: boolean; shortClosed?: boolean; dates?: readonly ListDate[] } = {},
 ): TicketListRow[] {
   const sold = new Map((sales ?? []).map((s) => [s.id, s.ticketsSold]));
   const dates = opts.dates ?? [];
@@ -67,7 +73,7 @@ export function ticketListRows(
     if (sales === undefined) parts.push(`${t.capacity} ticket${t.capacity === 1 ? '' : 's'}`);
     else parts.push(`${sold.get(t.id) ?? 0} of ${t.capacity} ${t.pricePence === 0 ? 'reserved' : 'sold'}`);
     if (w.label === 'Ended') {
-      const closed = t.salesCloseAt ? dayOf(t.salesCloseAt) : null;
+      const closed = t.salesCloseAt ? (opts.shortClosed ? shortDayOf(t.salesCloseAt) : dayOf(t.salesCloseAt)) : null;
       if (closed) parts.push(`sales closed ${closed}`);
     } else {
       const win = saleWindowText(t.salesOpenAt, t.salesCloseAt);
