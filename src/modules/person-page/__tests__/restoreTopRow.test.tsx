@@ -50,8 +50,21 @@ describe('restore TopRow', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: /share/i }));
     expect(await screen.findByTestId('copy-box')).toBeTruthy();
+    expect(screen.getByRole('status')).toBe(screen.getByTestId('copy-box'));
     expect(screen.getByText('example.com/dancers/example-dancer')).toBeTruthy();
-    expect(screen.getByText('Copy this link to share the page:')).toBeTruthy();
+    expect(screen.getByText('Copy this link')).toBeTruthy();
+  });
+  it('copy box goes away when the page address changes', async () => {
+    setNav(undefined, vi.fn().mockRejectedValue(new Error('no')));
+    const { rerender } = mount();
+    fireEvent.click(screen.getByRole('button', { name: /share/i }));
+    expect(await screen.findByTestId('copy-box')).toBeTruthy();
+    rerender(
+      <MemoryRouter initialEntries={['/dancers/other-dancer']}>
+        <TopRow backHref="/dancers" shareUrl="https://example.com/dancers/other-dancer" shareTitle="Other dancer" />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.queryByTestId('copy-box')).toBeNull());
   });
   it('Back falls to backHref with no history', () => {
     setNav(undefined, vi.fn());

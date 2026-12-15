@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Share2 } from 'lucide-react';
 import { backGoesToHistory, currentHistoryIdx } from '../frame/backRule';
@@ -16,13 +16,13 @@ const act = {
 export function TopRow({ backHref, shareUrl, shareTitle }: { backHref: string; shareUrl: string; shareTitle: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [shown, setShown] = useState<Shown>('none');
-  // The copy box leaves with its state: a different page address (role or person switch) clears it.
-  useEffect(() => setShown('none'), [shareUrl]);
+  // The result is tied to the address it was made for: a different page address (role or person switch) clears it.
+  const [result, setResult] = useState<{ url: string; shown: Shown }>({ url: shareUrl, shown: 'none' });
+  const shown = result.url === shareUrl ? result.shown : 'none';
 
   const onShare = async () => {
     const outcome = await shareLink(shareTitle, shareUrl);
-    setShown(outcome === 'copied' ? 'copied' : outcome === 'failed' ? 'box' : 'none');
+    setResult({ url: shareUrl, shown: outcome === 'copied' ? 'copied' : outcome === 'failed' ? 'box' : 'none' });
   };
 
   return (
@@ -52,14 +52,15 @@ export function TopRow({ backHref, shareUrl, shareTitle }: { backHref: string; s
       {shown === 'box' ? (
         <div
           data-testid="copy-box"
+          role="status"
           style={{
             display: 'flex', flexDirection: 'column', gap: rt.copyBox.gap, background: rt.copyBox.bg, border: `1px solid ${rt.copyBox.border}`,
             borderRadius: rt.copyBox.radius, padding: `${rt.copyBox.padY}px ${rt.copyBox.padX}px`, margin: `0 ${rt.copyBox.marginX}px ${rt.copyBox.marginBottom}px`,
-            color: rt.ink, fontFamily: rt.fonts.body,
+            color: rt.ink, fontFamily: rt.fonts.body, lineHeight: 1.45,
           }}
         >
-          <b style={{ fontSize: rt.size.copyLabel, fontWeight: 700 }}>Copy this link to share the page:</b>
-          <span style={{ fontSize: rt.size.copyUrl, fontWeight: 600, wordBreak: 'break-all', userSelect: 'all' }}>{shareUrl.replace(/^https?:\/\//, '')}</span>
+          <b style={{ fontSize: rt.size.copyLabel, fontWeight: 700 }}>Copy this link</b>
+          <span style={{ fontSize: rt.size.copyUrl, fontWeight: 600, overflowWrap: 'anywhere', userSelect: 'all' }}>{shareUrl.replace(/^https?:\/\//, '')}</span>
           <small style={{ fontSize: rt.size.copyHint, color: rt.mute }}>Press and hold the link to copy it.</small>
         </div>
       ) : null}
