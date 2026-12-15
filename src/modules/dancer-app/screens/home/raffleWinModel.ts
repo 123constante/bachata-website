@@ -2,15 +2,16 @@
 // Row keys follow the claim RPC (win.state, win.qr_token, win.night{title,start_local,venue_name,poster_url}).
 // Flat rows (title/start_local on the row itself) are read too, so a shape drift shows a card, not a crash.
 
+import { weekdayOfKey } from '@/lib/londonDate';
+
 export const RAFFLE_FRESH_KEY = 'raffle_win_fresh';
 
 export type RaffleWinCard = {
-  winId: string | null;
   qrToken: string;
   /** The door has already admitted this win: the card says "You're in" and hides the QR. */
   attended: boolean;
   /** null = the night is not known: "Your night is locked." */
-  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; startLocal: string; timeLine: string; dateKey: string } | null;
+  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string } | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -23,8 +24,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function winDateLine(startLocal: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(startLocal);
   if (!m) return '';
-  const dow = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
-  return `${DAYS[dow]} ${+m[3]} ${MONTHS[+m[2] - 1]}`;
+  return `${DAYS[weekdayOfKey(m[0])]} ${+m[3]} ${MONTHS[+m[2] - 1]}`;
 }
 
 /** 'YYYY-MM-DDTHH:MM' -> '8:00 pm' ('' when there is no time part). */
@@ -35,19 +35,13 @@ export function winTimeLine(startLocal: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-/** Whole days from today's London key to the night's date key (>= 0 once the night is known). */
-export function daysUntilKey(todayKey: string, dateKey: string): number {
-  const t = (k: string) => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
-  return Math.round((t(dateKey) - t(todayKey)) / 86400000);
-}
-
 function parseNight(raw: unknown): RaffleWinCard['night'] {
   if (!isObj(raw)) return null;
   const startLocal = str(raw.start_local);
   const dateLine = startLocal ? winDateLine(startLocal) : '';
   if (!dateLine) return null;
   const timeLine = winTimeLine(startLocal ?? '');
-  return { title: str(raw.title) ?? 'Bachata night', dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), startLocal: startLocal ?? '', timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
+  return { title: str(raw.title) ?? 'Bachata night', dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
 }
 
 /** The win to show: a locked win with a QR token. Anything else (no wins, error shape) = no card. */
@@ -66,12 +60,12 @@ export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWi
       const nightRaw = isObj(win.night) ? win.night : null;
       const endKey = nightRaw ? (str(nightRaw.end_local) ?? str(nightRaw.start_local) ?? '').slice(0, 10) : '';
       const night = parseNight(nightRaw);
-      if (!fallback && night && /^\d{4}-\d{2}-\d{2}$/.test(endKey) && todayKey <= endKey) fallback = { winId: str(win.id), qrToken: '', attended: true, night };
+      if (!fallback && night && /^\d{4}-\d{2}-\d{2}$/.test(endKey) && todayKey <= endKey) fallback = { qrToken: '', attended: true, night };
       continue;
     }
     if (!qrToken) continue;
-    if (fix && attended) { fallback ??= { winId: str(win.id), qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) }; continue; }
-    return { winId: str(win.id), qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) };
+    if (fix && attended) { fallback ??= { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) }; continue; }
+    return { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) };
   }
   return fallback;
 }
