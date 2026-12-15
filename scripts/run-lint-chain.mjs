@@ -142,6 +142,8 @@ export const LINKS = [
   "check:image-widths:self-test",
   "check:image-widths",
   "check:rpc-typing",
+  "check:flag-expiry:self-test",
+  "check:flag-expiry",
   "check:script-conventions:self-test",
   "check:script-conventions",
   "check:wallclock-brand",
