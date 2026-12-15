@@ -19,7 +19,7 @@ vi.mock('@/lib/featureFlags', () => ({ flags: {
   raffleGoldenTicket: true, homeGoldenLook: true, raffleWinCopyV2: false, get raffleWinFixes() { return flag.fix; }, raffleWinPolish: false,
   get raffleWinFixes2() { return flag.fx; },
 } }));
-vi.mock('@/lib/londonDate', () => ({ londonTodayKey: () => '2026-11-26' }));
+vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-11-26' }));
 
 import HomeRaffleWin from '../homeRaffleWin';
 import StatusScreen from '../../../../raffle-win/screens/StatusScreen';
