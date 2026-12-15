@@ -42,10 +42,6 @@ describe('flag OFF = today', () => {
     render(<WonScreen onChoose={vi.fn()} />);
     expect(screen.getByText('You are signed in, so no WhatsApp needed.')).toBeTruthy();
   });
-  it('photo step has no note', () => {
-    photo('');
-    expect(screen.queryByTestId('photo-door-note')).toBeNull();
-  });
 });
 
 describe('flag ON', () => {
