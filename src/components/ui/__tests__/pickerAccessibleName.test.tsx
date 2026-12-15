@@ -118,10 +118,10 @@ describe('M17: every caller names its combobox (rendered)', () => {
     expect(await screen.findByRole('combobox', { name: 'Your city' })).toBeTruthy();
   });
 
-  it('Edit: "City" and "Nationality"; ?focus=city lands on the city combobox', async () => {
+  it('Edit: "City" and "Where are your roots?"; ?focus=city lands on the city combobox', async () => {
     renderInShell({ path: '/app/me/edit?focus=city', backend: { shape: 'fourFieldComplete' } });
     const city = await screen.findByRole('combobox', { name: 'City' });
-    expect(screen.getByRole('combobox', { name: 'Nationality' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Where are your roots?' })).toBeTruthy();
     expect(document.activeElement).toBe(city);
   });
 
