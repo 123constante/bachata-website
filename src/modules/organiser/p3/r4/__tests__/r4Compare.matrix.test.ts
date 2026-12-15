@@ -6,7 +6,7 @@ import { R4_COMPARE_CAP, R4_COMPARE_COPY, everyWord, nightOfWord, pastToReadOf, 
 const TODAY = '2026-11-18';
 const night = (date: string, o: Partial<RaffleNight> = {}): RaffleNight => ({
   occurrenceId: `o-${date}`, date, startLocal: null, cutoffTime: null, chip: 'closed', raffleOn: false, entries: 0,
-  locked: false, winner: null, canSet: true, refuseReason: null, ...o,
+  locked: false, winner: null, winnerRole: 'absent', winnersCount: null, canSet: true, refuseReason: null, ...o,
 });
 /** n weekly nights from `start`. */
 const weekly = (start: string, n: number): RaffleNight[] =>
