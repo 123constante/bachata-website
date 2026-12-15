@@ -9,10 +9,12 @@ import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfil
 import { publicName } from '../facts';
 import { roleTabs } from '../frame/roleTabsModel';
 import { shareUrlFor } from '../frame/share';
+import { flags } from '@/lib/featureFlags';
+import { visibleRoles } from '@/lib/searchEntities';
 import { usePersonSnapshot } from '../usePersonRoles';
 import type { PersonRole } from '../personRoles';
 import { DancerCards } from './DancerCards';
-import { Header, Tabs } from './Header';
+import { Header, Tabs, TAB_DRAW } from './Header';
 import { JoinBox } from './JoinBox';
 import { LoadFailedBox, NotFoundBox } from './StateBoxes';
 import { TopRow } from './TopRow';
@@ -51,7 +53,8 @@ const tabStyle = (current: boolean) => ({
 function RoleAndTeamTabs({ roles, slug, team }: { roles: readonly PersonRole[]; slug: string | null | undefined; team: { id: string } | null }) {
   if (!team?.id) return <Tabs roles={roles} current="dancer" slug={slug} />;
   const found = roleTabs(roles, 'dancer', slug) ?? [{ role: 'dancer' as const, label: 'Dancer', href: '', current: true }];
-  const all = [...found.map((t) => ({ key: t.role, label: t.label, href: t.href, current: t.current })), { key: 'team', label: 'Team', href: hrefFor('organiser', team.id), current: false }];
+  const ordered = [...found].sort((a, b) => TAB_DRAW.indexOf(a.role) - TAB_DRAW.indexOf(b.role));
+  const all = [...ordered.map((t) => ({ key: t.role, label: t.label, href: t.href, current: t.current })), { key: 'team', label: 'Team', href: hrefFor('organiser', team.id), current: false }];
   return (
     <nav aria-label="Roles" data-testid="restore-tabs" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: `1px solid ${rt.rule}`, fontFamily: rt.fonts.body }}>
       {all.map((t) => (t.current ? <span key={t.key} aria-current="page" style={tabStyle(true)}>{t.label}</span> : <Link key={t.key} to={t.href} style={tabStyle(false)}>{t.label}</Link>))}
@@ -81,20 +84,18 @@ export function RestoreDancerPage({ id, slug, status, view, loaderPage, onRetry 
     <GlobalLayout breadcrumbs={breadcrumbs} backHref="/dancers" showSubheader={false} fitContent gradientPalette="person">
       <div data-testid="restore-dancer-page" style={{ background: '#0B1426', color: rt.ink, fontFamily: rt.fonts.body, fontSize: 13, lineHeight: '18.85px' }}>
         <div className="mx-auto" style={{ maxWidth: 480, padding: '0 12px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {status === 'missing' ? null : (
-            <TopRow backHref="/dancers" shareUrl={shareUrlFor('dancer', slug, { pathname })} shareTitle={name ? `${name} on Bachata Calendar` : NAMELESS_SHARE_TITLE} />
-          )}
+          <TopRow showShare={status !== 'missing'} backHref="/dancers" shareUrl={shareUrlFor('dancer', slug, { pathname })} shareTitle={name ? `${name} on Bachata Calendar` : NAMELESS_SHARE_TITLE} />
           {status === 'loading' ? <Skeleton /> : null}
           {status === 'missing' ? <NotFoundBox role="dancer" /> : null}
           {status === 'failed' ? <LoadFailedBox onRetry={onRetry} /> : null}
           {ready ? (
             <>
               <Header name={view.displayName} photo={view.avatarUrl} nationality={view.nationality} city={view.city} />
-              {person.answered ? <RoleAndTeamTabs roles={snap?.heldRoles ?? snap?.roles ?? ['dancer']} slug={slug} team={snap?.organisers?.[0] ?? null} /> : null}
+              {person.answered ? <RoleAndTeamTabs roles={visibleRoles(snap?.heldRoles ?? snap?.roles ?? ['dancer'], flags.teacherDetail)} slug={slug} team={snap?.organisers?.[0] ?? null} /> : null}
               <DancerCards view={view} extras={extras} />
             </>
           ) : null}
-          {ready || status === 'failed' ? <JoinBox /> : null}
+          {ready ? <JoinBox /> : null}
         </div>
       </div>
     </GlobalLayout>

@@ -134,6 +134,49 @@ describe('RestoreDancerPage', () => {
     page('loading', null);
     expect([!!screen.getByTestId('restore-loading'), h2s().length, screen.queryByTestId('join-box')]).toEqual([true, 0, null]);
   });
+  const tabLabels = () => Array.from(screen.getByTestId('restore-tabs').children).map((c) => c.textContent);
+  it('W3 fix 1: no Teacher tab while flags.teacherDetail is off; present when on', () => {
+    m.snap = { snapshot: { roles: ['dancer', 'teacher'], heldRoles: ['dancer', 'teacher', 'dj'] }, answered: true };
+    const f = flags as { teacherDetail: boolean };
+    const was = f.teacherDetail;
+    try {
+      f.teacherDetail = false;
+      page('ready', full, { extras, extrasOk: true });
+      expect(tabLabels()).toEqual(['Dancer', 'DJ']);
+      cleanup();
+      f.teacherDetail = true;
+      page('ready', full, { extras, extrasOk: true });
+      expect(tabLabels()).toEqual(['Dancer', 'Teacher', 'DJ']);
+    } finally { f.teacherDetail = was; }
+  });
+  it('W3 fix 2: with a team the order is Dancer, Teacher, DJ, Team', () => {
+    m.snap = { snapshot: { roles: ['dancer'], heldRoles: ['teacher', 'dj', 'dancer'], organisers: [{ id: 'o1', slug: null, name: 'T' }] }, answered: true };
+    const f = flags as { teacherDetail: boolean };
+    const was = f.teacherDetail;
+    try {
+      f.teacherDetail = true;
+      page('ready', full, { extras, extrasOk: true });
+      expect(tabLabels()).toEqual(['Dancer', 'Teacher', 'DJ', 'Team']);
+    } finally { f.teacherDetail = was; }
+  });
+  it('W3 fix 3: failed state shows no sign-up box (ready still does)', () => {
+    page('failed', null);
+    expect(screen.getByText('This page did not load')).toBeTruthy();
+    expect(screen.queryByTestId('join-box')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create your profile' })).toBeNull();
+  });
+  it('W3 fix 4: not-found keeps Back, hides only Share', () => {
+    page('missing', null);
+    expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull();
+  });
+  it('W3 fix 6: only "looking for a partner" ticked, no partner detail -> the empty box', async () => {
+    m.extras.mockResolvedValue({ bio: null, languages: [], whatsapp: null });
+    page('ready', { ...base, lookingForPartner: true });
+    await waitFor(() => expect(m.extras).toHaveBeenCalled());
+    expect(screen.getAllByText('No dancing details added yet.')).toHaveLength(1);
+    expect(h2s()).toEqual(['Dancer']);
+  });
   it('a bad stored link is never an href', () => {
     wrap(<DancerCards view={{ ...base, connectLinks: { ...links, website: 'javascript:alert(1)' } }} extras={null} />);
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();

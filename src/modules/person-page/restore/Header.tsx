@@ -55,12 +55,14 @@ export function Header({ name, photo, nationality, city }: { name: string | null
  * The role tabs in the restored look (SPEC.md div.roles). Targets, labels and order come from the live
  * model (frame/roleTabsModel.ts): restyled, not re-derived. A one-role person gets nothing.
  */
+/** The one drawn order of the role tabs (mockup: Dancer, Teacher, DJ; the live Team tab goes last). */
+export const TAB_DRAW: readonly PersonRole[] = ['dancer', 'teacher', 'dj'];
+
 export function Tabs({ roles, current, slug }: { roles: readonly PersonRole[]; current: PersonRole; slug: string | null | undefined }) {
   const found = roleTabs(roles, current, slug);
   if (!found) return null;
-  // Drawn in the mockup order (Dancer, Teacher, DJ); which tabs exist, labels and targets stay with roleTabs().
-  const DRAW: readonly PersonRole[] = ['dancer', 'teacher', 'dj'];
-  const tabs = [...found].sort((a, b) => DRAW.indexOf(a.role) - DRAW.indexOf(b.role));
+  // Drawn in TAB_DRAW order; which tabs exist, labels and targets stay with roleTabs().
+  const tabs = [...found].sort((a, b) => TAB_DRAW.indexOf(a.role) - TAB_DRAW.indexOf(b.role));
   return (
     <nav aria-label="Roles" data-testid="restore-tabs" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: `1px solid ${rt.rule}`, fontFamily: rt.fonts.body }}>
       {tabs.map((t) => (

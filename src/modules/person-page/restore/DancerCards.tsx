@@ -78,7 +78,9 @@ export function DancerCards({ view, extras }: { view: DancerPublicViewModel; ext
   const songs = list(page.songs);
   const families = styleFamilies(page.styles);
   const awards = list(page.highlights);
-  const partner = view.lookingForPartner ? page.practice : null;
+  const practice = view.lookingForPartner ? page.practice : null;
+  // Ticked "looking for a partner" with nothing to show is not a dancing detail (the Card would drop itself).
+  const partner = practice && (practice.lookingFor || list(practice.levels).length || practice.years || list(practice.goals).length || practice.details?.trim()) ? practice : null;
   const roots = nationalityLabel(view.nationality)?.name ?? null;
   const contacts = CONTACT_ORDER.map((kind) => page.contacts.find((c) => c.kind === kind)).filter((c): c is ContactLink => !!c);
   const years = page.experience ? String(page.experience.years) : null;
@@ -95,7 +97,7 @@ export function DancerCards({ view, extras }: { view: DancerPublicViewModel; ext
           </Card>
           <Card title="Styles">
             {families.length ? (
-              <div style={{ padding: '0 0 10px' }}>
+              <div style={{ padding: '10px 0 12px' }}>
                 {families.map((f) => (
                   <div key={f.family} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', columnGap: 10, padding: '5px 0 0', fontSize: 15, lineHeight: '21.75px', fontWeight: 600 }}>
                     <em style={{ fontStyle: 'normal', color: rt.accentText }}>{f.family}</em>
