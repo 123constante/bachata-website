@@ -142,7 +142,7 @@ test.describe('winner screens', () => {
       await page.getByTestId('share-show-qr').click();
     }
 
-    // The QR no longer renders on /raffle/win: Share's "Show my QR" / Skip navigates to the dancer app home
+    // The QR no longer renders on /raffle/win: Share's "Show my QR" navigates to the dancer app home
     // (src/pages/RaffleWin.tsx onDone), so this walk ends at that navigation. QR screen: NOT walked here.
     await page.waitForURL(/\/app\/home/, { timeout: 20_000 });
   });

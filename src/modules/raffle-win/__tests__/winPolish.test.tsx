@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// Raffle win polish: the polished copy is the only copy (raffleWinPolish is always on).
+// Raffle win polish: the polished copy is the only copy.
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const flagState = vi.hoisted(() => ({ v2: false }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { raffleWinPolish: true, get raffleWinCopyV2() { return flagState.v2; } } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleWinCopyV2() { return flagState.v2; } } }));
 
 import GateScreen from '../screens/GateScreen';
 import WonScreen from '../screens/WonScreen';

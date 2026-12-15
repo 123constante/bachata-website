@@ -34,7 +34,7 @@ const COPY: Record<StatusKind, { icon: string; h: ReactNode; p: string }> = {
   other: { icon: '🔒', h: 'Already claimed', p: 'This prize was claimed by a different account. Message the organiser if that was not you.' },
   cancel: { icon: '⊘', h: 'This link is no longer valid', p: 'The organiser cancelled this prize. Message them if you think this is a mistake.' },
   // Switch VITE_ENABLE_RAFFLE_WIN_EXPIRY only: the win's 60 days ran out (claim/lock reason link_expired).
-  ended: { icon: '☾', h: 'This win has ended', p: 'Your free place ran out. You are not in trouble, and you are still in the draw. We will message you if you win again.' },
+  ended: { icon: '\u263E', h: 'This win has ended', p: 'Your free place ran out. You are not in trouble, and you are still in the draw. We will message you if you win again.' },
 };
 
 type Props = {

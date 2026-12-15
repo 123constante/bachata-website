@@ -94,9 +94,8 @@ export default function HonestySheet(props: Props) {
   }
   const orgTick = night.tickOrganiser === true && !!night.organiserName;
   const confirmBlocked = (needsTick && !ticked) || busy;
-  const fixes = flags.raffleWinFixes;
   const v2 = flags.raffleWinCopyV2;
-  const warn = (fixes || v2) && nudge && !ticked;
+  const warn = nudge && !ticked;
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/65" onClick={busy ? undefined : onBack} aria-hidden="true" />
@@ -127,7 +126,7 @@ export default function HonestySheet(props: Props) {
         </button>
         ) : null}
         {warn ? <p role="alert" data-testid="honesty-nudge" className="text-center text-[13.5px] font-bold text-[#ff5470]">Tick the box to confirm.</p> : null}
-        {v2 ? null : <p id="honesty-hint" role={nudge && !fixes ? 'alert' : undefined} className={`text-center text-[13.5px] ${nudge && !fixes ? 'font-bold text-[#ff5470]' : 'text-[#f7ecd9]/70'}`}>
+        {v2 ? null : <p id="honesty-hint" className="text-center text-[13.5px] text-[#f7ecd9]/70">
           Once you lock it, only the organiser can change it.
         </p>}
         <button

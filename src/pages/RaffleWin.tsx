@@ -127,7 +127,7 @@ export default function RaffleWin() {
 
   // Photo notice: first time the pick list shows, peek at the profile (fire and forget).
   useEffect(() => {
-    if (!flags.raffleWinFixes || step !== 'pick' || photoChecked.current) return;
+    if (step !== 'pick' || photoChecked.current) return;
     photoChecked.current = true;
     void (async () => {
       try {
@@ -160,7 +160,7 @@ export default function RaffleWin() {
     setNights(r.nights); setFirstName(r.firstName); setDaysLeft(r.daysLeft);
     const fresh = night ? r.nights.find((n) => n.occurrenceId === night.occurrenceId) : undefined;
     if (fresh) { setNight(fresh); setTicked(false); setStep('honest'); return; }
-    if (flags.raffleWinFixes && night) {
+    if (night) {
       setBannerText(`${night.title || FALLBACK_TITLE} on ${nightParts(night.startLocal).long} just filled. Pick another night.`);
       setBanner(null);
     } else setBanner(null);
@@ -196,7 +196,7 @@ export default function RaffleWin() {
       out = res.error ? ({ kind: 'error' } as const) : parseLock(res.data);
     } catch { out = { kind: 'error' } as const; }
     setBusy(false);
-    if (flags.raffleWinFixes && out.kind === 'back-to-pick' && out.reason === 'honesty_required') {
+    if (out.kind === 'back-to-pick' && out.reason === 'honesty_required') {
       setTicked(false); setNudge(true);
       if (night.needsTick === false) setNight({ ...night, needsTick: true });
       setStep('honest'); return;

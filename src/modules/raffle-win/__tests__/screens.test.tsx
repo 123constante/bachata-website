@@ -55,7 +55,7 @@ describe('WonScreen', () => {
     expect(screen.getByText('Night')).toBeTruthy();
     expect(screen.getByText('your pick goes here')).toBeTruthy();
     expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
-    expect(screen.getByText('By claiming this prize you agree to your photo and first name being shown publicly as a winner.')).toBeTruthy();
+    expect(screen.getByText('Winners\u2019 photo and first name are shown on the site.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Choose my night' }));
     expect(onChoose).toHaveBeenCalledTimes(1);
   });
@@ -90,9 +90,9 @@ describe('HonestySheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and get my QR' }));
     expect(p.onConfirm).toHaveBeenCalledTimes(1);
   });
-  it('nudge highlights the hint as an alert', () => {
+  it('nudge shows the tick line as the alert', () => {
     sheet({ nudge: true });
-    expect(screen.getByRole('alert').textContent).toBe('Once you lock it, only the organiser can change it.');
+    expect(screen.getByRole('alert').textContent).toBe('Tick the box to confirm.');
   });
   it('ticked: confirm is enabled and fires', () => {
     const p = sheet({ ticked: true });

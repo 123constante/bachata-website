@@ -25,7 +25,7 @@ const fireConfetti = () => {
 };
 
 const plainButton = { background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left' as const };
-const linkBtn = { ...plainButton, minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 600, fontSize: 14, color: 'var(--da-accent)' };
+
 
 const GT_CSS = `
 .gt-cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -59,7 +59,6 @@ const NO_STUB = { display: 'flex', alignItems: 'center', gap: 14, width: '100%',
 /** Golden Ticket: the five win states on the dancer home (the only layout since flag cleanup F1). */
 const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWinCard; fresh: boolean; onRetry: () => void; onShare?: () => void; onReload?: () => void }) => {
   const look = flags.homeGoldenLook;
-  const fx = flags.raffleWinFixes2;
   const [badPoster, setBadPoster] = useState<string | null>(null);
   const profile = useMyDancerEdit({ staleTime: 60_000 }).data;
   const [door, setDoor] = useState(false);
@@ -67,7 +66,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   const n = card.night;
   const first = profile?.first_name?.trim() || 'there';
   const title = n?.title ?? 'your night';
-  if (door) return <RaffleDoorView token={card.qrToken} onBack={() => { setDoor(false); if (fx) onReload?.(); }} who={{ name: first, photoUrl: profile?.avatar_url ?? null, event: title }} />;
+  if (door) return <RaffleDoorView token={card.qrToken} onBack={() => { setDoor(false); onReload?.(); }} who={{ name: first, photoUrl: profile?.avatar_url ?? null, event: title }} />;
   const share = async () => {
     onShare?.();
     const url = window.location.origin;
@@ -83,8 +82,8 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   const when = days === null ? '' : days <= 0 ? 'is tonight' : days === 1 ? 'is tomorrow' : `is in ${days} days`;
   const won = fresh && !card.attended && !!n;
   const heading = won ? `You won, ${first}!` : card.attended ? 'You\u2019re in. Enjoy the night!' : n ? `Your free night ${when}` : 'Your free night';
-  const inkC = fx ? 'var(--b-ink, var(--da-text))' : 'var(--ink)';
-  const wholeFlyer = fx && look && !!n?.posterUrl && badPoster !== n.posterUrl;
+  const inkC = 'var(--b-ink, var(--da-text))';
+  const wholeFlyer = look && !!n?.posterUrl && badPoster !== n.posterUrl;
   const meta = look ? { margin: '4px 0 0', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)' } : { margin: '2px 0 0', fontSize: 14, display: 'flex', gap: 6, alignItems: 'center' };
   const shareBtn = <button type="button" className="da-tap" data-testid="gt-share" style={{ ...(look ? gtBtnLook(won) : gtBtn(won)), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={() => void share()}><ShareBoxIcon /> Tell a friend</button>;
   return (
@@ -97,9 +96,9 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
           ))}
         </div>
       )}
-      {!won && <p style={look ? { margin: 0, fontSize: 14, fontWeight: 600, color: fx ? 'var(--b-mute, var(--da-text-muted))' : 'var(--muted)' } : { margin: 0, fontSize: 14 }}>{hi}, {first}</p>}
+      {!won && <p style={look ? { margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--b-mute, var(--da-text-muted))' } : { margin: 0, fontSize: 14 }}>{hi}, {first}</p>}
       <h1 data-testid="gt-heading" style={look ? { margin: '2px 0 14px', fontFamily: FRAUNCES, fontWeight: 800, fontSize: won ? 28 : 26, lineHeight: 1.15, color: inkC } : { margin: 0, fontSize: won ? 28 : 24 }}>{heading}</h1>
-      {won && <p style={{ margin: 0, fontSize: 15, ...(fx && look ? { color: inkC } : {}) }}>Free entry to {title}. This is your ticket.</p>}
+      {won && <p style={{ margin: 0, fontSize: 15, ...(look ? { color: inkC } : {}) }}>Free entry to {title}. This is your ticket.</p>}
       <div data-testid="raffle-win-ticket" className={won ? 'gt-drop' : undefined} style={look ? { borderRadius: 22, overflow: 'hidden', border: '1px solid var(--line)', background: 'var(--card)', boxShadow: 'var(--shadow)', color: 'var(--ink)' } : { borderRadius: 22, overflow: 'hidden', border: '1px solid var(--da-border)', background: 'var(--da-card, transparent)' }}>
         {n ? (
           <>
@@ -109,9 +108,9 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
                   <img src={n.posterUrl ?? ''} alt="" aria-hidden="true" style={{ position: 'absolute', inset: -20, width: 'calc(100% + 40px)', height: 'calc(100% + 40px)', objectFit: 'cover', filter: 'blur(18px) brightness(.6)', maxWidth: 'none' }} onError={() => setBadPoster(n.posterUrl)} />
                   <img data-testid="raffle-win-flyer" src={n.posterUrl ?? ''} alt="" style={{ position: 'relative', display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} onError={() => setBadPoster(n.posterUrl)} />
                 </>
-              ) : look ? (fx && card.attended ? null : <b data-testid="gt-flyer-title" style={{ fontFamily: FRAUNCES, fontWeight: 800, fontSize: 24, lineHeight: 1.05, textShadow: '0 2px 10px rgba(0,0,0,.3)', padding: '0 16px' }}>{n.title}</b>) : n.posterUrl ? <img data-testid="raffle-win-flyer" src={n.posterUrl} alt="" width={400} height={170} style={{ width: '100%', height: 170, objectFit: 'cover' }} /> : <b data-testid="gt-flyer-title" style={{ fontSize: 22 }}>{n.title}</b>}
+              ) : look ? (card.attended ? null : <b data-testid="gt-flyer-title" style={{ fontFamily: FRAUNCES, fontWeight: 800, fontSize: 24, lineHeight: 1.05, textShadow: '0 2px 10px rgba(0,0,0,.3)', padding: '0 16px' }}>{n.title}</b>) : n.posterUrl ? <img data-testid="raffle-win-flyer" src={n.posterUrl} alt="" width={400} height={170} style={{ width: '100%', height: 170, objectFit: 'cover' }} /> : <b data-testid="gt-flyer-title" style={{ fontSize: 22 }}>{n.title}</b>}
               {!card.attended && <span data-testid="gt-chip" style={look ? { position: 'absolute', top: 12, left: 12, display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b544', color: '#3a2500', fontWeight: 800, fontSize: 12, padding: '6px 10px', borderRadius: 14, letterSpacing: '.02em' } : { position: 'absolute', top: 12, left: 12, background: 'var(--da-accent)', color: 'var(--da-on-accent, #fff)', fontWeight: 800, fontSize: 12, padding: '4px 10px', borderRadius: 10 }}>FREE ENTRY</span>}
-              {card.attended && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(20,60,40,.55)' }}><em className="gt-stamp" data-testid="gt-stamp" style={{ fontStyle: 'normal', fontWeight: 800, fontSize: fx ? 32 : 34, color: '#fff', border: '4px solid #fff', borderRadius: 14, padding: '4px 18px', ...(look ? { fontFamily: FRAUNCES } : {}) }}>YOU&rsquo;RE IN</em></div>}
+              {card.attended && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(20,60,40,.55)' }}><em className="gt-stamp" data-testid="gt-stamp" style={{ fontStyle: 'normal', fontWeight: 800, fontSize: 32, color: '#fff', border: '4px solid #fff', borderRadius: 14, padding: '4px 18px', ...(look ? { fontFamily: FRAUNCES } : {}) }}>YOU&rsquo;RE IN</em></div>}
             </div>
             <div style={{ padding: '14px 16px 12px' }}>
               <b data-testid="raffle-win-title" style={look ? { display: 'block', fontFamily: FRAUNCES, fontWeight: 800, fontSize: 21, lineHeight: 1.15, color: 'var(--ink)' } : { fontSize: 18 }}>{n.title}</b>
@@ -166,7 +165,6 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   const [card, setCard] = useState<RaffleWinCard | null>(null);
   const [tick, setTick] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
-  const fx = flags.raffleWinFixes2;
   const userId = user?.id;
   useEffect(() => {
     if (!signedIn) { setCard(null); return; }
@@ -174,19 +172,19 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
     void (async () => {
       try {
         const { data, error } = await rpcLoose('raffle_my_wins_v1');
-        if (live) { setCard(error ? null : parseMyWins(data, fx, fx ? londonTodayKey() : '')); setLoadFailed(!!error); }
+        if (live) { setCard(error ? null : parseMyWins(data, true, londonTodayKey())); setLoadFailed(!!error); }
       } catch {
         if (live) { setCard(null); setLoadFailed(true); }
       }
     })();
     return () => { live = false; };
-  }, [signedIn, userId, tick, fx]);
+  }, [signedIn, userId, tick]);
   const hasCard = !!card;
   const shown = hasCard && signedIn;
   useEffect(() => { setWinShown(shown); return () => setWinShown(false); }, [shown]);
   useEffect(() => { if (fresh && hasCard) fireConfetti(); }, [fresh, hasCard]);
 
-  if (fx && signedIn && !card && loadFailed) {
+  if (signedIn && !card && loadFailed) {
     return (
       <section data-testid="raffle-win-load-failed">
         <div role="alert" style={{ margin: '18px 12px', border: '2px solid var(--b-ink, var(--da-border))', borderRadius: 14, padding: 14, background: 'var(--b-stub, transparent)', fontWeight: 600 }}>
@@ -194,18 +192,6 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
           <button type="button" className="da-tap" data-testid="raffle-win-retry" style={{ display: 'block', width: '100%', minHeight: 44, marginTop: 12, fontWeight: 800, fontSize: 15, border: 0, borderRadius: 12, background: '#ff6f5e', color: '#2b0b05' }}
             onClick={() => { setLoadFailed(false); setTick((t) => t + 1); }}>Retry</button>
         </div>
-      </section>
-    );
-  }
-  if (flags.raffleWinFixes && signedIn && !card && loadFailed && fresh) {
-    return (
-      <section data-testid="raffle-win-load-failed" style={{ display: 'grid', gap: 8 }}>
-        <h1 style={{ margin: 0, fontSize: 24 }}>Your dashboard</h1>
-        <div role="alert" style={{ padding: 12, borderRadius: 14, border: '1px solid var(--da-border)' }}>
-          Your QR didn&rsquo;t load. Check your connection.
-        </div>
-        <button type="button" className="da-tap" data-testid="raffle-win-retry" style={{ ...linkBtn, minHeight: 44 }}
-          onClick={() => { setLoadFailed(false); setTick((t) => t + 1); }}>Retry</button>
       </section>
     );
   }
