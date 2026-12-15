@@ -27,7 +27,7 @@ import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { OneOffBody, OneOffRows } from './OneOffBody';
 import { EventStatus } from './useEventStatus';
-import { organiserOfSeries, useP3Home, useSeriesTypes, useSummary } from '../tickets/data';
+import { useSeriesTypes, useSummary } from '../tickets/data';
 import { SoldSheet, soldForNight } from './SoldSheet';
 import { publicEventRefOf } from '../data/home';
 import { useP3RefLink } from '../data/useP3RefLink';
@@ -141,8 +141,6 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const sales = new Map((summaryQ.data?.ok ? summaryQ.data.types : []).map((t) => [t.id, t]));
   const here = (typesQ.data ?? []).filter((t) => (weekly ? !!picked && t.occurrenceId === picked.id : true));
   const [soldOpen, setSoldOpen] = useState(false);
-  const homeQ = useP3Home();
-  const myRole = organiserOfSeries(homeQ.data, ws.series.id)?.org.role ?? null;
   // Flag organiserMatchSelling: the square and the pop-up share one per-night count (summary nights[]).
   const ticketsSold = flags.organiserMatchSelling ? soldForNight(typesQ.data ?? [], summaryQ.data, weekly ? picked?.id ?? null : null) : here.reduce((n, t) => n + (sales.get(t.id)?.ticketsSold ?? 0), 0);
   const moneyPence = here.reduce((n, t) => n + (sales.get(t.id)?.grossPence ?? 0), 0);
@@ -188,7 +186,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     <NightHub seriesId={ws.series.id} seriesName={ws.series.name ?? ''} occurrenceId={picked.id} oneOff={!weekly} ticketsSold={ticketsSold} moneyPence={moneyPence} online={flags.organiserMatchEventPage ? onlineNight : undefined} onOpenSold={flags.organiserMatchEventPage ? (flags.organiserMatchSelling ? () => setSoldOpen(true) : goTickets) : undefined} shareLink={shareLink} sheetLink={shareLink ? refLink(shareLink) : null} toast={say}
       raffleNight={{ seriesId: ws.series.id, date: picked.occurrence_date, dayLabel: fullDate(picked.occurrence_date) } as unknown as RaffleNightRow}>
       {flags.organiserMatchSelling && soldOpen && (
-        <SoldSheet role={myRole} orgId={orgId} seriesId={ws.series.id} eventName={ws.series.name ?? ''} occurrenceId={weekly ? picked.id : null} nightDate={picked.occurrence_date} today={today} types={typesQ.data ?? []} summary={summaryQ.data} onClose={() => setSoldOpen(false)} />
+        <SoldSheet orgId={orgId} seriesId={ws.series.id} eventName={ws.series.name ?? ''} occurrenceId={weekly ? picked.id : null} nightDate={picked.occurrence_date} today={today} types={typesQ.data ?? []} summary={summaryQ.data} say={say} onClose={() => setSoldOpen(false)} />
       )}
     </NightHub>
   ) : null;
