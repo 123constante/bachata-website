@@ -127,7 +127,7 @@ const SEO_INPUT: SeoInput = {
   ogType: "article",
 };
 
-// omitLiveEvents: the merged Learn page (flags.learnMerged) already shows its own
+// omitLiveEvents: the merged Learn page already shows its own
 // server-preloaded "Beginner classes this month" list; a second list here would
 // duplicate events and fetch the guide window client-side (its route loader only
 // preloads the learn window).
