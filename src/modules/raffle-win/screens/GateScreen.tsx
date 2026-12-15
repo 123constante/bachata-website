@@ -1,7 +1,6 @@
 // Winner journey W4a: signed-out gate. Controlled, unrouted. Copy is the frozen prototype's.
 import { Link } from 'react-router-dom';
 import { winAuthHref } from '../model';
-import { flags } from '@/lib/featureFlags';
 
 export const FROM_AUTH_KEY = 'raffle_win_from_auth';
 const markFromAuth = () => {
@@ -25,11 +24,9 @@ export function Ticket({ title, stub, heading, kicker = true }: { title: string;
 }
 
 function GatePolished({ token }: { token: string }) {
-  const v2 = flags.raffleWinCopyV2;
   return (
     <main className="flex min-h-[100dvh] flex-col justify-center gap-4 bg-[#150a1c] px-5 py-6 text-[#f7ecd9]" data-testid="win-gate">
-      <Ticket heading kicker={!v2} title="You won a free night" stub={<span>Sealed. Sign in to open it.</span>} />
-      {v2 ? null : <p className="text-[16px] text-[#f7ecd9]/70">Sign in to claim it. Keep this link private.</p>}
+      <Ticket heading kicker={false} title="You won a free night" stub={<span>Sealed. Sign in to open it.</span>} />
       <Link
         to={winAuthHref(token)}
         onClick={markFromAuth}
