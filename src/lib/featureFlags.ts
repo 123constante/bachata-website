@@ -58,9 +58,6 @@ export const flags = {
   // Raffle v2 (win a free night; raffle_public_board_v1 board on event pages and /raffles).
   // Arc: raffle-r3a/r3b. Default OFF; nothing reads it yet (R3a is foundations only).
   raffleV2:            import.meta.env.VITE_ENABLE_RAFFLE_V2 === 'true',
-  // /raffles "This week's winners": a winner with a public profile photo shows the photo in the gold ring
-  // (trophy coin bottom-right) and photo + name link to /dancers/:slug. OFF = trophy disc, no link, as today.
-  raffleWinnerPhoto:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_PHOTO === 'true',
   // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // /raffle/win/:token polish (shorter gate, door-photo wording, flyers, contact buttons). OFF = today's screens.
@@ -83,8 +80,6 @@ export const flags = {
   // first-class steps, FAQ. DEFAULT ON; rollback = set VITE_ENABLE_CLASSES_TWO_DOORS=false and redeploy
   // (OFF = the 2026-11-27 article layout, unchanged).
   classesTwoDoors:     import.meta.env.VITE_ENABLE_CLASSES_TWO_DOORS !== 'false',
-  // Dancer home raffle-win card: Golden Ticket layout. OFF = today's card, unchanged.
-  raffleGoldenTicket:  import.meta.env.VITE_ENABLE_RAFFLE_GOLDEN_TICKET === 'true',
   // Dancer home drawn in prototype A's look (Golden Ticket + rest of home). OFF = today's screen, unchanged.
   homeGoldenLook:      import.meta.env.VITE_ENABLE_HOME_GOLDEN_LOOK === 'true',
   // Raffle entry "You're in!" screen: one-tap dance role (Leader / Follower / Both). OFF = today's screen, unchanged.
@@ -245,8 +240,6 @@ export const flags = {
   // organiser_raffle_night_set_v1) is NOT applied to prod yet: OFF = the night sheet's Raffle row is a Coming soon
   // card and no raffle RPC is called. Default ON (2026-11-24): off only with VITE_ENABLE_ORGANISER_RAFFLE_LIVE=false.
   organiserRaffleLive: import.meta.env.VITE_ENABLE_ORGANISER_RAFFLE_LIVE !== 'false',
-  // Raffle "Who can win" choice (new people only / anyone) on the organiser Raffle card. Default OFF.
-  raffleAudience: import.meta.env.VITE_ENABLE_RAFFLE_AUDIENCE === 'true',
   // Buyer ticket checkout (S4, docs/ticketing-buyer-journey.md): the Tickets block on
   // /event/:id and the /tickets/thanks return page. OFF = no block, no route. Turn on with
   // VITE_ENABLE_PUBLIC_TICKETING=true (Vercel env) -- no code change.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Golden Ticket keep-list: flag on renders every line of each of the 5 states. Flag off = today's card (see homeRaffleWin.test). */
+/** Golden Ticket keep-list: renders every line of each of the 5 states. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,8 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[])
 vi.mock('canvas-confetti', () => ({ default: () => undefined }));
 vi.mock('../../../../tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" /> }));
 vi.mock('../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ data: { first_name: 'Maya', avatar_url: null } }) }));
-const flag = vi.hoisted(() => ({ on: true, look: false, v2: false }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleGoldenTicket() { return flag.on; }, get homeGoldenLook() { return flag.look; }, get raffleWinCopyV2() { return flag.v2; } } }));
+const flag = vi.hoisted(() => ({ look: false, v2: false }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { get homeGoldenLook() { return flag.look; }, get raffleWinCopyV2() { return flag.v2; } } }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-11-26' }));
 
 import HomeRaffleWin, { useHasRaffleWin } from '../homeRaffleWin';
@@ -23,7 +23,7 @@ const NIGHT = { title: 'Noche Dominicana', start_local: '2026-11-29T20:00', venu
 const WIN = (night: unknown, extra = {}) => [{ win: { id: 'w1', state: 'locked', qr_token: 'a'.repeat(64), night, ...extra } }];
 const shell = () => render(<QueryClientProvider client={new QueryClient()}><HomeRaffleWin /></QueryClientProvider>);
 
-beforeEach(() => { flag.on = true; flag.look = false; flag.v2 = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
+beforeEach(() => { flag.look = false; flag.v2 = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
 afterEach(cleanup);
 
 describe('model helpers', () => {
@@ -131,14 +131,6 @@ describe('golden ticket states', () => {
     expect(screen.getByTestId('gt-notch-l')).toBeTruthy();
   });
 
-  it('flag off: today\u2019s card, none of the golden parts', async () => {
-    flag.on = false;
-    rpc.mockResolvedValue({ data: WIN(NIGHT), error: null });
-    shell();
-    expect(await screen.findByText('Your dashboard')).toBeTruthy();
-    expect(screen.queryByTestId('gt-share')).toBeNull();
-    expect(screen.getByText('Show this at the door.')).toBeTruthy();
-  });
 });
 
 describe('golden door sheet and icons (prototype A)', () => {

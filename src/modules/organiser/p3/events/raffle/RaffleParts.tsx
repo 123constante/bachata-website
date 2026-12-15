@@ -129,7 +129,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       {locked && flags.organiserMatchEventPage && <p className="p3-note" data-testid="raffle-series-locked-note">Switched off by Bachata Calendar. Message us to change this.</p>}
       <p className="p3-note" data-testid="raffle-series-hint">Default for every night. Nights you set by hand stay as they are.</p>
       {ownerOnly && <p className="p3-note" data-testid="raffle-series-owner-only">Only an owner can switch this. Ask an owner.</p>}
-      {flags.raffleAudience && on && (
+      {on && (
         <div data-testid="raffle-audience">
           <strong className="p3-row-t" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</strong>
           <div role="group" aria-label="Who can win" style={{ display: 'flex', gap: 8, marginTop: 6 }}>

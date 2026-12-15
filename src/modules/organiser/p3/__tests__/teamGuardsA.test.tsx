@@ -24,12 +24,11 @@ import { TicketEditorForm, type EditorFormProps, PAY_BLOCK_LIVE, PAY_TITLE_ASK_O
 
 const mut = flags as { organiserTeamGuardsA: boolean };
 const flagWas = mut.organiserTeamGuardsA;
-const audWas = (flags as { raffleAudience: boolean }).raffleAudience;
 const navShare = Object.getOwnPropertyDescriptor(navigator, 'share');
 const navClip = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 beforeEach(() => { mut.organiserTeamGuardsA = true; window.localStorage.clear(); h.off.v = false; h.rpc.mockReset(); h.upsert.mockReset().mockResolvedValue({ ok: true, id: 'n1' }); h.stripe.mockReset().mockResolvedValue({ charges_enabled: false, details_submitted: false }); });
 afterEach(() => {
-  cleanup(); mut.organiserTeamGuardsA = flagWas; (flags as { raffleAudience: boolean }).raffleAudience = audWas;
+  cleanup(); mut.organiserTeamGuardsA = flagWas;
   for (const [k, d] of [['share', navShare], ['clipboard', navClip]] as const) { if (d) Object.defineProperty(navigator, k, d); else delete (navigator as unknown as Record<string, unknown>)[k]; }
 });
 
@@ -84,7 +83,6 @@ const setNav = (k: 'share' | 'clipboard', v: unknown) => Object.defineProperty(n
 
 describe('raffle audience buttons', () => {
   const aud = async (role: string | null) => {
-    (flags as { raffleAudience: boolean }).raffleAudience = true;
     await wrapRaffle(read({ role, audience: 'new_only' }));
     return screen.findByTestId('raffle-audience-anyone') as Promise<HTMLButtonElement>;
   };
