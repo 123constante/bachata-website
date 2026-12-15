@@ -85,9 +85,9 @@ describe('raffleWinCopyV2 share step', () => {
     expect((await screen.findByTestId('share-failed')).textContent).toBe('Couldn’t share. Try Save image.');
   });
 
-  it('OFF: old labels, no WhatsApp', () => {
+  it('OFF: no WhatsApp, fixes footer', () => {
     setup();
-    expect(labels()).toEqual(['Share', 'Save image', 'Skip, show my QR']);
+    expect(labels()).toEqual(['Show my QR', 'Share', 'Save image']);
     expect(screen.queryByTestId('share-whatsapp')).toBeNull();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Share your win');
   });

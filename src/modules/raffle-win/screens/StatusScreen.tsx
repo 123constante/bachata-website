@@ -1,9 +1,7 @@
 // Winner journey W4a: status screens (none, error, other, cancel, ended). Controlled, unrouted.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { flags } from '@/lib/featureFlags';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
-import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import { daysLeftLabel, winExpiryOn } from '../model';
 
@@ -22,7 +20,7 @@ export function DaysLeftPill({ text, warn }: { text: string; warn: boolean }) {
   );
 }
 
-// One honest dead end (raffleWinFixes): the server sends the same link_not_found for a
+// One honest dead end: the server sends the same link_not_found for a
 // broken, used and cancelled link, so the page cannot tell them apart.
 const DEAD_COPY = {
   icon: '?',
@@ -50,32 +48,27 @@ type Props = {
 };
 
 const primary = 'flex h-[56px] w-full items-center justify-center rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white';
-const quiet = 'flex h-[44px] w-full items-center justify-center text-[15px] font-semibold text-[#f7ecd9]/70 underline underline-offset-4';
-// raffleWinFixes2 (mockup, 390x844): inline styles beat any inherited or global rule on the links.
+// Mockup (390x844): inline styles beat any inherited or global rule on the links.
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
 const QUIET_FX = 'flex h-[44px] w-full items-center justify-center';
 const quietStyle: CSSProperties = { fontSize: 16, fontWeight: 600, color: '#f7ecd9', textDecoration: 'underline' };
 const waStyle: CSSProperties = { fontSize: 17, fontWeight: 800, color: '#0b2e17', backgroundColor: '#25d366', borderRadius: 18 };
 
 export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Props) {
-  const fix = flags.raffleWinFixes;
-  const fx = flags.raffleWinFixes2;
-  useEffect(() => { if (fx) loadGigPosterFonts(); }, [fx]);
-  const qc = fx ? QUIET_FX : quiet;
-  const qs = fx ? quietStyle : undefined;
-  const us = (t: string) => (fx ? t.replace('Message the organiser', 'Message us').replace('Message them if you think', 'Message us if you think') : t);
-  const dead = fix && kind === 'cancel';
+  useEffect(() => { loadGigPosterFonts(); }, []);
+  const us = (t: string) => t.replace('Message the organiser', 'Message us').replace('Message them if you think', 'Message us if you think');
+  const dead = kind === 'cancel';
   const base = dead ? DEAD_COPY : COPY[kind];
-  const c = fx && !dead ? { ...base, p: us(base.p) } : base;
+  const c = dead ? base : { ...base, p: us(base.p) };
   const bad = kind !== 'none' && kind !== 'ended' && !dead;
   const pill = kind === 'none' && typeof daysLeft === 'number' && winExpiryOn() ? (daysLeft === 0 ? { text: 'Last day', warn: true } : daysLeftLabel(daysLeft)) : null;
   return (
-    <main className={`flex ${fx ? 'min-h-[calc(100svh-106px-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-var(--app-header-h,60px)-env(safe-area-inset-bottom))]' : 'min-h-[100dvh]'} flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]`} data-testid={`win-status-${kind}`} style={fx ? { fontFamily: FONT } : undefined}>
+    <main className="flex min-h-[calc(100svh-106px-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-var(--app-header-h,60px)-env(safe-area-inset-bottom))] flex-col bg-[#150a1c] px-5 py-6 text-center text-[#f7ecd9]" data-testid={`win-status-${kind}`} style={{ fontFamily: FONT }}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
         <div aria-hidden="true" className={`flex h-[104px] w-[104px] items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-[48px] ${bad ? 'text-[#ff5470]' : 'text-[#f5b942]'}`}>{c.icon}</div>
-        <h1 className="text-[34px] leading-[1.02] font-extrabold" style={fx ? { fontSize: 34, fontWeight: 800, letterSpacing: 'normal', lineHeight: 1.05 } : undefined}>{c.h}</h1>
+        <h1 className="text-[34px] leading-[1.02] font-extrabold" style={{ fontSize: 34, fontWeight: 800, letterSpacing: 'normal', lineHeight: 1.05 }}>{c.h}</h1>
         {pill ? <DaysLeftPill {...pill} /> : null}
-        <p className="max-w-[300px] text-[16px] text-[#f7ecd9]/70" style={fx ? { fontSize: 16, fontWeight: 400, lineHeight: 1.4 } : undefined}>{c.p}</p>
+        <p className="max-w-[300px] text-[16px] text-[#f7ecd9]/70" style={{ fontSize: 16, fontWeight: 400, lineHeight: 1.4 }}>{c.p}</p>
         {kind === 'error' && afterLock ? <p className="text-[13.5px] text-[#f7ecd9]/70">If your night did lock, Retry brings up your QR.</p> : null}
       </div>
       {kind === 'none' ? <button type="button" className={primary} onClick={onAction}>Check again</button> : null}
@@ -87,8 +80,8 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
             href={dancerMessageUsUrl('Hi! My raffle prize link says the win has ended.')}
             target="_blank"
             rel="noopener noreferrer"
-            className={qc}
-            style={qs}
+            className={QUIET_FX}
+            style={quietStyle}
             data-testid="win-ended-message"
           >
             {us('Message the organiser')}
@@ -96,28 +89,19 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
         </>
       ) : null}
       {dead ? <Link to="/app/home" className={`${primary} mb-2`} data-testid="win-go-dashboard">Go to my dashboard</Link> : null}
-      {fix && (kind === 'other' || kind === 'cancel') ? (
+      {(kind === 'other' || kind === 'cancel') ? (
         <a
           href={dancerMessageUsUrl('Hi! I need help with my raffle prize link.')}
           target="_blank"
           rel="noopener noreferrer"
           className={`${primary} mb-2 !bg-[#25d366] !text-[#0b2e17]`}
-          style={fx ? waStyle : undefined}
+          style={waStyle}
           data-testid="win-message-whatsapp"
         >
           Message us on WhatsApp
         </a>
       ) : null}
-      {!fix && (kind === 'other' || kind === 'cancel') ? (
-        <a
-          href={`mailto:${ACCOUNT_CONTACT_EMAIL}?subject=${encodeURIComponent('My raffle prize')}`}
-          className={`${primary} mb-2`}
-          data-testid="win-message-organiser"
-        >
-          {us('Message the organiser')}
-        </a>
-      ) : null}
-      {(kind === 'other' || kind === 'cancel') && !dead ? <Link to="/" className={qc} style={qs}>See what is on</Link> : null}
+      {(kind === 'other' || kind === 'cancel') && !dead ? <Link to="/" className={QUIET_FX} style={quietStyle}>See what is on</Link> : null}
     </main>
   );
 }

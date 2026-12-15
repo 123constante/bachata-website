@@ -30,13 +30,6 @@ beforeEach(() => { h.on = false; h.hold = false; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('raffleWinFixes share step', () => {
-  it('flag OFF: Share / Save image / Skip, no note', async () => {
-    setup();
-    expect(labels()).toEqual(['Share', 'Save image', 'Skip, show my QR']);
-    expect(screen.queryByTestId('share-show-qr')).toBeNull();
-    expect(screen.queryByText(/saved in your dashboard/)).toBeNull();
-  });
-
   it('flag ON: Show my QR first, then Share, Save image; no Skip; note shown', async () => {
     h.on = true;
     setup();
@@ -74,14 +67,5 @@ describe('raffleWinFixes share step', () => {
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Share'));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-  });
-
-  it('flag OFF: failed share shows no line', async () => {
-    h.share.mockResolvedValueOnce('failed');
-    setup();
-    await waitFor(() => expect((screen.getByText('Share') as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByText('Share'));
-    await waitFor(() => expect(h.share).toHaveBeenCalled());
-    expect(screen.queryByTestId('share-failed')).toBeNull();
   });
 });

@@ -102,7 +102,7 @@ test.describe('winner screens', () => {
     });
     await page.goto(WIN);
     await check(page, 'won', 'You won!', SUB_WON);
-    await expect(page.getByText('You are signed in, so no WhatsApp needed.')).toBeVisible();
+    await expect(page.getByText('You are signed in, so no WhatsApp needed.')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Choose my night' }).click();
     await check(page, 'pick', 'Pick your night', SUB_PICK);
@@ -139,10 +139,10 @@ test.describe('winner screens', () => {
       await expect(page.getByRole('img', { name: 'Share poster: won a free night at Ritmo Friday' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeEnabled();
       await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
-      await (V2 ? page.getByTestId('share-show-qr') : page.getByRole('button', { name: 'Skip, show my QR' })).click();
+      await page.getByTestId('share-show-qr').click();
     }
 
-    // The QR no longer renders on /raffle/win: Share's "Show my QR" / Skip navigates to the dancer app home
+    // The QR no longer renders on /raffle/win: Share's "Show my QR" navigates to the dancer app home
     // (src/pages/RaffleWin.tsx onDone), so this walk ends at that navigation. QR screen: NOT walked here.
     await page.waitForURL(/\/app\/home/, { timeout: 20_000 });
   });
@@ -181,14 +181,14 @@ test.describe('winner screens', () => {
     await signIn(page);
     await mock(page, { raffle_win_claim_link_v1: () => ({ body: { ok: false, reason: 'link_not_found' } }) });
     await page.goto(WIN);
-    await check(page, 'cancel', 'This link is no longer valid', 'The organiser cancelled this prize. Message them if you think this is a mistake.');
+    await check(page, 'cancel', 'This link can’t be used', 'It may be incomplete, already used or cancelled. If you locked a night, your QR is in your dashboard.');
   });
 
   test('other', async ({ page }) => {
     await signIn(page);
     await mock(page, { raffle_win_claim_link_v1: () => ({ body: { ok: false, reason: 'bound_to_other_account' } }) });
     await page.goto(WIN);
-    await check(page, 'other', 'Already claimed', 'This prize was claimed by a different account. Message the organiser if that was not you.');
+    await check(page, 'other', 'Already claimed', 'This prize was claimed by a different account. Message us if that was not you.');
   });
 
   test('network error -> Retry', async ({ page }) => {

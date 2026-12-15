@@ -117,13 +117,13 @@ describe('switch ON', () => {
     expect(await screen.findByRole('button', { name: /Friday Bachata/ })).toBeTruthy();
     expect(screen.queryByTestId('win-days-left')).toBeNull();
   });
-  it('ended screen: mockup copy, See open nights -> /raffles, Message the organiser via WhatsApp', () => {
+  it('ended screen: mockup copy, See open nights -> /raffles, Message us via WhatsApp', () => {
     render(<MemoryRouter><StatusScreen kind="ended" /></MemoryRouter>);
     expect(screen.getByTestId('win-status-ended')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'This win has ended' })).toBeTruthy();
     expect(screen.getByText('Your free place ran out. You are not in trouble, and you are still in the draw. We will message you if you win again.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See open nights' }).getAttribute('href')).toBe('/raffles');
-    expect(screen.getByRole('link', { name: 'Message the organiser' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    expect(screen.getByRole('link', { name: 'Message us' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
     expect(screen.queryByText(/organiser cancelled/)).toBeNull();
   });
   it('page: expired link -> ended screen', async () => {
