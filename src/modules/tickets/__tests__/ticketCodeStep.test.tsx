@@ -357,8 +357,8 @@ describe('picker with the code step on', () => {
 });
 
 describe.each([false, true])('reopen after a reload reuses the history entries (sheet %s)', (sheetOn) => {
-  beforeEach(() => { flags.eventSheetBar = sheetOn; });
-  afterEach(() => { flags.eventSheetBar = false; });
+  beforeEach(() => { (flags as { eventSheetBar: boolean }).eventSheetBar = sheetOn; });
+  afterEach(() => { (flags as { eventSheetBar: boolean }).eventSheetBar = false; });
   it('on the card entry: no push; the card entry is consumed once', async () => {
     window.history.replaceState({ eventTicketsCard: true }, '');
     const push = vi.spyOn(window.history, 'pushState');
