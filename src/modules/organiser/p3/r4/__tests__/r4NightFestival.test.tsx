@@ -48,6 +48,15 @@ describe('festival top', () => {
     expect(screen.getByTestId('fest-range').textContent).toBe('Friday 6 to Sunday 8 February');
     expect(screen.getByTestId('fest-ask').getAttribute('href')).toContain('Big%20Fest');
   });
+  it('festival days sheet header has a "Close" word, not the round X, and it closes', () => {
+    view(props(true));
+    fireEvent.click(screen.getAllByTestId('fest-day')[0]);
+    const close = screen.getByTestId('v2-sheet-close');
+    expect(close.textContent).toBe('Close');
+    expect(close.className).toBe('ev2-sheet-close-word');
+    fireEvent.click(close);
+    expect(screen.queryByTestId('fest-range')).toBeNull();
+  });
   it('card hidden when nothing to show, shown with a sold count', () => {
     view(props(true));
     expect(screen.queryByTestId('r4-night-card')).toBeNull();
