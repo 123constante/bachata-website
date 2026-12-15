@@ -431,6 +431,9 @@ export const flags = {
   // Dancer page restore (dancer-restore W2a): new top row (Back / Share) for the restored dancer page. Building blocks only.
   // OFF = today's page exactly. Turn on with VITE_ENABLE_DANCER_RESTORE=true (Vercel env) -- no code change.
   dancerRestore:       import.meta.env.VITE_ENABLE_DANCER_RESTORE === 'true',
+  // Teachers page "Other cities" under London's list (teacher onboarding S1b), and the same group on the server list.
+  // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change.
+  teacherOtherCities:  import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

@@ -15,10 +15,15 @@ export default function ServerPeopleList({
   heading,
   intro,
   rows,
+  otherHeading,
+  otherRows,
 }: {
   heading: string;
   intro?: string;
   rows: ServerPeopleRow[];
+  /** Optional second group (teachers: "Other cities"); shown only when it has rows. */
+  otherHeading?: string;
+  otherRows?: ServerPeopleRow[];
 }) {
   return (
     <main className="px-4 py-6">
@@ -35,6 +40,18 @@ export default function ServerPeopleList({
           ))}
         </ul>
       )}
+      {otherHeading && otherRows && otherRows.length > 0 ? (
+        <>
+          <h2 className="text-lg font-bold mt-6 mb-2">{otherHeading}</h2>
+          <ul className="text-sm space-y-1">
+            {otherRows.map((r) => (
+              <li key={r.href}>
+                <a href={r.href}>{r.name}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </main>
   );
 }
