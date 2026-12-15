@@ -20,3 +20,10 @@ Design: https://claude.ai/artifact/JMCMkgHDDAxwSPNDPNw3VH (frozen; source on thi
 
 ## Inventory first
 Before building: list every field, state and option these screens or words have today (Website and admin app, file:line), mark GAPs, and end with a coverage count (items covered / items found). Put it in the PR body under "## INVENTORY.md"; do not commit a file.
+
+## Carried from W3 (merged, main c152a7bb0) - do the same here
+- Tabs: pass roles through `visibleRoles(roles, flags.teacherDetail)` (`@/lib/searchEntities`), so no Teacher tab while teacher pages are closed. See `restore/RestoreDancerPage.tsx`.
+- Tabs keep the live Team tab (last) when the person has a team, as `RestoreDancerPage` does (`RoleAndTeamTabs`); move it to a shared file only if that fits the file limit. Order comes from `TAB_DRAW` in `restore/Header.tsx`.
+- Not found: keep the Back link, hide Share (`TopRow showShare={false}`).
+- No `JoinBox` while loading, failed or not-found.
+- Do not add files under `docs/handovers/`.
