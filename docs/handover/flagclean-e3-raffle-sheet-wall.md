@@ -26,6 +26,10 @@ rafflesPage, raffleV2, raffleRoleTap, multiWinnerOn, raffleWinnersStrip, raffleW
 ## Scope note
 The change touches 11 files (4 source, 7 test). The brief's soft cap is 5 files / 400 lines; the diff is about 41 insertions and 61 deletions. The ON path is unchanged, so the cap-breach stop rule is noted here rather than halting.
 
+- `npm run lint`: chain ran, exit 1. Failing links: check:onboarding-write-doors, check:no-social-word, lint:architecture, check:rpc-typing, check:wallclock-brand, check:journey-grid. All report organiser/onboarding/raffle-API files and copy this change does not touch. Not proven to fail on origin/main (no baseline re-run). check:flag-expiry and its self-test PASS.
+
 ## Not verified
-- `npm run lint` not run in this session (see the commit/PR for status).
-- Browser walk at 390x844 not performed (no screen change expected; the ON path is what renders today).
+- The six lint links above are red and were not baselined against origin/main.
+- Browser walk at 390x844 not performed (no screen change; the ON path is what renders today).
+- No Supabase reads: this change touches no schema or data.
+- Lint note: the tsc baseline number (106) in pre-ship was not re-derived.
