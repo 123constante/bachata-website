@@ -83,12 +83,12 @@ describe('CancelledNightBar (row 2)', () => {
 });
 
 describe('BentoPage wiring (rows 4-8, flag, keep-list)', () => {
-  it('is behind flags.nightNotes and never edits EventCancelledBanner', () => {
-    expect(src).toMatch(/flags\.nightNotes/);
+  it('never edits EventCancelledBanner', () => {
+    expect(src).not.toMatch(/flags\.nightNotes/);
     expect(src).not.toMatch(/EventCancelledBanner\.tsx/);
   });
   it('rows 7/8: ended, paused and whole-series cancelled are excluded from night notes', () => {
-    expect(src).toMatch(/nightNotesOn = flags\.nightNotes && state === 'ready' && !isEnded && !pageModel\.page\.isPaused/);
+    expect(src).toMatch(/nightNotesOn = state === 'ready' && !isEnded && !pageModel\.page\.isPaused/);
     expect(src).toMatch(/nightCancelled = nightNotesOn && !!occurrence\?\.isCancelled && !pageModel\.page\.isCancelled/);
     expect(src).toMatch(/<EventEndedRecord/);
     expect(src).toMatch(/<MoreEventsSection/);

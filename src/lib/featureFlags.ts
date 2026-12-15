@@ -328,10 +328,6 @@ export const flags = {
   stripeNudgeV2:       import.meta.env.VITE_ENABLE_STRIPE_NUDGE_V2 === 'true',
   // Organiser guards B (docs/briefs/organiser-team-guards-b.md): no Remove on your own last organiser page (Ask the team instead), and a Stripe card when payouts are not on yet. OFF = today. VITE_ENABLE_ORGANISER_GUARDS_B=true.
   organiserGuardsB:    import.meta.env.VITE_ENABLE_ORGANISER_GUARDS_B === 'true',
-  // Finished / cancelled night notes on the event page (docs: brief #2148): a finished-night card and a cancelled-night
-  // red bar, each with a button to the next night. OFF = the event page is exactly as before.
-  // Turn on with VITE_ENABLE_NIGHT_NOTES=true (Vercel env) -- no code change.
-  nightNotes:          import.meta.env.VITE_ENABLE_NIGHT_NOTES === 'true',
   // Organiser Team R2 (brief #2161): one list with two switches (Can sign in / On public page) + Recent changes.
   // OFF = the R4Team screen exactly as before. Turn on with VITE_ENABLE_ORGANISER_TEAM_R2=true (Vercel env).
   organiserTeamR2:     import.meta.env.VITE_ENABLE_ORGANISER_TEAM_R2 === 'true',
