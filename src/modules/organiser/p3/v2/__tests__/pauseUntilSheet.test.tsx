@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PauseSheet, PauseUntilSheet } from '../EventStatusSheets';
 import { pauseFailure, pauseNights, pausePicks } from '../eventStatusModel';
 
@@ -224,5 +226,30 @@ describe('flag off', () => {
     expect(screen.queryByText('When is it back?')).toBeNull();
     fireEvent.click(screen.getByTestId('evs-confirm'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('inset card panel (fix5)', () => {
+  const css = readFileSync(resolve(__dirname, '../eventStatus.css'), 'utf8');
+  const rules = css.split('}').map((r) => r.trim()).filter(Boolean);
+  const PANEL = '.ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel';
+  const panelRules = rules.filter((r) => r.startsWith(PANEL + ' {'));
+  it('the pause panel is inset 16px each side and bottom, round on all four corners', () => {
+    const joined = panelRules.join(' ');
+    expect(joined).toMatch(/left: 16px/);
+    expect(joined).toMatch(/right: 16px/);
+    expect(joined).toMatch(/bottom: 16px/);
+    expect(joined).toMatch(/border-radius: 18px;/);
+    expect(joined).not.toMatch(/18px 18px 0 0/);
+    expect(joined).toMatch(/overflow-y: auto/);
+    expect(joined).toMatch(/max-height: calc\(100% - 48px\)/);
+  });
+  it('no rule outside .evs-pu carries the inset: other sheets stay bottom sheets', () => {
+    const outside = rules.filter((r) => !r.includes('.evs-pu') && !r.startsWith('@') && !r.startsWith('/*'));
+    for (const r of outside) {
+      expect(r).not.toMatch(/left: 16px/);
+      expect(r).not.toMatch(/bottom: 16px/);
+    }
+    expect(css).toMatch(/\.ev2-sheet\.evs-sheet \.ev2-sheet-panel \{ background: #fff; border-radius: 22px 22px 0 0;/);
   });
 });

@@ -50,7 +50,8 @@
 
 /* Pause until a date, the frozen mockup look (flag pauseUntil; docs/briefs/pause-until-app/spec). Dark sheet, px only. */
 .ev2-sheet.evs-sheet.evs-pu .ev2-sheet-scrim { background: rgba(0, 0, 0, .6); }
-.ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel { background: #201a27; border: 1px solid #493e57; border-radius: 18px 18px 0 0; padding: 16px; gap: 10px; color: #f1ecf5; font: 400 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel { background: #201a27; border: 1px solid #493e57; border-radius: 18px; padding: 16px; gap: 10px; color: #f1ecf5; font: 400 15px/20.25px 'Inter Variable', sans-serif; }
+.ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel { left: 16px; right: 16px; bottom: 16px; max-height: calc(100% - 48px); overflow-y: auto; }
 .ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel .ev2-sheet-title { font: 700 22px/30px 'Inter Variable', sans-serif; color: #f1ecf5; }
 .ev2-sheet.evs-sheet.evs-pu .ev2-sheet-panel .ev2-sheet-close-word { font: 400 15px/20px 'Inter Variable', sans-serif; color: #ada2b9; }
 .evs-pu .ev2-sheet-body { gap: 10px; }
