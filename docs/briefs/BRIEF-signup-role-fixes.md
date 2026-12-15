@@ -1,7 +1,7 @@
 # Brief: Sign-up keeps claim links, resend keeps role ticks, callback fallback keeps the role landing
 Brief-version: 2
 Branch: claude/signup-role-fixes
-Lane: careful. Repo 123constante/Website. One PR.
+Lane: careful. Repo 123constante/bachata-website. One PR.
 Size: 5 files, 200 lines
 Design: none (no visual change; routing and stored-value fixes)
 
