@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 describe('backOnLabel', () => {
   it('formats a future date in this year without the year', () => expect(backOnLabel('2026-12-23', NOW)).toBe('Wed 23 Dec'));
-  it('adds the year when it is next year', () => expect(backOnLabel('2027-01-20', NOW)).toBe('Wed 20 Jan 2027'));
+  it('never adds a year, even next year (mockup: Back on Wed 20 Jan)', () => expect(backOnLabel('2027-01-20', NOW)).toBe('Wed 20 Jan'));
   it('accepts today', () => expect(backOnLabel('2026-12-15', NOW)).toBe('Tue 15 Dec'));
   it('null for null / undefined / past / bad strings', () => {
     for (const v of [null, undefined, '', '2026-12-14', '2026-02-30', 'soon', '20/01/2027', '2027-01-20T00:00:00Z']) {

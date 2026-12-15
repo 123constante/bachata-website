@@ -9,7 +9,7 @@ import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
 //
 // Stickiness lives on the WRAPPER in BentoPage, not here -- banners can stack,
 // and two sticky siblings at the same top offset overlap on scroll.
-/** "Wed 20 Jan" (no year within the current London year, else "Wed 20 Jan 2027"),
+/** "Wed 20 Jan" (never a year: matches the mockup and the organiser shortDay; the DB caps back_on at 365 days),
  *  or null unless backOn is a real YYYY-MM-DD key today or later (London). */
 export const backOnLabel = (backOn: string | null | undefined, now: Date = new Date()): string | null => {
   if (!backOn || !isRealDateKey(backOn)) return null;
@@ -17,8 +17,7 @@ export const backOnLabel = (backOn: string | null | undefined, now: Date = new D
   if (backOn < today) return null;
   const d = new Date(keyToUtcNoon(backOn));
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(d);
-  const sameYear = backOn.slice(0, 4) === today.slice(0, 4);
-  return `${part({ weekday: 'short' })} ${d.getUTCDate()} ${part({ month: 'short' })}${sameYear ? '' : ` ${d.getUTCFullYear()}`}`;
+  return `${part({ weekday: 'short' })} ${d.getUTCDate()} ${part({ month: 'short' })}`;
 };
 
 export const EventPausedBanner = ({ backOn = null }: { backOn?: string | null } = {}) => {
