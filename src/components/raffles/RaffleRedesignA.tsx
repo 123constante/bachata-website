@@ -179,7 +179,7 @@ const EMBERS = Array.from({ length: 24 }, (_, i) => ({
 
 export const RaffleRedesignA = () => {
   useSeo(buildSeoForRoute('raffles'));
-  const oneList = flags.raffleWinnersOneList && flags.raffleWinnersWallPage;
+
   const { data: board, isLoading, isError, refetch } = useRaffleBoard();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogEventId, setDialogEventId] = useState<string | undefined>(undefined);
@@ -278,19 +278,7 @@ export const RaffleRedesignA = () => {
             />
           ) : null}
           <div className="rd-slot" data-slot="raffle-part-b" />
-          {board?.winners && board.winners.length > 0 && !oneList ? (
-            <section aria-labelledby="rd-recent-h" data-testid="raffles-recent-winners">
-              <h2 id="rd-recent-h" className="rd-h2 rd-h2-c">This week&rsquo;s winners</h2>
-              <ul className="rd-medals">
-                {board.winners.map((w, i) => (
-                  <WinnerItem key={`${w.firstName}-${w.lastInitial ?? ''}-${w.wonAt ?? i}`} n={i}>
-                    <WinnerMedal w={w} photoOn={flags.raffleWinnerPhoto} />
-                  </WinnerItem>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {flags.raffleWinnersWallPage ? <RaffleWinnersWall medals={oneList ? { Item: WinnerItem, Medal: WinnerMedal } : undefined} /> : null}
+          <RaffleWinnersWall medals={{ Item: WinnerItem, Medal: WinnerMedal }} />
         </div>
 
         <footer className="rd-wrap rd-foot">

@@ -40,7 +40,7 @@ import { boardForEvent, multiWinnerOn, nightsWithWinner, recentWinnersForWall } 
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
 
-// Flag raffleWinnersStrip: 6 latest winners for everyone. No winners / loading / error: shows `fallback`
+// 6 latest winners for everyone. No winners / loading / error: shows `fallback`
 // (the old joined-only wall), so the tile never shows two strips and never shows an error.
 const WinnersStrip = ({ fallback }: { fallback: React.ReactNode }) => {
   const { data } = useWinnersStrip();
@@ -565,7 +565,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
               The more draws you&rsquo;re in, the more chances you get.
             </p>
           )}
-          {flags.raffleWinnersStrip ? <WinnersStrip fallback={oldWall} /> : oldWall}
+          <WinnersStrip fallback={oldWall} />
           {multiWinnerOn() && chips.length > 0 && (
             <div className="rsb-winner-strip" data-testid="raffle-winner-strip">
               <span className="rsb-winner-chips">

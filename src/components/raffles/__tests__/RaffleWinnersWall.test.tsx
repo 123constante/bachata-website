@@ -122,22 +122,4 @@ describe('helpers', () => {
   });
 });
 
-describe('flag off', () => {
-  it('RaffleRedesignA mounts no wall and never calls the RPC', async () => {
-    vi.resetModules();
-    vi.doMock('@/lib/featureFlags', async (orig) => {
-      const m = await orig<typeof import('@/lib/featureFlags')>();
-      return { ...m, flags: { ...m.flags, raffleWinnersWallPage: false } };
-    });
-    vi.doMock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
-    vi.doMock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => ({ data: undefined, isError: false, isLoading: false, refetch: vi.fn() }) }));
-    vi.doMock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-    vi.doMock('@/lib/breadcrumbs', () => ({ buildBreadcrumbs: () => [] }));
-    vi.doMock('@/lib/seo', () => ({ buildSeoForRoute: () => ({}), useSeo: () => {} }));
-    vi.doMock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: () => null }));
-    const { RaffleRedesignA } = await import('../RaffleRedesignA');
-    render(<MemoryRouter><RaffleRedesignA /></MemoryRouter>);
-    expect(screen.queryByTestId('raffles-winners-wall')).toBeNull();
-    expect(h.rpc).not.toHaveBeenCalled();
-  });
-});
+

@@ -8,7 +8,7 @@ import { parseRaffleBoard } from '@/lib/raffleBoard';
 import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
-  flag: { raffleV2: true, rafflesPage: false, raffleWinnersStrip: true } as Record<string, boolean>,
+  flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
   board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() },
   rpc: vi.fn(),
 }));
@@ -46,21 +46,14 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   h.rpc.mockReset();
-  h.flag.raffleWinnersStrip = true;
+
   const s = BOARD_SHAPES.find((x) => x.json !== null)!;
   const json = { ...(s.json as Record<string, unknown>), winners: names.map((n) => ({ first_name: n, night_title: 'N' })) };
   h.board = { ...h.board, data: parseRaffleBoard(json), isError: false, isLoading: false };
 });
 
 describe('RaffleBlock winners strip', () => {
-  it('flag off: no strip, no RPC', async () => {
-    h.flag.raffleWinnersStrip = false;
-    respond(rows(3));
-    mount();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByTestId('raffle-winners-strip')).toBeNull();
-    expect(h.rpc).not.toHaveBeenCalled();
-  });
+
   it('0 winners: hidden', async () => {
     respond([]);
     mount();

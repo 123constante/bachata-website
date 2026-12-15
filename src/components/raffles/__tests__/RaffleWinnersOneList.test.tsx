@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
-import { flags } from '@/lib/featureFlags';
+
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
@@ -18,7 +18,7 @@ vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEn
 
 import { RaffleRedesignA } from '../RaffleRedesignA';
 
-const f = flags as { raffleWinnersOneList: boolean; raffleWinnersWallPage: boolean };
+
 const row = (i: number, o: Record<string, unknown> = {}) => ({
   winId: `w${i}`, firstName: `Name${i}`, avatarUrl: null, profileSlug: null,
   nightTitle: 'Friday Social', nightDate: '2026-11-28', wonAt: `2026-11-28T22:00:${String(i % 60).padStart(2, '0')}Z`, ...o,
@@ -36,20 +36,12 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', undefined);
   window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
   h.board = { ...h.board, data: parseRaffleBoard({ pool_count: 5, winners_this_month: 1, total_winners: 9, nights: [], winners: [{ first_name: 'Maya', last_initial: 'R', night_title: 'Fridays' }] }) };
-  f.raffleWinnersOneList = true; f.raffleWinnersWallPage = true;
+
 });
-afterEach(() => { vi.unstubAllGlobals(); f.raffleWinnersOneList = false; f.raffleWinnersWallPage = false; });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('winners one list', () => {
-  it('flag off: top block and old cards stay', async () => {
-    f.raffleWinnersOneList = false;
-    h.rpc.mockResolvedValue(ok(rows(1, 2)));
-    mount();
-    expect(screen.getByTestId('raffles-recent-winners')).toBeTruthy();
-    expect((await screen.findAllByTestId('winners-wall-card')).length).toBe(2);
-    expect(medals()).toHaveLength(0);
-  });
-  it('flag on: no top block, "Winners" heading, 3 winners = 3 medals, first name only, no date line', async () => {
+  it('one list: no top block, "Winners" heading, 3 winners = 3 medals, first name only, no date line', async () => {
     h.rpc.mockResolvedValue(ok(rows(1, 3)));
     mount();
     await waitFor(() => expect(medals()).toHaveLength(3));

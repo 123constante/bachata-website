@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => h.board }));
+// The always-on winners strip (its own tests: RaffleBlock.winnersStrip.test) needs no RPC here.
+vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
 vi.mock('@/hooks/useEventRaffleConfig', () => ({
   useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
 }));

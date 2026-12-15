@@ -1,4 +1,4 @@
-// Winners wall under the open raffles on /raffles (flag raffleWinnersWallPage, mounted by RaffleRedesignA).
+// Winners wall under the open raffles on /raffles (mounted by RaffleRedesignA, which always passes medals).
 // Fields shown: firstName, photo, night title + day. No surname, phone or id. Styles are inline (no 6th file).
 import { useEffect, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
