@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   fail: false,
   pending: false,
   ranges: [] as Array<[number, number]>,
-  flags: { communityPage: true, teacherDetail: true, organisersDirectory: true, peopleChips: false, enableProfileTracking: false } as Record<string, boolean>,
+  flags: { communityPage: true, teacherDetail: true, organisersDirectory: true, enableProfileTracking: false } as Record<string, boolean>,
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => ({
