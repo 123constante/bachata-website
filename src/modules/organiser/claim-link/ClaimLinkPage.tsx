@@ -140,7 +140,7 @@ export default function ClaimLinkPage() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo={`/claim/${token}`} onProven={() => { setOutcome(null); void redeem(); }} />
+        <EmailCodeProof email={address} returnTo={`/claim/${token}`} createUser={!user} onProven={() => { setOutcome(null); void redeem(); }} />
         {!user && <button type="button" className={GHOST} onClick={() => setStep('email')} data-testid="claim-back">Back</button>}
       </>,
     );

@@ -72,3 +72,53 @@ describe('EmailCodeProof resend cooldown', () => {
     }
   });
 });
+
+describe('EmailCodeProof createUser (P464)', () => {
+  const sendOpts = () => auth.signInWithOtp.mock.calls[0][0].options;
+
+  it('default: other callers still send shouldCreateUser:false and no metadata', async () => {
+    await mountSent();
+    expect(sendOpts().shouldCreateUser).toBe(false);
+    expect(sendOpts().data).toBeUndefined();
+  });
+
+  it('createUser: shouldCreateUser:true with organiser-only metadata', async () => {
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} createUser />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    await screen.findByTestId('email-code-input');
+    expect(sendOpts().shouldCreateUser).toBe(true);
+    expect(sendOpts().data).toEqual({ role_intent: ['organiser'], user_type: 'organiser' });
+  });
+
+  it('send fails: plain retry words', async () => {
+    auth.signInWithOtp.mockResolvedValue({ error: { message: 'boom', status: 500 } });
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} createUser />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not send the code/i);
+  });
+
+  it('allowlist refusal on a create send: the invite-only wording, not "try again"', async () => {
+    auth.signInWithOtp.mockResolvedValue({ error: { message: 'Sign-up is limited to approved organisers.', status: 403 } });
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} createUser />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/can't create an account for this email yet/i);
+    expect(alert.textContent).not.toMatch(/could not send the code/i);
+  });
+
+  it('a 403 without createUser keeps the generic words', async () => {
+    auth.signInWithOtp.mockResolvedValue({ error: { message: 'x', status: 403 } });
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not send the code/i);
+  });
+
+  it('wrong code with createUser', async () => {
+    auth.verifyOtp.mockResolvedValue({ error: { message: 'invalid' } });
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} createUser />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    fireEvent.change(await screen.findByTestId('email-code-input'), { target: { value: '12345678' } });
+    confirm();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/did not work/i);
+  });
+});
