@@ -71,10 +71,8 @@ describe("parseEventHost (rows 1, 4, 5, 7)", () => {
 });
 
 describe("flag (row 5)", () => {
-  it("only the exact string true turns it on", () => {
-    expect(eventSubdomainLinksEnabled({})).toBe(false);
-    expect(eventSubdomainLinksEnabled({ EVENT_SUBDOMAIN_LINKS: "1" })).toBe(false);
-    expect(eventSubdomainLinksEnabled({ EVENT_SUBDOMAIN_LINKS: "true" })).toBe(true);
+  it("is always on", () => {
+    expect(eventSubdomainLinksEnabled({})).toBe(true);
   });
 });
 
@@ -155,7 +153,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    delete process.env.EVENT_SUBDOMAIN_LINKS;
     resolveMock.mockImplementation(async (ref: string) => (ref === "lounge" ? { id: "22222222-2222-2222-2222-222222222222", slug: "lounge" } : null));
     snapshotMock.mockImplementation(async (_n: string, a: { p_target: { occurrence_id?: string } }) => ({
       data: { event: { name: "Lounge" }, occurrences: OCCS, seenOcc: a.p_target.occurrence_id ?? null },
@@ -165,7 +162,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("row 1: flag on, label resolves -> event page, canonical is the subdomain", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const r = await run("lounge.bachatacalendar.co.uk", "lounge");
     expect(r.thrown).toBeUndefined();
     expect(r.data?.data.subdomainLabel).toBe("lounge");
@@ -173,14 +169,12 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("row 2: night path -> that night's snapshot", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const r = await run("lounge.bachatacalendar.co.uk", "lounge", "?night=19-dec");
     expect(r.thrown).toBeUndefined();
     expect(snapshotMock.mock.calls.some(([, a]) => a.p_target.occurrence_id === OCCS[0].occurrenceId)).toBe(true);
   });
 
   it("row 2: no such night -> plain event page, not a 404", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     snapshotMock.mockImplementation(async (name: string, a: Record<string, unknown> & { p_target?: { occurrence_id?: string } }) => {
       if (name === "get_calendar_events_v2") return { data: [], error: null };
       return { data: { event: { name: "Lounge" }, occurrences: OCCS, seenOcc: a.p_target?.occurrence_id ?? null }, error: null };
@@ -191,7 +185,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("row 2: a past night outside the 52-row snapshot window comes from the calendar", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const PAST = "33333333-3333-3333-3333-333333333333";
     snapshotMock.mockImplementation(async (name: string, a: Record<string, unknown> & { p_target?: { occurrence_id?: string } }) => {
       if (name === "get_calendar_events_v2") {
@@ -219,39 +212,17 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("row 3: unresolved label -> 302 to www home", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const r = await run("nope.bachatacalendar.co.uk", "nope");
     expect(r.thrown?.status).toBe(302);
     expect(r.thrown?.headers.get("location")).toBe(WWW);
   });
 
   it("row 4: www.<label> -> 301 to the bare subdomain, same path", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const a = await run("www.lounge.bachatacalendar.co.uk", "lounge");
     expect(a.thrown?.status).toBe(301);
     expect(a.thrown?.headers.get("location")).toBe("https://lounge.bachatacalendar.co.uk");
     const b = await run("www.lounge.bachatacalendar.co.uk", "lounge", "?night=19-dec");
     expect(b.thrown?.headers.get("location")).toBe("https://lounge.bachatacalendar.co.uk/19-dec");
-  });
-
-  it("row 5: flag off (default) -> every label host 302s to www home, no DB read", async () => {
-    for (const host of ["lounge.bachatacalendar.co.uk", "www.lounge.bachatacalendar.co.uk"]) {
-      const r = await run(host, "lounge");
-      expect(r.thrown?.status).toBe(302);
-      expect(r.thrown?.headers.get("location")).toBe(WWW);
-    }
-    expect(resolveMock).not.toHaveBeenCalled();
-  });
-
-  it("row 5: www host is untouched with the flag off (D2a row 4)", async () => {
-    const r = await run("www.bachatacalendar.co.uk", "lounge");
-    expect(r.thrown).toBeUndefined();
-    expect(r.data?.data.subdomainLabel).toBeUndefined();
-  });
-
-  it("row 6: a www page keeps its www canonical (no subdomainLabel)", async () => {
-    const r = await run("www.bachatacalendar.co.uk", "lounge");
-    expect(r.data?.data).not.toHaveProperty("subdomainLabel");
   });
 
   // ---- D2a (brief #2151): www/apex /event/<ref> forwards to the subdomain ----
@@ -262,7 +233,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
     resolveMock.mockImplementation(async () => (slug === null ? null : { id: UUID, slug }));
 
   it("D2a row 1: flag on, www + apex, slug / uuid / old slug -> one 301 to the current slug's subdomain", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     resolveAs("lounge");
     for (const host of ["www.bachatacalendar.co.uk", "bachatacalendar.co.uk"]) {
       for (const ref of ["lounge", UUID, "old-lounge-slug"]) {
@@ -274,7 +244,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("D2a row 2: ?occurrenceId is carried to the subdomain, and the subdomain loader serves it", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     resolveAs("lounge");
     const r = await run("www.bachatacalendar.co.uk", "lounge", `?occurrenceId=${OCC}`);
     expect(r.thrown?.status).toBe(301);
@@ -285,7 +254,6 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
   });
 
   it("D2a row 3: dashed or reserved current slug -> no forward, page served as today", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     for (const slug of ["lounge-leeds", "admin"]) {
       resolveAs(slug);
       const r = await run("www.bachatacalendar.co.uk", slug);
@@ -298,24 +266,13 @@ describe("/event loader on subdomain hosts (rows 1-6)", () => {
     expect(byUuid.thrown?.headers.get("location")).toBe("/event/lounge-leeds");
   });
 
-  it("D2a row 4: flag off -> www response is today's (page, or the uuid->slug 301)", async () => {
-    resolveAs("lounge");
-    const page = await run("www.bachatacalendar.co.uk", "lounge");
-    expect(page.thrown).toBeUndefined();
-    expect(Object.keys(page.data!.data).sort()).toEqual(["dehydratedState", "description", "ogImage", "slug", "title"]);
-    const byUuid = await run("www.bachatacalendar.co.uk", UUID);
-    expect(byUuid.thrown?.headers.get("location")).toBe("/event/lounge");
-  });
-
   it("D2a row 5: not public -> 404, never a forward", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     resolveAs(null);
     const r = await run("www.bachatacalendar.co.uk", "lounge");
     expect(r.thrown?.status).toBe(404);
   });
 
   it("D2a traps: the subdomain does not forward to itself; *.vercel.app previews do not forward", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     resolveAs("lounge");
     const sub = await run("lounge.bachatacalendar.co.uk", "lounge");
     expect(sub.thrown).toBeUndefined();
@@ -340,18 +297,11 @@ describe("isSubdomainLabel / isWwwOrApexHost (D2a)", () => {
 });
 
 describe("D2a rows 6-7: sitemap loc and cache purge", () => {
-  beforeEach(() => {
-    delete process.env.EVENT_SUBDOMAIN_LINKS;
-  });
-
-  it("row 7: purge adds the absolute subdomain URL only with the flag on and a valid label", async () => {
+  it("row 7: purge adds the absolute subdomain URL for a valid label", async () => {
     const { planCloudflarePurge } = await import("../cloudflarePurge");
     const id = "22222222-2222-2222-2222-222222222222";
     const plan = (slug: string) =>
       planCloudflarePurge([`event-${id}`], { slugFor: async () => slug, activeCitySlugs: async () => [] }, { log: () => {} });
-    const off = await plan("lounge");
-    expect(off.urls.some((u) => u.includes("lounge.bachatacalendar.co.uk"))).toBe(false);
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const on = await plan("lounge");
     expect(on.urls).toContain("https://lounge.bachatacalendar.co.uk/");
     expect(on.urls).toContain("https://www.bachatacalendar.co.uk/event/lounge");
@@ -384,9 +334,6 @@ describe("D2a rows 6-7: sitemap loc and cache purge", () => {
         return ["ERR " + String(e)];
       }
     };
-    const off = await locs();
-    expect(off).toContain("https://www.bachatacalendar.co.uk/event/lounge");
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const on = await locs();
     expect(on).toContain("https://lounge.bachatacalendar.co.uk/");
     expect(on).toContain("https://www.bachatacalendar.co.uk/event/lounge-leeds");
@@ -411,7 +358,6 @@ describe("host routes: / and /<night> served inside the app (brief #2157)", () =
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    delete process.env.EVENT_SUBDOMAIN_LINKS;
     delete process.env.EVENT_SUBDOMAIN_TEST_LABELS;
     // The '/' -> 307 expectations below are the HOME_ON_ROOT OFF state (switch ON:
     // app/routes/index.homeOnRoot.test.tsx).
@@ -431,7 +377,6 @@ describe("host routes: / and /<night> served inside the app (brief #2157)", () =
   });
 
   it("flag on: '/' on the event host is the event page (label from the host)", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const r = await call(indexLoader, "lounge.bachatacalendar.co.uk", "/");
     expect(r.thrown).toBeUndefined();
     expect(r.data?.data.subdomainLabel).toBe("lounge");
@@ -440,37 +385,12 @@ describe("host routes: / and /<night> served inside the app (brief #2157)", () =
   });
 
   it("flag on: '/19-dec' resolves the label AND the night", async () => {
-    process.env.EVENT_SUBDOMAIN_LINKS = "true";
     const r = await call(nightLoader, "lounge.bachatacalendar.co.uk", "/19-dec", { night: "19-dec" });
     expect(r.thrown).toBeUndefined();
     expect(r.data?.data.subdomainLabel).toBe("lounge");
     expect(snapshotMock.mock.calls.some(([, a]) => a.p_target.occurrence_id === OCCS[0].occurrenceId)).toBe(true);
     // EventPage reads the night from loader data (no ?occurrenceId= on a night path).
     expect(r.data?.data.subdomainOccurrenceId).toBe(OCCS[0].occurrenceId);
-  });
-
-  it("flag off, label not listed: both routes 302 to www home", async () => {
-    for (const r of [
-      await call(indexLoader, "lounge.bachatacalendar.co.uk", "/"),
-      await call(nightLoader, "lounge.bachatacalendar.co.uk", "/19-dec", { night: "19-dec" }),
-    ]) {
-      expect(r.thrown?.status).toBe(302);
-      expect(r.thrown?.headers.get("location")).toBe(WWW);
-    }
-  });
-
-  it("test-label list serves exactly that label with the flag off", async () => {
-    process.env.EVENT_SUBDOMAIN_TEST_LABELS = "lounge";
-    const ok = await call(indexLoader, "lounge.bachatacalendar.co.uk", "/");
-    expect(ok.thrown).toBeUndefined();
-    expect(ok.data?.data.subdomainLabel).toBe("lounge");
-    const other = await call(indexLoader, "nope.bachatacalendar.co.uk", "/");
-    expect(other.thrown?.headers.get("location")).toBe(WWW);
-  });
-
-  it("test labels do NOT turn on the www->subdomain 301 or the sitemap flag", () => {
-    process.env.EVENT_SUBDOMAIN_TEST_LABELS = "lounge";
-    expect(eventSubdomainLinksEnabled()).toBe(false);
   });
 
   it("night route off an event host is the catchall (null), index redirects home", async () => {

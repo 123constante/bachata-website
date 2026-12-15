@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { eventHostForwardUrl } from "./eventHostForward";
-import { eventHostServable, eventSubdomainTestLabels } from "./eventSubdomain";
+import { eventHostServable } from "./eventSubdomain";
 
 type Cond = { type: string; value?: string };
 const cfg = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
@@ -57,18 +57,8 @@ describe("eventHostForwardUrl", () => {
   });
 });
 
-describe("event host gate (flag OR EVENT_SUBDOMAIN_TEST_LABELS)", () => {
-  it("is closed by default", () => {
-    expect(eventHostServable("zzqq", {})).toBe(false);
-    expect(eventSubdomainTestLabels({})).toEqual([]);
-  });
-  it("test-label list enables exactly that label", () => {
-    const env = { EVENT_SUBDOMAIN_TEST_LABELS: " ZZQQ , other" };
-    expect(eventHostServable("zzqq", env)).toBe(true);
-    expect(eventHostServable("other", env)).toBe(true);
-    expect(eventHostServable("third", env)).toBe(false);
-  });
-  it("the flag serves every label", () => {
-    expect(eventHostServable("anything", { EVENT_SUBDOMAIN_LINKS: "true" })).toBe(true);
+describe("event host gate", () => {
+  it("serves every label (the switch is gone)", () => {
+    expect(eventHostServable("anything", {})).toBe(true);
   });
 });

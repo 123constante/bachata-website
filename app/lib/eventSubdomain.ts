@@ -16,15 +16,15 @@ export const RESERVED_LABELS: readonly string[] = [
   "www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs",
 ];
 
-/** Server env flag, read at call time (pattern: OG_BRANDED_CARD_ENABLED). Default OFF. */
-export function eventSubdomainLinksEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.EVENT_SUBDOMAIN_LINKS === "true";
+/** The EVENT_SUBDOMAIN_LINKS server switch is gone: it was ON in prod and was removed
+ *  2026-12-15. Always true; kept (with its signature) until the call sites go in M2c. */
+export function eventSubdomainLinksEnabled(_env: Record<string, string | undefined> = process.env): boolean {
+  return true;
 }
 
 /** Server env EVENT_SUBDOMAIN_TEST_LABELS: comma list of labels served on their own
- *  subdomain while the flag is OFF (prod test of one real event). Default empty.
- *  It gates ONLY serving the event host; the www->subdomain 301s and the sitemap
- *  read eventSubdomainLinksEnabled() and never this. */
+ *  subdomain (prod test of one real event). Default empty. No longer gates anything
+ *  now that the switch is gone; kept because organiserSubdomain.ts still imports it. */
 export function eventSubdomainTestLabels(env: Record<string, string | undefined> = process.env): string[] {
   return (env.EVENT_SUBDOMAIN_TEST_LABELS ?? "")
     .split(",")
@@ -32,9 +32,10 @@ export function eventSubdomainTestLabels(env: Record<string, string | undefined>
     .filter(Boolean);
 }
 
-/** True when <label>.<domain> may serve its event page: flag ON, or label listed. */
-export function eventHostServable(label: string, env: Record<string, string | undefined> = process.env): boolean {
-  return eventSubdomainLinksEnabled(env) || eventSubdomainTestLabels(env).includes(label.toLowerCase());
+/** Every <label>.<domain> may serve its event page: the switch is gone (ON in prod,
+ *  removed 2026-12-15). Always true; signature kept until the call sites go in M2c. */
+export function eventHostServable(_label: string, _env: Record<string, string | undefined> = process.env): boolean {
+  return true;
 }
 
 export type EventHost =
