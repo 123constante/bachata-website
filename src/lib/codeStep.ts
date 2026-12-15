@@ -11,7 +11,7 @@ export const CODE_STEP_KEY = 'auth_code_step_v1';
 /** A reload this long after the send still reopens the code box. */
 export const CODE_STEP_TTL_MS = 10 * 60 * 1000;
 
-export type CodeStep = { email: string; mode: string; at: number; wrong: number };
+type CodeStep = { email: string; mode: string; at: number; wrong: number };
 
 export const readRaw = (): CodeStep | null => {
   try {
@@ -58,7 +58,7 @@ const status = (e: unknown): number | null => {
 };
 const text = (e: unknown): string => String((e as { message?: unknown } | null)?.message ?? '').toLowerCase();
 
-export type SendKind = 'invite_only' | 'blocked_domain' | 'rate_limited' | 'network';
+type SendKind = 'invite_only' | 'blocked_domain' | 'rate_limited' | 'network';
 
 /** signInWithOtp({ shouldCreateUser: true }) failed: which kind of failure? */
 export function classifySendKind(error: unknown): SendKind {
@@ -74,7 +74,7 @@ export function classifySendKind(error: unknown): SendKind {
   return 'network';
 }
 
-export type VerifyFailure = 'wrong_code' | 'rate_limited' | 'network';
+type VerifyFailure = 'wrong_code' | 'rate_limited' | 'network';
 
 /** verifyOtp failed: a wrong or expired code stays on the boxes; anything else is a stop. */
 export function classifyVerifyError(error: unknown): VerifyFailure {

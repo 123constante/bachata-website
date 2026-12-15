@@ -3,7 +3,7 @@
 // never kept as local state, so a reload, the back button or a second device all resume correctly.
 // Action outcomes (a code sent, a refused redeem) are mapped here too, one mapping per fact.
 import { type SignupRole } from '@/lib/auth-otp-routing';
-import { classifySendKind, classifyVerifyError } from '@/lib/codeStep';
+import { classifySendKind } from '@/lib/codeStep';
 import { PROFILE_INCOMPLETE_CODE } from '@/lib/accountRouting';
 import type { ProfileCompletionStatus } from '@/lib/profileCompletion';
 // Type only: a value import would put the claim RPC module into this pure model (and break test mocks of it).
@@ -371,12 +371,6 @@ export type JoinStop =
 /** The roles a join writes silently (no role picker): Dancer and Organiser, through the sign-up path's writer. */
 export const JOIN_ROLES: readonly SignupRole[] = ['dancer', 'organiser'];
 
-const status = (e: unknown): number | null => {
-  const s = (e as { status?: unknown } | null)?.status;
-  return typeof s === 'number' ? s : null;
-};
-const text = (e: unknown): string => String((e as { message?: unknown } | null)?.message ?? '').toLowerCase();
-
 /** signInWithOtp({ shouldCreateUser: true }) failed: which screen? (the kind comes from lib/codeStep) */
 export function classifySendError(error: unknown): JoinStop {
   const kind = classifySendKind(error);
@@ -385,8 +379,6 @@ export function classifySendError(error: unknown): JoinStop {
   if (kind === 'rate_limited') return { kind: 'rate_limited', from: 'code' };
   return { kind: 'network', from: 'send' };
 }
-
-export { classifyVerifyError };
 
 type BindStatus = 'bound' | 'already_bound' | 'not_open' | 'bad_email' | 'rate_limited';
 export type BindOutcome = { kind: 'status'; status: BindStatus } | { kind: 'unavailable' } | { kind: 'failed' };

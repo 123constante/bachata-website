@@ -380,7 +380,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= RESEND_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
     if (sentAt !== null) { timedOutSend.current = null; rememberCodeStep(v, CODE_STEP_MODE, sentAt); openCodeCard(sentAt); return; }
     if (!r) timedOutSend.current = { email: v, at };
-    setSendErr(codeSendLine(error, !r));
+    setSendErr(codeSendLine(error));
   }
 
   function openCodeCard(at: number) {
@@ -417,7 +417,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setBusy(false);
     const sessionEmail = s?.data?.session?.user?.email;
     if (sessionEmail && sessionEmail.toLowerCase() === v.toLowerCase()) { codePassed(v); return; }
-    const out = codeVerifyLine(r ? r.error : null, !r);
+    const out = codeVerifyLine(r ? r.error : null);
     setCodeErr(out.line); setCodeKind(out.kind);
     if (out.kind !== 'wrong') return;
     setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);

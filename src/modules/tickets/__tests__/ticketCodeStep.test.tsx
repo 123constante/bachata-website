@@ -75,20 +75,20 @@ describe('pure lines (pickerModel)', () => {
   it.each([
     ['timeout', null, true, NO_SIGNAL],
     ['offline', offline.error, false, NO_SIGNAL],
-    ['blocked provider', { status: 403, message: 'Sign-up with this email provider is not accepted. Please use another email.' }, false, 'This email provider is not accepted. Please use another email address.'],
-    ['invite only', { status: 403, message: 'Sign-up is limited to approved organisers.' }, false, 'Sign-up is invite only right now. Use the email you were invited with.'],
-    ['rate limited', { status: 429, code: 'over_email_send_rate_limit', message: 'x' }, false, 'Too many codes were asked for. Wait a minute, then try again.'],
-    ['invalid address', { status: 400, code: 'email_address_invalid', message: 'Email address is invalid' }, false, 'We could not send the code. Check the address and try again.'],
-    ['500', { status: 500, message: 'Internal' }, false, 'We could not send the code. Please try again.'],
-  ])('send: %s', (_n, e, t, line) => { expect(codeSendLine(e, t)).toBe(line); });
+    ['blocked provider', { status: 403, message: 'Sign-up with this email provider is not accepted. Please use another email.' }, 'This email provider is not accepted. Please use another email address.'],
+    ['invite only', { status: 403, message: 'Sign-up is limited to approved organisers.' }, 'Sign-up is invite only right now. Use the email you were invited with.'],
+    ['rate limited', { status: 429, code: 'over_email_send_rate_limit', message: 'x' }, 'Too many codes were asked for. Wait a minute, then try again.'],
+    ['invalid address', { status: 400, code: 'email_address_invalid', message: 'Email address is invalid' }, 'We could not send the code. Check the address and try again.'],
+    ['500', { status: 500, message: 'Internal' }, 'We could not send the code. Please try again.'],
+  ])('send: %s', (_n, e, line) => { expect(codeSendLine(e)).toBe(line); });
   it.each([
-    ['wrong', { status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' }, false, 'wrong', 'That code is wrong or expired.'],
-    ['rate limited', { status: 429, message: 'x' }, false, 'wait', 'Too many tries. Wait a minute, then try again.'],
-    ['offline', offline.error, false, 'retry', NO_SIGNAL],
-    ['timeout', null, true, 'retry', NO_SIGNAL],
-    ['500', { status: 500, message: 'Internal' }, false, 'retry', 'Something went wrong. Please try again.'],
-    ['503 saying otp invalid', { status: 503, message: 'otp invalid or expired' }, false, 'retry', 'Something went wrong. Please try again.'],
-  ])('verify: %s', (_n, e, t, kind, line) => { expect(codeVerifyLine(e, t)).toEqual({ kind, line }); });
+    ['wrong', { status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' }, 'wrong', 'That code is wrong or expired.'],
+    ['rate limited', { status: 429, message: 'x' }, 'wait', 'Too many tries. Wait a minute, then try again.'],
+    ['offline', offline.error, 'retry', NO_SIGNAL],
+    ['timeout', null, 'retry', NO_SIGNAL],
+    ['500', { status: 500, message: 'Internal' }, 'retry', 'Something went wrong. Please try again.'],
+    ['503 saying otp invalid', { status: 503, message: 'otp invalid or expired' }, 'retry', 'Something went wrong. Please try again.'],
+  ])('verify: %s', (_n, e, kind, line) => { expect(codeVerifyLine(e)).toEqual({ kind, line }); });
   it('countdown carries on, never below 0, never restarted', () => {
     expect(resendSecsLeft(0, 37_400)).toBe(23);
     expect(resendSecsLeft(0, 120_000)).toBe(0);

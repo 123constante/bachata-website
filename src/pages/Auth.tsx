@@ -43,7 +43,8 @@ import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } fro
 import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
-import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import { forgetCodeStep, readCodeStep, rememberCodeStep } from "@/lib/codeStep";
+import MagicLinkConfirmation, { sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
