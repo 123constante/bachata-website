@@ -14,7 +14,6 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }) }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: (...a: unknown[]) => h.save(...a) }));
-vi.mock('@/modules/dancer-app/api/useMyDancerEdit', () => ({ resetDancerGate: (...a: unknown[]) => h.reset(...a) }));
 vi.mock('./flag', () => ({ isTeacherProfileCheckOn: () => h.flag }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
@@ -46,9 +45,14 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
 import AreaRoutes from '../home/AreaRoutes';
 
 const ALL = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'] as const;
+const qcWithSpy = () => {
+  const c = new QueryClient();
+  vi.spyOn(c, 'resetQueries').mockImplementation((...a: unknown[]) => { h.reset(...a); return Promise.resolve(); });
+  return c;
+};
 const mount = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={qcWithSpy()}>
       <MemoryRouter initialEntries={['/']}><AreaRoutes area="teacher" /></MemoryRouter>
     </QueryClientProvider>,
   );

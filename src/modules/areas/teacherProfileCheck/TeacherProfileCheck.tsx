@@ -2,7 +2,7 @@
 // VITE_ENABLE_TEACHER_PROFILE_CHECK (flag.ts). No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
 import { useRef, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,12 +16,15 @@ import {
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
-import { resetDancerGate } from '@/modules/dancer-app/api/useMyDancerEdit';
+// Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
+const resetDancerGate = (client: QueryClient): void => {
+  void client.resetQueries({ queryKey: ['profile-completion'] });
+};
 
-export const NEW_TEACHER_NOTE = 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.';
-export const EXISTING_TEACHER_NOTE = 'One thing is missing. Add a photo to keep using your teacher area.';
-export const PHOTO_ERROR = 'The photo did not upload. Your other answers are kept. Try again.';
-export const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
+const NEW_TEACHER_NOTE = 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.';
+const EXISTING_TEACHER_NOTE = 'One thing is missing. Add a photo to keep using your teacher area.';
+const PHOTO_ERROR = 'The photo did not upload. Your other answers are kept. Try again.';
+const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
 const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
 const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
 
