@@ -114,3 +114,16 @@ describe('buildEventPageModel -- paused (on hiatus) derivation', () => {
     expect(model.page.state).toBe('ready');
   });
 });
+
+describe('page.backOn (pause-until W4)', () => {
+  const withBackOn = (lifecycleStatus: string, backOn: string | null) => {
+    const s = buildSnapshot(lifecycleStatus);
+    (s.event as { backOn?: string | null }).backOn = backOn;
+    return buildEventPageModel({ snapshot: s, canEdit: false, isLoading: false, hasError: false });
+  };
+  it('is carried only for a paused series', () => {
+    expect(withBackOn('paused', '2027-01-20').page.backOn).toBe('2027-01-20');
+    expect(withBackOn('paused', null).page.backOn).toBeNull();
+    expect(withBackOn('active', '2027-01-20').page.backOn).toBeNull();
+  });
+});

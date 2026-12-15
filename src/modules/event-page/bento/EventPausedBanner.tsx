@@ -1,4 +1,5 @@
 import { PauseCircle } from 'lucide-react';
+import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
 
 // Reachable since admin #716/#718 (2026-10-08): a paused series WITH a past
 // public date resolves (200, indexable, in the sitemap). This line is the page's
@@ -8,7 +9,20 @@ import { PauseCircle } from 'lucide-react';
 //
 // Stickiness lives on the WRAPPER in BentoPage, not here -- banners can stack,
 // and two sticky siblings at the same top offset overlap on scroll.
-export const EventPausedBanner = () => {
+/** "Wed 20 Jan" (no year within the current London year, else "Wed 20 Jan 2027"),
+ *  or null unless backOn is a real YYYY-MM-DD key today or later (London). */
+export const backOnLabel = (backOn: string | null | undefined, now: Date = new Date()): string | null => {
+  if (!backOn || !isRealDateKey(backOn)) return null;
+  const today = londonTodayKey(now);
+  if (backOn < today) return null;
+  const d = new Date(keyToUtcNoon(backOn));
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(d);
+  const sameYear = backOn.slice(0, 4) === today.slice(0, 4);
+  return `${part({ weekday: 'short' })} ${d.getUTCDate()} ${part({ month: 'short' })}${sameYear ? '' : ` ${d.getUTCFullYear()}`}`;
+};
+
+export const EventPausedBanner = ({ backOn = null }: { backOn?: string | null } = {}) => {
+  const label = backOnLabel(backOn);
   return (
     <div
       className="w-full border-b-2 border-slate-600 px-4 py-2.5 text-white shadow-lg"
@@ -26,7 +40,7 @@ export const EventPausedBanner = () => {
             On hiatus &mdash; no upcoming dates
           </div>
           <div className="mt-0.5 text-[11px] leading-tight opacity-90">
-            Check back later or follow the organiser for updates.
+            {label ? `Back on ${label}.` : 'Check back later or follow the organiser for updates.'}
           </div>
         </div>
         <span

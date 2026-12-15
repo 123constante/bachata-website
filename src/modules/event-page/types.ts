@@ -101,6 +101,8 @@ export type EventPageSnapshot = {
     location: string | null;
     status: string | null;
     lifecycleStatus: string | null;
+    /** Pause-until arc: naive 'YYYY-MM-DD' London date a paused series says it is back on (event.back_on). Null when unset or absent. Never feed to Date/Intl. */
+    backOn?: string | null;
     /** Series-termination arc P4a: the date a series stopped running, from
      *  event_series_p5.ended_on. Non-null ONLY when lifecycleStatus is 'ended'
      *  (a BEFORE trigger coerces it to NULL on every other status).
@@ -237,6 +239,8 @@ export type EventPageModel = {
     isCancelled: boolean;
     cancellationReasonLabel: string | null;
     isPaused: boolean;
+    /** Pause-until: back_on of a paused series, raw as-stored; the banner validates it. Null unless paused. */
+    backOn?: string | null;
     // Series-termination arc P4. SERIES-level: this night no longer runs at all.
     // Distinct from the per-occurrence `past` flag, which is equally true of a
     // past date on a series that still runs every week.

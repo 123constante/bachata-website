@@ -145,6 +145,7 @@ const buildReadyPageModel = (snapshot: EventPageSnapshot, canEdit: boolean): Eve
       isCancelled: isWholeEventCancelled,
       cancellationReasonLabel: wholeEventCancellationReason,
       isPaused: snapshot.event.lifecycleStatus === 'paused',
+      backOn: snapshot.event.lifecycleStatus === 'paused' ? (snapshot.event.backOn ?? null) : null,
       // Series-termination arc P4. isEnded is the SERIES fact; it is independent
       // of `past`, which is a property of the one occurrence being viewed and is
       // equally true of a past date on a series that still runs every week.

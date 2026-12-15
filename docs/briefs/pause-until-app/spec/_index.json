@@ -1,0 +1,54 @@
+[
+ {
+  "case": "event-page",
+  "elements": 23
+ },
+ {
+  "case": "back-on",
+  "elements": 30
+ },
+ {
+  "case": "blocked",
+  "elements": 24
+ },
+ {
+  "case": "paused",
+  "elements": 26
+ },
+ {
+  "case": "email-day-before",
+  "elements": 24
+ },
+ {
+  "case": "public",
+  "elements": 22
+ },
+ {
+  "case": "admin",
+  "elements": 30
+ },
+ {
+  "case": "loading",
+  "elements": 24
+ },
+ {
+  "case": "error",
+  "elements": 25
+ },
+ {
+  "case": "no-signal",
+  "elements": 23
+ },
+ {
+  "case": "email-refused",
+  "elements": 24
+ },
+ {
+  "case": "email-30day",
+  "elements": 24
+ },
+ {
+  "case": "email-link",
+  "elements": 21
+ }
+]
