@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-
-vi.mock('@/lib/featureFlags', () => ({ flags: { eventSubdomainLinks: false } }));
 
 import { eventPageUrl, EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
 import { eventSubdomainOrigin } from '../../../app/lib/eventSubdomain';
