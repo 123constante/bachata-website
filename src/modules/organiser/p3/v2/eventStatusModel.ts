@@ -196,6 +196,17 @@ export function nightOnOrAfter(nights: readonly string[], from: string): string 
   return [...nights].sort().find((n) => n >= from) ?? null;
 }
 
+/**
+ * The event's real coming nights for the Pause picker: not cancelled, not removed (tombstoned in
+ * series.removed_dates), tomorrow onward (Europe/London keys), sorted, unique. null while dates are unknown.
+ */
+export function pauseNights(dates: readonly { occurrence_date: string; lifecycle_status: string }[] | null | undefined, removed: readonly string[], today: string): string[] | null {
+  if (!dates) return null;
+  const tomorrow = addDaysToKey(today, 1);
+  const gone = new Set(removed);
+  return [...new Set(dates.filter((d) => d.lifecycle_status !== 'cancelled' && !gone.has(d.occurrence_date) && d.occurrence_date >= tomorrow).map((d) => d.occurrence_date))].sort();
+}
+
 /** Quick picks: 1 week, 2 weeks, 1 month, each landing on the next real night on/after the count (never today or earlier). */
 export function pausePicks(nights: readonly string[], today: string): { label: string; date: string }[] {
   const tomorrow = addDaysToKey(today, 1);

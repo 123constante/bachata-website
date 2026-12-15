@@ -70,16 +70,21 @@
 .evs-pu .pu-card.pu-red { background: #3a1a15; border-color: #b4533f; }
 .evs-pu .pu-card.pu-red > b { display: block; font: 700 16px/21px 'Inter Variable', sans-serif; color: #ff9d8a; }
 .evs-pu .pu-dates { list-style: none; margin: 0; padding: 0; }
-.evs-pu .pu-target .pu-hidden-line { margin-top: 4px; font-size: 14px; line-height: 20px; color: #fff; }
+.evs-pu .pu-target .pu-hidden-line { margin: 0; font-size: 14px; line-height: 20.3px; color: #f1ecf5; }
+.evs-pu .pu-card.pu-note { font-size: 14px; line-height: 20.3px; color: #f1ecf5; }
+.evs-pu .pu-skel-wide { box-sizing: border-box; height: 82px; opacity: .5; }
+.evs-pu .pu-skel-tile { box-sizing: border-box; height: 78px; opacity: .5; }
+.evs-pu .pu-loading { line-height: 18.85px; }
 .evs-pu .pu-card .pu-sub { margin-top: 0; }
 .evs-pu .pu-target { padding: 10px 14px; background: #3b2415; border: 1px solid rgba(251, 138, 60, .55); border-radius: 12px; }
 .evs-pu .pu-target > b { font: 700 20px/27px 'Inter Variable', sans-serif; color: #ffa668; }
 .evs-pu .pu-toast { padding: 10px 12px; background: #3a2d12; border: 1px solid #8a6a22; border-radius: 10px; font: 400 14px/20px 'Inter Variable', sans-serif; color: #f1ecf5; }
 .evs-pu .pu-cal { display: flex; flex-direction: column; gap: 8px; }
+/* Calendar as drawn (mockup v3 screen B .card + .cal): card #272030 1px #493E57 r12 pad 10/12. */
 .evs-pu .pu-cal-head { display: flex; align-items: center; justify-content: space-between; font: 700 16px/21px 'Inter Variable', sans-serif; }
-.evs-pu .pu-cal-nav { width: 44px; height: 44px; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font-size: 22px; cursor: pointer; }
-.evs-pu .pu-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.evs-pu .pu-cal-dow { text-align: center; font-size: 13px; line-height: 17px; color: #ada2b9; }
-.evs-pu .pu-cal-day { height: 40px; padding: 0; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 10px; font: 400 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
-.evs-pu .pu-cal-day[aria-pressed="true"] { background: #fb8a3c; border-color: #fb8a3c; color: #1b1208; font-weight: 800; }
+.evs-pu .pu-cal-nav { width: 40px; height: 40px; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font-size: 22px; cursor: pointer; }
+.evs-pu .pu-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 13px; }
+.evs-pu .pu-cal-dow { font-style: normal; text-align: center; font-size: 11px; line-height: 15px; color: #ada2b9; }
+.evs-pu .pu-cal-day { height: 40px; padding: 0; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font: 400 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
+.evs-pu .pu-cal-day[aria-pressed="true"] { background: #3b2415; border-color: #fb8a3c; color: #ffa668; font-weight: 800; }
 .evs-pu .pu-cal-day:disabled, .evs-pu .pu-cal-nav:disabled { opacity: .3; cursor: default; }

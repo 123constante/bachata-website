@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PauseSheet, PauseUntilSheet } from '../EventStatusSheets';
-import { pauseFailure, pausePicks } from '../eventStatusModel';
+import { pauseFailure, pauseNights, pausePicks } from '../eventStatusModel';
 
 afterEach(cleanup);
 const TODAY = '2026-12-15'; // a Tuesday
@@ -44,13 +44,16 @@ describe('PauseUntilSheet', () => {
     expect((btn('Tue 15 Dec') as HTMLButtonElement).disabled).toBe(true);
     expect(btn('Wed 16 Dec').disabled).toBe(false);
     expect(btn('Thu 17 Dec').disabled).toBe(true);
-    
+    expect(btn('Pick a date').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(btn('Next month'));
     expect(screen.getByTestId('pu-cal-month').textContent).toBe('January 2027');
     expect(btn('Thu 7 Jan').disabled).toBe(true);
     expect(btn('Wed 20 Jan').disabled).toBe(false);
     fireEvent.click(btn('Wed 6 Jan'));
     expect(btn('Pick a date').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Pick a date', 'Wed 6 Jan']);
+    expect(screen.getByTestId('evs-nights')).toBeTruthy();
+    expect(btn('Wed 6 Jan').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(btn('Pause until 6 Jan'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith('2027-01-06');
@@ -60,7 +63,8 @@ describe('PauseUntilSheet', () => {
     expect(btn(/Pick when it is back/).disabled).toBe(true);
     fireEvent.click(btn('Not sure yet'));
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(html()).toContain('Paused with no date. We remind you after 30 days.');
+    expect(screen.getByTestId('evs-no-date-line').className).toContain('pu-card');
+    expect(screen.getByTestId('evs-no-date-line').textContent).toBe('Paused with no date. We remind you after 30 days.');
     fireEvent.click(btn('Pause'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith(null);
@@ -71,15 +75,73 @@ describe('PauseUntilSheet', () => {
     expect(screen.getByTestId('evs-back-on-box').textContent).toContain('Back on Wed 20 Jan');
     expect(html()).toContain('Hidden from the calendar until then. It goes live by itself that morning.');
   });
-  it('calendar limits: day before tomorrow and after today+365 are off; no month before or after the window', () => {
-    mount();
+  it('calendar enables ONLY real coming nights: cancelled, removed, off-weekday, past one-off and after the last night are off', () => {
+    const occ = (occurrence_date: string, lifecycle_status = 'scheduled') => ({ occurrence_date, lifecycle_status });
+    const dates = [occ('2026-12-10'), occ('2026-12-16'), occ('2026-12-23'), occ('2026-12-30'), occ('2027-01-06'), occ('2027-01-13', 'cancelled'), occ('2027-01-20')];
+    const nights = pauseNights(dates, ['2027-01-06'], TODAY);
+    expect(nights).toEqual(['2026-12-16', '2026-12-23', '2026-12-30', '2027-01-20']);
+    expect(pauseNights(undefined, [], TODAY)).toBeNull();
+    mount({ nights });
     fireEvent.click(btn('Pick a date'));
     expect(btn('Previous month').disabled).toBe(true);
+    expect(btn('Wed 16 Dec').disabled).toBe(false);
+    expect(btn('Thu 17 Dec').disabled).toBe(true); // off-weekday
+    expect(btn('Thu 10 Dec').disabled).toBe(true); // past one-off opens no weekday
+    expect(btn('Thu 24 Dec').disabled).toBe(true);
+    fireEvent.click(btn('Next month'));
+    expect(screen.getByTestId('pu-cal-month').textContent).toBe('January 2027');
+    expect(btn('Wed 6 Jan').disabled).toBe(true); // removed
+    expect(btn('Wed 13 Jan').disabled).toBe(true); // cancelled
+    expect(btn('Wed 20 Jan').disabled).toBe(false); // real night
+    expect(btn('Wed 27 Jan').disabled).toBe(true); // after the last night
+    expect(btn('Next month').disabled).toBe(true); // capped at the last night
+  });
+  it('no coming nights: Pick a date says so and points at Not sure yet, no dead calendar', () => {
+    mount({ nights: [] });
+    fireEvent.click(btn('Pick a date'));
+    expect(screen.queryByTestId('evs-nights')).toBeNull();
+    expect(screen.getByTestId('evs-no-nights').textContent).toBe('No coming dates to pick. Tap Not sure yet to pause with no date.');
+    expect(btn('Not sure yet').disabled).toBe(false);
+  });
+  it('calendar cap is today+365 when nights run further', () => {
+    mount({ nights: ['2026-12-16', '2027-12-15', '2027-12-22'] });
+    fireEvent.click(btn('Pick a date'));
     for (let i = 0; i < 12; i++) fireEvent.click(btn('Next month'));
     expect(screen.getByTestId('pu-cal-month').textContent).toBe('December 2027');
     expect(btn('Wed 15 Dec').disabled).toBe(false);
     expect(btn('Wed 22 Dec').disabled).toBe(true);
     expect(btn('Next month').disabled).toBe(true);
+  });
+  it('loading: dates unknown shows the skeleton (one wide card, four tiles, Loading) and no picker', () => {
+    mount({ nights: null });
+    expect(screen.getByTestId('evs-skeleton')).toBeTruthy();
+    expect(document.querySelectorAll('.pu-skel-tile').length).toBe(4);
+    expect(screen.getByTestId('evs-loading').textContent).toBe('Loading');
+    expect(screen.queryByTestId('evs-quick')).toBeNull();
+  });
+  it('saving keeps the pick: Back on box unchanged, tiles and calendar days disabled', () => {
+    const view = mount();
+    fireEvent.click(btn('Pick a date'));
+    fireEvent.click(btn('Wed 30 Dec'));
+    const box = screen.getByTestId('evs-back-on-box').textContent;
+    view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} busy failure={null} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
+    expect(screen.queryByTestId('evs-skeleton')).toBeNull();
+    expect(screen.getByTestId('evs-back-on-box').textContent).toBe(box);
+    for (const t of screen.getAllByTestId('evs-quick')) expect((t as HTMLButtonElement).disabled).toBe(true);
+    expect(btn('Pick a date').disabled).toBe(true);
+    expect(btn('Not sure yet').disabled).toBe(true);
+    expect(btn('Wed 30 Dec').disabled).toBe(true);
+    expect(btn('Wed 23 Dec').disabled).toBe(true);
+    expect(btn('Next month').disabled).toBe(true);
+  });
+  it('a refusal shows and resends the date that was sent', () => {
+    const view = mount();
+    fireEvent.click(btn(/2 weeks/));
+    fireEvent.click(btn('Pause until 30 Dec'));
+    view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={{ text: '', network: true }} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
+    expect(screen.getByTestId('evs-kept').textContent).toBe('Back on Wed 30 Dec');
+    fireEvent.click(btn('Pause until 30 Dec'));
+    expect(view.onConfirm.mock.calls).toEqual([['2026-12-30'], ['2026-12-30']]);
   });
   it('busy: Loading shows, the button says Pausing and a second tap sends nothing', () => {
     const { onConfirm } = mount({ busy: true });

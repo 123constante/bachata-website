@@ -14,7 +14,7 @@ import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { CancelAllSheet, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
-import { seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
+import { pauseNights, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
 /** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
@@ -117,7 +117,7 @@ export function EventStatus(p: Props) {
       else setPauseFail(r.raw ?? { text: '', network: false });
     } finally { setWorking(false); }
   };
-  const nights = (ws.dates ?? []).filter((d) => d.lifecycle_status !== 'cancelled').map((d) => d.occurrence_date);
+  const nights = pauseNights(ws.dates, s.removed_dates ?? [], today);
   const end = (pick: { last: string | null; answer: TonightAnswer | null }) => run(
     () => (p.weekly && p.onEnd ? p.onEnd(pick.last ?? '', pick.answer) : send('Ended', endRunCommand(pick.answer))),
     (r) => {
