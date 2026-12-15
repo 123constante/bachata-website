@@ -12,7 +12,7 @@ import { fullDate } from '../../shared/dateWords';
  * the answer and a refund there (which re-reads it) takes the row away here. Who may see money is the server's call.
  */
 
-export interface RefundNight { occurrenceId: string; date: string }
+interface RefundNight { occurrenceId: string; date: string }
 
 // owner mockup tickets-ended-kit, px not rem (the phone html font-size is about 13.5px)
 const S = {
@@ -22,7 +22,7 @@ const S = {
   btn: { display: 'block', width: '100%', minHeight: 52, borderRadius: 16, background: '#b3261e', color: '#fff', fontWeight: 700, fontSize: 15, textAlign: 'center', border: 0, margin: '10px 0', cursor: 'pointer', fontFamily: 'inherit' },
 } satisfies Record<string, CSSProperties>;
 
-export const LIST_REFUND_COPY = { cancelled: 'This date is cancelled' } as const;
+const LIST_REFUND_COPY = { cancelled: 'This date is cancelled' } as const;
 
 /** The rows. A manager (not_allowed), no paid order left or still loading draws nothing; any read error = one line. */
 export function TicketListRefunds({ seriesId, nights, today, onOpen }: {
