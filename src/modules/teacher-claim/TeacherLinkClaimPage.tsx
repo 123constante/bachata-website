@@ -5,12 +5,14 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { TEACHER_CLAIM_SIGNUP_ENABLED } from './claimSignupFlag';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import {
   peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekStatus, type RedeemStatus,
 } from './teacherAdminClaimApi';
 
 const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
+const GHOST = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl border border-border px-4 text-[15px] font-semibold';
 const DEAD = 'This link doesn\u2019t work any more. Ask the person who sent it for a new one.';
 const OUTCOME_COPY: Partial<Record<RedeemStatus, string>> = {
   used: DEAD, revoked: DEAD, expired: DEAD, invalid: DEAD,
@@ -56,6 +58,8 @@ export default function TeacherLinkClaimPage() {
     } catch { setError('Something went wrong. Try again.'); } finally { setBusy(false); }
   };
 
+  const signup = TEACHER_CLAIM_SIGNUP_ENABLED;
+  const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
   let body: JSX.Element;
   if (failed) {
     body = <><h1 className="text-[22px] font-bold">Something went wrong</h1><p className="text-[14px] text-muted-foreground">Check your connection and open the link again.</p></>;
@@ -77,12 +81,17 @@ export default function TeacherLinkClaimPage() {
       <>
         <h1 className="text-[22px] font-bold">Is this you?</h1>
         <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
-        <p className="text-[14px] text-muted-foreground">Sign in with your email. We send you a code. This link works once.</p>
+        <p className="text-[14px] text-muted-foreground">{signup ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
         {error && <p role="alert" className="text-[14px] text-destructive">{error}</p>}
         {user ? (
           <button type="button" className={BTN} disabled={busy} onClick={() => void redeem()}>This is me</button>
+        ) : signup ? (
+          <>
+            <Link to={authHref('signup')} className={BTN}>Create account</Link>
+            <Link to={authHref('signin')} className={GHOST}>I already have an account &middot; Sign in</Link>
+          </>
         ) : (
-          <Link to={`/auth?mode=signin&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`} className={BTN}>Sign in with email code</Link>
+          <Link to={authHref('signin')} className={BTN}>Sign in with email code</Link>
         )}
       </>
     );
