@@ -368,7 +368,7 @@ export const flags = {
   // OFF = today's page exactly. Turn on with VITE_ENABLE_DANCER_RESTORE=true (Vercel env) -- no code change.
   dancerRestore:       import.meta.env.VITE_ENABLE_DANCER_RESTORE === 'true',
   // Teachers page "Other cities" under London's list (teacher onboarding S1b), and the same group on the server list.
-  // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change.
+  // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change. Remove by 2026-12-22.
   teacherOtherCities:  import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true',
   // Pause until a date (pause-until W1): data, command and error mapper only; no screen reads it yet.
   // OFF = today's pause exactly. Turn on with VITE_ENABLE_PAUSE_UNTIL=true (Vercel env) -- no code change.
