@@ -16,7 +16,9 @@ const PRIMARY = `${BTN} bg-primary text-primary-foreground disabled:opacity-50`;
 const SECONDARY = `${BTN} border border-border text-foreground`;
 const INPUT = 'min-h-[48px] w-full rounded-xl border border-border bg-background px-3 text-sm';
 
-type Step = 'loading' | 'closed' | 'open' | 'details' | 'done';
+const INVITE_DEAD: readonly (string | null)[] = ['invite_invalid', 'invite_closed', 'invite_revoked', 'invite_expired'];
+
+type Step = 'loading' | 'retry' | 'claimed' | 'closed' | 'open' | 'details' | 'done';
 
 export default function ClassJoinPage() {
   const { token = '' } = useParams();
@@ -31,17 +33,36 @@ export default function ClassJoinPage() {
   const [surname, setSurname] = useState('');
   const [levels, setLevels] = useState<string[]>([]);
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
+    setStep('loading');
     peekClassInvite(token)
-      .then((p) => { if (!live) return; setPeek(p); setStep(p.status === 'open' ? 'open' : 'closed'); })
-      .catch(() => { if (live) { setError(GENERIC); setStep('closed'); } });
+      .then((p) => {
+        if (!live) return;
+        setPeek(p);
+        setStep(p.status === 'open' || p.status === 'claimed' ? p.status : 'closed');
+      })
+      .catch(() => { if (live) setStep('retry'); });
     return () => { live = false; };
-  }, [token]);
+  }, [token, attempt]);
+
+  // A used link may be this person's own (page reloaded after claiming): the server answers
+  // the claimer with the same success and refuses everyone else.
+  const signedIn = !!user;
+  useEffect(() => {
+    if (step !== 'claimed' || authLoading) return;
+    if (!signedIn) { setStep('closed'); return; }
+    let live = true;
+    redeemClassInvite(token)
+      .then((r) => { if (live) { setDone(r); setStep('done'); } })
+      .catch((e) => { if (live) setStep(INVITE_DEAD.includes(codeOf(e)) ? 'closed' : 'retry'); });
+    return () => { live = false; };
+  }, [step, authLoading, signedIn, token]);
 
   const fail = (e: unknown) => {
-    const c = codeOf(e);
-    if (c === 'invite_invalid' || c === 'invite_closed' || c === 'invite_revoked' || c === 'invite_expired') {
+    if (INVITE_DEAD.includes(codeOf(e))) {
       setError(null);
       setStep('closed');
     } else {
@@ -91,14 +112,21 @@ export default function ClassJoinPage() {
   const toggle = (l: string) => setLevels((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : [...cur, l]));
 
   let body: JSX.Element;
-  if (step === 'loading' || authLoading) {
+  if (step === 'loading' || step === 'claimed' || authLoading) {
     body = <div role="status" aria-label="Loading" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />;
+  } else if (step === 'retry') {
+    body = (
+      <>
+        <h1 className="text-lg font-bold">Something went wrong</h1>
+        <p className="text-sm text-muted-foreground">Check your signal and try again.</p>
+        <button type="button" className={PRIMARY} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+      </>
+    );
   } else if (step === 'closed') {
     body = (
       <>
         <h1 className="text-lg font-bold">This link doesn&rsquo;t work any more</h1>
         <p className="text-sm text-muted-foreground">Ask the organiser to send you a new one.</p>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Link to="/" className={PRIMARY}>Go to Bachata Calendar</Link>
       </>
     );

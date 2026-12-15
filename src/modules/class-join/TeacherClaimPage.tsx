@@ -12,7 +12,7 @@ const BTN = 'flex min-h-[48px] w-full items-center justify-center rounded-xl px-
 const PRIMARY = `${BTN} bg-primary text-primary-foreground disabled:opacity-50`;
 const SECONDARY = `${BTN} border border-border text-foreground`;
 
-type Step = 'loading' | 'closed' | 'open' | 'linked' | 'requested';
+type Step = 'loading' | 'retry' | 'closed' | 'open' | 'linked' | 'requested';
 
 const stepOfRedeem = (s: ClaimRedeemStatus): Step => (s === 'linked' ? 'linked' : s === 'requested' ? 'requested' : 'closed');
 
@@ -24,17 +24,20 @@ export default function TeacherClaimPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
+    setStep('loading');
     peekTeacherClaim(token)
       .then((p) => {
         if (!live) return;
         setPeek(p);
         setStep(p.status === 'open' ? 'open' : p.status === 'linked' ? 'linked' : p.status === 'requested' ? 'requested' : 'closed');
       })
-      .catch(() => { if (live) setStep('closed'); });
+      .catch(() => { if (live) setStep('retry'); });
     return () => { live = false; };
-  }, [token]);
+  }, [token, attempt]);
 
   const onClaim = async () => {
     setBusy(true); setError(null);
@@ -49,6 +52,14 @@ export default function TeacherClaimPage() {
   let body: JSX.Element;
   if (step === 'loading' || authLoading) {
     body = <div role="status" aria-label="Loading" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />;
+  } else if (step === 'retry') {
+    body = (
+      <>
+        <h1 className="text-lg font-bold">Something went wrong</h1>
+        <p className="text-sm text-muted-foreground">Check your signal and try again.</p>
+        <button type="button" className={PRIMARY} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+      </>
+    );
   } else if (step === 'closed') {
     body = (
       <>

@@ -61,6 +61,30 @@ describe('ClassJoinPage', () => {
     expect(screen.getByText('Ask the organiser to send you a new one.')).toBeTruthy();
     expect(screen.getByText('Go to Bachata Calendar').getAttribute('href')).toBe('/');
   });
+  it('claimer reloading a used link sees success', async () => {
+    auth.user = { id: 'u' };
+    peekAnswer = { valid: false, status: 'claimed' };
+    redeemQueue = [{ data: { ...REDEEMED, already: true } }];
+    mount();
+    expect(await screen.findByText('You’re on the class')).toBeTruthy();
+  });
+  it('someone else opening a used link gets the closed screen', async () => {
+    auth.user = { id: 'u' };
+    peekAnswer = { valid: false, status: 'claimed' };
+    redeemQueue = [{ error: { message: 'permission_denied: invite_closed' } }];
+    mount();
+    expect(await screen.findByText('This link doesn’t work any more')).toBeTruthy();
+  });
+  it('peek error offers Try again, not a dead link', async () => {
+    const usual = rpc.getMockImplementation()!;
+    rpc.mockImplementationOnce(async () => ({ data: null, error: { message: 'network down' } }));
+    mount();
+    const again = await screen.findByText('Try again');
+    expect(screen.queryByText('This link doesn’t work any more')).toBeNull();
+    rpc.mockImplementation(usual);
+    fireEvent.click(again);
+    expect(await screen.findByText('Hi Ana')).toBeTruthy();
+  });
   it('signed out: greeting, line, both auth links return here', async () => {
     mount();
     expect(await screen.findByText('Hi Ana')).toBeTruthy();
