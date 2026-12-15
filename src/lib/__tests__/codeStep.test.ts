@@ -88,6 +88,7 @@ describe('isConnectionError', () => {
   it('true for retryable fetch error', () => expect(isConnectionError({ name: 'AuthRetryableFetchError', status: 0, message: 'x' })).toBe(true));
   it('true for fetch wording with no status', () => expect(isConnectionError(new TypeError('Failed to fetch'))).toBe(true));
   it('true for network wording at status 0', () => expect(isConnectionError({ status: 0, message: 'Network request failed' })).toBe(true));
+  it('false for a server 500 that supabase-js names retryable', () => expect(isConnectionError({ name: 'AuthRetryableFetchError', status: 500, message: 'Internal' })).toBe(false));
   it('false for 500', () => expect(isConnectionError({ status: 500, message: 'fetch failed upstream' })).toBe(false));
   it('false for other plain errors', () => expect(isConnectionError({ message: 'nope' })).toBe(false));
   it('true when offline', () => {

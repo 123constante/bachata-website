@@ -323,7 +323,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setNotYouErr('');
     if (knownEmail) { void startPayment(knownEmail); return; }
     // A code was sent in this tab (a reload, or Back to tickets): straight to the code card, no new email.
-    const saved = codeStep && authStatus === 'signed_out' ? readCodeStep(CODE_STEP_MODE) : null;
+    const saved = codeStep && authStatus === 'ready' && !user ? readCodeStep(CODE_STEP_MODE) : null;
     if (saved) { setEmail(saved.email); setSendErr(''); openCodeCard(saved.at); return; }
     setEmailBad(false); setSendErr(''); setStage('email');
   }

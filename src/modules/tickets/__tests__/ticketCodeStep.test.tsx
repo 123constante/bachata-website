@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 // Flag ticketCodeStep (docs/briefs/ticket-code-step-w2.md): saved code step over a reload, plain fault
 // lines, kept digits + Try again, 20 s timeouts, late replies ignored, phone Back to the tickets.
-const auth = vi.hoisted(() => ({ user: null as null | { email: string }, status: 'signed_out', signOut: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: null as null | { email: string }, status: 'ready', signOut: vi.fn() }));
 const sb = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn(), getSession: vi.fn() }));
 vi.mock('@/lib/buyerOnboardingFlag', () => ({ BUYER_ONBOARDING_ENABLED: true }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: sb, rpc: vi.fn() } }));
@@ -54,7 +54,7 @@ const pop = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate')
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, origin: 'https://bachatacalendar.co.uk', assign: vi.fn() });
   sessionStorage.clear(); localStorage.clear();
-  auth.user = null; auth.status = 'signed_out';
+  auth.user = null; auth.status = 'ready';
   onClose = vi.fn();
   sb.signInWithOtp.mockResolvedValue(ok);
   sb.verifyOtp.mockResolvedValue(ok);
@@ -117,7 +117,7 @@ describe('picker with the code step on', () => {
 
   it('signed in forgets the saved step', async () => {
     sessionStorage.setItem(CODE_STEP_KEY, JSON.stringify({ email: EMAIL, mode: 'tickets', at: Date.now(), wrong: 0 }));
-    auth.user = { email: EMAIL }; auth.status = 'signed_in';
+    auth.user = { email: EMAIL }; auth.status = 'ready';
     mount();
     await screen.findByLabelText('Add one Party');
     expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
@@ -148,7 +148,8 @@ describe('picker with the code step on', () => {
   });
 
   it('500 keeps the digits, never says wrong; Try again re-sends them', async () => {
-    sb.verifyOtp.mockResolvedValueOnce({ data: {}, error: { status: 500, message: 'Internal' } });
+    // supabase-js reads a 500 as AuthRetryableFetchError with status 500 (checked 2026-12-15): still the other-fault line.
+    sb.verifyOtp.mockResolvedValueOnce({ data: {}, error: { name: 'AuthRetryableFetchError', status: 500, message: 'Internal' } });
     mount(); await toEmail(); await send();
     await screen.findByText(`We sent it to ${EMAIL}.`);
     typeCode();
@@ -265,7 +266,7 @@ describe('picker with the code step on', () => {
 
   it('Not you? leaves no saved step', async () => {
     sessionStorage.setItem(CODE_STEP_KEY, JSON.stringify({ email: 'old@example.com', mode: 'tickets', at: Date.now(), wrong: 0 }));
-    auth.user = { email: EMAIL }; auth.status = 'signed_in';
+    auth.user = { email: EMAIL }; auth.status = 'ready';
     auth.signOut.mockResolvedValue('signed-out');
     mount();
     fireEvent.click(await screen.findByLabelText('Add one Party'));

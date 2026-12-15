@@ -88,9 +88,10 @@ export function classifyVerifyError(error: unknown): VerifyFailure {
 export function isConnectionError(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   const name = (error as { name?: unknown } | null)?.name;
-  if (name === 'AuthRetryableFetchError') return true;
   const s = status(error);
+  // supabase-js also names a server 5xx AuthRetryableFetchError (with that status): only status 0 / none is the connection.
   if (s !== null && s !== 0) return false;
+  if (name === 'AuthRetryableFetchError') return true;
   return /fetch|network/.test(text(error));
 }
 
