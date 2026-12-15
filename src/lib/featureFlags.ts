@@ -60,10 +60,6 @@ export const flags = {
   raffleV2:            import.meta.env.VITE_ENABLE_RAFFLE_V2 === 'true',
   // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
-  // /raffle/win/:token winner-link fixes (owner build-this 2026-11-30). OFF = today's screens, unchanged.
-  raffleWinFixes:      import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES === 'true',
-  // Raffle winner fixes 2: readable greeting, whole flyer, scanned card, load-failed box, short status pages. OFF = today's screens.
-  raffleWinFixes2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES2 === 'true',
   // Person photo face check (src/lib/facePhoto.ts); slice 1 has no caller yet. OFF = no check.
   facePhoto:           import.meta.env.VITE_ENABLE_FACE_PHOTO === 'true',
   // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
