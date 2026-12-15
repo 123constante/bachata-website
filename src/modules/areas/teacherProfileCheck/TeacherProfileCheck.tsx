@@ -1,7 +1,7 @@
 // Teacher onboarding S2b: the profile check INSIDE the teacher area. Switch:
 // VITE_ENABLE_TEACHER_PROFILE_CHECK (flag.ts). No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,14 @@ const resetDancerGate = (client: QueryClient): void => {
 };
 
 const NEW_TEACHER_NOTE = 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.';
-const EXISTING_TEACHER_NOTE = 'One thing is missing. Add a photo to keep using your teacher area.';
+// One missing field: the note names it (F4). Keyed by the real `missing` entry, so it can never say "photo" for a city.
+const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
+  avatar_url: 'Add your photo',
+  based_city_id: 'Add your city',
+  first_name: 'Add your first name',
+  dance_role: 'Choose your role',
+};
+const existingTeacherNote = (field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your teacher area.`;
 const PHOTO_ERROR = 'The photo did not upload. Your other answers are kept. Try again.';
 const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
 const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
@@ -113,7 +120,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
 
   return (
     <form className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <p className="text-sm text-foreground">{isNew ? NEW_TEACHER_NOTE : EXISTING_TEACHER_NOTE}</p>
+      <p className="text-sm text-foreground">{isNew ? NEW_TEACHER_NOTE : existingTeacherNote(missing[0])}</p>
       {need('first_name') ? (
         <Input aria-label="First name" placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => set('first_name', e.target.value)} />
       ) : tick('first_name')}
@@ -180,6 +187,16 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
 export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
   const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus | null } | null>(null);
+  // F1, switch on only: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
+  // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
+  const checkShown = useRef(false);
+  const roleAsked = useRef(false);
+  if (completion.status === 'incomplete' || completion.status === 'no_profile') checkShown.current = true;
+  useEffect(() => {
+    if (completion.status !== 'complete' || checkShown.current || roleAsked.current || !isTeacherRoleSignupOn()) return;
+    roleAsked.current = true;
+    void ensureMyTeachingRole();
+  }, [completion.status]);
   if (completion.status === 'loading') return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save can never succeed (no persona to write to), so no form. The area stays closed on this message only.
   if (completion.status === 'no_profile' && !savedCity) {

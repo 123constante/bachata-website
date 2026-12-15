@@ -135,7 +135,7 @@ describe('TeacherProfileCheck', () => {
   it('existing teacher missing only the photo: exact note, ticks, and only the photo is sent', async () => {
     h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
     mount();
-    expect(screen.getByText('One thing is missing. Add a photo to keep using your teacher area.')).toBeTruthy();
+    expect(screen.getByText('One thing is missing. Add your photo to keep using your teacher area.')).toBeTruthy();
     expect(screen.getAllByText(/done$/).length).toBe(3);
     fireEvent.click(screen.getByTestId('photo-ok'));
     await act(async () => { fireEvent.click(btn()); });
@@ -261,6 +261,38 @@ describe('TeacherProfileCheck', () => {
     expect(btn().disabled).toBe(true);
     await act(async () => { done({}); });
     expect(screen.getByTestId('area')).toBeTruthy();
+  });
+
+  it.each([
+    ['avatar_url', 'Add your photo'], ['based_city_id', 'Add your city'], ['first_name', 'Add your first name'], ['dance_role', 'Choose your role'],
+  ] as const)('existing teacher missing only %s: the note names it', (field, ask) => {
+    h.completion = { status: 'incomplete', missing: [field], profileId: 'p1' };
+    mount();
+    expect(screen.getByText(`One thing is missing. ${ask} to keep using your teacher area.`)).toBeTruthy();
+  });
+
+  describe('teacher role asked on a complete profile (F1)', () => {
+    const done = () => { h.completion = { status: 'complete', missing: [], profileId: 'p1' }; };
+    it('switch on + complete: called once, even after a re-render; nothing shown for it', () => {
+      h.roleFlag = true; done();
+      const { rerender } = mount();
+      rerender(
+        <QueryClientProvider client={qcWithSpy()}>
+          <MemoryRouter initialEntries={['/']}><AreaRoutes area="teacher" /></MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(h.ensure).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
+      expect(screen.getByTestId('area')).toBeTruthy();
+    });
+    it('switch off + complete: never called', () => {
+      done(); mount();
+      expect(h.ensure).not.toHaveBeenCalled();
+    });
+    it('switch on + incomplete: not called by the mount path', () => {
+      h.roleFlag = true; mount();
+      expect(h.ensure).not.toHaveBeenCalled();
+    });
   });
 
   describe('teacher role at sign-up (switch on)', () => {

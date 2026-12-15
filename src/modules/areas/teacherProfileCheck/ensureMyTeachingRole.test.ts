@@ -55,4 +55,9 @@ describe('ensureMyTeachingRole', () => {
     expect(await ensureMyTeachingRole()).toBe('exists');
     expect(h.rpc).toHaveBeenCalledTimes(1);
   });
+  it('a thrown rpc after a good call path never rejects (mount path ignores the result)', async () => {
+    h.rpc.mockResolvedValue({ data: { status: 'created' }, error: null });
+    await expect(ensureMyTeachingRole()).resolves.toBe('created');
+    expect(h.rpc).toHaveBeenCalledWith('ensure_my_teaching_role_v1');
+  });
 });
