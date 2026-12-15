@@ -23,7 +23,13 @@ export interface RaffleNight {
   winner: RaffleWinner | null;
   canSet: boolean;
   refuseReason: string | null;
+  /** winner_role on the night: 'absent' = the key is not in the row (the database change has not landed): show no role buttons. null = Anyone. */
+  winnerRole: WinnerRole | 'absent';
+  /** winners_count on the night, 1 to 10; null when the row does not say. */
+  winnersCount: number | null;
 }
+
+export type WinnerRole = 'leader' | 'follower' | null;
 
 export type RaffleAudience = 'new_only' | 'anyone';
 
@@ -70,6 +76,8 @@ export function parseNight(v: unknown): RaffleNight | null {
     winner: w ? { firstName: str(w.first_name), drawnAt: str(w.drawn_at) ?? str(w.locked_at), entriesAtDraw: num(w.entries_at_draw) } : null,
     canSet: o.can_set === true,
     refuseReason: str(o.refuse_reason),
+    winnerRole: !('winner_role' in o) ? 'absent' : o.winner_role === 'leader' || o.winner_role === 'follower' ? o.winner_role : null,
+    winnersCount: (() => { const c = num(o.winners_count); return c !== null && c >= 1 ? Math.min(10, Math.floor(c)) : null; })(),
   };
 }
 
@@ -235,6 +243,10 @@ export function refusedLine(reason: string): string {
     case 'cancelled': return 'This night is cancelled. Nothing was changed.';
     case 'draft': return 'Put the night live first. Nothing was changed.';
     case 'view_only': return 'Only an owner or manager can do this: ask an owner. Nothing was changed.';
+    case 'permission_denied': return 'Only an owner can change this. Ask an owner. Nothing was changed.';
+    case 'raffle_locked': return 'Someone just entered, so this can no longer be changed. Nothing was changed.';
+    case 'night_past': return 'This night has passed. Nothing was changed.';
+    case 'invalid_role': return 'That choice is not allowed. Nothing was changed.';
     case 'not_authorised': return 'You no longer have access to this night. Nothing was changed.';
     default: return 'Nothing changed. Try again.';
   }
