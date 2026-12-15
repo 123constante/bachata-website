@@ -8,7 +8,7 @@ import { parseRaffleBoard } from '@/lib/raffleBoard';
 import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
-  flag: { raffleV2: true, raffleTileSheet: false, rafflesPage: false, raffleWinnersWall: false, raffleWinnersStrip: true } as Record<string, boolean>,
+  flag: { raffleV2: true, rafflesPage: false, raffleWinnersStrip: true } as Record<string, boolean>,
   board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() },
   rpc: vi.fn(),
 }));
@@ -47,7 +47,6 @@ beforeEach(() => {
   window.localStorage.clear();
   h.rpc.mockReset();
   h.flag.raffleWinnersStrip = true;
-  h.flag.raffleWinnersWall = false;
   const s = BOARD_SHAPES.find((x) => x.json !== null)!;
   const json = { ...(s.json as Record<string, unknown>), winners: names.map((n) => ({ first_name: n, night_title: 'N' })) };
   h.board = { ...h.board, data: parseRaffleBoard(json), isError: false, isLoading: false };
@@ -106,7 +105,6 @@ describe('RaffleBlock winners strip', () => {
     expect(chips[1].tagName).toBe('SPAN');
   });
   it('old wall not shown alongside, but is the fallback with 0 winners', async () => {
-    h.flag.raffleWinnersWall = true;
     join();
     respond(rows(2));
     mount();

@@ -488,7 +488,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
   const anyWinner = loaded && nightsWithWinner(board).length > 0;
   const winnerName = state?.winnerFirstName ?? null;
   const chips = state?.night?.winnerChips ?? [];
-  const showWall = flags.raffleWinnersWall && joined;
+  const showWall = joined;
   const wall = useMemo(() => (showWall && board ? recentWinnersForWall(board) : []), [showWall, board]);
 
   const oldWall = showWall && wall.length > 0 && (
@@ -532,7 +532,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
             </h3>
           )}
           {!joined && <div className="rsb-free-badge"><span>Free to enter</span></div>}
-          {!joined && flags.raffleTileSheet && (
+          {!joined && (
             <p className="rsb-board-note" data-testid="raffle-tap-line">Tap to enter. It&rsquo;s free.</p>
           )}
 
@@ -591,7 +591,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
               {'\u{1F389}'} <b>{winnerName}</b> won this night
             </p>
           )}
-          {!multiWinnerOn() && anyWinner && (!flags.raffleTileSheet || flags.rafflesPage) && (
+          {!multiWinnerOn() && anyWinner && flags.rafflesPage && (
             <Link to="/raffles" className="rsb-see-who-won" data-testid="raffle-see-who-won">
               See who won &rarr;
             </Link>
@@ -603,7 +603,7 @@ const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
         onOpenChange={setDialogOpen}
         consentVersion={null}
         onSubmitted={onSubmitted}
-        redesign={!!flags.raffleTileSheet}
+        redesign
       />
     </>
   );

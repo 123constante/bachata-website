@@ -133,8 +133,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   const [neutralVariant, setNeutralVariant] = useState<'sent_unconfirmed' | 'no_claim'>('no_claim');
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [shaking, setShaking] = useState(false);
-  // Tile-sheet flag: a closed raffle is said inside the sheet, not as a passing toast.
-  const sheetOn = !!flags.raffleTileSheet;
+  // A closed raffle is said inside the sheet, not as a passing toast.
   const [closedNote, setClosedNote] = useState(false);
   const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
   const [roleError, setRoleError] = useState(false);
@@ -246,9 +245,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       if (generation !== generationRef.current) return;
       if (res.error) {
         setPhase('form');
-        toast.error(sheetOn
-          ? 'No internet. Check your connection and try again.'
-          : 'Network error. Please check your connection and try again.');
+        toast.error('No internet. Check your connection and try again.');
         return;
       }
       const joined = res.data as PoolJoinResponse;
@@ -267,8 +264,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         }
         setPhase('form');
         if (poolReason === 'cutoff_passed' || poolReason === 'raffle_closed') {
-          if (sheetOn) { setClosedNote(true); return; }
-          toast.error('This raffle has closed.');
+          setClosedNote(true);
           return;
         }
         toast.error(messageForReason(poolReason).text);
@@ -467,7 +463,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
               <svg viewBox="0 0 24 24" width="46" height="46"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
             <DialogTitle className="rd-sheet__done-h" data-testid="raffle-done-heading">You&rsquo;re in!</DialogTitle>
-            <DialogDescription className="rd-sheet__done-p" data-testid="raffle-done-text">{sheetOn ? 'Your number is in the draw for every night. We’ll WhatsApp you if you win.' : 'Your number is in the draw for every night. Winners are announced weekly.'}</DialogDescription>
+            <DialogDescription className="rd-sheet__done-p" data-testid="raffle-done-text">Your number is in the draw for every night. We’ll WhatsApp you if you win.</DialogDescription>
             {flags.raffleRoleTap && (
               <div data-testid="raffle-role-tap" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #32271A', textAlign: 'left' }}>
                 <p style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#FBF4EA' }} data-testid="raffle-role-title">

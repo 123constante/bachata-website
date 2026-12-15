@@ -61,9 +61,6 @@ export const flags = {
   // /raffles "This week's winners": a winner with a public profile photo shows the photo in the gold ring
   // (trophy coin bottom-right) and photo + name link to /dancers/:slug. OFF = trophy disc, no link, as today.
   raffleWinnerPhoto:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_PHOTO === 'true',
-  // Event-page raffle tile opens the same black + orange /raffles entry sheet, with plainer copy and an in-sheet
-  // "closed" note. Only read when raffleV2 is on. OFF = today's tile and dialog. VITE_ENABLE_RAFFLE_TILE_SHEET=true.
-  raffleTileSheet:     import.meta.env.VITE_ENABLE_RAFFLE_TILE_SHEET === 'true',
   // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // /raffle/win/:token polish (shorter gate, door-photo wording, flyers, contact buttons). OFF = today's screens.
@@ -340,8 +337,6 @@ export const flags = {
   rafflePrivacyLine:   import.meta.env.VITE_ENABLE_RAFFLE_PRIVACY_LINE === 'true',
   // Raffle waiting (brief #2233): once the visitor is in, the event-page raffle tile shows "Recent winners"
   // (up to 6) and "The more draws you're in, the more chances you get." OFF = today's tile, unchanged.
-  // Turn on with VITE_ENABLE_RAFFLE_WINNERS_WALL=true (Vercel env) -- no code change.
-  raffleWinnersWall:   import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_WALL === 'true',
   // Event-page raffle tile: "Recent winners" strip (6 latest, from raffle_winners_wall_v1) for everyone, with a
   // "See all winners" link to /raffles. Replaces the joined-only wall above when it has winners.
   // OFF = today's tile, unchanged. Turn on with VITE_ENABLE_RAFFLE_WINNERS_STRIP=true.

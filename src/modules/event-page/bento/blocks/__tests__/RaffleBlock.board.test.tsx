@@ -9,7 +9,7 @@ import { rafflePoolJoinedKey } from '@/lib/raffleSession';
 import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
-  flag: { raffleV2: true },
+  flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
   board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() },
 }));
 
@@ -153,13 +153,15 @@ describe('winner chips (flag on)', () => {
   });
 });
 
-describe('winner strip (flag off = today)', () => {
+describe('winner strip (See who won needs rafflesPage)', () => {
   it('old text strip and See who won link', () => {
     vi.stubEnv('VITE_ENABLE_RAFFLE_MULTI_WINNER', 'false');
+    h.flag.rafflesPage = true;
     show(nightWith([{ first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' }]));
     expect(screen.getByTestId('raffle-winner-strip').textContent).toContain('Ana won this night');
     expect(screen.queryByTestId('raffle-winner-chip')).toBeNull();
     expect(screen.getByTestId('raffle-see-who-won').getAttribute('href')).toBe('/raffles');
+    h.flag.rafflesPage = false;
     vi.unstubAllEnvs();
   });
 });
