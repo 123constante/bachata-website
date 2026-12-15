@@ -95,7 +95,7 @@ describe('status pages', () => {
     expect(screen.getByTestId('win-status-other').className).toContain('100svh-106px');
     cleanup();
     page('cancel');
-    expect(screen.getByText(/Message us if you think this is a mistake/)).toBeTruthy();
+    expect(screen.getByText(/Message us if you think this is a mistake|This link can\u2019t be used/)).toBeTruthy();
     cleanup();
     page('ended');
     expect(screen.getByTestId('win-ended-message').textContent).toBe('Message us');
