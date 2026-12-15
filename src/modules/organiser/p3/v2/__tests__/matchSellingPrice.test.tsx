@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PriceSheet, type PriceSheetProps } from '../PriceSheet';
+import { PriceSheet, shortNightDate, type PriceSheetProps } from '../PriceSheet';
 
 const base = (o: Partial<PriceSheetProps> = {}): PriceSheetProps => ({
   state: 'tickets', weekly: true, long: 'Fri 18 Dec', day: 'Friday', doorPrice: null, link: null, ticketsKnown: true,
@@ -45,6 +45,22 @@ describe('match selling price pop-up', () => {
       expect(p.onGoTickets).toHaveBeenCalled(); // routing unchanged
       cleanup();
     }
+  });
+
+  it('flag on: loading frame already has the matched chrome; flag off keeps the old look', () => {
+    render(<PriceSheet {...base({ state: 'loading', matchSelling: true })} />);
+    expect(document.querySelector('.ev2-sheet.pm-sheet.tk-sheet')).not.toBeNull();
+    expect(document.querySelector('.ev2-sheet-x')).toBeNull();
+    expect(screen.getByText('Close')).toBeTruthy();
+    cleanup();
+    render(<PriceSheet {...base({ state: 'loading' })} />);
+    expect(document.querySelector('.tk-sheet')).toBeNull();
+    expect(document.querySelector('.ev2-sheet-x')).not.toBeNull();
+  });
+
+  it('short date line reads "Fri 18 Dec"', () => {
+    expect(shortNightDate('2026-12-18', 'Friday 18 December')).toBe('Fri 18 Dec');
+    expect(shortNightDate(undefined, 'Friday 18 December')).toBe('Friday 18 December');
   });
 
   it('flag off: old look and words kept', () => {

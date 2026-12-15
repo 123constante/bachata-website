@@ -84,6 +84,16 @@ export interface PriceSheetProps {
   shortDate?: string;
 }
 
+/** Matched look date line: "Fri 18 Dec" (London date, English, no year). Falls back to the long words. */
+export function shortNightDate(iso: string | null | undefined, fallback: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  if (!m) return fallback;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  if (Number.isNaN(d.getTime())) return fallback;
+  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  return `${f({ weekday: 'short' })} ${f({ day: 'numeric' })} ${f({ month: 'short' })}`;
+}
+
 /** SH-PRICE: the price of this one night, in the prototype's five states. */
 export function PriceSheet(p: PriceSheetProps) {
   const [door, setDoor] = useState(p.doorPrice != null ? String(p.doorPrice) : '');
@@ -229,7 +239,7 @@ export function PriceSheet(p: PriceSheetProps) {
       </>
     );
   }
-  const matched = !!p.matchSelling && p.state === 'tickets';
+  const matched = !!p.matchSelling;
   return (
     <V2Sheet open title={matched ? P.matchTitle : V2.price} onClose={p.onClose} {...(matched ? { className: 'pm-sheet tk-sheet', closeWord: 'Close' } : {})}>
       <div className="grp" data-testid="price-sheet" data-state={p.state}>{body}</div>
@@ -349,6 +359,6 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   return (
     <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
-      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} shortDate={dateWords} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
+      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} shortDate={matchSelling ? shortNightDate(date.occurrence_date, dateWords) : undefined} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );
 }
