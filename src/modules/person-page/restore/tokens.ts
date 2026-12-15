@@ -14,6 +14,6 @@ export const rt = {
   copyBox: { bg: 'rgba(255, 255, 255, 0.05)', border: 'rgba(255, 255, 255, 0.14)', radius: 12, padX: 12, padY: 10, marginX: 12, marginBottom: 4, gap: 4 },
   rowHeight: 44,            // div.row1 and button.act height
   actGap: 4,
-  fonts: { body: 'Inter, system-ui, sans-serif', heading: '"Space Grotesk", Inter, system-ui, sans-serif' },
+  fonts: { body: '"Inter Variable", Inter, system-ui, sans-serif', heading: '"Space Grotesk", "Inter Variable", Inter, system-ui, sans-serif' },
   size: { act: 13, status: 12, copyLabel: 13, copyUrl: 15, copyHint: 12 },
 } as const;

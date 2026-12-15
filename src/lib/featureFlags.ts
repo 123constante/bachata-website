@@ -67,9 +67,6 @@ export const flags = {
   // Event-page raffle tile opens the same black + orange /raffles entry sheet, with plainer copy and an in-sheet
   // "closed" note. Only read when raffleV2 is on. OFF = today's tile and dialog. VITE_ENABLE_RAFFLE_TILE_SHEET=true.
   raffleTileSheet:     import.meta.env.VITE_ENABLE_RAFFLE_TILE_SHEET === 'true',
-  // Door page "Already admitted": friendly London time ("Used today at 20:00") instead of the raw value.
-  // OFF = today's door screen, unchanged. Turn on with VITE_ENABLE_RAFFLE_DOOR_TIME=true.
-  raffleDoorTime:      import.meta.env.VITE_ENABLE_RAFFLE_DOOR_TIME === 'true',
   // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // /raffle/win/:token polish (shorter gate, door-photo wording, flyers, contact buttons). OFF = today's screens.
@@ -328,10 +325,6 @@ export const flags = {
   stripeNudgeV2:       import.meta.env.VITE_ENABLE_STRIPE_NUDGE_V2 === 'true',
   // Organiser guards B (docs/briefs/organiser-team-guards-b.md): no Remove on your own last organiser page (Ask the team instead), and a Stripe card when payouts are not on yet. OFF = today. VITE_ENABLE_ORGANISER_GUARDS_B=true.
   organiserGuardsB:    import.meta.env.VITE_ENABLE_ORGANISER_GUARDS_B === 'true',
-  // Finished / cancelled night notes on the event page (docs: brief #2148): a finished-night card and a cancelled-night
-  // red bar, each with a button to the next night. OFF = the event page is exactly as before.
-  // Turn on with VITE_ENABLE_NIGHT_NOTES=true (Vercel env) -- no code change.
-  nightNotes:          import.meta.env.VITE_ENABLE_NIGHT_NOTES === 'true',
   // Organiser Team R2 (brief #2161): one list with two switches (Can sign in / On public page) + Recent changes.
   // OFF = the R4Team screen exactly as before. Turn on with VITE_ENABLE_ORGANISER_TEAM_R2=true (Vercel env).
   organiserTeamR2:     import.meta.env.VITE_ENABLE_ORGANISER_TEAM_R2 === 'true',
@@ -371,10 +364,6 @@ export const flags = {
   // "See all winners" link to /raffles. Replaces the joined-only wall above when it has winners.
   // OFF = today's tile, unchanged. Turn on with VITE_ENABLE_RAFFLE_WINNERS_STRIP=true.
   raffleWinnersStrip:  import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_STRIP === 'true',
-  // Dancer home "Is this you?" card: asks a new account whether a team-made page matching their name + city is theirs.
-  // OFF = today's home, unchanged. Needs the admin RPCs (my_profile_match_candidates_v1, answer_profile_match_v1).
-  // Turn on with VITE_ENABLE_PROFILE_MATCH_ASK=true (Vercel env) -- no code change.
-  profileMatchAsk:     import.meta.env.VITE_ENABLE_PROFILE_MATCH_ASK === 'true',
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',
@@ -431,6 +420,9 @@ export const flags = {
   // Dancer page restore (dancer-restore W2a): new top row (Back / Share) for the restored dancer page. Building blocks only.
   // OFF = today's page exactly. Turn on with VITE_ENABLE_DANCER_RESTORE=true (Vercel env) -- no code change.
   dancerRestore:       import.meta.env.VITE_ENABLE_DANCER_RESTORE === 'true',
+  // Teachers page "Other cities" under London's list (teacher onboarding S1b), and the same group on the server list.
+  // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change.
+  teacherOtherCities:  import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

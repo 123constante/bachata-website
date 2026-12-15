@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ on: true, fetch: vi.fn(), answer: vi.fn() }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get profileMatchAsk() { return h.on; } } }));
+const h = vi.hoisted(() => ({ fetch: vi.fn(), answer: vi.fn() }));
 vi.mock('@/lib/profileMatch', () => ({ fetchMatchCandidates: h.fetch, answerMatch: h.answer }));
 
 import { MatchAskCard } from '../MatchAskCard';
@@ -14,16 +13,8 @@ const renderCard = () =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MatchAskCard /></QueryClientProvider>);
 
 describe('MatchAskCard', () => {
-  beforeEach(() => { h.on = true; h.fetch.mockReset(); h.answer.mockReset(); });
+  beforeEach(() => { h.fetch.mockReset(); h.answer.mockReset(); });
   afterEach(cleanup);
-
-  it('flag off renders nothing', async () => {
-    h.on = false; h.fetch.mockResolvedValue([cand]);
-    const { container } = renderCard();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(container.innerHTML).toBe('');
-    expect(h.fetch).not.toHaveBeenCalled();
-  });
 
   it('0 candidates renders nothing', async () => {
     h.fetch.mockResolvedValue([]);
