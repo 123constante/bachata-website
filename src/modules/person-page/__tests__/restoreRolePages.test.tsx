@@ -68,17 +68,34 @@ describe('Done when 6: teacher page', () => {
   it('same boxes + flag, About above Next classes, future classes only, Share, sign-up box, no phone / WhatsApp / email', async () => {
     open(TeacherProfile, '/teachers/example-person');
     await screen.findByText('Example Beginners Class');
-    expect(h2s()).toEqual(['Teacher', 'About me', 'Next classes', 'Details']);
+    expect(h2s()).toEqual(['Teacher', 'Styles', 'About me', 'Next classes', 'Details']);
     expect(document.querySelector('[data-nationality-flag="ES"]')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Share/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'Create your profile' })).toBeTruthy();
     expect(screen.getByText('Example Beginners Class').closest('a')!.getAttribute('href')).toBe('/event/e1');
     expect(screen.queryByText('Old Class')).toBeNull();
     const val = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
-    expect([screen.getByText('London').tagName, val('Years teaching'), val('Styles'), val('Roots'), val('Instagram')]).toEqual(['P', '3', 'Bachata, Moderna, Fusion', 'Spain', '@example.teacher']);
+    expect([screen.getByText('London').tagName, val('Years teaching'), val('Bachata'), val('Roots'), val('Instagram')]).toEqual(['P', '3', 'General, Moderna, Fusion', 'Spain', '@example.teacher']);
     const body = document.body.textContent ?? '';
     for (const hidden of ['900999', '900888', 'hidden@example.com', 'Facebook']) expect(body).not.toContain(hidden);
     expect(Array.from(screen.getByTestId('restore-tabs').children).map((c) => c.textContent)).toEqual(['Dancer', 'Teacher', 'DJ', 'Team']);
+  });
+  it.each([
+    ['all bare', ['Moderna', 'Fusion', 'Sensual'], 'Bachata', 'Moderna, Fusion, Sensual'],
+    ['mixed', ['Bachata Sensual', 'Salsa On1', 'Zouk'], 'Other dances', 'Zouk'],
+    ['skills + junk', ['Musicality', 'Ladies styling', 'ghghg'], 'Skills', 'Musicality, Ladies styling'],
+  ])('teacher Styles box, %s', async (_n, styles, label, want) => {
+    m.rpc.get_public_teacher_detail_v1 = ok([{ ...teacher, teaching_styles: styles }]);
+    open(TeacherProfile, '/teachers/example-person');
+    await screen.findByText('Example Beginners Class');
+    expect(screen.getByText(label, { selector: 'em' }).nextElementSibling?.textContent).toBe(want);
+    expect(screen.queryByText('Other', { selector: 'em' })).toBeNull();
+  });
+  it('teacher with years but no styles: no Styles box', async () => {
+    m.rpc.get_public_teacher_detail_v1 = ok([{ ...teacher, teaching_styles: [] }]);
+    open(TeacherProfile, '/teachers/example-person');
+    await screen.findByText('Example Beginners Class');
+    expect(h2s()).toEqual(['Teacher', 'About me', 'Next classes', 'Details']);
   });
   it('teacher pages closed (teacherDetail off): the teacher page keeps its own tab, current', async () => {
     (flags as { teacherDetail: boolean }).teacherDetail = false;
@@ -132,6 +149,16 @@ describe('Done when 6: DJ page', () => {
     expect(await screen.findByText('No DJ details or events added yet.')).toBeTruthy();
     expect(h2s()[0]).toBe('DJ');
   });
+  it('unnamed event shows "Event", a named one keeps its name, no "gig" anywhere', async () => {
+    m.rpc.get_profile_event_timeline_v2 = ok([
+      { ...timeline[0], event_name: null },
+      { ...timeline[1], event_name: 'Named Social' },
+    ]);
+    open(DJProfile, '/djs/example-person');
+    expect(await screen.findByText('Named Social')).toBeTruthy();
+    expect(screen.getByText('Event')).toBeTruthy();
+    expect(/gig/i.test(document.body.textContent ?? '')).toBe(false);
+  });
   it('not found box', async () => {
     m.rpc.get_public_dj_v1 = ok(null);
     open(DJProfile, '/djs/example-person');
@@ -144,7 +171,7 @@ describe('Done when 10: a failed side read never takes the page down', () => {
     m.rpc.get_profile_event_timeline_v2 = down;
     open(TeacherProfile, '/teachers/example-person');
     expect(await screen.findByText('Classes could not load.')).toBeTruthy();
-    expect(h2s()).toEqual(['Teacher', 'About me', 'Next classes', 'Details']);
+    expect(h2s()).toEqual(['Teacher', 'Styles', 'About me', 'Next classes', 'Details']);
   });
   it('DJ events + extras reads fail, no snapshot: "Events could not load.", no About, no tabs, page up', async () => {
     m.rpc.get_profile_event_timeline_v2 = down;
