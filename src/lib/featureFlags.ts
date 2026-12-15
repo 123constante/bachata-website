@@ -418,6 +418,9 @@ export const flags = {
   refCapture:          import.meta.env.VITE_ENABLE_REF_CAPTURE === 'true',
   // Organiser night share links carry ?ref=<share code> for owners/managers. OFF by default. VITE_ENABLE_REF_LINKS=true to enable.
   refLinks:            import.meta.env.VITE_ENABLE_REF_LINKS === 'true',
+  // Dancer page restore (dancer-restore W2a): new top row (Back / Share) for the restored dancer page. Building blocks only.
+  // OFF = today's page exactly. Turn on with VITE_ENABLE_DANCER_RESTORE=true (Vercel env) -- no code change.
+  dancerRestore:       import.meta.env.VITE_ENABLE_DANCER_RESTORE === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
