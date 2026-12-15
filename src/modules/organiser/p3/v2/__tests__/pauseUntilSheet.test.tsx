@@ -37,13 +37,18 @@ describe('PauseUntilSheet', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith('2027-01-20');
   });
-  it('Pick a date lists only this event\'s own coming nights', () => {
+  it('Pick a date is a month calendar: any day tomorrow..today+365, one pick, ONE confirm', () => {
     const { onConfirm } = mount();
     fireEvent.click(btn('Pick a date'));
-    expect(screen.getByTestId('evs-nights').querySelectorAll('button')).toHaveLength(NIGHTS.length);
-    fireEvent.click(btn('Wed 6 Jan'));
-    fireEvent.click(btn('Pause until 6 Jan'));
-    expect(onConfirm).toHaveBeenCalledWith('2027-01-06');
+    expect(screen.getByTestId('pu-cal-month').textContent).toBe('December 2026');
+    expect((btn('Tue 15 Dec') as HTMLButtonElement).disabled).toBe(true);
+    expect(btn('Wed 16 Dec').disabled).toBe(false);
+    fireEvent.click(btn('Next month'));
+    expect(screen.getByTestId('pu-cal-month').textContent).toBe('January 2027');
+    fireEvent.click(btn('Thu 7 Jan'));
+    fireEvent.click(btn('Pause until 7 Jan'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith('2027-01-07');
   });
   it('Not sure yet is only a choice: it shows the line, the button says Pause, and nothing saves until Pause', () => {
     const { onConfirm } = mount();
@@ -61,15 +66,22 @@ describe('PauseUntilSheet', () => {
     expect(screen.getByTestId('evs-back-on-box').textContent).toContain('Back on Wed 20 Jan');
     expect(html()).toContain('Hidden from the calendar until then. It goes live by itself that morning.');
   });
-  it('offers only tomorrow..today+365', () => {
-    mount({ nights: ['2026-12-15', '2026-12-16', '2027-12-15', '2027-12-16'] });
+  it('calendar limits: day before tomorrow and after today+365 are off; no month before or after the window', () => {
+    mount();
     fireEvent.click(btn('Pick a date'));
-    expect(screen.getByTestId('evs-nights').querySelectorAll('button')).toHaveLength(2);
+    expect(btn('Previous month').disabled).toBe(true);
+    for (let i = 0; i < 12; i++) fireEvent.click(btn('Next month'));
+    expect(screen.getByTestId('pu-cal-month').textContent).toBe('December 2027');
+    expect(btn('Wed 15 Dec').disabled).toBe(false);
+    expect(btn('Thu 16 Dec').disabled).toBe(true);
+    expect(btn('Next month').disabled).toBe(true);
   });
   it('busy: Loading shows, the button says Pausing and a second tap sends nothing', () => {
     const { onConfirm } = mount({ busy: true });
     expect(screen.getByTestId('evs-loading').textContent).toBe('Loading');
-    fireEvent.click(screen.getByTestId('evs-not-sure'));
+    expect(screen.getByTestId('evs-skeleton').querySelectorAll('.pu-skel')).toHaveLength(5);
+    expect(btn('Pausing\u2026').disabled).toBe(true);
+    fireEvent.click(btn('Pausing\u2026'));
     expect(onConfirm).not.toHaveBeenCalled();
   });
   it('blocked: lists the nights, hides raw text, Pick another day keeps the chosen date', () => {
