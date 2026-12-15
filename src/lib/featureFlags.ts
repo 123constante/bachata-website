@@ -319,11 +319,6 @@ export const flags = {
   teachRequests: import.meta.env.VITE_ENABLE_TEACH_REQUESTS === 'true',
   // New event pre-fills class teachers from the organiser's latest event (brief #2345). OFF = no read, no note.
   teachPrefill: import.meta.env.VITE_ENABLE_TEACH_PREFILL === 'true',
-  // Raffle data requests (brief #2227): one line in /privacy to a /privacy/raffle-data page with an Email us button,
-  // and "You agreed on 24 Nov 2026" on the export page. OFF = every screen exactly as before.
-  // Turn on with VITE_ENABLE_RAFFLE_PRIVACY_LINE=true (Vercel env) -- no code change.
-  rafflePrivacyLine:   import.meta.env.VITE_ENABLE_RAFFLE_PRIVACY_LINE === 'true',
-
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',
