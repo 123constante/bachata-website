@@ -73,6 +73,8 @@ export interface PriceSheetProps {
   onGoTickets: () => void;
   /** one-off, link mode: the Link to buy tickets sheet (tap 56) */
   onLink: () => void;
+  /** weekly, link mode: the SERIES has its own link, so "change every <day>" opens the link sheet (onLink) */
+  seriesLink?: boolean;
   onClose: () => void;
 }
 
@@ -162,7 +164,7 @@ export function PriceSheet(p: PriceSheetProps) {
       <>
         <p className="txt" data-testid="price-link-text">{P.buyAt(p.link || P.yourLink)}</p>
         {p.weekly ? (
-          <button type="button" className="lnk" data-testid="price-usual-link" onClick={p.onGoTickets}>{P.changeEvery(p.day)}</button>
+          <button type="button" className="lnk" data-testid="price-usual-link" onClick={p.seriesLink ? p.onLink : p.onGoTickets}>{P.changeEvery(p.day)}</button>
         ) : (
           <>
             <button type="button" className="btn sec" data-testid="price-change-link" onClick={p.onLink}>{P.changeLink}</button>
@@ -324,6 +326,6 @@ export function NightPriceSheet({ ws, date, detail, weekly, long, day, dateWords
   return (
     <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
-      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} onClose={onClose} />
+      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );
 }
