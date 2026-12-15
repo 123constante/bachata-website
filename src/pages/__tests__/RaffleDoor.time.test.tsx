@@ -3,8 +3,6 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ flags: { raffleDoorTime: false } }));
-vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: vi.fn() }));
 vi.mock('@/lib/seo', () => ({ useSeo: () => undefined }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
@@ -35,19 +33,14 @@ describe('already admitted screen keep-list', () => {
     admittedByUs: false,
     result: parseDoorResult({ status: 'already_admitted', name: 'Aisha K.', event: 'Friday Social', date: '2026-11-28', admitted_at_local: '2026-11-26T20:00:00', photo_url: 'https://x.test/p.jpg' }),
   };
-  for (const on of [false, true]) {
-    it(`flag ${on ? 'on' : 'off'} keeps every line`, () => {
-      h.flags.raffleDoorTime = on;
-      render(<DoorScreen view={view} busy={false} onAdmit={() => undefined} onRetry={() => undefined} />);
-      expect(screen.getByText('Already admitted')).toBeTruthy();
-      expect(screen.getByText('Aisha K.')).toBeTruthy();
-      expect(screen.getByText(/Friday Social/).textContent).toContain('Sat 28 Nov');
-      expect(screen.getByTestId('door-photo')).toBeTruthy();
-      expect(screen.getByTestId('door-photo-rule')).toBeTruthy();
-      expect(screen.queryByText('Admit')).toBeNull();
-      const used = screen.getByTestId('door-used-at').textContent;
-      if (on) expect(used).toMatch(/^Used .* at 20:00\.$/);
-      else expect(used).toBe('This prize was used at 2026-11-26T20:00:00.');
-    });
-  }
+  it('keeps every line', () => {
+    render(<DoorScreen view={view} busy={false} onAdmit={() => undefined} onRetry={() => undefined} />);
+    expect(screen.getByText('Already admitted')).toBeTruthy();
+    expect(screen.getByText('Aisha K.')).toBeTruthy();
+    expect(screen.getByText(/Friday Social/).textContent).toContain('Sat 28 Nov');
+    expect(screen.getByTestId('door-photo')).toBeTruthy();
+    expect(screen.getByTestId('door-photo-rule')).toBeTruthy();
+    expect(screen.queryByText('Admit')).toBeNull();
+    expect(screen.getByTestId('door-used-at').textContent).toMatch(/^Used .* at 20:00\.$/);
+  });
 });
