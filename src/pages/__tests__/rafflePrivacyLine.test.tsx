@@ -1,15 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const flagState = vi.hoisted(() => ({ on: false }));
-vi.mock('@/lib/featureFlags', () => ({
-  flags: new Proxy({}, { get: (_t, k) => (k === 'rafflePrivacyLine' ? flagState.on : false) }),
-}));
 vi.mock('@/lib/seo', () => ({ useSeo: () => {}, buildSeoForRoute: () => ({}) }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-vi.mock('@/pages/NotFound', () => ({ default: () => <div>not-found</div> }));
 
 import Privacy from '@/pages/Privacy';
 import PrivacyRaffleData from '@/pages/PrivacyRaffleData';
@@ -18,24 +13,17 @@ import { formatAgreedDate } from '@/pages/ExportGuestEntry';
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('raffle privacy line', () => {
-  beforeEach(() => { flagState.on = false; });
   afterEach(cleanup);
 
-  it('flag off: privacy keeps its sections, no raffle line, new page is not found', () => {
+  it('privacy keeps its sections and always shows the raffle line', () => {
     wrap(<Privacy />);
     expect(screen.getByText('Your rights')).toBeTruthy();
     expect(screen.getByText('Download or delete your data')).toBeTruthy();
-    expect(screen.queryByTestId('privacy-raffle-line')).toBeNull();
-    wrap(<PrivacyRaffleData />);
-    expect(screen.getByText('not-found')).toBeTruthy();
+    expect(screen.getByTestId('privacy-raffle-line')).toBeTruthy();
+    expect(screen.getByText('Ask us here.').getAttribute('href')).toBe('/privacy/raffle-data');
   });
 
-  it('flag on: privacy keeps its sections and gains the line; new page has Email us', () => {
-    flagState.on = true;
-    wrap(<Privacy />);
-    expect(screen.getByText('Your rights')).toBeTruthy();
-    expect(screen.getByText('Download or delete your data')).toBeTruthy();
-    expect(screen.getByText('Ask us here.').getAttribute('href')).toBe('/privacy/raffle-data');
+  it('raffle data page has Email us', () => {
     wrap(<PrivacyRaffleData />);
     const a = screen.getByText('Email us');
     expect(a.getAttribute('href')).toContain('subject=Raffle%20data%20request');

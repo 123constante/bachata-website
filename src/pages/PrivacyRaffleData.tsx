@@ -1,15 +1,12 @@
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo } from '@/lib/seo';
-import { flags } from '@/lib/featureFlags';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
-import NotFound from '@/pages/NotFound';
 
 const MAILTO = `mailto:${ACCOUNT_CONTACT_EMAIL}?subject=${encodeURIComponent('Raffle data request')}`;
 
 const PrivacyRaffleData = () => {
   useSeo({ title: 'Raffle data request', description: 'Ask us to erase or send you a copy of your raffle data.', noindex: true });
-  if (!flags.rafflePrivacyLine) return <NotFound />;
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('privacy')}>
       <article className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-24 pt-3 text-sm text-foreground" data-testid="privacy-raffle-data">
