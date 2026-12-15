@@ -7,13 +7,14 @@ import { useOrganiserHome } from '../../events/eventsApi';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
 import { lifecycleCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
+import { flags } from '@/lib/featureFlags';
 import { removePlan } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
-import { CancelAllSheet, EndSheet, PauseSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
-import { seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
+import { CancelAllSheet, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
+import { pauseNights, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
 /** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
@@ -63,6 +64,7 @@ export function EventStatus(p: Props) {
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<string>('');
   const [working, setWorking] = useState(false);
+  const [pauseFail, setPauseFail] = useState<{ text: string; network: boolean } | null>(null);
 
   const allowed = (home.data?.organisers ?? []).some((o) => (o.role === 'owner' || o.role === 'manager') && o.series.some((x) => x.id === s.id));
   if (!allowed) return null;
@@ -81,7 +83,7 @@ export function EventStatus(p: Props) {
     : soldRaw.state === 'loading' || !reasons.data ? { kind: 'loading' } : { kind: 'known', count: soldRaw.count };
   const retrySold = () => { soldRaw?.retry(); void reasons.refetch(); };
 
-  const close = () => { setOpen(null); setError(null); };
+  const close = () => { setOpen(null); setError(null); setPauseFail(null); };
   const done = (to: string, state?: Record<string, unknown>) => {
     // Leave first: the workspace refetch (started by useV2Save) must never render the archived pop-up on this page.
     navigate(to, state ? { state } : undefined);
@@ -104,6 +106,18 @@ export function EventStatus(p: Props) {
   };
 
   const pause = () => run(() => send('Paused', lifecycleCommand('paused')), () => done(P3_PATHS.events));
+  /** Pause until a date (flag pauseUntil): ONE command carrying back_on (null = Not sure yet). The chosen date lives in the sheet, so no refusal loses it. */
+  const pauseUntil = async (backOn: string | null) => {
+    if (working) return;
+    setPauseFail(null);
+    setWorking(true);
+    try {
+      const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], 'Paused', { noUndo: true });
+      if (r.ok) done(P3_PATHS.events);
+      else setPauseFail(r.raw ?? { text: '', network: false });
+    } finally { setWorking(false); }
+  };
+  const nights = pauseNights(ws.dates, s.removed_dates ?? [], today);
   const end = (pick: { last: string | null; answer: TonightAnswer | null }) => run(
     () => (p.weekly && p.onEnd ? p.onEnd(pick.last ?? '', pick.answer) : send('Ended', endRunCommand(pick.answer))),
     (r) => {
@@ -131,7 +145,11 @@ export function EventStatus(p: Props) {
           onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
           onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
       )}
-      {open === 'pause' && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
+      {open === 'pause' && !flags.pauseUntil && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
+      {open === 'pause' && flags.pauseUntil && (
+        <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={close}
+          onConfirm={(b) => void pauseUntil(b)} onSeeDates={() => { close(); navigate(P3_PATHS.eventDates(s.id)); }} onClearFailure={() => setPauseFail(null)} />
+      )}
       {open === 'cancelall' && (
         <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={close} onRetrySold={retrySold}
           onSeeBuyers={() => p.onOpenTickets?.()} onConfirm={() => void cancelAll()} />

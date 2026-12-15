@@ -4,7 +4,7 @@ import { envelope, newIdempotencyKey } from '../../shared/seriesCommands';
 import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
 import { eventWorkspaceQueryKey, useSendOnce } from '../../shared/runCommands';
 import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runOccurrenceCommand, saveOccurrenceProgramme } from '../../shared/selfServeApi';
-import { commandErrorMessage } from '../../shared/selfServeErrors';
+import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
 import { Sheet } from '../screens/Sheet';
 import { V2 } from './copy';
 import { runHeld, summaryOf, type SaveHold, type WriteStep } from './editorModel';
@@ -25,12 +25,15 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The refusal as the server sent it, for a caller that words one refusal itself (pause until). Never shown.
+  const rawError = useRef<{ text: string; network: boolean } | null>(null);
   const run = async (steps: WriteStep[]): Promise<boolean> => {
     if (!steps.length || running.current) return false;
     running.current = true;
     lastRun.current = { landed: 0, total: 0 }; // never report an earlier run's counts for this one
     setBusy(true);
     setError(null);
+    rawError.current = null;
     try {
       const r = await runHeld(steps, held.current, seriesVersion, async (step, v, occV, key) => {
         if (step.target === 'programme') return saveOccurrenceProgramme(step.id, occV ?? step.version ?? 0, step.payload ?? []);
@@ -41,7 +44,12 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
       held.current = r.hold;
       lastRun.current = { landed: r.landed, total: steps.length };
       setFailed(r.failed);
-      if (r.error) { setError(commandErrorMessage(r.error)); return false; }
+      if (r.error) {
+        const m = (r.error as { message?: unknown } | null)?.message;
+        rawError.current = { text: typeof m === 'string' ? m : '', network: isNetworkFailure(r.error) };
+        setError(commandErrorMessage(r.error));
+        return false;
+      }
       return true;
     } finally {
       invalidatePublicEventCaches(qc);
@@ -56,7 +64,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     }
   };
   const forget = () => { held.current = null; setFailed([]); setError(null); };
-  return { run, busy, failed, error, forget, lastRun };
+  return { run, busy, failed, error, forget, lastRun, rawError };
 }
 
 /** Finding 12: a toast above the save bar, at most 2 lines, shown at least 4 s. */

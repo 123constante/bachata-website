@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { V2Sheet } from './V2Sheet';
+import { PauseCalendar } from './PauseCalendar';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
-  EVS, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
+  EVS, PAUSE_UNTIL, dayMonth, inPauseWindow, pauseFailure, pausePicks, shortDay, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -99,6 +100,120 @@ export function PauseSheet(p: PauseSheetProps) {
       <button type="button" className="evs-main" data-testid="evs-confirm" disabled={p.busy} onClick={p.onConfirm}>{EVS.pauseGo}</button>
       <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{EVS.pauseKeep}</button>
     </Sheet>
+  );
+}
+
+// ---- Pause until a date (flag pauseUntil; the plain PauseSheet above stays for flag OFF) ---
+
+export interface PauseUntilSheetProps extends EventStatusCommon {
+  /**
+   * The event's REAL coming nights, YYYY-MM-DD, from pauseNights(): not cancelled, not in series.removed_dates,
+   * tomorrow onward (Europe/London). The quick picks land on these and the calendar enables ONLY these days
+   * (to the last night or today+365, whichever is earlier). null = dates not loaded yet: the sheet shows the skeleton.
+   */
+  nights: readonly string[] | null;
+  today: string;
+  /** The refusal of the last try (raw, never shown), or null. */
+  failure: { text: string; network: boolean } | null;
+  /** back_on (YYYY-MM-DD) or null for Not sure yet. ONE call per tap. */
+  onConfirm: (backOn: string | null) => void;
+  /** Clears the last refusal (Back, Pick another day). */
+  onClearFailure: () => void;
+  onSeeDates?: () => void;
+}
+
+function PU({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return <V2Sheet open title={title} onClose={onClose} closeWord={EVS.close} className="evs-sheet evs-pu">{children}</V2Sheet>;
+}
+
+export function PauseUntilSheet(p: PauseUntilSheetProps) {
+  const T = PAUSE_UNTIL;
+  const [pick, setPick] = useState<string | null>(null);
+  const [cal, setCal] = useState(false);
+  /** "Not sure yet" is a CHOICE (no date); nothing saves until Pause. */
+  const [noDate, setNoDate] = useState(false);
+  /** The back_on of the last confirm (undefined = nothing sent yet): a refusal shows and resends THIS date. */
+  const [sent, setSent] = useState<string | null | undefined>(undefined);
+  const picks = pausePicks(p.nights ?? [], p.today);
+  const fail = p.failure ? pauseFailure(p.failure) : null;
+  /** "Pick a date" looks chosen only when a calendar day is the pick, never merely because the calendar is open. */
+  const customPick = !!pick && !picks.some((o) => o.date === pick);
+  const ready = !!pick || noDate;
+  const hasNight = (p.nights ?? []).some((k) => inPauseWindow(k, p.today));
+  const send = (d: string | null) => { if (p.busy) return; setSent(d); p.onConfirm(d); };
+  const go = () => { if (ready) send(pick); };
+  const goLabel = p.busy ? T.pausing : pick ? T.go(dayMonth(pick)) : noDate ? T.goNoDateBtn : T.pickPrompt;
+  const back = () => { setSent(undefined); p.onClearFailure(); };
+  const kept = sent === undefined ? pick : sent;
+  const target = kept ? <div className="pu-target" data-testid="evs-kept"><b>{T.backOn(shortDay(kept))}</b></div> : null;
+
+  if (p.nights === null && !p.busy) {
+    return (
+      <PU onClose={p.onClose} title={T.title(p.name)}>
+        <div className="pu-card pu-skel-wide" data-testid="evs-skeleton" aria-hidden="true" />
+        <div className="pu-grid" aria-hidden="true">{[0, 1, 2, 3].map((i) => <div key={i} className="pu-card pu-skel-tile" />)}</div>
+        <p className="pu-sub pu-loading" role="status" data-testid="evs-loading">{T.loading}</p>
+      </PU>
+    );
+  }
+
+  if (fail?.kind === 'blocked') {
+    return (
+      <PU onClose={p.onClose} title={T.blockedTitle}>
+        <div className="pu-card pu-red">
+          <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? dayMonth(kept) : null)}</b>
+          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{shortDay(d)}</li>)}</ul>
+        </div>
+        <p className="pu-help">{T.blockedHelp}</p>
+        <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
+        <button type="button" className="pu-btn" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
+      </PU>
+    );
+  }
+
+  if (fail) {
+    const offline = fail.kind === 'offline';
+    return (
+      <PU onClose={p.onClose} title={T.title(p.name)}>
+        {offline
+          ? <div className="pu-toast" role="alert" data-testid="evs-error">{T.noSignal}</div>
+          : <div className="pu-card pu-red" role="alert"><b>{T.errTitle}</b><p className="pu-sub" data-testid="evs-error">{fail.line}</p></div>}
+        {target}
+        {(offline || fail.retry) && (
+          <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy}
+            onClick={() => send(kept)}>{p.busy ? T.pausing : offline ? (kept ? T.go(dayMonth(kept)) : T.goNoDateBtn) : T.tryAgain}</button>
+        )}
+        <button type="button" className="pu-btn" data-testid="evs-back" onClick={back}>{T.back}</button>
+      </PU>
+    );
+  }
+
+  return (
+    <PU onClose={p.onClose} title={T.title(p.name)}>
+      <h3 className="pu-h2">{T.ask}</h3>
+      <div className="pu-grid" role="group" aria-label={T.ask}>
+        {picks.map((o) => (
+          <button key={o.label} type="button" className="pu-tile" data-testid="evs-quick" aria-pressed={pick === o.date} disabled={p.busy}
+            onClick={() => { setPick(o.date); setNoDate(false); setCal(false); }}><span>{o.label}</span><span className="pu-sub">{shortDay(o.date)}</span></button>
+        ))}
+        <button type="button" className="pu-tile" data-testid="evs-cal" aria-pressed={customPick} disabled={p.busy} onClick={() => setCal(!cal)}><span>{T.pickDate}</span></button>
+      </div>
+      <button type="button" className="pu-btn pu-quiet" data-testid="evs-not-sure" aria-pressed={noDate} disabled={p.busy} onClick={() => { setPick(null); setNoDate(true); setCal(false); }}>{T.notSure}</button>
+      {cal && (hasNight
+        ? <PauseCalendar nights={p.nights ?? []} today={p.today} value={pick} busy={p.busy} onPick={(d) => { setPick(d); setNoDate(false); }} />
+        : <div className="pu-card pu-note" data-testid="evs-no-nights">{T.noNights} Tap Not sure yet to pause with no date.</div>)}
+      {pick && (
+        <div className="pu-target" data-testid="evs-back-on-box">
+          <b>{T.backOn(shortDay(pick))}</b>
+          <p className="pu-hidden-line">{T.hiddenLine}</p>
+        </div>
+      )}
+      {noDate && !pick && <div className="pu-card pu-note" data-testid="evs-no-date-line">{T.noDateLine}</div>}
+      {p.busy && <p className="pu-sub" role="status" data-testid="evs-loading">{T.loading}</p>}
+      <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy || !ready} onClick={go}>{goLabel}</button>
+      <button type="button" className="pu-btn" data-testid="evs-keep" onClick={p.onClose}>{T.back}</button>
+      <p className="pu-sub">{T.backNote}</p>
+    </PU>
   );
 }
 
