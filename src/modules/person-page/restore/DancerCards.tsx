@@ -13,20 +13,51 @@ export function cleanHref(raw: string | null | undefined): string | null {
   } catch { return null; }
 }
 
-export type StyleFamily = { family: 'Bachata' | 'Salsa' | 'Other'; names: string[] };
+export type StyleFamily = { family: 'Bachata' | 'Salsa' | 'Other dances' | 'Skills'; names: string[] };
 
-/** S5: "Bachata Sensual" -> Bachata: Sensual; bare "Bachata" -> General; same for Salsa; the rest (typed junk too) -> Other. */
+const FAMILY_ORDER = ['Bachata', 'Salsa', 'Other dances', 'Skills'] as const;
+const BARE_BACHATA: Record<string, string | null> = { sensual: null, dominican: null, 'dominican bachata': 'Dominican', moderna: null, traditional: null, tradicional: 'Traditional', fusion: null, influence: null };
+const SKILL = /^(musicality|footwork|body movement)$|styling|shines|technique/;
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * The one grouping for the dancer AND teacher Styles boxes. Bachata (every bachata style, bare or prefixed), Salsa,
+ * Other dances (Zouk, Kizomba, typed junk), Skills. "Bachata Sensual" -> Sensual; bare Bachata / Salsa -> General.
+ */
 export function styleFamilies(styles: readonly unknown[]): StyleFamily[] {
-  const out: Record<StyleFamily['family'], string[]> = { Bachata: [], Salsa: [], Other: [] };
+  const out: Record<StyleFamily['family'], string[]> = { Bachata: [], Salsa: [], 'Other dances': [], Skills: [] };
   for (const raw of styles) {
     if (typeof raw !== 'string' || !raw.trim()) continue;
     const s = raw.trim().replace(/\s+/g, ' ');
-    const m = /^(bachata|salsa)(?:\s+(.+))?$/i.exec(s);
-    const family = m ? (m[1].toLowerCase() === 'bachata' ? 'Bachata' : 'Salsa') : 'Other';
-    const name = m ? (m[2] ?? 'General') : s;
-    if (!out[family].includes(name)) out[family].push(name);
+    const k = s.toLowerCase();
+    let family: StyleFamily['family'] = 'Other dances';
+    let name = s;
+    if (k.startsWith('bachata')) { family = 'Bachata'; name = s.slice(7).trim() || 'General'; }
+    else if (k.startsWith('salsa')) { family = 'Salsa'; name = s.slice(5).trim() || 'General'; }
+    else if (k in BARE_BACHATA) { family = 'Bachata'; name = BARE_BACHATA[k] ?? s; }
+    else if (SKILL.test(k)) family = 'Skills';
+    name = cap(name);
+    if (!out[family].some((n) => n.toLowerCase() === name.toLowerCase())) out[family].push(name);
   }
-  return (['Bachata', 'Salsa', 'Other'] as const).filter((f) => out[f].length).map((family) => ({ family, names: out[family] }));
+  return FAMILY_ORDER.filter((f) => out[f].length).map((family) => ({ family, names: out[family] }));
+}
+
+/** SPEC .fam: the Styles box, grouped. Nothing to group: no box. */
+export function StylesBox({ styles }: { styles: readonly unknown[] }) {
+  const families = styleFamilies(styles);
+  if (!families.length) return null;
+  return (
+    <Card title="Styles">
+      <div style={{ padding: '10px 0 12px' }}>
+        {families.map((f) => (
+          <div key={f.family} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', columnGap: 10, padding: '5px 0 0', fontSize: 15, lineHeight: '21.75px', fontWeight: 600 }}>
+            <em style={{ fontStyle: 'normal', color: rt.accentText }}>{f.family}</em>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.names.join(', ')}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
 }
 
 const list = (xs: readonly unknown[] | null | undefined): string[] =>
@@ -95,18 +126,7 @@ export function DancerCards({ view, extras }: { view: DancerPublicViewModel; ext
             <Row label="Dances as" value={page.role} />
             <Row label="Favourite songs" value={songs.join(', ')} />
           </Card>
-          <Card title="Styles">
-            {families.length ? (
-              <div style={{ padding: '10px 0 12px' }}>
-                {families.map((f) => (
-                  <div key={f.family} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', columnGap: 10, padding: '5px 0 0', fontSize: 15, lineHeight: '21.75px', fontWeight: 600 }}>
-                    <em style={{ fontStyle: 'normal', color: rt.accentText }}>{f.family}</em>
-                    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.names.join(', ')}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </Card>
+          <StylesBox styles={page.styles} />
           <Card title="Achievements">{awards.map((a, i) => <Row key={`${i}-${a}`} icon={cup} value={a} />)}</Card>
           <Card title="About me">{page.bio ? <Bio text={page.bio} /> : null}</Card>
           <Card title="Looking for a dance partner">

@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { PersonTemplateModel, RoleCard } from '../template/model';
 import type { ClassesState } from '../template/TeacherCard';
 import { Card, Row } from './Card';
-import { cleanHref } from './DancerCards';
+import { StylesBox, cleanHref } from './DancerCards';
 import { rt } from './tokens';
 
 // The teacher and DJ boxes of the restored person pages (SPEC.md teacher-* / dj-*). Facts come from
@@ -30,7 +30,7 @@ function NextList({ next, state, failed, none }: { next: Next; state: ClassesSta
       {next.map((c, i) => (
         <Link key={`${c.eventId}-${i}`} to={`/event/${c.eventId}`} style={{ display: 'grid', gridTemplateColumns: '44px 1fr 30px', columnGap: 10, alignItems: 'center', minHeight: 64, padding: '8px 0', borderTop: i ? ROW_RULE : 0, color: rt.ink, textDecoration: 'none' }}>
           <span aria-hidden style={{ width: 44, height: 44, borderRadius: 10, background: 'rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 16, lineHeight: '17.6px', fontWeight: 700 }}>
-            {c.month ? <small style={{ fontSize: 10, lineHeight: '11px', fontWeight: 700, color: rt.accentText }}>{c.month}</small> : null}
+            {c.month ? <small style={{ fontSize: 10, lineHeight: '11px', fontWeight: 700, letterSpacing: '.5px', color: rt.accentText }}>{c.month}</small> : null}
             {c.day}
           </span>
           <span style={{ minWidth: 0, fontSize: 15, lineHeight: '21.75px', fontWeight: 600, overflowWrap: 'anywhere' }}>
@@ -74,19 +74,22 @@ function DetailsBox({ about }: { about: About }) {
 const leadNumber = (headline: string | null): string | null => (headline ? /^\d+/.exec(headline)?.[0] ?? null : null);
 
 /**
- * Teacher (Years teaching, Styles), About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line.
- * Styles is one row, not the mockup's family box: prod teacher styles are mostly bare names ("Moderna", "Fusion",
- * "Bachata" + "Sensual" as separate picks), which styleFamilies (S5, dancer shape) would file under "Other".
+ * Teacher (Years teaching), Styles (own box, grouped like the dancer page: every bachata style under Bachata),
+ * About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line.
  */
 export function TeacherCards({ card, about, state }: { card: Teacher; about: About; state: ClassesState }) {
   const empty = !!card.emptyNote && state === 'loaded';
+  const years = leadNumber(card.headline);
   return (
     <>
-      {/* An array, not a Fragment: Card drops empty Rows and sets dividers only on its direct children. */}
-      <Card title="Teacher">{empty ? <Empty text={card.emptyNote as string} /> : [
-        <Row key="y" label="Years teaching" value={leadNumber(card.headline)} />,
-        <Row key="s" label="Styles" value={card.styles.join(', ')} />,
-      ]}</Card>
+      {empty ? (
+        <Card title="Teacher"><Empty text={card.emptyNote as string} /></Card>
+      ) : (
+        <>
+          <Card title="Teacher">{[<Row key="y" label="Years teaching" value={years} />]}</Card>
+          <StylesBox styles={card.styles} />
+        </>
+      )}
       <AboutBox about={about} />
       {empty ? null : <Card title="Next classes"><NextList next={card.next} state={state} failed="Classes could not load." none={card.noClassesNote} /></Card>}
       <DetailsBox about={about} />
