@@ -3,7 +3,7 @@
 // never kept as local state, so a reload, the back button or a second device all resume correctly.
 // Action outcomes (a code sent, a refused redeem) are mapped here too, one mapping per fact.
 import { type SignupRole } from '@/lib/auth-otp-routing';
-import { classifySendKind, classifyVerifyError, type VerifyFailure } from '@/lib/codeStep';
+import { classifySendKind, classifyVerifyError } from '@/lib/codeStep';
 import { PROFILE_INCOMPLETE_CODE } from '@/lib/accountRouting';
 import type { ProfileCompletionStatus } from '@/lib/profileCompletion';
 // Type only: a value import would put the claim RPC module into this pure model (and break test mocks of it).
@@ -386,7 +386,7 @@ export function classifySendError(error: unknown): JoinStop {
   return { kind: 'network', from: 'send' };
 }
 
-export { classifyVerifyError, type VerifyFailure };
+export { classifyVerifyError };
 
 type BindStatus = 'bound' | 'already_bound' | 'not_open' | 'bad_email' | 'rate_limited';
 export type BindOutcome = { kind: 'status'; status: BindStatus } | { kind: 'unavailable' } | { kind: 'failed' };

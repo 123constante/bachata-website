@@ -86,11 +86,11 @@ export function verifyCodeError(e: AuthErrorLike): string {
 export const CODE_STEP_MODE = 'tickets';
 /** Send and verify give up after this long; the buyer sees the connection line. */
 export const CODE_STEP_TIMEOUT_MS = 20_000;
-export const NO_CONNECTION_LINE = 'No connection. Check your signal and try again.';
-export const BLOCKED_PROVIDER_LINE = 'This email provider is not accepted. Please use another email address.';
-export const INVITE_ONLY_LINE = 'Sign-up is invite only right now. Use the email you were invited with.';
-export const SEND_FAILED_LINE = 'We could not send the code. Please try again.';
-export const VERIFY_FAILED_LINE = 'Something went wrong. Please try again.';
+const NO_CONNECTION_LINE = 'No connection. Check your signal and try again.';
+const BLOCKED_PROVIDER_LINE = 'This email provider is not accepted. Please use another email address.';
+const INVITE_ONLY_LINE = 'Sign-up is invite only right now. Use the email you were invited with.';
+const SEND_FAILED_LINE = 'We could not send the code. Please try again.';
+const VERIFY_FAILED_LINE = 'Something went wrong. Please try again.';
 
 /** signInWithOtp failed (or timed out: `error` null): the line under the email field. */
 export function codeSendLine(error: AuthErrorLike | null, timedOut: boolean): string {
@@ -113,6 +113,8 @@ export type VerifyLine = { kind: 'wrong' | 'wait' | 'retry'; line: string };
 /** verifyOtp failed (or timed out): what the code card says and does. */
 export function codeVerifyLine(error: AuthErrorLike | null, timedOut: boolean): VerifyLine {
   if (timedOut || !error || isConnectionError(error)) return { kind: 'retry', line: NO_CONNECTION_LINE };
+  // A server fault is never the buyer's code, whatever its message says.
+  if ((error.status ?? 0) >= 500) return { kind: 'retry', line: VERIFY_FAILED_LINE };
   const kind = rateLimited(error) ? 'rate_limited' : classifyVerifyError(error);
   if (kind === 'rate_limited') return { kind: 'wait', line: verifyCodeError({ status: 429 }) };
   if (kind === 'wrong_code') return { kind: 'wrong', line: verifyCodeError(error) };

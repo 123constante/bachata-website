@@ -127,6 +127,9 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const verifySeq = useRef(0);
   // A send that timed out may still have gone: a rate-limited resend to the same address opens the code card.
   const timedOutSend = useRef<{ email: string; at: number } | null>(null);
+  // Sends started, and sends dropped by Change email / Not you: a late success after Back is still remembered.
+  const sendStarts = useRef(0);
+  const dropSends = useRef(0);
   // One history entry for the card layer (email + code); swallowPops = our own history.back() calls still to arrive.
   const cardEntry = useRef(false);
   const swallowPops = useRef(0);
@@ -159,9 +162,14 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
 
   // The phone's Back closes the page, as the classic page does.
   useEffect(() => {
-    window.history.pushState({ eventTickets: true }, '');
+    // Flag ticketCodeStep: after a reload the tickets / card entries are still there; reuse them, never push over.
+    const st = (window.history.state ?? null) as { eventTickets?: boolean; eventTicketsCard?: boolean } | null;
+    if (codeStep && st?.eventTicketsCard) cardEntry.current = true;
+    else if (!(codeStep && st?.eventTickets)) window.history.pushState({ eventTickets: true }, '');
     const onPop = () => {
       if (swallowPops.current > 0) { swallowPops.current -= 1; return; }
+      // Payment is opening: Back is ignored; put back the entry it took.
+      if (codeStep && inFlight.current) { window.history.pushState(cardEntry.current ? { eventTicketsCard: true } : { eventTickets: true }, ''); return; }
       // Flag ticketCodeStep: Back on the email or code card shows the tickets; a second Back closes.
       if (cardEntry.current) { cardEntry.current = false; abandon(); setStage('pick'); return; }
       onClose();
@@ -170,7 +178,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('popstate', onPop); document.body.style.overflow = prev; };
-  }, [onClose]);
+  }, [onClose, codeStep]);
 
   // The card layer's history entry: pushed on the way in, consumed by any other way back to the tickets.
   useEffect(() => {
@@ -338,7 +346,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     try { outcome = await signOut(); } catch { outcome = 'failed'; }
     setNotYouBusy(false);
     if (outcome === 'failed') { setNotYouErr(NOT_YOU_FAILED); return; }
-    if (codeStep) forgetCodeStep();
+    if (codeStep) { forgetCodeStep(); dropSends.current += 1; }
     setVerifiedEmail(''); setEmail(''); setEmailBad(false); setSendErr(''); setStage('email');
   }
 
@@ -353,15 +361,23 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(RESEND_SECONDS); setStage('code');
       return;
     }
+    // A failed resend shows its own line, not the code card's old one.
+    setCodeErr(''); setCodeKind('');
     const seq = ++sendSeq.current;
+    const start = ++sendStarts.current;
+    const drop = dropSends.current;
     const at = Date.now();
     const r = await withTimeout(() => supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } }), null, CODE_STEP_TIMEOUT_MS);
-    if (seq !== sendSeq.current) return;
+    if (seq !== sendSeq.current) {
+      // Left by Back: the code is in the inbox, so Continue reopens the code card. Not after Change email / Not you, or a newer send.
+      if (r && !r.error && drop === dropSends.current && start === sendStarts.current) rememberCodeStep(v, CODE_STEP_MODE, at);
+      return;
+    }
     setBusy(false);
     const error = r ? r.error : null;
     const prior = timedOutSend.current;
     // Sent; or rate limited right after a timed-out send to this address (that one did go).
-    const sentAt = r && !error ? at : r && prior && prior.email === v && isSendRateLimited(error) ? prior.at : null;
+    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= RESEND_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
     if (sentAt !== null) { timedOutSend.current = null; rememberCodeStep(v, CODE_STEP_MODE, sentAt); openCodeCard(sentAt); return; }
     if (!r) timedOutSend.current = { email: v, at };
     setSendErr(codeSendLine(error, !r));
@@ -627,8 +643,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
                   <button type="button" data-testid="code-try-again" onClick={() => void checkCode(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
                 )}
                 <div className="flex items-center justify-between text-[12px]" style={{ color: SUB }}>
-                  {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
-                  <button type="button" onClick={() => { setSecs(0); if (codeStep) { forgetCodeStep(); abandon(); setCodeErr(''); setCodeKind(''); setSendErr(''); } setStage('email'); }} className="min-h-[40px] underline" style={{ color: BRAND }}>Change email</button>
+                  {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} disabled={codeStep && busy} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
+                  <button type="button" onClick={() => { setSecs(0); if (codeStep) { forgetCodeStep(); dropSends.current += 1; abandon(); setCodeErr(''); setCodeKind(''); setSendErr(''); } setStage('email'); }} className="min-h-[40px] underline" style={{ color: BRAND }}>Change email</button>
                 </div>
                 {codeStep && <button type="button" data-testid="code-back-to-tickets" onClick={leaveCard} className="mx-auto mt-[6.75px] block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>}
               </div>

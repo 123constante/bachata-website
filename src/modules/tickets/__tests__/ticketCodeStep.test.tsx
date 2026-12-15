@@ -16,6 +16,7 @@ vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import(
 
 import { TicketPickerB1 } from '../TicketPickerB1';
 import { CODE_STEP_KEY } from '@/lib/codeStep';
+import { flags } from '@/lib/featureFlags';
 import { CODE_LENGTH, codeSendLine, codeVerifyLine, resendSecsLeft } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
 
@@ -47,6 +48,12 @@ async function send(email = EMAIL) {
   fireEvent.change(await screen.findByLabelText('Email address'), { target: { value: email } });
   fireEvent.click(screen.getByText('Continue', { selector: 'button[type="submit"]' }));
 }
+// The code card for a code sent 61 s ago: "Send a new code" is a button straight away.
+async function toStaleCard() {
+  sessionStorage.setItem(CODE_STEP_KEY, JSON.stringify({ email: EMAIL, mode: 'tickets', at: Date.now() - 61_000, wrong: 0 }));
+  mount(); await toEmail();
+  await screen.findByText(`We sent it to ${EMAIL}.`);
+}
 const typeCode = (code = CODE) => fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: code } });
 const digitsOnScreen = () => Array.from({ length: CODE_LENGTH }, (_, i) => (screen.getByLabelText(`Digit ${i + 1}`) as HTMLInputElement).value).join('');
 const pop = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
@@ -54,6 +61,7 @@ const pop = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate')
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, origin: 'https://bachatacalendar.co.uk', assign: vi.fn() });
   sessionStorage.clear(); localStorage.clear();
+  window.history.replaceState(null, '');
   auth.user = null; auth.status = 'ready';
   onClose = vi.fn();
   sb.signInWithOtp.mockResolvedValue(ok);
@@ -79,6 +87,7 @@ describe('pure lines (pickerModel)', () => {
     ['offline', offline.error, false, 'retry', NO_SIGNAL],
     ['timeout', null, true, 'retry', NO_SIGNAL],
     ['500', { status: 500, message: 'Internal' }, false, 'retry', 'Something went wrong. Please try again.'],
+    ['503 saying otp invalid', { status: 503, message: 'otp invalid or expired' }, false, 'retry', 'Something went wrong. Please try again.'],
   ])('verify: %s', (_n, e, t, kind, line) => { expect(codeVerifyLine(e, t)).toEqual({ kind, line }); });
   it('countdown carries on, never below 0, never restarted', () => {
     expect(resendSecsLeft(0, 37_400)).toBe(23);
@@ -181,14 +190,59 @@ describe('picker with the code step on', () => {
     expect(screen.queryByTestId('code-try-again')).toBeNull();
   });
 
-  it('late send reply (after Back) is ignored', async () => {
+  it('late send success after Back: no screen change, but remembered; Continue opens the code card', async () => {
     let resolve!: (v: unknown) => void;
     sb.signInWithOtp.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
     mount(); await toEmail(); await send();
     fireEvent.click(screen.getByText('Back to tickets'));
     await act(async () => { resolve(ok); });
     expect(screen.queryByText(`We sent it to ${EMAIL}.`)).toBeNull();
+    expect(api.postTicketCheckout).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem(CODE_STEP_KEY) ?? 'null')).toMatchObject({ email: EMAIL, mode: 'tickets' });
+    fireEvent.click(screen.getByTestId('picker-continue'));
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    expect(sb.signInWithOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it('late send success after phone Back is remembered too', async () => {
+    let resolve!: (v: unknown) => void;
+    sb.signInWithOtp.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    mount(); await toEmail(); await send();
+    pop();
+    await act(async () => { resolve(ok); });
+    expect(JSON.parse(sessionStorage.getItem(CODE_STEP_KEY) ?? 'null')).toMatchObject({ email: EMAIL });
+  });
+
+  it('late resend success after Change email is not remembered', async () => {
+    await toStaleCard();
+    let resolve!: (v: unknown) => void;
+    sb.signInWithOtp.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    fireEvent.click(screen.getByText('Send a new code'));
+    fireEvent.click(screen.getByText('Change email'));
+    await act(async () => { resolve(ok); });
     expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
+    expect(screen.getByLabelText('Email address')).toBeTruthy();
+  });
+
+  it('a failed "Send a new code" shows its own line and Try again goes', async () => {
+    sb.verifyOtp.mockResolvedValueOnce({ data: {}, error: { status: 500, message: 'Internal' } });
+    await toStaleCard();
+    typeCode();
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy();
+    sb.signInWithOtp.mockResolvedValueOnce(offline);
+    fireEvent.click(screen.getByText('Send a new code'));
+    await waitFor(() => expect(screen.getByTestId('code-error').textContent).toBe(NO_SIGNAL));
+    expect(screen.queryByTestId('code-try-again')).toBeNull();
+  });
+
+  it('"Send a new code" is disabled while a send is running', async () => {
+    await toStaleCard();
+    sb.signInWithOtp.mockReturnValueOnce(never());
+    const btn = screen.getByText('Send a new code') as HTMLButtonElement;
+    fireEvent.click(btn);
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(sb.signInWithOtp).toHaveBeenCalledTimes(1);
   });
 
   it('late verify reply ignored after a timeout; payment started once', async () => {
@@ -215,6 +269,32 @@ describe('picker with the code step on', () => {
     fireEvent.click(screen.getByText('Continue', { selector: 'button[type="submit"]' }));
     await screen.findByText(`We sent it to ${EMAIL}.`);
     expect(JSON.parse(sessionStorage.getItem(CODE_STEP_KEY) ?? 'null')).toMatchObject({ email: EMAIL });
+  });
+
+  it('timed-out send counts for 60 s only: a 429 later stays on the email card', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    sb.signInWithOtp.mockReturnValueOnce(never()).mockResolvedValueOnce({ data: {}, error: { status: 429, code: 'over_email_send_rate_limit', message: 'x' } });
+    mount(); await toEmail(); await send();
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(await screen.findByText(NO_SIGNAL)).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(41_000); });
+    fireEvent.click(screen.getByText('Continue', { selector: 'button[type="submit"]' }));
+    expect(await screen.findByText('Too many codes were asked for. Wait a minute, then try again.')).toBeTruthy();
+    expect(screen.queryByText(`We sent it to ${EMAIL}.`)).toBeNull();
+    expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
+  });
+
+  it('phone Back while payment is opening is ignored and the card entry is put back', async () => {
+    api.postTicketCheckout.mockReturnValue(never());
+    mount(); await toEmail(); await send();
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    typeCode();
+    await screen.findByTestId('picker-opening');
+    const push = vi.spyOn(window.history, 'pushState');
+    pop();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('picker-opening')).toBeTruthy();
+    expect(push).toHaveBeenCalledWith({ eventTicketsCard: true }, '');
   });
 
   it('lost verify reply with a session for the typed email goes to payment', async () => {
@@ -273,6 +353,38 @@ describe('picker with the code step on', () => {
     fireEvent.click(screen.getByTestId('picker-not-you-btn'));
     await screen.findByLabelText('Email address');
     expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
+  });
+});
+
+describe.each([false, true])('reopen after a reload reuses the history entries (sheet %s)', (sheetOn) => {
+  beforeEach(() => { flags.eventSheetBar = sheetOn; });
+  afterEach(() => { flags.eventSheetBar = false; });
+  it('on the card entry: no push; the card entry is consumed once', async () => {
+    window.history.replaceState({ eventTicketsCard: true }, '');
+    const push = vi.spyOn(window.history, 'pushState');
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    mount();
+    await screen.findByLabelText('Add one Party');
+    expect(push).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1);
+    pop(); // our own back
+    expect(onClose).not.toHaveBeenCalled();
+    pop(); // a real Back from the tickets
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('on the tickets entry: no push', async () => {
+    window.history.replaceState({ eventTickets: true }, '');
+    const push = vi.spyOn(window.history, 'pushState');
+    mount();
+    await screen.findByLabelText('Add one Party');
+    expect(push).not.toHaveBeenCalled();
+  });
+  it('switch off: still pushes as on main', async () => {
+    window.history.replaceState({ eventTicketsCard: true }, '');
+    const push = vi.spyOn(window.history, 'pushState');
+    mount(false);
+    await screen.findByLabelText('Add one Party');
+    expect(push).toHaveBeenCalledWith({ eventTickets: true }, '');
   });
 });
 
