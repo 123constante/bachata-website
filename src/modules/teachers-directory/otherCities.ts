@@ -4,8 +4,10 @@
  * were before: no extra request. The RPC is get_public_teachers_other_cities_v1
  * (admin repo): the same columns as get_public_teachers_list_v1 plus city_slug.
  */
+import { flags } from '@/lib/featureFlags';
+
 export function isTeacherOtherCitiesOn(): boolean {
-  return import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true';
+  return flags.teacherOtherCities;
 }
 
 export const OTHER_CITIES_RPC = 'get_public_teachers_other_cities_v1';
@@ -58,10 +60,12 @@ export function mapOtherCityRow(row: OtherCitiesRpcRow) {
   };
 }
 
-/** Off-city URL, switch on: the one line that replaces "No teachers listed in X yet. Know one?". */
+/**
+ * Inactive-city URL, switch on: the one line that replaces "No teachers listed in X yet. Know one?".
+ * An unknown slug keeps the old note: nothing is listed for a city that does not exist.
+ */
 export function offCityNote(requestedName: string): string {
-  const name = requestedName === 'that city' ? 'That city' : requestedName;
-  return `${name} is not switched on yet. Teachers there are listed below London's.`;
+  return `${requestedName} is not switched on yet. Teachers there are listed below London's.`;
 }
 
 /** London has no match but Other cities does. */

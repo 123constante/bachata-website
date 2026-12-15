@@ -179,8 +179,8 @@ const Teachers = () => {
   };
 
   const baseCopy = view ? teachersCityCopy(view, teachersQuery.isSuccess ? teachers.length : null) : null;
-  // Switch on, off-city URL: one line replaces the old note and its "Showing ... instead" line.
-  const copy = baseCopy && otherOn && view && view.mode !== 'active'
+  // Switch on, inactive-city URL: one line replaces the old note and its "Showing ... instead" line.
+  const copy = baseCopy && otherOn && view && view.mode === 'inactive'
     ? { ...baseCopy, note: offCityNote(view.requestedName), fallbackLine: null }
     : baseCopy;
   useSeo(buildSeoForRoute('teachers', copy?.seo ?? { canonicalPath: teachersPath(DEFAULT_TEACHERS_CITY.slug) }));
@@ -228,6 +228,8 @@ const Teachers = () => {
   const filteredOther = useMemo(() => applyFilters(otherTeachers), [applyFilters, otherTeachers]);
   const showOtherRows = otherOn && otherQuery.isSuccess && filteredOther.length > 0;
   const showOtherError = otherOn && otherQuery.isError;
+  // London heading: shown from the first paint while the read is pending, so it never pops in.
+  const showLondonHeading = otherOn && (otherPending || showOtherRows || showOtherError);
   const filterTerm = activeFilter === 'name' ? searchName : activeFilter === 'style' ? selectedStyle ?? '' : '';
 
   const clearFilters = () => {
@@ -342,16 +344,18 @@ const Teachers = () => {
     <div className="mt-6" data-testid="teachers-other-cities">
       {secHeading(OTHER_CITIES_COPY.heading, 'teachers-other-heading')}
       {showOtherError ? (
-        <p className="max-w-7xl mx-auto px-2 text-sm text-muted-foreground" data-testid="teachers-other-error">
-          {OTHER_CITIES_COPY.error}{' '}
-          <button
-            type="button"
-            onClick={() => void otherQuery.refetch()}
-            className={cn(TAP, 'inline-flex items-center font-semibold text-primary underline px-1')}
-          >
-            {OTHER_CITIES_COPY.retry}
-          </button>
-        </p>
+        <div className="max-w-7xl mx-auto px-2">
+          <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="teachers-other-error">
+            <p>{OTHER_CITIES_COPY.error}</p>
+            <button
+              type="button"
+              onClick={() => void otherQuery.refetch()}
+              className={cn(TAP, 'flex items-center font-semibold underline')}
+            >
+              {OTHER_CITIES_COPY.retry}
+            </button>
+          </div>
+        </div>
       ) : (
         <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2">
           {filteredOther.map(renderCard)}
@@ -680,9 +684,12 @@ const Teachers = () => {
         ) : filteredTeachers.length === 0 ? (
           showOtherRows ? (
             <>
-              <p className="text-center text-sm text-muted-foreground py-4" data-testid="teachers-london-nomatch">
-                {londonNoMatchNote(filterTerm)}
-              </p>
+              {secHeading(OTHER_CITIES_COPY.londonHeading, 'teachers-london-heading')}
+              <div className="max-w-7xl mx-auto px-2">
+                <p className="rounded-lg bg-primary/10 p-3 text-sm text-foreground" data-testid="teachers-london-nomatch">
+                  {londonNoMatchNote(filterTerm)}
+                </p>
+              </div>
               {otherSection}
             </>
           ) : otherPending ? null : (
@@ -693,7 +700,7 @@ const Teachers = () => {
           )
         ) : (
           <>
-            {otherSection && secHeading(OTHER_CITIES_COPY.londonHeading, 'teachers-london-heading')}
+            {showLondonHeading && secHeading(OTHER_CITIES_COPY.londonHeading, 'teachers-london-heading')}
             <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2">
               {filteredTeachers.map(renderCard)}
             </StaggerContainer>

@@ -11,6 +11,8 @@ import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 const h = vi.hoisted(() => ({
   calls: [] as string[],
   failOther: false,
+  hold: null as Promise<void> | null,
+  unknown: false,
   other: [] as Record<string, unknown>[],
 }));
 
@@ -28,14 +30,14 @@ const person = (id: string, first: string, city: string, style = 'Sensual') => (
 const LONDON = [person('l1', 'Ana', 'London'), person('l2', 'Bea', 'London', 'Dominican')];
 
 vi.mock('@/integrations/supabase/client', () => {
-  const rows = [{ slug: 'london-gb', name: 'London' }];
+  const rows = [{ slug: 'london-gb', name: 'London' }, { slug: 'paris-fr', name: 'Paris' }];
   const builder = (filters: [string, unknown][] = []) => {
     const b: Record<string, unknown> = {
       select: () => b, order: () => b, limit: () => b,
       eq: (k: string, v: unknown) => { filters.push([k, v]); return b; },
       then: (resolve: (v: unknown) => unknown) => {
         const isActive = filters.some(([k]) => k === 'is_active');
-        const data = isActive ? rows : [{ slug: 'madrid-es', name: 'Madrid' }];
+        const data = isActive ? rows : h.unknown ? [] : [{ slug: 'madrid-es', name: 'Madrid' }];
         return Promise.resolve({ data, error: null }).then(resolve);
       },
     };
@@ -48,6 +50,7 @@ vi.mock('@/integrations/supabase/client', () => {
         h.calls.push(name);
         if (name === 'get_public_teachers_list_v1') return { data: LONDON, error: null };
         if (name === 'get_public_teachers_other_cities_v1') {
+          if (h.hold) await h.hold;
           return h.failOther ? { data: null, error: { message: 'down' } } : { data: h.other, error: null };
         }
         return { data: null, error: null };
@@ -77,6 +80,8 @@ beforeEach(() => {
   installJsdomPolyfills();
   h.calls.length = 0;
   h.failOther = false;
+  h.hold = null;
+  h.unknown = false;
   h.other = [person('m1', 'Carlos', 'Madrid'), person('p1', 'Dana', 'Paris', 'Dominican')];
   vi.stubEnv('VITE_ENABLE_TEACHER_OTHER_CITIES', 'true');
 });
@@ -124,7 +129,14 @@ describe('Teachers, Other cities', () => {
     await waitFor(() => expect(names()).toHaveLength(4));
     fireEvent.click(screen.getByRole('button', { name: /Name/ }));
     fireEvent.change(screen.getByPlaceholderText('Search by name...'), { target: { value: 'carl' } });
-    expect((await screen.findByTestId('teachers-london-nomatch')).textContent).toBe('No teachers match "carl" in London.');
+    const note = await screen.findByTestId('teachers-london-nomatch');
+    expect(note.textContent).toBe('No teachers match "carl" in London.');
+    expect(note.className).toContain('bg-primary/10');
+    const heads = screen.getAllByRole('heading', { level: 3 }).map((e) => e.textContent);
+    expect(heads.indexOf('London')).toBeGreaterThanOrEqual(0);
+    expect(heads.indexOf('London')).toBeLessThan(heads.indexOf('Other cities'));
+    expect(screen.getByTestId('teachers-london-heading').compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(screen.getByTestId('teachers-other-heading')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(names()).toEqual(['Carlos X']);
   });
 
@@ -140,7 +152,14 @@ describe('Teachers, Other cities', () => {
   it('other-cities read fails: London stays, retry refetches only that read', async () => {
     h.failOther = true;
     renderAt('/city/london-gb/teachers');
-    expect((await screen.findByTestId('teachers-other-error')).textContent).toContain('Could not load teachers in other cities.');
+    const box = await screen.findByTestId('teachers-other-error');
+    expect(box.textContent).toContain('Could not load teachers in other cities.');
+    expect(box.className).toContain('bg-destructive/10');
+    const btn = screen.getByRole('button', { name: 'Try again' });
+    expect(box.contains(btn)).toBe(true);
+    expect(btn.className).toContain('underline');
+    expect(btn.className).not.toContain('inline-flex');
+    expect(screen.getByTestId('teachers-london-heading').textContent).toBe('London');
     expect(names()).toEqual(['Ana X', 'Bea X']);
     expect(screen.queryByTestId('teachers-load-error')).toBeNull();
     const londonCalls = h.calls.filter((c) => c === 'get_public_teachers_list_v1').length;
@@ -170,9 +189,32 @@ describe('Teachers, Other cities', () => {
   });
 
   it('a non-London active city never reads other cities', async () => {
-    // an unknown slug falls back to London (covered above); an active non-London slug is not in this fake.
+    renderAt('/city/paris-fr/teachers');
+    await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X']));
+    expect(otherCalls()).toBe(0);
+    expect(screen.queryByTestId('teachers-other-cities')).toBeNull();
+    expect(screen.queryByTestId('teachers-london-heading')).toBeNull();
+  });
+
+  it('unknown slug, on: the old note (never "listed below"), Other cities still under London', async () => {
+    h.unknown = true;
+    renderAt('/city/nowhere-xx/teachers');
+    const note = await screen.findByTestId('teachers-city-note');
+    expect(note.textContent).not.toContain('listed below');
+    expect(note.textContent).not.toContain('not switched on');
+    await waitFor(() => expect(names()).toHaveLength(4));
+  });
+
+  it('read pending: London heading is there from the start (no pop-in), no section yet', async () => {
+    let release = () => {};
+    h.hold = new Promise<void>((r) => { release = r; });
     renderAt('/city/london-gb/teachers');
-    await waitFor(() => expect(otherCalls()).toBe(1));
+    await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X']));
+    expect(screen.getByTestId('teachers-london-heading').textContent).toBe('London');
+    expect(screen.queryByTestId('teachers-other-cities')).toBeNull();
+    release();
+    await waitFor(() => expect(names()).toHaveLength(4));
+    expect(screen.getAllByTestId('teachers-london-heading')).toHaveLength(1);
   });
 });
 

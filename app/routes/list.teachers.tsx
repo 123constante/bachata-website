@@ -19,8 +19,7 @@ import { seoInputToMeta } from "../seoMeta";
 export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute("teachers", DEFAULT_TEACHERS_SEO));
 
 export const loader = withSsrLoaderTimeout("teachers-list-loader", async function loaderImpl(_args: LoaderFunctionArgs) {
-  const rows = await loadTeacherRows();
-  const otherRows = await loadOtherCityTeacherRows();
+  const [rows, otherRows] = await Promise.all([loadTeacherRows(), loadOtherCityTeacherRows()]);
   return taggedData({ rows, otherRows }, stampSeoLanding());
 });
 
