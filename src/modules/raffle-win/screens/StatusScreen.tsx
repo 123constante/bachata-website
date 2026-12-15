@@ -108,7 +108,7 @@ export default function StatusScreen({ kind, afterLock, onAction, daysLeft }: Pr
           Message us on WhatsApp
         </a>
       ) : null}
-      {!fix && (kind === 'other' || kind === 'cancel') && flags.raffleWinPolish ? (
+      {!fix && (kind === 'other' || kind === 'cancel') ? (
         <a
           href={`mailto:${ACCOUNT_CONTACT_EMAIL}?subject=${encodeURIComponent('My raffle prize')}`}
           className={`${primary} mb-2`}

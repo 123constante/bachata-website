@@ -4,11 +4,10 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const flagState = vi.hoisted(() => ({ fixes: false, polish: false }));
+const flagState = vi.hoisted(() => ({ fixes: false }));
 vi.mock('@/lib/featureFlags', () => ({
   flags: {
     get raffleWinFixes() { return flagState.fixes; },
-    get raffleWinPolish() { return flagState.polish; },
     get raffleCutout() { return false; },
   },
 }));
@@ -20,14 +19,13 @@ import StatusScreen from '../screens/StatusScreen';
 import { PhotoStep } from '../profile/PhotoStep';
 
 afterEach(cleanup);
-beforeEach(() => { flagState.fixes = false; flagState.polish = false; });
+beforeEach(() => { flagState.fixes = false; });
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 const photo = (value: string) =>
   render(<PhotoStep value={value} onChange={vi.fn()} onContinue={vi.fn()} chrome={{} as never} userId="u" />);
 
 describe('flag OFF = today', () => {
-  it('cancel/other keep mailto with polish on and no WhatsApp', () => {
-    flagState.polish = true;
+  it('cancel/other keep mailto and no WhatsApp', () => {
     for (const kind of ['cancel', 'other'] as const) {
       wrap(<StatusScreen kind={kind} />);
       expect(screen.getByTestId('win-message-organiser').getAttribute('href')).toMatch(/^mailto:/);
@@ -51,7 +49,7 @@ describe('flag OFF = today', () => {
 });
 
 describe('flag ON', () => {
-  beforeEach(() => { flagState.fixes = true; flagState.polish = true; });
+  beforeEach(() => { flagState.fixes = true; });
   it('cancel shows the combined dead end', () => {
     wrap(<StatusScreen kind="cancel" />);
     expect(screen.getByRole('heading', { name: 'This link can’t be used' })).toBeTruthy();
@@ -62,7 +60,6 @@ describe('flag ON', () => {
     expect(document.body.innerHTML).not.toContain('mailto:');
   });
   it('other keeps Already claimed + WhatsApp + See what is on, no mailto', () => {
-    flagState.polish = false;
     wrap(<StatusScreen kind="other" />);
     expect(screen.getByText('Already claimed')).toBeTruthy();
     expect(screen.getByTestId('win-message-whatsapp').getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
