@@ -41,7 +41,14 @@ link "Rate the dancing level" href=/event/past1#level-rating"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: empty > signed in, with plans 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -52,7 +59,14 @@ link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: empty > signed out 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -63,7 +77,14 @@ link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: mixed shapes > signed in, with plans 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -78,7 +99,14 @@ link "Dancer ,Dancer" href=/people/d5"
 `;
 
 exports[`directory + attendance at '390x844' > /dancers: mixed shapes > signed out 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -133,7 +161,14 @@ link "Rate the dancing level" href=/event/past1#level-rating"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: empty > signed in, with plans 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -144,7 +179,14 @@ link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: empty > signed out 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -155,7 +197,14 @@ link "what is on this week" href=/"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: mixed shapes > signed in, with plans 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
@@ -170,7 +219,14 @@ link "Dancer ,Dancer" href=/people/d5"
 `;
 
 exports[`directory + attendance at 'desktop' > /dancers: mixed shapes > signed out 1`] = `
-"heading "Create a Profile" level=3
+"navigation "People and places"
+  link "Dancers" href=/dancers
+  link "DJs" href=/djs
+  link "Teachers" href=/teachers
+  link "Venues" href=/venues
+  link "Vendors" href=/vendors
+  link "Video" href=/videographers
+heading "Create a Profile" level=3
 heading "Book a Photoshoot" level=3
 group "Show"
   button "All" [pressed=true]
