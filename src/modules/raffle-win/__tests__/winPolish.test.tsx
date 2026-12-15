@@ -22,7 +22,7 @@ const card = (posterUrl: string | null) =>
 describe('polished copy keeps every control', () => {
   it('gate', () => {
     wrap(<GateScreen token="t" />);
-    expect(screen.getByText('Free entry · one night')).toBeTruthy();
+    expect(screen.queryByText('Free entry · one night')).toBeNull();
     expect(screen.getByRole('heading', { name: 'You won a free night' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in to claim' })).toBeTruthy();
     expect(screen.getByText('The first account to sign in keeps the prize. Do not forward this link.')).toBeTruthy();

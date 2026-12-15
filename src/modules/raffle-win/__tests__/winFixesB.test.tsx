@@ -56,11 +56,11 @@ describe('flag ON', () => {
     expect(screen.getByText('You won!')).toBeTruthy();
     expect(screen.queryByText('You are signed in, so no WhatsApp needed.')).toBeNull();
   });
-  it('photo note shows with and without a photo', () => {
+  it('photo door note is gone with and without a photo (V2 always on)', () => {
     photo('');
-    expect(screen.getByTestId('photo-door-note')).toBeTruthy();
+    expect(screen.queryByTestId('photo-door-note')).toBeNull();
     cleanup();
     photo('https://x/p.jpg');
-    expect(screen.getByTestId('photo-door-note')).toBeTruthy();
+    expect(screen.queryByTestId('photo-door-note')).toBeNull();
   });
 });
