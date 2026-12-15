@@ -5,11 +5,11 @@ import { Card } from '@/modules/organiser/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
-import { londonTodayKey } from '@/lib/londonDate';
+import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 
 import { doorUrl } from '../../../raffle-win/model';
-import { daysUntilKey, parseMyWins, takeFreshFlag, type RaffleWinCard } from './raffleWinModel';
+import { parseMyWins, takeFreshFlag, type RaffleWinCard } from './raffleWinModel';
 import RaffleDoorView from './RaffleDoorView';
 
 const svgP = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
@@ -79,7 +79,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   };
   const h = new Date().getHours();
   const hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const days = n?.dateKey ? daysUntilKey(londonTodayKey(), n.dateKey) : null;
+  const days = n?.dateKey ? londonDaysBetweenKeys(londonTodayKey(), n.dateKey) : null;
   const when = days === null ? '' : days <= 0 ? 'is tonight' : days === 1 ? 'is tomorrow' : `is in ${days} days`;
   const won = fresh && !card.attended && !!n;
   const heading = won ? `You won, ${first}!` : card.attended ? 'You\u2019re in. Enjoy the night!' : n ? `Your free night ${when}` : 'Your free night';
