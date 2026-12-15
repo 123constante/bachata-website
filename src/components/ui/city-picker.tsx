@@ -47,6 +47,10 @@ export interface CityPickerProps {
   id?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  /** Search every city, including switched-off ones (search_cities_any_v1). Default: search_cities. */
+  anyCity?: boolean;
+  /** Shown under the list when the city is not found (the teacher profile check's Message us link). */
+  notFoundSlot?: React.ReactNode;
 }
 
 interface CitySearchResult {
@@ -66,7 +70,10 @@ export function CityPicker({
   id,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  anyCity = false,
+  notFoundSlot,
 }: CityPickerProps) {
+  const searchRpc = anyCity ? 'search_cities_any_v1' : 'search_cities';
   const cityRequestsEnabled = import.meta.env.VITE_ENABLE_CITY_REQUESTS === 'true';
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -87,10 +94,10 @@ export function CityPicker({
   }, [query]);
 
   const { data: searchResults = [], isLoading: isSearching } = useQuery({
-    queryKey: ['city-search', debouncedQuery],
+    queryKey: anyCity ? ['city-search-any', debouncedQuery] : ['city-search', debouncedQuery],
     enabled: open,
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)('search_cities', {
+      const { data, error } = await (supabase.rpc as any)(searchRpc, {
         p_query: debouncedQuery,
         p_limit: 20,
       });
@@ -264,7 +271,8 @@ export function CityPicker({
               ) : (
                 <CommandEmpty className="py-4 text-center text-sm text-muted-foreground">
                   <p>No city found.</p>
-                  {cityRequestsEnabled ? (
+                  {/* A caller's own not-found prompt replaces the Request button: one prompt, never two. */}
+                  {notFoundSlot ?? (cityRequestsEnabled ? (
                     <Button 
                       variant="link" 
                       className="mt-2 h-auto p-0 text-primary underline-offset-4"
@@ -274,7 +282,7 @@ export function CityPicker({
                     </Button>
                   ) : (
                     <p className="mt-2 text-xs text-muted-foreground">City requests are temporarily unavailable.</p>
-                  )}
+                  ))}
                 </CommandEmpty>
               )}
               

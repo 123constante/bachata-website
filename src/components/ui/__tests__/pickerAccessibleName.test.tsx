@@ -177,6 +177,7 @@ const ROWS: Row[] = [
   { file: 'src/modules/raffle-win/profile/CityStep.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
   // teacher Finish-your-page city step (website#2815): names its combobox with aria-label.
   { file: 'src/modules/areas/teacher/finish/FinishYourPage.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
+  { file: 'src/modules/areas/teacherProfileCheck/TeacherProfileCheck.tsx', picker: 'CityPicker', ariaLabel: 'City' },
   { file: 'src/modules/raffle-win/profile/NationalityStep.tsx', picker: 'NationalityPicker', ariaLabel: 'Where are your roots?' },
 ];
 

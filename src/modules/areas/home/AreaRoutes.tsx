@@ -11,6 +11,8 @@ import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import { DjAreaPage, DjProfilePage, TeacherAreaPage, TeacherProfilePage } from '../index';
 import { YOUR_AREAS_LABEL } from './areaStatus';
 import YourAreasPage from './YourAreasPage';
+import { isTeacherProfileCheckOn } from '../teacherProfileCheck/flag';
+import { TeacherAreaWithCheck } from '../teacherProfileCheck/TeacherProfileCheck';
 
 /** The details page under each role area (its path is DEFAULT_AREA_PATHS[role].profile). */
 const AREA_DETAILS_SEGMENT = 'details';
@@ -27,12 +29,13 @@ export default function AreaRoutes({ area }: { area: AreaKey }) {
   } else {
     const Area = area === 'teacher' ? TeacherAreaPage : DjAreaPage;
     const Details = area === 'teacher' ? TeacherProfilePage : DjProfilePage;
-    body = (
+    const routes = (
       <Routes>
         <Route index element={<Area profilePath={DEFAULT_AREA_PATHS[area].profile} backPath={AREA_PATHS.areas} backLabel={YOUR_AREAS_LABEL} />} />
         <Route path={AREA_DETAILS_SEGMENT} element={<Details areaPath={AREA_PATHS[area]} />} />
       </Routes>
     );
+    body = area === 'teacher' && isTeacherProfileCheckOn() ? <TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck> : routes;
   }
   return (
     <AuthGuard>
