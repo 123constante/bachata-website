@@ -1,0 +1,11 @@
+# BRIEF: Pause until a date, Website slice W2 (the "Back on?" picker inside the Pause sheet)
+
+Size: 5 files, 400 lines
+Design: https://claude.ai/artifact/SWMpAshV7Uce2xm38kaEBR (FROZEN mockup v3). Exact CSS/sizes/text per screen: docs/briefs/pause-until-app/spec/{back-on,blocked,loading,error,no-signal}.json (+ .png). Ignore the mockup's top tab bar (the `nav` element in each spec): it is tool chrome, not part of the screen. Build from the spec numbers, never from a description. Behaviour/situations: docs/briefs/pause-until-app/FEATURE.md.
+Repo: 123constante/bachata-website. Base: origin/main WITH W1 merged (flag pauseUntil, lifecycleCommand(to,{backOn}), setBackOnCommand, mapPauseError, eventModel backOn). New branch claude/pause-until-w2, one PR. Stop after the push and report. Never merge or approve.
+
+FIRST write docs/handover/pause-until-w2-INVENTORY.md (every field, state and option of the current PauseSheet/EndSheet and the mockup screens B C L X N, file:line cited, GAPs listed) and end it with a coverage count (cases covered / cases in spec). Then build.
+
+BUILD, behind flags.pauseUntil (OFF = today's PauseSheet byte-for-byte): in src/modules/organiser/p3/v2/EventStatusSheets.tsx PauseSheet and src/modules/organiser/p3/v2/useEventStatus.tsx pause(): add the "Back on?" step from screen B (quick picks + calendar limited to this event's own nights, plus "Not sure yet"); on confirm send ONE command lifecycleCommand('paused',{backOn}) (null for Not sure yet). Screen C (blocked): when the server refuses with mapPauseError kind 'blocked', show the night list with the date text from the spec; "Choose a later date" returns to B with typed state kept. Screen L while saving; X on kind 'other'/'date'; kind 'retry' shows Try again keeping the chosen date; N (no signal) keeps the chosen date and offers retry. Typed/chosen input is never lost on any error. Never show raw error text. Copy: use the spec text exactly.
+Tests: vitest for the new step (pick, Not sure yet, blocked list, retry keeps date, flag off = old sheet). Do not touch other flags or files outside p3/v2 sheets/hook/model and their tests.
+PR body: Verified on real data / Phone QA blocks exact per ticket text; put the preview URL in it. Handover docs/handover/pause-until-w2.md with Verified / Not verified.
