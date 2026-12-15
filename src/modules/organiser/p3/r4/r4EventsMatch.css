@@ -80,6 +80,7 @@
 .r4me .r4me-fintitle { margin: 8px 0 0; font-size: 22px; line-height: 1.35; font-weight: 900; color: #17713a; }
 .r4me .r4me-bout { display: block; width: 100%; height: 48px; margin: 12px 0 10px; border: 2px solid #b9481a; border-radius: 14px; background: transparent; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }
 .r4me .r4me-fin .r4me-berr { margin: 8px 0 0; }
+.r4me .r4me-fin .r4me-bout { width: calc(100% + 24px); margin-left: -12px; margin-right: -12px; }
 .r4me .r4me-badd { display: block; width: 100%; height: 52px; margin: 12px 0 0; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
 .r4me .r4me-bout + .r4me-badd, .r4me .r4me-berr + .r4me-badd { margin-top: 0; }
 .r4me .r4me-btext { display: block; width: 100%; height: 40px; border: 0; background: none; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }

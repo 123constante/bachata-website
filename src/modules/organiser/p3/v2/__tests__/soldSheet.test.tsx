@@ -15,7 +15,9 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...(await orig<typeof 
 vi.mock('../../door/data', () => ({ doorKeys: { list: () => ['d'] }, fetchDoorList: () => Promise.resolve({ result: 'wrong_night', rows: [], truncated: false, inCount: null, totalCount: null, loadedAt: 0 }) }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined }) }));
 import { flags } from '@/lib/featureFlags';
-import { SoldSheet, buyerShort, soldForNight } from '../SoldSheet';
+import { SoldSheet, buyerShort, soldForNight, sortBuyers } from '../SoldSheet';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { order as fixtureOrder } from '../../tickets/__tests__/fixtures';
 
 const T = [{ id: 't1', occurrenceId: 'o1', name: 'Standard', capacity: 100, status: 'on_sale' }] as never;
@@ -96,5 +98,21 @@ describe('SoldSheet', () => {
     expect(screen.getByTestId('v2-sheet')).toBeTruthy();
     expect((screen.getByTestId('sold-find') as HTMLInputElement).value).toBe('elena');
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('Sold pop-up look fixes (fix-a items 4-6)', () => {
+  const css = readFileSync(join(__dirname, '..', 'nightHub.css'), 'utf8');
+  it('buyer rows draw a 1px rule in --line', () => {
+    expect(css).toMatch(/\.sold-row \{[^}]*border-bottom: 1px solid #e8e2dc/);
+  });
+  it('search placeholder is --mute, scoped to the Sold input', () => {
+    expect(css).toMatch(/\.sold-find::placeholder \{ color: #6b5f57;/);
+  });
+  it('buyer order is stable: newest first, then order id, whatever the load order', () => {
+    const a = { id: 'b', paidAt: '2026-12-01T10:00:00Z' }, b = { id: 'a', paidAt: '2026-12-01T10:00:00Z' }, c = { id: 'c', paidAt: '2026-12-02T10:00:00Z' }, d = { id: 'd', paidAt: null };
+    const want = ['c', 'a', 'b', 'd'];
+    expect(sortBuyers([a, b, c, d]).map((o) => o.id)).toEqual(want);
+    expect(sortBuyers([d, c, b, a]).map((o) => o.id)).toEqual(want);
   });
 });

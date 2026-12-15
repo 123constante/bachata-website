@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { TicketListView } from '../TicketList';
 import { ticketListRows } from '../ticketListModel';
 import type { TicketType } from '../../../tickets/ticketModel';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 afterEach(cleanup);
 
@@ -47,5 +49,23 @@ describe('sell-ended screen', () => {
     expect(screen.queryByTestId('tix3-se-finished')).toBeNull();
     expect(screen.getByTestId('tix3-line-t1').textContent).toContain('sales closed 4 December');
     expect(screen.getByTestId('tix3-reason-t1')).toBeTruthy();
+  });
+});
+
+describe('sell-ended look fixes (fix-a items 1-3)', () => {
+  const css = readFileSync(join(__dirname, '..', 'ticketList.css'), 'utf8');
+  const rule = (sel: string) => (css.match(new RegExp(`^${sel.replace(/[.*]/g, '\\$&')} \\{([^}]*)\\}`, 'm')) ?? [])[1] ?? '';
+  it('scroll sets Inter Variable itself (the inherited face has no bold) and adds no side inset', () => {
+    const r = rule('.tix3-se-scroll');
+    expect(r).toContain('"Inter Variable"');
+    expect(r).toMatch(/padding: 10px 0 20px/);
+  });
+  it('title, names, tags, hint and button stay bold', () => {
+    expect(rule('.tix3-se-title')).toContain('font-weight: 700');
+    expect(rule('.tix3-se-name')).toContain('font-weight: 700');
+    expect(rule('.tix3-se-tag')).toContain('font-weight: 700');
+    expect(rule('.tix3-se-link')).toContain('font-weight: 600');
+    expect(rule('.tix3-se-hint')).toContain('font-weight: 600');
+    expect(rule('.tix3-se-main')).toContain('font-weight: 700');
   });
 });

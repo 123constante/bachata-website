@@ -47,6 +47,12 @@ export function buyerShort(name: string | null | undefined): string {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** One stable buyer order: newest order first (paidAt), then order id. Same list in, same list out, every load. */
+export function sortBuyers<T extends { id: string; paidAt: string | null }>(list: readonly T[]): T[] {
+  const at = (o: T) => (o.paidAt ? Date.parse(o.paidAt) || 0 : 0);
+  return [...list].sort((a, b) => at(b) - at(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate, today, types, summary, say, onClose }: {
   orgId: string | undefined;
   seriesId: string;
@@ -82,7 +88,7 @@ export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate,
   const exactMoney = types.every((t) => occurrenceId === null || t.occurrenceId === occurrenceId || soldHere(t, salesBy.get(t.id), occurrenceId) === 0);
   const money = listed.reduce((n, t) => n + (salesBy.get(t.id)?.grossPence ?? 0), 0);
   const q = useSeriesOrders(orgId, seriesId, listed.map((t) => t.id), roleKnown, owner);
-  const orders = useMemo(() => (q.data ?? []).filter((o) => COUNTED.includes(o.status)), [q.data]);
+  const orders = useMemo(() => sortBuyers((q.data ?? []).filter((o) => COUNTED.includes(o.status))), [q.data]);
   const tonight = nightDate === today;
   const door = useQuery({ queryKey: doorKeys.list(user?.id, seriesId), queryFn: () => fetchDoorList(seriesId), enabled: owner && tonight && !!user?.id, staleTime: 15_000, retry: 0 });
   const doorOk = door.data && door.data.result === 'ok' ? door.data : null;
