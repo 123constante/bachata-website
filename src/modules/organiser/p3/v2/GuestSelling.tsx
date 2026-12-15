@@ -7,6 +7,7 @@ import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import { useGuestRead, type GuestProps } from './GuestSheet';
 import './nightHub.css';
+import './tickets-sheet.css';
 
 type Page = 'names' | 'places' | 'prices' | null;
 
@@ -172,7 +173,7 @@ export function GuestSelling({ occurrenceId, seriesId, weekly, toast, open, onCl
   }
 
   return (
-    <V2Sheet open={open} title={V2.guestList} onClose={closeAll} closeWord="Close">
+    <V2Sheet open={open} title={V2.guestList} onClose={closeAll} closeWord="Close" className="pm-sheet tk-sheet gs-sheet">
       {q.isPending && <p className="txt">{V2.guestLoading}</p>}
       {(q.isError || (q.data && !q.data.ok)) && <p className="txt" role="alert" data-testid="guest-err">{q.data && !q.data.ok ? reasonWords((q.data as { reason: string }).reason) : V2.guestLoadFailed}</p>}
       {v && (
