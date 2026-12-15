@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
@@ -13,6 +14,7 @@ import { flags } from '@/lib/featureFlags';
 import { visibleRoles } from '@/lib/searchEntities';
 import { usePersonSnapshot } from '../usePersonRoles';
 import type { PersonRole } from '../personRoles';
+import type { PersonTemplateModel } from '../template/model';
 import { DancerCards } from './DancerCards';
 import { Header, Tabs, TAB_DRAW } from './Header';
 import { JoinBox } from './JoinBox';
@@ -22,10 +24,13 @@ import { rt } from './tokens';
 
 export type RestoreDancerStatus = 'loading' | 'missing' | 'failed' | 'ready';
 
-/** DancerProfile's query error -> the box: "Dancer not found." thrown = missing (J8); anything else = failed (S15). */
-export const restoreStatus = (loading: boolean, error: unknown, hasView: boolean): RestoreDancerStatus => {
+/**
+ * The page query's error -> the box: its own "not found" message thrown = missing (J8); anything else = failed (S15).
+ * DancerProfile throws "Dancer not found.", TeacherProfile "Teacher not found", DJProfile "DJ not found".
+ */
+export const restoreStatus = (loading: boolean, error: unknown, hasView: boolean, notFound = 'Dancer not found.'): RestoreDancerStatus => {
   if (loading) return 'loading';
-  if (error) return error instanceof Error && error.message === 'Dancer not found.' ? 'missing' : 'failed';
+  if (error) return error instanceof Error && error.message === notFound ? 'missing' : 'failed';
   return hasView ? 'ready' : 'missing';
 };
 
@@ -50,9 +55,11 @@ const tabStyle = (current: boolean) => ({
 }) as const;
 
 /** Role tabs + the live Team tab (S6; template/model.ts tabsOf: Team last). No team (or a failed read, S17) = Header.tsx Tabs as is. */
-function RoleAndTeamTabs({ roles, slug, team }: { roles: readonly PersonRole[]; slug: string | null | undefined; team: { id: string } | null }) {
-  if (!team?.id) return <Tabs roles={roles} current="dancer" slug={slug} />;
-  const found = roleTabs(roles, 'dancer', slug) ?? [{ role: 'dancer' as const, label: 'Dancer', href: '', current: true }];
+const TAB_LABEL: Record<PersonRole, string> = { dancer: 'Dancer', teacher: 'Teacher', dj: 'DJ' };
+
+function RoleAndTeamTabs({ roles, slug, team, current = 'dancer' }: { roles: readonly PersonRole[]; slug: string | null | undefined; team: { id: string } | null; current?: PersonRole }) {
+  if (!team?.id) return <Tabs roles={roles} current={current} slug={slug} />;
+  const found = roleTabs(roles, current, slug) ?? [{ role: current, label: TAB_LABEL[current], href: '', current: true }];
   const ordered = [...found].sort((a, b) => TAB_DRAW.indexOf(a.role) - TAB_DRAW.indexOf(b.role));
   const all = [...ordered.map((t) => ({ key: t.role, label: t.label, href: t.href, current: t.current })), { key: 'team', label: 'Team', href: hrefFor('organiser', team.id), current: false }];
   return (
@@ -96,6 +103,52 @@ export function RestoreDancerPage({ id, slug, status, view, loaderPage, onRetry 
             </>
           ) : null}
           {ready ? <JoinBox /> : null}
+        </div>
+      </div>
+    </GlobalLayout>
+  );
+}
+
+const ROLE_PAGE = {
+  teacher: { crumb: 'teacher.detail', back: '/teachers', skeleton: [52, 110, 220] },
+  dj: { crumb: 'dj.detail', back: '/djs', skeleton: [52, 160, 220] },
+} as const;
+
+/** model / photo / cards: ready only (the page's personTemplateModel and its TeacherDjCards.tsx boxes). */
+type RoleProps = { role: 'teacher' | 'dj'; id: string | undefined; slug: string | null | undefined; status: RestoreDancerStatus; model?: PersonTemplateModel | null; photo?: string | null; cards?: ReactNode; onRetry: () => void };
+
+/**
+ * /teachers/:id and /djs/:id with dancerRestore && personTemplate (frozen mockup, S13/S14): the dancer page's
+ * TopRow, Header, tabs and JoinBox around the role's boxes. A failed tab, Team or list read hides only its part (S17).
+ */
+export function RestoreRolePage({ role, id, slug, status, model = null, photo = null, cards = null, onRetry }: RoleProps) {
+  const { pathname } = useLocation();
+  const c = ROLE_PAGE[role];
+  const ready = status === 'ready' && !!model;
+  const person = usePersonSnapshot(ready ? id : undefined);
+  const snap = person.snapshot;
+  const name = model?.top.name ?? null;
+  const breadcrumbs = buildBreadcrumbs(c.crumb, { entityName: name ?? undefined, isLoading: status === 'loading' });
+  return (
+    <GlobalLayout breadcrumbs={breadcrumbs} backHref={c.back} showSubheader={false} fitContent gradientPalette="person">
+      <div data-testid={`restore-${role}-page`} style={{ background: '#0B1426', color: rt.ink, fontFamily: rt.fonts.body, fontSize: 13, lineHeight: '18.85px' }}>
+        <div className="mx-auto" style={{ maxWidth: 480, padding: '0 12px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <TopRow showShare={status !== 'missing'} backHref={c.back} shareUrl={shareUrlFor(role, slug, { pathname })} shareTitle={name ? `${name} on Bachata Calendar` : NAMELESS_SHARE_TITLE} />
+          {status === 'loading' ? (
+            <div aria-busy="true" data-testid="restore-loading" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {c.skeleton.map((h) => <div key={h} className="animate-pulse" style={{ height: h, borderRadius: 10, background: 'rgba(255,255,255,0.08)' }} />)}
+            </div>
+          ) : null}
+          {status === 'missing' ? <NotFoundBox role={role} /> : null}
+          {status === 'failed' ? <LoadFailedBox onRetry={onRetry} /> : null}
+          {ready ? (
+            <>
+              <Header name={name} photo={photo} nationality={model.top.flag} city={model.top.city} />
+              {person.answered ? <RoleAndTeamTabs roles={[...new Set([role, ...visibleRoles(snap?.heldRoles ?? snap?.roles ?? [role], flags.teacherDetail)])]} slug={slug} team={snap?.organisers?.[0] ?? null} current={role} /> : null}
+              {cards}
+              <JoinBox />
+            </>
+          ) : null}
         </div>
       </div>
     </GlobalLayout>
