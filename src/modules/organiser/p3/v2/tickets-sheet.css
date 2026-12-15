@@ -1,0 +1,7 @@
+/* match-selling-fix-c (flag organiserMatchSelling): the night Tickets sheet, per tickets-date-SPEC. Sizes in px. Scoped over people.css pm-sheet. */
+.ev2-sheet.tk-sheet .ev2-sheet-grab { display: none; }
+.ev2-sheet.tk-sheet .ev2-sheet-title { text-align: left; }
+.ev2-sheet.tk-sheet .ev2-sheet-panel .txt { margin: 0; font-size: 15px; line-height: 20.25px; color: #1d0a03; }
+.ev2-sheet.tk-sheet .ev2-sheet-panel .txt b { font-weight: 700; }
+.ev2-sheet.tk-sheet .ev2-sheet-panel .grp { gap: 10px; padding: 0; }
+.ev2-sheet.tk-sheet .ev2-sheet-panel .lnk { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; text-align: left; font-family: 'Inter Variable', system-ui, sans-serif; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #b9481a; text-decoration: none; }

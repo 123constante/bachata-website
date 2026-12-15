@@ -14,6 +14,8 @@ import type { WriteStep } from './editorModel';
 import { payModeOf, doorPriceOf } from './payMode';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
+import './people.css';
+import './tickets-sheet.css';
 import { flags } from '@/lib/featureFlags';
 
 const P = V2.priceSheet;
@@ -78,6 +80,8 @@ export interface PriceSheetProps {
   onClose: () => void;
   /** organiserMatchSelling: the tickets state in the matched look (title, bold date, "Publish change"). */
   matchSelling?: boolean;
+  /** matched look: the short date line, "Fri 18 Dec" (falls back to `long`). */
+  shortDate?: string;
 }
 
 /** SH-PRICE: the price of this one night, in the prototype's five states. */
@@ -94,7 +98,7 @@ export function PriceSheet(p: PriceSheetProps) {
     </>
   ) : null;
   const usual = (
-    <button type="button" className="lnk" data-testid="price-usual-link" onClick={p.onGoTickets}>{p.weekly ? P.changeUsual : P.allSettings}</button>
+    <button type="button" className="lnk" data-testid="price-usual-link" onClick={p.onGoTickets}>{p.weekly || (p.matchSelling && p.state === 'tickets') ? P.changeUsual : P.allSettings}</button>
   );
   const goBackNow = async () => {
     if (inFlight.current) return;
@@ -204,7 +208,7 @@ export function PriceSheet(p: PriceSheetProps) {
       <>
         {p.matchSelling ? (
           <>
-            <p className="txt" data-testid="price-date"><b>{p.long}</b></p>
+            <p className="txt" data-testid="price-date"><b>{p.shortDate || p.long}</b></p>
             <p className="txt" style={{ fontSize: 13, lineHeight: '17.55px', color: 'rgb(107, 95, 87)' }}>{P.matchWhy}</p>
           </>
         ) : only}
@@ -225,8 +229,9 @@ export function PriceSheet(p: PriceSheetProps) {
       </>
     );
   }
+  const matched = !!p.matchSelling && p.state === 'tickets';
   return (
-    <V2Sheet open title={p.matchSelling && p.state === 'tickets' ? P.matchTitle : V2.price} onClose={p.onClose}>
+    <V2Sheet open title={matched ? P.matchTitle : V2.price} onClose={p.onClose} {...(matched ? { className: 'pm-sheet tk-sheet', closeWord: 'Close' } : {})}>
       <div className="grp" data-testid="price-sheet" data-state={p.state}>{body}</div>
     </V2Sheet>
   );
@@ -344,6 +349,6 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   return (
     <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
-      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
+      onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} shortDate={dateWords} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );
 }
