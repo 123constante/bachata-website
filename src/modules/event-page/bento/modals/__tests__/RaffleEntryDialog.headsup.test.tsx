@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({
-  flag: { raffleV2: true, raffleWinnerHeadsup: true } as Record<string, boolean>,
+  flag: { raffleV2: true } as Record<string, boolean>,
   rpcLoose: vi.fn(),
   sent: { v: 'skipped' as string },
   verdict: { v: 'timeout' as string },
@@ -50,17 +50,14 @@ beforeEach(() => {
   h.rpcLoose.mockReset();
   h.rpcLoose.mockResolvedValue({ data: { ok: true, pool_id: 'p1' }, error: null });
   h.flag.raffleV2 = true;
-  h.flag.raffleWinnerHeadsup = true;
   h.sent.v = 'skipped';
   h.verdict.v = 'timeout';
   window.sessionStorage.clear();
 });
 
-describe.each([true, false])('raffleWinnerHeadsup = %s', (on) => {
-  beforeEach(() => { h.flag.raffleWinnerHeadsup = on; });
+describe('raffle winner heads-up (always shown)', () => {
   const check = () => {
-    if (on) expect(screen.getByTestId(ID).textContent).toBe(TEXT);
-    else expect(screen.queryByTestId(ID)).toBeNull();
+    expect(screen.getByTestId(ID).textContent).toBe(TEXT);
   };
 
   it('redesign form', async () => { open({ redesign: true }); await screen.findByTestId('phone'); check(); });

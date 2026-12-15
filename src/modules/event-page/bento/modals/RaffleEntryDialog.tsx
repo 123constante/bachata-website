@@ -506,7 +506,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 )}
               </div>
             )}
-            {flags.raffleWinnerHeadsup && !flags.raffleRoleTap && (
+            {!flags.raffleRoleTap && (
               <p className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
             )}
             <Button type="button" onClick={() => onOpenChange(false)} className="rd-sheet-go w-full">Done</Button>
@@ -518,9 +518,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             <div className="text-xs text-[#A59474] mt-1">
               We've sent your entry confirmation. Winners are messaged on WhatsApp after the draw.
             </div>
-            {flags.raffleWinnerHeadsup && (
               <div className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</div>
-            )}
           </div>
         ) : phase === 'success_neutral' ? (
           <div className="px-4 pb-5 pt-2 text-center">
@@ -533,9 +531,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                   ? "We'll message you on WhatsApp if you win. Good luck!"
                   : 'Winners are messaged on WhatsApp after the draw.'}
             </div>
-            {flags.raffleWinnerHeadsup && (
               <div className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</div>
-            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="px-4 pb-4 pt-2 space-y-3">
@@ -621,9 +617,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 {closedNote && (
                   <p role="alert" className="rd-sheet__err" data-testid="raffle-closed-note">This raffle has closed.</p>
                 )}
-                {flags.raffleWinnerHeadsup && (
-                  <p className="text-left text-[12px] leading-snug text-[#A59474]" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
-                )}
+                <p className="text-left text-[12px] leading-snug text-[#A59474]" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
                 <Button
                   type="submit"
                   disabled={!canSubmit}
@@ -677,9 +671,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
               <span>Message me on WhatsApp about future prizes and events.</span>
             </label>
 
-            {flags.raffleWinnerHeadsup && (
-              <p className="text-left text-[12px] leading-snug text-[#A59474]" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
-            )}
+            <p className="text-left text-[12px] leading-snug text-[#A59474]" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button
                 type="button"
