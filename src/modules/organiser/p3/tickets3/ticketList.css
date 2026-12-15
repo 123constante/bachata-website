@@ -69,7 +69,8 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3-admin{background:#1a1a1a;color:#fff;font-size:12px;padding:6px 14px}
 
 /* flag organiserMatchSelling, ended event: spec sell-ended (390x844) */
-.tix3-se-scroll { padding: 10px 16px 20px; color: #1d0a03; font-size: 15px; line-height: 1.35; }
+/* Inter Variable set here: the inherited face has no bold, so w600/w700 drew regular. The page frame already insets 16px, so no side padding here (cards at x=16). */
+.tix3-se-scroll { padding: 10px 0 20px; color: #1d0a03; font: 400 15px/1.35 "Inter Variable", system-ui, sans-serif; }
 .tix3-se-nav { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .tix3-se-link { font-size: 15px; font-weight: 600; color: #b9481a; text-decoration: none; min-height: 40px; display: flex; align-items: center; }
 .tix3-se-tag { display: inline-block; font-size: 12px; line-height: 1.35; font-weight: 700; color: #1d0a03; background: #e8e2dc; border-radius: 99px; padding: 3px 10px; margin-left: 6px; }
