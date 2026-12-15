@@ -182,6 +182,10 @@ export const PAUSE_UNTIL = {
   noDateLine: 'Paused with no date. We remind you after 30 days.',
   hiddenLine: 'Hidden from the calendar until then. It goes live by itself that morning.',
   goNoDateBtn: 'Pause',
+  changeTitle: 'Change the date',
+  changeGo: (day: string) => `Back on ${day}`,
+  changeNoDate: 'Not sure yet',
+  changeNote: 'Back goes to the event. Nothing is saved until you tap the button above.',
   other: 'Try again in a moment. Your date is kept.',
   noNights: 'No coming dates to pick.',
 } as const;
@@ -237,3 +241,18 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
   if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };
   return { kind: 'error', line: PAUSE_UNTIL.other, retry: true };
 }
+
+/** pause-until W3: words of the paused card (spec paused.json). */
+export const PAUSED_CARD = {
+  head: (long: string) => `Paused, back ${long}`,
+  headNoDate: 'Paused, no date yet',
+  auto: 'Goes live by itself at 6am that day.',
+  noDateLine: 'Not sure yet. We remind you after 30 days.',
+  resume: 'Resume now',
+  resuming: 'Resuming…',
+  change: 'Change the date',
+  kept: 'Kept. Nothing changed.',
+  changed: (long: string) => `Back on ${long}`,
+  cleared: 'Back date cleared',
+  gone: 'This event is no longer paused.',
+} as const;

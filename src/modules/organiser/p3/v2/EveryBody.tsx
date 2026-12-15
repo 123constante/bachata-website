@@ -39,6 +39,7 @@ import { isResumeFallback, resumeRunCommand } from '../../shared/resumeRun';
 import { endRunCommand, tonightDate } from '../../events/eventModel';
 import { EventStatus, type StatusResult } from './useEventStatus';
 import { allNightsCancelled as allCancelled, partialNightsWords, seriesRuleDay } from './eventStatusModel';
+import { PausedCard } from './PausedCard';
 import { EndCard, offStatusWord, type LifeState } from './EndCard';
 import { REPEAT_SHAPE_COPY, repeatShape } from '../model/repeat';
 import { DRAFT_PILL, DraftNote, GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
@@ -86,7 +87,7 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
   return null;
 }
 
-export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }: { ws: EventWorkspace; day: string; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void }) {
+export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
   const s = ws.series;
   const inRouter = useInRouterContext();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | null>(null);
@@ -279,6 +280,19 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
       if (!r.ok) setLiveError(r.error ?? 'Not saved. Try again.');
     } finally { reviving.current = false; }
   };
+  /** pause-until W3: Resume now on the paused card: one set_lifecycle live (the server clears the back date). */
+  const [resuming, setResuming] = useState(false);
+  const resumeNow = async () => {
+    if (resuming) return;
+    setResuming(true);
+    setLiveError(null);
+    try {
+      const step: WriteStep = { part: E.toastLive, target: 'series', id: s.id, version: s.version, command: lifecycleCommand('live'), order: 1 };
+      const r = await saveNow([step], [{ to: 'paused' }], E.toastLive);
+      if (!r.ok) setLiveError(r.error ?? 'Not saved. Try again.');
+    } finally { setResuming(false); }
+  };
+  const pausedCardOn = flags.pauseUntil && s.lifecycle_status === 'paused' && !draft && !cancelled;
   const liveAgain = async () => {
     if (s.lifecycle_status === 'ended') { await resumeEnded(); return; }
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
@@ -389,8 +403,10 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates }
         <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo} cancellable={cancellableNights.length}
           sold={{ state: soldState, count: soldCount, retry: retrySold }} onOpenTickets={onOpenTickets} />
       )}
+      {pausedCardOn && <PausedCard ws={ws} saveNow={saveNow} onResume={() => void resumeNow()} resuming={resuming} onSeeDates={onOpenDates}
+        keep={pauseParam === 'keep'} openPicker={pauseParam === 'pushback'} onParamUsed={onPauseParamUsed} />}
       {liveError && <p className="err" role="alert" data-testid="live-again-error">{liveError}</p>}
-      {!draft && !(newStatus && s.lifecycle_status === 'live' && !cancelled) && <EndCard status={life} endDate={ws.endedOn ? fullDate(ws.endedOn, londonTodayKey()) : null} reason={cancelled ? (reasonQ.data?.cancellationReason ?? null) : null}
+      {!draft && !(newStatus && s.lifecycle_status === 'live' && !cancelled) && <EndCard hideLive={pausedCardOn} status={life} endDate={ws.endedOn ? fullDate(ws.endedOn, londonTodayKey()) : null} reason={cancelled ? (reasonQ.data?.cancellationReason ?? null) : null}
         onLive={() => void liveAgain()} onCancel={() => { setStatusError(null); setSheet('cancel'); }} onPause={() => { setStatusError(null); setSheet('pause'); }} onEnd={() => { setStatusError(null); setSheet('end'); }} />}
       {sheet === 'prog' && (
         <ProgSheet rows={progRows} oneOff={false} onOpenSession={(r) => setEditing({ row: r })} onClose={() => { setSheet(null); setEditing(null); }} />

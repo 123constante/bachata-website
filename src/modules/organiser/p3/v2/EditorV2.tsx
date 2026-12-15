@@ -108,7 +108,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (!wantsWhen) return;
     setParams((p) => { const n = new URLSearchParams(p); n.delete('open'); return n; }, { replace: true, preventScrollReset: true });
   }, [wantsWhen, setParams]);
-  const tab: Tab = weekly && params.get('tab') === 'every' ? 'every' : 'night';
+  // ?pause=keep|pushback (flag pauseUntil, from the email link): read like `night`/`tab`, used once, then dropped. Unknown value or a
+  // series that is not paused: ignored (dropped, nothing opens). A valid one lands on the Every tab where the paused card is.
+  const pauseRaw = flags.pauseUntil ? params.get('pause') : null;
+  const pauseParam: 'keep' | 'pushback' | null = weekly && ws.series.lifecycle_status === 'paused' && (pauseRaw === 'keep' || pauseRaw === 'pushback') ? pauseRaw : null;
+  const dropPause = (toEvery = false) => setParams((p) => { const n = new URLSearchParams(p); n.delete('pause'); if (toEvery) n.set('tab', 'every'); return n; }, { replace: true, preventScrollReset: true });
+  useEffect(() => { if (pauseRaw !== null && !pauseParam) dropPause(); }, [pauseRaw, pauseParam]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tab: Tab = weekly && (params.get('tab') === 'every' || pauseParam) ? 'every' : 'night';
   useEffect(() => { setNote((n) => (n && n.id !== picked?.id ? null : n)); }, [picked?.id]);
   const day = weekly
     ? (() => {
@@ -271,7 +277,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {!every && picked && !shell && hubEl}
         {(weekly || shell) && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
-        {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} />}
+        {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
