@@ -41,7 +41,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
 
   const saveNow = async (
     steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean; quiet?: boolean } = {},
-  ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number }> => {
+  ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
     if (!steps.length) return { ok: false, error: null };
     const ok = await runRef.current(steps);
     if (!ok) {
@@ -49,7 +49,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       await new Promise((r) => { setTimeout(r, 0); });
       // a run that stopped part-way says how many steps are in (a refused second tap sent nothing: no counts)
       const part = save.lastRun.current;
-      return { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
+      return { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, raw: save.rawError.current, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
     }
     const inverse = opts.noUndo ? null : undoPlan(steps, before);
     const onUndo = inverse

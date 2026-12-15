@@ -40,3 +40,10 @@
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-choice { height: 48px; border: 2px solid #b9481a; font: 600 15px/20.25px 'Inter Variable', sans-serif; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-main { min-height: 52px; background: #1d0a03; color: #fff; font: 700 15px/20.25px 'Inter Variable', sans-serif; }
 .ev2-sheet.evs-sheet .ev2-sheet-panel .ev2-sheet-body .evs-main.evs-red-bg { background: #b3261e; }
+
+/* Pause until a date (flag pauseUntil): quick picks, night list, note. px only. */
+.evs-sheet .evs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.evs-sheet .evs-choice.evs-pick { height: auto; min-height: 55px; flex-direction: column; gap: 2px; padding: 8px 12px; }
+.evs-sheet .evs-choice.evs-pick small { font-size: 13px; font-weight: 400; }
+.evs-sheet .evs-list { margin: 0; padding-left: 20px; font-size: 15px; line-height: 22px; }
+.evs-sheet .evs-note { margin: 0; font-size: 13px; line-height: 18px; color: #6b5b53; }

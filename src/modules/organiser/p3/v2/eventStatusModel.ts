@@ -1,5 +1,6 @@
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
-import { weekdayOfKey } from '@/lib/londonDate';
+import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
+import { mapPauseError } from '../data/pauseError';
 import { ownerWeeklyRule } from '../../shared/eventState';
 
 /**
@@ -148,4 +149,71 @@ export function partialNightsWords(r: { landed?: number; total?: number; error: 
   const left = total - landed;
   const head = `${done === 'cancelled' ? 'Cancelled' : 'Brought back'} ${landed} of ${total} nights. ${left} ${left === 1 ? 'was' : 'were'} not ${done}`;
   return `${head}${r.error ? `: ${r.error.replace(/\.$/, '')}.` : '.'} Tap again to do the rest.`;
+}
+
+// ---- Pause until a date (flag pauseUntil) -------------------------------------------------
+
+export const PAUSE_UNTIL = {
+  title: (name: string) => `Pause ${name}`,
+  ask: 'When is it back?',
+  notSure: 'Not sure yet',
+  pickDate: 'Pick a date',
+  pickPrompt: 'Pick when it is back',
+  back: 'Back',
+  backNote: 'Back goes to the event. Nothing is saved until you tap Pause.',
+  go: (day: string) => `Pause until ${day}`,
+  goNoDate: 'Pause it',
+  pausing: 'Pausing\u2026',
+  loading: 'Loading',
+  blockedTitle: "Can't pause yet",
+  blockedHead: (n: number, day: string | null) => `${n} ${n === 1 ? 'date' : 'dates'}${day ? ` before ${day}` : ''} ${n === 1 ? 'has' : 'have'} people booked`,
+  blockedHelp: 'Cancel those dates first so everyone is told. Then pause. Or pick a later return day.',
+  goToDates: 'Go to those dates',
+  pickAnother: 'Pick another day',
+  errTitle: 'We could not pause it',
+  tryAgain: 'Try again',
+  backOn: (long: string) => `Back on ${long}`,
+  noSignal: 'No signal. Your date is kept.',
+  conflict: 'Someone changed this event a moment ago. Your date is kept.',
+  denied: 'You cannot change this event',
+  badDate: 'Pick a day after today',
+  retry: 'Try again, we could not check the bookings.',
+  other: 'Try again in a moment. Your date is kept.',
+  noNights: 'No coming dates to pick.',
+} as const;
+
+/** "Wed 20 Jan" -> "20 Jan" (the spec words the button and the blocked line without the weekday). */
+export const dayMonth = (key: string): string => shortDay(key).slice(4);
+
+/** The next real night (not cancelled) on or after `from`, or null. */
+export function nightOnOrAfter(nights: readonly string[], from: string): string | null {
+  return [...nights].sort().find((n) => n >= from) ?? null;
+}
+
+/** Quick picks: 1 week, 2 weeks, 1 month, each landing on the next real night on/after the count (never today or earlier). */
+export function pausePicks(nights: readonly string[], today: string): { label: string; date: string }[] {
+  const tomorrow = addDaysToKey(today, 1);
+  const out: { label: string; date: string }[] = [];
+  for (const [label, days] of [['1 week', 7], ['2 weeks', 14], ['1 month', 30]] as const) {
+    const d = nightOnOrAfter(nights, addDaysToKey(today, days) < tomorrow ? tomorrow : addDaysToKey(today, days));
+    if (d && !out.some((o) => o.date === d)) out.push({ label, date: d });
+  }
+  return out;
+}
+
+export type PauseFailure =
+  | { kind: 'blocked'; nights: string[] }
+  | { kind: 'error'; line: string; retry: boolean }
+  | { kind: 'offline' };
+
+/** Words one failed pause. Raw server text never reaches the screen. */
+export function pauseFailure(raw: { text: string; network: boolean } | null | undefined): PauseFailure {
+  if (!raw || raw.network) return { kind: 'offline' };
+  const e = mapPauseError(raw.text);
+  if (e.kind === 'blocked') return { kind: 'blocked', nights: (e.nights ?? []).map((n) => n.date).sort() };
+  if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
+  if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };
+  if (/^version_conflict/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
+  if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };
+  return { kind: 'error', line: PAUSE_UNTIL.other, retry: true };
 }

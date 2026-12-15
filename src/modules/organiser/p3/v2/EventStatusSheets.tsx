@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
 import {
-  EVS, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
+  EVS, PAUSE_UNTIL, dayMonth, pauseFailure, pausePicks, shortDay, blockedNextStep, blockedSoldLine, endParts, comingTwoDates, refusalKind, soldCount, soldReady,
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -98,6 +98,94 @@ export function PauseSheet(p: PauseSheetProps) {
       <Alert error={p.error} />
       <button type="button" className="evs-main" data-testid="evs-confirm" disabled={p.busy} onClick={p.onConfirm}>{EVS.pauseGo}</button>
       <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{EVS.pauseKeep}</button>
+    </Sheet>
+  );
+}
+
+// ---- Pause until a date (flag pauseUntil; the plain PauseSheet above stays for flag OFF) ---
+
+export interface PauseUntilSheetProps extends EventStatusCommon {
+  /** Coming nights that run (not cancelled), YYYY-MM-DD. The only dates the picker offers. */
+  nights: readonly string[];
+  today: string;
+  /** The refusal of the last try (raw, never shown), or null. */
+  failure: { text: string; network: boolean } | null;
+  /** back_on (YYYY-MM-DD) or null for Not sure yet. ONE call per tap. */
+  onConfirm: (backOn: string | null) => void;
+  /** Clears the last refusal (Back, Pick another day). */
+  onClearFailure: () => void;
+  onSeeDates?: () => void;
+}
+
+export function PauseUntilSheet(p: PauseUntilSheetProps) {
+  const T = PAUSE_UNTIL;
+  const [pick, setPick] = useState<string | null>(null);
+  const [cal, setCal] = useState(false);
+  const picks = pausePicks(p.nights, p.today);
+  const coming = [...p.nights].sort().filter((n) => n > p.today);
+  const fail = p.failure ? pauseFailure(p.failure) : null;
+  const go = () => { if (!p.busy && pick) p.onConfirm(pick); };
+  const goLabel = p.busy ? T.pausing : pick ? T.go(dayMonth(pick)) : T.pickPrompt;
+  const back = () => { p.onClearFailure(); };
+
+  if (fail?.kind === 'blocked') {
+    return (
+      <Sheet title={T.blockedTitle} onClose={p.onClose}>
+        <p className="evs-p evs-red" data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, pick ? dayMonth(pick) : null)}</p>
+        <ul className="evs-list" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{shortDay(d)}</li>)}</ul>
+        <p className="evs-p">{T.blockedHelp}</p>
+        <button type="button" className="evs-main" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
+        <button type="button" className="evs-ghost" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
+      </Sheet>
+    );
+  }
+
+  if (fail) {
+    const offline = fail.kind === 'offline';
+    return (
+      <Sheet title={T.title(p.name)} onClose={p.onClose}>
+        {offline
+          ? <p className="evs-alert" role="alert" data-testid="evs-error">{T.noSignal}</p>
+          : <><p className="evs-bold">{T.errTitle}</p><p className="evs-alert" role="alert" data-testid="evs-error">{fail.line}</p></>}
+        <p className="evs-bold" data-testid="evs-kept">{pick ? T.backOn(shortDay(pick)) : T.notSure}</p>
+        {(offline || fail.retry) && (
+          <button type="button" className="evs-main" data-testid="evs-confirm" disabled={p.busy}
+            onClick={() => { if (!p.busy) p.onConfirm(pick); }}>{p.busy ? T.pausing : offline ? (pick ? T.go(dayMonth(pick)) : T.goNoDate) : T.tryAgain}</button>
+        )}
+        <button type="button" className="evs-ghost" data-testid="evs-back" onClick={back}>{T.back}</button>
+      </Sheet>
+    );
+  }
+
+  if (cal) {
+    return (
+      <Sheet title={T.pickDate} onClose={p.onClose}>
+        {coming.length === 0 && <p className="evs-p" data-testid="evs-no-nights">{T.noNights}</p>}
+        <div className="evs-group" data-testid="evs-nights">
+          {coming.map((d) => (
+            <button key={d} type="button" className="evs-choice" aria-pressed={pick === d} onClick={() => { setPick(d); setCal(false); }}>{shortDay(d)}</button>
+          ))}
+        </div>
+        <button type="button" className="evs-ghost" data-testid="evs-back" onClick={() => setCal(false)}>{T.back}</button>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet title={T.title(p.name)} onClose={p.onClose}>
+      <p className="evs-bold">{T.ask}</p>
+      {p.busy && <p className="evs-p" role="status" data-testid="evs-loading">{T.loading}</p>}
+      <div className="evs-grid" role="group" aria-label={T.ask}>
+        {picks.map((o) => (
+          <button key={o.label} type="button" className="evs-choice evs-pick" data-testid="evs-quick" aria-pressed={pick === o.date} disabled={p.busy}
+            onClick={() => setPick(o.date)}><span>{o.label}</span><small>{shortDay(o.date)}</small></button>
+        ))}
+        <button type="button" className="evs-choice evs-pick" data-testid="evs-cal" disabled={p.busy} onClick={() => setCal(true)}><span>{T.pickDate}</span></button>
+      </div>
+      <button type="button" className="evs-ghost" data-testid="evs-not-sure" disabled={p.busy} onClick={() => { if (!p.busy) { setPick(null); p.onConfirm(null); } }}>{T.notSure}</button>
+      <button type="button" className="evs-main" data-testid="evs-confirm" disabled={p.busy || !pick} onClick={go}>{goLabel}</button>
+      <button type="button" className="evs-ghost" data-testid="evs-keep" onClick={p.onClose}>{T.back}</button>
+      <p className="evs-note">{T.backNote}</p>
     </Sheet>
   );
 }
