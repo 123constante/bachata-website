@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchNightRefundSummary, refundKeys } from '../door/refundData';
-import { REFUND_COPY } from '../r4/r4RefundModel';
+import { REFUND_COPY, refundBlockOf } from '../r4/r4RefundModel';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { fullDate } from '../../shared/dateWords';
 
@@ -22,7 +22,7 @@ const S = {
   btn: { display: 'block', width: '100%', minHeight: 52, borderRadius: 16, background: '#b3261e', color: '#fff', fontWeight: 700, fontSize: 15, textAlign: 'center', border: 0, margin: '10px 0', cursor: 'pointer', fontFamily: 'inherit' },
 } satisfies Record<string, CSSProperties>;
 
-const LIST_REFUND_COPY = { cancelled: 'This date is cancelled' } as const;
+const LIST_REFUND_COPY = { cancelled: 'This date is cancelled', nothing: 'Nothing to refund for this date.' } as const;
 
 /** The rows. A manager (not_allowed), no paid order left or still loading draws nothing; any read error = one line. */
 export function TicketListRefunds({ seriesId, nights, today, onOpen }: {
@@ -67,6 +67,10 @@ export function TicketListRefunds({ seriesId, nights, today, onOpen }: {
 
 /** One date's existing refund block, on the same route (router state), with Back and the date as title. */
 export function TicketListRefundDate({ seriesId, night, today, onBack }: { seriesId: string; night: RefundNight; today: string; onBack: () => void }) {
+  // same key as R4NightRefund: shared cache, no extra read. Fallback only once answered (not loading, not an error).
+  const { user } = useAuth();
+  const sum = useQuery({ queryKey: refundKeys.night(user?.id, seriesId, night.occurrenceId), queryFn: () => fetchNightRefundSummary(seriesId, night.occurrenceId), enabled: !!user?.id, retry: 1 });
+  const settled = !!sum.data && !sum.isError;
   return (
     <div className="tix3" data-testid="tix3-refund-page">
       <div className="tix3-top">
@@ -74,7 +78,8 @@ export function TicketListRefundDate({ seriesId, night, today, onBack }: { serie
         <h1 className="tix3-title" data-testid="tix3-refund-title">{fullDate(night.date, today)}</h1>
       </div>
       <div className="tix3-body">
-        <R4NightRefund key={night.occurrenceId} look="night" seriesId={seriesId} occurrenceId={night.occurrenceId} date={night.date} />
+        <R4NightRefund key={night.occurrenceId} look="night" seriesId={seriesId} occurrenceId={night.occurrenceId} date={night.date}
+          fallback={settled && !refundBlockOf(sum.data) ? <p style={S.small} data-testid="tix3-refund-nothing">{LIST_REFUND_COPY.nothing}</p> : null} />
       </div>
     </div>
   );
