@@ -28,7 +28,7 @@ export function joinKind({ user, authLoading }: Who, { rows, failed }: Roles): J
 const noSubscribe = () => () => {};
 const go = { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, fontWeight: 800, fontSize: 14, textDecoration: 'none' } as const;
 
-export const JOIN_COPY = {
+const JOIN_COPY = {
   create: { ask: 'Do you dance, teach or DJ?', go: 'Create your profile' },
   add: { ask: 'Do you teach or DJ?', go: 'Add your profile' },
 } as const;

@@ -11,7 +11,7 @@ export const card = {
 const ROW_RULE = '1px solid rgba(255, 255, 255, 0.07)';
 
 /** A value that shows: not null, not blank text, not an empty list. */
-export const filled = (v: ReactNode): boolean =>
+const filled = (v: ReactNode): boolean =>
   v !== null && v !== undefined && v !== false && !(typeof v === 'string' && !v.trim()) && !(Array.isArray(v) && !v.some(filled));
 
 export function Heading({ children }: { children: ReactNode }) {

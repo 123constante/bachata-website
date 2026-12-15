@@ -8,9 +8,8 @@ const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: fals
 const roles = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
 vi.mock('@/modules/areas/home/rolesApi', () => ({ myRolesQueryKey: ['my-roles'], fetchMyRoles: roles.fetch }));
-
 import { JoinBox, joinKind } from '../restore/JoinBox';
-import { Card, Row } from '../restore/Card';
+import { Card, Heading, Row } from '../restore/Card';
 import { Header, Tabs } from '../restore/Header';
 import { LoadFailedBox, NotFoundBox } from '../restore/StateBoxes';
 
@@ -92,6 +91,7 @@ describe('Card', () => {
   it('a card with only empty rows is not rendered', () => {
     render(<Card title="Details"><Row label="Roots" value={null} /><Row label="Languages" value="" /></Card>);
     expect(screen.queryByTestId('restore-card')).toBeNull();
+    expect(render(<Heading>Styles</Heading>).getByRole('heading', { level: 2, name: 'Styles' })).toBeTruthy();
   });
 });
 

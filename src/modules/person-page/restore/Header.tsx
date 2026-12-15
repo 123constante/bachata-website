@@ -8,7 +8,7 @@ import type { PersonRole } from '../personRoles';
 import { rt } from './tokens';
 
 /** The heading: the public name, or "Dancer" on every page when there is none (S7, never "Teacher"). */
-export const headerName = (name: string | null | undefined): string => publicName(name) ?? 'Dancer';
+const headerName = (name: string | null | undefined): string => publicName(name) ?? 'Dancer';
 
 /**
  * Photo (or initials circle) with the flag sticker, name and city (SPEC.md div.top / div.av / .flagimg).
