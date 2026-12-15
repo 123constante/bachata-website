@@ -86,7 +86,7 @@ describe('flag ON -> raffle_join_pool_v1', () => {
   it('network error shows the network message, key unset', async () => {
     h.rpcLoose.mockResolvedValue({ data: null, error: { message: 'boom' } });
     await submit();
-    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith(expect.stringMatching(/Network error/)));
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith(expect.stringMatching(/No internet/)));
     expect(window.sessionStorage.getItem(rafflePoolJoinedKey)).toBeNull();
   });
 });

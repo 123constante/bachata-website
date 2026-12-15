@@ -77,7 +77,7 @@ describe('RaffleEntryDialog redesign copy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enter the raffle' }));
     await waitFor(() => expect(screen.getByTestId('raffle-done')).toBeTruthy());
     expect(screen.getByTestId('raffle-done-heading').textContent).toBe('You’re in!');
-    expect(screen.getByTestId('raffle-done-text').textContent).toBe('Your number is in the draw for every night. Winners are announced weekly.');
+    expect(screen.getByTestId('raffle-done-text').textContent).toBe('Your number is in the draw for every night. We\u2019ll WhatsApp you if you win.');
     expect(onSubmitted).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);

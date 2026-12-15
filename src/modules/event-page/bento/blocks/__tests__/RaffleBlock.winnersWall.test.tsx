@@ -7,7 +7,7 @@ import { parseRaffleBoard, recentWinnersForWall } from '@/lib/raffleBoard';
 import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
-  flag: { raffleV2: true, raffleTileSheet: false, rafflesPage: false, raffleWinnersWall: false } as Record<string, boolean>,
+  flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
   board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() },
 }));
 
@@ -34,7 +34,6 @@ beforeEach(() => {
   cleanup();
   window.sessionStorage.clear();
   window.localStorage.clear();
-  h.flag.raffleWinnersWall = false;
   const s = BOARD_SHAPES.find((x) => x.json !== null)!;
   const json = { ...(s.json as Record<string, unknown>), winners: names.map((n) => ({ first_name: n, night_title: 'N' })) };
   h.board = { ...h.board, data: parseRaffleBoard(json), isError: false, isLoading: false };
@@ -42,20 +41,16 @@ beforeEach(() => {
 
 const join = () => window.localStorage.setItem('bcal_raffle_pool_joined', '1');
 
-describe('RaffleBlock winners wall flag', () => {
-  for (const on of [false, true]) {
-    it(`flag ${on ? 'on' : 'off'}, joined: keep-list still renders`, () => {
-      h.flag.raffleWinnersWall = on;
-      join();
-      mount();
-      expect(screen.getByText('Win a free night')).toBeTruthy();
-      expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
-      expect(screen.queryByTestId('raffle-more-chances') !== null).toBe(on);
-      expect(screen.queryByTestId('raffle-winners-wall') !== null).toBe(on);
-    });
-  }
-  it('flag on, joined: 6 winners, warm copy, no rejection words', () => {
-    h.flag.raffleWinnersWall = true;
+describe('RaffleBlock winners wall', () => {
+  it('joined: keep-list renders with the wall and the more-chances line', () => {
+    join();
+    mount();
+    expect(screen.getByText('Win a free night')).toBeTruthy();
+    expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
+    expect(screen.getByTestId('raffle-more-chances')).toBeTruthy();
+    expect(screen.getByTestId('raffle-winners-wall')).toBeTruthy();
+  });
+  it('joined: 6 winners, warm copy, no rejection words', () => {
     join();
     const { container } = mount();
     expect(screen.getAllByTestId('raffle-wall-winner')).toHaveLength(6);
@@ -63,8 +58,7 @@ describe('RaffleBlock winners wall flag', () => {
     expect(screen.getByText('This could be you next.')).toBeTruthy();
     expect(container.textContent).not.toMatch(/\b(lost|lose|rejected|not picked)\b/i);
   });
-  it('flag on, not joined: no wall', () => {
-    h.flag.raffleWinnersWall = true;
+  it('not joined: no wall', () => {
     mount();
     expect(screen.queryByTestId('raffle-winners-wall')).toBeNull();
     expect(screen.getByText('Free to enter')).toBeTruthy();
