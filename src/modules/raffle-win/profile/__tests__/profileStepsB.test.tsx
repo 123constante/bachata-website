@@ -53,7 +53,7 @@ describe('ProfileSteps flow', () => {
     fireEvent.click(cont());
     await waitFor(() => expect(screen.getByText('Step 2 of 2')).toBeTruthy());
     expect(save).toHaveBeenCalledWith({ based_city_id: 'c1' });
-    expect(screen.getByRole('heading', { name: 'What is your nationality?' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Where are your roots?' })).toBeTruthy();
     expect(screen.queryByText(/We need a few details/)).toBeNull();
     fireEvent.click(screen.getByText('pick nationality'));
     fireEvent.click(cont());

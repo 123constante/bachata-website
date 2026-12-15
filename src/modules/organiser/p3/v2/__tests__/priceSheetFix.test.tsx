@@ -146,3 +146,30 @@ describe('D2 Back to usual when the night revert fails', () => {
     await waitFor(() => expect(screen.getByTestId('v2-toast-undo')).toBeTruthy());
   });
 });
+
+describe('P360 weekly link state: "change every <day>"', () => {
+  const linkSheet = (seriesUrl: string | null, nightUrl: string | null) => {
+    h.types.data = [];
+    const onGoTickets = vi.fn(); const onLink = vi.fn();
+    const w = ws() as unknown as { series: { default_ticket_url: string | null } };
+    w.series.default_ticket_url = seriesUrl;
+    render(
+      <QueryClientProvider client={client()}><MemoryRouter>
+        <NightPriceSheet ws={w as unknown as EventWorkspace} date={date as never} detail={nightUrl ? ({ ticketUrl: nightUrl } as never) : undefined} weekly long="Thursday 26 November" day="Thursday" dateWords="Thu 26 Nov"
+          oneOff={false} changed={false} onSave={vi.fn()} onBack={vi.fn() as never} onGoTickets={onGoTickets} onLink={onLink} onClose={vi.fn()} />
+      </MemoryRouter></QueryClientProvider>);
+    return { onGoTickets, onLink };
+  };
+  it('series link set: opens the link sheet, not Tickets', async () => {
+    const { onGoTickets, onLink } = linkSheet('https://example.com/t', null);
+    fireEvent.click(await screen.findByTestId('price-usual-link'));
+    expect(onLink).toHaveBeenCalledTimes(1);
+    expect(onGoTickets).not.toHaveBeenCalled();
+  });
+  it('only this night has a link: still goes to Tickets', async () => {
+    const { onGoTickets, onLink } = linkSheet(null, 'https://example.com/night');
+    fireEvent.click(await screen.findByTestId('price-usual-link'));
+    expect(onGoTickets).toHaveBeenCalledTimes(1);
+    expect(onLink).not.toHaveBeenCalled();
+  });
+});

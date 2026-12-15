@@ -45,20 +45,20 @@ describe('1. a refused write never reads "finished"', () => {
   it('status caught up to 0 for the refused page: the refusal\u2019s own codes show, Continue to that page', () => {
     const v = gateView(status([], [page('o1', [])]), 'o1', ['nationality']) as { kind: string; rows?: string[]; to?: string };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Nationality']);
+    expect(v.rows).toEqual(['Where are your roots?']);
     expect(v.to).toBe('/account/p3/start?o=o1&at=review');
   });
   it('contributor (refused page not theirs), nothing of their own missing: listed, Continue off with a reason', () => {
     const v = gateView(status([], []), 'o1', ['nationality', 'org_logo']) as { kind: string; rows?: string[]; to?: string | null; why?: string | null };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Nationality', 'Page logo']);
+    expect(v.rows).toEqual(['Where are your roots?', 'Page logo']);
     expect(v.to ?? null).toBeNull();
     expect(v.why).toMatch(/page you don\u2019t run/);
   });
   it('contributor with their own items missing: Continue goes to their own details, never the page they cannot edit', () => {
     const v = gateView(status(['languages'], []), 'o1', ['nationality']) as { kind: string; rows?: string[]; to?: string };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Languages', 'Nationality']);
+    expect(v.rows).toEqual(['Languages', 'Where are your roots?']);
     expect(v.to).toBe('/account/p3/you/details');
   });
 });

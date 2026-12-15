@@ -118,7 +118,9 @@ describe('link, no Stripe, no tickets, tickets here', () => {
     mount(ws('recurring', 'https://x.co/t')); await open();
     expect(screen.getByTestId('price-link-text').textContent).toBe('Dancers buy at https://x.co/t.');
     fireEvent.click(screen.getByText('Change tickets for every Thursday'));
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/tickets/));
+    expect(await screen.findByLabelText(/link/i)).toBeTruthy();
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Link to buy tickets');
+    expect(h.series).not.toHaveBeenCalled();
   });
   it('link mode one-off: Change the link opens "Link to buy tickets"; no write by itself', async () => {
     mount(ws('one_off', 'https://x.co/t')); await open();

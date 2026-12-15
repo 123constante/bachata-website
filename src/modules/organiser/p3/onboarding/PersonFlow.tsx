@@ -528,7 +528,7 @@ function NationalityStep({ value, onPick, onMore }: { value: string; onPick: (co
   const shown = chosen && !six.some((n) => n.code === chosen) ? [{ code: chosen, name: nationName(chosen, countries) }, ...six.slice(0, 5)] : six;
   return (
     <>
-      <SearchBox value={q} onChange={setQ} label="Search nationality" />
+      <SearchBox value={q} onChange={setQ} label="Search countries" />
       <div className="p3-ob-scrollbox">
         {shown.length === 0 ? (
           <p className="p3-ob-m" role="status">No match. Try All countries.</p>
@@ -563,7 +563,7 @@ function CountryRows({ value, onPick }: { value: string; onPick: (code: string) 
     </button>
   );
   return (
-    <div role="radiogroup" aria-label="Nationality">
+    <div role="radiogroup" aria-label="Where are your roots?">
       {POPULAR.map(row)}
       <div className="p3-ob-sect">All countries</div>
       {countries === null ? <p className="p3-ob-m" role="status">Loading&hellip;</p> : rest.map(row)}
