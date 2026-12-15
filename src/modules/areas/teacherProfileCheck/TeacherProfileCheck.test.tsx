@@ -43,9 +43,11 @@ vi.mock('@/components/profile/AvatarUpload', async () => {
     return (
     <>
       <button type="button" data-testid="photo-refuse" onClick={() => { onBusyChange?.(true); setRefused(true); onBusyChange?.(false); }}>refuse</button>
+      {/* As the real block: a new pick clears the refusal and reports busy, then the check/upload awaits before idle. */}
+      <button type="button" data-testid="photo-retry-fail" onClick={() => { onBusyChange?.(true); setRefused(false); setTimeout(() => onBusyChange?.(false), 0); }}>retry fail</button>
       {refused && <div role="alert" data-testid="face-refusal">We can&rsquo;t see your face. Choose a clear photo of just you.</div>}
-      <button type="button" data-testid="photo-ok" onClick={() => { onBusyChange?.(true); onChange('https://x/p.jpg'); onBusyChange?.(false); }}>ok</button>
-      <button type="button" data-testid="photo-fail" onClick={() => { onBusyChange?.(true); onBusyChange?.(false); }}>fail</button>
+      <button type="button" data-testid="photo-ok" onClick={() => { onBusyChange?.(true); setRefused(false); onChange('https://x/p.jpg'); onBusyChange?.(false); }}>ok</button>
+      <button type="button" data-testid="photo-fail" onClick={() => { onBusyChange?.(true); setRefused(false); onBusyChange?.(false); }}>fail</button>
       <button type="button" data-testid="photo-busy" onClick={() => onBusyChange?.(true)}>busy</button>
     </>
     );
@@ -176,6 +178,16 @@ describe('TeacherProfileCheck', () => {
     expect(screen.queryByTestId('face-refusal')).toBeNull();
     expect(screen.getAllByText('The photo did not upload. Your other answers are kept. Try again.').length).toBe(1);
     expect(btn().disabled).toBe(true);
+  });
+
+  it('refused, then a network error on the next try: the refusal goes and the upload-failed line comes back', async () => {
+    mount();
+    fillAll('photo');
+    fireEvent.click(screen.getByTestId('photo-refuse'));
+    fireEvent.click(screen.getByTestId('photo-retry-fail'));
+    await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
+    expect(screen.getByText('The photo did not upload. Your other answers are kept. Try again.')).toBeTruthy();
   });
 
   it('city name not known (city already on the profile): the banner reads as one sentence', async () => {

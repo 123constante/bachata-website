@@ -269,7 +269,7 @@ export const parseSignupRoles = (raw: unknown): SignupRole[] | null => {
  * modules/teacher-claim/teacherAdminClaimApi.ts: /claim/teacher-link/<token>).
  */
 export const isTeacherClaimReturnTo = (returnTo: string | null | undefined): boolean =>
-  !!returnTo && /^\/claim\/teacher-link\/[^/?#]+$/.test(returnTo);
+  !!returnTo && /^\/claim\/teacher-link\/[^/?#]+$/.test(returnTo.split(/[?#]/, 1)[0]);
 
 /** The same roles with Teacher ticked as well, in the on-screen order. */
 export const withTeacherRole = (roles: readonly SignupRole[]): SignupRole[] =>

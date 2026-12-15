@@ -54,10 +54,10 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   // The photo block already shows its own red refusal (face check): then ours is not shown twice.
   const [photoRefused, setPhotoRefused] = useState(false);
   const photoRef = useRef<HTMLDivElement>(null);
-  // Before paint: the block's refusal and our error land in the same commit, so the second note never flashes.
+  // Before paint, on each busy/error change (the block shows or clears its refusal inside a busy cycle), so a second note never flashes.
   useLayoutEffect(() => {
     setPhotoRefused(photoError && !!photoRef.current?.querySelector('[data-testid="face-refusal"]'));
-  }, [photoError]);
+  }, [photoError, photoBusy]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   // The re-check after a save did not say complete: the form stays, with what is left.

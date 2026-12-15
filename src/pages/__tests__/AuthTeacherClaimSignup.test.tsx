@@ -50,6 +50,7 @@ const ticks = () => ['Dancer', 'Organiser', 'Teacher', 'DJ'].map((n) => option(n
 describe('isTeacherClaimReturnTo / withTeacherRole', () => {
   it('matches only the teacher claim link shape', () => {
     expect(isTeacherClaimReturnTo(teacherLinkReturnTo('abc'))).toBe(true);
+    expect(isTeacherClaimReturnTo(`${teacherLinkReturnTo('abc')}?utm_source=wa`)).toBe(true);
     for (const v of [null, undefined, '', '/', '/claim/teacher-link/', '/claim/teacher-link/a/b', '/claim/organiser-link/a', '/x/claim/teacher-link/a']) {
       expect(isTeacherClaimReturnTo(v)).toBe(false);
     }
