@@ -39,10 +39,12 @@ import {
   readSignupRoles,
   shouldHonorReturnTo,
   isTaskReturnTo,
+  isTeacherClaimReturnTo,
   showsAlreadyListedStep,
   signupIntentLanding,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
+import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 
 const VALID_ROLES: Record<string, string> = {
   organiser: "/",
@@ -260,7 +262,9 @@ const AuthCallback = () => {
           if (holdsOrganiserSeat === null && choseTeacherOrDj(signupRoles)) holdsOrganiserSeat = await readHoldsOrganiserSeat();
           signupRolesRef.current = signupRoles;
           holdsSeatRef.current = holdsOrganiserSeat;
-          alreadyListedPending.current = showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status });
+          // A sign-up from a teacher claim link (switch on) already holds the link that claims the page: no "Already listed?" step.
+          alreadyListedPending.current = showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status })
+            && !(TEACHER_CLAIM_SIGNUP_ENABLED && isTeacherClaimReturnTo(safeReturnTo));
         }
         // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the
         // consent here (idempotent server-side, so a typed-code sign-up that already did is harmless).

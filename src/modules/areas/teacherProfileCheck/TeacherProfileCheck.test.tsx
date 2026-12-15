@@ -35,15 +35,25 @@ vi.mock('@/components/ui/city-picker', () => ({
     </div>
   ),
 }));
-vi.mock('@/components/profile/AvatarUpload', () => ({
-  AvatarUpload: ({ onChange, onBusyChange }: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void }) => (
+vi.mock('@/components/profile/AvatarUpload', async () => {
+  const { useState } = await vi.importActual<typeof import('react')>('react');
+  // Stands in for the real block: its face check shows its own red refusal (data-testid face-refusal), as AvatarUpload does.
+  const AvatarUpload = ({ onChange, onBusyChange }: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void }) => {
+    const [refused, setRefused] = useState(false);
+    return (
     <>
-      <button type="button" data-testid="photo-ok" onClick={() => { onBusyChange?.(true); onChange('https://x/p.jpg'); onBusyChange?.(false); }}>ok</button>
-      <button type="button" data-testid="photo-fail" onClick={() => { onBusyChange?.(true); onBusyChange?.(false); }}>fail</button>
+      <button type="button" data-testid="photo-refuse" onClick={() => { onBusyChange?.(true); setRefused(true); onBusyChange?.(false); }}>refuse</button>
+      {/* As the real block: a new pick clears the refusal and reports busy, then the check/upload awaits before idle. */}
+      <button type="button" data-testid="photo-retry-fail" onClick={() => { onBusyChange?.(true); setRefused(false); setTimeout(() => onBusyChange?.(false), 0); }}>retry fail</button>
+      {refused && <div role="alert" data-testid="face-refusal">We can&rsquo;t see your face. Choose a clear photo of just you.</div>}
+      <button type="button" data-testid="photo-ok" onClick={() => { onBusyChange?.(true); setRefused(false); onChange('https://x/p.jpg'); onBusyChange?.(false); }}>ok</button>
+      <button type="button" data-testid="photo-fail" onClick={() => { onBusyChange?.(true); setRefused(false); onBusyChange?.(false); }}>fail</button>
       <button type="button" data-testid="photo-busy" onClick={() => onBusyChange?.(true)}>busy</button>
     </>
-  ),
-}));
+    );
+  };
+  return { AvatarUpload };
+});
 
 import AreaRoutes from '../home/AreaRoutes';
 
@@ -148,6 +158,44 @@ describe('TeacherProfileCheck', () => {
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
     expect(screen.getByRole('radio', { name: 'Leader' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('photo refused by the face check: ONE red note (the refusal), Message us kept, answers kept, save disabled', () => {
+    mount();
+    fillAll('photo');
+    fireEvent.click(screen.getByTestId('photo-refuse'));
+    expect(screen.getByTestId('face-refusal')).toBeTruthy();
+    expect(screen.queryByText('The photo did not upload. Your other answers are kept. Try again.')).toBeNull();
+    expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+    expect(btn().disabled).toBe(true);
+  });
+
+  it('photo upload network error (no refusal shown): the upload-failed line is the one note, save disabled', () => {
+    mount();
+    fillAll('photo');
+    fireEvent.click(screen.getByTestId('photo-fail'));
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
+    expect(screen.getAllByText('The photo did not upload. Your other answers are kept. Try again.').length).toBe(1);
+    expect(btn().disabled).toBe(true);
+  });
+
+  it('refused, then a network error on the next try: the refusal goes and the upload-failed line comes back', async () => {
+    mount();
+    fillAll('photo');
+    fireEvent.click(screen.getByTestId('photo-refuse'));
+    fireEvent.click(screen.getByTestId('photo-retry-fail'));
+    await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
+    expect(screen.getByText('The photo did not upload. Your other answers are kept. Try again.')).toBeTruthy();
+  });
+
+  it('city name not known (city already on the profile): the banner reads as one sentence', async () => {
+    h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
+    mount();
+    fireEvent.click(screen.getByTestId('photo-ok'));
+    await act(async () => { fireEvent.click(btn()); });
+    expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page, with your photo.');
   });
 
   it('save error: inline error, values kept, button usable again, no gate reset', async () => {

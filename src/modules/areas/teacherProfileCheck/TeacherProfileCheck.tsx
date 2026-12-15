@@ -1,7 +1,7 @@
 // Teacher onboarding S2b: the profile check INSIDE the teacher area. Switch:
 // VITE_ENABLE_TEACHER_PROFILE_CHECK (flag.ts). No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,13 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const [cityName, setCityName] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(false);
+  // The photo block already shows its own red refusal (face check): then ours is not shown twice.
+  const [photoRefused, setPhotoRefused] = useState(false);
+  const photoRef = useRef<HTMLDivElement>(null);
+  // Before paint, on each busy/error change (the block shows or clears its refusal inside a busy cycle), so a second note never flashes.
+  useLayoutEffect(() => {
+    setPhotoRefused(photoError && !!photoRef.current?.querySelector('[data-testid="face-refusal"]'));
+  }, [photoError, photoBusy]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   // The re-check after a save did not say complete: the form stays, with what is left.
@@ -127,12 +134,12 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
         </>
       ) : tick('dance_role')}
       {need('avatar_url') ? (
-        <div className="space-y-2">
+        <div className="space-y-2" ref={photoRef}>
           <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} />
           {!a.avatar_url && !photoBusy && <p className="text-sm text-muted-foreground">+ Add a photo of your face</p>}
           {photoError && (
             <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="teacher-check-photo-error">
-              <p>{PHOTO_ERROR}</p>
+              {!photoRefused && <p>{PHOTO_ERROR}</p>}
               <a className="inline-block text-muted-foreground underline" href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)} target="_blank" rel="noreferrer">Cannot add a photo? Message us</a>
             </div>
           )}
@@ -157,7 +164,7 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
   if (status === null || status === 'created' || status === 'exists') {
     return (
       <p role="status" className="mx-3 mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800" data-testid="teacher-check-saved">
-        {`You are on the Teachers page. ${city ? `${city}, ` : ''}with your photo.`}
+        {city ? `You are on the Teachers page. ${city}, with your photo.` : 'You are on the Teachers page, with your photo.'}
       </p>
     );
   }

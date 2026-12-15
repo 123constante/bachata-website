@@ -264,6 +264,17 @@ export const parseSignupRoles = (raw: unknown): SignupRole[] | null => {
   return roles.length > 0 ? roles : null;
 };
 
+/**
+ * A sign-up whose returnTo is a teacher claim link (teacherLinkReturnTo in
+ * modules/teacher-claim/teacherAdminClaimApi.ts: /claim/teacher-link/<token>).
+ */
+export const isTeacherClaimReturnTo = (returnTo: string | null | undefined): boolean =>
+  !!returnTo && /^\/claim\/teacher-link\/[^/?#]+$/.test(returnTo.split(/[?#]/, 1)[0]);
+
+/** The same roles with Teacher ticked as well, in the on-screen order. */
+export const withTeacherRole = (roles: readonly SignupRole[]): SignupRole[] =>
+  SIGNUP_ROLE_ORDER.filter((v) => v === "teacher" || roles.includes(v));
+
 export const toggleSignupRole = (roles: readonly SignupRole[], role: SignupRole): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => (v === role ? !roles.includes(v) : roles.includes(v)));
 

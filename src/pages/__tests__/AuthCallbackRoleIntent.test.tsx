@@ -27,7 +27,9 @@ const h = vi.hoisted(() => ({
   claimed: [] as { organiserId: string; name: string }[],
   seat: { data: { organisers: [] as unknown[] }, error: null } as { data: unknown; error: unknown },
   intentAnswer: { data: { roles: [], declined: [], changed: true }, error: null } as { data: unknown; error: unknown },
+  claimSignup: false,
 }));
+vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ get TEACHER_CLAIM_SIGNUP_ENABLED() { return h.claimSignup; } }));
 const maybeSingle = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const rpcLoose = vi.hoisted(() => vi.fn());
@@ -92,6 +94,7 @@ beforeEach(() => {
   sessionStorage.clear();
   h.claimStatus = 'no_match';
   h.claimed = [];
+  h.claimSignup = false;
   h.seat = { data: { organisers: [] }, error: null };
   h.intentAnswer = { data: { roles: [], declined: [], changed: true }, error: null };
   user.user_metadata = {};
@@ -279,4 +282,21 @@ describe('failures never hold or strand the sign-up', () => {
       expect((await screen.findByTestId('landed')).textContent).toBe('/account/t');
     },
   );
+});
+
+describe('sign-up from a teacher claim link (Teacher pre-ticked on /auth)', () => {
+  const entry = `/auth/callback?mode=signup&returnTo=${encodeURIComponent('/claim/teacher-link/tok')}`;
+  for (const carrier of ['link', 'code'] as const) {
+    it(`switch on (${carrier}): no "Already listed?" step, back to the claim link`, async () => {
+      h.claimSignup = true;
+      carry(['dancer', 'teacher'], carrier);
+      mount(entry);
+      expect(await finish(false)).toBe('/claim/teacher-link/tok');
+    });
+    it(`switch off (${carrier}): unchanged, the "Already listed?" step still shows first`, async () => {
+      carry(['dancer', 'teacher'], carrier);
+      mount(entry);
+      expect(await finish(true)).toBe('/claim/teacher-link/tok');
+    });
+  }
 });

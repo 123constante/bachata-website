@@ -15,6 +15,8 @@ import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { checkAccountExistsByEmail, getEmailLookupTransition } from "@/lib/auth-intent";
 import {
+  isTeacherClaimReturnTo,
+  withTeacherRole,
   DANCE_ROLE_REQUIRED_ERROR,
   OTP_NO_ACCOUNT_NOTICE,
   SIGNUP_INVITE_ONLY_DESCRIPTION,
@@ -59,6 +61,7 @@ import "@/modules/dancer-app/screens/onboarding/neon/neon.css";
 import "@/modules/dancer-app/screens/onboarding/neon/neonAuth.css";
 import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupStep } from "@/lib/auth-signup-resolver";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
+import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
 // "What do you do?" choices are offered on screen (SIGNUP_ROLE_OPTIONS).
@@ -197,7 +200,12 @@ const AuthContent = () => {
   // step the way a stored role would. The single role committed is the older
   // `user_type` (organiser when Organiser is ticked, else dancer); the full list
   // rides to /auth/callback beside it and only changes where the account lands.
-  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() => initialSignupRoles(selectedRoleValue ?? validRole));
+  // Teacher claim link (switch on): a sign-up returning to /claim/teacher-link/<token> starts with Teacher ticked too.
+  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() =>
+    TEACHER_CLAIM_SIGNUP_ENABLED && isTeacherClaimReturnTo(explicitReturnTo)
+      ? withTeacherRole(initialSignupRoles(selectedRoleValue ?? validRole))
+      : initialSignupRoles(selectedRoleValue ?? validRole),
+  );
 
   useEffect(() => {
     if (validRole && validRole !== selectedRole) {
