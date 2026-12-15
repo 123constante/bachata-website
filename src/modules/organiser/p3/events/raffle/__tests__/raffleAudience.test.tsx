@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// Raffle "Who can win": flag off = card unchanged; flag on = items 1-6 of the brief.
+// Raffle "Who can win": items 1-6 of the brief, on the series switch card.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ aud: true, rpc: vi.fn() }));
-vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flags: new Proxy({}, { get: (_t, k) => (k === 'raffleAudience' ? h.aud : false) }) }));
+const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
 
 import { SeriesSwitchCard } from '../RaffleParts';
@@ -17,18 +16,16 @@ const serve = (data: unknown, set: unknown = { ok: true, raffle_audience: 'anyon
 const wrap = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SeriesSwitchCard seriesId="s1" /></QueryClientProvider>);
 
 afterEach(cleanup);
-beforeEach(() => { h.aud = true; h.rpc.mockReset(); });
+beforeEach(() => { h.rpc.mockReset(); });
 
-describe('flag off keep-list', () => {
-  it('shows switch, hint and locked chip; no Who can win', async () => {
-    h.aud = false;
+describe('series switch card, locked', () => {
+  it('shows switch, hint and locked chip', async () => {
     serve(read({ series_raffle_locked: true }));
     wrap();
     await screen.findByTestId('raffle-series-switch');
     expect(screen.getByTestId('raffle-series-hint').textContent).toMatch(/Default for every night\./);
     expect(screen.getByTestId('raffle-series-chip').textContent).toBe('Switched off by admin');
     expect(screen.getByTestId('raffle-series-locked')).toBeTruthy();
-    expect(screen.queryByText(/Who can win/)).toBeNull();
   });
 });
 
