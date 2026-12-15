@@ -68,4 +68,12 @@ describe('sell-ended look fixes (fix-a items 1-3)', () => {
     expect(rule('.tix3-se-hint')).toContain('font-weight: 600');
     expect(rule('.tix3-se-main')).toContain('font-weight: 700');
   });
+  it('fix-d: hint is 3 lines of 20.25px; tag keeps its 6px left margin', () => {
+    expect(rule('.tix3-se-hint')).toContain('line-height: 20.25px');
+    expect(rule('.tix3-se-tag')).toContain('margin-left: 6px');
+  });
+  it('fix-d: a text space separates the ticket name and the Ended tag', () => {
+    const src = readFileSync(join(__dirname, '..', 'TicketList.tsx'), 'utf8');
+    expect(src).toContain("{r.name}{' '}<span className=\"tix3-se-tag\"");
+  });
 });

@@ -8,3 +8,6 @@
 .ev2-sheet.tk-sheet .ev2-sheet-panel .fld, .ev2-sheet.tk-sheet .ev2-sheet-panel textarea.fld { font-size: 12px; line-height: 16.2px; font-weight: 600; }
 .ev2-sheet.tk-sheet .ev2-sheet-panel .txt b { font-size: 15px; font-weight: 700; }
 .ev2-sheet.pm-sheet.tk-sheet .ev2-sheet-panel .flab + .fld { margin-top: 3px; }
+/* fix-d: win the date-line weight and the 10px button gap (people.css .btn margin stacks with the grid gap) */
+.ev2-sheet.pm-sheet.tk-sheet .ev2-sheet-panel p.txt > b, .ev2-sheet.pm-sheet.tk-sheet .ev2-sheet-panel p.txt > b[data-testid] { font-weight: 700; }
+.ev2-sheet.pm-sheet.tk-sheet .ev2-sheet-panel .btn.pri { margin-top: 0; }

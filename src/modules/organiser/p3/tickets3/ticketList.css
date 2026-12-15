@@ -80,5 +80,5 @@ a.tix3-btn { text-decoration: none; box-sizing: border-box; display: block; }
 .tix3-se-tk { border: 2px solid #e8e2dc; border-radius: 18px; padding: 14px; margin: 0 0 10px; }
 .tix3-se-name { display: block; font-size: 17px; line-height: 1.35; font-weight: 700; }
 .tix3-se-line { display: block; font-size: 12.5px; line-height: 1.35; color: #6b5f57; margin: 2px 0 0; }
-.tix3-se-hint { font-size: 15px; font-weight: 600; color: #6b5f57; background: #f7f4f1; border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+.tix3-se-hint { font-size: 15px; font-weight: 600; color: #6b5f57; background: #f7f4f1; border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; line-height: 20.25px; }
 .tix3-se-main { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; padding: 0 16px; background: #b9481a; color: #fff; font-size: 15px; font-weight: 700; text-align: center; cursor: pointer; }

@@ -116,7 +116,7 @@ function TicketListSellEnded({ seriesName, rows, hint, onSeeBuyers, refunds }: {
         </div>
         {rows.map((r) => (
           <div key={r.id} className="tix3-se-tk" data-testid={`tix3-card-${r.id}`}>
-            <b className="tix3-se-name">{r.name}<span className="tix3-se-tag" data-testid={`tix3-word-${r.id}`}>Ended</span></b>
+            <b className="tix3-se-name">{r.name}{' '}<span className="tix3-se-tag" data-testid={`tix3-word-${r.id}`}>Ended</span></b>
             <small className="tix3-se-line" data-testid={`tix3-line-${r.id}`}>{r.line}</small>
           </div>
         ))}
