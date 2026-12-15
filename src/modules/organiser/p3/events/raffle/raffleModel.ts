@@ -29,7 +29,7 @@ export interface RaffleNight {
   winnersCount: number | null;
 }
 
-export type WinnerRole = 'leader' | 'follower' | null;
+type WinnerRole = 'leader' | 'follower' | null;
 
 export type RaffleAudience = 'new_only' | 'anyone';
 
