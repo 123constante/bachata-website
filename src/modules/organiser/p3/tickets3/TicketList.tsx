@@ -17,6 +17,9 @@ import './ticketList.css';
 /** The tickets list shows a button for every cancelled date in the lookback (the event page keeps its cap of 3). */
 const REFUND_LIST_MAX_NIGHTS = 60;
 
+/** The empty-list words, one copy: the open line is also handed to TicketListRefunds as its `empty` (P468 r2). */
+const EMPTY_COPY = { open: 'No tickets yet. Add your first one and people can buy it.', readOnly: 'This event had no tickets.' } as const;
+
 const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
 
 type TicketListState =
@@ -70,8 +73,8 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
         ) : (
           <>
             {state.rows.length === 0 ? (
-              <p className="tix3-empty" data-testid="tix3-empty">
-                {readOnly ? 'This event had no tickets.' : 'No tickets yet. Add your first one and people can buy it.'}
+              !readOnly && (refunds || allCancelled) ? null : <p className="tix3-empty" data-testid="tix3-empty">
+                {readOnly ? EMPTY_COPY.readOnly : EMPTY_COPY.open}
               </p>
             ) : state.rows.map((r) => {
               const inner = (
@@ -140,9 +143,12 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
     : ended ? (lifecycle === 'ended' ? 'This event is over, so its tickets cannot be changed.' : lockText ?? undefined)
     : cancelledAll ? 'Every date is cancelled, so these tickets are not on sale.' : undefined;
   const canSee = flags.organiserMatchEventPage && lifecycle === 'ended';
+  // P468 r2: the refunds block decides the invite line, since only it knows whether it drew any rows
+  const empty = state.kind === 'ready' && state.rows.length === 0 && !ended && !cancelledAll
+    ? <p className="tix3-empty" data-testid="tix3-empty">{EMPTY_COPY.open}</p> : undefined;
   if (refundNight) return <TicketListRefundDate seriesId={seriesId} night={refundNight} today={today} onBack={closeRefund} />;
   return <>
-    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} hint={hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
+    <TicketListView refunds={refundNights.length > 0 ? <TicketListRefunds seriesId={seriesId} nights={refundNights} today={today} onOpen={openRefund} empty={empty} /> : undefined} seriesName={name} backTo={P3_PATHS.event(seriesId)} state={state} readOnly={ended} hint={hint} allCancelled={cancelledAll} onSeeBuyers={canSee ? () => setBuyers(true) : undefined} notice={notice} onOpen={(id) => nav(`${base}/${id}`)} onAdd={() => nav(`${base}/new`)} />
     {buyers && <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={() => setBuyers(false)} /></Suspense>}
   </>;
 }

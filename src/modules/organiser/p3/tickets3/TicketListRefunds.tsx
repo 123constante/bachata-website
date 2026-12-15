@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchNightRefundSummary, refundKeys } from '../door/refundData';
@@ -24,9 +24,12 @@ const S = {
 
 const LIST_REFUND_COPY = { cancelled: 'This date is cancelled', nothing: 'Nothing to refund for this date.' } as const;
 
-/** The rows. A manager (not_allowed), no paid order left or still loading draws nothing; any read error = one line. */
-export function TicketListRefunds({ seriesId, nights, today, onOpen }: {
-  seriesId: string; nights: readonly RefundNight[]; today: string; onOpen: (occurrenceId: string) => void;
+/**
+ * The rows; any read error = one line. Still waiting for a first answer draws nothing. A manager (not_allowed) or no
+ * paid order left draws `empty` (P468 r2: the list's invite line, decided by the rows actually shown).
+ */
+export function TicketListRefunds({ seriesId, nights, today, onOpen, empty }: {
+  seriesId: string; nights: readonly RefundNight[]; today: string; onOpen: (occurrenceId: string) => void; empty?: ReactNode;
 }) {
   const { user } = useAuth();
   const qs = useQueries({
@@ -42,7 +45,7 @@ export function TicketListRefunds({ seriesId, nights, today, onOpen }: {
     const s = qs[i]?.data;
     return s && s.kind === 'ok' && s.nightCancelled && s.ordersToRefund > 0 ? [{ ...n, line: REFUND_COPY.line(s.ordersToRefund, s.penceToRefund) }] : [];
   });
-  if (rows.length === 0 && failed.length === 0) return null;
+  if (rows.length === 0 && failed.length === 0) return qs.some((q) => q.isPending) ? null : <>{empty ?? null}</>;
   return (
     <div data-testid="tix3-refunds">
       {failed.length > 0 && (

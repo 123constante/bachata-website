@@ -142,3 +142,19 @@ describe('TicketListView states', () => {
   });
 });
 
+describe('TicketListView empty line (P468)', () => {
+  const refunds = <div data-testid="refunds-stub" />;
+  const cases: Array<[string, Record<string, unknown>, string | null, boolean]> = [
+    ['plain', {}, 'No tickets yet. Add your first one and people can buy it.', true],
+    ['refunds', { refunds }, null, true],
+    ['allCancelled', { allCancelled: true }, null, false],
+    ['readOnly', { readOnly: true }, 'This event had no tickets.', false],
+    ['readOnly + refunds', { readOnly: true, refunds }, 'This event had no tickets.', false],
+  ];
+  it.each(cases)('rows empty x %s', (_n, extra, text, hasAdd) => {
+    view({ kind: 'ready', rows: [] }, extra);
+    if (text) expect(screen.getByTestId('tix3-empty').textContent).toBe(text);
+    else expect(screen.queryByTestId('tix3-empty')).toBeNull();
+    expect(!!screen.queryByTestId('tix3-add')).toBe(hasAdd);
+  });
+});
