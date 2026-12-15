@@ -47,54 +47,28 @@ const tabStyle = (current: boolean) => ({
   ...(current ? { background: 'rgba(255,255,255,0.12)', color: rt.ink } : { color: rt.mute }),
 }) as const;
 
-/**
- * Role tabs plus the live Team tab (S6: shown when the person has a team, as live). Without a team this is
- * restore/Header.tsx Tabs unchanged; with one, the same look with Team last (template/model.ts tabsOf rule:
- * two tabs or more). A failed Team read is no team (S17).
- */
+/** Role tabs + the live Team tab (S6; template/model.ts tabsOf: Team last). No team (or a failed read, S17) = Header.tsx Tabs as is. */
 function RoleAndTeamTabs({ roles, slug, team }: { roles: readonly PersonRole[]; slug: string | null | undefined; team: { id: string } | null }) {
   if (!team?.id) return <Tabs roles={roles} current="dancer" slug={slug} />;
   const found = roleTabs(roles, 'dancer', slug) ?? [{ role: 'dancer' as const, label: 'Dancer', href: '', current: true }];
   const all = [...found.map((t) => ({ key: t.role, label: t.label, href: t.href, current: t.current })), { key: 'team', label: 'Team', href: hrefFor('organiser', team.id), current: false }];
   return (
     <nav aria-label="Roles" data-testid="restore-tabs" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: `1px solid ${rt.rule}`, fontFamily: rt.fonts.body }}>
-      {all.map((t) =>
-        t.current ? (
-          <span key={t.key} aria-current="page" style={tabStyle(true)}>{t.label}</span>
-        ) : (
-          <Link key={t.key} to={t.href} style={tabStyle(false)}>{t.label}</Link>
-        ),
-      )}
+      {all.map((t) => (t.current ? <span key={t.key} aria-current="page" style={tabStyle(true)}>{t.label}</span> : <Link key={t.key} to={t.href} style={tabStyle(false)}>{t.label}</Link>))}
     </nav>
   );
 }
 
-function Skeleton() {
-  const sk = (h: number) => <div style={{ height: h, borderRadius: 10, background: 'rgba(255,255,255,0.08)' }} className="animate-pulse" />;
-  return (
-    <div aria-busy="true" data-testid="restore-loading" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {sk(52)}
-      {sk(220)}
-      {sk(110)}
-    </div>
-  );
-}
+const Skeleton = () => (
+  <div aria-busy="true" data-testid="restore-loading" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    {[52, 220, 110].map((h) => <div key={h} className="animate-pulse" style={{ height: h, borderRadius: 10, background: 'rgba(255,255,255,0.08)' }} />)}
+  </div>
+);
 
-type Props = {
-  id: string | undefined;
-  slug: string | null | undefined;
-  status: RestoreDancerStatus;
-  view: DancerPublicViewModel | null;
-  /** The route loader's extras (unchanged meaning, B3); null when the loader made no read. */
-  loaderPage: PublicPageV2Data | null;
-  onRetry: () => void;
-};
+/** loaderPage: the route loader's extras (meaning unchanged, B3); null when the loader made no read. */
+type Props = { id: string | undefined; slug: string | null | undefined; status: RestoreDancerStatus; view: DancerPublicViewModel | null; loaderPage: PublicPageV2Data | null; onRetry: () => void };
 
-/**
- * /dancers/:id with flags.dancerRestore && flags.personTemplate (mockup docs/design/dancer-restore-mockup.html.md):
- * TopRow, Header, tabs, cards, JoinBox, and the loading / not-found / failed states. Side reads (extras,
- * roles, Team) that fail hide only their part (S16, S17).
- */
+/** /dancers/:id with dancerRestore && personTemplate (frozen mockup): all states; a failed side read hides only its part (S16, S17). */
 export function RestoreDancerPage({ id, slug, status, view, loaderPage, onRetry }: Props) {
   const { pathname } = useLocation();
   const ready = status === 'ready' && !!view;

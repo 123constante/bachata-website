@@ -5,26 +5,17 @@ import { NO_EXTRAS, buildPublicDancerPage, type ContactLink, type PublicPageExtr
 import { Card, Row } from './Card';
 import { rt } from './tokens';
 
-/**
- * Only a cleaned http(s) address may become a link (wa.me is https). Anything else (mailto:, tel:,
- * javascript:, a bare word) is shown as plain text, never as an href.
- */
+/** Only a cleaned http(s) address becomes a link (wa.me is https); mailto:, tel:, javascript: or a bare word: plain text. */
 export function cleanHref(raw: string | null | undefined): string | null {
-  if (!raw) return null;
   try {
-    const u = new URL(raw.trim());
+    const u = new URL((raw ?? '').trim());
     return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 export type StyleFamily = { family: 'Bachata' | 'Salsa' | 'Other'; names: string[] };
 
-/**
- * S5: "Bachata Sensual" -> Bachata: Sensual; a bare "Bachata" -> Bachata: General; same for Salsa.
- * Everything else (Zouk, Kizomba, typed junk) goes to Other, as typed. Empty families are dropped.
- */
+/** S5: "Bachata Sensual" -> Bachata: Sensual; bare "Bachata" -> General; same for Salsa; the rest (typed junk too) -> Other. */
 export function styleFamilies(styles: readonly unknown[]): StyleFamily[] {
   const out: Record<StyleFamily['family'], string[]> = { Bachata: [], Salsa: [], Other: [] };
   for (const raw of styles) {
@@ -45,15 +36,9 @@ const CONTACT_LABEL: Record<Exclude<ContactLink['kind'], 'email'>, string> = { i
 const CONTACT_ORDER = ['instagram', 'website', 'whatsapp', 'facebook'] as const;
 
 /** One line, cut with "..." when long (S9); the link keeps the full address. */
-const oneLine = (text: string) => (
-  <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
-);
+const oneLine = (text: string) => <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>;
 
-const cup = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
-    <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 20h8" />
-  </svg>
-);
+const cup = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 20h8" /></svg>;
 
 const BIO_CLAMP_CHARS = 280;
 
@@ -70,15 +55,9 @@ function Bio({ text }: { text: string }) {
   const clamped = long && !open;
   return (
     <div>
-      <p
-        data-testid="restore-bio"
-        style={{
-          margin: 0, padding: clamped ? '2px 0 0' : '2px 0 12px', fontSize: 15, lineHeight: '24px', color: '#E3E8F2', whiteSpace: 'pre-line', overflowWrap: 'anywhere',
-          ...(clamped ? { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' } : {}),
-        }}
-      >
-        {text}
-      </p>
+      <p style={{
+        margin: 0, padding: clamped ? '2px 0 0' : '2px 0 12px', fontSize: 15, lineHeight: '24px', color: '#E3E8F2', whiteSpace: 'pre-line', overflowWrap: 'anywhere',
+        ...(clamped ? { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' } : {}) }}>{text}</p>
       {long ? (
         <button
           type="button"
@@ -93,20 +72,13 @@ function Bio({ text }: { text: string }) {
   );
 }
 
-/**
- * The dancer page cards in the mockup order (S4, S5, S9): Dancer, Styles, Achievements, About me,
- * Looking for a dance partner, Details. `extras` null = the bio / languages / WhatsApp read failed or
- * was not made: only those rows are hidden (S16). Contacts come from buildPublicDancerPage, minus
- * email (S3: email and phone never shown).
- */
+/** Mockup order: Dancer, Styles, Achievements, About me, partner, Details. extras null = that read failed: only its rows hide (S16). Never email (S3). */
 export function DancerCards({ view, extras }: { view: DancerPublicViewModel; extras: PublicPageExtras | null }) {
   const page = buildPublicDancerPage(view, extras ?? NO_EXTRAS);
   const songs = list(page.songs);
   const families = styleFamilies(page.styles);
   const awards = list(page.highlights);
   const partner = view.lookingForPartner ? page.practice : null;
-  const partnerLevels = list(partner?.levels).join(', ');
-  const partnerGoals = list(partner?.goals).join(', ');
   const roots = nationalityLabel(view.nationality)?.name ?? null;
   const contacts = CONTACT_ORDER.map((kind) => page.contacts.find((c) => c.kind === kind)).filter((c): c is ContactLink => !!c);
   const years = page.experience ? String(page.experience.years) : null;
@@ -133,29 +105,21 @@ export function DancerCards({ view, extras }: { view: DancerPublicViewModel; ext
               </div>
             ) : null}
           </Card>
-          <Card title="Achievements">
-            {awards.map((a, i) => <Row key={`${i}-${a}`} icon={cup} value={a} />)}
-          </Card>
+          <Card title="Achievements">{awards.map((a, i) => <Row key={`${i}-${a}`} icon={cup} value={a} />)}</Card>
           <Card title="About me">{page.bio ? <Bio text={page.bio} /> : null}</Card>
           <Card title="Looking for a dance partner">
             <Row label="Role" value={partner?.lookingFor ?? null} />
-            <Row label="Level" value={partnerLevels} />
+            <Row label="Level" value={list(partner?.levels).join(', ')} />
             <Row label="Experience" value={partner?.years?.replace(/^(\d+)-(\d+) years$/, '$1 to $2 years') ?? null} />
-            <Row label="Goals" value={partnerGoals} />
+            <Row label="Goals" value={list(partner?.goals).join(', ')} />
             <Row label="Message" value={partner?.details ?? null} />
           </Card>
         </>
-      ) : (
-        <EmptyDancer />
-      )}
+      ) : <EmptyDancer />}
       <Card title="Details">
         <Row label="Roots" value={roots} />
         <Row label="Languages" value={page.languages.join(', ')} />
-        {contacts.map((c) => {
-          const href = cleanHref(c.href);
-          const label = CONTACT_LABEL[c.kind as keyof typeof CONTACT_LABEL];
-          return <Row key={c.kind} label={label} value={c.kind === 'website' ? oneLine(c.label) : c.label} href={href} />;
-        })}
+        {contacts.map((c) => <Row key={c.kind} label={CONTACT_LABEL[c.kind as keyof typeof CONTACT_LABEL]} value={c.kind === 'website' ? oneLine(c.label) : c.label} href={cleanHref(c.href)} />)}
       </Card>
     </>
   );
