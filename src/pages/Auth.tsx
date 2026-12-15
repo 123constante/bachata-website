@@ -62,6 +62,7 @@ import "@/modules/dancer-app/screens/onboarding/neon/neonAuth.css";
 import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupStep } from "@/lib/auth-signup-resolver";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
+import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
 // "What do you do?" choices are offered on screen (SIGNUP_ROLE_OPTIONS).
@@ -902,6 +903,7 @@ const AuthContent = () => {
                       <div>
                         <CityPicker
                           id="signup-city"
+                          anyCity={isTeacherRoleSignupOn() && rolesDraft.includes("teacher")}
                           value={cityId}
                           onChange={(id, obj) => {
                             setCityId(id);
