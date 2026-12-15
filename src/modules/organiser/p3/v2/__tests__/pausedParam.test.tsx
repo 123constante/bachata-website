@@ -19,10 +19,10 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 import { EditorV2 } from '../EditorV2';
 
 afterEach(cleanup);
-const mk = (status: string) => ({
+const mk = (status: string, cancelAll = false) => ({
   series: { id: 's1', format: 'recurring', name: 'Coco Loco', lifecycle_status: status, version: 2, removed_dates: [] },
-  dates: ['2026-12-16', '2026-12-23', '2026-12-30'].map((d, i) => ({ id: `o${i}`, occurrence_date: d, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 })),
-  backOn: '2027-01-20',
+  dates: ['2026-12-16', '2026-12-23', '2026-12-30'].map((d, i) => ({ id: `o${i}`, occurrence_date: d, lifecycle_status: cancelAll ? 'cancelled' : 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 })),
+  backOn: '2026-12-23',
 }) as unknown as EventWorkspace;
 function Where() { const l = useLocation(); return <output data-testid="where">{l.search}</output>; }
 const at = (w: EventWorkspace, url: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><EditorV2 ws={w} /><Where /></MemoryRouter></QueryClientProvider>);
@@ -46,6 +46,12 @@ describe('?pause= on a paused weekly series', () => {
     expect(screen.queryByTestId('evs-quick')).toBeNull();
     expect(screen.getByTestId('paused-target').getAttribute('data-kept')).toBe('false');
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?tab=every'));
+  });
+  it('paused with every coming night cancelled: no card, ?pause= dropped, Night tab reachable', async () => {
+    at(mk('paused', true), '/e?pause=keep');
+    expect(screen.queryByTestId('paused-card')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(''));
+    expect(screen.getByTestId('ev2-title')).toBeTruthy();
   });
   it('a live series ignores the param: no card, no picker, stays on its tab', async () => {
     at(mk('live'), '/e?pause=pushback');

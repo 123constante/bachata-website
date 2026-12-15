@@ -90,15 +90,17 @@
 .evs-pu .pu-cal-day[aria-pressed="true"] { background: #3b2415; border-color: #fb8a3c; color: #ffa668; font-weight: 800; }
 .evs-pu .pu-cal-day:disabled, .evs-pu .pu-cal-nav:disabled { opacity: .3; cursor: default; }
 
-/* pause-until W3: the paused card on the Every tab (spec paused.json). Light page, orange accent. */
-.pu-paused { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; font-family: 'Inter Variable', sans-serif; }
-.pu-paused .pp-target { padding: 10px 14px; background: #fff3ea; border: 1px solid rgba(251, 138, 60, .55); border-radius: 12px; }
-.pu-paused .pp-target[data-kept="true"] { border: 2px solid #fb8a3c; }
-.pu-paused .pp-target > b { display: block; font: 700 20px/27px 'Inter Variable', sans-serif; color: #b45309; }
-.pu-paused .pp-target > p { margin: 0; font-size: 14px; line-height: 20px; color: #1b1208; }
-.pu-paused .pp-kept { margin: 0; font: 700 14px/20px 'Inter Variable', sans-serif; color: #b45309; }
-.pu-paused .pp-btn { box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 12px; background: #fff; color: #1b1208; border: 1px solid #d6d0dc; border-radius: 12px; font: 400 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
-.pu-paused .pp-go { background: #fb8a3c; border-color: #fb8a3c; font-weight: 800; }
+/* pause-until W3: the paused card on the Every tab. Numbers from mockup v3 screen G (section, .target, .card, button, .go). */
+.pu-paused { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #201a27; border: 1px solid #493e57; border-radius: 18px; font-family: 'Inter Variable', sans-serif; color: #f1ecf5; }
+.pu-paused .pp-target { padding: 10px 14px; background: #3b2415; border: 1px solid rgba(251, 138, 60, .55); border-radius: 12px; }
+.pu-paused .pp-target[data-kept="true"] { border-color: #fb8a3c; }
+.pu-paused .pp-target > b { display: block; font-size: 20px; font-weight: 700; color: #ffa668; }
+.pu-paused .pp-target > p { margin: 0; font-size: 14px; line-height: 20.3px; color: #f1ecf5; }
+.pu-paused .pp-card { padding: 10px 12px; background: #272030; border: 1px solid #493e57; border-radius: 12px; }
+.pu-paused .pp-card[data-kept="true"] { border-color: #fb8a3c; }
+.pu-paused .pp-sub { margin: 0; font-size: 13px; line-height: 18.85px; color: #ada2b9; }
+.pu-paused .pp-link { display: inline; min-height: 48px; padding: 0; background: none; border: 0; color: #f1ecf5; font: 700 13px/18.85px 'Inter Variable', sans-serif; text-decoration: underline; cursor: pointer; }
+.pu-paused .pp-btn { box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 12px; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font: 400 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
+.pu-paused .pp-go { background: #fb8a3c; border-color: #fb8a3c; color: #1b1208; font-weight: 800; }
 .pu-paused .pp-btn:disabled { cursor: default; opacity: .6; }
-.pu-paused .pp-sub { margin: 0; font-size: 13px; line-height: 19px; color: #696969; }
-.pu-paused .pp-err { margin: 0; font-size: 14px; line-height: 20px; color: #b42318; }
+.pp-note { margin: 0; font-size: 14px; line-height: 20px; color: #696969; }

@@ -1,28 +1,22 @@
-# pause-until W3 INVENTORY (paused card, Back on, email links)
+# pause-until W3 INVENTORY (paused card, fix round 1)
 
-Sources: spec/paused.json (screen G), spec/email-link.json + back-on.json (screen J = Keep / Push back landing), current code on main (7b77654).
+Sources: frozen mockup v3 (artifact SWMpAshV7Uce2xm38kaEBR, screens G paused, B picker, J), compared on the CSS numbers in its source. docs/briefs/pause-until-app/spec/*.json is not in this repo or on any branch, so the mockup source was the spec. Admin app editor and public page: not in this repo (no change here).
 
-| # | Item | Where (file:line at main) | State |
-|---|------|---------------------------|-------|
-| 1 | Paused status pill "Paused" | p3/v2/EveryBody.tsx:136 (`V2.statusPaused`) | exists, unchanged |
-| 2 | Paused rows today: "Make it live again" + End + Cancel | p3/v2/EndCard.tsx (`status !== 'Live'` pushes live row) | exists; W3 hides the live row when the card shows (`hideLive`) |
-| 3 | Pause tap (live -> paused) | EveryBody.tsx:403 StatusSheet / useEventStatus.tsx `pauseUntil` (W2) | exists (W2) |
-| 4 | Resume = `series.set_lifecycle live` | EveryBody.tsx:295 `setLife`, `liveAgain` | exists; W3 adds `resumeNow` (one live command, error to `liveError`) |
-| 5 | ws.backOn (YYYY-MM-DD or null) | events/eventModel.ts:37,95 | exists, no screen read it: GAP closed |
-| 6 | eventPage.ts hide/show maps (`hide`/`show` = paused/live) | p3/data/eventPage.ts:301-302 | untouched (word "Hidden" is the older Event-status list, not the Every tab card) |
-| 7 | "Paused, back <day>" headline (20px/700 orange, box #3b2415 in spec) | spec paused.json | NEW PausedCard.tsx (light page, same numbers) |
-| 8 | "Goes live by itself at 6am that day." 14px | spec paused.json | NEW |
-| 9 | No date: "Paused since .., no date" + "Add a back-on date" | spec paused.json | PARTLY: card says "Paused, no date yet" + 30-day line; "since <date>" uses ws.pausedOn, not built (GAP-1) |
-| 10 | Resume now (48px, orange, 800) | spec | NEW |
-| 11 | Change the date (48px, plain) | spec | NEW, opens W2 PauseUntilSheet with `change` words |
-| 12 | Change sends `series.set_back_on {back_on}` (date or null) | shared/seriesCommands.ts:220 | wired |
-| 13 | Refusals: blocked / retry / date / offline / conflict / other, never raw | data/pauseError.ts, eventStatusModel.ts `pauseFailure` | reused |
-| 14 | `series_not_paused` -> kind notPaused -> refresh workspace | pauseError.ts:22 | NEW handling in PausedCard (invalidate workspace key, close picker, "no longer paused" line) |
-| 15 | `?pause=keep` : paused card, Keep highlighted, no write (screen J) | spec back-on/email-link | NEW EditorV2 + PausedCard `kept` |
-| 16 | `?pause=pushback` : Change the date picker opens | | NEW |
-| 17 | Unknown `?pause=` value ignored; not-paused / one-off ignores it | | NEW (dropped, nothing opens) |
-| 18 | Param cleared after use (like `night`/`tab`) | EditorV2.tsx ?open=when pattern | NEW: becomes `tab=every` so the card stays |
-| 19 | Logged-out email link: sign in then land on Keep / Push back (spec email-link) | auth redirect | GAP-2: not in this slice; depends on the sign-in return path keeping the query |
-| 20 | Flag OFF = unchanged | flags.pauseUntil | yes |
+| # | Field / state / option (screen G) | Where (file) | State |
+|---|------|------|-------|
+| 1 | Section: bg #201a27, 1px #493e57, radius 18, padding 16, gap 10 | eventStatus.css `.pu-paused` | matches |
+| 2 | Target box: bg #3b2415, 1px rgba(251,138,60,.55), radius 12, padding 10/14 | `.pp-target` | matches |
+| 3 | Head "Paused, back Wed 20 Jan" 20px/700 #ffa668 | PausedCard.tsx, `PAUSED_CARD.head` | matches |
+| 4 | "Goes live by itself at 6am that day." 14px, line-height 20.3px, #f1ecf5 | `PAUSED_CARD.auto` | matches |
+| 5 | Resume now: bg #fb8a3c, text #1b1208, 800, min 48 | `.pp-go`, EveryBody `resumeNow` (noUndo) | matches |
+| 6 | Change the date: bg #272030, 1px #493e57, #f1ecf5, radius 12, 15px | `.pp-btn`, W2 PauseUntilSheet `change` | matches |
+| 7 | No date: "Paused since <d>, no date. Add a back-on date" (13px #ada2b9, tappable bold control opens picker) | `PAUSED_CARD.noDate/addDate`, `.pp-card`, `.pp-link` | built (since-date from ws.pausedOn; "Paused, no date." if pausedOn is null) |
+| 8 | Card position: directly under title / "Every Wednesday - Paused" | EveryBody.tsx first child of the tab | built |
+| 9 | Keep landing: highlight only, no new words | `data-kept`, border-color #fb8a3c (same 1px) | built, "Kept. Nothing changed." removed |
+| 10 | Push back: later dates only | PausedCard `push` filter n > ws.backOn | built |
+| 11 | Change mode words (Saving, We could not save the date, Can't change the date yet) | eventStatusModel PAUSE_UNTIL.change*, EventStatusSheets | built |
+| 12 | "no longer paused" survives the card | EveryBody `pausedNote` (page-level status line) | built |
+| 13 | ?pause= follows the same condition as the card | PausedCard `pausedCardShows`, EditorV2 | built |
+| 14 | Screen J sign-in landing | n/a | GAP (own later slice, per brief) |
 
-Coverage: 18 built or reused of 20 rows; 2 GAPs (1: "Paused since <date>" line; 2: logged-out return path).
+Coverage: 13 of 14 rows built or matching; 1 GAP (screen J sign-in landing, out of scope). Loading/error/resuming words kept as allowed.

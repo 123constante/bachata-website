@@ -147,7 +147,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const hasNight = (p.nights ?? []).some((k) => inPauseWindow(k, p.today));
   const send = (d: string | null) => { if (p.busy) return; setSent(d); p.onConfirm(d); };
   const go = () => { if (ready) send(pick); };
-  const goLabel = p.busy ? T.pausing : pick ? goWord(dayMonth(pick)) : noDate ? noDateWord : T.pickPrompt;
+  const goLabel = p.busy ? (p.change ? T.changeSaving : T.pausing) : pick ? goWord(dayMonth(pick)) : noDate ? noDateWord : T.pickPrompt;
   const back = () => { setSent(undefined); p.onClearFailure(); };
   const kept = sent === undefined ? pick : sent;
   const target = kept ? <div className="pu-target" data-testid="evs-kept"><b>{T.backOn(shortDay(kept))}</b></div> : null;
@@ -164,12 +164,12 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
 
   if (fail?.kind === 'blocked') {
     return (
-      <PU onClose={p.onClose} title={T.blockedTitle}>
+      <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
           <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? dayMonth(kept) : null)}</b>
           <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{shortDay(d)}</li>)}</ul>
         </div>
-        <p className="pu-help">{T.blockedHelp}</p>
+        <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
         <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
         <button type="button" className="pu-btn" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
       </PU>
@@ -182,11 +182,11 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
       <PU onClose={p.onClose} title={title}>
         {offline
           ? <div className="pu-toast" role="alert" data-testid="evs-error">{T.noSignal}</div>
-          : <div className="pu-card pu-red" role="alert"><b>{T.errTitle}</b><p className="pu-sub" data-testid="evs-error">{fail.line}</p></div>}
+          : <div className="pu-card pu-red" role="alert"><b>{p.change ? T.changeErrTitle : T.errTitle}</b><p className="pu-sub" data-testid="evs-error">{fail.line}</p></div>}
         {target}
         {(offline || fail.retry) && (
           <button type="button" className="pu-go" data-testid="evs-confirm" disabled={p.busy}
-            onClick={() => send(kept)}>{p.busy ? T.pausing : offline ? (kept ? goWord(dayMonth(kept)) : noDateWord) : T.tryAgain}</button>
+            onClick={() => send(kept)}>{p.busy ? (p.change ? T.changeSaving : T.pausing) : offline ? (kept ? goWord(dayMonth(kept)) : noDateWord) : T.tryAgain}</button>
         )}
         <button type="button" className="pu-btn" data-testid="evs-back" onClick={back}>{T.back}</button>
       </PU>

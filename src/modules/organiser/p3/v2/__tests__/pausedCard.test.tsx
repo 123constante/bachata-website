@@ -14,11 +14,11 @@ const mkWs = (backOn: string | null) => ({
   backOn,
 }) as unknown as EventWorkspace;
 type Save = (steps: { command: unknown }[], before: unknown[], label: string, o?: unknown) => Promise<{ ok: boolean; error: string | null; raw?: { text: string; network: boolean } | null }>;
-const mount = (o: { backOn?: string | null; save?: Save; keep?: boolean; openPicker?: boolean; onResume?: () => void; onParamUsed?: () => void } = {}) => {
+const mount = (o: { backOn?: string | null; save?: Save; keep?: boolean; openPicker?: boolean; onResume?: () => void; onParamUsed?: () => void; onNotPaused?: () => void } = {}) => {
   const save = vi.fn(o.save ?? (async () => ({ ok: true, error: null })));
   const qc = new QueryClient();
   const inv = vi.spyOn(qc, 'invalidateQueries');
-  render(<QueryClientProvider client={qc}><PausedCard ws={mkWs(o.backOn === undefined ? '2027-01-20' : o.backOn)} saveNow={save as never} onResume={o.onResume ?? vi.fn()} keep={o.keep} openPicker={o.openPicker} onParamUsed={o.onParamUsed} /></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><PausedCard ws={mkWs(o.backOn === undefined ? '2027-01-20' : o.backOn)} saveNow={save as never} onResume={o.onResume ?? vi.fn()} keep={o.keep} openPicker={o.openPicker} onParamUsed={o.onParamUsed} onNotPaused={o.onNotPaused} /></QueryClientProvider>);
   return { save, inv };
 };
 const text = () => document.body.textContent ?? '';
@@ -29,10 +29,35 @@ describe('PausedCard', () => {
     expect(screen.getByTestId('paused-head').textContent).toBe('Paused, back Wed 20 Jan');
     expect(text()).toContain('Goes live by itself at 6am that day.');
   });
-  it('null backOn shows the Not sure yet line', () => {
+  it('null backOn shows the mockup no-date line and Add a back-on date opens the picker', () => {
     mount({ backOn: null });
-    expect(screen.getByTestId('paused-head').textContent).toBe('Paused, no date yet');
-    expect(text()).toContain('Not sure yet');
+    expect(screen.getByTestId('paused-head').textContent).toBe('Paused, no date. Add a back-on date');
+    expect(text()).not.toMatch(/Not sure yet\. We remind|no date yet|Kept\./);
+    fireEvent.click(screen.getByTestId('paused-add-date'));
+    expect(screen.getAllByTestId('evs-quick').length).toBeGreaterThan(0);
+  });
+  it('push back offers only dates after the current back-on date; Change the date offers all', () => {
+    mount({ openPicker: true, backOn: '2026-12-30' });
+    const dates = () => screen.getAllByTestId('evs-quick').map((b) => b.textContent);
+    expect(dates().join('|')).not.toMatch(/16 Dec|23 Dec|30 Dec/);
+    expect(dates().join('|')).toMatch(/Jan/);
+    cleanup();
+    mount({ backOn: '2026-12-30' });
+    fireEvent.click(screen.getByTestId('paused-change'));
+    expect(dates().join('|')).toMatch(/23 Dec/);
+  });
+  it('change mode never says pause (busy, error, blocked)', async () => {
+    let n = 0;
+    mount({ save: async () => (++n === 1 ? { ok: false, error: 'x', raw: { text: 'back_on_not_after_today', network: false } } : { ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-16","occurrence_id":"a"}]', network: false } }) });
+    fireEvent.click(screen.getByTestId('paused-change'));
+    fireEvent.click(screen.getByRole('button', { name: /1 week/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back on 23 Dec' }));
+    await waitFor(() => expect(text()).toContain('We could not save the date'));
+    expect(text()).not.toMatch(/could not pause|Pausing/i);
+    fireEvent.click(screen.getByTestId('evs-back'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back on 23 Dec' }));
+    await waitFor(() => expect(text()).toContain("Can't change the date yet"));
+    expect(text()).not.toMatch(/Can't pause|Then pause/);
   });
   it('Resume now calls onResume once', () => {
     const onResume = vi.fn();
@@ -90,25 +115,26 @@ describe('PausedCard', () => {
     await waitFor(() => expect(screen.getByTestId('evs-blocked-head')).toBeTruthy());
   });
   it('notPaused refreshes the workspace, closes the picker, shows no raw text', async () => {
-    const { inv } = mount({ save: async () => ({ ok: false, error: 'x', raw: { text: 'series_not_paused', network: false } }) });
+    const onNotPaused = vi.fn();
+    const { inv } = mount({ onNotPaused, save: async () => ({ ok: false, error: 'x', raw: { text: 'series_not_paused', network: false } }) });
     fireEvent.click(screen.getByTestId('paused-change'));
     fireEvent.click(screen.getByRole('button', { name: /1 week/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Back on 23 Dec' }));
     await waitFor(() => expect(inv).toHaveBeenCalledWith({ queryKey: ['org-event-workspace', 's1'] }));
     expect(screen.queryByTestId('evs-quick')).toBeNull();
     expect(text()).not.toContain('series_not_paused');
-    expect(screen.getByTestId('paused-gone')).toBeTruthy();
+    expect(onNotPaused).toHaveBeenCalledTimes(1);
   });
   it('keep: highlighted, writes nothing, reports the param used', () => {
     const onParamUsed = vi.fn();
     const { save } = mount({ keep: true, onParamUsed });
     expect(screen.getByTestId('paused-target').getAttribute('data-kept')).toBe('true');
-    expect(screen.getByTestId('paused-kept')).toBeTruthy();
+    expect(text()).not.toMatch(/Kept|Nothing changed/);
     expect(save).not.toHaveBeenCalled();
     expect(onParamUsed).toHaveBeenCalledTimes(1);
   });
   it('pushback: opens the picker at once; plain card has no highlight', () => {
-    mount({ openPicker: true });
+    mount({ openPicker: true, backOn: '2026-12-23' });
     expect(screen.getAllByTestId('evs-quick').length).toBeGreaterThan(0);
     cleanup();
     mount();

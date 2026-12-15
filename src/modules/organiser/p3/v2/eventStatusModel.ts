@@ -186,6 +186,10 @@ export const PAUSE_UNTIL = {
   changeGo: (day: string) => `Back on ${day}`,
   changeNoDate: 'Not sure yet',
   changeNote: 'Back goes to the event. Nothing is saved until you tap the button above.',
+  changeSaving: 'Saving\u2026',
+  changeErrTitle: 'We could not save the date',
+  changeBlockedTitle: "Can't change the date yet",
+  changeBlockedHelp: 'Cancel those dates first so everyone is told. Then change the date. Or pick a later return day.',
   other: 'Try again in a moment. Your date is kept.',
   noNights: 'No coming dates to pick.',
 } as const;
@@ -245,13 +249,13 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
 /** pause-until W3: words of the paused card (spec paused.json). */
 export const PAUSED_CARD = {
   head: (long: string) => `Paused, back ${long}`,
-  headNoDate: 'Paused, no date yet',
   auto: 'Goes live by itself at 6am that day.',
-  noDateLine: 'Not sure yet. We remind you after 30 days.',
+  /** Screen G: "Paused since 10 Nov, no date." then the tappable "Add a back-on date". */
+  noDate: (since: string | null) => (since ? `Paused since ${since}, no date.` : 'Paused, no date.'),
+  addDate: 'Add a back-on date',
   resume: 'Resume now',
   resuming: 'Resuming…',
   change: 'Change the date',
-  kept: 'Kept. Nothing changed.',
   changed: (long: string) => `Back on ${long}`,
   cleared: 'Back date cleared',
   gone: 'This event is no longer paused.',

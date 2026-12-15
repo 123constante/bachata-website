@@ -6,33 +6,46 @@ import { setBackOnCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { mapPauseError } from '../data/pauseError';
 import { PauseUntilSheet } from './EventStatusSheets';
-import { PAUSED_CARD, pauseNights, shortDay } from './eventStatusModel';
+import { PAUSED_CARD, allNightsCancelled, dayMonth, pauseNights, shortDay } from './eventStatusModel';
+import { upcomingOf } from './editorModel';
+import { isDraftEvent } from './GoLiveBar';
 import type { OnSave } from './WhenSheet';
 import type { WriteStep } from './editorModel';
 import './eventStatus.css';
 
 const P = PAUSED_CARD;
 
+/** ONE condition for "the paused card is on screen" (flag on, paused, not a draft, not every coming night cancelled): EveryBody and EditorV2 both read it. */
+export function pausedCardShows(ws: EventWorkspace, today: string, flagOn: boolean): boolean {
+  const s = ws.series;
+  if (!flagOn || s.lifecycle_status !== 'paused' || isDraftEvent(ws)) return false;
+  return !allNightsCancelled(upcomingOf(ws.dates ?? [], today));
+}
+
 /**
  * Paused card on the Every tab (flag pauseUntil, paused weekly series): "Back on <day>" from ws.backOn or the Not sure yet
  * line, Resume now, Change the date (W2's picker; ONE series.set_back_on). `keep` = arrived from the email's Keep link: nothing is
  * written, the card shows highlighted. `openPicker` = the email's Push back link opens the picker once.
  */
-export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep = false, openPicker = false, onParamUsed }: {
+export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
   ws: EventWorkspace; saveNow: OnSave; onResume: () => void; resuming?: boolean; onSeeDates?: () => void;
   keep?: boolean; openPicker?: boolean; onParamUsed?: () => void;
+  /** The server says the event is not paused any more: the PAGE shows the words (this card unmounts after the refresh). */
+  onNotPaused?: () => void;
 }) {
   const qc = useQueryClient();
   const s = ws.series;
   // Latched at mount: EditorV2 clears the URL param right after, the card keeps its look.
   const [kept] = useState(keep);
   const [open, setOpen] = useState(openPicker);
+  /** Push back (email link): only dates AFTER the current back-on date are offered. Change the date offers every coming night. */
+  const [push, setPush] = useState(openPicker);
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<{ text: string; network: boolean } | null>(null);
-  const [gone, setGone] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const today = londonTodayKey();
-  const nights = pauseNights(ws.dates, s.removed_dates ?? [], today);
+  const allNights = pauseNights(ws.dates, s.removed_dates ?? [], today);
+  const nights = push && ws.backOn && allNights ? allNights.filter((n) => n > ws.backOn!) : allNights;
   const long = ws.backOn ? shortDay(ws.backOn) : null;
 
   // The email params act once, then EditorV2 clears them.
@@ -53,7 +66,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
       if (!raw.network && mapPauseError(raw.text).kind === 'notPaused') {
         // The event is not paused any more (resumed elsewhere): refresh the page, never show raw text.
         setOpen(false);
-        setGone(true);
+        onNotPaused?.();
         void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(s.id) });
         return;
       }
@@ -61,18 +74,24 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     } finally { setBusy(false); }
   };
 
+  const openIt = (pushBack: boolean) => { setFail(null); setPush(pushBack); setOpen(true); };
   return (
     <div className="grp" data-testid="paused-card" ref={ref}>
-      <div className="card pu-paused">
-        <div className="pp-target" data-testid="paused-target" data-kept={kept ? 'true' : 'false'}>
-          <b data-testid="paused-head">{long ? P.head(long) : P.headNoDate}</b>
-          <p>{long ? P.auto : P.noDateLine}</p>
-        </div>
-        {kept && <p className="pp-kept" role="status" data-testid="paused-kept">{P.kept}</p>}
-        {gone && <p className="pp-sub" role="status" data-testid="paused-gone">{P.gone}</p>}
+      <section className="pu-paused">
+        {long ? (
+          <div className="pp-target" data-testid="paused-target" data-kept={kept ? 'true' : 'false'}>
+            <b data-testid="paused-head">{P.head(long)}</b>
+            <p>{P.auto}</p>
+          </div>
+        ) : (
+          <div className="pp-card" data-testid="paused-target" data-kept={kept ? 'true' : 'false'}>
+            <p className="pp-sub" data-testid="paused-head">{P.noDate(ws.pausedOn ? dayMonth(ws.pausedOn) : null)}{' '}
+              <button type="button" className="pp-link" data-testid="paused-add-date" onClick={() => openIt(false)}>{P.addDate}</button></p>
+          </div>
+        )}
         <button type="button" className="pp-btn pp-go" data-testid="paused-resume" disabled={!!resuming} onClick={onResume}>{resuming ? P.resuming : P.resume}</button>
-        <button type="button" className="pp-btn" data-testid="paused-change" onClick={() => { setFail(null); setOpen(true); }}>{P.change}</button>
-      </div>
+        <button type="button" className="pp-btn" data-testid="paused-change" onClick={() => openIt(false)}>{P.change}</button>
+      </section>
       {open && (
         <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
           onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }} />
