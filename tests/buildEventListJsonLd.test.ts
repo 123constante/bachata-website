@@ -1,7 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-
-const mockFlags = vi.hoisted(() => ({ eventSubdomainLinks: false }));
-vi.mock('@/lib/featureFlags', () => ({ flags: mockFlags }));
+import { describe, expect, it } from 'vitest';
 
 import { buildEventListJsonLd, renderEventListJsonLd } from '@/lib/buildEventListJsonLd';
 import { parseCalendarEventRow } from '@/integrations/supabase/eventRpcs';
@@ -205,20 +202,16 @@ describe('buildEventListJsonLd -- claims the data evidences', () => {
   });
 });
 
-describe('buildEventListJsonLd item urls follow the eventSubdomainLinks flag', () => {
+describe('buildEventListJsonLd item urls use event subdomain links', () => {
   const ORIGIN = 'https://www.bachatacalendar.co.uk';
   const urlOf = (over: Record<string, unknown>) =>
     firstItem(buildEventListJsonLd({ events: [row(over)], origin: ORIGIN })).url as string;
-  beforeEach(() => { mockFlags.eventSubdomainLinks = false; });
 
   it.each([
-    ['flag ON, clean slug', true, { slug: 'makondo' }, 'https://makondo.bachatacalendar.co.uk/'],
-    ['flag OFF, slug', false, { slug: 'makondo' }, `${ORIGIN}/event/makondo`],
-    ['flag OFF, null slug', false, { slug: null }, `${ORIGIN}/event/e1`],
-    ['flag ON, null slug', true, { slug: null }, `${ORIGIN}/event/e1`],
-    ['flag ON, reserved slug', true, { slug: 'www' }, `${ORIGIN}/event/www`],
-  ])('%s', (_n, flag, over, want) => {
-    mockFlags.eventSubdomainLinks = flag;
+    ['clean slug', { slug: 'makondo' }, 'https://makondo.bachatacalendar.co.uk/'],
+    ['null slug', { slug: null }, `${ORIGIN}/event/e1`],
+    ['reserved slug', { slug: 'www' }, `${ORIGIN}/event/www`],
+  ])('%s', (_n, over, want) => {
     const url = urlOf(over);
     expect(url).toBe(want);
     expect(url.split('://').length).toBe(2);

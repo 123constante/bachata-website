@@ -133,7 +133,7 @@ describe('sharing', () => {
     fireEvent.click(await screen.findByTestId('tell-students'));
     await waitFor(() => expect(share).toHaveBeenCalled());
     const arg = share.mock.calls[0][0];
-    expect(arg.url).toBe(`${window.location.origin}/event/alpha`);
+    expect(arg.url).toBe('https://alpha.bachatacalendar.co.uk/');
     expect(arg.url).not.toContain('/account');
     expect(arg.text).toBe('Event a\nSun 6 Dec');
     expect(arg.text).not.toContain(arg.url);
@@ -163,7 +163,7 @@ describe('sharing', () => {
     mount();
     fireEvent.click(await screen.findByTestId('tell-students'));
     await waitFor(() => expect(h.success).toHaveBeenCalledWith('Link copied'));
-    expect(writeText).toHaveBeenCalledWith(`Event a\nSun 6 Dec\n${window.location.origin}/event/alpha`);
+    expect(writeText).toHaveBeenCalledWith(`Event a\nSun 6 Dec\nhttps://alpha.bachatacalendar.co.uk/`);
   });
   it('no navigator.share: opens WhatsApp', async () => {
     const open = vi.fn();
@@ -173,7 +173,7 @@ describe('sharing', () => {
     expect(open).toHaveBeenCalled();
     const [u, , feat] = open.mock.calls[0];
     expect(u).toContain('https://wa.me/?text=');
-    expect(decodeURIComponent(u)).toContain('/event/alpha');
+    expect(decodeURIComponent(u)).toContain('https://alpha.bachatacalendar.co.uk/');
     expect(feat).toBe('noopener,noreferrer');
   });
   it('message has name, date, url', () => {
