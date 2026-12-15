@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const mockFlags = vi.hoisted(() => ({
-  peopleChips: true,
   organisersDirectory: true,
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: mockFlags }));
@@ -61,17 +60,6 @@ describe('peopleChipRows', () => {
 });
 
 describe('PeopleChips', () => {
-  it('renders nothing when the flag is off', () => {
-    mockFlags.peopleChips = false;
-    const { container } = render(
-      <MemoryRouter initialEntries={['/djs']}>
-        <PeopleChips />
-      </MemoryRouter>,
-    );
-    expect(container.firstChild).toBeNull();
-    mockFlags.peopleChips = true;
-  });
-
   it('renders 7 links with hrefs and aria-current on DJs only', () => {
     render(
       <MemoryRouter initialEntries={['/djs']}>

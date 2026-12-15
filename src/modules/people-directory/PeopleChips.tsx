@@ -1,5 +1,5 @@
 // People & places chip row (site structure S4a). One shared row across the directory lists so they read
-// as one directory. Behind flags.peopleChips; OFF renders nothing. Heights are px (phone root font ~13.5px).
+// as one directory. Heights are px (phone root font ~13.5px).
 
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -43,7 +43,6 @@ export function peopleChipRows(
 
 export function PeopleChips() {
   const { pathname } = useLocation();
-  if (!flags.peopleChips) return null;
   const rows = peopleChipRows(pathname, {
     organisers: flags.organisersDirectory,
   });
