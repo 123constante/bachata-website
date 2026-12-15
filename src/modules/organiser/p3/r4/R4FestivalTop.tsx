@@ -75,7 +75,7 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
         <Link to={P3_PATHS.eventDetails(id)} style={PILL} data-testid="fest-description">Description</Link>
         {headliners && <Link to={`${P3_PATHS.event(id)}/headliners`} style={PILL} data-testid="fest-headliners">Headliners</Link>}
       </div>
-      <V2Sheet open={daysOpen} title="Festival days" onClose={() => setDaysOpen(false)}>
+      <V2Sheet open={daysOpen} title="Festival days" closeWord="Close" onClose={() => setDaysOpen(false)}>
         <p className="txt" style={{ fontWeight: 700 }} data-testid="fest-range">{festivalRangeWords(days)}</p>
         <p className="txt">{FESTIVAL_ASK}</p>
         <a className="btn pri" data-testid="fest-ask" href={ask} target="_blank" rel="noopener noreferrer">Ask the team</a>
