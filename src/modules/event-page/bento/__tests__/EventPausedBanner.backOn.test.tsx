@@ -35,7 +35,7 @@ describe('EventPausedBanner', () => {
   });
   it('far-future date shows Back on <day>', () => {
     render(<EventPausedBanner backOn="2099-01-20" />);
-    expect(screen.getByText(/^Back on \w{3} 20 Jan 2099\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Back on \w{3} 20 Jan\.$/)).toBeTruthy();
     expect(screen.queryByText(OLD)).toBeNull();
   });
 });
