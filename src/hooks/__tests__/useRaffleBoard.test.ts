@@ -29,7 +29,7 @@ describe('flag-off guard', () => {
     'src/pages/Raffles.tsx',
     // Winner page orchestrator: pool_count once on the share step; unconditional, no flag.
     'src/pages/RaffleWin.tsx',
-    // Redesign part A: mounted by Raffles.tsx only under flags.raffleV2 && flags.raffleRedesign.
+    // Redesign part A: mounted by Raffles.tsx only under flags.raffleV2.
     'src/components/raffles/RaffleRedesignA.tsx',
   ];
   it('only the flag-gated raffle screens import the hook', () => {
@@ -45,6 +45,6 @@ describe('flag-off guard', () => {
     walk('src');
     expect(hits.sort()).toEqual([...CONSUMERS].sort());
     for (const f of CONSUMERS.filter((c) => !c.endsWith('RaffleRedesignA.tsx') && !c.endsWith('RaffleWin.tsx'))) expect(readFileSync(f, 'utf8')).toMatch(/flags\.raffleV2/);
-    expect(readFileSync('src/pages/Raffles.tsx', 'utf8')).toMatch(/flags\.raffleV2 \? \(flags\.raffleRedesign \? <RaffleRedesignA/);
+    expect(readFileSync('src/pages/Raffles.tsx', 'utf8')).toMatch(/flags\.raffleV2 \? <RaffleRedesignA/);
   });
 });
