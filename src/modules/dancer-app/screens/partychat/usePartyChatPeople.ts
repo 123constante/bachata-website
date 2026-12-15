@@ -24,7 +24,7 @@ export const parseMembers = (data: unknown): ChatMember[] => {
 };
 
 /** member_count / truncated from get_party_chat_members_v1 (PR A); both optional, absent on the older function. */
-export const parseMembersMeta = (data: unknown, shown: number): { total: number; truncated: boolean } => {
+const parseMembersMeta = (data: unknown, shown: number): { total: number; truncated: boolean } => {
   const d = (Array.isArray(data) ? {} : (data ?? {})) as Record<string, unknown>;
   const total = typeof d.member_count === 'number' && Number.isFinite(d.member_count) ? Math.max(shown, Math.floor(d.member_count)) : shown;
   return { total, truncated: typeof d.truncated === 'boolean' ? d.truncated : total > shown };

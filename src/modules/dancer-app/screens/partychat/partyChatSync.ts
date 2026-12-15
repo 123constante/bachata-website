@@ -4,7 +4,7 @@ import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 
 export type ChatMsg = { id: string; profile_id: string | null; display_name: string | null; avatar_url: string | null; body: string; created_at: string; mine: boolean };
 export type ChatInfo = { id: string; city_name: string | null; party_date: string | null; closes_at: string | null; state: 'open' | 'closed' };
-export type Page = { chat: ChatInfo; messages: ChatMsg[]; has_more: boolean };
+type Page = { chat: ChatInfo; messages: ChatMsg[]; has_more: boolean };
 export type Fetched = { kind: 'ok'; page: Page } | { kind: 'not_member' } | { kind: 'error'; detail: string };
 
 /** One poll answer, from get_party_chat_sync_v1 or (fallback) the older get_party_chat_v1. */
@@ -20,7 +20,7 @@ export type SyncUpdate = {
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
-export const parseMsg = (m: unknown): ChatMsg | null => {
+const parseMsg = (m: unknown): ChatMsg | null => {
   const d = (m ?? {}) as Record<string, unknown>;
   if (typeof d.id !== 'string' || typeof d.body !== 'string' || typeof d.created_at !== 'string') return null;
   return { id: d.id, profile_id: str(d.profile_id), display_name: str(d.display_name), avatar_url: str(d.avatar_url), body: d.body, created_at: d.created_at, mine: d.mine === true };
@@ -86,8 +86,8 @@ export const callSync = async (chatId: string, since: string | null): Promise<Sy
 };
 
 const BACKOFF_BASE_MS = 5000;
-export const BACKOFF_CAP_MS = 60000;
-export const PAUSED_RETRY_MS = 60000;
+const BACKOFF_CAP_MS = 60000;
+const PAUSED_RETRY_MS = 60000;
 const LEGACY_POLL_MS = 5000;
 const REPORT_EVERY_MS = 60000;
 
