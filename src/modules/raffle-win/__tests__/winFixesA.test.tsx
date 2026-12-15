@@ -26,11 +26,11 @@ const sheet = (nudge: boolean, ticked = false) =>
   render(<HonestySheet night={night} ticked={ticked} busy={false} nudge={nudge} onTick={vi.fn()} onConfirm={vi.fn()} onBack={vi.fn()} />);
 
 describe('HonestySheet', () => {
-  it('flag ON: nudge shows line + red border; hint muted; ticking clears', () => {
+  it('flag ON: nudge shows line + red border; no hint; ticking clears', () => {
     flagState.on = true; sheet(true);
     expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
     expect(screen.getByRole('checkbox').className).toContain('border-[#ff5470]');
-    expect(screen.getByText('Once you lock it, only the organiser can change it.').getAttribute('role')).toBeNull();
+    expect(screen.queryByText('Once you lock it, only the organiser can change it.')).toBeNull();
     cleanup(); sheet(true, true);
     expect(screen.queryByTestId('honesty-nudge')).toBeNull();
     cleanup(); sheet(false);

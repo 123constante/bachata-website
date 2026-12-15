@@ -132,10 +132,9 @@ test.describe('winner screens', () => {
 
     // Flag raffleSharePoster on: the Share step sits between the lock and the QR. Off: straight to the QR.
     if (process.env.VITE_ENABLE_RAFFLE_SHARE_POSTER === 'true') {
-      await check(page, 'share', V2 ? 'You won! Show your friends' : 'Share your win', V2 ? 'Your friends can enter the next draw too.' : 'Tell your friends you are going. Your QR code is one tap back.');
+      await check(page, 'share', 'You won! Show your friends', 'Your friends can enter the next draw too.');
       const note = page.getByTestId('share-friends-note');
-      if (V2) await expect(note).toHaveText('Your friends can enter the next draw too.');
-      else await expect(note).toHaveCount(0);
+      await expect(note).toHaveText('Your friends can enter the next draw too.');
       await expect(page.getByRole('img', { name: 'Share poster: won a free night at Ritmo Friday' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeEnabled();
       await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();

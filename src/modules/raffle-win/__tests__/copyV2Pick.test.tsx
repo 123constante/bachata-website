@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Raffle win copy V2: pick screen and photo step always drop their notices (flag is ON in prod).
-// HonestySheet cases stay here untouched; that component's flag is owned by PR K2b.
+// HonestySheet also drops its hint (K2b).
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 
 const fs = vi.hoisted(() => ({ v2: false, fixes: false }));
 vi.mock('@/lib/featureFlags', () => ({
@@ -48,19 +48,6 @@ describe.each([false, true])('raffleWinFixes %s', (fixes) => {
     sheet(false, true);
     expect(screen.getByRole('checkbox')).toBeTruthy();
     expect(screen.queryByTestId('honesty-nudge') !== null).toBe(true);
-    expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
-  });
-});
-
-// HonestySheet OFF half: still reads its own flag until K2b lands.
-describe('HonestySheet v2 OFF (K2b owns)', () => {
-  it('shows the sheet hint and nudge', () => {
-    fs.v2 = false; fs.fixes = true;
-    sheet();
-    expect(screen.getByText(HINT)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Confirm and get my QR' }).getAttribute('aria-describedby')).toBe('honesty-hint');
-    cleanup(); sheet(false, true);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and get my QR' }));
     expect(screen.getByTestId('honesty-nudge').textContent).toBe('Tick the box to confirm.');
   });
 });

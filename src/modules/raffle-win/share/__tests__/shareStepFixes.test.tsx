@@ -30,10 +30,10 @@ beforeEach(() => { h.on = false; h.hold = false; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('raffleWinFixes share step', () => {
-  it('flag ON: Show my QR first, then Share, Save image; no Skip; note shown', async () => {
+  it('footer: Share, Save image, Show my QR (WhatsApp is a link); note shown', async () => {
     h.on = true;
     setup();
-    expect(labels()).toEqual(['Show my QR', 'Share', 'Save image']);
+    expect(labels()).toEqual(['Share', 'Save image', 'Show my QR']);
     expect(screen.getByText('Your QR is saved in your dashboard and emailed to you.')).toBeTruthy();
   });
 

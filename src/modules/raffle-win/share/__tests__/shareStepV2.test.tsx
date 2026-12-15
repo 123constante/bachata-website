@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ share: vi.fn(), v2: false }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'raffleWinCopyV2' ? h.v2 : (t as Record<string | symbol, unknown>)[k]) }) };
-});
+const h = vi.hoisted(() => ({ share: vi.fn() }));
 vi.mock('../../sharePoster', async (orig) => ({
   ...(await orig<typeof import('../../sharePoster')>()),
   renderPoster: () => Promise.resolve(),
@@ -28,12 +24,10 @@ const setup = (link = 'x/e1') => {
 const labels = () => [...screen.getAllByRole('button'), ...screen.queryAllByRole('link')]
   .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   .map((b) => b.textContent);
-beforeEach(() => { h.v2 = false; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('raffleWinCopyV2 share step', () => {
-  it('ON: order, heading, note, old copy gone', () => {
-    h.v2 = true;
+  it('order, heading, note, old copy gone', () => {
     setup();
     expect(labels()).toEqual(['Send on WhatsApp', 'Share', 'Save image', 'Show my QR']);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('You won! Show your friends');
@@ -43,21 +37,14 @@ describe('raffleWinCopyV2 share step', () => {
     expect(screen.queryByText(/Tell your friends/)).toBeNull();
   });
 
-  it('ON: friends note sits directly after the h1', () => {
-    h.v2 = true;
+  it('friends note sits directly after the h1', () => {
     setup();
     const note = screen.getByTestId('share-friends-note');
     expect(note.textContent).toBe('Your friends can enter the next draw too.');
     expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(note);
   });
 
-  it('OFF: no friends note', () => {
-    setup();
-    expect(screen.queryByTestId('share-friends-note')).toBeNull();
-  });
-
-  it.each(['x/e1', 'https://x/e1', 'http://x/e1'])('ON: WhatsApp href for %s has no double scheme', (link) => {
-    h.v2 = true;
+  it.each(['x/e1', 'https://x/e1', 'http://x/e1'])('WhatsApp href for %s has no double scheme', (link) => {
     const onDone = setup(link);
     const a = screen.getByTestId('share-whatsapp') as HTMLAnchorElement;
     const href = a.getAttribute('href') as string;
@@ -70,25 +57,17 @@ describe('raffleWinCopyV2 share step', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('ON: Show my QR calls onDone', () => {
-    h.v2 = true;
+  it('Show my QR calls onDone', () => {
     const onDone = setup();
     fireEvent.click(screen.getByTestId('share-show-qr'));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('ON: failed share shows the line', async () => {
-    h.v2 = true; h.share.mockResolvedValueOnce('failed');
+  it('failed share shows the line', async () => {
+    h.share.mockResolvedValueOnce('failed');
     setup();
     await waitFor(() => expect((screen.getByText('Share') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText('Share'));
-    expect((await screen.findByTestId('share-failed')).textContent).toBe('Couldn’t share. Try Save image.');
-  });
-
-  it('OFF: no WhatsApp, fixes footer', () => {
-    setup();
-    expect(labels()).toEqual(['Show my QR', 'Share', 'Save image']);
-    expect(screen.queryByTestId('share-whatsapp')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Share your win');
+    expect((await screen.findByTestId('share-failed')).textContent).toBe('Couldn' + '\u2019' + 't share. Try Save image.');
   });
 });
