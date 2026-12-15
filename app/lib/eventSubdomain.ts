@@ -16,25 +16,14 @@ export const RESERVED_LABELS: readonly string[] = [
   "www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs",
 ];
 
-/** Server env flag, read at call time (pattern: OG_BRANDED_CARD_ENABLED). Default OFF. */
-export function eventSubdomainLinksEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.EVENT_SUBDOMAIN_LINKS === "true";
-}
-
 /** Server env EVENT_SUBDOMAIN_TEST_LABELS: comma list of labels served on their own
- *  subdomain while the flag is OFF (prod test of one real event). Default empty.
- *  It gates ONLY serving the event host; the www->subdomain 301s and the sitemap
- *  read eventSubdomainLinksEnabled() and never this. */
+ *  subdomain (prod test of one real event). Default empty. No longer gates anything
+ *  now that the switch is gone; kept because organiserSubdomain.ts still imports it. */
 export function eventSubdomainTestLabels(env: Record<string, string | undefined> = process.env): string[] {
   return (env.EVENT_SUBDOMAIN_TEST_LABELS ?? "")
     .split(",")
     .map((l) => l.trim().toLowerCase())
     .filter(Boolean);
-}
-
-/** True when <label>.<domain> may serve its event page: flag ON, or label listed. */
-export function eventHostServable(label: string, env: Record<string, string | undefined> = process.env): boolean {
-  return eventSubdomainLinksEnabled(env) || eventSubdomainTestLabels(env).includes(label.toLowerCase());
 }
 
 export type EventHost =

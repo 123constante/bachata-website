@@ -10,7 +10,6 @@ vi.mock("../routes/event", () => ({ default: () => null, headers: () => ({}), lo
 
 import { APP_PATHS, rootForwardCandidate } from "./eventRootForward";
 
-const ON = { EVENT_SUBDOMAIN_LINKS: "true" };
 const WWW = "www.bachatacalendar.co.uk";
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -46,26 +45,21 @@ describe("rootForwardCandidate", () => {
     [WWW, "UnidosFlow", "unidosflow"],
     ["bachatacalendar.co.uk", "unidosflow", "unidosflow"],
   ])("%s /%s -> %s", (host, seg, want) => {
-    expect(rootForwardCandidate(host, seg, ON)).toBe(want);
+    expect(rootForwardCandidate(host, seg)).toBe(want);
   });
 
   it.each(["tonight", "home", "account", "www", "admin", "19-dec", "uni-dos"])("/%s -> null", (seg) => {
-    expect(rootForwardCandidate(WWW, seg, ON)).toBeNull();
-  });
-
-  it("flag off -> null", () => {
-    expect(rootForwardCandidate(WWW, "unidosflow", {})).toBeNull();
+    expect(rootForwardCandidate(WWW, seg)).toBeNull();
   });
 
   it.each(["x.vercel.app", "localhost:3000", "unidosflow.bachatacalendar.co.uk", null])("host %s -> null", (host) => {
-    expect(rootForwardCandidate(host, "unidosflow", ON)).toBeNull();
+    expect(rootForwardCandidate(host, "unidosflow")).toBeNull();
   });
 });
 
 describe("event-night loader: root forward", () => {
   beforeEach(() => {
     resolvePublicEventRef.mockReset();
-    vi.stubEnv("EVENT_SUBDOMAIN_LINKS", "true");
   });
 
   async function run(path: string) {
@@ -114,9 +108,4 @@ describe("event-night loader: root forward", () => {
     expect(resolvePublicEventRef).not.toHaveBeenCalled();
   });
 
-  it("flag off -> resolver never called", async () => {
-    vi.stubEnv("EVENT_SUBDOMAIN_LINKS", "false");
-    expect((await run("/unidosflow")).result).toBeNull();
-    expect(resolvePublicEventRef).not.toHaveBeenCalled();
-  });
 });
