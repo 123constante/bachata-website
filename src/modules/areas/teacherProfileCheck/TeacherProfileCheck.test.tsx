@@ -11,10 +11,13 @@ const h = vi.hoisted(() => ({
   save: vi.fn(),
   reset: vi.fn(),
   flag: true,
+  roleFlag: false,
+  ensure: vi.fn(),
 }));
 vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }) }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: (...a: unknown[]) => h.save(...a) }));
-vi.mock('./flag', () => ({ isTeacherProfileCheckOn: () => h.flag }));
+vi.mock('./flag', () => ({ isTeacherProfileCheckOn: () => h.flag, isTeacherRoleSignupOn: () => h.roleFlag }));
+vi.mock('./ensureMyTeachingRole', () => ({ ensureMyTeachingRole: (...a: unknown[]) => h.ensure(...a) }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('../index', () => ({
@@ -66,6 +69,8 @@ const fillAll = (skip?: string) => {
 
 beforeEach(() => {
   h.flag = true;
+  h.roleFlag = false;
+  h.ensure.mockReset().mockResolvedValue('created');
   h.completion = { status: 'incomplete', missing: [...ALL], profileId: 'p1' };
   h.refetch.mockReset().mockResolvedValue({ status: 'complete', missing: [], profileId: 'p1' });
   h.save.mockReset().mockResolvedValue({});
@@ -208,5 +213,68 @@ describe('TeacherProfileCheck', () => {
     expect(btn().disabled).toBe(true);
     await act(async () => { done({}); });
     expect(screen.getByTestId('area')).toBeTruthy();
+  });
+
+  describe('teacher role at sign-up (switch on)', () => {
+    const saveAll = async () => { mount(); fillAll(); await act(async () => { fireEvent.click(btn()); }); };
+
+    it('switch off: the RPC is never called', async () => {
+      await saveAll();
+      expect(h.ensure).not.toHaveBeenCalled();
+      expect(screen.getByTestId('teacher-check-saved')).toBeTruthy();
+    });
+
+    it('on + complete + created: called once, green banner', async () => {
+      h.roleFlag = true;
+      await saveAll();
+      expect(h.ensure).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page. Lisbon, with your photo.');
+      expect(screen.queryByTestId('teacher-check-listing-notice')).toBeNull();
+    });
+
+    it('not_teacher: no green banner, no notice, area shows', async () => {
+      h.roleFlag = true;
+      h.ensure.mockResolvedValue('not_teacher');
+      await saveAll();
+      expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
+      expect(screen.queryByTestId('teacher-check-listing-notice')).toBeNull();
+      expect(screen.getByTestId('area')).toBeTruthy();
+    });
+
+    it('possible_duplicate: notice with Message us, no green banner', async () => {
+      h.roleFlag = true;
+      h.ensure.mockResolvedValue('possible_duplicate');
+      await saveAll();
+      const n = screen.getByTestId('teacher-check-listing-notice');
+      expect(n.getAttribute('role')).toBe('status');
+      expect(n.textContent).toMatch(/^Your profile is saved\. We think you may already be listed as a teacher/);
+      const link = screen.getByRole('link', { name: 'Message us' }) as HTMLAnchorElement;
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noreferrer');
+      expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
+    });
+
+    it.each(['incomplete', 'error'])('%s: could-not-list notice, area still opens', async (st) => {
+      h.roleFlag = true;
+      h.ensure.mockResolvedValue(st);
+      await saveAll();
+      expect(screen.getByTestId('teacher-check-listing-notice').textContent).toMatch(/could not put you on the Teachers page yet/);
+      expect(screen.getByTestId('area')).toBeTruthy();
+    });
+
+    it('re-check incomplete: the RPC is not called', async () => {
+      h.roleFlag = true;
+      h.refetch.mockResolvedValueOnce({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
+      await saveAll();
+      expect(h.ensure).not.toHaveBeenCalled();
+    });
+
+    it('double tap calls it once', async () => {
+      h.roleFlag = true;
+      mount();
+      fillAll();
+      await act(async () => { fireEvent.click(btn()); fireEvent.click(btn()); });
+      expect(h.ensure).toHaveBeenCalledTimes(1);
+    });
   });
 });
