@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ORG_PATHS } from '../../shell/paths';
+import { ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +25,12 @@ export const EMAIL_CODE_MAX_LENGTH = 10;
 /** Seconds before another code can be requested; the mail provider rate-limits sends. */
 export const RESEND_COOLDOWN_SECONDS = 30;
 
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home }: { email: string; onProven: () => void; returnTo?: string }) {
+/**
+ * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
+ * default: every other caller proves a mailbox that already has an account. Same new-account metadata as the
+ * join flow (organiser role only).
+ */
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,12 +51,17 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home }: {
     const { error: sendError } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        shouldCreateUser: false,
+        shouldCreateUser: createUser,
         emailRedirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`,
+        ...(createUser ? { data: { [ROLE_INTENT_META_KEY]: ['organiser'], user_type: 'organiser' } } : {}),
       },
     });
     setBusy(false);
     if (sendError) {
+      if (isSignupAllowlistRefusal(sendError, createUser)) {
+        setError(`${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`);
+        return;
+      }
       setError('We could not send the code. Please try again in a moment.');
       return;
     }
