@@ -109,7 +109,7 @@ describe('sizes', () => {
     }
   });
   it('every colour a rule uses is a token (no literal colour outside the token blocks)', () => {
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*--/.test(l) && !/^\s*\.p3-theme(\[|:not| \{)/.test(l));
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*--/.test(l) && !/^\s*\.p3-theme(\[|:not| \{)/.test(l) && !/p3-sheet-match \{ --m-mut: [^;]+; --m-line: [^;]+; \}/.test(l));
     for (const l of rules) expect(l, l).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
   });
 });

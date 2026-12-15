@@ -312,7 +312,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       <div className="nb-chips" data-testid="nb-chips">
         <NightPlace {...slot} venueId={venueId ?? null} dateWords={dateWords} changed={own.where} open={sheet === 'where'}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
-        <Chip id="tickets" label="Tickets" onOpen={() => onOpenTickets?.()} />
+        <Chip id="tickets" label="Tickets" onOpen={() => (flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
         <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}

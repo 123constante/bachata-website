@@ -374,6 +374,10 @@ export const V2 = {
     linkTitle: 'Link to buy tickets',
     savedOne: 'Saved',
     gone: 'This night has gone.',
+    matchTitle: 'Tickets',
+    matchWhy: 'This changes the price for this event only. Other events keep the usual price.',
+    publish: 'Publish change',
+    earlyBirdWhy: 'This ticket has an early bird, so its price can\u2019t change for one night.',
   },
   /** Ways in rebuild W2: the one-line-per-fact Tickets summary. Punctuation as HTML entities in the view; \u escapes here. */
   waysInSummary: {
