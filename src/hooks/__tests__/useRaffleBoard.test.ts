@@ -26,7 +26,6 @@ describe('flag-off guard', () => {
   // R3b-2: the tile and /raffles are the only consumers, each behind flags.raffleV2.
   const CONSUMERS = [
     'src/modules/event-page/bento/blocks/RaffleBlock.tsx',
-    'src/pages/Raffles.tsx',
     // Winner page orchestrator: pool_count once on the share step; unconditional, no flag.
     'src/pages/RaffleWin.tsx',
     // Redesign part A: mounted by Raffles.tsx only under flags.raffleV2.
