@@ -34,10 +34,8 @@ export interface SeriesPrices extends Record<PriceKey, number | null> { descript
 
 /** The series' guest_list_config (prices + note). Owner screens only; a refused read throws so the sheet can say so. */
 export async function readPrices(seriesId: string): Promise<SeriesPrices> {
-  const { data, error } = await (supabase as unknown as { from(t: string): { select(c: string): { eq(k: string, v: string): { maybeSingle(): Resp } } } })
-    .from('event_series_p5').select('guest_list_config').eq('id', seriesId).maybeSingle();
-  if (error) throw new Error(error.message);
-  const c = ((data as { guest_list_config?: unknown } | null)?.guest_list_config ?? {}) as Record<string, unknown>;
+  const raw = await call('organiser_guest_list_prices_get_v1', { p_series_id: seriesId });
+  const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const n = (k: string): number | null => (typeof c[k] === 'number' && Number.isFinite(c[k] as number) ? (c[k] as number) : null);
   return {
     regular_party_price: n('regular_party_price'), guest_list_party_price: n('guest_list_party_price'),
