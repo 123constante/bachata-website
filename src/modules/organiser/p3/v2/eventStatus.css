@@ -71,7 +71,7 @@
 .evs-pu .pu-card.pu-red > b { display: block; font: 700 16px/21px 'Inter Variable', sans-serif; color: #ff9d8a; }
 .evs-pu .pu-dates { list-style: none; margin: 0; padding: 0; }
 .evs-pu .pu-target .pu-hidden-line { margin: 0; font-size: 14px; line-height: 20.3px; color: #f1ecf5; }
-.evs-pu .pu-card.pu-note { font-size: 14px; line-height: 20.3px; color: #f1ecf5; }
+.evs-pu .pu-card.pu-note { font: 400 16px/normal 'Inter Variable', sans-serif; color: #f1ecf5; }
 .evs-pu .pu-skel-wide { box-sizing: border-box; height: 82px; opacity: .5; }
 .evs-pu .pu-skel-tile { box-sizing: border-box; height: 78px; opacity: .5; }
 .evs-pu .pu-loading { line-height: 18.85px; }
