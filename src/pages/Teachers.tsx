@@ -350,7 +350,7 @@ const Teachers = () => {
             <button
               type="button"
               onClick={() => void otherQuery.refetch()}
-              className={cn(TAP, 'flex items-center font-semibold underline')}
+              className={cn(TAP, 'flex items-center underline')}
             >
               {OTHER_CITIES_COPY.retry}
             </button>

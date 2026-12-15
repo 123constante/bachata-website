@@ -62,6 +62,11 @@ vi.mock('@/integrations/supabase/client', () => {
 import Teachers from '@/pages/Teachers';
 import ServerPeopleList from '../../../app/components/ServerPeopleList';
 import { loadOtherCityTeacherRows } from '../../../app/lib/peopleListRows.trade';
+import { flags as liveFlags } from '@/lib/featureFlags';
+
+// flags is `as const`; tests flip the one flag on the same object and restore it after each test.
+const flags: { -readonly [K in keyof typeof liveFlags]: (typeof liveFlags)[K] } = liveFlags;
+const otherWas = flags.teacherOtherCities;
 
 function renderAt(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -83,13 +88,13 @@ beforeEach(() => {
   h.hold = null;
   h.unknown = false;
   h.other = [person('m1', 'Carlos', 'Madrid'), person('p1', 'Dana', 'Paris', 'Dominican')];
-  vi.stubEnv('VITE_ENABLE_TEACHER_OTHER_CITIES', 'true');
+  flags.teacherOtherCities = true;
 });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+afterEach(() => { cleanup(); flags.teacherOtherCities = otherWas; });
 
 describe('Teachers, Other cities', () => {
   it('switch off: no call to the new RPC, London only', async () => {
-    vi.stubEnv('VITE_ENABLE_TEACHER_OTHER_CITIES', '');
+    flags.teacherOtherCities = false;
     renderAt('/city/london-gb/teachers');
     await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X']));
     expect(otherCalls()).toBe(0);
@@ -180,7 +185,7 @@ describe('Teachers, Other cities', () => {
   });
 
   it('off-city URL, off: the old note stays and nothing new is called', async () => {
-    vi.stubEnv('VITE_ENABLE_TEACHER_OTHER_CITIES', '');
+    flags.teacherOtherCities = false;
     renderAt('/city/madrid-es/teachers');
     const note = await screen.findByTestId('teachers-city-note');
     expect(note.textContent).toContain('No teachers listed in Madrid yet. Know one?');
@@ -232,7 +237,7 @@ describe('server list', () => {
   });
 
   it('switch off: no call, no group', async () => {
-    vi.stubEnv('VITE_ENABLE_TEACHER_OTHER_CITIES', '');
+    flags.teacherOtherCities = false;
     expect(await loadOtherCityTeacherRows()).toEqual([]);
     expect(otherCalls()).toBe(0);
     const html = renderToStaticMarkup(<ServerPeopleList heading="H" rows={[]} otherHeading="Other cities" otherRows={[]} />);
