@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import type { ProfileCompletion } from '@/lib/profileCompletion';
+import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, type ProfileCompletion } from '@/lib/profileCompletion';
 
 const h = vi.hoisted(() => ({
   completion: { status: 'incomplete', missing: ['first_name', 'based_city_id', 'dance_role', 'avatar_url'], profileId: 'p1' } as ProfileCompletion,
@@ -151,6 +151,58 @@ describe('TeacherProfileCheck', () => {
     expect(btn().disabled).toBe(false);
     expect(h.reset).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(btn()); });
+    expect(screen.getByTestId('area')).toBeTruthy();
+  });
+
+  it('no_profile: no form (a save cannot succeed), the no-profile message and WhatsApp link, area closed', () => {
+    h.completion = { status: 'no_profile', missing: [...ALL], profileId: null };
+    mount();
+    expect(screen.queryByTestId('teacher-check')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Save and open/ })).toBeNull();
+    expect(screen.queryByTestId('area')).toBeNull();
+    expect(screen.getByTestId('teacher-check-no-profile').querySelector('p')!.textContent).toBe(NO_PROFILE_TEXT);
+    const link = screen.getByRole('link', { name: NO_PROFILE_CONTACT_LABEL }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+  });
+
+  it.each(['error', 'signed_out'] as const)('%s: fails open, the area shows, no check', (status) => {
+    h.completion = { status, missing: [], profileId: null };
+    mount();
+    expect(screen.getByTestId('area')).toBeTruthy();
+    expect(screen.queryByTestId('teacher-check')).toBeNull();
+  });
+
+  it('re-check still incomplete after save: form and typed answers kept, re-check line shown, area closed', async () => {
+    h.refetch.mockResolvedValueOnce({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
+    mount();
+    fillAll();
+    await act(async () => { fireEvent.click(btn()); });
+    expect(screen.queryByTestId('area')).toBeNull();
+    expect(screen.getByTestId('teacher-check-recheck').textContent).toBe('Saved. Still to add: photo.');
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+    expect(screen.getByRole('radio', { name: 'Leader' }).getAttribute('aria-checked')).toBe('true');
+    expect(btn().disabled).toBe(false);
+  });
+
+  it('re-check errors after save: form kept, the could-not-re-check line shown, area closed', async () => {
+    h.refetch.mockResolvedValueOnce({ status: 'error', missing: [], profileId: null });
+    mount();
+    fillAll();
+    await act(async () => { fireEvent.click(btn()); });
+    expect(screen.queryByTestId('area')).toBeNull();
+    expect(screen.getByTestId('teacher-check-recheck').textContent).toMatch(/^Saved\. We couldn’t re-check your profile/);
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+  });
+
+  it('double tap saves once', async () => {
+    let done: (v: unknown) => void = () => undefined;
+    h.save.mockReturnValueOnce(new Promise((r) => { done = r; }));
+    mount();
+    fillAll();
+    await act(async () => { fireEvent.click(btn()); fireEvent.click(btn()); });
+    expect(h.save).toHaveBeenCalledTimes(1);
+    expect(btn().disabled).toBe(true);
+    await act(async () => { done({}); });
     expect(screen.getByTestId('area')).toBeTruthy();
   });
 });

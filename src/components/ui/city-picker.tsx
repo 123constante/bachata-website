@@ -271,8 +271,8 @@ export function CityPicker({
               ) : (
                 <CommandEmpty className="py-4 text-center text-sm text-muted-foreground">
                   <p>No city found.</p>
-                  {notFoundSlot}
-                  {cityRequestsEnabled ? (
+                  {/* A caller's own not-found prompt replaces the Request button: one prompt, never two. */}
+                  {notFoundSlot ?? (cityRequestsEnabled ? (
                     <Button 
                       variant="link" 
                       className="mt-2 h-auto p-0 text-primary underline-offset-4"
@@ -282,7 +282,7 @@ export function CityPicker({
                     </Button>
                   ) : (
                     <p className="mt-2 text-xs text-muted-foreground">City requests are temporarily unavailable.</p>
-                  )}
+                  ))}
                 </CommandEmpty>
               )}
               

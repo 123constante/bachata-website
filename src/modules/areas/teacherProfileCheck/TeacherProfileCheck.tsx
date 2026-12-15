@@ -11,7 +11,9 @@ import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { ADD_CITY_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
+import {
+  NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, PROFILE_FIELDS, finishScreenNotice, type ProfileField,
+} from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { resetDancerGate } from '@/modules/dancer-app/api/useMyDancerEdit';
@@ -46,7 +48,10 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const [photoError, setPhotoError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  // The re-check after a save did not say complete: the form stays, with what is left.
+  const [recheck, setRecheck] = useState('');
   const gotUrl = useRef(false);
+  const inFlight = useRef(false);
   const need = (f: ProfileField) => missing.includes(f);
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((p) => ({ ...p, [k]: v }));
   const ready = PROFILE_FIELDS.every((f) => !need(f) || a[f].trim().length > 0);
@@ -60,9 +65,12 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   };
 
   const save = async () => {
-    if (!ready || saving || photoBusy) return;
+    // The ref, not only `saving`: two taps in one tick both see saving=false.
+    if (!ready || inFlight.current || photoBusy) return;
+    inFlight.current = true;
     setSaving(true);
     setSaveError(false);
+    setRecheck('');
     try {
       const body: SaveMyDancerProfileInput = {};
       if (need('first_name')) body.first_name = a.first_name.trim();
@@ -70,12 +78,15 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       if (need('dance_role')) body.dance_role = a.dance_role;
       if (need('avatar_url')) body.avatar_url = a.avatar_url;
       await saveMyDancerProfile(body);
-      await completion.refetch();
+      const fresh = await completion.refetch();
       resetDancerGate(qc);
-      onSaved(cityName);
+      // Open the area only on a re-check that says complete; otherwise keep the typed answers.
+      if (fresh.status === 'complete') onSaved(cityName);
+      else setRecheck(finishScreenNotice(fresh, true));
     } catch {
       setSaveError(true);
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
@@ -122,6 +133,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
         {photoBusy ? 'Uploading...' : 'Save and open my teacher area'}
       </Button>
       {saveError && <p role="alert" className="text-sm text-destructive" data-testid="teacher-check-save-error">{SAVE_ERROR}</p>}
+      {recheck && <p role="status" className="text-sm text-foreground" data-testid="teacher-check-recheck">{recheck}</p>}
     </form>
   );
 }
@@ -131,8 +143,21 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
   const [savedCity, setSavedCity] = useState<{ name: string | null } | null>(null);
   if (completion.status === 'loading') return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
-  const incomplete = completion.status === 'incomplete' || completion.status === 'no_profile';
-  if (incomplete && !savedCity) {
+  // No dancer profile: a save can never succeed (no persona to write to), so no form. The area stays closed on this message only.
+  if (completion.status === 'no_profile' && !savedCity) {
+    return (
+      <div className="org-theme min-h-[100dvh] space-y-3 p-3">
+        <Teaser />
+        <div className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check-no-profile">
+          <p className="text-sm text-foreground">{NO_PROFILE_TEXT}</p>
+          <a className="inline-flex min-h-[44px] items-center text-sm font-semibold underline" href={NO_PROFILE_CONTACT_URL} target="_blank" rel="noopener noreferrer">
+            {NO_PROFILE_CONTACT_LABEL}
+          </a>
+        </div>
+      </div>
+    );
+  }
+  if (completion.status === 'incomplete' && !savedCity) {
     const isNew = completion.missing.length > 1;
     return (
       <div className="org-theme min-h-[100dvh] space-y-3 p-3">
