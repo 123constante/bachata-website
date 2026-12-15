@@ -194,7 +194,10 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
       return;
     }
     if (!r.ok) {
-      setErr('Could not join. Try again.');
+      // Ricky approved these two lines (2026-12-10); they match PartyChatCard.
+      setErr(r.error === 'full' ? 'This chat is full right now.'
+        : r.error === 'paused' ? 'Party chat is paused for a little while. Try again later.'
+        : 'Could not join. Try again.');
       return;
     }
     setPicking(false);

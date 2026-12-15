@@ -10,40 +10,15 @@ import { PARTY_CHAT_ENABLED } from '../nights/partyChatFlag';
 import { UNREAD_KEY, fetchPartyUnread, setPartyMuted } from '../nights/partyChatApi';
 import { PartyChatPeopleSheet, PartyChatStrip } from './PartyChatPeople';
 import { usePartyChatPeople, type ChatMember } from './usePartyChatPeople';
+import { fetchChat, usePartyChatSync, type ChatInfo, type ChatMsg, type Fetched, type SyncUpdate } from './partyChatSync';
 
 const NIGHTS = '/app/nights';
 const MAX = 500;
-const POLL_MS = 5000;
+const READ_EVERY_MS = 15000;
 const ACCENT = 'bg-[var(--da-violet,#7c5cff)] text-[#14101f]';
 const BTN = 'min-h-[44px] rounded-[12px] px-[14px] text-[15px] font-bold';
 
-export type ChatMsg = { id: string; profile_id: string | null; display_name: string | null; avatar_url: string | null; body: string; created_at: string; mine: boolean };
-type ChatInfo = { id: string; city_name: string | null; party_date: string | null; closes_at: string | null; state: 'open' | 'closed' };
-type Page = { chat: ChatInfo; messages: ChatMsg[]; has_more: boolean };
-type Fetched = { kind: 'ok'; page: Page } | { kind: 'not_member' } | { kind: 'error' };
-
-const str = (v: unknown) => (typeof v === 'string' ? v : null);
-const parseMsg = (m: unknown): ChatMsg | null => {
-  const d = (m ?? {}) as Record<string, unknown>;
-  if (typeof d.id !== 'string' || typeof d.body !== 'string' || typeof d.created_at !== 'string') return null;
-  return { id: d.id, profile_id: str(d.profile_id), display_name: str(d.display_name), avatar_url: str(d.avatar_url), body: d.body, created_at: d.created_at, mine: d.mine === true };
-};
-
-const fetchChat = async (chatId: string, before: string | null = null): Promise<Fetched> => {
-  try {
-    const { data, error } = await rpcLoose('get_party_chat_v1', { p_chat_id: chatId, p_before: before, p_limit: 50 });
-    if (error) return { kind: 'error' };
-    const d = (data ?? {}) as Record<string, unknown>;
-    if (d.ok !== true) return d.error === 'not_member' ? { kind: 'not_member' } : { kind: 'error' };
-    const c = (d.chat ?? {}) as Record<string, unknown>;
-    if (typeof c.id !== 'string') return { kind: 'error' };
-    const chat: ChatInfo = { id: c.id, city_name: str(c.city_name), party_date: str(c.party_date), closes_at: str(c.closes_at), state: c.state === 'closed' ? 'closed' : 'open' };
-    const messages = (Array.isArray(d.messages) ? d.messages : []).map(parseMsg).filter((m): m is ChatMsg => !!m);
-    return { kind: 'ok', page: { chat, messages, has_more: d.has_more === true } };
-  } catch {
-    return { kind: 'error' };
-  }
-};
+export type { ChatMsg };
 
 /** One command RPC: the error string the server sent, or null for ok. */
 const command = async (fn: string, args: Record<string, unknown>): Promise<string | null> => {
@@ -94,6 +69,7 @@ export const dropRemoved = (cur: ChatMsg[], page: ChatMsg[]): ChatMsg[] => {
 };
 
 const SEND_ERRORS: Record<string, string> = { too_long: 'Keep it under 500 characters.', slow_down: 'Slow down a little.' };
+const PAUSED_LINE = 'Party chat is paused for a little while. It will be back soon.';
 
 const Avatar = ({ m }: { m: ChatMsg }) => <PersonAvatar photoUrl={m.avatar_url} name={m.display_name} size={28} />;
 
@@ -104,6 +80,7 @@ const PartyChatScreen = () => {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'not_member' | 'error'>('loading');
+  const [paused, setPaused] = useState(false);
   const [text, setText] = useState('');
   const [sendErr, setSendErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -137,42 +114,55 @@ const PartyChatScreen = () => {
   const kb = useKeyboardInset();
   const [peopleOpen, setPeopleOpen] = useState(false);
   const selfId = msgs.find((m) => m.mine)?.profile_id ?? null;
-  const people = usePartyChatPeople(chatId, phase === 'ready', selfId);
+  const closedNow = chat?.state === 'closed';
+  // Presence (the online dot) is removed as soon as the chat closes; the member list stays.
+  const people = usePartyChatPeople(chatId, phase === 'ready', selfId, phase === 'ready' && !closedNow);
   const refreshPeople = people.refresh;
   const refreshRef = useRef(refreshPeople);
   refreshRef.current = refreshPeople;
 
-  const markRead = useCallback(() => { void command('mark_party_chat_read_v1', { p_chat_id: chatId }).then(() => qc.invalidateQueries({ queryKey: UNREAD_KEY })); }, [chatId, qc]);
+  // Mark read at most once per READ_EVERY_MS; a call inside the window is held and sent when the window ends.
+  const lastRead = useRef(0);
+  const readTimer = useRef<number | undefined>(undefined);
+  const fireRead = useCallback(() => {
+    lastRead.current = Date.now();
+    void command('mark_party_chat_read_v1', { p_chat_id: chatId }).then((err) => { if (!err) void qc.invalidateQueries({ queryKey: UNREAD_KEY }); });
+  }, [chatId, qc]);
+  const markRead = useCallback(() => {
+    const wait = lastRead.current + READ_EVERY_MS - Date.now();
+    if (wait <= 0) { fireRead(); return; }
+    if (readTimer.current === undefined) readTimer.current = window.setTimeout(() => { readTimer.current = undefined; fireRead(); }, wait);
+  }, [fireRead]);
+  useEffect(() => () => window.clearTimeout(readTimer.current), []);
 
-  const apply = useCallback((r: Fetched, older = false, forceStick = false) => {
-    if (r.kind === 'not_member') { setPhase('not_member'); return; }
-    if (r.kind === 'error') { setPhase((p) => (p === 'loading' ? 'error' : p)); return; }
-    setChat(r.page.chat);
-    stick.current = forceStick || (!older && atBottom.current);
-    if (older) setHasMore(r.page.has_more);
-    else setHasMore((h) => (seen.current.size === 0 ? r.page.has_more : h));
-    setMsgs((cur) => mergeMessages(older ? cur : dropRemoved(cur, r.page.messages), r.page.messages));
+  const forceStick = useRef(false);
+  const lastVersion = useRef<string | null | undefined>(undefined);
+  const apply = useCallback((u: SyncUpdate, older = false) => {
+    setChat(u.chat);
+    stick.current = forceStick.current || (!older && atBottom.current);
+    forceStick.current = false;
+    if (older) setHasMore(u.hasOlder);
+    else setHasMore((h) => (seen.current.size === 0 ? u.hasOlder : h));
+    const gone = new Set(u.removedIds);
+    setMsgs((cur) => {
+      const base = older ? cur : u.legacy ? dropRemoved(cur, u.messages) : cur;
+      const merged = mergeMessages(base, u.messages);
+      return gone.size ? merged.filter((m) => !gone.has(m.id)) : merged;
+    });
     setPhase('ready');
-    const fresh = r.page.messages.some((m) => !seen.current.has(m.id));
-    r.page.messages.forEach((m) => seen.current.add(m.id));
+    const fresh = u.messages.some((m) => !seen.current.has(m.id));
+    u.messages.forEach((m) => seen.current.add(m.id));
     if (fresh && !older && !document.hidden) markRead();
+    // Members: only when the server says the set changed (the fallback path has no version, so it keeps refetching).
+    if (u.legacy || u.membersVersion !== lastVersion.current) { lastVersion.current = u.membersVersion; void refreshRef.current(); }
   }, [markRead]);
 
-  useEffect(() => {
-    if (!chatId) return;
-    let live = true;
-    let inflight = false;
-    const tick = async () => {
-      if (document.hidden || inflight) return;
-      inflight = true;
-      try { const r = await fetchChat(chatId); if (live) apply(r); void refreshRef.current(); } finally { inflight = false; }
-    };
-    void tick();
-    const id = window.setInterval(() => void tick(), POLL_MS);
-    const vis = () => { if (!document.hidden) void tick(); };
-    document.addEventListener('visibilitychange', vis);
-    return () => { live = false; window.clearInterval(id); document.removeEventListener('visibilitychange', vis); };
-  }, [chatId, apply]);
+  const sync = usePartyChatSync(chatId, {
+    onUpdate: apply,
+    onNotMember: () => setPhase('not_member'),
+    onPaused: setPaused,
+    onError: () => setPhase((p) => (p === 'loading' ? 'error' : p)),
+  });
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -181,7 +171,7 @@ const PartyChatScreen = () => {
 
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(t); }, [toast]);
 
-  const closed = chat?.state === 'closed';
+  const closed = closedNow;
   const send = async () => {
     const body = text.trim();
     if (!body || sending || closed) return;
@@ -192,11 +182,12 @@ const PartyChatScreen = () => {
     if (!err) {
       setText('');
       atBottom.current = true;
-      const r = await fetchChat(chatId);
-      apply(r, false, true);
+      forceStick.current = true;
+      sync.pollNow();
       return;
     }
-    if (err === 'closed') setChat((c) => (c ? { ...c, state: 'closed' } : c));
+    if (err === 'paused') setPaused(true);
+    else if (err === 'closed') setChat((c) => (c ? { ...c, state: 'closed' } : c));
     else if (err === 'not_member') setPhase('not_member');
     else if (err === 'empty') setSendErr(null);
     else setSendErr(SEND_ERRORS[err] ?? 'Couldn\u2019t send. Try again.');
@@ -224,7 +215,9 @@ const PartyChatScreen = () => {
 
   const older = async () => {
     if (!msgs[0]) return;
-    apply(await fetchChat(chatId, msgs[0].created_at), true);
+    const r: Fetched = await fetchChat(chatId, msgs[0].created_at);
+    if (r.kind === 'ok') apply({ chat: r.page.chat, messages: r.page.messages, removedIds: [], hasOlder: r.page.has_more, legacy: false, membersVersion: lastVersion.current ?? null }, true);
+    else if (r.kind === 'not_member') setPhase('not_member');
   };
 
   const rows = useMemo(() => {
@@ -246,6 +239,14 @@ const PartyChatScreen = () => {
     return (
       <main data-testid="party-chat-not-member" className="grid min-h-[100dvh] place-content-center gap-[14px] bg-[var(--da-bg)] p-[16px] text-center text-[var(--fg)]">
         <p className="m-0 text-[17px] font-bold">You&rsquo;re not in this chat.</p>
+        <button type="button" onClick={() => nav(NIGHTS)} className={`${BTN} ${ACCENT}`}>Back to Nights</button>
+      </main>
+    );
+  }
+  if (paused && phase !== 'ready') {
+    return (
+      <main data-testid="party-chat-paused" className="grid min-h-[100dvh] place-content-center gap-[14px] bg-[var(--da-bg)] p-[16px] text-center text-[var(--fg)]">
+        <p className="m-0 text-[15px]">{PAUSED_LINE}</p>
         <button type="button" onClick={() => nav(NIGHTS)} className={`${BTN} ${ACCENT}`}>Back to Nights</button>
       </main>
     );
@@ -279,7 +280,7 @@ const PartyChatScreen = () => {
         )}
       </header>
       <p data-testid="party-chat-notice" className="m-0 bg-[var(--card)] px-[12px] py-[6px] text-center text-[13px] text-[var(--mut)]">Admin can read this chat to keep it safe.</p>
-      {phase === 'ready' && people.members.length > 0 && <PartyChatStrip members={people.members} online={people.online} partyDate={chat?.party_date ?? null} onOpen={() => setPeopleOpen(true)} />}
+      {phase === 'ready' && people.members.length > 0 && <PartyChatStrip members={people.members} online={people.online} partyDate={chat?.party_date ?? null} onOpen={() => { setPeopleOpen(true); void refreshRef.current(); }} total={people.total} />}
       {reportMode && (
         <div data-testid="party-chat-report-banner" className="flex items-center justify-between gap-[8px] bg-[var(--da-violet,#7c5cff)] px-[12px] text-[14px] font-bold text-[#14101f]">
           <span>Tap a message to report it</span>
@@ -325,6 +326,8 @@ const PartyChatScreen = () => {
       <footer className="border-t border-[var(--line)] p-[8px]">
         {closed ? (
           <p data-testid="party-chat-closed" className="m-0 py-[10px] text-center text-[15px] text-[var(--mut)]">This chat is closed</p>
+        ) : paused ? (
+          <p data-testid="party-chat-paused-note" role="status" className="m-0 py-[10px] text-center text-[15px] text-[var(--mut)]">{PAUSED_LINE}</p>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="grid gap-[4px]">
             {sendErr && <p data-testid="party-chat-send-error" role="alert" className="m-0 text-[13px] text-[var(--mut)]">{sendErr}</p>}
@@ -338,7 +341,7 @@ const PartyChatScreen = () => {
       </footer>
       {toast && <div role="status" data-testid="party-chat-toast" className="fixed inset-x-[16px] bottom-[84px] z-30 rounded-[12px] bg-[var(--card)] px-[14px] py-[12px] text-center text-[14px] font-bold shadow-lg">{toast}</div>}
       {peopleOpen && phase === 'ready' && people.members.length > 0 && (
-        <PartyChatPeopleSheet members={people.members} online={people.online} partyDate={chat?.party_date ?? null} onClose={() => setPeopleOpen(false)} onPick={(id) => nav(`/dancers/${id}`)} />
+        <PartyChatPeopleSheet members={people.members} online={people.online} partyDate={chat?.party_date ?? null} total={people.total} truncated={people.truncated} onClose={() => setPeopleOpen(false)} onPick={(id) => nav(`/dancers/${id}`)} />
       )}
       {notifOpen && (
         <SheetView open onOpenChange={(o) => { if (!o && !notifBusy) setNotifOpen(false); }} title="Notifications" testId="party-chat-notifications-sheet" closeLabel="Dismiss">

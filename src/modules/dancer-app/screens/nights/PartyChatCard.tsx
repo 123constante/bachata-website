@@ -74,7 +74,7 @@ export const PartyChatCard = () => {
       await qc.invalidateQueries({ queryKey: KEY });
       return;
     }
-    setErr('Couldn\u2019t join. Try again.');
+    setErr(r.error === 'full' ? 'This chat is full right now.' : r.error === 'paused' ? 'Party chat is paused for a little while. Try again later.' : 'Couldn\u2019t join. Try again.');
   };
   const home = profile.data?.based_city_id ?? null;
   const homeName = profile.data?.city_name ?? null;

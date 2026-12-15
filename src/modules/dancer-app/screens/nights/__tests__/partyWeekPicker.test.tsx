@@ -249,6 +249,18 @@ describe('join', () => {
     expect((screen.getAllByTestId('party-city-row')[1] as HTMLButtonElement).disabled).toBe(false);
     expect(count('get_party_week_v1')).toBe(2);
   });
+  it.each([
+    ['full', 'This chat is full right now.'],
+    ['paused', 'Party chat is paused for a little while. Try again later.'],
+  ])('%s: shows the approved line and keeps the day selected', async (e, line) => {
+    h.join = [{ ok: false, error: e }];
+    mount();
+    await ready();
+    fireEvent.click(day(5));
+    fireEvent.click(await screen.findByTestId('party-join-home'));
+    expect((await screen.findByRole('alert')).textContent).toBe(line);
+    expect(day(5).className).toMatch(/\bsel\b/);
+  });
   it.each(['date_out_of_range', 'not_today'])('%s: refetch, line, selection back to default', async (e) => {
     h.join = [{ ok: false, error: e }];
     mount();

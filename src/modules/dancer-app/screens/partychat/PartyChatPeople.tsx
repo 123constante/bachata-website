@@ -20,17 +20,17 @@ const splitMembers = (members: ChatMember[], online: Set<string>) => ({
   off: members.filter((m) => !online.has(m.profile_id)),
 });
 
-export const PartyChatStrip = ({ members, online, partyDate, onOpen }: { members: ChatMember[]; online: Set<string>; partyDate: string | null; onOpen: () => void }) => {
+export const PartyChatStrip = ({ members, online, partyDate, onOpen, total }: { members: ChatMember[]; online: Set<string>; partyDate: string | null; onOpen: () => void; total?: number }) => {
   const { on, off } = splitMembers(members, online);
   const sorted = [...on, ...off];
   const shown = sorted.slice(0, FACES);
-  const rest = sorted.length - shown.length;
+  const rest = (total ?? sorted.length) - shown.length;
   return (
     <button type="button" data-testid="party-chat-strip" onClick={onOpen} className="grid min-h-[44px] w-full gap-[6px] border-b border-[var(--line)] px-[12px] py-[8px] text-left">
       <span className="flex items-center justify-between gap-[8px] text-[14px] font-bold">
         <span className="flex items-center gap-[8px]">
           <span aria-hidden="true" className="party-chat-pulse inline-block h-[8px] w-[8px] rounded-full bg-[var(--hot,#ff3d8b)]" />
-          <span data-testid="party-chat-strip-count">{peopleLine(members.length, partyDate, londonTodayKey())}</span>
+          <span data-testid="party-chat-strip-count">{peopleLine(total ?? members.length, partyDate, londonTodayKey())}</span>
         </span>
         <span className="text-[var(--mut)]">See all &rsaquo;</span>
       </span>
@@ -57,10 +57,11 @@ const Row = ({ m, onPick }: { m: ChatMember; onPick: (id: string) => void }) => 
   </button>
 );
 
-export const PartyChatPeopleSheet = ({ members, online, partyDate, onClose, onPick }: { members: ChatMember[]; online: Set<string>; partyDate: string | null; onClose: () => void; onPick: (id: string) => void }) => {
+export const PartyChatPeopleSheet = ({ members, online, partyDate, onClose, onPick, total, truncated }: { members: ChatMember[]; online: Set<string>; partyDate: string | null; onClose: () => void; onPick: (id: string) => void; total?: number; truncated?: boolean }) => {
   const { on, off } = splitMembers(members, online);
   return (
-    <SheetView open onOpenChange={(o) => { if (!o) onClose(); }} title={peopleLine(members.length, partyDate, londonTodayKey())} testId="party-chat-people-sheet" closeLabel="Dismiss">
+    <SheetView open onOpenChange={(o) => { if (!o) onClose(); }} title={peopleLine(total ?? members.length, partyDate, londonTodayKey())} testId="party-chat-people-sheet" closeLabel="Dismiss">
+      {truncated && <p data-testid="party-chat-truncated" className="m-0 mb-[8px] text-[13px] text-[var(--mut)]">Showing {members.length} of {total ?? members.length}.</p>}
       {on.length > 0 && (
         <section className="mb-[10px]">
           <h3 className="m-0 mb-[4px] text-[13px] font-bold text-[var(--mut)]">Online now &middot; {on.length}</h3>

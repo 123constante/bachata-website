@@ -121,6 +121,12 @@ describe('party chat card', () => {
     expect(screen.queryByTestId('party-muted-line')).toBeNull();
     expect(screen.getByTestId('party-open-chat')).toBeTruthy();
   });
+  it.each([['full', 'This chat is full right now.'], ['paused', 'Party chat is paused for a little while. Try again later.'], ['date_out_of_range', 'Couldn\u2019t join. Try again.']])('join refused as %s shows its own line', async (e, line) => {
+    setFlag(true); h.join = { ok: false, error: e };
+    open();
+    fireEvent.click(await screen.findByTestId('party-join-home'));
+    expect((await screen.findByTestId('party-error')).textContent).toBe(line);
+  });
   it('none and in cards never fetch unread', async () => {
     setFlag(true); h.card = { state: 'in', city_id: 'c-lon', chat_id: 'chat1', closes_at: null };
     open();
