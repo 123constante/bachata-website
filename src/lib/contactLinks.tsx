@@ -40,6 +40,7 @@ export const NOT_ME_MESSAGE = 'Hi! The dancer profile linked to my Bachata Calen
 export const ADD_CITY_MESSAGE = 'Hi! Please add my city to Bachata Calendar. My city is: ';
 export const NO_PROFILE_MESSAGE = 'Hi! My Bachata Calendar account has no dancer profile yet. Please can you set one up?';
 export const PROFILE_HELP_MESSAGE = 'Hi! I need help with my Bachata Calendar dancer profile.';
+export const TEACHER_LISTING_MESSAGE = 'Hi! I signed up as a teacher on Bachata Calendar and need help with my Teachers page.';
 
 const REPORT_PROBLEM_MESSAGE = 'Hi! Something is wrong on this Bachata Calendar page: ';
 

@@ -10,12 +10,14 @@ import { CityPicker } from '@/components/ui/city-picker';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
-import { ADD_CITY_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
+import { ADD_CITY_MESSAGE, PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import {
   NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, PROFILE_FIELDS, finishScreenNotice, type ProfileField,
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { isTeacherRoleSignupOn } from './flag';
+import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
 const resetDancerGate = (client: QueryClient): void => {
   void client.resetQueries({ queryKey: ['profile-completion'] });
@@ -42,7 +44,7 @@ function Teaser() {
   );
 }
 
-function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null) => void }) {
+function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus | null) => void }) {
   const qc = useQueryClient();
   const completion = useProfileCompletion();
   const [a, setA] = useState<Answers>(EMPTY);
@@ -84,7 +86,11 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       const fresh = await completion.refetch();
       resetDancerGate(qc);
       // Open the area only on a re-check that says complete; otherwise keep the typed answers.
-      if (fresh.status === 'complete') onSaved(cityName);
+      if (fresh.status === 'complete') {
+        // Switch on only: the one place the teaching role is asked for (never throws).
+        const status = isTeacherRoleSignupOn() ? await ensureMyTeachingRole() : null;
+        onSaved(cityName, status);
+      }
       else setRecheck(finishScreenNotice(fresh, true));
     } catch {
       setSaveError(true);
@@ -141,10 +147,32 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   );
 }
 
+const DUPLICATE_NOTICE = 'Your profile is saved. We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.';
+const NOT_LISTED_NOTICE = 'Your profile is saved, but we could not put you on the Teachers page yet. Message us and we will sort it.';
+const NOTICE = 'mx-3 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900';
+
+/** After the check saves. status null = switch off: the banner as on main. */
+function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus | null }) {
+  if (status === 'not_teacher') return null;
+  if (status === null || status === 'created' || status === 'exists') {
+    return (
+      <p role="status" className="mx-3 mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800" data-testid="teacher-check-saved">
+        {`You are on the Teachers page. ${city ? `${city}, ` : ''}with your photo.`}
+      </p>
+    );
+  }
+  return (
+    <p role="status" className={NOTICE} data-testid="teacher-check-listing-notice">
+      {status === 'possible_duplicate' ? DUPLICATE_NOTICE : NOT_LISTED_NOTICE}{' '}
+      <a className="inline-block font-semibold underline" href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>
+    </p>
+  );
+}
+
 /** Wraps the teacher area's routes: the check while the profile is incomplete, the area (untouched) otherwise. */
 export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
-  const [savedCity, setSavedCity] = useState<{ name: string | null } | null>(null);
+  const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus | null } | null>(null);
   if (completion.status === 'loading') return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save can never succeed (no persona to write to), so no form. The area stays closed on this message only.
   if (completion.status === 'no_profile' && !savedCity) {
@@ -165,17 +193,13 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     return (
       <div className="org-theme min-h-[100dvh] space-y-3 p-3">
         <Teaser />
-        <Form missing={completion.missing} isNew={isNew} onSaved={(name) => setSavedCity({ name })} />
+        <Form missing={completion.missing} isNew={isNew} onSaved={(name, status) => setSavedCity({ name, status })} />
       </div>
     );
   }
   return (
     <>
-      {savedCity && (
-        <p role="status" className="mx-3 mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800" data-testid="teacher-check-saved">
-          {`You are on the Teachers page. ${savedCity.name ? `${savedCity.name}, ` : ''}with your photo.`}
-        </p>
-      )}
+      {savedCity && <SavedNotice city={savedCity.name} status={savedCity.status} />}
       {children}
     </>
   );
