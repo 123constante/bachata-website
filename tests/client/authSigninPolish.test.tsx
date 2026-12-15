@@ -39,7 +39,8 @@ vi.mock('@/components/ui/city-picker', () => ({
 
 import Auth from '@/pages/Auth';
 import FocusHeader from '@/components/layout/FocusHeader';
-import MagicLinkConfirmation, { STILL_SENDING_MS, rememberCodeStep, useStillSending } from '@/components/MagicLinkConfirmation';
+import MagicLinkConfirmation, { STILL_SENDING_MS, useStillSending } from '@/components/MagicLinkConfirmation';
+import { rememberCodeStep } from '@/lib/codeStep';
 import { installJsdomPolyfills } from './jsdomPolyfills';
 
 const renderAt = (url: string, element: ReactNode = <Auth />) =>
