@@ -5,3 +5,4 @@ Switch removed: `flags.learnMerged` (VITE_ENABLE_LEARN_MERGED). ON path kept as-
 Vercel env var NOT touched (orchestrator removes after merge).
 Tests: vitest src/pages + src/lib: 148 files, 3158 passed. check:mojibake clean. tsc: 0 errors in branch files.
 Not verified: browser walk at 390x844, npm run pre-ship, full lint chain, PR checks (no gh available to open PR).
+D1b: removed the missed OFF block and learnMerged flagState from tests/siteStructureS3a.test.tsx; 6 tests pass, tsc 0 errors in file, mojibake clean.
