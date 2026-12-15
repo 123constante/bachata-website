@@ -45,10 +45,26 @@ describe('PauseUntilSheet', () => {
     fireEvent.click(btn('Pause until 6 Jan'));
     expect(onConfirm).toHaveBeenCalledWith('2027-01-06');
   });
-  it('Not sure yet sends null', () => {
+  it('Not sure yet is only a choice: it shows the line, the button says Pause, and nothing saves until Pause', () => {
     const { onConfirm } = mount();
+    expect(btn(/Pick when it is back/).disabled).toBe(true);
     fireEvent.click(btn('Not sure yet'));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(html()).toContain('Paused with no date. We remind you after 30 days.');
+    fireEvent.click(btn('Pause'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith(null);
+  });
+  it('a pick shows the Back on box and the hidden line before saving', () => {
+    mount();
+    fireEvent.click(btn(/1 month/));
+    expect(screen.getByTestId('evs-back-on-box').textContent).toContain('Back on Wed 20 Jan');
+    expect(html()).toContain('Hidden from the calendar until then. It goes live by itself that morning.');
+  });
+  it('offers only tomorrow..today+365', () => {
+    mount({ nights: ['2026-12-15', '2026-12-16', '2027-12-15', '2027-12-16'] });
+    fireEvent.click(btn('Pick a date'));
+    expect(screen.getByTestId('evs-nights').querySelectorAll('button')).toHaveLength(2);
   });
   it('busy: Loading shows, the button says Pausing and a second tap sends nothing', () => {
     const { onConfirm } = mount({ busy: true });
@@ -74,6 +90,7 @@ describe('PauseUntilSheet', () => {
     fireEvent.click(btn(/2 weeks/));
     view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={{ text: 'retryable: booking check failed XYZ', network: false }} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
     expect(html()).toContain('We could not pause it');
+    expect(html()).toContain('Try again, we could not check bookings');
     expect(html()).toContain('Back on Wed 30 Dec');
     expect(html()).not.toContain('XYZ');
     fireEvent.click(btn('Try again'));
@@ -86,6 +103,20 @@ describe('PauseUntilSheet', () => {
     expect(html()).toContain('No signal. Your date is kept.');
     fireEvent.click(btn('Pause until 23 Dec'));
     expect(view.onConfirm).toHaveBeenCalledWith('2026-12-23');
+  });
+  it('too-far refusal has its own line', () => {
+    const view = mount();
+    fireEvent.click(btn(/1 week/));
+    view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={{ text: 'back_on_too_far', network: false }} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
+    expect(html()).toContain('Pick a day within a year');
+    expect(html()).not.toContain('Pick a day after today');
+  });
+  it('Go to those dates calls onSeeDates', () => {
+    const onSeeDates = vi.fn();
+    const view = mount({ onSeeDates });
+    view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={{ text: BLOCK, network: false }} onSeeDates={onSeeDates} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
+    fireEvent.click(screen.getByTestId('evs-see-dates'));
+    expect(onSeeDates).toHaveBeenCalled();
   });
   it('date refusal says so with no Try again', () => {
     const view = mount();

@@ -38,12 +38,23 @@ describe('EventStatus pause until', () => {
     fireEvent.click(screen.getByTestId('evs-pick-another'));
     expect(screen.getByRole('button', { name: 'Pause until 20 Jan' })).toBeTruthy();
   });
-  it('Not sure yet sends back_on null and leaves on success', async () => {
+  it('Not sure yet then Pause sends back_on null (one call) and leaves on success', async () => {
     const saveNow = vi.fn(async () => ({ ok: true, error: null }));
     mount(saveNow);
     fireEvent.click(screen.getByTestId('evs-not-sure'));
+    expect(saveNow).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('evs-confirm'));
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect((saveNow.mock.calls[0][0] as { command: unknown }[])[0].command).toEqual({ kind: 'series.set_lifecycle', payload: { to: 'paused', back_on: null } });
+  });
+  it('Go to those dates navigates to the event dates page', async () => {
+    const saveNow = vi.fn(async () => ({ ok: false, error: 'x', raw: { text: 'pause_blocked_by_bookings [{"date":"2026-12-23","occurrence_id":"a"}]', network: false } }));
+    mount(saveNow);
+    fireEvent.click(screen.getByText('1 week'));
+    fireEvent.click(screen.getByTestId('evs-confirm'));
+    await waitFor(() => expect(screen.getByTestId('evs-see-dates')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('evs-see-dates'));
+    expect(h.navigate).toHaveBeenCalledWith('/account/p3/events/s1/dates');
   });
   it('flag off: the old one-tap sheet and a plain pause command', async () => {
     h.on = false;

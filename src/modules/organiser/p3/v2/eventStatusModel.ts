@@ -162,7 +162,6 @@ export const PAUSE_UNTIL = {
   back: 'Back',
   backNote: 'Back goes to the event. Nothing is saved until you tap Pause.',
   go: (day: string) => `Pause until ${day}`,
-  goNoDate: 'Pause it',
   pausing: 'Pausing\u2026',
   loading: 'Loading',
   blockedTitle: "Can't pause yet",
@@ -177,13 +176,20 @@ export const PAUSE_UNTIL = {
   conflict: 'Someone changed this event a moment ago. Your date is kept.',
   denied: 'You cannot change this event',
   badDate: 'Pick a day after today',
-  retry: 'Try again, we could not check the bookings.',
+  retry: 'Try again, we could not check bookings',
+  tooFar: 'Pick a day within a year',
+  noDateLine: 'Paused with no date. We remind you after 30 days.',
+  hiddenLine: 'Hidden from the calendar until then. It goes live by itself that morning.',
+  goNoDateBtn: 'Pause',
   other: 'Try again in a moment. Your date is kept.',
   noNights: 'No coming dates to pick.',
 } as const;
 
 /** "Wed 20 Jan" -> "20 Jan" (the spec words the button and the blocked line without the weekday). */
 export const dayMonth = (key: string): string => shortDay(key).slice(4);
+
+/** Dates the picker may offer: tomorrow..today+365 (Europe/London keys). */
+export const inPauseWindow = (d: string, today: string): boolean => d >= addDaysToKey(today, 1) && d <= addDaysToKey(today, 365);
 
 /** The next real night (not cancelled) on or after `from`, or null. */
 export function nightOnOrAfter(nights: readonly string[], from: string): string | null {
@@ -193,10 +199,11 @@ export function nightOnOrAfter(nights: readonly string[], from: string): string 
 /** Quick picks: 1 week, 2 weeks, 1 month, each landing on the next real night on/after the count (never today or earlier). */
 export function pausePicks(nights: readonly string[], today: string): { label: string; date: string }[] {
   const tomorrow = addDaysToKey(today, 1);
+  const last = addDaysToKey(today, 365);
   const out: { label: string; date: string }[] = [];
   for (const [label, days] of [['1 week', 7], ['2 weeks', 14], ['1 month', 30]] as const) {
     const d = nightOnOrAfter(nights, addDaysToKey(today, days) < tomorrow ? tomorrow : addDaysToKey(today, days));
-    if (d && !out.some((o) => o.date === d)) out.push({ label, date: d });
+    if (d && d <= last && !out.some((o) => o.date === d)) out.push({ label, date: d });
   }
   return out;
 }
@@ -212,6 +219,7 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
   const e = mapPauseError(raw.text);
   if (e.kind === 'blocked') return { kind: 'blocked', nights: (e.nights ?? []).map((n) => n.date).sort() };
   if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
+  if (/\bback_on_too_far\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.tooFar, retry: false };
   if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };
   if (/^version_conflict/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
   if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };
