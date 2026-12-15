@@ -36,7 +36,7 @@ export function Row({ label, value, href, icon, divider = false }: RowProps) {
   if (!filled(value)) return null;
   const lead = label ? 92 : 24;
   const style = {
-    display: 'grid', gridTemplateColumns: href ? `${lead}px 1fr 30px` : `${lead}px 1fr`, columnGap: 10, alignItems: 'center',
+    display: 'grid', gridTemplateColumns: label || href ? `${lead}px 1fr 30px` : `${lead}px 1fr`, columnGap: 10, alignItems: 'center',
     minHeight: 52, padding: '8px 0', borderTop: divider ? ROW_RULE : 0, color: rt.ink, textDecoration: 'none',
   } as const;
   const inner = (

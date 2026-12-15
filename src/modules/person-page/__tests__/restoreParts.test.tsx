@@ -118,11 +118,37 @@ describe('Header and Tabs', () => {
   it('tabs come from the live model; one role shows none', () => {
     mount(<Tabs roles={['dancer', 'teacher']} current="dancer" slug="example" />);
     const links = screen.getAllByRole('link');
-    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Teacher', '/teachers/example'], ['Dancer', '/dancers/example']]);
-    expect(links[1].getAttribute('aria-current')).toBe('page');
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Dancer', '/dancers/example'], ['Teacher', '/teachers/example']]);
+    expect(links[0].getAttribute('aria-current')).toBe('page');
     cleanup();
     mount(<Tabs roles={['dancer']} current="dancer" slug="example" />);
     expect(screen.queryByTestId('restore-tabs')).toBeNull();
+  });
+});
+
+describe('Row grid', () => {
+  it('a labelled plain row and a link row share 92px 1fr 30px; icon rows keep 24px 1fr', () => {
+    render(<Card title="T"><Row label="A" value="x" /><Row label="B" value="y" href="https://e.com" /><Row icon={<i />} value="z" /></Card>);
+    const rows = screen.getAllByTestId('row');
+    expect(rows[0].style.gridTemplateColumns).toBe('92px 1fr 30px');
+    expect(rows[1].style.gridTemplateColumns).toBe('92px 1fr 30px');
+    expect(rows[2].style.gridTemplateColumns).toBe('24px 1fr');
+  });
+});
+
+describe('Tab order', () => {
+  it('draws Dancer, Teacher, DJ whatever the live order', () => {
+    render(<MemoryRouter><Tabs roles={['dancer', 'teacher', 'dj']} current="dj" slug="x" /></MemoryRouter>);
+    expect(screen.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Dancer', '/dancers/x'], ['Teacher', '/teachers/x'], ['DJ', '/djs/x']]);
+  });
+});
+
+describe('Not found by role', () => {
+  it.each([['teacher', 'We could not find this teacher', 'See all teachers', '/teachers'], ['dj', 'We could not find this DJ', 'See all DJs', '/djs']] as const)('%s', (role, title, cta, to) => {
+    render(<MemoryRouter><NotFoundBox role={role} /></MemoryRouter>);
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByText('The page may have moved or been removed.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: cta }).getAttribute('href')).toBe(to);
   });
 });
 

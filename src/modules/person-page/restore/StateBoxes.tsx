@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { card } from './Card';
+import type { PersonRole } from '../personRoles';
 import { rt } from './tokens';
 
 // The not-found and load-failed boxes (SPEC.md "not-found", "dancer-failed-to-load"). No raw error text or ID (S15).
@@ -20,11 +21,18 @@ function StateBox({ title, line, children }: { title: string; line: string; chil
   );
 }
 
+const NOT_FOUND = {
+  dancer: { title: 'We could not find this dancer', cta: 'See all dancers', to: '/dancers' },
+  teacher: { title: 'We could not find this teacher', cta: 'See all teachers', to: '/teachers' },
+  dj: { title: 'We could not find this DJ', cta: 'See all DJs', to: '/djs' },
+} as const;
+
 /** A dead, hidden or archived page (J8): one box and the way to the list. */
-export function NotFoundBox() {
+export function NotFoundBox({ role = 'dancer' }: { role?: PersonRole }) {
+  const c = NOT_FOUND[role];
   return (
-    <StateBox title="We could not find this dancer" line="The page may have moved or been removed.">
-      <Link to="/dancers" style={cta}>See all dancers</Link>
+    <StateBox title={c.title} line="The page may have moved or been removed.">
+      <Link to={c.to} style={cta}>{c.cta}</Link>
     </StateBox>
   );
 }
