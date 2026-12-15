@@ -14,9 +14,9 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[])
 vi.mock('canvas-confetti', () => ({ default: () => undefined }));
 vi.mock('../../../../tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" /> }));
 vi.mock('../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ data: { first_name: 'Maya', avatar_url: null } }) }));
-const flag = vi.hoisted(() => ({ fx: true }));
+const flag = vi.hoisted(() => ({ fx: true, fix: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: {
-  raffleGoldenTicket: true, homeGoldenLook: true, raffleWinCopyV2: false, raffleWinFixes: false, raffleWinPolish: false,
+  raffleGoldenTicket: true, homeGoldenLook: true, raffleWinCopyV2: false, get raffleWinFixes() { return flag.fix; }, raffleWinPolish: false,
   get raffleWinFixes2() { return flag.fx; },
 } }));
 vi.mock('@/lib/londonDate', () => ({ londonTodayKey: () => '2026-11-26' }));
@@ -30,7 +30,7 @@ const locked = [{ win: { id: 'w1', state: 'locked', qr_token: TOKEN, night: NIGH
 const scanned = (night: unknown = NIGHT) => [{ win: { id: 'w2', state: 'attended', qr_token: null, night } }];
 const shell = () => render(<QueryClientProvider client={new QueryClient()}><HomeRaffleWin /></QueryClientProvider>);
 
-beforeEach(() => { flag.fx = true; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
+beforeEach(() => { flag.fx = true; flag.fix = false; setTestUser({ id: 'u1' }); sessionStorage.clear(); rpc.mockReset(); });
 afterEach(cleanup);
 
 describe('parseMyWins scanned win', () => {
@@ -118,5 +118,48 @@ describe('status pages', () => {
     page('other');
     expect(screen.getByText(/Message the organiser if that was not you/)).toBeTruthy();
     expect(screen.getByTestId('win-status-other').className).toContain('min-h-[100dvh]');
+  });
+});
+
+describe('status page look (mockup, 390x844)', () => {
+  const FAM = 'Bricolage Grotesque, system-ui, sans-serif'; // jsdom drops the quotes
+  const page = (kind: 'other' | 'ended') => render(<MemoryRouter><StatusScreen kind={kind} /></MemoryRouter>);
+  it('on: font family, WhatsApp 17px/800, quiet links 16px/600 no underline, heading and body', () => {
+    flag.fix = true;
+    page('other');
+    expect(screen.getByTestId('win-status-other').style.fontFamily).toContain('Bricolage Grotesque');
+    expect(screen.getByTestId('win-status-other').style.fontFamily).toBe(FAM);
+    const wa = screen.getByTestId('win-message-whatsapp');
+    expect(wa.style.fontSize).toBe('17px');
+    expect(wa.style.fontWeight).toBe('800');
+    expect(wa.style.color).toBe('rgb(11, 46, 23)');
+    expect(wa.style.backgroundColor).toBe('rgb(37, 211, 102)');
+    expect(wa.style.borderRadius).toBe('18px');
+    const see = screen.getByText('See what is on');
+    expect(see.style.fontSize).toBe('16px');
+    expect(see.style.fontWeight).toBe('600');
+    expect(see.style.color).toBe('rgb(247, 236, 217)');
+    expect(see.className).toContain('no-underline');
+    expect(see.className).not.toContain('underline-offset');
+    const h = screen.getByRole('heading', { level: 1 });
+    expect(h.style.fontSize).toBe('34px');
+    expect(h.style.fontWeight).toBe('800');
+    cleanup();
+    page('ended');
+    const msg = screen.getByTestId('win-ended-message');
+    expect(msg.style.fontWeight).toBe('600');
+    expect(msg.style.fontSize).toBe('16px');
+  });
+  it('off: classes unchanged, no inline look', () => {
+    flag.fx = false;
+    flag.fix = true;
+    page('other');
+    expect(screen.getByTestId('win-status-other').getAttribute('style')).toBeNull();
+    const wa = screen.getByTestId('win-message-whatsapp');
+    expect(wa.getAttribute('style')).toBeNull();
+    expect(wa.className).toContain('font-bold');
+    const see = screen.getByText('See what is on');
+    expect(see.getAttribute('style')).toBeNull();
+    expect(see.className).toContain('underline underline-offset-4');
   });
 });
