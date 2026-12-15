@@ -131,7 +131,7 @@ describe('tickets list refund rows', () => {
     expect(await screen.findByTestId('tix3-page')).toBeTruthy();
     // refund all on the future date: the server then answers nothing left, and the list drops its button
     fireEvent.click(screen.getByTestId('tix3-refund-open-fut'));
-    h.invoke.mockResolvedValue({ data: { ok: true, refunded: 9, failed: [] }, error: null });
+    h.invoke.mockResolvedValue({ data: { ok: true, results: Array.from({ length: 9 }, (_, i) => ({ order_id: `n${i}`, ok: true })), free_failed: false }, error: null });
     fireEvent.click(await screen.findByTestId('r4-refund-all'));
     summaries.fut = plan(Array.from({ length: 9 }, (_, i) => order(`n${i}`, 1000, true)));
     fireEvent.click(screen.getByTestId('r4-refund-go'));
@@ -139,5 +139,22 @@ describe('tickets list refund rows', () => {
     fireEvent.click(screen.getByTestId('tix3-refund-back'));
     await screen.findByTestId('tix3-refund-open-past');
     await waitFor(() => expect(screen.queryByTestId('tix3-refund-open-fut')).toBeNull());
+  });
+  it('five cancelled dates with orders: five buttons on the list', async () => {
+    const days = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+    h.ws = { ...(h.ws as object), dates: days.map((x, i) => d(`c${i}`, x)) };
+    summaries = Object.fromEntries(days.map((_, i) => [`c${i}`, ONE]));
+    at();
+    await screen.findByTestId('tix3-refund-open-c0');
+    for (let i = 0; i < 5; i++) expect(screen.getByTestId(`tix3-refund-open-c${i}`)).toBeTruthy();
+    expect(screen.getAllByTestId(/^tix3-refund-open-/)).toHaveLength(5);
+  });
+  it('an opened date with nothing left to refund says so', async () => {
+    at();
+    await screen.findByTestId('tix3-refund-open-past');
+    summaries.past = plan([]); // the re-read on opening finds nothing at all
+    fireEvent.click(screen.getByTestId('tix3-refund-open-past'));
+    expect((await screen.findByTestId('tix3-refund-nothing')).textContent).toBe('Nothing to refund for this date.');
+    expect(screen.getByTestId('tix3-refund-back')).toBeTruthy();
   });
 });

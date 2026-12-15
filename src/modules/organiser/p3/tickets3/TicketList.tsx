@@ -9,6 +9,9 @@ import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { ticketListRows, type TicketListRow } from './ticketListModel';
 import { allNightsCancelled } from '../v2/eventStatusModel';
 import { cancelledNightsOf } from '../r4/r4RefundModel';
+
+/** The tickets list shows a button for every cancelled date in the lookback (the event page keeps its cap of 3). */
+const REFUND_LIST_MAX_NIGHTS = 60;
 import { londonTodayKey } from '@/lib/londonDate';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { TicketListRefundDate, TicketListRefunds } from './TicketListRefunds';
@@ -112,7 +115,7 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
   // flag organiserRefundOnList: cancelled dates (lookback window) whose refund rows sit under the cards. Flag off = [] = no read.
   const [today] = useState(londonTodayKey);
   const refundOn = flags.organiserRefundOnList && flags.organiserTicketing && flags.organiserCancelRefund;
-  const refundNights = refundOn ? cancelledNightsOf(dates, today) : [];
+  const refundNights = refundOn ? cancelledNightsOf(dates, today, REFUND_LIST_MAX_NIGHTS) : [];
   // the open date lives in router state (same route), so phone Back closes it too
   const openedId = (loc.state as { tix3Refund?: string } | null)?.tix3Refund;
   const refundNight = openedId ? refundNights.find((n) => n.occurrenceId === openedId) : undefined;

@@ -23,13 +23,13 @@ const minusDays = (day: string, n: number) => {
  * The cancelled nights that may still have money to give back: cancelled dates from REFUND_LOOKBACK_DAYS ago on,
  * nearest to today first. A night with nothing listed draws nothing (refundBlockOf), so most cost one quiet read.
  */
-export function cancelledNightsOf(dates: readonly WorkspaceDate[], today: string): { occurrenceId: string; date: string }[] {
+export function cancelledNightsOf(dates: readonly WorkspaceDate[], today: string, max: number = REFUND_MAX_NIGHTS): { occurrenceId: string; date: string }[] {
   const from = minusDays(today, REFUND_LOOKBACK_DAYS);
   const dist = (d: string) => Math.abs(Date.parse(d) - Date.parse(today));
   return dates
     .filter((d) => d.lifecycle_status === 'cancelled' && d.occurrence_date >= from)
     .sort((a, b) => dist(a.occurrence_date) - dist(b.occurrence_date) || a.occurrence_date.localeCompare(b.occurrence_date))
-    .slice(0, REFUND_MAX_NIGHTS)
+    .slice(0, max)
     .map((d) => ({ occurrenceId: d.id, date: d.occurrence_date }));
 }
 
