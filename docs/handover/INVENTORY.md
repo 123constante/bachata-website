@@ -1,60 +1,54 @@
-# INVENTORY: the cancelled date on the event page (refunds-on-night fix, dt_7dd39e06a93e)
+# INVENTORY: tickets list + a cancelled date's refunds (refunds-on-list)
 
-Scope: what an owner sees today on a CANCELLED date in the organiser event page (`organiserMatchEventPage` on),
-weekly and one-off, with and without `organiserRefundOnNight`. Website paths are under `src/modules/organiser/p3/`.
+Brief: `docs/briefs/refunds-on-list.md` (branch `brief/refunds-on-list`). Previous inventory (refunds-on-night)
+is in git history of this file (#3227).
 
-| # | Field / state / option | Weekly | One-off | Website file:line | Fix batch |
-|---|---|---|---|---|---|
-| 1 | "This date is cancelled." line | yes | yes | `v2/CancelNight.tsx:253` | kept |
-| 2 | Cancel reason | yes | yes | `v2/CancelNight.tsx:254` (`CancelledReason`) | kept |
-| 3 | Put back button (+ error line) | yes | yes | `v2/CancelNight.tsx:255-256` | kept |
-| 4 | Remove extra date link | extra dates only | no | `v2/CancelNight.tsx:257` | kept |
-| 5 | Ended series: line only, no buttons | yes | yes | `v2/NightCancelled.tsx:19`, `v2/CancelNight.tsx:261` | kept |
-| 6 | Event cancelled: event line only | yes | yes | `v2/CancelNight.tsx:239` | kept |
-| 7 | Sold tiles / hub (`children` = `hubEl`) | when sold > 0 | when sold > 0 | `v2/EditorV2.tsx:258`, `v2/NightBody.tsx` cancelled branch | changed (item 2: kept under the block when free guests exist) |
-| 8 | One-off rows (name, date, music, organisers, end card) = `OneOffRows` in `children` | no | when sold > 0 | `v2/EditorV2.tsx:258`, `v2/OneOffBody.tsx:118` | changed (item 1: never replaced by the block) |
-| 9 | Refund block: line ("N orders to refund, £X" / "Nothing left to refund." / "No paid tickets to refund.") | flag on | flag on | `r4/R4NightRefund.tsx` night look, `r4/r4RefundModel.ts` `refundBlockOf` | kept |
-| 10 | Refund all £X (red) | flag on, money left | flag on, money left | `r4/R4NightRefund.tsx` night look | changed (item 4: hidden while re-reading after a good Refund all) |
-| 11 | Order rows: name, tickets, amount, mixed note, Refund / Refunded | flag on | flag on | `r4/R4NightRefund.tsx` night look | changed (item 3: refunded row prints tickets only) |
-| 12 | Foot "All N orders show here." | flag on | flag on | `r4/R4NightRefund.tsx` `NIGHT_LOOK_COPY.foot` | changed (item 2: "paid orders" when free sales exist) |
-| 13 | Confirm sheet (Refund / Keep, mixed-night line, sheet error) | flag on | flag on | `r4/R4NightRefund.tsx` `sheetEl` | kept |
-| 14 | Loading / not allowed (manager) / no paid order: no block, tiles as before | flag on | flag on | `r4/R4NightRefund.tsx` fallback | kept (one-off: rows drawn by NightBody, not fallback) |
-| 15 | Load error + Try again, tiles under it | flag on | flag on | `r4/R4NightRefund.tsx` error branch | kept |
-| 16 | Green / red result note | flag on | flag on | `r4/R4NightRefund.tsx` `said` | kept |
-| 17 | `after` (EventStatus, one-off live) | n/a | NOT drawn on a cancelled date (branch returns before it) | `v2/NightBody.tsx` cancelled branch | kept, as on main |
+Sources: Website = this repo after this PR. Admin app (`bachata-admin-11april`) was **not available** to this
+worker (repo out of scope for the session), so no admin file:line is given; the admin side is the RPC
+`organiser_night_refund_summary_v1` and the edge fn `ticket-refund-night` (named in `door/refundData.ts:5`).
+Public page: the event page cannot open a past cancelled date (the brief's gap), so it shows no refund.
 
-Public page: a cancelled date on `/event/:id` shows the event's cancelled state only (no organiser fields, no
-refunds); unchanged by this PR (`src/modules/event-page/BentoPage.tsx`, not touched).
+## Tickets list (`src/modules/organiser/p3/tickets3/TicketList.tsx`, route `events/:seriesId/tickets`)
+
+| Field / state / option | Where | Status |
+|---|---|---|
+| Back link "&larr; Back" to the event | TicketList.tsx:50 | kept |
+| Title "Tickets", series name | TicketList.tsx:51-52 | kept |
+| Notice after save/remove (router state, shown once) | TicketList.tsx:55, 108-111 | kept |
+| State hint (event over / every date cancelled) | TicketList.tsx:56, 136-138 | kept |
+| Loading skeleton | TicketList.tsx:58, 131 (match-states kit) | kept |
+| Load error + Retry | TicketList.tsx:62, 132 | kept |
+| Empty: "No tickets yet..." / "This event had no tickets." | TicketList.tsx:70 | kept |
+| Card: name, status pill, sold line, reason | TicketList.tsx:76-78 | kept |
+| Card opens editor (not read-only) | TicketList.tsx:83 | kept |
+| Add a ticket (not ended, not all cancelled) | TicketList.tsx:86 | kept |
+| See who bought (ended) | TicketList.tsx:87 | kept |
+| **Refund row per cancelled date** (date, "This date is cancelled", button "N orders to refund, &pound;X") | TicketListRefunds.tsx:57-62, slot at TicketList.tsx:85 | changed (new, flag `organiserRefundOnList`) |
+| Refund rows: manager / zero to refund / loading = nothing | TicketListRefunds.tsx:43-46 | changed (new) |
+| Refund rows: read error = one line + "Try again" | TicketListRefunds.tsx:49 | changed (new) |
+| Open date's refund block, same route (router state `tix3Refund`), Back + phone Back | TicketList.tsx:112-122, 140; TicketListRefunds.tsx:69-80 | changed (new) |
+
+## A cancelled date's refunds (`r4/R4NightRefund.tsx` look="night", unchanged by this PR)
+
+| Field / state | Where | Status |
+|---|---|---|
+| Read `organiser_night_refund_summary_v1`, key `refundKeys.night` | R4NightRefund.tsx:32-37; door/refundData.ts:48-54 | kept (list reuses same fn + key) |
+| Error line + Try again | R4NightRefund.tsx:45 | kept |
+| Line "N orders to refund, &pound;X" / "Nothing left to refund." / "No paid tickets to refund." | r4RefundModel.ts:76 | kept |
+| Refund all &pound;X + confirm sheet | R4NightRefund.tsx:124-127, 107-115 | kept |
+| Per-order row: name, tickets, amount, Refund / Refunded, mixed-nights note | R4NightRefund.tsx:129-141 | kept |
+| Foot "All N (paid) orders show here." | R4NightRefund.tsx:144 | kept |
+| Done / partial / changed / unsure / not configured messages | r4RefundModel.ts:54-71 | kept |
+| Money calls `refundNight` / `refundOneOrder` | door/refundData.ts:60 | kept (no edit) |
+| Which dates: cancelled, 28-day lookback, nearest 3 | r4RefundModel.ts:13-35 | kept |
 
 ## GAPs
-- GAP: admin app (`bachata-admin-11april`) file:line not inventoried: that repo is outside this session's scope.
-  The admin refund screen is the source of the R4 copy; this PR changes no shared copy.
-- GAP: free (total 0) orders are never listed by `organiser_night_refund_summary_v1`; the only way to reach free
-  guests on a cancelled weekly date is the Sold tiles, hence item 2.
-- GAP: on a one-off with 0 sold, `OneOffRows` is not drawn on a cancelled date (as on main).
 
-Coverage: 17 rows; kept 12, changed 5 (rows 7, 8, 10, 11, 12), missing 0.
+- GAP: a series with more than 3 cancelled dates in the lookback lists only the nearest 3 (`REFUND_MAX_NIGHTS`).
+  Prod: 1 series has 41 cancelled dates in the lookback. Kept as is (one read per date); not changed by this brief.
+- GAP: admin app file:lines not inventoried (repo not reachable from this worker).
+- GAP: a cancelled date older than 28 days has no refund row anywhere (lookback kept).
 
-## refunds-on-night fix 2: when the Sold tiles stay under the block (weekly cancelled date)
+## Coverage
 
-Flag on (`organiserRefundOnNight` + `organiserTicketing` + `organiserCancelRefund`), weekly, cancelled date.
-`children` = the Sold tiles/hub (`v2/EditorV2.tsx:255`); NightBody passes them as `fallback` only when sold > 0
-(`v2/NightBody.tsx:295`).
-
-| # | State | Tiles | Where (file:line) | Status |
-|---|---|---|---|---|
-| 1 | Loading | shown (fallback) | `r4/R4NightRefund.tsx:50` | kept |
-| 2 | Load error + Try again | shown under the error line | `r4/R4NightRefund.tsx:47` | kept |
-| 3 | Not allowed (manager) / no listed order (`refundBlockOf` null) | shown (fallback) | `r4/R4NightRefund.tsx:52` | kept |
-| 4 | Block drawn, server `free_orders_to_end` = 0 | hidden, foot "All N orders show here." | `r4/R4NightRefund.tsx:112,138,141` | kept |
-| 5 | Block drawn, `free_orders_to_end` > 0 | shown under the block, foot "All N paid orders show here." | `r4/R4NightRefund.tsx:112,138,141` | changed (was: sold > listed tickets, which hid free guests once a listed order was refunded) |
-| 6 | Sold = 0 | none to show (`fallback` null) | `v2/NightBody.tsx:295` | kept |
-| 7 | Flag off | shown when sold > 0 | `v2/NightBody.tsx:296` | kept |
-
-## GAPs (fix 2)
-- GAP: `soldCount` (from `ticketsSold`, `v2/EditorV2.tsx:142`) is the brief's "paid orders only" count; if a date has
-  free guests but no paid ticket left in it, `fallback` is null (row 6) and the free guests are not reachable from
-  the cancelled date. Not changed: outside the brief's 3 files / no change to `EditorV2.tsx`.
-- GAP: the drawn state (weekly, every sale paid) is row 4; not re-walked in a browser on prod data this round.
-
-Coverage (fix 2): 7 rows; kept 6, changed 1 (row 5), missing 0.
+kept 21 / changed 4 / missing 0 (3 GAPs noted above, all pre-existing limits).
