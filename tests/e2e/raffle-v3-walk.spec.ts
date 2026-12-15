@@ -48,7 +48,7 @@ async function mock(page: Page, handlers: Record<string, Handler>) {
 
 async function check(page: Page, state: string, h1: string, sub?: string | RegExp) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1, { timeout: 20_000 });
-  // Match the sub line by its text: a kicker ("Free entry \u00b7 one night") can be the first <p> with copy V2 off.
+  // Match the sub line by its text: a kicker ("Free entry \u00b7 one night") can be the first <p>.
   if (sub !== undefined) await expect(page.locator('main p').filter({ hasText: sub }).first()).toHaveText(sub);
   // Let entry animations finish before measuring or shooting.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
