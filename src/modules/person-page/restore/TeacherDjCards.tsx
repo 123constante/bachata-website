@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { PersonTemplateModel, RoleCard } from '../template/model';
 import type { ClassesState } from '../template/TeacherCard';
 import { Card, Row } from './Card';
-import { cleanHref, styleFamilies } from './DancerCards';
+import { cleanHref } from './DancerCards';
 import { rt } from './tokens';
 
 // The teacher and DJ boxes of the restored person pages (SPEC.md teacher-* / dj-*). Facts come from
@@ -74,32 +73,20 @@ function DetailsBox({ about }: { about: About }) {
 /** "3 years teaching" / "5 gigs coming up" (the model's own rule) -> "3" / "5". */
 const leadNumber = (headline: string | null): string | null => (headline ? /^\d+/.exec(headline)?.[0] ?? null : null);
 
-/** Mockup order: Teacher, Styles, About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line. */
+/**
+ * Teacher (Years teaching, Styles), About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line.
+ * Styles is one row, not the mockup's family box: prod teacher styles are mostly bare names ("Moderna", "Fusion",
+ * "Bachata" + "Sensual" as separate picks), which styleFamilies (S5, dancer shape) would file under "Other".
+ */
 export function TeacherCards({ card, about, state }: { card: Teacher; about: About; state: ClassesState }) {
-  const families = styleFamilies(card.styles);
   const empty = !!card.emptyNote && state === 'loaded';
-  let body: ReactNode;
-  if (empty) body = <Card title="Teacher"><Empty text={card.emptyNote as string} /></Card>;
-  else body = (
-    <>
-      <Card title="Teacher"><Row label="Years teaching" value={leadNumber(card.headline)} /></Card>
-      <Card title="Styles">
-        {families.length ? (
-          <div style={{ padding: '0 0 10px' }}>
-            {families.map((f) => (
-              <div key={f.family} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', columnGap: 10, padding: '5px 0 0', fontSize: 15, lineHeight: '21.75px', fontWeight: 600 }}>
-                <em style={{ fontStyle: 'normal', color: rt.accentText }}>{f.family}</em>
-                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.names.join(', ')}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </Card>
-    </>
-  );
   return (
     <>
-      {body}
+      {/* An array, not a Fragment: Card drops empty Rows and sets dividers only on its direct children. */}
+      <Card title="Teacher">{empty ? <Empty text={card.emptyNote as string} /> : [
+        <Row key="y" label="Years teaching" value={leadNumber(card.headline)} />,
+        <Row key="s" label="Styles" value={card.styles.join(', ')} />,
+      ]}</Card>
       <AboutBox about={about} />
       {empty ? null : <Card title="Next classes"><NextList next={card.next} state={state} failed="Classes could not load." none={card.noClassesNote} /></Card>}
       <DetailsBox about={about} />

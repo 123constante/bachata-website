@@ -114,17 +114,8 @@ const ROLE_PAGE = {
   dj: { crumb: 'dj.detail', back: '/djs', skeleton: [52, 160, 220] },
 } as const;
 
-type RoleProps = {
-  role: 'teacher' | 'dj';
-  id: string | undefined;
-  slug: string | null | undefined;
-  status: RestoreDancerStatus;
-  /** Ready only: the page's personTemplateModel (top = name, city, flag) and its boxes (TeacherDjCards.tsx). */
-  model?: PersonTemplateModel | null;
-  photo?: string | null;
-  cards?: ReactNode;
-  onRetry: () => void;
-};
+/** model / photo / cards: ready only (the page's personTemplateModel and its TeacherDjCards.tsx boxes). */
+type RoleProps = { role: 'teacher' | 'dj'; id: string | undefined; slug: string | null | undefined; status: RestoreDancerStatus; model?: PersonTemplateModel | null; photo?: string | null; cards?: ReactNode; onRetry: () => void };
 
 /**
  * /teachers/:id and /djs/:id with dancerRestore && personTemplate (frozen mockup, S13/S14): the dancer page's
@@ -153,7 +144,7 @@ export function RestoreRolePage({ role, id, slug, status, model = null, photo = 
           {ready ? (
             <>
               <Header name={name} photo={photo} nationality={model.top.flag} city={model.top.city} />
-              {person.answered ? <RoleAndTeamTabs roles={visibleRoles(snap?.heldRoles ?? snap?.roles ?? [role], flags.teacherDetail)} slug={slug} team={snap?.organisers?.[0] ?? null} current={role} /> : null}
+              {person.answered ? <RoleAndTeamTabs roles={[...new Set([role, ...visibleRoles(snap?.heldRoles ?? snap?.roles ?? [role], flags.teacherDetail)])]} slug={slug} team={snap?.organisers?.[0] ?? null} current={role} /> : null}
               {cards}
               <JoinBox />
             </>
