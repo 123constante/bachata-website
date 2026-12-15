@@ -97,7 +97,7 @@ export default function TeacherLinkClaimPage() {
             <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
           </>
         )}
-        <p className="text-[14px] text-muted-foreground">{signup ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
+        <p className="text-[14px] text-muted-foreground">{signup && !user ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
         {error && <p role="alert" className="text-[14px] text-destructive">{error}</p>}
         {user ? (
           <button type="button" className={BTN} disabled={busy} onClick={() => void redeem()}>This is me</button>

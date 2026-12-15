@@ -135,3 +135,27 @@ describe('failures', () => {
     expect(screen.getByRole('button', { name: 'This is me' })).toBeTruthy();
   });
 });
+
+describe('create-account line follows the signed-in state', () => {
+  const CREATE = 'Create an account to take over this page. You can add your photo next.';
+  const SIGNED_IN = 'Sign in with your email. We send you a code. This link works once.';
+  it('switch on, signed out: create line', async () => {
+    page();
+    await screen.findByText('Is this you?');
+    expect(screen.queryByText(CREATE)).toBeTruthy();
+  });
+  it('switch on, signed in: no create line, signed-in wording', async () => {
+    auth.user = { id: 'u1', email: 'a@b.co' };
+    page();
+    await screen.findByText('Is this you?');
+    expect(screen.queryByText(CREATE)).toBeNull();
+    expect(screen.queryByText(SIGNED_IN)).toBeTruthy();
+  });
+  it('switch off: unchanged wording', async () => {
+    sw.on = false;
+    page();
+    await screen.findByText('Is this you?');
+    expect(screen.queryByText(CREATE)).toBeNull();
+    expect(screen.queryByText(SIGNED_IN)).toBeTruthy();
+  });
+});
