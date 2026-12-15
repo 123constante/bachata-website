@@ -13,7 +13,7 @@ const act = {
 } as const;
 
 /** Back + Share row of the restored dancer page. Share uses the name address; Back follows the frame's history rule. */
-export function TopRow({ backHref, shareUrl, shareTitle }: { backHref: string; shareUrl: string; shareTitle: string }) {
+export function TopRow({ backHref, shareUrl, shareTitle, showShare = true }: { backHref: string; shareUrl: string; shareTitle: string; showShare?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   // The result is tied to the address it was made for: a different page address (role or person switch) clears it.
@@ -40,9 +40,11 @@ export function TopRow({ backHref, shareUrl, shareTitle }: { backHref: string; s
         >
           <ArrowLeft style={{ width: 16, height: 16 }} aria-hidden /> Back
         </Link>
-        <button type="button" onClick={onShare} style={act}>
-          <Share2 style={{ width: 16, height: 16 }} aria-hidden /> Share
-        </button>
+        {showShare ? (
+          <button type="button" onClick={onShare} style={act}>
+            <Share2 style={{ width: 16, height: 16 }} aria-hidden /> Share
+          </button>
+        ) : null}
       </div>
       {shown === 'copied' ? (
         <p role="status" style={{ margin: '-10px 0 0', textAlign: 'right', fontSize: rt.size.status, lineHeight: '17.4px', color: rt.status, fontFamily: rt.fonts.body }}>
