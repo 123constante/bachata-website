@@ -9,13 +9,13 @@ import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { ticketListRows, type TicketListRow } from './ticketListModel';
 import { allNightsCancelled } from '../v2/eventStatusModel';
 import { cancelledNightsOf } from '../r4/r4RefundModel';
-
-/** The tickets list shows a button for every cancelled date in the lookback (the event page keeps its cap of 3). */
-const REFUND_LIST_MAX_NIGHTS = 60;
 import { londonTodayKey } from '@/lib/londonDate';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { TicketListRefundDate, TicketListRefunds } from './TicketListRefunds';
 import './ticketList.css';
+
+/** The tickets list shows a button for every cancelled date in the lookback (the event page keeps its cap of 3). */
+const REFUND_LIST_MAX_NIGHTS = 60;
 
 const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
 

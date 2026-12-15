@@ -135,6 +135,7 @@ describe('tickets list refund rows', () => {
     fireEvent.click(await screen.findByTestId('r4-refund-all'));
     summaries.fut = plan(Array.from({ length: 9 }, (_, i) => order(`n${i}`, 1000, true)));
     fireEvent.click(screen.getByTestId('r4-refund-go'));
+    await waitFor(() => expect(h.invoke).toHaveBeenCalledWith('ticket-refund-night', { body: { series: 's1', occurrence: 'fut', expected_pence: 12000, expected_orders: 9 } }));
     await waitFor(() => expect(screen.getAllByTestId('r4-refund-done')).toHaveLength(9));
     fireEvent.click(screen.getByTestId('tix3-refund-back'));
     await screen.findByTestId('tix3-refund-open-past');
@@ -148,6 +149,13 @@ describe('tickets list refund rows', () => {
     await screen.findByTestId('tix3-refund-open-c0');
     for (let i = 0; i < 5; i++) expect(screen.getByTestId(`tix3-refund-open-c${i}`)).toBeTruthy();
     expect(screen.getAllByTestId(/^tix3-refund-open-/)).toHaveLength(5);
+  });
+  it('an opened date with paid orders and free orders to end shows the block, not the nothing line', async () => {
+    summaries.past = { ...ONE, free_orders_to_end: 2 };
+    at();
+    fireEvent.click(await screen.findByTestId('tix3-refund-open-past'));
+    expect(await screen.findByTestId('r4-refund-all')).toBeTruthy();
+    expect(screen.queryByTestId('tix3-refund-nothing')).toBeNull();
   });
   it('an opened date with nothing left to refund says so', async () => {
     at();

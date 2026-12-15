@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchNightRefundSummary, refundKeys } from '../door/refundData';
-import { REFUND_COPY } from '../r4/r4RefundModel';
+import { REFUND_COPY, refundBlockOf } from '../r4/r4RefundModel';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { fullDate } from '../../shared/dateWords';
 
@@ -79,7 +79,7 @@ export function TicketListRefundDate({ seriesId, night, today, onBack }: { serie
       </div>
       <div className="tix3-body">
         <R4NightRefund key={night.occurrenceId} look="night" seriesId={seriesId} occurrenceId={night.occurrenceId} date={night.date}
-          fallback={settled ? <p style={S.small} data-testid="tix3-refund-nothing">{LIST_REFUND_COPY.nothing}</p> : null} />
+          fallback={settled && !refundBlockOf(sum.data) ? <p style={S.small} data-testid="tix3-refund-nothing">{LIST_REFUND_COPY.nothing}</p> : null} />
       </div>
     </div>
   );
