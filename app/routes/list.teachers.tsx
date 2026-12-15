@@ -8,7 +8,7 @@ import { cacheHeaders, taggedData } from "../detailLoader";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import type { PeopleRow } from "../lib/peopleListRows";
-import { loadTeacherRows } from "../lib/peopleListRows.trade";
+import { loadOtherCityTeacherRows, loadTeacherRows } from "../lib/peopleListRows.trade";
 import ServerPeopleList, { useHydrated } from "../components/ServerPeopleList";
 import { seoInputToMeta } from "../seoMeta";
 
@@ -20,7 +20,8 @@ export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute("teacher
 
 export const loader = withSsrLoaderTimeout("teachers-list-loader", async function loaderImpl(_args: LoaderFunctionArgs) {
   const rows = await loadTeacherRows();
-  return taggedData({ rows }, stampSeoLanding());
+  const otherRows = await loadOtherCityTeacherRows();
+  return taggedData({ rows, otherRows }, stampSeoLanding());
 });
 
 export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
@@ -28,11 +29,11 @@ export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
 }
 
 export default function TeachersListRoute() {
-  const { rows } = useLoaderData() as { rows: PeopleRow[] };
+  const { rows, otherRows } = useLoaderData() as { rows: PeopleRow[]; otherRows?: PeopleRow[] };
   const hydrated = useHydrated();
   return (
     <InitialVisiblePageTransition>
-      {hydrated ? <Teachers /> : <ServerPeopleList heading="Bachata teachers in London" rows={rows} />}
+      {hydrated ? <Teachers /> : <ServerPeopleList heading="Bachata teachers in London" rows={rows} otherHeading="Other cities" otherRows={otherRows} />}
     </InitialVisiblePageTransition>
   );
 }
