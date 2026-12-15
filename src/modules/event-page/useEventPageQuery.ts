@@ -174,6 +174,8 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
       // them timestamps, which is what licenses the Date/Intl math that shifts a
       // 'YYYY-MM-DD' by a day either side of a BST boundary.
       endedOn: asString(event.ended_on),
+      // Naive London 'YYYY-MM-DD' as-stored (pause-until W4); an absent key reads null.
+      backOn: asString(event.back_on),
       ranFrom: asString(event.ran_from),
       // Not in prod until admin #2037 is applied: an absent key parses to null (unset).
       signupRule:

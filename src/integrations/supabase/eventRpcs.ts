@@ -185,6 +185,8 @@ interface EventSnapshot {
   // asObject() in useEventPageQuery, so nothing needed the escape hatch, and
   // the scoped eslint gate flags `any` the moment this file is in a ship.
   meta_data_public?: Record<string, unknown>;
+  /** Pause-until: 'YYYY-MM-DD' London date a paused series is back on; null when unset. */
+  back_on?: string | null;
 }
 
 interface Venue {

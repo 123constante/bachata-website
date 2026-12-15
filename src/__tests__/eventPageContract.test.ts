@@ -40,6 +40,7 @@ const REQUIRED_EVENT_FIELDS = [
   'tickets',
   'promoCodes',
   'actions',
+  'backOn',
 ] as const satisfies readonly (keyof EventPageSnapshot['event'])[];
 
 // ============================================================================
