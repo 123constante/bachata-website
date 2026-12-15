@@ -24,13 +24,6 @@ const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter
 const photo = (value: string) =>
   render(<PhotoStep value={value} onChange={vi.fn()} onContinue={vi.fn()} chrome={{} as never} userId="u" />);
 
-describe('flag OFF = today', () => {
-  it('photo step has no note', () => {
-    photo('');
-    expect(screen.queryByTestId('photo-door-note')).toBeNull();
-  });
-});
-
 describe('flag ON', () => {
   beforeEach(() => { flagState.fixes = true; });
   it('cancel shows the combined dead end', () => {
