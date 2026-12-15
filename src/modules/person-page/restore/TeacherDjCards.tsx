@@ -114,7 +114,7 @@ export function DjCards({ card, about, state }: { card: Dj; about: About; state:
         </Card>
       )}
       <AboutBox about={about} />
-      {empty ? null : <Card title="Next events"><NextList next={card.next} state={state} failed="Events could not load." none="No events coming up" /></Card>}
+      {empty ? null : <Card title="Next events"><NextList next={card.next.map((c) => (c.name === 'Gig' ? { ...c, name: 'Event' } : c))} state={state} failed="Events could not load." none="No events coming up" /></Card>}
       <DetailsBox about={about} />
     </>
   );

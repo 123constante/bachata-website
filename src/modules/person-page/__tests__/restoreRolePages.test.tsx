@@ -149,6 +149,16 @@ describe('Done when 6: DJ page', () => {
     expect(await screen.findByText('No DJ details or events added yet.')).toBeTruthy();
     expect(h2s()[0]).toBe('DJ');
   });
+  it('unnamed event shows "Event", a named one keeps its name, no "gig" anywhere', async () => {
+    m.rpc.get_profile_event_timeline_v2 = ok([
+      { ...timeline[0], event_name: null },
+      { ...timeline[1], event_name: 'Named Social' },
+    ]);
+    open(DJProfile, '/djs/example-person');
+    expect(await screen.findByText('Named Social')).toBeTruthy();
+    expect(screen.getByText('Event')).toBeTruthy();
+    expect(/gig/i.test(document.body.textContent ?? '')).toBe(false);
+  });
   it('not found box', async () => {
     m.rpc.get_public_dj_v1 = ok(null);
     open(DJProfile, '/djs/example-person');
