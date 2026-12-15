@@ -2,6 +2,7 @@ import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
 import { mapPauseError } from '../data/pauseError';
 import { ownerWeeklyRule } from '../../shared/eventState';
+import { isVersionConflict } from '../../shared/selfServeErrors';
 
 /**
  * Part 2a of the new event page: the words, the next-two-dates list and which parts each status sheet shows.
@@ -192,7 +193,7 @@ export const dayMonth = (key: string): string => shortDay(key).slice(4);
 export const inPauseWindow = (d: string, today: string): boolean => d >= addDaysToKey(today, 1) && d <= addDaysToKey(today, 365);
 
 /** The next real night (not cancelled) on or after `from`, or null. */
-export function nightOnOrAfter(nights: readonly string[], from: string): string | null {
+function nightOnOrAfter(nights: readonly string[], from: string): string | null {
   return [...nights].sort().find((n) => n >= from) ?? null;
 }
 
@@ -232,7 +233,7 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
   if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
   if (/\bback_on_too_far\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.tooFar, retry: false };
   if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };
-  if (/^version_conflict/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
+  if (isVersionConflict({ message: raw.text })) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
   if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };
   return { kind: 'error', line: PAUSE_UNTIL.other, retry: true };
 }
