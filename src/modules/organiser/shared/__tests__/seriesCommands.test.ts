@@ -37,7 +37,7 @@ import {
 // changes, this spec and the mirror change together.
 const SERVER_OWNER_KINDS = [
   'series.upsert', 'series.add_date', 'series.remove_date', 'occurrence.set_time',
-  'series.set_lifecycle', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
+  'series.set_lifecycle', 'series.set_back_on', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
   // admin 20261212142419: series.remove
   'series.remove',

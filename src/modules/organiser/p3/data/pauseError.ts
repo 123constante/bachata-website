@@ -2,7 +2,7 @@
  * Maps a refusal from series.set_back_on / series.set_lifecycle (to=paused) to a kind the
  * screens can word themselves. NEVER returns raw DB text.
  */
-export type PauseErrorKind = 'retry' | 'blocked' | 'date' | 'notPaused' | 'other';
+type PauseErrorKind = 'retry' | 'blocked' | 'date' | 'notPaused' | 'other';
 export interface PauseError {
   kind: PauseErrorKind;
   nights?: { date: string; occurrenceId: string }[];

@@ -13,7 +13,7 @@
 
 export const OWNER_COMMAND_KINDS = [
   'series.upsert', 'series.add_date', 'series.remove_date', 'occurrence.set_time',
-  'series.set_lifecycle', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
+  'series.set_lifecycle', 'series.set_back_on', 'occurrence.cancel', 'occurrence.set_override', 'series.skip_date',
   'series.unskip_date', 'series.set_recurrence', 'series.stop_repeating', 'series.end_run',
   // D39 (admin A1): apply_aggregate_write_p5 gains the move arm.
   'occurrence.move_date',
