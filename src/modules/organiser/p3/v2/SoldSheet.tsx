@@ -65,7 +65,7 @@ export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate,
   const { user } = useAuth();
   const homeQ = useP3Home();
   // The role is known only once the home read answered: until then nobody sees the team view by mistake.
-  const roleKnown = !homeQ.isPending && !homeQ.isError;
+  const roleKnown = !homeQ.isPending && !(homeQ.isError && !homeQ.data);
   const role: MemberRole | null = roleKnown ? (organiserOfSeries(homeQ.data, seriesId)?.org.role ?? null) : null;
   const owner = canRefund(role);
   const [view, setView] = useState<View>('main');
@@ -139,10 +139,10 @@ export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate,
                 </button>
               );
             })}
+            {needle === '' && buyers.length > 0 && left <= 0 && <p className="sold-why" data-testid="sold-all">{buyers.length === 1 ? '1 buyer shows here.' : `All ${buyers.length} buyers show here.`}</p>}
           </div>
         )}
         {left > 0 && <button type="button" className="sold-ghost" data-testid="sold-more" onClick={() => setShown((n) => n + STEP)}>Show {Math.min(STEP, left)} more buyers</button>}
-        {needle === '' && buyers.length > 0 && left <= 0 && <p className="sold-why" data-testid="sold-all">{buyers.length === 1 ? '1 buyer shows here.' : `All ${buyers.length} buyers show here.`}</p>}
       </>
     );
   };
@@ -155,7 +155,7 @@ export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate,
   let content;
   if (homeQ.isPending) {
     content = <p className="sold-why" data-testid="sold-role-loading">Loading&hellip;</p>;
-  } else if (homeQ.isError) {
+  } else if ((homeQ.isError && !homeQ.data)) {
     content = <div role="alert" className="sold-why" data-testid="sold-role-error">Could not load this. <button type="button" className="sold-link" onClick={() => void homeQ.refetch()}>Try again</button></div>;
   } else if (view === 'report' && owner) {
     title = 'Sales report';
