@@ -8,7 +8,7 @@ vi.mock('@/lib/featureFlags', () => ({
   flags: {
     get raffleWinCopyV2() { return fs.v2; },
     get raffleWinFixes() { return fs.fixes; },
-    get raffleWinPolish() { return false; },
+
     get raffleCutout() { return false; },
   },
 }));

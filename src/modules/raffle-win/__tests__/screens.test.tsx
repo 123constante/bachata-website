@@ -28,7 +28,7 @@ describe('GateScreen', () => {
     expect(screen.getByText('Free entry · one night')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'You won a free night' })).toBeTruthy();
     expect(screen.getByText('Sealed. Sign in to open it.')).toBeTruthy();
-    expect(screen.getByText('Sign in to claim it. This link works until an organiser cancels it, so keep it private.')).toBeTruthy();
+    expect(screen.getByText('Sign in to claim it. Keep this link private.')).toBeTruthy();
     expect(screen.getByText('The first account to sign in keeps the prize. Do not forward this link.')).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Sign in to claim' });
     expect(link.getAttribute('href')).toBe(winAuthHref('tok1'));

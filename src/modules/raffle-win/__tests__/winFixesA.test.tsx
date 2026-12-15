@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const flagState = vi.hoisted(() => ({ on: false }));
 vi.mock('@/lib/featureFlags', () => ({
-  flags: { get raffleWinFixes() { return flagState.on; }, get raffleWinPolish() { return false; } },
+  flags: { get raffleWinFixes() { return flagState.on; } },
 }));
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: rpc }));
