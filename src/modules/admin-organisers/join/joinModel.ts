@@ -2,7 +2,8 @@
 // truth on every render -- the invite preview, the session, the profile completeness, the membership --
 // never kept as local state, so a reload, the back button or a second device all resume correctly.
 // Action outcomes (a code sent, a refused redeem) are mapped here too, one mapping per fact.
-import { isOtpRateLimitedError, isSignupAllowlistRefusal, type SignupRole } from '@/lib/auth-otp-routing';
+import { type SignupRole } from '@/lib/auth-otp-routing';
+import { classifySendKind } from '@/lib/codeStep';
 import { PROFILE_INCOMPLETE_CODE } from '@/lib/accountRouting';
 import type { ProfileCompletionStatus } from '@/lib/profileCompletion';
 // Type only: a value import would put the claim RPC module into this pure model (and break test mocks of it).
@@ -370,34 +371,13 @@ export type JoinStop =
 /** The roles a join writes silently (no role picker): Dancer and Organiser, through the sign-up path's writer. */
 export const JOIN_ROLES: readonly SignupRole[] = ['dancer', 'organiser'];
 
-const status = (e: unknown): number | null => {
-  const s = (e as { status?: unknown } | null)?.status;
-  return typeof s === 'number' ? s : null;
-};
-const text = (e: unknown): string => String((e as { message?: unknown } | null)?.message ?? '').toLowerCase();
-
-/** signInWithOtp({ shouldCreateUser: true }) failed: which screen? */
+/** signInWithOtp({ shouldCreateUser: true }) failed: which screen? (the kind comes from lib/codeStep) */
 export function classifySendError(error: unknown): JoinStop {
-  // hook_before_user_created_v2 (prod body read 2026-11-04): BOTH refusals are HTTP 403, told apart by the text.
-  // v1 (dancer_area_open off): "Sign-up is limited to approved organisers." -> invite_only.
-  // the domain blocklist: "Sign-up with this email provider is not accepted. ..." -> blocked_domain.
-  const t = text(error);
-  if (t.includes('limited to approved organisers')) return { kind: 'invite_only' };
-  if (t.includes('not accepted') || t.includes('email provider')) return { kind: 'blocked_domain' };
-  // A 403 with no text to tell them apart: the invite-only words, which name the invited email and blame no provider.
-  if (isSignupAllowlistRefusal(error, true)) return { kind: 'invite_only' };
-  if (isOtpRateLimitedError(error) || status(error) === 429 || text(error).includes('rate limit')) return { kind: 'rate_limited', from: 'code' };
+  const kind = classifySendKind(error);
+  if (kind === 'invite_only') return { kind: 'invite_only' };
+  if (kind === 'blocked_domain') return { kind: 'blocked_domain' };
+  if (kind === 'rate_limited') return { kind: 'rate_limited', from: 'code' };
   return { kind: 'network', from: 'send' };
-}
-
-export type VerifyFailure = 'wrong_code' | 'rate_limited' | 'network';
-
-/** verifyOtp failed: a wrong or expired code stays on the boxes; anything else is a stop. */
-export function classifyVerifyError(error: unknown): VerifyFailure {
-  const t = text(error);
-  if (isOtpRateLimitedError(error) || status(error) === 429) return 'rate_limited';
-  if (t.includes('invalid') || t.includes('expired') || t.includes('otp') || status(error) === 403 || status(error) === 400) return 'wrong_code';
-  return 'network';
 }
 
 type BindStatus = 'bound' | 'already_bound' | 'not_open' | 'bad_email' | 'rate_limited';

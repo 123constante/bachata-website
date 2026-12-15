@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const work = mkdtempSync(path.join(tmpdir(), 'going-fold-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 
-const ENV_KEYS = ['VERCEL_ENV', 'VITE_ENABLE_GOING_PREVIEW', 'VITE_VERCEL_ENV'] as const;
+const ENV_KEYS = ['VERCEL_ENV', 'VITE_ENABLE_GOING_PREVIEW', 'VITE_ENABLE_GOING', 'VITE_VERCEL_ENV'] as const;
 
 async function buildSwitch(env: Partial<Record<(typeof ENV_KEYS)[number], string>>, tag: string) {
   const saved = ENV_KEYS.map((k) => [k, process.env[k]] as const);
@@ -64,7 +64,14 @@ async function buildSwitch(env: Partial<Record<(typeof ENV_KEYS)[number], string
 
 describe('going switch in a real Vite build with the repo define', () => {
   it.each([
-    ['production + flag true', { VERCEL_ENV: 'production', VITE_ENABLE_GOING_PREVIEW: 'true' }, false],
+    ['production + preview flag true', { VERCEL_ENV: 'production', VITE_ENABLE_GOING_PREVIEW: 'true' }, false],
+    ['production + going true', { VERCEL_ENV: 'production', VITE_ENABLE_GOING: 'true' }, true],
+    ['production + going unset', { VERCEL_ENV: 'production' }, false],
+    ['production + going false', { VERCEL_ENV: 'production', VITE_ENABLE_GOING: 'false' }, false],
+    ['production + going TRUE', { VERCEL_ENV: 'production', VITE_ENABLE_GOING: 'TRUE' }, false],
+    ['preview + going true only', { VERCEL_ENV: 'preview', VITE_ENABLE_GOING: 'true' }, false],
+    ['local build, going true', { VITE_ENABLE_GOING: 'true' }, false],
+    ['production + going true + faked VITE_VERCEL_ENV=preview', { VERCEL_ENV: 'production', VITE_ENABLE_GOING: 'true', VITE_VERCEL_ENV: 'preview' }, true],
     ['production + flag true + faked VITE_VERCEL_ENV=preview', { VERCEL_ENV: 'production', VITE_ENABLE_GOING_PREVIEW: 'true', VITE_VERCEL_ENV: 'preview' }, false],
     ['preview + flag true', { VERCEL_ENV: 'preview', VITE_ENABLE_GOING_PREVIEW: 'true' }, true],
     ['preview + flag false', { VERCEL_ENV: 'preview', VITE_ENABLE_GOING_PREVIEW: 'false' }, false],

@@ -167,8 +167,16 @@ export function isOnboardingRefusal(error: unknown): boolean {
   return typeof message === 'string' && ONBOARDING_REFUSAL_MATCH.test(message.trim());
 }
 
+/** series.resume_run refused: no weekly rule was saved (custom dates, one-off, ended long ago) / the series is not ended any more. */
+export const RESUME_NO_RULE = 'There is no saved weekly repeat to bring back.';
+export const RESUME_NOT_ENDED = 'It is not ended, so there is no repeat to bring back.';
+
 export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegExpMatchArray) => string) }> = [
   { match: ONBOARDING_REFUSAL_MATCH, message: ONBOARDING_REFUSAL },
+  // series.remove refusals (event page, flag organiserMatchEventPage): the message is the matched text itself, because only
+  // the Remove blocked sheet reads it (refusalKind / removeBlocked) and turns it into words. It is never shown as it is.
+  { match: /series_has_sales\s+(tickets|guest_list|raffle|passes)\s+\d{4}-\d{2}-\d{2}/, message: (hit) => hit[0] },
+  { match: /permission_denied:.*ending it needs an admin/, message: (hit) => hit[0] },
   // INT4, the final AW1 contract (admin PR #838): an owner may not delete a session that has per-date changes (named),
   // an id-less or stale-id programme save is refused (reload brings the stored ids), and an owner may only ADD
   // live organiser pages they own or manage. Anchored, and first after the onboarding row (FIX-INT4 S-3): the session title is free text, so
@@ -283,6 +291,10 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /^not_undoable/, message: 'That change cannot be undone here. Change it back by hand.' },
   // Arc 1 9c: a sign-in that ended is not a refusal; before the catch-all below, which would say "you cannot".
   { match: /^(permission_denied: )?authentication_required/, message: SESSION_ENDED },
+  // series.resume_run refusals (bring an ended event back). The two refusals that mean "nothing to resume, just set it live" get their own
+  // fixed words, so a caller that only sees the mapped text (saveNow) can still tell them apart: see resumeRun.ts.
+  { match: /^no_saved_rule\b/, message: RESUME_NO_RULE },
+  { match: /^invalid_state: only an ended event can be brought back this way/, message: RESUME_NOT_ENDED },
   { match: /^permission_denied: series\.set_recurrence/, message: 'The weekly pattern could not be saved. Pick one weekday and a first date from today on.' },
   { match: /^permission_denied/, message: 'You cannot make that change here. Ask the Bachata Calendar team.' },
 ];

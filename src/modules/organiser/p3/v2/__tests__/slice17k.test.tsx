@@ -93,3 +93,39 @@ describe('slice 17k: End the event Undo wiring', () => {
     expect(undoPlan(steps, before as never)![0].command).toEqual({ kind: 'series.set_lifecycle', payload: { to: life } });
   });
 });
+
+describe('Make it live again on an ENDED weekly event', () => {
+  const tapLive = () => fireEvent.click(screen.getByTestId('end-live').querySelector('button')!);
+  const kinds = (save: ReturnType<typeof mountEvery>) => (save.mock.calls as unknown as Call[]).map((c) => c[0][0].command.kind);
+  it('ended: resume_run {} only, no Undo', async () => {
+    const save = mountEvery(ws('ended'));
+    tapLive();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [steps, , , opts] = save.mock.calls[0] as unknown as [WriteStep[], unknown[], string, { noUndo?: boolean }];
+    expect(steps[0].command).toEqual({ kind: 'series.resume_run', payload: {} });
+    expect(opts.noUndo).toBe(true);
+  });
+  it.each([
+    'There is no saved weekly repeat to bring back.',
+    'It is not ended, so there is no repeat to bring back.',
+  ])('refused with %s: then set_lifecycle live', async (words) => {
+    const save = mountEvery(ws('ended'));
+    save.mockResolvedValueOnce({ ok: false, error: words } as never);
+    tapLive();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(kinds(save)).toEqual(['series.resume_run', 'series.set_lifecycle']);
+  });
+  it('another refusal: nothing more is sent and the error shows', async () => {
+    const save = mountEvery(ws('ended'));
+    save.mockResolvedValueOnce({ ok: false, error: 'Not saved. Try again.' } as never);
+    tapLive();
+    await vi.waitFor(() => expect(screen.getByTestId('live-again-error').textContent).toBe('Not saved. Try again.'));
+    expect(kinds(save)).toEqual(['series.resume_run']);
+  });
+  it('paused: still set_lifecycle live', async () => {
+    const save = mountEvery(ws('paused'));
+    tapLive();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(kinds(save)).toEqual(['series.set_lifecycle']);
+  });
+});

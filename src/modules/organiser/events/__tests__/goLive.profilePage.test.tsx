@@ -29,7 +29,6 @@ vi.mock('@/modules/organiser/shared/ownershipApi', async (orig) => ({
   fetchContactSettings: async () => ({ contact_email: null, contact_phone: null, show_phone_publicly: true, show_email_publicly: false, claim_email: null }),
 }));
 
-import OneEvent from '../OneEvent';
 import { ProfileWizardScreen } from '@/modules/organiser/wizard/ProfileWizard';
 import { goLiveList, lifecycleRows } from '../lifecycleModel';
 import { parseEventWorkspace } from '../eventModel';
@@ -125,38 +124,4 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const routes = (
-  <>
-    <Route path="/account/o/events/:seriesId" element={<OneEvent />} />
-    <Route path="/account/o/complete" element={<ProfileWizardScreen />} />
-  </>
-);
 const progressPages = () => rpc.mock.calls.filter(([fn]) => fn === 'my_profile_progress_v1').map(([, a]) => (a as { p_organiser_id: unknown }).p_organiser_id);
-
-describe('the profile row opens the wizard on the page the server named', () => {
-  it('multi-page owner: page A selected, the draft on page B -> the link carries B and the wizard opens B', async () => {
-    mount(ORG_PATHS.event(DRAFT), routes);
-    const row = await screen.findByTestId('org-life-profile');
-    expect(row.getAttribute('href')).toBe(`${PROFILE_WIZARD_PATH}?o=${PAGE_B}&${back(DRAFT)}`);
-    rpc.mockClear();
-    fireEvent.click(row);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(`${PROFILE_WIZARD_PATH}?o=${PAGE_B}&${back(DRAFT)}`));
-    await waitFor(() => expect(progressPages().length).toBeGreaterThan(0));
-    expect(new Set(progressPages())).toEqual(new Set([PAGE_B]));
-  });
-
-  it('a 2-organiser series: the first incomplete page in the server order is the one opened', async () => {
-    homeOrgs = [PAGE_A, PAGE_B, PAGE_C];
-    profileMissing = [dancer(['photo']), org(PAGE_A, []), org(PAGE_C, ['logo']), org(PAGE_B, ['bio'])];
-    mount(ORG_PATHS.event(DRAFT), routes);
-    const row = await screen.findByTestId('org-life-profile');
-    expect(row.getAttribute('href')).toBe(`${PROFILE_WIZARD_PATH}?o=${PAGE_C}&${back(DRAFT)}`);
-  });
-
-  it('the wizard ignores a page id the person holds no seat on (stays on the remembered page)', async () => {
-    mount(`${PROFILE_WIZARD_PATH}?o=${NOT_MINE}`, routes);
-    await waitFor(() => expect(progressPages().length).toBeGreaterThan(0));
-    expect(progressPages()).not.toContain(NOT_MINE);
-    expect(new Set(progressPages())).toEqual(new Set([PAGE_A]));
-  });
-});

@@ -8,7 +8,6 @@ const cfg = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url
   redirects: Array<{ source: string; has?: Cond[]; missing?: Cond[] }>;
   rewrites?: unknown;
 };
-const re = (v: string) => new RegExp("^(?:" + v + ")$");
 
 describe("vercel.json host conditions", () => {
   it("has no host rewrites (they never changed the path React Router sees)", () => {
@@ -19,15 +18,11 @@ describe("vercel.json host conditions", () => {
       for (const c of [...(r.has ?? []), ...(r.missing ?? [])]) expect(c.value ?? "").not.toMatch(/\(\?(?:!|=|<!)/);
     }
   });
-  const root = cfg.redirects.find((r) => r.source === "/")!;
-  const rootHost = re(root.has![0].value!);
-  it("root redirect host matches www, apex and previews only", () => {
-    for (const h of ["www.bachatacalendar.co.uk", "bachatacalendar.co.uk", "x.vercel.app"]) {
-      expect(rootHost.test(h)).toBe(true);
-    }
-    for (const h of ["zzqqrandom.bachatacalendar.co.uk", "www.zzqq.bachatacalendar.co.uk"]) {
-      expect(rootHost.test(h)).toBe(false);
-    }
+  // City-home slice 1a: "/" is answered by routes/index.tsx's loader (307 with
+  // HOME_ON_ROOT off, the home page with it on). An edge redirect here would run
+  // first and make the switch dead, so there must be none.
+  it("has no edge redirect for '/' (the index loader owns it)", () => {
+    expect(cfg.redirects.find((r) => r.source === "/")).toBeUndefined();
   });
 });
 

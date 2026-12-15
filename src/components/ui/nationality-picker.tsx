@@ -94,7 +94,7 @@ export function NationalityPicker({
               <span className='truncate'>{selectedCountry.name}</span>
             </span>
           ) : (
-            <span className='text-muted-foreground'>Select nationality...</span>
+            <span className='text-muted-foreground'>Choose a country</span>
           )}
           <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
         </Button>

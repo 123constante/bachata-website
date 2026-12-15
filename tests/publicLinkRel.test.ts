@@ -23,16 +23,10 @@ type Row = {
 };
 
 const ROWS: Row[] = [
-  { file: 'src/modules/person-page/PersonPage.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/dancer/DancerWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/dj/DjWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/modules/person-page/worlds/teacher/TeacherWorld.tsx', userLinks: 1, exceptions: [] },
   { file: 'src/pages/TeacherProfile.tsx', userLinks: 5, exceptions: [] },
-  {
-    file: 'src/components/dj/DjTiles.tsx',
-    userLinks: 8,
-    exceptions: [{ snippet: 'href={`https://wa.me/${phoneDigits(p.phone)}`}', why: 'app-built wa.me URL (digits only), not a typed destination' }],
-  },
   { file: 'src/components/dj/DjRolePage.tsx', userLinks: 3, exceptions: [] },
   { file: 'src/components/profile/DancerProfileGrid.tsx', userLinks: 5, exceptions: [] },
 ];

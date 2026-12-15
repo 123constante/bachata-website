@@ -7,7 +7,7 @@ import type { EventWorkspace } from '../../../events/eventModel';
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
-vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'v', label: 'Venue not available' }] }) }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ key: 'v', label: 'Venue not available' }, { key: 'no_reason', label: 'No reason' }] }) }));
 vi.mock('../../tickets/data', () => ({
   useSeriesTypes: () => ({ data: [], isSuccess: true, isError: false, refetch: () => {} }),
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
@@ -165,12 +165,12 @@ describe('cancel the whole event', () => {
     expect((save.mock.calls[0] as unknown[])[3]).toEqual({ noUndo: true });
     await waitFor(() => expect(screen.queryByTestId('v2-sheet')).toBeNull());
   });
-  it('No reason sends an empty reason', () => {
+  it('No reason sends the No reason label, never empty', () => {
     const save = mount(mixed());
     tap('cancel');
     fireEvent.click(screen.getByLabelText('No reason'));
     fireEvent.click(screen.getByTestId('cancele-go'));
-    expect((save.mock.calls[0] as unknown as Call)[0][0].command.payload).toEqual({ cancelled: true, reason: '' });
+    expect((save.mock.calls[0] as unknown as Call)[0][0].command.payload).toEqual({ cancelled: true, reason: 'No reason' });
   });
   it('Keep the event sends nothing', () => {
     const save = mount(mixed());

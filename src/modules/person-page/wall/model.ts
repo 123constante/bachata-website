@@ -1,4 +1,4 @@
-// Pure model for the face wall (/djs and /dancers behind flags.peopleWall). No second copy of
+// Pure model for the face wall (/djs and /dancers). No second copy of
 // the role vocabulary, its order, the names or the links: all of it comes from badges.ts
 // (roleTagsFor / nameFor / hrefForRole / linkRoleFor) and the existing list models.
 import { djTile, type DjListRow } from '@/components/dj/djListModel';
@@ -52,13 +52,13 @@ export const firstPhoto = (p: string | string[] | null | undefined): string | nu
 };
 
 /**
- * flags.personHub: a tile opens the person hub (/people/<id>) instead of the lead role page, but only
+ * A tile opens the person hub (/people/<id>) instead of the lead role page, but only
  * when the badges read says the person has a role with an open page: /people/:id 404s on zero visible
  * roles, and every active dancer row is on /dancers whether or not it has a role. No badge (read failed
  * or missing) = the role page, as today. A tile with no page stays unlinked either way.
  */
 export const tileHref = (id: string, rolePage: string | null, badge: PersonBadge | undefined, opts: BadgeOpts): string | null =>
-  rolePage && flags.personHub && badge?.roles.some((r) => hrefForRole(r, id, opts)) ? hrefFor('person', id) : rolePage;
+  rolePage && badge?.roles.some((r) => hrefForRole(r, id, opts)) ? hrefFor('person', id) : rolePage;
 
 /**
  * People arc S5 (flags.personWorlds): a tile opens the person's STRONGEST world, the same rule as

@@ -3,6 +3,9 @@ import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PeopleGroup } from './PeopleGroup';
 import { V2 } from './copy';
+import { ORG } from './copyOrg';
+import { dancerMessageUsUrl } from '@/lib/contactLinks';
+import './orgSheet.css';
 import {
   ADD_NONE_LEFT, LAST_ORGANISER_REASON, addablePages, addOrganiser, organisersCommand, organisersOff, removeOff, removeOrganiser, type MyPage,
 } from '../../events/organisersModel';
@@ -55,7 +58,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const ownLast = flags.organiserGuardsB && !off ? [...ids].reverse().find((id) => myPages.some((p) => p.id === id)) : undefined;
   const people = ids.map((id) => ({ id, name: known(id), canRemove: !off && !removeOff(ids) && id !== ownLast, ...(id === ownLast ? { caption: OWN_PAGE.caption, onTap: () => setOwnOpen((o) => !o), expanded: ownOpen } : {}) }));
   const [asked, setAsked] = useState('');
-  const eventName = home.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? 'this event';
+  const eventName = home.flatMap((p) => p.series ?? []).find((x) => x.id === seriesId)?.name ?? ORG.fallback;
   const ask = async () => {
     const text = OWN_PAGE.shareText(eventName);
     try {
@@ -64,11 +67,64 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
     } catch { /* share cancelled: show nothing */ }
   };
   const add = () => { if (choice) { setIds((c) => addOrganiser(c, choice)); setChoice(''); } };
+  const [askOpen, setAskOpen] = useState(false);
   const done = () => {
     const command = off ? null : organisersCommand(stored, ids);
     if (!command) { onClose(); return; }
     void onSave(command, ids);
   };
+  if (flags.organiserMatchEventPage) {
+    const mineOn = ids.filter((id) => myPages.some((p) => p.id === id));
+    const lock = flags.organiserGuardsB && !off && mineOn.length === 1 ? mineOn[0] : undefined;
+    const goneNames = stored.filter((id) => !ids.includes(id) && !offer.some((o) => o.id === id)).map(known);
+    const tiles = [...ids.map((id) => ({ id, name: known(id), on: true })), ...offer.map((o) => ({ id: o.id, name: o.name, on: false }))];
+    const tap = (t: { id: string; on: boolean }) => {
+      if (!t.on) { setIds((c) => addOrganiser(c, t.id)); return; }
+      if (t.id === lock) { setOwnOpen((o) => !o); return; }
+      setIds((c) => removeOrganiser(c, t.id));
+    };
+    const back = () => setAskOpen(false);
+    return (
+      <V2Sheet open title={askOpen ? ORG.askTitle : ORG.title} closeWord={askOpen ? ORG.back : ORG.close} onClose={askOpen ? back : onClose} className="org-sheet">
+        {askOpen ? (
+          <>
+            <p className="org-why org-plain">{ORG.askWhy}</p>
+            <a className="org-main" data-testid="org-ask-wa" href={dancerMessageUsUrl(ORG.askMessage(eventName))} target="_blank" rel="noopener noreferrer">{ORG.askButton}</a>
+          </>
+        ) : (
+          <>
+            <div className="org-sq" data-testid="org-sq">
+              {tiles.map((t) => {
+                const stuck = t.on && t.id !== lock && !!removeOff(ids);
+                return (
+                  <button key={t.id} type="button" className={`org-tile${t.on ? '' : ' org-off'}`} data-testid={t.id === lock ? 'org-own-tile' : 'org-tile'} aria-pressed={t.on} disabled={!!off || stuck} onClick={() => tap(t)}>
+                    {t.name}
+                    {t.id === lock && <small>{ORG.mine}</small>}
+                  </button>
+                );
+              })}
+            </div>
+            {(off ?? (lastOff && !lock ? LAST_ORGANISER_REASON : undefined)) && <p className="org-why org-plain" role="status">{off ?? LAST_ORGANISER_REASON}</p>}
+            {goneNames.length > 0 && <p className="org-note" data-testid="org-comes-off">{ORG.comesOff(goneNames)}</p>}
+            {lock && ownOpen ? (
+              <div className="org-box" data-testid="org-own-box">
+                <b>{ORG.mineTitle}</b>
+                <span className="org-why">{ORG.mineWhy}</span>
+                <button type="button" className="org-ghost" data-testid="org-own-ask" onClick={() => setAskOpen(true)}>{ORG.ask}</button>
+              </div>
+            ) : !off && offer.length === 0 && (
+              <div className="org-box org-calm" data-testid="org-add-empty">
+                <b>{ORG.allOnTitle}</b>
+                <span className="org-why">{ORG.allOnWhy}</span>
+                <button type="button" className="org-ghost" data-testid="org-all-ask" onClick={() => setAskOpen(true)}>{ORG.ask}</button>
+              </div>
+            )}
+            <button type="button" className="org-main" data-testid="org-done" onClick={done}>{ORG.done}</button>
+          </>
+        )}
+      </V2Sheet>
+    );
+  }
   return (
     <V2Sheet open title={E.organisers} onClose={onClose}>
       <PeopleGroup label={E.orgGroup} people={people} role={null} onIds={NONE} hint={off ?? (lastOff ? LAST_ORGANISER_REASON : undefined)} onAdd={() => undefined} onRemove={(id) => setIds((c) => removeOrganiser(c, id))} />

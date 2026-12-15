@@ -1,9 +1,12 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
+import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
+import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { ProfileStep, type StepProps } from './ProfileStep';
 import { cutOutPerson, hasFace } from './cutout';
 import { CutoutPreview, FaceGuide } from './PhotoCutoutPreview';
@@ -20,6 +23,24 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   const [noFace, setNoFace] = useState(false);
   const has = value !== '';
   const [cut, setCut] = useState<{ blob: Blob; url: string } | null>(null);
+  // flags.facePhoto only (face-photo s7): one-face check on the ORIGINAL file, before cut-out and upload.
+  const face = featureFlags.facePhoto;
+  const [checking, setChecking] = useState(false);
+  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
+  const [accepted, setAccepted] = useState(false);
+  const lockRef = useRef(false);
+  const mountedRef = useRef(true);
+  const cutUrlRef = useRef<string | null>(null);
+  cutUrlRef.current = cut?.url ?? null;
+
+  useEffect(() => {
+    if (!face) return undefined;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (cutUrlRef.current) URL.revokeObjectURL(cutUrlRef.current);
+    };
+  }, [face]);
 
   const upload = async (file: Blob, ext: string) => {
     onChange(await uploadToR2(file as File, 'avatars', `${userId}-${Math.random()}.${ext}`));
@@ -42,6 +63,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     try {
       await upload(cut.blob, 'png');
       clearCut();
+      if (face) setAccepted(true);
     } catch (err: unknown) {
       fail('cutout_upload', err);
     } finally {
@@ -87,10 +109,65 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     }
   };
 
+  // flags.facePhoto: replaces the hasFace check. A refused photo gets no cut-out and no upload;
+  // the old photo stays. Leaving during the check ignores its answer.
+  const pickFace = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || lockRef.current) return;
+    lockRef.current = true;
+    setBusy(true);
+    setChecking(true);
+    setError(null);
+    clearRefusal();
+    let stage: 'validate' | 'upload' = 'validate';
+    try {
+      const check = validateImageFile(file);
+      if (check.ok === false) throw new Error(check.message);
+      const verdict = await checkFacePhoto(file);
+      if (!mountedRef.current) return;
+      setChecking(false);
+      if (isFaceRefusal(verdict)) {
+        refuse(verdict, file);
+        return;
+      }
+      stage = 'upload';
+      if (featureFlags.raffleCutout) {
+        const png = await cutOutPerson(file);
+        if (!mountedRef.current) return;
+        if (png) {
+          clearCut();
+          setCut({ blob: png, url: URL.createObjectURL(png) });
+          return;
+        }
+      }
+      const ext = file.name.split('.').pop();
+      await upload(file, ext ?? 'jpg');
+      if (mountedRef.current) setAccepted(true);
+    } catch (err: unknown) {
+      if (mountedRef.current) fail(stage, err);
+    } finally {
+      lockRef.current = false;
+      if (mountedRef.current) {
+        setChecking(false);
+        setBusy(false);
+      }
+    }
+  };
+
   const btn = 'min-h-[52px] flex-1 rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] text-[15px] font-bold disabled:opacity-50';
   const accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+  const onPick = face ? pickFace : pick;
   return (
-    <ProfileStep chrome={chrome} heading="Add a photo of you" canContinue={has && !busy} onContinue={onContinue}>
+    <ProfileStep
+      chrome={chrome}
+      heading="Add a photo of you"
+      canContinue={has && !busy}
+      onContinue={onContinue}
+      continueLabel={face && checking ? <>Checking your photo&hellip;</> : undefined}
+    >
+      {face && <FaceRule />}
+      {face && !accepted && <FaceExamples />}
       {featureFlags.raffleCutout && cut && <CutoutPreview url={cut.url} busy={busy} onUse={useCut} onRetry={clearCut} />}
       {featureFlags.raffleCutout && !cut && !has && <FaceGuide />}
       {!(featureFlags.raffleCutout && cut) && (
@@ -98,7 +175,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
       )}
-      {featureFlags.raffleWinnerRules && noFace && (
+      {!face && featureFlags.raffleWinnerRules && noFace && (
         <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
       )}
       {featureFlags.raffleWinFixes && !featureFlags.raffleWinCopyV2 && (
@@ -112,8 +189,11 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
           {has ? 'Choose another' : 'Choose from library'}
         </button>
       </div>
-      <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={pick} />
-      <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={pick} />
+      <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={onPick} />
+      <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={onPick} />
+      {face && refusal && (
+        <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone="dark" showHelp={refusals >= 2} />
+      )}
       {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}
     </ProfileStep>
   );

@@ -45,20 +45,20 @@ describe('1. a refused write never reads "finished"', () => {
   it('status caught up to 0 for the refused page: the refusal\u2019s own codes show, Continue to that page', () => {
     const v = gateView(status([], [page('o1', [])]), 'o1', ['nationality']) as { kind: string; rows?: string[]; to?: string };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Nationality']);
+    expect(v.rows).toEqual(['Where are your roots?']);
     expect(v.to).toBe('/account/p3/start?o=o1&at=review');
   });
   it('contributor (refused page not theirs), nothing of their own missing: listed, Continue off with a reason', () => {
     const v = gateView(status([], []), 'o1', ['nationality', 'org_logo']) as { kind: string; rows?: string[]; to?: string | null; why?: string | null };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Nationality', 'Page logo']);
+    expect(v.rows).toEqual(['Where are your roots?', 'Page logo']);
     expect(v.to ?? null).toBeNull();
     expect(v.why).toMatch(/page you don\u2019t run/);
   });
   it('contributor with their own items missing: Continue goes to their own details, never the page they cannot edit', () => {
     const v = gateView(status(['languages'], []), 'o1', ['nationality']) as { kind: string; rows?: string[]; to?: string };
     expect(v.kind).toBe('left');
-    expect(v.rows).toEqual(['Languages', 'Nationality']);
+    expect(v.rows).toEqual(['Languages', 'Where are your roots?']);
     expect(v.to).toBe('/account/p3/you/details');
   });
 });
@@ -139,6 +139,7 @@ describe('5. Repeat (F-12): the gate sheet waits for Save, and a refusal the sta
   const render5 = (st: unknown, refuse: boolean) => {
     rpc.mockImplementation(async (name: string, args?: { p_envelope?: { command?: { payload?: { dry_run?: boolean } } } }) => {
       if (name === 'admin_event_workspace_p5') return { data: SHAPES.weekly, error: null };
+      if (name === 'organiser_new_rules_on_v1') return { data: false, error: null };
       if (name === 'organiser_onboarding_status_v1') return st === null ? { data: null, error: { message: 'boom' } } : { data: st, error: null };
       if (name === 'series_command_p5') {
         if (refuse) return { data: null, error: REFUSAL };
@@ -199,6 +200,7 @@ describe('5. Repeat (F-12): the gate sheet waits for Save, and a refusal the sta
     let refuses = true; // until the details are finished elsewhere
     rpc.mockImplementation(async (name: string, args?: { p_envelope?: { command?: { payload?: { dry_run?: boolean } } } }) => {
       if (name === 'admin_event_workspace_p5') return { data: SHAPES.weekly, error: null };
+      if (name === 'organiser_new_rules_on_v1') return { data: false, error: null };
       if (name === 'organiser_onboarding_status_v1') return statusOk ? { data: status([], [page('o1', [])]), error: null } : { data: null, error: { message: 'boom' } };
       if (name === 'series_command_p5') {
         if (refuses) return { data: null, error: REFUSAL };

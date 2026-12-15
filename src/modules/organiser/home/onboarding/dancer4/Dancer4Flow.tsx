@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import { cn } from '@/lib/utils';
+import { flags } from '@/lib/featureFlags';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { finishScreenNotice, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
@@ -42,6 +44,8 @@ export interface Dancer4FlowProps {
   refetch: () => Promise<ProfileCompletion>;
   /** The profile is complete: leave the flow. */
   onDone: () => void;
+  /** flags.facePhoto: the page around the flow learns when the photo is busy (its own leave link goes inert). */
+  onPhotoBusyChange?: (busy: boolean) => void;
 }
 
 /** How long the prefilled city is checked before it is dropped and the city question is asked instead. */
@@ -90,7 +94,7 @@ export function Dancer4Flow(props: Dancer4FlowProps) {
   return <Dancer4Questions {...props} prefill={trusted} />;
 }
 
-function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone }: Dancer4FlowProps) {
+function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, onPhotoBusyChange }: Dancer4FlowProps) {
   // Planned once, replanned only when a prefilled answer is dropped: the steps must not shift under the person.
   const [plan, setPlan] = useState(() => planDancer4(missing, prefill));
   const [idx, setIdx] = useState(0);
@@ -100,6 +104,9 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
   const sent = useRef<Partial<Record<ProfileField, string>>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
+  const [photoBusy, setPhotoBusy] = useState(false);
+  useForwardBusy(photoBusy, onPhotoBusyChange);
   const field = plan.steps[idx] as ProfileField | undefined;
   const firstName = answers.first_name.trim() || null;
 
@@ -200,12 +207,12 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
       data-step={field}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!reason) void next();
+        if (!reason && !photoBusy) void next();
       }}
     >
       <div className="flex items-center gap-2">
         {idx > 0 ? (
-          <button type="button" aria-label="Back" className="flex h-[44px] w-[44px] items-center justify-center rounded-full" onClick={() => { setError(null); setIdx(idx - 1); }} data-testid="dancer4-back">
+          <button type="button" aria-label="Back" disabled={photoBusy} className="flex h-[44px] w-[44px] items-center justify-center rounded-full" onClick={() => { setError(null); setIdx(idx - 1); }} data-testid="dancer4-back">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : null}
@@ -249,12 +256,12 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
       )}
 
       {field === 'avatar_url' && (
-        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} userId={profileId} name={firstName} />
+        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} userId={profileId} name={firstName} />
       )}
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="dancer4-error">{error}</p>}
 
-      <Button type="submit" className={PILL} disabled={reason !== null || saving} aria-describedby={reason ? 'dancer4-reason' : undefined}>
+      <Button type="submit" className={PILL} disabled={reason !== null || saving || photoBusy} aria-describedby={reason ? 'dancer4-reason' : undefined}>
         {saving ? 'Saving\u2026' : isLast ? 'Finish' : 'Next'}
       </Button>
       {reason && <p id="dancer4-reason" className="text-center text-sm text-muted-foreground" data-testid="dancer4-reason">{reason}</p>}

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { holdProps } from '@/lib/holdProps';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
-import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
+import { flags } from '@/lib/featureFlags';
 import NotFound from '@/pages/NotFound';
 import SocialStep from './SocialStep';
 import { fetchFlagOn, fetchNameMatches, onboardOrganiser } from './selfSignupApi';
@@ -56,6 +58,8 @@ export default function SelfSignupPage() {
   const [sentSocial, setSentSocial] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [flagOn, setFlagOn] = useState(false);
+  // flags.facePhoto: the About-you photo is checked or uploading; "Save later" would leave and lose it.
+  const [photoBusy, setPhotoBusy] = useState(false);
   const seq = useRef(0);
 
   // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
@@ -89,7 +93,7 @@ export default function SelfSignupPage() {
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="signup-step" data-step={step}>
         {body}
-        {footer && <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="signup-save-later">Save later</Link>}
+        {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="signup-save-later">Save later</Link>}
       </div>
     </GlobalLayout>
   );
@@ -120,7 +124,7 @@ export default function SelfSignupPage() {
     return shell(
       <>
         <p className="text-[15px]" data-testid="signup-refusal">{refusal.message}</p>
-        {refusal.action === 'own_page' && <Link to={ORGANISER_HOME_PATH} className={BTN} data-testid="signup-own-page">Open my page</Link>}
+        {refusal.action === 'own_page' && <Link to={ORGANISER_AREA_HOME_PATH} className={BTN} data-testid="signup-own-page">Open my page</Link>}
         {refusal.action === 'retry' && <button type="button" className={BTN} onClick={() => void submit(sentEvent, sentSocial)} data-testid="signup-retry">Try again</button>}
         <button type="button" className={GHOST} onClick={() => setStep('who')} data-testid="signup-back">Back</button>
       </>,
@@ -141,7 +145,7 @@ export default function SelfSignupPage() {
 
   if (step === 'about' && user) {
     return shell(
-      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} />,
+      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} />,
       true,
     );
   }
@@ -154,7 +158,7 @@ export default function SelfSignupPage() {
         <p className="text-[14px] text-muted-foreground" data-testid="signup-done-sub">{result?.outcome === 'created_claim_waiting' ? 'Your claim is in.' : 'Your page is live. Welcome aboard.'}</p>
         {result?.slug && <p className="text-[14px] font-medium break-all" data-testid="signup-page-link">bachatacalendar.co.uk/organisers/{result.slug}</p>}
         {result?.slug && <button type="button" className={BTN} onClick={() => void sharePage(`${SITE_ORIGIN}/organisers/${result.slug}`)} data-testid="signup-share">Share your page</button>}
-        <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="signup-open-page">See my page</Link>
+        <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="signup-open-page">See my page</Link>
       </>,
     );
   }

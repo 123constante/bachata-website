@@ -16212,6 +16212,28 @@ export type Database = {
           years_teaching: number
         }[]
       }
+      get_public_teachers_other_cities_v1: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          city: string
+          city_id: string
+          city_slug: string
+          entity_id: string
+          first_name: string
+          hide_surname: boolean
+          instagram: string
+          languages: string[]
+          nationality: string
+          nationality_code: string
+          offers_group: boolean
+          offers_private: boolean
+          photo_url: string
+          surname: string
+          teaching_styles: string[]
+          website: string
+          years_teaching: number
+        }[]
+      }
       get_public_vendor_detail_v1: {
         Args: { p_id: string }
         Returns: {

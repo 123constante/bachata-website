@@ -43,6 +43,8 @@ type EventPageProps = { routeParam?: string; occurrenceId?: string | null };
 const EventPageInner = ({ routeParam: routeParamProp, occurrenceId: occurrenceIdProp }: EventPageProps) => {
   const { id: urlParam } = useParams<{ id: string }>();
   const routeParam = routeParamProp ?? urlParam;
+  // The loader only passes routeParam on an event subdomain, where it IS the label.
+  const subdomainLabel = routeParamProp ?? null;
   const location = useLocation();
   const rawOccurrenceId = occurrenceIdProp ?? new URLSearchParams(location.search).get('occurrenceId');
   const requestedOccurrenceId = rawOccurrenceId && UUID_RE.test(rawOccurrenceId) ? rawOccurrenceId : null;
@@ -87,12 +89,12 @@ const EventPageInner = ({ routeParam: routeParamProp, occurrenceId: occurrenceId
   if (isFestival) {
     return (
       <Suspense fallback={<FestivalFallback />}>
-        <FestivalDetail snapshot={snapshot} />
+        <FestivalDetail snapshot={snapshot} subdomainLabel={subdomainLabel} />
       </Suspense>
     );
   }
 
-  return <BentoPage eventId={validId} occurrenceId={requestedOccurrenceId} eventSlug={slug} />;
+  return <BentoPage eventId={validId} occurrenceId={requestedOccurrenceId} eventSlug={slug} subdomainLabel={subdomainLabel} />;
 };
 
 const EventPage = (props: EventPageProps) => (

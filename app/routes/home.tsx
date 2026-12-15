@@ -1,4 +1,12 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import {
+  HOME_ROOT_CITY_SLUG,
+  homeOnRootEnabled,
+  homeOnRootOnClient,
+  homeServedOnRoot,
+  london301Enabled,
+} from "@/lib/homeOnRoot";
+import { parseEventHost } from "../lib/eventSubdomain";
 import { createServerQueryClient } from "@/App";
 import { getCalendarEvents, getMapEvents, type CalendarEventRow } from "@/integrations/supabase/eventRpcs";
 import { soonestLiveStatusChangeMs, type MapEvent } from "@/modules/home-map/mapTypes";
@@ -16,7 +24,7 @@ import { stampHome } from "../cacheTags";
 import { cacheHeaders, taggedData, throwDetailNotFound } from "../detailLoader";
 import { isRealCitySlug } from "@/lib/cityValidity";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
-import { data } from "react-router";
+import { data, redirectDocument } from "react-router";
 import { isSsrLoaderTimeoutError, withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/home";
@@ -93,6 +101,24 @@ async function fetchHomeDay(
   return keys;
 }
 
+// LONDON_301 (city-home 2, src/lib/homeOnRoot.ts): with BOTH switches on, the bare
+// /city/london-gb on www / apex / *.vercel.app is a permanent move to "/" (query
+// kept: utm_*, occurrenceId). Exactly that path only (case and one trailing slash
+// forgiven): /city/london-gb/parties etc. and other cities are untouched. "/"
+// reaches this loader too (routes/index.tsx), but its path is "/", so never here.
+// A client .data fetch sees the same path: React Router strips ".data" and
+// "_routes" from request.url before loaders run. redirectDocument (301, no cache tag; a client .data request reloads the document so a stale tab cannot loop) --
+// same as the event/festival 301s.
+function london301(request: Request | undefined): void {
+  if (!request || !london301Enabled() || !homeOnRootEnabled()) return;
+  const url = new URL(request.url);
+  const path = url.pathname.toLowerCase().replace(/\/$/, "");
+  if (path !== `/city/${HOME_ROOT_CITY_SLUG}`) return;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
+  if (parseEventHost(host).kind !== "none") return;
+  throw redirectDocument(`/${url.search}`, 301);
+}
+
 // Framework route for /city/:slug (the homepage) -- on-demand SSR + tagged ISR
 // (moved off build-time prerender, which froze the dehydrated feed at deploy time
 // with no revalidation, so a swapped cover / cancelled event stayed stale in the
@@ -111,7 +137,9 @@ async function fetchHomeDay(
 // deadline or DB failure renders as.
 const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function loaderImpl({
   params,
+  request,
 }: Route.LoaderArgs) {
+  london301(request);
   const citySlug = (params.slug ?? "").toLowerCase();
   const qc = createServerQueryClient();
 
@@ -294,6 +322,7 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
   return taggedData(
     {
       dehydratedState: dehydrate(qc),
+      citySlug,
       cityDisplay: cityDisplayFromSlug(citySlug),
       seoEventLinks,
       todayKey,
@@ -363,6 +392,7 @@ export async function loader(args: Route.LoaderArgs) {
     return data(
       {
         dehydratedState: dehydrate(createServerQueryClient()),
+        citySlug,
         cityDisplay: cityDisplayFromSlug(citySlug),
         seoEventLinks: [] as Array<{ href: string; name: string }>,
         todayKey: londonDateKey(new Date(nowMs)),
@@ -373,13 +403,22 @@ export async function loader(args: Route.LoaderArgs) {
   }
 }
 
-export const meta: Route.MetaFunction = ({ data, params }) =>
-  seoInputToMeta(
+export const meta: Route.MetaFunction = ({ data, params, matches }) => {
+  // The root loader's answer, when the root match exists: right on both server
+  // and client, even on a client navigation before Root has recorded the flag.
+  const rootMatch = (matches as Array<{ id?: string; data?: unknown }> | undefined)?.find((m) => m?.id === "root");
+  const rootSays = rootMatch ? (rootMatch.data as { homeOnRoot?: boolean } | undefined)?.homeOnRoot === true : undefined;
+  return seoInputToMeta(
     buildSeoForRoute("home", {
       cityDisplay: data?.cityDisplay,
-      entitySlug: params.slug ? params.slug.toLowerCase() : undefined,
+      // Slug from loader data first: "/" (HOME_ON_ROOT, routes/index.tsx) has no
+      // :slug param. /city/:slug output is unchanged (data.citySlug === slug).
+      entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
+      // meta runs on the server (env) and on the client (root loader's answer).
+      homeOnRoot: rootSays ?? (typeof document === "undefined" ? homeServedOnRoot() : homeOnRootOnClient()),
     }),
   );
+};
 
 // Edge-cache the SSR response (s-maxage/SWR) + forward the loader's Vercel-Cache-Tag
 // so a content edit can purge it on demand. Mirrors the detail routes (event.tsx).
@@ -397,7 +436,7 @@ export default function HomeRoute({ loaderData, params }: Route.ComponentProps) 
     <HydrationBoundary state={loaderData.dehydratedState}>
       {/* key by slug so /city/a → /city/b fully remounts (matches today's
           location.pathname-keyed <Routes>). */}
-      <InitialVisiblePageTransition key={params.slug}>
+      <InitialVisiblePageTransition key={loaderData.citySlug ?? params.slug}>
         <Index todayKey={loaderData.todayKey} serverNowMs={loaderData.nowMs} />
         {/* Loader-data-driven so server and client render byte-identically
             (zero hydration-mismatch surface). sr-only: invisible, but a real

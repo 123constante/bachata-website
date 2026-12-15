@@ -18,7 +18,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 
-import OneEvent from '../OneEvent';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { comingCard, parseEventWorkspace } from '../eventModel';
 import { DRAFT, FROZEN, answer, day, defaultWorld, mount, series, today, type Occ, type World } from '@/modules/organiser/flows/add/__tests__/fixtures';
@@ -37,7 +36,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const routes = <Route path="/account/o/events/:seriesId" element={<OneEvent />} />;
 const coming = (id: string, n: number): Occ => ({ id, date: day(n), status: 'scheduled', version: 1 });
 const past = (id: string, n: number): Occ => ({ id, date: day(-n), status: 'scheduled', version: 1 });
 const cancelledComing = (id: string, n: number): Occ => ({ id, date: day(n), status: 'cancelled', version: 1 });
@@ -58,32 +56,6 @@ async function card() {
     none: el.querySelector('[data-testid="org-coming-none"]') !== null,
   };
 }
-
-describe('Coming dates card: rows and count from the same dates (one event screen)', () => {
-  const rows: Array<{ name: string; ws: Occ[]; home: Occ[]; expect: { rows: number; more: string | null; none: boolean } }> = [
-    { name: 'Home lists none, the workspace holds 1 coming date (the screenshot)', ws: [coming('c1', 3)], home: [],
-      expect: { rows: 1, more: null, none: false } },
-    { name: '0 coming dates + 1 past date', ws: [past('p1', 4)], home: [], expect: { rows: 0, more: null, none: true } },
-    { name: '0 coming dates + 1 cancelled coming date', ws: [cancelledComing('x1', 4)], home: [], expect: { rows: 0, more: null, none: true } },
-    { name: '0 coming dates + 1 past + 1 cancelled', ws: [past('p1', 4), cancelledComing('x1', 4)], home: [], expect: { rows: 0, more: null, none: true } },
-    { name: 'Home lists 3 of 5 coming dates', ws: [1, 2, 3, 4, 5].map((n) => coming(`c${n}`, n * 7)), home: [1, 2, 3, 4, 5].map((n) => coming(`c${n}`, n * 7)),
-      expect: { rows: 3, more: '2 more', none: false } },
-    { name: 'Home lists none, the workspace holds 2 coming + 1 past', ws: [past('p1', 3), coming('c1', 2), coming('c2', 9)], home: [],
-      expect: { rows: 2, more: null, none: false } },
-  ];
-
-  for (const r of rows) {
-    it(r.name, async () => {
-      draftWith(r.ws, r.home);
-      mount(ORG_PATHS.event(DRAFT), routes);
-      const got = await card();
-      expect(got).toEqual(r.expect);
-      // The invariant: never "N more" without a list above it, never "N more" beside "No coming dates".
-      if (got.none) expect(got.more).toBeNull();
-      if (got.more) expect(got.rows).toBeGreaterThan(0);
-    });
-  }
-});
 
 describe('comingCard (pure): the invariant over shapes', () => {
   const ws = (occs: Occ[], hasMore = false) => parseEventWorkspace({

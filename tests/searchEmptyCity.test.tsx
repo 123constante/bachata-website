@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 
 const h = vi.hoisted(() => ({ city: null as string | null, seo: [] as { title?: string }[] }));
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/featureFlags', () => ({ flags: { searchV5: true, searchV6: true, searchV7: true, teacherDetail: true } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { searchV5: true, searchV7: true, teacherDetail: true } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ rpc }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));

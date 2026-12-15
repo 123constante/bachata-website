@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   derivePersonRoles,
-  otherRoles,
   peoplePath,
-  roleFromHash,
   rolePagePath,
   strongestRole,
   type PersonRole,
@@ -54,35 +52,12 @@ describe('derivePersonRoles: role combinations', () => {
   });
 });
 
-describe('roleFromHash', () => {
-  const ALL: PersonRole[] = ['teacher', 'dj', 'dancer'];
-  it.each([
-    ['#teaching', ALL, 'teacher'],
-    ['#dj', ALL, 'dj'],
-    ['#dancing', ALL, 'dancer'],
-    ['#DJ', ALL, 'dj'],
-    ['', ALL, 'teacher'],
-    ['#nonsense', ALL, 'teacher'],
-    ['#teaching', ['dj', 'dancer'] as PersonRole[], 'dj'],
-    ['#dancing', ['teacher'] as PersonRole[], 'teacher'],
-  ])('hash %j over %j opens %s', (hash, roles, expected) => {
-    expect(roleFromHash(hash, roles)).toBe(expected);
-  });
-});
-
 describe('links', () => {
-  it('role pages and person tabs', () => {
+  it('role pages and the person page', () => {
     expect(rolePagePath('teacher', 'ana-g')).toBe('/teachers/ana-g');
     expect(rolePagePath('dj', 'ana-g')).toBe('/djs/ana-g');
     expect(rolePagePath('dancer', 'ana-g')).toBe('/dancers/ana-g');
     expect(peoplePath('ana-g')).toBe('/people/ana-g');
-    expect(peoplePath('ana-g', 'teacher')).toBe('/people/ana-g#teaching');
-    expect(peoplePath('ana-g', 'dj')).toBe('/people/ana-g#dj');
-    expect(peoplePath('ana-g', 'dancer')).toBe('/people/ana-g#dancing');
-  });
-  it('"Also" lists every other role in tab order', () => {
-    expect(otherRoles(['teacher', 'dj', 'dancer'], 'dj')).toEqual(['teacher', 'dancer']);
-    expect(otherRoles(['dancer'], 'dancer')).toEqual([]);
   });
 });
 

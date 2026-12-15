@@ -168,16 +168,17 @@ export type HeldSend = (step: WriteStep, seriesVersion: number | null, occurrenc
 
 /** Runs the plan minus the steps that landed; returns the hold to keep (null once every step landed). */
 export async function runHeld(steps: readonly WriteStep[], hold: SaveHold | null, seriesVersion: number | null, send: HeldSend,
-  newKey: () => string): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null }> {
+  newKey: () => string): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null; landed: number }> {
   const h: SaveHold = hold ?? { keys: {}, landed: [], occ: {}, seriesVersion: null };
   const sigs = new Map(steps.map((s) => [s, stepSig(s)] as const));
   const todo = steps.filter((s) => !h.landed.includes(sigs.get(s)!));
   const keys = { ...h.keys };
   for (const s of todo) keys[sigs.get(s)!] ??= newKey();
   const r = await runPlan(todo, 0, h.seriesVersion ?? seriesVersion, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ);
-  if (!r.error) return { hold: null, failed: [], error: null };
+  if (!r.error) return { hold: null, failed: [], error: null, landed: steps.length };
   const landed = [...h.landed, ...todo.slice(0, r.done).map((s) => sigs.get(s)!)];
-  return { hold: { keys, landed, occ: r.occ, seriesVersion: r.seriesVersion }, failed: r.failed, error: r.error };
+  // `landed` counts the steps of THIS plan that are in, so a caller can say "3 of 5".
+  return { hold: { keys, landed, occ: r.occ, seriesVersion: r.seriesVersion }, failed: r.failed, error: r.error, landed: steps.filter((s) => landed.includes(sigs.get(s)!)).length };
 }
 
 /** Finding 15a: an end at or before the start saves as ends next day. Times 'HH:MM'. */

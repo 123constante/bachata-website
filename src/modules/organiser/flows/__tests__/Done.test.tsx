@@ -9,7 +9,6 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(async 
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import Done from '../Done';
 import { goDone, type DoneState } from '../doneState';
-import { coverDone } from '../fix/coverModel';
 
 afterEach(cleanup);
 
@@ -62,7 +61,6 @@ describe('Done (D29, D49, D51, D61)', () => {
   // INT2: S6 and S7 both added `nextLabel`; ONE definition serves both callers.
   it.each([
     ['team removal (S6)', { title: 'Removed', message: 'Removed from the team', seriesId: null, next: ORG_PATHS.teamAdd, nextLabel: 'Add them back' } as DoneState],
-    ['cover added (S7)', coverDone('s1')],
   ])('%s shows its own `nextLabel`', (_who, state) => {
     renderAt(state);
     const labels = within(screen.getByTestId('org-done')).getAllByRole('button').map((b) => b.textContent);

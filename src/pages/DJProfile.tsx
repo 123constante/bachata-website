@@ -8,42 +8,29 @@ import { Skeleton } from '@/components/ui/skeleton';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs, renderBreadcrumbListJsonLd } from '@/lib/breadcrumbs';
 import { useEntitySlugOrId, useCanonicalReplaceState, SITE_ORIGIN } from '@/lib/seo';
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import { useProfileProgramAppearances } from '@/hooks/useProfileProgramAppearances';
 import { useAuth } from '@/hooks/useAuth';
 import { londonTodayKey } from '@/lib/londonDate';
 import { resolvePublicName } from '@/lib/publicName';
-import { AlsoRoles } from '@/modules/person-page/AlsoRoles';
 import { flags } from '@/lib/featureFlags';
 import { DjRolePage } from '@/components/dj/DjRolePage';
 import { djRoleFields } from '@/components/dj/djRoleModel';
 import { HUB, WALL, WALL_FADE } from '@/modules/person-page/wall/tokens';
 import { SHARE_MESSAGES, shareDancerPage, type ShareOutcome } from '@/modules/dancer-app/public-page/model';
-import { splitInstagramWebsite } from '@/components/dj/djContacts';
 import { djInkTheme, useDjPageFonts } from '@/components/dj/djPageTheme';
-import {
-  DjHero,
-  DjContactPanel,
-  DjListen,
-  DjGenresEq,
-  DjUpcoming,
-  DjPlayedAt,
-  DjGallery,
-  DjTextCard,
-  DjGuestbookStub,
-  type DjGig,
-} from '@/components/dj/DjTiles';
+import type { DjGig } from '@/components/dj/djRoleModel';
 import { PersonFrame, WorldPage } from '@/modules/person-page/frame';
 import { DjWorld, djWorldView } from '@/modules/person-page/worlds/dj';
 import { WORLD } from '@/modules/person-page/worlds/tokens';
 import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
-import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
 import { personCardPhoto } from '@/lib/seo/personCard';
 import { fetchPublicExtras } from '@/modules/dancer-app/api/rpc';
 import { personTemplateModel, type TemplateClass } from '@/modules/person-page/template/model';
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
 import { classesStateOf } from '@/modules/person-page/template/TeacherCard';
 import { DjCard } from '@/modules/person-page/template/DjCard';
+import { RestoreRolePage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
+import { DjCards } from '@/modules/person-page/restore/TeacherDjCards';
 
 type DJRow = {
   id: string;
@@ -68,14 +55,11 @@ type DJRow = {
   mixcloud: string | null;
   pricing: string | null;
   // Prod 2026-10-22: faq is `[]` for 21 of 40 DJs, not a string. The W2-C page reads every field through
-  // djRoleFields; this type stays as today's page reads it.
+  // djRoleFields.
   faq: string | null;
   gallery_urls: string[] | null;
   languages: string[] | null;
   achievements: string[] | null;
-  // Not currently surfaced by get_public_dj_v1; optional so the contact panel
-  // lights up automatically once the RPC exposes phone (queued follow-up).
-  phone?: string | null;
   upcoming_events: unknown;
 };
 
@@ -138,7 +122,8 @@ const DjShare = ({ title, path }: { title: string; path: string }) => {
  */
 const noSubscribe = () => () => {};
 
-function DjTemplatePage({ id, slug, dj, appearances }: { id: string; slug?: string | null; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined } }) {
+/** restore: the dancer-restore look (flags.dancerRestore && personTemplate), same reads and model. */
+function DjTemplatePage({ id, slug, dj, appearances, restore = false }: { id: string; slug?: string | null; dj: DJRow; appearances: { data?: unknown; isLoading: boolean; isError: boolean } & { rows: TemplateClass[] | undefined }; restore?: boolean }) {
   const person = usePersonSnapshot(id);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   // Hidden profile (null) or error = no bio and no extras languages; About is optional, so never an error line.
@@ -180,9 +165,12 @@ function DjTemplatePage({ id, slug, dj, appearances }: { id: string; slug?: stri
     [id, slug, snap, dj, extras, appearances.rows],
   );
   const breadcrumbs = buildBreadcrumbs('dj.detail', { entityName: model.top.name ?? undefined, isLoading: false });
-  const card = model.roleCard.kind === 'dj'
-    ? <DjCard card={model.roleCard} eventsState={classesStateOf({ mounted, isLoading: appearances.isLoading, isError: appearances.isError, data: appearances.data })} />
-    : null;
+  const eventsState = classesStateOf({ mounted, isLoading: appearances.isLoading, isError: appearances.isError, data: appearances.data });
+  if (restore) {
+    const cards = model.roleCard.kind === 'dj' ? <DjCards card={model.roleCard} about={model.about} state={eventsState} /> : null;
+    return <RestoreRolePage role="dj" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, firstPhoto(dj.photo_url))} cards={cards} onRetry={() => {}} />;
+  }
+  const card = model.roleCard.kind === 'dj' ? <DjCard card={model.roleCard} eventsState={eventsState} /> : null;
   return (
     <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/djs">
       <PersonTemplate model={model} photo={personCardPhoto(null, firstPhoto(dj.photo_url))} roleCard={card} tabsPending={!person.answered} />
@@ -204,12 +192,11 @@ const DJProfile = () => {
   const { pathname } = useLocation();
   // D8'': the world's invite is for signed-out visitors (reading it renders nothing on the flag-OFF page).
   const { user } = useAuth();
-  const embedded = useEmbeddedProfile();
-  // People arc S3: the DJ world on the shared frame (flags.personWorlds), never inside a /people/:id tab.
-  const worlds = flags.personWorlds && !embedded;
+  // People arc S3: the DJ world on the shared frame (flags.personWorlds).
+  const worlds = flags.personWorlds;
   const person = usePersonSnapshot(worlds ? id : undefined);
 
-  const { data: dj, isLoading, error } = useQuery({
+  const { data: dj, isLoading, error, refetch } = useQuery({
     queryKey: ['dj-profile', id],
     queryFn: async () => {
       if (!id) throw new Error('DJ ID is required');
@@ -279,9 +266,16 @@ const DJProfile = () => {
     return { upcoming: up, past: pastGigs, isLive: live };
   }, [appearances]);
 
-  // Person template (flags.personTemplate ON; wins over personWorlds and personHub). Missing/error falls
+  // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, not-found and failed too, in the restored page.
+  if (flags.dancerRestore && flags.personTemplate) {
+    const status = restoreStatus(isLoading || resolved.isLoading, error, !!(dj && id), 'DJ not found');
+    const rows = { data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances };
+    if (status === 'ready' && dj && id) return <DjTemplatePage id={id} slug={resolved.slug} dj={dj} appearances={rows} restore />;
+    return <RestoreRolePage role="dj" id={id} slug={resolved.slug} status={status} onRetry={() => void refetch()} />;
+  }
+  // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls
   // through to the existing not-found states. Flag OFF: skipped, the page is as before.
-  if (flags.personTemplate && !embedded && (isLoading || (dj && id && !error))) {
+  if (flags.personTemplate && (isLoading || (dj && id && !error))) {
     if (isLoading || !dj || !id) {
       return (
         <PersonTemplateShell breadcrumbs={buildBreadcrumbs('dj.detail', { entityName: undefined, isLoading: true })} backHref="/djs">
@@ -321,7 +315,7 @@ const DJProfile = () => {
     );
   }
 
-  if (isLoading && flags.personHub && !embedded) {
+  if (isLoading) {
     // W2-C: the placeholder paints the warm ground the page arrives on (no dark-to-warm flash).
     return (
       <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="wall">
@@ -330,22 +324,6 @@ const DJProfile = () => {
             <Skeleton className="h-11 w-48 rounded-[12px]" style={{ background: WALL.card }} />
             <Skeleton className="h-72 w-full rounded-[24px]" style={{ background: WALL.card }} />
             <Skeleton className="h-40 w-full rounded-[14px]" style={{ background: WALL.card }} />
-          </div>
-        </div>
-      </GlobalLayout>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" gradientPalette="dj">
-        <div style={{ ...(djInkTheme as React.CSSProperties), background: 'var(--dj-bg)', fontFamily: 'var(--dj-body)' }} className="min-h-screen pb-24">
-          <div className="mx-auto w-full max-w-6xl space-y-4 px-3 pt-4 sm:px-5 md:px-8">
-            <Skeleton className="h-52 w-full rounded-[22px]" style={{ background: 'rgba(246,241,234,0.06)' }} />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Skeleton className="h-40 rounded-[22px]" style={{ background: 'rgba(246,241,234,0.06)' }} />
-              <Skeleton className="h-40 rounded-[22px]" style={{ background: 'rgba(246,241,234,0.06)' }} />
-            </div>
           </div>
         </div>
       </GlobalLayout>
@@ -368,15 +346,12 @@ const DJProfile = () => {
   }
 
   // showSubheader={false} drops PageBreadcrumb, which is what normally emits the
-  // BreadcrumbList JSON-LD, so emit it here (same canonical origin). Embedded as a
-  // /people/:id tab, the person page owns the head and the breadcrumbs.
+  // BreadcrumbList JSON-LD, so emit it here (same canonical origin).
   const sharePath = resolved.slug ? `/djs/${resolved.slug}` : `/djs/${routeParam ?? dj.id}`;
-  const breadcrumbJsonLd = embedded
-    ? null
-    : renderBreadcrumbListJsonLd({ crumbs: djBreadcrumbs, origin: SITE_ORIGIN, currentUrl: SITE_ORIGIN + sharePath });
+  const breadcrumbJsonLd = renderBreadcrumbListJsonLd({ crumbs: djBreadcrumbs, origin: SITE_ORIGIN, currentUrl: SITE_ORIGIN + sharePath });
 
   // People arc S3 (flags.personWorlds ON): PersonFrame (Back, Share, role tabs) and the DJ world.
-  // Flag OFF, and in a /people/:id tab, everything below is unchanged.
+  // Flag OFF: everything below is unchanged.
   if (worlds) {
     const f = djRoleFields(dj as unknown as Record<string, unknown>);
     const view = djWorldView({
@@ -394,7 +369,7 @@ const DJProfile = () => {
         world="dj"
         breadcrumbs={djBreadcrumbs}
         backHref="/djs"
-        head={breadcrumbJsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} /> : null}
+        head={<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />}
       >
         <PersonFrame
           backHref="/djs"
@@ -416,167 +391,34 @@ const DJProfile = () => {
     );
   }
 
-  // W2-C (flags.personHub ON): the D-C page on the hub's warm ground, with the Back row + role
-  // switcher. Flag OFF, and in a /people/:id tab, the page below is unchanged.
-  if (flags.personHub && !embedded) {
-    // Every field through ONE boundary (djRoleFields): the RPC hands back arrays where the type says
-    // string (faq), so this page never reads `dj.*` text raw. It sits above today's reads, which assume strings.
-    const f = djRoleFields(dj as unknown as Record<string, unknown>);
-    // The warm `wall` ground under the page too: its bottom fade otherwise lands on the site's graphite
-    // default (measured: rgb(30,20,16) -> rgb(14,18,21) below Share, docs/design/w2c-build.md).
-    return (
-      <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="wall">
-        {breadcrumbJsonLd ? (
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
-        ) : null}
-        <DjRolePage
-          id={id}
-          slug={resolved.slug}
-          name={displayName}
-          photoUrl={f.photoUrl}
-          nationalityCode={f.nationalityCode}
-          cityName={f.cityName}
-          bio={f.bio}
-          isLive={isLive}
-          upcoming={upcoming}
-          datesLoading={!appearancesFetched}
-          datesFailed={appearancesFailed}
-          gallery={f.gallery}
-          links={f.links}
-          faq={f.faq}
-          pricing={f.pricing}
-          share={<DjShare title={`${displayName} on Bachata Calendar`} path={sharePath} />}
-        />
-      </GlobalLayout>
-    );
-  }
-
-  const genres = Array.isArray(dj.genres) ? dj.genres.filter(Boolean) : [];
-  const gallery = Array.isArray(dj.gallery_urls) ? dj.gallery_urls.filter(Boolean) : [];
-  const photoUrl = firstPhoto(dj.photo_url);
-  const totalGigs = (appearances ?? []).filter((a) => a.event_id).length;
-
-  const { instagram: igLink, website: webLink } = splitInstagramWebsite(dj.instagram, dj.website);
-  const hasContact = !!(igLink || webLink || dj.soundcloud || dj.mixcloud || dj.facebook || dj.phone);
-  const hasListen = !!(dj.soundcloud || dj.mixcloud);
-
+  // W2-C: the D-C page on the hub's warm ground, with the Back row + role
+  // switcher.
+  // Every field through ONE boundary (djRoleFields): the RPC hands back arrays where the type says
+  // string (faq), so this page never reads `dj.*` text raw.
+  const f = djRoleFields(dj as unknown as Record<string, unknown>);
+  // The warm `wall` ground under the page too: its bottom fade otherwise lands on the site's graphite
+  // default (measured: rgb(30,20,16) -> rgb(14,18,21) below Share, docs/design/w2c-build.md).
   return (
-    <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="dj">
-      {breadcrumbJsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
-      ) : null}
-      <div
-        className="min-h-screen pb-24"
-        style={{ ...(djInkTheme as React.CSSProperties), background: 'var(--dj-bg)', color: 'var(--dj-cream)', fontFamily: 'var(--dj-body)' }}
-      >
-        <div className="mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5 md:px-8">
-          <div className="flex items-center justify-between" style={{ minHeight: 44 }} data-testid="dj-head">
-            <Link to="/djs" className="inline-flex items-center gap-2 px-1 text-[15px] font-bold" style={{ minHeight: 44, color: GOLD }} data-testid="dj-back">
-              <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-            </Link>
-            <DjShare title={`${displayName} on Bachata Calendar`} path={sharePath} />
-          </div>
-          <AlsoRoles current="dj" id={id} slug={resolved.slug} className="pt-1" />
-          {embedded ? null : <AmbassadorBadge profileId={id} />}
-        </div>
-        <div className="dj-bento mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5 md:px-8 md:pt-6">
-          <section className="dj-hero">
-            <DjHero
-              name={displayName}
-              photoUrl={photoUrl}
-              cityName={dj.city_name}
-              nationality={dj.nationality}
-              nationalityCode={dj.nationality_code}
-              bio={dj.bio}
-              isLive={isLive}
-              stats={{ gigs: totalGigs || null, upcoming: upcoming.length || null, genres: genres.length || null }}
-            />
-          </section>
-
-          {hasContact ? (
-            <section className="dj-contact">
-              <DjContactPanel
-                name={displayName}
-                instagram={igLink}
-                website={webLink}
-                soundcloud={dj.soundcloud}
-                mixcloud={dj.mixcloud}
-                facebook={dj.facebook}
-                phone={dj.phone}
-              />
-            </section>
-          ) : null}
-
-          {hasListen ? (
-            <section className="dj-listen">
-              <DjListen soundcloud={dj.soundcloud} mixcloud={dj.mixcloud} />
-            </section>
-          ) : null}
-
-          {genres.length > 0 ? (
-            <section className="dj-genres">
-              <DjGenresEq genres={genres} />
-            </section>
-          ) : null}
-
-          {upcoming.length > 0 ? (
-            <section className="dj-upcoming">
-              <DjUpcoming gigs={upcoming} />
-            </section>
-          ) : null}
-
-          {past.length > 0 ? (
-            <section className="dj-playedat">
-              <DjPlayedAt gigs={past} totalCount={past.length} />
-            </section>
-          ) : null}
-
-          {gallery.length > 0 ? (
-            <section className="dj-gallery">
-              <DjGallery urls={gallery} name={displayName} />
-            </section>
-          ) : null}
-
-          {dj.faq ? (
-            <section className="dj-text">
-              <DjTextCard title="FAQ" body={dj.faq} />
-            </section>
-          ) : null}
-
-          {dj.pricing ? (
-            <section className="dj-text">
-              <DjTextCard title="Pricing" body={dj.pricing} />
-            </section>
-          ) : null}
-
-          <section className="dj-guestbook">
-            <DjGuestbookStub />
-          </section>
-        </div>
-
-        <style>{`
-          .dj-bento { display: grid; grid-template-columns: 1fr; gap: 16px; }
-          @media (min-width: 1024px) {
-            .dj-bento { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; grid-auto-flow: row dense; }
-            .dj-hero      { grid-column: span 8; }
-            .dj-contact   { grid-column: span 4; }
-            .dj-listen    { grid-column: span 8; }
-            .dj-genres    { grid-column: span 4; }
-            .dj-upcoming  { grid-column: span 8; }
-            .dj-playedat  { grid-column: span 4; }
-            .dj-gallery   { grid-column: span 8; }
-            .dj-text      { grid-column: span 4; }
-            .dj-guestbook { grid-column: span 12; }
-          }
-          @keyframes dj-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-          @keyframes dj-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-          @keyframes dj-pulse { 0%,100% { opacity: 0.45; } 50% { opacity: 1; } }
-          @keyframes dj-eqbar { 0%,100% { transform: scaleY(0.9); } 50% { transform: scaleY(1.06); } }
-          @media (prefers-reduced-motion: reduce) {
-            .dj-bento *, .dj-bento *::before, .dj-bento *::after { animation: none !important; }
-          }
-        `}</style>
-      </div>
+    <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" showSubheader={false} gradientPalette="wall">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
+      <DjRolePage
+        id={id}
+        slug={resolved.slug}
+        name={displayName}
+        photoUrl={f.photoUrl}
+        nationalityCode={f.nationalityCode}
+        cityName={f.cityName}
+        bio={f.bio}
+        isLive={isLive}
+        upcoming={upcoming}
+        datesLoading={!appearancesFetched}
+        datesFailed={appearancesFailed}
+        gallery={f.gallery}
+        links={f.links}
+        faq={f.faq}
+        pricing={f.pricing}
+        share={<DjShare title={`${displayName} on Bachata Calendar`} path={sharePath} />}
+      />
     </GlobalLayout>
   );
 };

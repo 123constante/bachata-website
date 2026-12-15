@@ -269,8 +269,9 @@ export function TypeSheet({ type, draft, onDraft, organiserId, seriesId, ctx, ha
     } catch (e) {
       if (mainSaved && earlyCmd) {
         void queryClient.invalidateQueries({ queryKey: managedKey(seriesId) });
-        if (alive.current) { setEarlyError(earlyReasonMessage(null)); setServerError('The rest of the ticket was saved, but the early bird price was not.'); }
-        else onLate(named(`early bird price not saved. ${earlyReasonMessage(null)}`), false, type?.id);
+        const words = gated(e, () => earlyReasonMessage(null));
+        if (alive.current) { if (words !== null) setEarlyError(words); setServerError('The rest of the ticket was saved, but the early bird price was not.'); }
+        else onLate(named(`early bird price not saved. ${words ?? GATE_LATE}`), false, type?.id);
         return;
       }
       const words = gated(e, () => reasonMessage(null));

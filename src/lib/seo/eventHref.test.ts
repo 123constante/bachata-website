@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const mockFlags = vi.hoisted(() => ({ eventSubdomainLinks: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: mockFlags }));
 
-import { eventHref, EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
+import { absoluteEventHref, eventHref, EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
 import { buildNightHref } from '@/modules/event-page/bento/nextPublicNight';
 
 const UUID = '3f2b8c1e-1111-4222-8333-444455556666';
@@ -52,6 +52,14 @@ describe('eventHref', () => {
     mockFlags.eventSubdomainLinks = true;
     expect(buildNightHref('luxlounge', 'd')).toBe('https://luxlounge.bachatacalendar.co.uk/?occurrenceId=d');
     expect(buildNightHref(UUID, 'd')).toBe(`/event/${UUID}?occurrenceId=d`);
+  });
+
+  it('absoluteEventHref never doubles the host (JSON-LD urls)', () => {
+    const O = 'https://www.bachatacalendar.co.uk';
+    expect(absoluteEventHref(O, { slug: 'luxlounge', event_id: UUID })).toBe(`${O}/event/luxlounge`);
+    mockFlags.eventSubdomainLinks = true;
+    expect(absoluteEventHref(O, { slug: 'luxlounge', event_id: UUID })).toBe('https://luxlounge.bachatacalendar.co.uk/');
+    expect(absoluteEventHref(O, { slug: 'lux-lounge', event_id: UUID })).toBe(`${O}/event/lux-lounge`);
   });
 
   it('client reserved list equals the server list (app/lib/eventSubdomain.ts)', () => {

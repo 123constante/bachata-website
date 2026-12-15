@@ -1,0 +1,18 @@
+/* R4NightRefund look="night": the refund block on the event page's cancelled date (owner mockup ev-c). px, not rem. */
+.rn { font: inherit; }
+.rn-line { margin: 14px 0 8px; font-size: 20px; line-height: 27px; font-weight: 800; color: #1D0A03; }
+.rn-all { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: #B3261E; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rn-ok { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: #E6F4EA; color: #17713A; font-size: 15px; font-weight: 600; text-align: center; }
+.rn-err { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: #FDECEA; color: #9A1C1C; font-size: 15px; font-weight: 600; text-align: center; }
+.rn-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.rn-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid #E7E2DE; }
+.rn-body { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; }
+.rn-name { font-size: 15px; font-weight: 700; color: #1D0A03; }
+.rn-sub { font-size: 15px; color: #6B5F57; }
+.rn-note { font-size: 13px; }
+.rn-one { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: #B9481A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.rn-done { font-size: 15px; color: #6B5F57; }
+.rn-foot { margin: 10px 0 0; font-size: 13px; color: #6B5F57; }
+.rn-sheet .r4-btn { height: 52px; border-radius: 14px; font-size: 15px; font-weight: 700; }
+.rn-sheet .r4-btn.r4-btn-danger { background: #B3261E; color: #FFFFFF; }
+.rn-sheet .r4-btn.r4-btn-quiet { background: #FFFFFF; color: #1D0A03; box-shadow: inset 0 0 0 1px #E7E2DE; }

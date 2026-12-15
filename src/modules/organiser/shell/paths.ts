@@ -78,7 +78,7 @@ export const ORG_PATHS = {
 
   // Deprecated: main's two keys, kept on main's URLs so the screens and tests
   // that still use them keep working; OrganiserRoutes redirects each (replace)
-  // to its R1 path (legacyPaths.ts moduleLegacyPath). Each goes when the slice
+  // to its R1 path (see OrganiserRoutes). Each goes when the slice
   // that rewrites its last caller lands (S1, S2, S4, S5, S7).
   /** @deprecated use `newWhat` (redirects there). */
   newEvent: `${ORG_BASE}/events/new`,

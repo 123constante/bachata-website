@@ -41,7 +41,7 @@ export const OTP_RATE_LIMITED_MESSAGE = "We sent you a code a moment ago. Wait a
 
 // The one WhatsApp number, with a prefill that fits a person signing up (not the
 // organiser "list my events" one): derived from the shared link, never a 2nd copy.
-const whatsAppWith = (text: string) => `${WHATSAPP_GET_LISTED_URL.split("?")[0]}?text=${encodeURIComponent(text)}`;
+export const whatsAppWith = (text: string) => `${WHATSAPP_GET_LISTED_URL.split("?")[0]}?text=${encodeURIComponent(text)}`;
 export const SIGNUP_HELP_WHATSAPP_URL = whatsAppWith("Hi! I'm trying to create an account on Bachata Calendar.");
 
 export const OTP_NO_ACCOUNT_NOTICE = "No account for this email yet. Create one to continue.";
@@ -111,7 +111,8 @@ const isBuyerTicketsReturnTo = (returnTo: string): boolean => BUYER_TICKETS_RETU
 // /door: a door invite link (organiser R4 slice a) and a door-seat holder's door screen.
 const TASK_PATHS = ["/invite", "/account", "/app", "/finish-profile", "/door"];
 // Only UNDER it: /organisers/<page> holds the claim card; /organisers alone is the browse directory.
-const TASK_PREFIXES = ["/organisers/"];
+// /join/class/<code> (class invite) and /claim/<token> (claim, teacher claim, teacher link) are tasks too.
+const TASK_PREFIXES = ["/organisers/", "/join/class/", "/claim/"];
 
 /** A returnTo that carries a task (claim, invite, a signed-in screen), not just a page someone was browsing. */
 export function isTaskReturnTo(returnTo: string): boolean {

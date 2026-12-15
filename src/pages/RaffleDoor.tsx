@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
-import { flags } from '@/lib/featureFlags';
 import { londonDateKey, londonDaysBetweenKeys, parseUtcIso } from '@/lib/londonDate';
 import { useSeo } from '@/lib/seo';
 import { parseMyWinTokens } from '@/modules/dancer-app/screens/home/raffleWinModel';
@@ -191,9 +190,7 @@ export function DoorScreen(props: { view: View; busy: boolean; onAdmit: () => vo
         <>
           {card}
           <p className="mt-3 text-sm text-muted-foreground" data-testid="door-used-at">
-            {flags.raffleDoorTime
-              ? `${formatUsedAt(result.admittedAtLocal)}.`
-              : `This prize was used at ${result.admittedAtLocal}.`}
+            {`${formatUsedAt(result.admittedAtLocal)}.`}
           </p>
           <p className="mt-2 text-sm font-semibold" data-testid="door-photo-rule">
             {result.photoUrl

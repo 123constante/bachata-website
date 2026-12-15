@@ -78,6 +78,7 @@ export const V2 = {
   bringNightBack: 'Bring this night back',
   shareNight: 'Share this night',
   copyLink: 'Copy link',
+  sendWhatsapp: 'Send to WhatsApp',
   share: 'Share',
   copied: 'Link copied',
   copyFrom: 'Copy changes from another date',
@@ -170,6 +171,9 @@ export const V2 = {
   // night hub (slice 5)
   goingN: (n: number) => `${n} going`,
   ticketsSold: 'Tickets sold',
+  sold: 'Sold',
+  guests: 'Guests',
+  inTheRaffle: 'In the raffle',
   money: 'Money',
   afterFees: 'after fees',
   thisNight: 'This night',
@@ -370,6 +374,10 @@ export const V2 = {
     linkTitle: 'Link to buy tickets',
     savedOne: 'Saved',
     gone: 'This night has gone.',
+    matchTitle: 'Tickets',
+    matchWhy: 'This changes the price for this event only. Other events keep the usual price.',
+    publish: 'Publish change',
+    earlyBirdWhy: 'This ticket has an early bird, so its price can\u2019t change for one night.',
   },
   /** Ways in rebuild W2: the one-line-per-fact Tickets summary. Punctuation as HTML entities in the view; \u escapes here. */
   waysInSummary: {

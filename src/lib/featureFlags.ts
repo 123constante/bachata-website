@@ -9,11 +9,37 @@
 // work isn't blocked.
 
 export const flags = {
-  teachersDirectory:   import.meta.env.VITE_ENABLE_TEACHERS_DIRECTORY === 'true',
+  // Extra date on a repeating event (organiser adds one date by hand; slice S3a is logic only, no screen yet). OFF = no such button.
+  organiserExtraDate: import.meta.env.VITE_ENABLE_ORGANISER_EXTRA_DATE === 'true',
+  // Remove event on the organiser screen keeps past dates (series.remove: ends or archives, server decides). OFF = today's Remove (archive).
+  organiserKeepPast: import.meta.env.VITE_ENABLE_ORGANISER_KEEP_PAST === 'true',
+  // Create page picker (2+ organiser pages) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  organiserMatchCreatePicker: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE_PICKER === 'true',
+  // Start screens "no organiser page" and "Ask the team" match their frozen mockup at 390x844 (needs organiserMatchCreatePicker too). Look only. OFF = today's screens.
+  organiserMatchStart: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_START === 'true',
+  // Loading, slow signal, no signal, error and not-yours look the same everywhere (states-kit mockup); part A mounts them on the event page gate. Look only. OFF = today's screens.
+  // New event is one page with bottom sheets (frozen mockup, 390x844); part A is the page shell only. OFF = today's create.
+  organiserMatchCreate: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_CREATE === 'true',
+  organiserMatchStates: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_STATES === 'true',
+  // My events (organiserMatchMyEvents): a plain list when every coming event is a dateless draft, and the new Delete sheet look. Look only. OFF = today's screen.
+  organiserMatchDrafts: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_DRAFTS === 'true',
+  // Organiser My events (/account/p3/events, organiserLookEvents ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  organiserMatchMyEvents: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_MY_EVENTS === 'true',
+  // An archived (finished) event opens My events dimmed behind a bottom pop-up, as its frozen mockup (offcal). Look only. OFF = today's "This event has finished" card.
+  organiserMatchFinishedPopup: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FINISHED_POPUP === 'true',
+  // Organiser Home (organiserHomeV2 ON) matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  // Test page /account/p3/fixture/home?case=<case>: the flag-on Home with each mockup case's data, for pixel diffs. OFF = no such route.
+  organiserMatchFixtures: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_FIXTURES === 'true',
+  organiserMatchHome: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_HOME === 'true',
+  organiserReviewMatch: import.meta.env.VITE_ENABLE_ORGANISER_REVIEW_MATCH === 'true',
+  organiserMatchSelling: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_SELLING === 'true',
+  // Onboarding step "Name your page" matches its frozen mockup at 390x844. Look only. OFF = today's screen.
+  organiserMatchPageName: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_PAGE_NAME === 'true',
+  // New event page, part 1 (organiser editor v2 frame: top row, date row, bottom buttons) matches the owner's drawing at 390x844. Look only. OFF = today's screen.
+  organiserMatchEventPage: import.meta.env.VITE_ENABLE_ORGANISER_MATCH_EVENT_PAGE === 'true',
   teacherDetail:       import.meta.env.VITE_ENABLE_TEACHER_DETAIL === 'true',
   organisersDirectory: import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY === 'true',
   organiserDetail:     import.meta.env.VITE_ENABLE_ORGANISER_DETAIL === 'true',
-  venueDetail:         import.meta.env.VITE_ENABLE_VENUE_DETAIL === 'true',
   // Venue add (organiser one box + address format). The live check is VENUE_ADD_ENABLED() in formatVenueAddress.ts, which reads the same env var at call time so tests can stub it; this property is what release tooling looks for.
   venueAdd:            import.meta.env.VITE_ENABLE_VENUE_ADD === 'true',
   // Venue add button at the top of the Where sheets (needs venueAdd too). OFF = today's sheets. The live check is venueAddTopEnabled() in organiser/shared/AddVenueButton.tsx; this property is what release tooling looks for.
@@ -41,17 +67,18 @@ export const flags = {
   // Event-page raffle tile opens the same black + orange /raffles entry sheet, with plainer copy and an in-sheet
   // "closed" note. Only read when raffleV2 is on. OFF = today's tile and dialog. VITE_ENABLE_RAFFLE_TILE_SHEET=true.
   raffleTileSheet:     import.meta.env.VITE_ENABLE_RAFFLE_TILE_SHEET === 'true',
-  // Door page "Already admitted": friendly London time ("Used today at 20:00") instead of the raw value.
-  // OFF = today's door screen, unchanged. Turn on with VITE_ENABLE_RAFFLE_DOOR_TIME=true.
-  raffleDoorTime:      import.meta.env.VITE_ENABLE_RAFFLE_DOOR_TIME === 'true',
   // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
   raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // /raffle/win/:token polish (shorter gate, door-photo wording, flyers, contact buttons). OFF = today's screens.
   raffleWinPolish:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_POLISH === 'true',
   // /raffle/win/:token winner-link fixes (owner build-this 2026-11-30). OFF = today's screens, unchanged.
   raffleWinFixes:      import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES === 'true',
+  // Raffle winner fixes 2: readable greeting, whole flyer, scanned card, load-failed box, short status pages. OFF = today's screens.
+  raffleWinFixes2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_FIXES2 === 'true',
   // Winner must give a real first name + a photo with a face (brief 2026-12-04). OFF = today's screens, unchanged.
   raffleWinnerRules:   import.meta.env.VITE_ENABLE_RAFFLE_WINNER_RULES === 'true',
+  // Person photo face check (src/lib/facePhoto.ts); slice 1 has no caller yet. OFF = no check.
+  facePhoto:           import.meta.env.VITE_ENABLE_FACE_PHOTO === 'true',
   // /raffle/win/:token copy trim 1 (gate + won screens; owner build-this 2026-12-02). OFF = today's screens, unchanged.
   raffleWinCopyV2:     import.meta.env.VITE_ENABLE_RAFFLE_WIN_COPY_V2 === 'true',
   // Winner honesty sheet asks "first time?" with two buttons; "been before" saves a mark (brief been-here-w3b). OFF = today's tick sheet, unchanged.
@@ -76,37 +103,21 @@ export const flags = {
   // /raffles: ONE winners list in the round-medal look (replaces the top "This week's winners" block and the
   // small-card wall). Needs raffleWinnersWallPage too. OFF = today's page, byte for byte. VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST=true.
   raffleWinnersOneList: import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_ONE_LIST === 'true',
-  // Federated search v5 (Cmd+K / mobile full-screen overlay + search_public_v5).
-  // When false the existing HeaderSearch omnibox (search_public_v4) renders
-  // unchanged, so prod is untouched until this flips per-environment.
+  // Federated search overlay (Cmd+K / mobile full-screen).
+  // When false the existing HeaderSearch omnibox renders unchanged, so prod is
+  // untouched until this flips per-environment.
   // Menu sheet v2 (bottom sheet + 3-col Explore grid). Needs navV2 too (not searchV5). OFF = old sheet.
   menuV2:              import.meta.env.VITE_ENABLE_MENU_V2 === 'true',
   searchV5:            import.meta.env.VITE_ENABLE_SEARCH_V5 === 'true',
-  // search_public_v6 = v5 + dancer-rated series level (derived_level,
-  // level_vote_count per event, unrated_event_count, p_level filter) and the
-  // level chips on /search. OFF: every search path stays on v5/v4 unchanged.
-  searchV6:            import.meta.env.VITE_ENABLE_SEARCH_V6 === 'true',
   // search_public_v7 = v6 with ONE row per person (`people`, roles as a line)
   // instead of separate teachers / djs / dancers arrays. OFF until /people/:id
   // ships (a result row links there); OFF = every search path is unchanged.
   searchV7:            import.meta.env.VITE_ENABLE_SEARCH_V7 === 'true',
   // Phone search overlay opens the Explore filters + results page (search_public_v8). OFF = today's overlay. VITE_ENABLE_SEARCH_EXPLORE=true.
   searchExplore:       import.meta.env.VITE_ENABLE_SEARCH_EXPLORE === 'true',
-  // The face wall on /djs and /dancers (src/modules/person-page/wall): 4-column big faces, role
-  // chips, filter chips, warm dark base. OFF = both pages exactly as before. Turn on with
-  // VITE_ENABLE_PEOPLE_WALL=true (Vercel env) -- no code change.
-  peopleWall:          import.meta.env.VITE_ENABLE_PEOPLE_WALL === 'true',
-  // The person hub on /people/:id (src/modules/person-page/hub): face, name, facts, then one big
-  // card per role page; wall tiles open it. OFF = the tabbed /people/:id page and the wall links
-  // exactly as before. Turn on with VITE_ENABLE_PERSON_HUB=true (Vercel env) -- no code change.
-  personHub:           import.meta.env.VITE_ENABLE_PERSON_HUB === 'true',
-  // One person-page template (top + role tabs + role card + About) on every role page; wins over personWorlds and personHub.
+  // One person-page template (top + role tabs + role card + About) on every role page; wins over personWorlds.
   // OFF = every role page exactly as before. Arc: docs/person-page/ARC.md. VITE_ENABLE_PERSON_TEMPLATE=true.
   personTemplate:      import.meta.env.VITE_ENABLE_PERSON_TEMPLATE === 'true',
-  // An Organiser card on the person hub for each organiser page the person is on the public team
-  // of (get_public_person_organisers_v1). OFF = the hub and its loader snapshot exactly as before.
-  // Turn on with VITE_ENABLE_HUB_ORGANISER_CARD=true (Vercel env) -- no code change.
-  hubOrganiserCard:    import.meta.env.VITE_ENABLE_HUB_ORGANISER_CARD === 'true',
   // The person hub shows the dancer's favourite styles, own languages and top 2 achievements. OFF = hub exactly as before.
   // Turn on with VITE_ENABLE_HUB_DANCER_FIELDS=true (Vercel env) -- no code change.
   hubDancerFields:     import.meta.env.VITE_ENABLE_HUB_DANCER_FIELDS === 'true',
@@ -139,6 +150,9 @@ export const flags = {
   // S2.2: a P3 New event becomes a server draft once it has a name and a live page (serverDraft.ts). OFF = the
   // draft stays in the browser until Save, exactly as before. VITE_ENABLE_ORGANISER_DRAFT_V2=true.
   organiserDraftV2:    import.meta.env.VITE_ENABLE_ORGANISER_DRAFT_V2 === 'true',
+  // Public organiser page, mobile: a full-width photo header from the logo (brief organiser-photo-header).
+  // OFF = today's round-avatar hero, unchanged. Turn on with VITE_ENABLE_ORGANISER_PHOTO_HEADER=true.
+  organiserPhotoHeader: import.meta.env.VITE_ENABLE_ORGANISER_PHOTO_HEADER === 'true',
   // Event links point at https://<name>.bachatacalendar.co.uk (brief D2b, src/lib/seo/eventHref.ts).
   // OFF = today's /event/<slug> links. Turn on with VITE_ENABLE_EVENT_SUBDOMAIN_LINKS=true (Vercel env).
   eventSubdomainLinks: import.meta.env.VITE_ENABLE_EVENT_SUBDOMAIN_LINKS === 'true',
@@ -183,8 +197,6 @@ export const flags = {
   organiserLookTickets: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_TICKETS === 'true',
   // Organiser look, group 6 part A: bottom tabs Home, Events, Tickets, You (Team moves inside You). OFF = tabs exactly as today.
   organiserLookYou: import.meta.env.VITE_ENABLE_ORGANISER_LOOK_YOU === 'true',
-  // Teacher and DJ dashboards new white look (restyle only). OFF = dashboards exactly as today.
-  dashboardLookTeacherDj: import.meta.env.VITE_ENABLE_DASHBOARD_LOOK_TEACHER_DJ === 'true',
   // Claim done step offers Set up payouts (docs/briefs/claim-done-get-paid.md). Needs organiserTicketing. OFF = done screen exactly as before.
   claimDoneGetPaid: import.meta.env.VITE_ENABLE_CLAIM_DONE_GET_PAID === 'true',
   // Organiser people picker: full-screen search with profile photos on the session sheet. Needs organiserP3.
@@ -211,6 +223,14 @@ export const flags = {
   // hidden. Needs organiserTicketing. OFF = the night page is exactly as before and no refund read is called.
   // Turn on with VITE_ENABLE_ORGANISER_CANCEL_REFUND=true (Vercel env) -- no code change.
   organiserCancelRefund: import.meta.env.VITE_ENABLE_ORGANISER_CANCEL_REFUND === 'true',
+  // Refund block on the event page's cancelled date (docs/briefs/refunds-on-night.md on brief/refunds-on-night).
+  // Needs organiserTicketing and organiserCancelRefund. OFF = the cancelled date is exactly as before, no refund read.
+  // Turn on with VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT=true (Vercel env) -- no code change.
+  organiserRefundOnNight: import.meta.env.VITE_ENABLE_ORGANISER_REFUND_ON_NIGHT === 'true',
+  // Refund button per cancelled date on the tickets list (docs/briefs/refunds-on-list.md on brief/refunds-on-list).
+  // Needs organiserTicketing and organiserCancelRefund. OFF = the list is exactly as before, no refund read.
+  // Turn on with VITE_ENABLE_ORGANISER_REFUND_ON_LIST=true (Vercel env) -- no code change.
+  organiserRefundOnList: import.meta.env.VITE_ENABLE_ORGANISER_REFUND_ON_LIST === 'true',
   // T3 price steps (docs/briefs/ticket-t3-price-steps-editor.md): the "Price changes" block in the
   // ticket editor. Needs organiserTicketing. OFF = the editor is exactly as before.
   // Turn on with VITE_ENABLE_TICKET_PRICE_STEPS_EDITOR=true (Vercel env) -- no code change.
@@ -226,6 +246,11 @@ export const flags = {
   // against the regular one, "Early bird price" / "Early bird sold out" lines, "you save" on the pay bar.
   // OFF = exactly as before. Turn on with VITE_ENABLE_TICKET_EARLY_BIRD=true (Vercel env).
   ticketEarlyBird: import.meta.env.VITE_ENABLE_TICKET_EARLY_BIRD === 'true',
+  // Ticket picker code step: a reload reopens the code card (no second email), plain lines for no
+  // signal / blocked provider / invite only, kept digits on a fault with Try again, 20 s timeouts,
+  // late replies ignored, phone Back from the email or code card goes to the tickets.
+  // OFF = exactly as before. Turn on with VITE_ENABLE_TICKET_CODE_STEP=true (Vercel env).
+  ticketCodeStep: import.meta.env.VITE_ENABLE_TICKET_CODE_STEP === 'true',
   // Gallery sheet: choose photo order and the cover (tap a photo, then Move left/right, Make cover).
   // OFF = the sheet is exactly as before. Turn on with VITE_ENABLE_ORGANISER_PHOTO_ORDER=true (Vercel env).
   organiserPhotoOrder: import.meta.env.VITE_ENABLE_ORGANISER_PHOTO_ORDER === 'true',
@@ -270,12 +295,9 @@ export const flags = {
   // the look row's title takes 2 lines, the stamp is one line, remote rows show the city. Flag alone gates it.
   // OFF = every row exactly as before. Turn on with VITE_ENABLE_HOME_FESTIVAL_ROWS=true (Vercel env).
   homeFestivalRows:    import.meta.env.VITE_ENABLE_HOME_FESTIVAL_ROWS === 'true',
-  // Site structure S3a: /learn-bachata-london absorbs the London Guide + FAQ (every question once, one FAQPage
-  // JSON-LD). OFF = the Learn page exactly as before. Turn on with VITE_ENABLE_LEARN_MERGED=true (Vercel env).
-  learnMerged:         import.meta.env.VITE_ENABLE_LEARN_MERGED === 'true',
-  // Site structure S4a: one shared "People & places" chip row on the directory lists. OFF = lists exactly as before.
-  // Turn on with VITE_ENABLE_PEOPLE_CHIPS=true (Vercel env).
-  peopleChips:         import.meta.env.VITE_ENABLE_PEOPLE_CHIPS === 'true',
+  // Weekend page poster look. OFF = the page exactly as today.
+  // Turn on with VITE_ENABLE_WEEKEND_POSTER=true (Vercel env).
+  weekendPoster:       import.meta.env.VITE_ENABLE_WEEKEND_POSTER === 'true',
   // Meet the Community: /dancers shows everyone (dancers, DJs, teachers, organisers) with a strip to the directories. OFF = today's /dancers.
   communityPage:       import.meta.env.VITE_ENABLE_COMMUNITY_PAGE === 'true',
   // Dashboard switch, Round-4 everywhere (docs/briefs/dashboard-switch-build.md): the Switch profile sheet in the
@@ -293,16 +315,9 @@ export const flags = {
   stripeNudgeV2:       import.meta.env.VITE_ENABLE_STRIPE_NUDGE_V2 === 'true',
   // Organiser guards B (docs/briefs/organiser-team-guards-b.md): no Remove on your own last organiser page (Ask the team instead), and a Stripe card when payouts are not on yet. OFF = today. VITE_ENABLE_ORGANISER_GUARDS_B=true.
   organiserGuardsB:    import.meta.env.VITE_ENABLE_ORGANISER_GUARDS_B === 'true',
-  // Finished / cancelled night notes on the event page (docs: brief #2148): a finished-night card and a cancelled-night
-  // red bar, each with a button to the next night. OFF = the event page is exactly as before.
-  // Turn on with VITE_ENABLE_NIGHT_NOTES=true (Vercel env) -- no code change.
-  nightNotes:          import.meta.env.VITE_ENABLE_NIGHT_NOTES === 'true',
   // Organiser Team R2 (brief #2161): one list with two switches (Can sign in / On public page) + Recent changes.
   // OFF = the R4Team screen exactly as before. Turn on with VITE_ENABLE_ORGANISER_TEAM_R2=true (Vercel env).
   organiserTeamR2:     import.meta.env.VITE_ENABLE_ORGANISER_TEAM_R2 === 'true',
-  // Organiser Team R3 W1 (brief #2179): Undo button on the owner's Recent changes rows.
-  // OFF = the R2 screen exactly as before. Turn on with VITE_ENABLE_ORGANISER_TEAM_R3=true (Vercel env).
-  organiserTeamR3:     import.meta.env.VITE_ENABLE_ORGANISER_TEAM_R3 === 'true',
   // Organiser teachers forward (brief #2245): after changing a class's teachers on one night, ask "Just this date" or
   // "This date and all later dates". OFF = the When sheet saves as before. Turn on with VITE_ENABLE_ORGANISER_TEACHERS_FORWARD=true.
   organiserTeachersForward: import.meta.env.VITE_ENABLE_ORGANISER_TEACHERS_FORWARD === 'true',
@@ -336,10 +351,6 @@ export const flags = {
   // "See all winners" link to /raffles. Replaces the joined-only wall above when it has winners.
   // OFF = today's tile, unchanged. Turn on with VITE_ENABLE_RAFFLE_WINNERS_STRIP=true.
   raffleWinnersStrip:  import.meta.env.VITE_ENABLE_RAFFLE_WINNERS_STRIP === 'true',
-  // Dancer home "Is this you?" card: asks a new account whether a team-made page matching their name + city is theirs.
-  // OFF = today's home, unchanged. Needs the admin RPCs (my_profile_match_candidates_v1, answer_profile_match_v1).
-  // Turn on with VITE_ENABLE_PROFILE_MATCH_ASK=true (Vercel env) -- no code change.
-  profileMatchAsk:     import.meta.env.VITE_ENABLE_PROFILE_MATCH_ASK === 'true',
   // Ways in (change 2, slice B1): the Tickets screen body becomes ONE "Ways in" list. The price facts and Put it live point at it (B2). OFF = unchanged.
   // Turn on with VITE_ENABLE_WAYS_IN_V2=true (Vercel env) -- no code change.
   waysInV2:            import.meta.env.VITE_ENABLE_WAYS_IN_V2 === 'true',
@@ -358,22 +369,18 @@ export const flags = {
   // /festivals cards as a small 3:4 poster grid (owner mockup v2, 2026-12-02). DEFAULT OFF;
   // turn on with VITE_ENABLE_FESTIVAL_CARD_GRID=true.
   festivalCardGrid: import.meta.env.VITE_ENABLE_FESTIVAL_CARD_GRID === 'true',
-  // Vendor dashboard: the Linked Events and Team tiles open editor sections retired in
-  // Phase 5.5 and always read "No linked events" / "No team members" (owner click
-  // 2026-11-27: remove). DEFAULT ON; roll back with VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED=false.
-  vendorEventsTeamTilesRemoved: import.meta.env.VITE_VENDOR_EVENTS_TEAM_TILES_REMOVED !== 'false',
   // Event page group-chat row: WhatsApp links render a small dark chat card with a green "Say hi in the group" button. Other platforms keep today's row.
   // OFF = every screen exactly as before. Turn on with VITE_ENABLE_GROUP_CHAT_CARD=true (Vercel env) -- no code change.
   groupChatCard:       import.meta.env.VITE_ENABLE_GROUP_CHAT_CARD === 'true',
   // Gig Poster look for the dancer app (/app/*): poster top bar, torn bottom strip, poster Home/Nights/Me.
   // OFF = the app exactly as today. Turn on with VITE_ENABLE_GIG_POSTER=true (Vercel env) -- no code change.
   gigPoster:           import.meta.env.VITE_ENABLE_GIG_POSTER === 'true',
-  // After-party box under the Home ticket (/app/home): join the night's after-party chat. Also needs the party chat flag.
-  // OFF = Home exactly as today. Turn on with VITE_ENABLE_PARTY_BOX=true (Vercel env) -- no code change.
-  partyBox:            import.meta.env.VITE_ENABLE_PARTY_BOX === 'true',
   // After-party 7-day picker on Home and Nights: pick a date in the next 7 days to join that night's city chat. Also needs the party chat flag.
   // OFF = Home and Nights exactly as today. Turn on with VITE_ENABLE_PARTY_WEEK=true (Vercel env) -- no code change.
   partyWeek:           import.meta.env.VITE_ENABLE_PARTY_WEEK === 'true',
+  // Nights poster card: the after-party picker renders the big poster card (no "Nights" title on the Nights page). Also needs the party week flag.
+  // OFF = Home and Nights exactly as today. Turn on with VITE_ENABLE_NIGHTS_POSTER_CARD=true (Vercel env) -- no code change.
+  nightsPosterCard:    import.meta.env.VITE_ENABLE_NIGHTS_POSTER_CARD === 'true',
   // Switch sheet and organiser Switch page: a person who holds the Teacher role gets a live Teacher link to /account/t.
   // OFF = both screens exactly as today. Turn on with VITE_ENABLE_TEACHER_SWITCH_LINK=true (Vercel env) -- no code change.
   teacherSwitchLink:   import.meta.env.VITE_ENABLE_TEACHER_SWITCH_LINK === 'true',
@@ -397,6 +404,12 @@ export const flags = {
   refCapture:          import.meta.env.VITE_ENABLE_REF_CAPTURE === 'true',
   // Organiser night share links carry ?ref=<share code> for owners/managers. OFF by default. VITE_ENABLE_REF_LINKS=true to enable.
   refLinks:            import.meta.env.VITE_ENABLE_REF_LINKS === 'true',
+  // Dancer page restore (dancer-restore W2a): new top row (Back / Share) for the restored dancer page. Building blocks only.
+  // OFF = today's page exactly. Turn on with VITE_ENABLE_DANCER_RESTORE=true (Vercel env) -- no code change.
+  dancerRestore:       import.meta.env.VITE_ENABLE_DANCER_RESTORE === 'true',
+  // Teachers page "Other cities" under London's list (teacher onboarding S1b), and the same group on the server list.
+  // OFF = today's page, no extra request. Turn on with VITE_ENABLE_TEACHER_OTHER_CITIES=true (Vercel env) -- no code change.
+  teacherOtherCities:  import.meta.env.VITE_ENABLE_TEACHER_OTHER_CITIES === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

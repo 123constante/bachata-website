@@ -23,10 +23,6 @@ vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-10-08' })
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-10-08' }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity: async () => ({ cityId: 'c1' }) }));
 
-import EventsPage from '../index';
-import OneEvent from '../OneEvent';
-import DatePage from '../../dates';
-
 /** The prod rows of live series with no date from today on (2026-10-14): format x rule x past x past cancelled. */
 const PROD_PAST: SeriesShape[] = [
   ...Array.from({ length: 7 }, (_, i) => shape({ key: `prod-oneoff-${i}`, about: 'live / one_off / 1 past', lifecycle: 'live', format: 'one_off', dates: run(`prod-oneoff-${i}`, '2026-09-12', 1) })),
@@ -76,20 +72,6 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); dateOpen = null; });
 
-function mount(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/account/o/events" element={<EventsPage />} />
-          <Route path="/account/o/events/:seriesId/dates/:occurrenceId" element={<DatePage />} />
-          <Route path="/account/o/events/:seriesId" element={<OneEvent />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
 const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('the one mapping, spelled out: lifecycle x format x upcoming', () => {
@@ -106,142 +88,6 @@ describe('the one mapping, spelled out: lifecycle x format x upcoming', () => {
   });
 });
 
-describe.each(LISTED.map((s) => [s.key, s] as const))('shape %s', (_key, s) => {
-  const want = expected(s);
-  it(`list row, its section and the editor tag all read "${want.word}"`, async () => {
-    home = [s];
-    current = s;
-    mount('/account/o/events');
-    await screen.findByTestId('org-event-list');
-    const toggle = screen.queryByTestId('org-events-past-toggle');
-    expect(!!toggle).toBe(want.past);
-    if (want.past) {
-      // Collapsed by default: the row is not on screen until Past is opened.
-      expect(toggle!.getAttribute('aria-expanded')).toBe('false');
-      expect(screen.queryByTestId('org-event-row')).toBeNull();
-      expect(text(screen.getByTestId('org-events-past-count'))).toBe('(1)');
-      // Nothing current: the empty state says what the person can do, naming no control that is absent.
-      expect(text(screen.getByTestId('org-events-none-current'))).toMatch(/Open one to see how to add dates, or use New event\./);
-      expect(screen.getByTestId('org-events-new')).toBeTruthy();
-      fireEvent.click(toggle!);
-      expect(toggle!.getAttribute('aria-expanded')).toBe('true');
-    }
-    const row = screen.getByTestId('org-event-row');
-    expect(row.closest(want.past ? '[data-testid="org-events-past"]' : '[data-testid="org-events-current"]')).not.toBeNull();
-    expect(text(within(row).getByTestId('org-event-chip'))).toBe(want.word);
-    cleanup();
-    mount(`/account/o/events/${s.id}`);
-    await screen.findByTestId('org-page-event');
-    await screen.findByTestId('org-event-title');
-    expect(text(within(screen.getByTestId('org-event-title')).getByTestId('org-event-chip'))).toBe(want.word);
-    // Nothing coming up on a live series: the page says how to add dates (a working Add a date link).
-    if (want.note) expect(screen.getByTestId('org-coming-add')).toBeTruthy();
-  });
-});
-
-describe('every shape on one list', () => {
-  it('current rows first, then Past with its count, collapsed; opening it shows every past row', async () => {
-    home = ALL;
-    current = ALL[0];
-    mount('/account/o/events');
-    await screen.findByTestId('org-event-list');
-    const pastWant = LISTED.filter((s) => expected(s).past);
-    const currentWant = LISTED.filter((s) => !expected(s).past);
-    const cur = screen.getByTestId('org-events-current');
-    const ids = (rows: HTMLElement[]) => rows.map((r) => r.getAttribute('data-series-id')).sort();
-    expect(ids(within(cur).getAllByTestId('org-event-row'))).toEqual(currentWant.map((s) => s.id).sort());
-    expect(text(screen.getByTestId('org-events-past-count'))).toBe(`(${pastWant.length})`);
-    const past = screen.getByTestId('org-events-past');
-    expect(within(past).queryAllByTestId('org-event-row')).toHaveLength(0);
-    // Past sits after the current card in the page.
-    expect(cur.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByTestId('org-events-past-toggle'));
-    const rows = within(past).getAllByTestId('org-event-row');
-    expect(ids(rows)).toEqual(pastWant.map((s) => s.id).sort());
-    for (const r of rows) {
-      const s = ALL.find((x) => x.id === r.getAttribute('data-series-id'))!;
-      expect(text(within(r).getByTestId('org-event-chip'))).toBe(expected(s).word);
-    }
-    // Live but only past dates, as the prod survey found them: none reads "Live".
-    for (const s of PROD_PAST) expect(expected(s).word).not.toBe('Live');
-    expect(screen.queryByTestId('org-events-none-current')).toBeNull();
-  });
-
-  it.each([
-    ['active event under Past', true, 1, false],
-    ['active event under Past', true, 2, true],
-    ['active event not under Past', false, 1, true],
-    ['active event not under Past', false, 2, false],
-  ])('Past toggle, %s (in Past: %s), taps %s: aria-expanded and the rows agree', async (_n, inPast, taps, nowOpen) => {
-    const s = PROD_PAST[0];
-    const other = shapeOf('live-weekly-until');
-    home = [other, s];
-    const act = inPast ? s : other;
-    current = act;
-    mount(`/account/o/events/${act.id}`);
-    await screen.findByTestId('org-page-event');
-    const toggle = await screen.findByTestId('org-events-past-toggle');
-    // Open once for an event under Past, so a tap really folds it.
-    await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe(String(inPast)));
-    for (let i = 0; i < taps; i++) fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe(String(nowOpen));
-    const past = screen.getByTestId('org-events-past');
-    expect(within(past).queryAllByTestId('org-event-row')).toHaveLength(nowOpen ? 1 : 0);
-  });
-
-  it('a past event that is open in the editor beside the list is never folded away', async () => {
-    const s = PROD_PAST[0];
-    home = [shapeOf('live-weekly-until'), s];
-    current = s;
-    mount(`/account/o/events/${s.id}`);
-    await screen.findByTestId('org-page-event');
-    const past = await screen.findByTestId('org-events-past');
-    expect(screen.getByTestId('org-events-past-toggle').getAttribute('aria-expanded')).toBe('true');
-    const row = within(past).getByTestId('org-event-row');
-    expect(row.getAttribute('data-series-id')).toBe(s.id);
-  });
-});
-
 function shapeOf(key: string) {
   return SHAPES.find((x) => x.key === key)!;
 }
-
-describe('the date page reads the same word as the list row and the editor tag (d31)', () => {
-  // A PAST date of a series: the lapsed live series reads its list word; a live series
-  // with later dates keeps "Live"; closed series keep their own word.
-  const ROWS: [string, SeriesShape][] = [
-    ...PROD_PAST.map((p) => [p.key, p] as [string, SeriesShape]),
-    [OVER100_PAST.key, OVER100_PAST],
-    ['live-weekly-until', shapeOf('live-weekly-until')],
-    ['ended-picnic', shapeOf('ended-picnic')],
-    ['archived-norule-past', shapeOf('archived-norule-past')],
-  ];
-  it.each(ROWS)('past date of %s', async (_k, s) => {
-    const d = pastOf(s).find((x) => x.status !== 'cancelled')!;
-    home = [s];
-    current = s;
-    dateOpen = d;
-    mount(`/account/o/events/${s.id}/dates/${d.id}`);
-    await screen.findByTestId('date-header');
-    await waitFor(() => expect(text(screen.getByTestId('date-span'))).toContain(s.name));
-    expect(text(screen.getByTestId('date-status'))).toBe(expected(s).word);
-  });
-});
-
-// S-FEEDBACK 5: a Finished / Nothing coming up event offers only See it live; Pause and End come back with a date.
-describe.each(LISTED.map((s) => [s.key, s] as const))('event actions, shape %s', (_key, s) => {
-  const idle = s.lifecycle === 'live' && upcomingOf(s).length === 0;
-  const running = s.lifecycle === 'live' || s.lifecycle === 'paused';
-  it(idle ? 'only See it live: no Pause, no End' : 'keeps the actions it always had', async () => {
-    home = [s];
-    current = s;
-    mount(`/account/o/events/${s.id}`);
-    await screen.findByTestId('org-page-event');
-    await screen.findByTestId('org-event-title');
-    await waitFor(() => expect(screen.queryByTestId('org-event-loading')).toBeNull());
-    expect(!!screen.queryByTestId('org-event-pause')).toBe(s.lifecycle === 'live' && !idle);
-    expect(!!screen.queryByTestId('org-event-end')).toBe(running && !idle);
-    expect(!!screen.queryByTestId('org-event-resume')).toBe(s.lifecycle === 'paused');
-    expect(!!screen.queryByTestId('org-life-seelive')).toBe(s.lifecycle === 'live' || s.lifecycle === 'draft');
-  });
-});

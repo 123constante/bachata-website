@@ -60,6 +60,13 @@ export function markRafflePoolJoined(): void {
   try { window.sessionStorage.setItem(rafflePoolJoinedKey, '1'); } catch { /* no-op */ }
 }
 
+/** Forget the joined mark (account deleted): the server took the person out of the pool. */
+export function clearRafflePoolJoined(): void {
+  if (typeof window === 'undefined') return;
+  try { window.localStorage.removeItem(rafflePoolJoinedKey); } catch { /* no-op */ }
+  try { window.sessionStorage.removeItem(rafflePoolJoinedKey); } catch { /* no-op */ }
+}
+
 /** Best-effort haptic feedback. No-ops where unsupported and never throws
  *  (some browsers throw on vibrate() inside cross-origin iframes). */
 export const tryVibrate = (pattern: number | number[]): void => {

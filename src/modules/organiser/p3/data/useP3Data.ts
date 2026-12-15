@@ -13,6 +13,9 @@ export function useP3Home() {
     queryFn: fetchOrganiserHome,
     enabled: !!user?.id,
     staleTime: 30_000,
+    // A failed read stays failed until Try again. Otherwise a screen that mounts its own
+    // reader refetches, the shell goes back to loading, unmounts it, and it loops.
+    retryOnMount: false,
   });
 }
 

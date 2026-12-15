@@ -1,5 +1,5 @@
 // People & places chip row (site structure S4a). One shared row across the directory lists so they read
-// as one directory. Behind flags.peopleChips; OFF renders nothing. Heights are px (phone root font ~13.5px).
+// as one directory. Heights are px (phone root font ~13.5px).
 
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -18,14 +18,14 @@ export interface PeopleChipRow {
 
 export function peopleChipRows(
   pathname: string,
-  open: { teachers: boolean; organisers: boolean },
+  open: { organisers: boolean },
 ): PeopleChipRow[] {
   const cityTeachers = /^\/city\/[^/]+\/teachers\/?$/.test(pathname);
   const cityVenues = /^\/city\/[^/]+\/venues\/?$/.test(pathname);
   const defs: Array<{ id: string; label: string; href: string; show: boolean; alt?: boolean }> = [
     { id: 'dancers', label: 'Dancers', href: '/dancers', show: true },
     { id: 'djs', label: 'DJs', href: '/djs', show: true },
-    { id: 'teachers', label: 'Teachers', href: '/teachers', show: open.teachers, alt: cityTeachers },
+    { id: 'teachers', label: 'Teachers', href: '/teachers', show: true, alt: cityTeachers },
     { id: 'organisers', label: 'Organisers', href: '/organisers', show: open.organisers },
     { id: 'venues', label: 'Venues', href: '/venues', show: true, alt: cityVenues },
     { id: 'vendors', label: 'Vendors', href: '/vendors', show: true },
@@ -43,9 +43,7 @@ export function peopleChipRows(
 
 export function PeopleChips() {
   const { pathname } = useLocation();
-  if (!flags.peopleChips) return null;
   const rows = peopleChipRows(pathname, {
-    teachers: flags.teachersDirectory,
     organisers: flags.organisersDirectory,
   });
   return (

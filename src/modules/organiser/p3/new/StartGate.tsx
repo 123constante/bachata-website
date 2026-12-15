@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
+import { useContext, useLayoutEffect, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { organiserStatus } from '../../shared/organiserStatus';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
 import { buildableKind } from './model';
 import { P3PushedShell } from '../you/surface';
+import { R4PickerCtx } from '../r4/R4Shell';
+import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '../shell/paths';
 
 /*
@@ -50,32 +52,54 @@ function Screen({ testId, title, children }: { testId: string; title: string; ch
   );
 }
 
+/** Flag organiserMatchCreatePicker, `pick` screen only: the mockup's structure (text back link, title, tiles, note; no header, no h1). */
+function MatchPickScreen({ title, children, testId = 'p3-new-start-pick' }: { title: string; children: ReactNode; testId?: string }) {
+  const setPicker = useContext(R4PickerCtx);
+  useLayoutEffect(() => { setPicker?.(true); return () => setPicker?.(false); }, [setPicker]);
+  return (
+    <main className="p3-main p3-main-pushed" data-testid={testId} data-mcp="on">
+      <div className="p3-mcp-nav"><Link to={P3_PATHS.events} className="p3-mcp-back" data-testid="org-back">&lsaquo; My events</Link></div>
+      <div className="p3-start" data-testid={`${testId}-body`}>
+        <h2 className="p3-start-title">{title}</h2>
+        <div className="p3-start-stack">{children}</div>
+      </div>
+    </main>
+  );
+}
+
+/** Flag organiserMatchStart (with organiserMatchCreatePicker, which makes the shell bare): `none` and `blocked` use the mockup's structure. */
+const matchStart = () => flags.organiserMatchStart && flags.organiserMatchCreatePicker;
+
 export function StartScreen<P extends Page>({ gate, organisers, kind }: { gate: Exclude<StartGate<P>, { s: 'go' }>; organisers: readonly P[]; kind: string | null }) {
   const navigate = useNavigate();
+  const Wrap = matchStart() ? MatchPickScreen : Screen;
   if (gate.s === 'none') {
     return (
-      <Screen testId="p3-new-start-none" title="First, your organiser page">
+      <Wrap testId="p3-new-start-none" title="First, your organiser page">
         <p className="p3-start-why">Every event shows under your organiser page.</p>
         <Link className="p3-start-main" to={START_FIND} data-testid="p3-new-start-find">Find my organiser page</Link>
         <Link className="p3-start-second" to={START_MAKE} data-testid="p3-new-start-make">Make a new organiser page</Link>
-      </Screen>
+      </Wrap>
     );
   }
   if (gate.s === 'blocked') {
     const { name } = gate.page;
     return (
-      <Screen testId="p3-new-start-blocked" title="Ask the team">
+      <Wrap testId="p3-new-start-blocked" title="Ask the team">
         <p className="p3-start-why" data-testid="p3-new-start-why">{organiserStatus(name, gate.page.lifecycle_status).newEventWhy}</p>
         <a className="p3-start-main" href={dancerMessageUsUrl(teamMessage(name))} target="_blank" rel="noopener noreferrer" data-testid="p3-new-start-team">Message the team</a>
         <Link className="p3-start-second" to={P3_PATHS.youPage} data-testid="p3-new-start-page">See my organiser page</Link>
-      </Screen>
+      </Wrap>
     );
   }
   const kept = buildableKind(kind);
   // one tap goes on: the kind step for that page, or straight to the form when the kind is already in the URL
   const go = (id: string) => navigate(kept ? P3_PATHS.createStep('form', kept.kind, id) : P3_PATHS.createFor(id));
-  return (
-    <Screen testId="p3-new-start-pick" title="Which organiser page is this for?">
+  const wrap = (body: ReactNode) => (flags.organiserMatchCreatePicker
+    ? <MatchPickScreen title="Which organiser page is this for?">{body}</MatchPickScreen>
+    : <Screen testId="p3-new-start-pick" title="Which organiser page is this for?">{body}</Screen>);
+  return wrap(
+    <>
       <div className="p3-start-list" role="list" data-testid="p3-new-pick">
         {organisers.map((p) => {
           const off = !canTakeEvents(p);
@@ -94,6 +118,7 @@ export function StartScreen<P extends Page>({ gate, organisers, kind }: { gate: 
         })}
       </div>
       <p className="p3-start-note">You run more than one organiser page. The event shows under the one you pick.</p>
-    </Screen>
+    </>,
   );
 }
+

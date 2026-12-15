@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { ChevronRight, X } from 'lucide-react';
-import { ORGANISER_HOME_PATH, type SwitcherWhere } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH, type SwitcherWhere } from '@/lib/accountRouting';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { isLeaveDirty, requestLeave } from '@/modules/areas/shared/leaveGuard';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/home/rolesApi';
@@ -199,7 +199,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
                   </>
                 );
                 return r === 'organiser' ? (
-                  <Link key={r} to={ORGANISER_HOME_PATH} onClick={pick(ORGANISER_HOME_PATH)} className={TAP} style={style} data-testid={`switch-sheet-v2-benefit-${r}`}>{body}</Link>
+                  <Link key={r} to={ORGANISER_AREA_HOME_PATH} onClick={pick(ORGANISER_AREA_HOME_PATH)} className={TAP} style={style} data-testid={`switch-sheet-v2-benefit-${r}`}>{body}</Link>
                 ) : (
                   <a key={r} href={dancerMessageUsUrl(ADD_MESSAGE)} target="_blank" rel="noopener noreferrer" className={TAP} style={style} data-testid={`switch-sheet-v2-benefit-${r}`}>{body}</a>
                 );

@@ -13,6 +13,8 @@ import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
 import type { DaySession } from '../model';
 import { P3_PATHS } from '../shell/paths';
 import { RetryButton, StateCard } from './parts';
+import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
+import { FinishedPopup } from './FinishedPopup';
 import { StatusSheet, type Send } from './StatusSheet';
 import { RepeatSheet } from './RepeatSheet';
 import { previewRepeat } from '../data/repeat';
@@ -391,6 +393,19 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
   const { seriesId } = useParams<{ seriesId: string }>();
   const ws = useEventWorkspace(seriesId);
   const home = useP3Home();
+  const navigate = useNavigate();
+  if (flags.organiserMatchStates && (ws.isPending || ws.isError)) {
+    const back = { label: 'My events', onClick: () => navigate(P3_PATHS.events) };
+    const retry = () => void ws.refetch();
+    if (ws.isPending) return <KitLoading layout="event" back={back} onRetry={retry} testId="p3-event-loading" />;
+    if (isAccessRefusal(ws.error)) {
+      return <KitScreen back={back} testId="p3-event-notyours"><StateBlock kind="not-yours" onGoToEvents={back.onClick} /></KitScreen>;
+    }
+    if (isNotFound(ws.error)) {
+      return <KitScreen back={back} testId="p3-event-notfound"><StateBlock kind="not-yours" onGoToEvents={back.onClick} /></KitScreen>;
+    }
+    return <KitScreen back={back} testId="p3-event-error"><StateBlock kind="error" onRetry={retry} /></KitScreen>;
+  }
   if (ws.isPending) {
     return <StateCard title="Loading the event&hellip;" testId="p3-event-loading">This takes a second.</StateCard>;
   }
@@ -412,6 +427,7 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
     );
   }
   if (ws.data.series.lifecycle_status === 'archived') {
+    if (flags.organiserMatchFinishedPopup) return <FinishedPopup />;
     return (
       <StateCard title="This event has finished" testId="p3-event-archived">
         <p><span className={`p3-tag p3-tag-${archivedStatus().key}`} data-testid="p3-status">{archivedStatus().label}</span></p>

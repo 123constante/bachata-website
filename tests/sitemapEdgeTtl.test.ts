@@ -86,9 +86,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 // loader, so turning them on here costs nothing but a few more empty chains.
 vi.mock('@/lib/featureFlags', () => ({
   flags: {
-    teachersDirectory: true,
     organisersDirectory: true,
-    venueDetail: true,
     organiserDetail: true,
     teacherDetail: true,
   },

@@ -148,6 +148,7 @@ beforeEach(() => {
     if (fn === 'redeem_organiser_invite_v1') return redeemError ? Promise.resolve({ data: null, error: redeemError }) : ok(redeem);
     if (fn === 'bind_organiser_invite_email_v1') return ok(bind);
     if (fn === 'request_new_invite_v1') return ok(newLink);
+    if (fn === 'organiser_new_rules_on_v1') return ok(false);
     if (fn === 'organiser_onboarding_status_v1') return ok(onboarding);
     if (fn === 'set_my_role_intent_v1') return ok({ ok: true, roles: [...JOIN_ROLES] });
     return Promise.reject(new Error(`unexpected rpc ${fn}`));

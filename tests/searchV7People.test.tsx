@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const flagState = vi.hoisted(() => ({ searchV5: true, searchV6: true, searchV7: false, teacherDetail: true }));
+const flagState = vi.hoisted(() => ({ searchV5: true, searchV7: false, teacherDetail: true }));
 const rpc = vi.hoisted(() => vi.fn());
 const clickLog = vi.hoisted(() => vi.fn());
 
@@ -72,7 +72,7 @@ const renderPage = (q = 'first') => render(
 );
 
 beforeEach(() => {
-  flagState.searchV5 = true; flagState.searchV6 = true; flagState.searchV7 = true; flagState.teacherDetail = true;
+  flagState.searchV5 = true; flagState.searchV7 = true; flagState.teacherDetail = true;
   rpc.mockReset(); clickLog.mockReset();
   rpc.mockResolvedValue({ data: envelope(), error: null });
 });

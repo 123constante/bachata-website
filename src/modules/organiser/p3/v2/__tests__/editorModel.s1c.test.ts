@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NIGHT_ROLES, changeList, draftEmpty, runPlan, sameV2Editor, writePlan, type EditorDraft, type WriteStep } from '../editorModel';
-import { clearDraftOf, draftOf, setDraftOf } from '../editorDraft';
 
 const base = { name: 'N', about: 'A', venueId: 'v1' };
 const iso: Record<string, string> = { o1: '2026-11-24', o2: '2026-12-01' };
@@ -63,13 +62,6 @@ describe('one save bar across event page and nights', () => {
     ['/organiser/events/a/edit', '/organiser/events/a/details', false],
   ])('%s -> %s keeps the draft without asking: %s', (from, to, same) => {
     expect(sameV2Editor(from, to)).toBe(same);
-  });
-  it('the draft is one per event and survives between screens until cleared', () => {
-    setDraftOf('a', (d) => ({ ...d, nights: { o1: { title: 'X' } } }));
-    expect(draftOf('a').nights.o1).toEqual({ title: 'X' });
-    expect(draftEmpty(draftOf('b'))).toBe(true);
-    clearDraftOf('a');
-    expect(draftEmpty(draftOf('a'))).toBe(true);
   });
 });
 

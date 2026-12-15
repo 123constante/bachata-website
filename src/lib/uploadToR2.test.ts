@@ -20,8 +20,6 @@ const ROLES = ['admin', 'dancer', 'vendor', 'anon'] as const;
 // Each caller's real (bucket, file) as used in the source.
 const CALLERS = [
   { name: 'AvatarUpload', file: 'src/components/profile/AvatarUpload.tsx', bucket: 'avatars' },
-  { name: 'VendorPortal', file: 'src/pages/VendorPortal.tsx', bucket: 'images' },
-  { name: 'VendorDashboardPage', file: 'src/pages/VendorDashboardPage.tsx', bucket: 'images' },
 ] as const;
 const OUTCOMES = [
   { name: 'ok', error: null, match: null },

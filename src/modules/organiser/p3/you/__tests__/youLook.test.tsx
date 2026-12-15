@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { P3PushedShell } from '../surface';
 import { P3_PATHS } from '../../shell/paths';
 
-const h = vi.hoisted(() => ({ ctx: {} as Record<string, unknown>, flag: false, requests: [] as unknown[], status: null as unknown, legacy: false, share: vi.fn() }));
+const h = vi.hoisted(() => ({ ctx: {} as Record<string, unknown>, flag: false, requests: [] as unknown[], status: null as unknown, share: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserLookYou() { return h.flag; } } }));
 vi.mock('../../../team/useTeamContext', () => ({ useTeamContext: () => h.ctx }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -17,7 +17,6 @@ vi.mock('@/modules/organiser/shared/useSeatKind', () => ({ useSeatKind: () => nu
 vi.mock('../../shell/youTickets', () => ({ YouTicketsRow: () => <div data-testid="tix-row" /> }));
 vi.mock('../../onboarding/statusQuery', () => ({ onboardingStatusKey: () => ['s'], fetchOnboardingStatus: async () => h.status }));
 vi.mock('../../dash/shareLinks', async () => ({ ...(await vi.importActual<object>('../../dash/shareLinks')), shareText: (...a: unknown[]) => h.share(...a) }));
-vi.mock('@/lib/organiserAreaHome', () => ({ LEGACY_UNTIL_LABEL: '1 Jan', legacyAreaHref: () => (h.legacy ? '/old' : null) }));
 vi.mock('@/modules/organiser/shared/selfServeApi', async () => ({ ...(await vi.importActual<object>('@/modules/organiser/shared/selfServeApi')), fetchIncomingAccessRequests: async () => h.requests }));
 
 import { YouScreen } from '../YouScreen';
@@ -39,7 +38,7 @@ const FACES: Record<string, () => void> = {
   'loading': () => setCtx({ loading: true }),
 };
 
-beforeEach(() => { h.flag = false; h.requests = []; h.status = null; h.legacy = false; h.share.mockReset(); });
+beforeEach(() => { h.flag = false; h.requests = []; h.status = null; h.share.mockReset(); });
 afterEach(cleanup);
 
 describe('You hub look', () => {
@@ -79,11 +78,10 @@ describe('You hub look', () => {
     expect(screen.getByTestId('p3-you-add-page-link')).toBeTruthy();
   });
 
-  it('legacy link shown and hidden', () => {
-    h.flag = true; setCtx({}); h.legacy = true;
-    const a = mount(); expect(screen.getByTestId('p3-you-legacy-area')).toBeTruthy(); a.unmount();
-    h.legacy = false; mount(); expect(screen.queryByTestId('p3-you-legacy-area')).toBeNull();
+  it('no old-area link on You (window closed 2026-12-08)', () => {
+    h.flag = true; setCtx({}); mount(); expect(screen.queryByTestId('p3-you-legacy-area')).toBeNull();
   });
+
 
   it('look.css: scoped, no important, no old accent, explicit headline colour, covers Add page and Account', () => {
     const css = readFileSync(resolve(__dirname, '../look.css'), 'utf8');

@@ -21,6 +21,11 @@
 // that could still have run. Per-page fetch failures stay WARNS on purpose (a
 // transient blip must never decide hard-vs-warn); the floors are what red a
 // run that warned its way through the sample and measured (next to) nothing:
+// Event samples come from /event/ <loc> entries AND from short-address
+// <loc>s (https://<slug>.bachatacalendar.co.uk/, the only form the live
+// sitemap emits); short addresses get a budget of the SAME SIZE as
+// PREFIX_SAMPLE['/event/'] (not a shared one) and the floors below are
+// unchanged -- only the supply differs.
 //   1. sitemap-derived sample pages -- a failed sitemap fetch silently dropped
 //      ALL PREFIX_SAMPLE coverage and still passed green on the static list.
 //   2. pages fetched and measured -- the blanket coverage floor.
@@ -46,6 +51,7 @@
 // Exit 1 if any sampled page fails a hard assertion or a floor is missed.
 // --self-test runs the network-free canary (see selfTest at the bottom).
 
+import { readFileSync } from 'node:fs';
 import { assertMeasured, bypassHeaders, isPreviewHost, skipIfWalledPreview } from './lib/previewProbe.mjs';
 import { isEntryPoint } from './lib/entry-point.mjs';
 import { ciBypassHeadersFor } from './lib/ciBypassHeader.mjs';
@@ -234,7 +240,27 @@ async function fetchText(url) {
 // both the sitemap floor and the measured floor. The COUNT is deliberately not
 // returned alongside: paths.length is the count, and a second field that can
 // never diverge only manufactures the look of an independent measurement.
-function parseSitemapSample(text, alreadySampled = []) {
+// Short-address event page: https://<slug>.bachatacalendar.co.uk/ with a
+// non-reserved slug and path "/". The live sitemap lists events ONLY this way
+// (159 such <loc>, 0 /event/ on 2026-12-10). Sampled as FULL urls, because
+// checkPage's `${BASE}${path}` cannot reach another host. zztest is the e2e
+// fixture host, never real coverage.
+function isShortAddressUrl(u) {
+  const m = /^https:\/\/([a-z0-9]+)\.bachatacalendar\.co\.uk\/?$/.exec(u);
+  return !!m && !RESERVED_LABELS.includes(m[1]) && m[1] !== 'zztest';
+}
+// One rule for producer (sampler) and consumer (main): is this sample an event?
+function isEventSample(p) {
+  return p.startsWith('/event/') || isShortAddressUrl(p);
+}
+
+// Gate on the HOST, not the env var: the prod workflow sets SEO_CHECK_BASE to
+// the prod URL, so an env-var gate would never sample short addresses there.
+function shortAddressAllowed(base) {
+  return !isPreviewHost(base);
+}
+
+function parseSitemapSample(text, alreadySampled = [], { shortAddress = true } = {}) {
   const seen = new Set(alreadySampled);
   // The origin is stripped BEFORE bucketing, so a prefix is matched against the
   // PATH and anchored at its start. This used to be `fullUrl.includes(prefix)`,
@@ -258,6 +284,16 @@ function parseSitemapSample(text, alreadySampled = []) {
       paths.push(p);
     }
   }
+  // Short-address events, same budget as /event/, in addition to any /event/
+  // locs. Matched on the FULL <loc>; same slice-then-dedupe rule as above.
+  if (shortAddress) {
+    const fulls = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    for (const u of fulls.filter(isShortAddressUrl).slice(0, PREFIX_SAMPLE['/event/'])) {
+      if (seen.has(u)) continue;
+      seen.add(u);
+      paths.push(u);
+    }
+  }
   return paths;
 }
 
@@ -277,7 +313,9 @@ async function sampleUrls() {
   if (!sitemap.ok) {
     console.error('  could not fetch sitemap.xml - the sitemap-sample floor will fail this run');
   } else {
-    sitemapPaths = parseSitemapSample(sitemap.text, urls);
+    // SEO_CHECK_BASE (preview) mode: short-address hosts do not exist on a
+    // preview, so those samples are skipped and the floors ride on /event/.
+    sitemapPaths = parseSitemapSample(sitemap.text, urls, { shortAddress: shortAddressAllowed(BASE) });
     urls.push(...sitemapPaths);
   }
   return { urls, sitemapPaths };
@@ -302,6 +340,37 @@ function extractJsonLd(html) {
 // organiser's own description cannot take the paused arm.
 const PAUSED_MARKER = /\bdata-testid=["']event-paused-banner["']/;
 
+// Labels that are infrastructure, never events. Restated from
+// app/lib/eventSubdomain.ts RESERVED_LABELS (a .ts module this .mjs cannot
+// import); the self-test asserts the two lists are equal.
+const RESERVED_LABELS = ['www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs'];
+
+// The bare per-event short address: https://<label>.bachatacalendar.co.uk,
+// emitted without a trailing slash. Label rule as the server's parseEventHost.
+function isShortEventCanonical(href) {
+  const m = /^https:\/\/([a-z0-9]+)\.bachatacalendar\.co\.uk$/.exec(href);
+  return !!m && !RESERVED_LABELS.includes(m[1]);
+}
+
+// Last item of the first BreadcrumbList, as a URL string (item may be a
+// string or an object with @id/url); null when there is none.
+function breadcrumbLastItem(blocks) {
+  const flat = [];
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    flat.push(n);
+    if (Array.isArray(n['@graph'])) n['@graph'].forEach(walk);
+  };
+  blocks.forEach(walk);
+  const list = flat.find((n) => n['@type'] === 'BreadcrumbList');
+  const els = Array.isArray(list?.itemListElement) ? list.itemListElement : [];
+  const last = els[els.length - 1];
+  const item = last?.item;
+  const url = typeof item === 'string' ? item : (item?.['@id'] ?? item?.url);
+  return typeof url === 'string' ? url : null;
+}
+
 function findEventNode(blocks) {
   const flat = [];
   const walk = (n) => {
@@ -324,12 +393,16 @@ function auditHtml(path, html, { isEvent = false, minEventLinks = 0 } = {}) {
   const warns = [];
 
   // canonical: exactly one, on the www host
+  // An EVENT page may instead carry its short address as the canonical,
+  // https://<label>.bachatacalendar.co.uk (P1a/P1b): see isShortEventCanonical.
   const canonicals = [...html.matchAll(/<link[^>]+rel="canonical"[^>]*>/g)].map((m) => m[0]);
+  let canonicalHref = null;
   if (canonicals.length !== 1) {
     failures.push(`expected exactly 1 canonical, found ${canonicals.length}`);
   } else {
     const href = canonicals[0].match(/href="([^"]+)"/)?.[1] ?? '';
-    if (!href.startsWith('https://www.bachatacalendar.co.uk')) {
+    canonicalHref = href;
+    if (!href.startsWith('https://www.bachatacalendar.co.uk') && !(isEvent && isShortEventCanonical(href))) {
       failures.push(`canonical not on www host: ${href}`);
     }
   }
@@ -399,6 +472,15 @@ function auditHtml(path, html, { isEvent = false, minEventLinks = 0 } = {}) {
       // moved to a warn below and this did not.
       for (const field of ['name', 'startDate', 'eventStatus']) {
         if (ev[field] == null) failures.push(`Event JSON-LD missing ${field}`);
+      }
+      // The structured-data address must equal the page canonical exactly
+      // (P1a/P1b bug class: canonical on the short address, data on www).
+      if (canonicalHref && typeof ev.url === 'string' && ev.url !== canonicalHref) {
+        failures.push(`Event JSON-LD url (${ev.url}) does not match canonical (${canonicalHref})`);
+      }
+      const crumb = breadcrumbLastItem(blocks);
+      if (canonicalHref && crumb && crumb !== canonicalHref) {
+        failures.push(`BreadcrumbList last item (${crumb}) does not match canonical (${canonicalHref})`);
       }
       // location: WARN, never a hard failure -- the same demotion `offers`
       // already has, for the same reason. buildEventJsonLd can now omit
@@ -506,7 +588,8 @@ function hasNoindexRobotsHeader(headers) {
 // strictly, and the scheduled + post-deploy prod run is what catches an
 // app-emitted noindex header -- a preview cannot tell it from Vercel's.
 async function checkPage(path, { isEvent = false, minEventLinks = 0, strict = STRICT, preview = isPreviewHost(BASE) } = {}, fetcher = fetchText) {
-  const url = `${BASE}${path}`;
+  // A short-address sample is already a full URL; everything else is a path.
+  const url = /^https:\/\//.test(path) ? path : `${BASE}${path}`;
   const unmeasured = { path, measured: false, eventAsserted: false, eventNodeAsserted: false, linkPageChecked: false };
 
   let res;
@@ -563,7 +646,7 @@ async function main() {
   for (const path of urls) {
     const staticEntry = STATIC_PAGES.find(([p]) => p === path);
     const result = await checkPage(path, {
-      isEvent: path.startsWith('/event/'),
+      isEvent: isEventSample(path),
       minEventLinks: staticEntry ? staticEntry[1] : 0,
     });
     results.push(result);
@@ -661,6 +744,14 @@ async function selfTest() {
     for (const k of Object.keys(node)) if (node[k] === undefined) delete node[k];
     return `<script type="application/ld+json">${JSON.stringify(node)}</script>`;
   };
+  const SUB = 'https://salsanight.bachatacalendar.co.uk';
+  const crumbLd = (last) => `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${HOST}/` },
+      { '@type': 'ListItem', position: 2, name: 'X', item: last },
+    ],
+  })}</script>`;
   const sitemap = (...locs) => `<urlset>${locs.map((l) => `<loc>${l}</loc>`).join('')}</urlset>`;
   const fails = (html, opts, needle) => auditHtml('/x', html, opts).failures.some((f) => f.includes(needle));
   // The offers-rule warns, isolated from any other warn auditHtml may grow.
@@ -739,6 +830,28 @@ async function selfTest() {
       clean(page({ descTag: '<meta content="A page about bachata." name="description">' }), {})],
     ['fires: canonical off the www host',
       fails(page({ canonical: 'https://bachatacalendar.co.uk/x' }), {}, 'canonical not on www host')],
+    ['short address: reserved-label list equals the app list',
+      readFileSync(new URL('../app/lib/eventSubdomain.ts', import.meta.url), 'utf8')
+        .match(/RESERVED_LABELS: readonly string\[\] = \[([^\]]*)\]/)?.[1]
+        .match(/"([a-z0-9]+)"/g).map((s) => s.slice(1, -1)).join(',') === RESERVED_LABELS.join(',')],
+    ['fires: short-address page, canonical subdomain but Event url on www (mismatch)',
+      fails(page({ canonical: SUB, jsonLd: eventLd({ url: `${HOST}/event/x` }) }), { isEvent: true }, 'does not match canonical')],
+    ['silent: short-address page, canonical and Event url both the subdomain',
+      clean(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) }), { isEvent: true })],
+    ['silent: www event page, canonical and Event url both www (pins today)',
+      clean(page({ canonical: `${HOST}/event/x`, jsonLd: eventLd({ url: `${HOST}/event/x` }) }), { isEvent: true })],
+    ['fires: breadcrumb last item www while canonical is the subdomain',
+      fails(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) + crumbLd(`${HOST}/event/x`) }), { isEvent: true }, 'BreadcrumbList last item')],
+    ['silent: breadcrumb last item equals the subdomain canonical',
+      clean(page({ canonical: SUB, jsonLd: eventLd({ url: SUB }) + crumbLd(SUB) }), { isEvent: true })],
+    ['fires: canonical on an unrelated host still fails (event page)',
+      fails(page({ canonical: 'https://example.com/event/x' }), { isEvent: true }, 'canonical not on www host')],
+    ['fires: subdomain canonical on a NON-event page still fails',
+      fails(page({ canonical: SUB }), {}, 'canonical not on www host')],
+    ['fires: reserved label canonical (admin) on an event page',
+      fails(page({ canonical: 'https://admin.bachatacalendar.co.uk', jsonLd: eventLd() }), { isEvent: true }, 'canonical not on www host')],
+    ['fires: reserved label canonical (www) on an event page, even as a bare subdomain',
+      fails(page({ canonical: 'https://docs.bachatacalendar.co.uk', jsonLd: eventLd() }), { isEvent: true }, 'canonical not on www host')],
     ['fires: no canonical at all',
       fails(page({ canonical: null }), {}, 'expected exactly 1 canonical, found 0')],
     ['fires: a second canonical',
@@ -1024,6 +1137,28 @@ async function selfTest() {
       parseSitemapSample(sitemap(`${HOST}/guide/event/x`)).length === 0],
     ['sitemap control: a genuine /event/ path is still sampled',
       parseSitemapSample(sitemap(`${HOST}/event/x`)).join(',') === '/event/x'],
+    // short-address sample: the live sitemap lists events as
+    // https://<slug>.bachatacalendar.co.uk/ , never /event/.
+    ['short-address sample: 5 slug locs + zztest + www /event/x give 4+ event samples, zztest and reserved hosts never sampled, dupes deduped',
+      (() => {
+        const SA = (s) => `https://${s}.bachatacalendar.co.uk/`;
+        const out = parseSitemapSample(sitemap(
+          SA('aaa'), SA('aaa'), SA('zztest'), SA('admin'), SA('docs'), SA('bbb'), SA('ccc'), SA('ddd'), SA('eee'), `${HOST}/event/x`,
+        ));
+        const shorts = out.filter(isShortAddressUrl);
+        // budget 4 is sliced BEFORE dedupe (documented above), so the dup aaa costs one slot: 3 shorts + /event/x
+        return out.length >= 4 && shorts.length === 3 && out.includes('/event/x')
+          && !out.some((u) => /zztest|admin|docs/.test(u)) && new Set(out).size === out.length;
+      })()],
+    ['short-address sample: a path other than / on a slug host is not an event page',
+      parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/x')).length === 0],
+    ['short-address sample: skipped in base-override (preview) mode',
+      parseSitemapSample(sitemap('https://aaa.bachatacalendar.co.uk/'), [], { shortAddress: false }).length === 0],
+    ['short-address gate: prod host allowed, vercel.app preview host not (host, not env var)',
+      shortAddressAllowed('https://www.bachatacalendar.co.uk') === true
+        && shortAddressAllowed('https://x-abc.vercel.app') === false],
+    ['short-address sample: counted as an event page by isEventSample, a plain path is not',
+      isEventSample('https://aaa.bachatacalendar.co.uk/') && isEventSample('/event/x') && !isEventSample('/dancers/d')],
 
     // --- tally: the counters the measured/link/event floors are fed ---
     ['tally: an unfetched page does not count as measured',

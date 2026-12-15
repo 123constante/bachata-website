@@ -660,10 +660,13 @@ const MEASURED = {
   // 2026-11-04 values, which were already behind main. `node scripts/check-workflow-artifact-policy.mjs`
   // on main d3f562d gave 48 files, 73 jobs, 467 steps, 8 upload steps; largest still
   // db-contract-check.yml (69 steps).
-  workflowFiles: 48,
-  jobs: 73,
-  steps: 467,
-  uploadSteps: 8,
+  // RE-DERIVED 2026-12-12 (stay-clean Knip guard adds knip-guard.yml, one job): main 640d082
+  // measured 55 files, 91 jobs (inside the band); with it the guard gave 56 files, 92 jobs,
+  // 543 steps, 9 upload steps and reported only jobs stale.
+  workflowFiles: 56,
+  jobs: 92,
+  steps: 543,
+  uploadSteps: 9,
   /** db-contract-check.yml, the largest single workflow, in steps. */
   largestWorkflowSteps: 69,
 };

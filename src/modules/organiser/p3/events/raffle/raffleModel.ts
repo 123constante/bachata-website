@@ -3,6 +3,8 @@
 // docs/briefs/profile-dash-organiser-raffle-rpc-reference.md), the 4-step track, the status story, the gate that says
 // why the button is off, and the confirmation copy. The Website only toggles the per-night switch: the draw is admin's.
 
+import { flags } from '@/lib/featureFlags';
+
 const CHIPS = ['draft', 'cancelled', 'past', 'drawn', 'locked', 'open', 'closed'] as const;
 type Chip = (typeof CHIPS)[number];
 
@@ -21,7 +23,13 @@ export interface RaffleNight {
   winner: RaffleWinner | null;
   canSet: boolean;
   refuseReason: string | null;
+  /** winner_role on the night: 'absent' = the key is not in the row (the database change has not landed): show no role buttons. null = Anyone. */
+  winnerRole: WinnerRole | 'absent';
+  /** winners_count on the night, 1 to 10; null when the row does not say. */
+  winnersCount: number | null;
 }
+
+type WinnerRole = 'leader' | 'follower' | null;
 
 export type RaffleAudience = 'new_only' | 'anyone';
 
@@ -68,6 +76,8 @@ export function parseNight(v: unknown): RaffleNight | null {
     winner: w ? { firstName: str(w.first_name), drawnAt: str(w.drawn_at) ?? str(w.locked_at), entriesAtDraw: num(w.entries_at_draw) } : null,
     canSet: o.can_set === true,
     refuseReason: str(o.refuse_reason),
+    winnerRole: !('winner_role' in o) ? 'absent' : (() => { const k = typeof o.winner_role === 'string' ? o.winner_role.toLowerCase() : ''; return k === 'leader' || k === 'follower' ? k : null; })(),
+    winnersCount: (() => { const c = num(o.winners_count); return c !== null && c >= 1 ? Math.min(10, Math.floor(c)) : null; })(),
   };
 }
 
@@ -166,7 +176,7 @@ export function story(n: RaffleNight): Story {
   const close = closesAt(n);
   switch (n.chip) {
     case 'draft': return { title: 'No raffle yet', body: 'Put the night live first. A raffle lives inside a live night.' };
-    case 'cancelled': return { title: 'No raffle', body: 'This night is cancelled, so it has no raffle.' };
+    case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This night is cancelled, so it has no raffle.' };
     case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this night. Open one and it shows on the night\u2019s event page straight away.' };
     case 'open': return { title: 'Raffle open', body: `Nobody has entered yet. You can still close it${close ? ` until ${close}` : ' until the night ends'}.` };
     case 'locked': return { title: `${entriesWord(n.entries)}, locked`, body: `Once anyone enters, you cannot close it here. Entries stay open until ${close ? close : 'the night ends'}. To cancel, message us.` };
@@ -233,6 +243,10 @@ export function refusedLine(reason: string): string {
     case 'cancelled': return 'This night is cancelled. Nothing was changed.';
     case 'draft': return 'Put the night live first. Nothing was changed.';
     case 'view_only': return 'Only an owner or manager can do this: ask an owner. Nothing was changed.';
+    case 'permission_denied': return 'Only an owner can change this. Ask an owner. Nothing was changed.';
+    case 'raffle_locked': return 'Someone just entered, so this can no longer be changed. Nothing was changed.';
+    case 'night_past': return 'This night has passed. Nothing was changed.';
+    case 'invalid_role': return 'That choice is not allowed. Nothing was changed.';
     case 'not_authorised': return 'You no longer have access to this night. Nothing was changed.';
     default: return 'Nothing changed. Try again.';
   }

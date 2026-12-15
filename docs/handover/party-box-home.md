@@ -1,3 +1,5 @@
+Removed 2026-12-10 (ticket back door dropped).
+
 # Handover: after-party box D2 on poster Home (claude/party-box-home)
 
 Brief: `brief/party-box-home:docs/briefs/party-box-home.md` (v2). Flag `VITE_ENABLE_PARTY_BOX` (default OFF) AND `VITE_ENABLE_PARTY_CHAT`.

@@ -97,7 +97,7 @@ const KEYS = Object.keys(SHAPES) as ShapeKey[];
 const WORLDS_DEFAULT = flags.personWorlds;
 const setWorlds = (on: boolean) => { (flags as { personWorlds: boolean }).personWorlds = on; };
 
-const mount = (key: ShapeKey, embedded = false, resolvedId?: string) => {
+const mount = (key: ShapeKey, resolvedId?: string) => {
   const { row, languages } = SHAPES[key];
   const slug = key.replace(/\W+/g, '-');
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -108,7 +108,7 @@ const mount = (key: ShapeKey, embedded = false, resolvedId?: string) => {
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[`/dancers/${slug}`]}>
         <Routes>
-          <Route path="/dancers/:id" element={<DancerProfile publicPage={{ extras: { bio: null, languages, whatsapp: null }, extrasOk: true }} embedded={embedded} />} />
+          <Route path="/dancers/:id" element={<DancerProfile publicPage={{ extras: { bio: null, languages, whatsapp: null }, extrasOk: true }} />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -290,7 +290,7 @@ describe('flag ON: the frame + the dancer world, every shape x every lower half'
   it('reads the roles of the ROUTE-resolved person, not the canonical row id (prod: a linked profile lost its tabs)', async () => {
     setWorlds(true);
     h.roles = ['teacher', 'dancer'];
-    mount('photo + London + role', false, 'person-77');
+    mount('photo + London + role', 'person-77');
     await settle();
     expect(h.snapshotIds.filter(Boolean).every((x) => x === 'person-77')).toBe(true);
     expect(h.snapshotIds).toContain('person-77');
@@ -327,12 +327,6 @@ describe('flag ON: the frame + the dancer world, every shape x every lower half'
     expect(q('role-tabs')).toBeNull();
   });
 
-  it('embedded (the Dancing tab of /people/:id) keeps today\'s page', async () => {
-    setWorlds(true);
-    mount('photo + London + role', true);
-    await settle();
-    expect(q('person-frame')).toBeNull();
-  });
 });
 
 /**

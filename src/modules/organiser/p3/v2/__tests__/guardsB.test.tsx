@@ -5,8 +5,9 @@ import { flags } from '@/lib/featureFlags';
 import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { r4StripeCardOf } from '../../r4/r4StripeCardModel';
 
-const mut = flags as { organiserGuardsB: boolean };
+const mut = flags as { organiserGuardsB: boolean; organiserMatchEventPage: boolean };
 const flagWas = mut.organiserGuardsB;
+const matchWas = mut.organiserMatchEventPage;
 
 const role = vi.hoisted(() => ({
   myPages: [] as { id: string; name: string; avatar_url: null; lifecycle_status: string; role: string; series: { id: string; name: string }[] }[],
@@ -14,7 +15,7 @@ const role = vi.hoisted(() => ({
 const OWN_P1 = { id: 'p1', name: 'Mine', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [{ id: 's1', name: 'Friday Social' }] };
 const RUN_P2 = { id: 'p2', name: 'Other', avatar_url: null, lifecycle_status: 'live', role: 'manager', series: [] };
 vi.mock('../../../events/programmeSeriesApi', () => ({ useSeriesRole: () => ({ role: 'owner', loading: false, myPages: role.myPages }) }));
-vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children, closeWord, onClose }: { children: React.ReactNode; closeWord?: string; onClose: () => void }) => <div>{closeWord && <button onClick={onClose}>{closeWord}</button>}{children}</div> }));
 vi.mock('../PeopleGroup', () => ({
   PeopleGroup: ({ people, onRemove }: { people: { id: string; name: string; canRemove: boolean; caption?: string; onTap?: () => void }[]; onRemove: (id: string) => void }) => (
     <div>{people.map((p) => <span key={p.id}>{p.onTap ? <button data-testid="org-own-tile" onClick={p.onTap}>{p.name}{p.caption}</button> : p.name}{p.canRemove && <button aria-label={`rm-${p.id}`} onClick={() => onRemove(p.id)} />}</span>)}</div>
@@ -69,6 +70,63 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
     mount();
     expect(screen.getByLabelText('rm-p1')).toBeTruthy();
     expect(screen.queryByTestId('org-own-tile')).toBeNull();
+  });
+});
+
+describe('organiserMatchEventPage: organisers box and ask the team (ev-b3 O1)', () => {
+  const OTHER = { id: 'p3', name: 'Sunday Social Crew', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [] };
+  const mountOne = (onSave = vi.fn(), stored = ['p1']) => render(<OrgSheet stored={stored} names={{}} seriesId="s1" lifecycle="live" onSave={onSave} onClose={vi.fn()} />);
+  beforeEach(() => { mut.organiserGuardsB = true; mut.organiserMatchEventPage = true; role.myPages = [OWN_P1, OTHER]; });
+  afterEach(() => { mut.organiserGuardsB = flagWas; mut.organiserMatchEventPage = matchWas; cleanup(); vi.restoreAllMocks(); });
+  it('own page tile is locked with its caption; tap opens the box; Ask the team opens the WhatsApp sub-sheet and Back returns', () => {
+    mountOne();
+    expect(screen.getByTestId('org-own-tile').textContent).toContain('Your organiser page');
+    fireEvent.click(screen.getByTestId('org-own-tile'));
+    expect(screen.getByText('Your organiser page stays on')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('org-own-ask'));
+    const a = screen.getByTestId('org-ask-wa') as HTMLAnchorElement;
+    expect(a.textContent).toBe('WhatsApp the team');
+    expect(decodeURIComponent(a.href)).toContain('Hi! Please help with the organisers on my event: Friday Social');
+    fireEvent.click(screen.getByText('Back'));
+    expect(screen.queryByTestId('org-ask-wa')).toBeNull();
+  });
+  it('adding by tile then Done sends one command; untouched Done sends none', () => {
+    const onSave = vi.fn();
+    mountOne(onSave);
+    fireEvent.click(screen.getByTestId('org-done'));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Sunday Social Crew'));
+    expect(screen.getByTestId('org-add-empty').textContent).toContain('All your organiser pages are on');
+    fireEvent.click(screen.getByTestId('org-done'));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+  it('removing a page you do not run shows the comes-off line', () => {
+    mountOne(vi.fn(), ['p1', 'zz']);
+    fireEvent.click(screen.getAllByTestId('org-tile')[0]);
+    expect(screen.getByTestId('org-comes-off').textContent).toContain('comes off when you tap Done');
+  });
+  it('own-page lock: the "needs at least one organiser" line is hidden; with no lock it shows', () => {
+    mountOne(vi.fn(), ['p1']);
+    expect(screen.getByTestId('org-own-tile')).toBeTruthy();
+    expect(screen.queryByText('An event needs at least one organiser.')).toBeNull();
+    cleanup();
+    role.myPages = [];
+    mountOne(vi.fn(), ['p1']);
+    expect(screen.queryByTestId('org-own-tile')).toBeNull();
+    expect(screen.getByText('An event needs at least one organiser.')).toBeTruthy();
+  });
+  it('words: allOn and comes-off end as briefed', () => {
+    mountOne(vi.fn(), ['p1', 'p3']);
+    expect(screen.getByTestId('org-add-empty').textContent).toContain('Every live organiser page you run is already linked. To add another organiser page, ask the Bachata Calendar team.');
+    cleanup();
+    mountOne(vi.fn(), ['p1', 'zz']);
+    fireEvent.click(screen.getAllByTestId('org-tile')[0]);
+    expect(screen.getByTestId('org-comes-off').textContent).toContain('Only the team can add them back.');
+  });
+  it('flag off: today exactly (no new tiles)', () => {
+    mut.organiserMatchEventPage = false;
+    mountOne();
+    expect(screen.queryByTestId('org-sq')).toBeNull();
   });
 });
 

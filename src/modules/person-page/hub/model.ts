@@ -1,4 +1,4 @@
-// Pure model for the person hub (/people/:id behind flags.personHub). No second copy of the
+// Pure model for the person hub (/people/:id). No second copy of the
 // role vocabulary, its order, the names or the links: all of it comes from badges.ts
 // (roleTagsFor / nameFor / hrefForRole / linkRoleFor / leadRole) and the wall model.
 import {
@@ -160,7 +160,7 @@ export function hubModel(input: {
       label: roleTagsFor(badge, opts).find((t) => t.role === role)?.label ?? role,
       line: cardLine(role, gig, { years: view?.yearsDancing ?? null }),
     }));
-  // One card per organiser page (snapshot.organisers exists only with flags.hubOrganiserCard), after the role cards.
+  // One card per organiser page (snapshot.organisers), after the role cards.
   const organiserCards: RoleCardModel[] = (person.organisers ?? []).map((o) => ({
     role: 'organiser',
     label: 'Organiser',

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { parseRaffleBoard, boardForEvent, thisWeeksWinners, RAFFLE_BOARD_NIGHT_KEYS, nightIsOpen, winnerNamesLabel, winnersListedCount } from '../raffleBoard';
+import { parseRaffleBoard, boardForEvent, thisWeeksWinners, RAFFLE_BOARD_NIGHT_KEYS, nightIsOpen, openUpcomingNights, winnerNamesLabel, winnersListedCount } from '../raffleBoard';
 import { BOARD_SHAPES, MULTI_SHAPES } from './raffleBoardFixtures';
 
 const night = (o: Record<string, unknown> = {}) => ({
@@ -168,6 +168,36 @@ describe('multi-winner nights', () => {
     const b1 = parseRaffleBoard(MULTI_SHAPES[1].json);
     expect(winnerNamesLabel(b1.nights[0])).toBe('Ana');
     expect(winnersListedCount(b1)).toBe(1);
+  });
+});
+
+describe('openUpcomingNights: a night that already happened is never offered', () => {
+  const NOW_DEC = new Date('2026-12-10T21:00:00Z');
+  const parseNights = (nights: unknown[]) => parseRaffleBoard(board(nights)).nights;
+  it('prod shape 2026-12-10: 4 Dec night (attended winner, 1 seat left) is dropped, 31 Dec stays', () => {
+    const n = parseNights([
+      night({ occurrence_id: 'sv-4dec', public_event_id: 'sv', title: 'Sensual Vibes', start_local: '2026-12-04T22:30:00', winner_first_name: 'Ana', winners: [{ first_name: 'Ana' }], winners_count: 2, seats_left: 1 }),
+      night({ occurrence_id: 'nye', public_event_id: 'nye', title: 'NYE', start_local: '2026-12-31T21:30:00', seats_left: 1 }),
+    ]);
+    expect(nightIsOpen(n[0])).toBe(true); // seats alone say open: this is the bug the date check covers
+    expect(openUpcomingNights(n, NOW_DEC).map((x) => x.occurrenceId)).toEqual(['nye']);
+  });
+  it('yesterday is dropped; tonight and tomorrow stay (London date, not UTC)', () => {
+    const n = parseNights([
+      night({ occurrence_id: 'yest', start_local: '2026-12-09T20:00:00' }),
+      night({ occurrence_id: 'tonight', start_local: '2026-12-10T20:00:00' }),
+      night({ occurrence_id: 'tomorrow', start_local: '2026-12-11T20:00:00' }),
+    ]);
+    expect(openUpcomingNights(n, NOW_DEC).map((x) => x.occurrenceId)).toEqual(['tonight', 'tomorrow']);
+  });
+  it('summer time: 23:30 UTC on the 9th is already the 10th in London, so a 9th night is past', () => {
+    const n = parseNights([night({ occurrence_id: 'late', start_local: '2026-07-09T20:00:00' }), night({ occurrence_id: 'next', start_local: '2026-07-10T20:00:00' })]);
+    expect(openUpcomingNights(n, new Date('2026-07-09T23:30:00Z')).map((x) => x.occurrenceId)).toEqual(['next']);
+  });
+  it('still drops full nights, and an empty list gives an empty list', () => {
+    const n = parseNights([night({ occurrence_id: 'full', start_local: '2026-12-20T20:00:00', seats_left: 0 })]);
+    expect(openUpcomingNights(n, NOW_DEC)).toEqual([]);
+    expect(openUpcomingNights([], NOW_DEC)).toEqual([]);
   });
 });
 

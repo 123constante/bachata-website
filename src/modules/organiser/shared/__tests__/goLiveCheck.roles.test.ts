@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { parseGoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
-import { goLiveGaps } from '@/modules/organiser/home/onboarding/golive/goLiveModel';
 import { profileFixPath } from '@/modules/organiser/events/lifecycleModel';
 import { DEFAULT_AREA_PATHS } from '@/modules/areas/shared/paths';
 
@@ -18,14 +17,8 @@ describe('go-live check with teacher / DJ entries: role combinations x missing k
     ['teacher styles', [{ area: 'teacher', organiser_id: null, fields: ['teaching_styles'] }], ['Your teacher page: add the styles you teach'], DEFAULT_AREA_PATHS.teacher.profile],
     ['teacher then DJ', [{ area: 'teacher', organiser_id: null, fields: ['teaching_styles'] }, { area: 'dj', organiser_id: null, fields: ['dj_name'] }], ['Your teacher page: add the styles you teach', 'Your DJ page: add your DJ name'], null],
     ['an unknown role key still reads as words', [{ area: 'dj', organiser_id: null, fields: ['dj_photo'] }], ['Your DJ page: add your dj photo'], DEFAULT_AREA_PATHS.dj.profile],
-  ] as const)('%s', (_l, missing, texts, fix) => {
+  ] as const)('%s', (_l, missing, _texts, fix) => {
     const c = check([...missing]);
-    const gaps = goLiveGaps(c, 's1', 'org-1');
-    expect(gaps.map((g) => g.text)).toEqual(texts);
-    for (const g of gaps) {
-      const role = g.key.split(':')[0] as 'teacher' | 'dj';
-      expect(g.href?.startsWith(DEFAULT_AREA_PATHS[role].profile)).toBe(true);
-    }
     if (fix) expect(profileFixPath(c)).toBe(fix);
     else expect(profileFixPath(c)).not.toMatch(/^\/account\/(dj|teacher)/);
   });

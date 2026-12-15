@@ -22,6 +22,7 @@ import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 import { useEntitySlugOrId, SITE_ORIGIN } from "@/lib/seo";
+import { eventPageUrl } from "@/lib/seo/eventHref";
 
 import { VideoFrame } from "@/components/VideoFrame";
 
@@ -128,6 +129,9 @@ type FestivalEvent = {
 type FestivalDetailInnerProps = {
 
   snapshot?: EventPageSnapshot | null;
+
+  /** Set only when served at its short address (see eventPageUrl). */
+  subdomainLabel?: string | null;
 
   /**
    * The date key ('YYYY-MM-DD') on the FESTIVAL's own calendar that the server
@@ -1841,7 +1845,7 @@ type FestivalSnapshotPayload = {
   [key: string]: unknown;
 };
 
-const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: FestivalDetailInnerProps) => {
+const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomainLabel = null }: FestivalDetailInnerProps) => {
 
   const { id } = useParams();
 
@@ -2823,7 +2827,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
   const organiserEventCount = organiserStats?.eventCount ?? 0;
 
   // The page's own URL (same expression as the node's `url` below): where a live offer points.
-  const festivalPageUrl = `${SITE_ORIGIN}${pathname.startsWith("/event/") ? "/event" : "/festival"}/${resolvedSlug ?? festival?.id ?? festivalId}`;
+  const festivalPageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, prefix: pathname.startsWith("/event/") ? "event" : "festival", slug: resolvedSlug, id: festival?.id ?? festivalId });
 
   // Schema.org Event node, or null when the page must carry none (a paused
   // series: see src/lib/seo/eventPageSeoPolicy).
@@ -2835,7 +2839,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
         // comes from the router pathname (identical server/client); the
         // slug stays resolved -- reading the whole pathname emitted the
         // uuid path on the server and the slug path on the client (#418).
-        url: `${SITE_ORIGIN}${pathname.startsWith("/event/") ? "/event" : "/festival"}/${resolvedSlug ?? festival.id}`,
+        url: eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, prefix: pathname.startsWith("/event/") ? "event" : "festival", slug: resolvedSlug, id: festival.id }),
         // Real UTC instants (pre-brand this shipped the naive local-as-UTC
         // stamp: Google read startDate 1h late all BST season).
         startDate: startIso ?? "",
@@ -4167,11 +4171,11 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey }: Festiva
 
 };
 
-const FestivalDetail = ({ snapshot, serverTodayKey }: FestivalDetailInnerProps) => (
+const FestivalDetail = ({ snapshot, serverTodayKey, subdomainLabel }: FestivalDetailInnerProps) => (
 
   <PageErrorBoundary>
 
-    <FestivalDetailInner snapshot={snapshot} serverTodayKey={serverTodayKey} />
+    <FestivalDetailInner snapshot={snapshot} serverTodayKey={serverTodayKey} subdomainLabel={subdomainLabel} />
 
   </PageErrorBoundary>
 

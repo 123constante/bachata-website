@@ -15,6 +15,7 @@ import { subdomainRedirectQuery } from "@/lib/refCode";
 import { SITE_ORIGIN } from "@/lib/seo";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { hiddenEventResponse } from "../lib/hiddenEventResponse";
+import { buildEventSeoHead } from "../lib/eventSeoText";
 import {
   EVENT_SUBDOMAIN_WWW_HOME,
   eventHostServable,
@@ -49,6 +50,52 @@ const ENDED_DOOR_BUDGET_MS = 1500;
 const OG_TALL_BUDGET_MS = 2500;
 const OG_TALL_HEADER = "X-OG-Tall";
 const OG_LAYOUT_HEADER = "X-OG-Layout";
+// Event SEO title/description switch (server env, default OFF). Same read style
+// as EVENT_SUBDOMAIN_LINKS. Off: loader data + meta are exactly as before.
+const SEO_TITLE_HEADER = "X-Seo-Title";
+const SEO_GEO_BUDGET_MS = 1500;
+export function eventSeoTitlesEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.EVENT_SEO_TITLES === "true";
+}
+
+type SeoGeo = { area: string | null; country: string | null; countryCode: string | null; ok: boolean };
+
+// One anonymous read of the venue's neighbourhood/country and the city's
+// country_code. Any failure or timeout -> ok:false (title built without area).
+export async function fetchSeoGeo(venueId: string | null, cityId: string | null, budgetMs = SEO_GEO_BUDGET_MS): Promise<SeoGeo> {
+  const miss: SeoGeo = { area: null, country: null, countryCode: null, ok: false };
+  if (!venueId && !cityId) return { ...miss, ok: true };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const read = Promise.all([
+      venueId
+        ? supabase.from("venues").select("neighbourhood, country").eq("id", venueId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      cityId
+        ? supabase.from("cities").select("country_code").eq("id", cityId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+    const res = await Promise.race([
+      read,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), budgetMs);
+      }),
+    ]);
+    if (!res || res[0].error || res[1].error) return miss;
+    const v = res[0].data as { neighbourhood?: string | null; country?: string | null } | null;
+    const c = res[1].data as { country_code?: string | null } | null;
+    return {
+      area: v?.neighbourhood ?? null,
+      country: v?.country ?? null,
+      countryCode: c?.country_code ?? null,
+      ok: true,
+    };
+  } catch {
+    return miss;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // The snapshot RPC the page mounts (mirrors useEventPageQuery). Shared by the
 // prefetch and the subdomain night lookup so both build the identical entry.
@@ -295,7 +342,8 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
   // (contract D3); off, allowlist and on ignore it. It is never baked. Mode off
   // with no param: the loader data and headers are exactly what they were.
   const ogTestWholeFlyer = url.searchParams.get("ogtest") === "whole-flyer" && OG_LAYOUT_POLICY.mode === "test";
-  const [ogCard, , , ogTall] = await Promise.all([
+  const seoOn = eventSeoTitlesEnabled();
+  const [ogCard, , , ogTall, seoGeo] = await Promise.all([
     resolveOgCardImageSized({
       entityType: "event",
       entityId: eventId,
@@ -309,7 +357,23 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
     festivalPrefetch,
     endedDoorPrefetch,
     ogTallPrefetch,
+    seoOn
+      ? fetchSeoGeo(snap?.locationDefault?.venue?.id ?? null, snap?.locationDefault?.city?.id ?? null)
+      : Promise.resolve(null),
   ]);
+  const seoHead =
+    seoOn && snap?.event?.name
+      ? buildEventSeoHead({
+          name: snap.event.name,
+          type: snap.event.type,
+          description: snap.event.description,
+          venue: snap.locationDefault?.venue?.name ?? null,
+          area: seoGeo?.area ?? null,
+          city: snap.locationDefault?.city?.name ?? snap.event.citySlug ?? null,
+          country: seoGeo?.country ?? null,
+          countryCode: seoGeo?.countryCode ?? null,
+        })
+      : null;
 
   const out = taggedData(
     {
@@ -337,6 +401,7 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
       // night is a path there, so the client cannot read ?occurrenceId=).
       ...(sub && occurrenceId ? { subdomainOccurrenceId: occurrenceId } : {}),
       ...(ogTall ? { ogTall } : {}),
+      ...(seoHead ?? {}),
       // Present ONLY when the card is not 1200x630 (a whole-flyer card), so a
       // legacy page's serialized loader data is byte-identical to before.
       ...(ogCard.width !== LEGACY_CARD_W || ogCard.height !== LEGACY_CARD_H
@@ -362,6 +427,11 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
     h.set(OG_LAYOUT_HEADER, "legacy-fallback");
     out.init = { ...out.init, headers: h };
   }
+  if (seoOn && seoGeo && !seoGeo.ok) {
+    const h = new Headers(out.init?.headers);
+    h.set(SEO_TITLE_HEADER, "degraded");
+    out.init = { ...out.init, headers: h };
+  }
   return out;
 });
 
@@ -375,6 +445,9 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
   const tall = loaderHeaders.get(OG_TALL_HEADER);
   if (loaderHeaders.get(OG_LAYOUT_HEADER) === "legacy-fallback") {
     return { "Cache-Control": "no-store", [OG_LAYOUT_HEADER]: "legacy-fallback", ...(tall ? { [OG_TALL_HEADER]: tall } : {}) };
+  }
+  if (loaderHeaders.get(SEO_TITLE_HEADER) === "degraded") {
+    return { "Cache-Control": "no-store", ...(tall ? { [OG_TALL_HEADER]: tall } : {}), [SEO_TITLE_HEADER]: "degraded" };
   }
   if (tall === "miss") return { "Cache-Control": "no-store", [OG_TALL_HEADER]: "miss" };
   if (tall === "ok") return { ...cacheHeaders(loaderHeaders), [OG_TALL_HEADER]: "ok" };
@@ -418,8 +491,8 @@ export const meta: Route.MetaFunction = ({ data }) => {
   const ogImageWidth = ogTall ? String(ogTall.width) : String(data?.ogImageSize?.width ?? 1200);
   const ogImageHeight = ogTall ? String(ogTall.height) : String(data?.ogImageSize?.height ?? 630);
   return [
-    { title: `${name} — Bachata Calendar` },
-    { name: "description", content: description },
+    { title: data?.seoTitle || `${name} — Bachata Calendar` },
+    { name: "description", content: data?.seoDescription || description },
     { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:type", content: "website" },
     { property: "og:title", content: name },

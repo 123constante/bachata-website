@@ -296,6 +296,28 @@ export async function runSeriesCommand(env: CommandEnvelope): Promise<CommandRes
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/**
+ * S2.13: the same command for a page that is closing. `supabase.rpc` first awaits the auth lock
+ * (`_getSessionToken` -> `auth.getSession()`), then sends a plain fetch; on unload the first never
+ * finishes and the second is cancelled. This sends at once, with a token already in hand and
+ * `keepalive: true` (as `src/lib/eventLinkClicks.ts`), so the request outlives the page.
+ */
+export async function runSeriesCommandKeepalive(env: CommandEnvelope, token: string): Promise<CommandResponse> {
+  const base = String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '');
+  const key = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '');
+  const res = await fetch(`${base}/rest/v1/rpc/series_command_p5`, {
+    method: 'POST',
+    keepalive: true,
+    // S2.14 N3 (review 2986-r1): the same schema header the normal send (postgrest-js) carries, so it is the same request
+    headers: { 'Content-Type': 'application/json', 'Content-Profile': 'public', apikey: key, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ p_envelope: env }),
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  // the same error shape supabase.rpc throws (message, code, details, hint), so the hook reads it the same way
+  if (!res.ok) throw Object.assign(new Error(typeof body?.message === 'string' ? body.message : `HTTP ${res.status}`), body ?? {});
+  return (body ?? { ok: true }) as unknown as CommandResponse;
+}
+
 export async function runOccurrenceCommand(env: CommandEnvelope): Promise<CommandResponse> {
   const { data, error } = await supabase.rpc('occurrence_command_p5', { p_envelope: env as unknown as Json });
   if (error) throw error;
@@ -373,6 +395,28 @@ export async function searchPeople(query: string, role: PeopleRole): Promise<Per
     p_limit: PEOPLE_SEARCH_LIMIT,
   });
   if (error) throw error;
+  return mapPeopleRows(data, role);
+}
+
+/**
+ * One page of organiser_search_people_v1 with an EMPTY query (browse, no typing).
+ * Same row mapping as searchPeople. Needs the organiser_new_rules switch; with it
+ * off the call raises, so callers treat a throw as "no rows".
+ */
+export async function browsePeoplePage(role: PeopleRole, offset: number): Promise<{ rows: PersonResult[]; count: number }> {
+  const { data, error } = await programmeRpc('organiser_search_people_v1', {
+    p_query: '',
+    p_role: role,
+    p_limit: PEOPLE_SEARCH_LIMIT,
+    p_offset: offset,
+  });
+  if (error) throw error;
+  return { rows: mapPeopleRows(data, role), count: Array.isArray(data) ? data.length : 0 };
+}
+
+export const PEOPLE_BROWSE_PAGE = PEOPLE_SEARCH_LIMIT;
+
+function mapPeopleRows(data: unknown, role: PeopleRole): PersonResult[] {
   if (!Array.isArray(data)) return [];
   const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   return (data as Record<string, unknown>[]).flatMap((row) => {

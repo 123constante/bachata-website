@@ -59,32 +59,3 @@ export const getInitials = (source: NameSource, fallback = 'ME') => {
 
   return initials || fallback;
 };
-
-export const normalizeDancerRecord = <T extends NameSource>(record: T) => {
-  const { firstName, surname } = extractNameParts(record);
-  const rest = record as any;
-  return {
-    ...rest,
-    first_name: firstName,
-    surname,
-  } as T & { first_name: string; surname: string };
-};
-
-export const normalizeUserMetadata = (metadata: Record<string, unknown> | undefined | null) => {
-  const lookup = (key: string) => {
-    if (!metadata || typeof metadata !== 'object') return undefined;
-    const value = (metadata as Record<string, unknown>)[key];
-    return typeof value === 'string' ? value : undefined;
-  };
-
-  const { firstName, surname } = extractNameParts({
-    first_name: lookup('first_name'),
-    surname: lookup('surname'),
-    name: lookup('name'),
-  });
-
-  return {
-    first_name: firstName,
-    surname,
-  };
-};

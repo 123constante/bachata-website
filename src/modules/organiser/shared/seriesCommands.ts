@@ -23,6 +23,10 @@ export const OWNER_COMMAND_KINDS = [
   'series.set_group_chat',
   // admin 20261121200531 C2: undo of End the event (owner/manager; payload exactly {}).
   'series.resume_run',
+  // admin 20261212142419: Remove event keeps past dates (archived when none counts, else ended).
+  'series.remove',
+  // admin PR 3360: a draft's first date moves (or drops every past date) in one transaction.
+  'series.restart_from',
 ] as const;
 
 /**
@@ -201,6 +205,12 @@ export const addDateCommand = (date: string): OwnerCommand => ({ kind: 'series.a
 export const skipDateCommand = (occurrenceId: string): OwnerCommand => ({ kind: 'series.skip_date', payload: { occurrence_id: occurrenceId } });
 export const unskipDateCommand = (date: string): OwnerCommand => ({ kind: 'series.unskip_date', payload: { date } });
 /** Pause / resume (`{to}`, 4.11). There is no review step (D4): the UI never sends pending_review. */
+/** series.remove: payload {} or {today_session}; the server picks archived or ended. */
+export const seriesRemoveCommand = (todaySession: 'ran' | 'not_running' | null): OwnerCommand => ({
+  kind: 'series.remove',
+  payload: todaySession ? { today_session: todaySession } : {},
+});
+
 export const lifecycleCommand = (to: 'paused' | 'live' | 'archived'): OwnerCommand => ({ kind: 'series.set_lifecycle', payload: { to } });
 
 // ---- one date (W5) -------------------------------------------------------------
@@ -230,6 +240,8 @@ export const moveDateCommand = (toDate: string, acknowledgePeople = false): Owne
 export interface DateStep extends OwnerCommand {
   occurrence: { id: string; version: number };
 }
+/** series.restart_from: payload exactly {date: YYYY-MM-DD}; the server moves or drops all past dates itself. */
+export const restartFromCommand = (date: string): OwnerCommand => ({ kind: 'series.restart_from', payload: { date } });
 /** Organisers never delete a date (owner answer 20, wave B0): a one-date event's date MOVES. */
 export const moveDateStep = (date: { id: string; version: number }, toDate: string): DateStep =>
   ({ ...moveDateCommand(toDate), occurrence: { id: date.id, version: date.version } });

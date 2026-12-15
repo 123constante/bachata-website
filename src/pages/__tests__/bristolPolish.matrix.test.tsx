@@ -36,7 +36,7 @@ vi.mock('@/lib/seo', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/seo')>()),
   useSeo: (input: { title?: string }) => { h.seo.push(input); },
 }));
-vi.mock('@/services/venuePublicService', () => ({ fetchPublicVenuesList: async () => h.venues }));
+vi.mock('@/services/venuePublicService', async (orig) => ({ ...(await orig<typeof import('@/services/venuePublicService')>()), fetchPublicVenuesList: async () => h.venues }));
 vi.mock('@/integrations/supabase/client', () => {
   const builder = () => {
     const b: Record<string, unknown> = {
@@ -148,7 +148,7 @@ describe.each(SHAPES)('$label', (shape) => {
     mount(<Venues />, '/venues', '/venues');
     await wait();
     expect(lastTitle()).toBe(`Bachata Venues in ${cityName(shape.city)}`);
-    const shown = h.venues.filter((v) => isLondon(shape.city) || (v as { city_name: string }).city_name === cityName(shape.city));
+    const shown = h.venues.filter((v) => (v as { city_name: string }).city_name === cityName(shape.city));
     for (const v of h.venues as { name: string }[]) {
       expect(!!screen.queryByText(v.name)).toBe(shown.includes(v));
     }

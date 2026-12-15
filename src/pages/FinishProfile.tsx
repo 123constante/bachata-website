@@ -1,3 +1,4 @@
+import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CityPicker } from "@/components/ui/city-picker";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
+import { flags } from "@/lib/featureFlags";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -77,6 +79,8 @@ export const FinishProfileScreen = () => {
     avatar_url: edits.avatar_url ?? "",
   };
   const [saving, setSaving] = useState(false);
+  // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -92,7 +96,7 @@ export const FinishProfileScreen = () => {
   };
 
   const save = async () => {
-    if (!pending || saving) return;
+    if (!pending || saving || photoBusy) return;
     setSaving(true);
     setSaveError(false);
     setNotice(null);
@@ -182,7 +186,7 @@ export const FinishProfileScreen = () => {
     );
   } else if (gated && completion.profileId) {
     // Arc 1 dancer 4: behind the dancer-first gate the four questions come one per screen.
-    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} />;
+    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} onPhotoBusyChange={flags.facePhoto ? setPhotoBusy : undefined} />;
   } else {
     body = (
       <form
@@ -244,6 +248,7 @@ export const FinishProfileScreen = () => {
             <AvatarUpload
               value={draft.avatar_url}
               onChange={(url) => set("avatar_url", url)}
+              onBusyChange={flags.facePhoto ? setPhotoBusy : undefined}
               userId={completion.profileId}
               name={draft.first_name.trim() || null}
             />
@@ -259,7 +264,7 @@ export const FinishProfileScreen = () => {
           </p>
         )}
 
-        <Button type="submit" className={PILL} disabled={!pending || saving} aria-describedby={!pending ? "finish-save-hint" : undefined}>
+        <Button type="submit" className={PILL} disabled={!pending || saving || photoBusy} aria-describedby={!pending ? "finish-save-hint" : undefined}>
           {saving ? "Saving\u2026" : "Save"}
         </Button>
         {!pending && (
@@ -268,7 +273,7 @@ export const FinishProfileScreen = () => {
           </p>
         )}
         {!gated && (
-          <Button type="button" variant="ghost" className="w-full min-h-[44px] rounded-full text-muted-foreground" onClick={skip}>
+          <Button type="button" variant="ghost" className="w-full min-h-[44px] rounded-full text-muted-foreground" disabled={photoBusy} onClick={skip}>
             Skip for now
           </Button>
         )}
@@ -295,6 +300,7 @@ export const FinishProfileScreen = () => {
           {/* Never a trap: sign out, hide or delete the account without finishing. */}
           <Link
             to={ACCOUNT_SETTINGS_PATH}
+            {...holdProps(photoBusy)}
             className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-2"
             data-testid="finish-profile-settings"
           >

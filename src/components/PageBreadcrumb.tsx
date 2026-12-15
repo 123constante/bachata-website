@@ -30,10 +30,10 @@ export interface BreadcrumbItemType {
 }
 
 interface PageBreadcrumbProps {
-  items: BreadcrumbItemType[]; tone?: 'default' | 'onDark';
+  items: BreadcrumbItemType[]; tone?: 'default' | 'onDark'; currentUrl?: string;
 }
 
-const PageBreadcrumb = ({ items, tone = 'default' }: PageBreadcrumbProps) => {
+const PageBreadcrumb = ({ items, tone = 'default', currentUrl: currentUrlProp }: PageBreadcrumbProps) => {
   const location = useLocation(); const onDark = tone === 'onDark'; const linkCls = onDark ? 'text-[#f5c518] hover:text-white transition-colors' : 'text-muted-foreground hover:text-primary transition-colors'; const sepCls = onDark ? 'text-[#ff5a1f]' : 'text-primary/50'; const curCls = onDark ? 'text-[#fbf8f1]' : 'text-foreground';
 
   // Schema.org BreadcrumbList — search engines render breadcrumb-style
@@ -45,7 +45,7 @@ const PageBreadcrumb = ({ items, tone = 'default' }: PageBreadcrumbProps) => {
   // is baked into build-time snapshots, so window.location.origin would ship
   // "http://localhost:4173" to Google (see R3). SITE_ORIGIN is the www host.
   const origin = SITE_ORIGIN;
-  const currentUrl = origin + location.pathname + (location.search || '');
+  const currentUrl = currentUrlProp ?? origin + location.pathname + (location.search || '');
   const jsonLd = renderBreadcrumbListJsonLd({
     crumbs: items,
     origin,

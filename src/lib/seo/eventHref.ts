@@ -31,3 +31,38 @@ export function eventHref(
       : `/event/${slug || event.event_id}`;
   return occurrenceId ? `${base}?occurrenceId=${occurrenceId}` : base;
 }
+
+/**
+ * The address of the event page the visitor is ON: what the route loader's
+ * canonical says (app/routes/event.tsx). Loader gave a usable subdomain label ->
+ * the bare `https://<label>.bachatacalendar.co.uk` (same string as the server's
+ * eventSubdomainOrigin); otherwise `<origin>/<prefix>/<slug-or-id>`. Pure: no
+ * window.location, so server and hydration produce the identical string.
+ */
+export function eventPageUrl(input: {
+  origin: string;
+  subdomainLabel?: string | null;
+  slug?: string | null;
+  id?: string | null;
+  prefix?: 'event' | 'festival';
+}): string {
+  const label = input.subdomainLabel;
+  if (label && SUBDOMAIN_LABEL_RE.test(label) && !EVENT_SUBDOMAIN_RESERVED_LABELS.includes(label)) {
+    return `https://${label}.${EVENT_SUBDOMAIN_DOMAIN}`;
+  }
+  return `${input.origin}/${input.prefix ?? 'event'}/${input.slug ?? input.id}`;
+}
+
+/**
+ * Absolute form of eventHref() for JSON-LD. With the subdomain flag ON the href
+ * is already absolute (`https://<slug>.bachatacalendar.co.uk/`), so prefixing the
+ * site origin would give `https://www...https://<slug>...` (seen live 2026-12-10).
+ */
+export function absoluteEventHref(
+  origin: string,
+  event: { slug?: string | null; event_id: string },
+  occurrenceId?: string | null,
+): string {
+  const href = eventHref(event, occurrenceId);
+  return /^https?:\/\//.test(href) ? href : `${origin}${href}`;
+}

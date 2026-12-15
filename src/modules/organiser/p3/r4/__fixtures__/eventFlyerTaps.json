@@ -1,0 +1,35 @@
+{
+  "ev-v-flyer": [
+    "[data-testid=\"nb-chip-flyer\"]"
+  ],
+  "ev-v-flyer-every": [
+    "[data-testid=\"nb-chip-flyer\"]"
+  ],
+  "ev-v-flyer-main": [
+    "[data-testid=\"nb-chip-flyer\"]",
+    "[data-testid=\"flyer-preview\"]"
+  ],
+  "ev-v-flyer-add": [
+    "[data-testid=\"nb-chip-flyer\"]",
+    "[data-testid=\"fl-add-tile\"]"
+  ],
+  "ev-v-flyer-added": [
+    "[data-testid=\"nb-chip-flyer\"]"
+  ],
+  "ev-v-flyer-photo": [
+    "[data-testid=\"nb-chip-flyer\"]",
+    "[data-testid=\"gallery-tile\"]"
+  ],
+  "ev-v-flyer-empty": [
+    "[data-testid=\"nb-chip-flyer\"]"
+  ],
+  "ev-v-flyer-video-tile": [
+    "[data-testid=\"nb-chip-flyer\"]",
+    "[data-testid=\"gallery-tile\"]"
+  ],
+  "ev-v-flyer-full": [
+    "[data-testid=\"nb-chip-flyer\"]",
+    "[data-testid=\"gallery-tile\"]",
+    "[data-testid=\"fl-back\"]"
+  ]
+}

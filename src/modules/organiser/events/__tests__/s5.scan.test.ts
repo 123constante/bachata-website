@@ -39,11 +39,4 @@ describe('S5 scans', () => {
     for (const gone of ['events/EventEditorPage.tsx', 'events/ReviewCard.tsx', 'events/reviewModel.ts']) expect(names).not.toContain(gone);
   });
 
-  it('Details reaches the EXISTING event-truth editor (EditorRows + EditorSheet), never a copy', () => {
-    const details = read(resolve(MODULE, 'events/Details.tsx'));
-    expect(details).toMatch(/import \{[^}]*\bScheduleCard\b[^}]*\} from '\.\/EditorRows'/);
-    expect(details).toMatch(/import \{[^}]*\bEditorSheet\b[^}]*\} from '\.\/EditorSheet'/);
-    const copies = source('.').filter((p) => /export function (ScheduleCard|EditorSheet)\b/.test(read(p))).map(rel).sort();
-    expect(copies).toEqual(['events/EditorRows.tsx', 'events/EditorSheet.tsx']);
-  });
 });

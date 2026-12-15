@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, createContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Calendar, ArrowUpRight } from 'lucide-react';
 import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -15,9 +15,13 @@ import './r4.css';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { NoSignalBanner, useOnline } from '../../ui/StateKit';
 
 // Dashboard switch (flag dashboardSwitchR4): the top-right Switch profile sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+
+/** Flag organiserMatchCreatePicker: the create page picker tells the shell to draw no exit bar and no bottom nav. */
+export const R4PickerCtx = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
 
 const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
 const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
@@ -114,23 +118,38 @@ function R4Header() {
 export function R4Shell() {
   const { pathname } = useLocation();
   const tab = r4TabOf(pathname);
+  const [picker, setPicker] = useState(false);
+  // Flag organiserMatchStates: one no-signal banner for every R4 screen (hook always called).
+  const online = useOnline();
+  const bare = flags.organiserMatchCreatePicker && picker;
+  // Flag organiserMatchHome: the Home tab draws its own title, no grey exit bar and no page-switch header (the mockup frames have none).
+  const matchHome = flags.organiserMatchHome && flags.organiserHomeV2 && tab === 'home' && pathname === P3_PATHS.home;
+  // Flag organiserMatchMyEvents (needs organiserLookEvents): the Events tab draws its own title, no exit bar and no page-switch header.
+  const matchEvents = flags.organiserMatchMyEvents && flags.organiserLookEvents && pathname === P3_PATHS.events;
+  // Flag organiserMatchEventPage: the single event page (/events/:id, not its dates or door) has its own "My events" link and bottom buttons: no exit bar, no tabs.
+  const matchEvent = flags.organiserMatchEventPage && new RegExp(`^${P3_PATHS.events}/[^/]+/?$`).test(pathname);
   const youTabs = flags.organiserLookYou;
   const tabList: readonly (R4Tab | R4TabYou)[] = youTabs ? R4_TABS_YOU : R4_TABS;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
   const pushed = isPushed(pathname) && !pathname.startsWith(R4_PATHS.team) && pathname !== P3_PATHS.compare;
   return (
-    <div className="p3-theme p3-frame r4-look" data-theme="light" data-testid="r4-shell">
+    <div className={(matchHome || matchEvents) ? 'p3-theme p3-frame r4-look r4-mh' : 'p3-theme p3-frame r4-look'} data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
+        <R4PickerCtx.Provider value={setPicker}>
+        {flags.organiserMatchStates && !online && <div className="r4-nosignal" data-testid="r4-nosignal"><NoSignalBanner /></div>}
+        {!bare && !matchHome && !matchEvents && !matchEvent && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>
+        )}
         {pushed ? <Outlet /> : (
           <>
-            <R4Header />
+            {!matchHome && !matchEvents && <R4Header />}
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
-        <nav className={youTabs ? 'r4-tabs r4-tabs-you' : 'r4-tabs'} aria-label="Main">
+        {!bare && !matchEvent && (
+        <nav className={(youTabs || matchHome || matchEvents) ? ((matchHome || matchEvents) ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (
             <Link key={t} to={t === 'you' ? R4_PATHS_YOU.you : R4_PATHS[t as R4Tab]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICON[t]}</svg>
@@ -138,6 +157,8 @@ export function R4Shell() {
             </Link>
           ))}
         </nav>
+        )}
+        </R4PickerCtx.Provider>
         <GateHost />
       </EventChoiceProvider>
     </div>

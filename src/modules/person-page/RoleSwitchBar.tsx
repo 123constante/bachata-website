@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
-import { flags } from '@/lib/featureFlags';
 import { cn } from '@/lib/utils';
-import { usePeopleBadges } from './badges';
 import type { PersonRole } from './personRoles';
-import { BAR_BACKGROUND, BAR_FADE, roleSwitchModel, TAP, type RoleSwitch } from './roleSwitch';
-import { usePersonSnapshot } from './usePersonRoles';
+import { BAR_BACKGROUND, BAR_FADE, TAP, type RoleSwitch } from './roleSwitch';
+import { useRoleSwitch } from './useRoleSwitch';
 import { CHIP, FOCUS_RING, WALL } from './wall/tokens';
 
 /** The pure bar: "Back to <name>" (44px, ellipsis) and, with 2+ role pages, one pill per page. */
@@ -59,7 +56,7 @@ export function RoleSwitchView({ model, className, fade = true }: { model: RoleS
 }
 
 /**
- * The bar on a role page (flags.personHub ON). Nothing in a /people/:id tab, and nothing until both
+ * The bar on a role page. Nothing until both
  * the badges read (roles) and the person read (name) have answered, so SSR and the first client render
  * match and the bar never shows a placeholder name. `fallback` shows meanwhile (so the DJ page's
  * "Back to DJs" becomes the bar once the reads answer), and when there is no hub to go back to.
@@ -72,17 +69,6 @@ export function RoleSwitch({ current, id, slug, className, fade, fallback = null
   fade?: boolean;
   fallback?: ReactNode;
 }) {
-  const embedded = useEmbeddedProfile();
-  const { badges } = usePeopleBadges(embedded || !id ? [] : [id]);
-  const person = usePersonSnapshot(embedded ? undefined : id);
-  // No snapshot (or no visible role) = /people/:id would 404: never a Back link into it.
-  if (embedded || !id || !person.answered || !person.snapshot?.roles.length) return <>{fallback}</>;
-  const model = roleSwitchModel({
-    badge: badges.get(id),
-    current,
-    slugOrId: slug ?? id,
-    name: person.snapshot?.name,
-    teacherPagesOpen: flags.teacherDetail,
-  });
+  const model = useRoleSwitch(current, id, slug);
   return model ? <RoleSwitchView model={model} className={className} fade={fade} /> : <>{fallback}</>;
 }

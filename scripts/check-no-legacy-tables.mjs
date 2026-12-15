@@ -13,7 +13,7 @@
  *   - tests/programSessionLinkProof.test.ts (anti-regression test that
  *     explicitly asserts new migrations do NOT touch EPL — it must mention
  *     the table name to do its job)
- *   - src/integrations/supabase/types.ts and src/types/supabase.ts
+ *   - src/integrations/supabase/types.ts
  *     (auto-generated from the live schema — the scan must catch app code,
  *     not the schema mirror itself)
  *
@@ -44,7 +44,6 @@ const EXCLUDED_PATHS = [
   'tests/_fixtures',
   'tests/programSessionLinkProof.test.ts',
   'src/integrations/supabase/types.ts',
-  'src/types/supabase.ts',
   'node_modules',
   'dist',
   '.next',

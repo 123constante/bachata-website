@@ -23,6 +23,7 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
 
 import { TicketEditorForm, type EditorFormProps } from '../TicketEditor';
 import { PAY_BLOCK_LIVE } from '../TicketEditor';
+import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { isoToLondonInput, londonInputToIso, type TicketType } from '../../../tickets/ticketModel';
 
 const type = (o: Partial<TicketType> = {}): TicketType => ({ id: 't1', seriesId: 's1', occurrenceId: null, name: 'General', pricePence: 800, capacity: 50, reserved: 0, reservedKnown: true, salesOpenAt: null, salesCloseAt: null, status: 'on_sale', manualSoldOut: false, ...o });
@@ -85,6 +86,35 @@ describe('ticket editor matrix', () => {
   it('one-off has no "per date" hint', () => {
     show({ oneOff: true });
     expect(present('t-per-date')).toBe(false);
+  });
+});
+
+describe('onboarding refusal opens the gate sheet, not an error line', () => {
+  const refused = { message: 'onboarding_incomplete', details: '{"organiser_id":"o1","missing":["photo"]}' };
+  let off: () => void;
+  beforeEach(() => { off = subscribeGate(() => {}); });
+  afterEach(() => { closeGate(); off(); });
+  it('ticket save', async () => {
+    h.upsert.mockRejectedValue(refused);
+    const p = show();
+    fireEvent.change(screen.getByTestId('t-name'), { target: { value: 'Early' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(getGate()?.organiserId).toBe('o1'));
+    expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Early');
+    expect(document.body.textContent).not.toMatch(/not saved/i);
+    expect(p.onBack).not.toHaveBeenCalled();
+  });
+  it('early bird save: stays on the page with what was typed', async () => {
+    h.fl.ticketEarlyBird = true;
+    h.early.mockRejectedValue(refused);
+    const p = show();
+    fireEvent.click(screen.getByTestId('t-early'));
+    fireEvent.change(screen.getByTestId('t-early-price'), { target: { value: '5' } });
+    fireEvent.change(screen.getByTestId('t-early-count'), { target: { value: '10' } });
+    fireEvent.click(screen.getByTestId('t-save'));
+    await waitFor(() => expect(getGate()?.organiserId).toBe('o1'));
+    expect((screen.getByTestId('t-early-price') as HTMLInputElement).value).toBe('5');
+    expect(p.onBack).not.toHaveBeenCalled();
   });
 });
 

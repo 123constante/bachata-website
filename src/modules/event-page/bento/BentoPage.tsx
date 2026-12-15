@@ -5,6 +5,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { SITE_ORIGIN } from '@/lib/seo';
+import { eventPageUrl } from '@/lib/seo/eventHref';
 import { useEventPage } from '@/modules/event-page/useEventPage';
 import { useRecordEventView } from '@/modules/event-page/useRecordEventView';
 import { useEventGuestList } from '@/modules/event-page/hooks/useEventGuestList';
@@ -68,12 +69,15 @@ import { parsePayment } from '@/lib/paymentMethods';
 import { FinishedNightCard, CancelledNightBar } from '@/modules/event-page/bento/NightNotes';
 import { nextPublicNight } from '@/modules/event-page/bento/nextPublicNight';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
+import { RemovedExtraDateScreen, useRemovedExtraDate } from '@/modules/event-page/bento/RemovedExtraDateScreen';
 
 type BentoPageProps = {
   eventId: string | null;
   occurrenceId: string | null;
   /** SEO slug for canonical URLs. When null, falls back to eventId. */
   eventSlug?: string | null;
+  /** Set only when served at its short address; makes the page's own URL the subdomain origin. */
+  subdomainLabel?: string | null;
 };
 
 // Copy for the three non-ready states, surfaced through the shared pink-cover
@@ -190,8 +194,11 @@ const TileShimmer = () => (
   <div className="min-h-[24px] flex-1 animate-pulse rounded-md bg-white/20" />
 );
 
-export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug }: BentoPageProps) => {
+export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
+  const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
+  // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
+  const removed = useRemovedExtraDate(occurrenceId, snapshot);
 
   // Phase 6D -- drives whether the bento grid reserves a slot for the raffle
   // tile. When the event has no raffle (config.enabled === false), 'raffle' is
@@ -238,7 +245,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const closeTickets = useCallback(() => setTicketsOpen(false), []);
 
   const occurrence = snapshot?.occurrenceEffective ?? null;
-  const state = pageModel.page.state;
+  // Flag organiserExtraDate: while the removed-date check is pending the page stays on its loading state,
+  // so no 'ready' gate (title, banners, night cards, sticky bar, sheets) shows the other night.
+  const state = removed.pending ? 'loading' : pageModel.page.state;
   // Festivals carry true-UTC instants in pageModel.dates; ordinary events carry a naive London wall
   // clock stamped +00 on the occurrence, shown as-stored (never Intl-converted), so read it as UTC.
   const festivalDates = (pageModel as { dates?: { startsAt?: Instant | null; endsAt?: Instant | null; timezone?: string | null } | null }).dates;
@@ -301,9 +310,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const shareSubtitle =
     [pageModel.schedule.dateLabel, pageModel.location.venueName].filter(Boolean).join(' at ') || null;
 
-  // Night notes (flag-gated, brief #2148). Per-night truth: the occurrence on screen, not the series.
+  // Night notes (brief #2148). Per-night truth: the occurrence on screen, not the series.
   // Whole-series cancelled, paused and ended pages keep today's banners.
-  const nightNotesOn = flags.nightNotes && state === 'ready' && !isEnded && !pageModel.page.isPaused;
+  const nightNotesOn = state === 'ready' && !isEnded && !pageModel.page.isPaused;
   const nightCancelled = nightNotesOn && !!occurrence?.isCancelled && !pageModel.page.isCancelled;
   const nightFinished = nightNotesOn && past && !occurrence?.isCancelled;
   const nextNight = nightCancelled || nightFinished
@@ -472,6 +481,30 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
 
     return hidden;
   }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, snapshot, eventVideo]);
+
+  if (state === 'ready' && removed.removedKey) {
+    return (
+      <GlobalLayout
+        breadcrumbs={buildBreadcrumbs('event.detail', {
+          entityName: pageModel.identity.title,
+          eventType: pageModel.identity.eventType,
+          isLoading: false,
+        })}
+        gradientPalette="bento"
+        floatingCount={0}
+      >
+        <RemovedExtraDateScreen
+          removedKey={removed.removedKey}
+          title={pageModel.identity.title}
+          eventKey={resolvedEventSlug ?? eventId}
+          snapshot={snapshot}
+          isPaused={pageModel.page.isPaused}
+          isEnded={pageModel.page.isEnded}
+          todayKey={londonTodayKey()}
+        />
+      </GlobalLayout>
+    );
+  }
 
   if (state === 'not-found' || state === 'error' || state === 'unavailable') {
     const copy = ERROR_COPY[state];
@@ -643,7 +676,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
   const jsonLdOffers = snapshot
     ? buildJsonLdOffers(
         offersLive,
-        `${SITE_ORIGIN}/event/${resolvedEventSlug ?? eventId}`,
+        pageUrl,
         pageModel.actions.ticketUrl,
         snapshot.event.tickets ?? [],
         ticketingLiveFor.offers,
@@ -657,7 +690,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         // slug rides in via props from the dehydrated snapshot). Reading
         // window.location.pathname on the client but the UUID on the
         // server made this serialized JSON-LD differ across hydration.
-        url: `${SITE_ORIGIN}/event/${resolvedEventSlug ?? eventId}`,
+        url: pageUrl,
         // JSON-LD startDate/endDate feed Google as REAL instants, so
         // convert the stored wall clock through the event tz. Emitting
         // the naive stamp made every BST event read 1h late.
@@ -736,6 +769,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           eventType: state === 'ready' ? pageModel.identity.eventType : undefined,
           isLoading: state !== 'ready',
         })}
+      canonicalUrl={pageUrl}
       // No emoji -- title-only hero (the first GlobalLayout consumer to do
       // this). titleOrange is gated on state === 'ready' so the loading
       // window shows an empty hero rather than the 'Event' fallback that
@@ -909,7 +943,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
 
         {/* Group-chat CTA — hidden on past/cancelled occurrences, matching the
             ticket pill in the sticky bar (a dead date must not advertise a chat). */}
-        {!over && !occurrence?.isCancelled && (
+        {state === 'ready' && !over && !occurrence?.isCancelled && (
           <GroupChatBlock
             url={pageModel.actions.whatsappLink}
             eventId={eventId}
@@ -970,6 +1004,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
           dancers get one consolidated bar. Fixed to the bottom edge; rendered
           via a body portal so it escapes the centred content column and any
           framer-motion transform ancestors. */}
+      {!removed.pending && (
       <EventStickyActionBar
         eventId={eventId}
         occurrenceId={barNight}
@@ -998,6 +1033,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug 
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}
       />
+      )}
 
       {eventJsonLd && (
         <script

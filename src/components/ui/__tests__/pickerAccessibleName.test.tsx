@@ -118,10 +118,10 @@ describe('M17: every caller names its combobox (rendered)', () => {
     expect(await screen.findByRole('combobox', { name: 'Your city' })).toBeTruthy();
   });
 
-  it('Edit: "City" and "Nationality"; ?focus=city lands on the city combobox', async () => {
+  it('Edit: "City" and "Where are your roots?"; ?focus=city lands on the city combobox', async () => {
     renderInShell({ path: '/app/me/edit?focus=city', backend: { shape: 'fourFieldComplete' } });
     const city = await screen.findByRole('combobox', { name: 'City' });
-    expect(screen.getByRole('combobox', { name: 'Nationality' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Where are your roots?' })).toBeTruthy();
     expect(document.activeElement).toBe(city);
   });
 
@@ -168,15 +168,7 @@ const ROWS: Row[] = [
   { file: 'src/modules/dancer-app/screens/edit/EditScreen.tsx', picker: 'NationalityPicker', id: 'nationality', rendered: true },
   { file: 'src/pages/FinishProfile.tsx', picker: 'CityPicker', id: 'finish-city', rendered: true },
   { file: 'src/pages/Auth.tsx', picker: 'CityPicker', id: 'signup-city', rendered: true },
-  { file: 'src/components/auth/AuthStepper.tsx', picker: 'CityPicker', id: 'stepper-city' },
-  { file: 'src/pages/Onboarding.tsx', picker: 'CityPicker', id: 'onboarding-city' },
-  { file: 'src/pages/EditProfile.tsx', picker: 'CityPicker', id: 'edit-profile-city' },
-  { file: 'src/pages/EditProfile.tsx', picker: 'NationalityPicker', id: 'edit-profile-nationality' },
-  { file: 'src/components/profile/DancerDashboard.tsx', picker: 'CityPicker', ariaLabel: 'City' },
-  { file: 'src/pages/CreateVideographerProfile.tsx', picker: 'CityPicker', ariaLabel: 'City' },
 
-  { file: 'src/pages/VendorDashboardPage.tsx', picker: 'CityPicker', ariaLabel: 'City' },
-  { file: 'src/pages/VendorPortal.tsx', picker: 'CityPicker', ariaLabel: 'City' },
   { file: 'src/modules/admin-organisers/AdminOrganisersPage.tsx', picker: 'CityPicker', id: 'link-city' },
   { file: 'src/modules/admin-organisers/AddOrganiser.tsx', picker: 'CityPicker', id: 'add-city' },
   // W1 (PR #978): About you inline on /invite; <label htmlFor="join-city"> names it.
@@ -185,7 +177,8 @@ const ROWS: Row[] = [
   { file: 'src/modules/raffle-win/profile/CityStep.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
   // teacher Finish-your-page city step (website#2815): names its combobox with aria-label.
   { file: 'src/modules/areas/teacher/finish/FinishYourPage.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
-  { file: 'src/modules/raffle-win/profile/NationalityStep.tsx', picker: 'NationalityPicker', ariaLabel: 'Nationality' },
+  { file: 'src/modules/areas/teacherProfileCheck/TeacherProfileCheck.tsx', picker: 'CityPicker', ariaLabel: 'City' },
+  { file: 'src/modules/raffle-win/profile/NationalityStep.tsx', picker: 'NationalityPicker', ariaLabel: 'Where are your roots?' },
 ];
 
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -198,7 +191,7 @@ describe('M17: every caller names its combobox (source)', () => {
     const src = read(row.file);
     const [el, ...more] = elements(src, row.picker);
     expect(more).toHaveLength(0);
-    const attr = (name: string, v: string) => new RegExp(`\\s${name}=["']${v}["']`, 'g');
+    const attr = (name: string, v: string) => new RegExp(`\\s${name}=["']${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'g');
     if (row.ariaLabel) expect(el).toMatch(attr('aria-label', row.ariaLabel));
     if (row.id) {
       expect(el).toMatch(attr('id', row.id));

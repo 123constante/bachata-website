@@ -14,6 +14,7 @@ import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
+import { DraftsBox } from './DraftsBox';
 
 /** Organiser Home v2 (flag organiserHomeV2). All styles inline, light only (.claude/rules/dashboard-look.md). */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' };
@@ -24,7 +25,10 @@ const NOTE: CSSProperties = { fontSize: 15, color: '#6b5a50', margin: '8px 0 0' 
 export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after' }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
-  const { rows, today, page } = c;
+  // S2.5b: drafts deleted this visit stay hidden everywhere on Home while home_v1 re-reads (as My events).
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const { today, page } = c;
+  const rows = gone.size ? c.rows.filter((r) => !gone.has(r.id)) : c.rows;
   const orgId = page?.id ?? null;
   const home = useP3Home();
   const refLink = useP3RefLink(orgId);
@@ -108,6 +112,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
         {b.reason && <p style={NOTE} data-testid="r4-home-reason">{b.reason}</p>}
         {said && <p style={NOTE} role="status">{said}</p>}
       </section>
+      {flags.organiserDraftV2 && <DraftsBox rows={rows} home={home.data ?? (page ? { organisers: [page] } : undefined)} today={today} pageId={orgId} onDeleted={(id) => setGone((g) => new Set(g).add(id))} />}
       <section aria-labelledby="r4v2-list-h">
         <h2 id="r4v2-list-h" style={{ ...KICKER, marginBottom: 8 }}>{V2_COPY.listTitle}</h2>
         {m.rows.length === 0 ? (

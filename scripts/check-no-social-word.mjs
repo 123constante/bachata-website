@@ -36,7 +36,6 @@ const ALLOWED_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'
 
 const EXCLUDED_PATHS = [
   'src/integrations/supabase/types.ts',
-  'src/types/supabase.ts',
   'node_modules',
   'dist',
   '.next',

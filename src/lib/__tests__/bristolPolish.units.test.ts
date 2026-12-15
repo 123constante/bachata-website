@@ -14,6 +14,7 @@ import { isOffCityFestival, partitionRemote } from '@/modules/home-map/mapListDe
 import type { MapEvent } from '@/modules/home-map/mapTypes';
 import { listingFormCopy, normalizeListingLink } from '@/components/listingRequestCopy';
 import { listingSourceUrl } from '@/components/listingSourceUrl';
+import { londonVenueRows } from '@/services/venuePublicService';
 
 describe('resolvePageCity', () => {
   it.each([
@@ -51,9 +52,22 @@ describe('rowsForCity / cityHasNoRows', () => {
   const bristol = resolvePageCity('bristol-gb');
   const many = [row('London'), row('London'), row('Budapest'), row(null)];
 
-  it('London: the list is returned untouched (same reference, off-city rows kept)', () => {
-    expect(rowsForCity(many, london)).toBe(many);
+  it('London: off-city rows are dropped, null-city rows kept', () => {
+    expect(rowsForCity(many, london)).toEqual([row('London'), row('London'), row(null)]);
     expect(rowsForCity([], london)).toEqual([]);
+  });
+  it.each([
+    { city: 'London', kept: true },
+    { city: ' london ', kept: true },
+    { city: 'LONDON', kept: true },
+    { city: 'Birmingham', kept: false },
+    { city: null, kept: true },
+    { city: undefined, kept: true },
+    { city: '', kept: true },
+  ])('londonVenueRows / rowsForCity London: $city -> kept $kept', ({ city, kept }) => {
+    const r = { city_name: city };
+    expect(londonVenueRows([r])).toHaveLength(kept ? 1 : 0);
+    expect(rowsForCity([r], london)).toHaveLength(kept ? 1 : 0);
   });
   it.each([
     { label: '0 rows', rows: [], shown: 0, none: true },

@@ -260,7 +260,11 @@ describe('api against rpcLoose', () => {
   });
   it('peek: name, key, mapping', async () => {
     rpc.mockResolvedValue({ data: { status: 'used', display_name: 'Ana' }, error: null });
-    expect(await real.peekTeacherAdminClaim('tk')).toEqual({ status: 'used', displayName: 'Ana' });
+    expect(await real.peekTeacherAdminClaim('tk')).toEqual({ status: 'used', displayName: 'Ana', city: null });
+    rpc.mockResolvedValue({ data: { status: 'open', display_name: 'Ana', city: ' Madrid ' }, error: null });
+    expect((await real.peekTeacherAdminClaim('tk')).city).toBe('Madrid');
+    rpc.mockResolvedValue({ data: { status: 'open', display_name: 'Ana', city: 7 }, error: null });
+    expect((await real.peekTeacherAdminClaim('tk')).city).toBeNull();
     expect(rpc).toHaveBeenCalledWith('peek_teacher_admin_claim_link_v1', { p_token: 'tk' });
   });
   it('redeem: name, key, ok and profile id kept', async () => {

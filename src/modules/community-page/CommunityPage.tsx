@@ -138,7 +138,7 @@ export default function CommunityPage() {
   const city = resolvePageCity(urlSlug ?? citySlug);
   useSeo(buildSeoForRoute('dancers', { cityDisplay: city.name }));
   const { pathname } = useLocation();
-  const open = { teachers: flags.teachersDirectory, organisers: flags.organisersDirectory };
+  const open = { organisers: flags.organisersDirectory };
   const teacherPagesOpen = flags.teacherDetail;
 
   const profiles = useQuery({ queryKey: ['community-profiles'], queryFn: fetchCommunityProfiles, staleTime: 5 * 60 * 1000 });
@@ -165,7 +165,7 @@ export default function CommunityPage() {
   );
   const loading = profiles.isLoading || (open.organisers && orgs.isLoading) || (dancerIds.length > 0 && badgesLoading);
   const failed = !loading && profiles.isError;
-  const cards = useMemo(() => stripCards(pathname, open, people), [pathname, open.teachers, open.organisers, people]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cards = useMemo(() => stripCards(pathname, open, people), [pathname, open.organisers, people]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <GlobalLayout showSubheader={false} gradientPalette="dj" breadcrumbs={buildBreadcrumbs('dancers')}>

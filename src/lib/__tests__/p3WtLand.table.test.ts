@@ -4,23 +4,21 @@ import type { SidesFacts } from '@/lib/accountRouting';
 import { legacyAccountPath, type LegacyAccountTarget } from '@/modules/organiser/shell/legacyPaths';
 import { acceptedInviteLanding } from '@/modules/organiser/p3/shell/paths';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
-import { LEGACY_UNTIL, organiserAreaHome, r1AreaRedirect, r1LegacyPath, type OrganiserAreaFlags } from '@/lib/organiserAreaHome';
+import { organiserAreaHome, r1AreaRedirect, type OrganiserAreaFlags } from '@/lib/organiserAreaHome';
 import { JOIN_COPY } from '@/modules/admin-organisers/join/joinCopy';
 
 // Brief p3-wt-land (FIXLIST F-01..F-05, owner decision D1 = (c)): every entry point x person shape x
-// legacy window (open / closed) x `?legacy=1` (asked / not) -> ONE destination. `land()` follows the
+// `?legacy=1` (dropped) -> ONE destination. `land()` follows the
 // app's own redirects through the shared mapping (lib/organiserAreaHome + legacyPaths), so a row can
 // only pass if the real chain ends where the expected column says. P3 is live in prod: ON.
 
 const ON: OrganiserAreaFlags = { organiserP3: true, organiserSelfServe: true };
 const OFF: OrganiserAreaFlags = { organiserP3: false, organiserSelfServe: true };
-const OPEN = '2026-11-01';
-const CLOSED = LEGACY_UNTIL;
 const P3 = '/account/p3';
 const R1 = '/account/o';
 
 /** Follow the redirect chain a URL meets in the app (AnimatedRoutes -> OrganiserRoutes -> R1 routes). */
-const land = (url: string, f: OrganiserAreaFlags, today: string): string => {
+const land = (url: string, f: OrganiserAreaFlags): string => {
   for (let hop = 0; hop < 5; hop++) {
     const [path, rest = ''] = url.split('#');
     const hash = url.includes('#') ? `#${rest}` : '';
@@ -34,19 +32,16 @@ const land = (url: string, f: OrganiserAreaFlags, today: string): string => {
       continue;
     }
     if (pathname === R1 || pathname.startsWith(`${R1}/`)) {
-      const to = r1AreaRedirect(f, { pathname, search, hash }, today, false);
+      const to = r1AreaRedirect(f, { pathname, search, hash });
       if (to) { url = to; continue; }
-      // R1 renders: an old R1-only URL shape still redirects inside R1 (OrganiserRoutes).
-      const inside = r1LegacyPath(pathname, search, hash);
-      if (inside && inside !== url) { url = inside; continue; }
     }
     return url;
   }
   throw new Error(`redirect loop at ${url}`);
 };
 
-describe('land(): every old link x window x ?legacy=1 (P3 live)', () => {
-  // [entry point, url without legacy, P3 destination, R1 destination when the old area is kept]
+describe('land(): every old link x ?legacy=1 (P3 live)', () => {
+  // [entry point, url without legacy, P3 destination, (the old R1 destination, kept for reading)]
   const ROWS: Array<[string, string, string, string]> = [
     ['/account/o (old Home)', R1, P3, R1],
     ['/account/o?o= (page pick)', `${R1}?o=a`, `${P3}?o=a`, `${R1}?o=a`],
@@ -62,19 +57,9 @@ describe('land(): every old link x window x ?legacy=1 (P3 live)', () => {
     ['/account/o/team (Team)', `${R1}/team`, `${P3}/you/team`, `${R1}/team`],
   ];
   const withLegacy = (u: string) => `${u}${u.includes('?') ? '&' : '?'}legacy=1`;
-  /** The kept old area carries `legacy=1` along (R1 reads it); compare the rest of the URL. */
-  const dropLegacy = (u: string) => {
-    const x = new URL(u, 'https://x');
-    expect(x.searchParams.get('legacy')).toBe('1');
-    x.searchParams.delete('legacy');
-    return `${x.pathname}${x.search}${x.hash}`;
-  };
-  for (const [name, url, p3, r1] of ROWS) {
-    it(`${name} | window open | no ?legacy -> P3`, () => expect(land(url, ON, OPEN)).toBe(p3));
-    it(`${name} | window closed | no ?legacy -> P3`, () => expect(land(url, ON, CLOSED)).toBe(p3));
-    it(`${name} | window closed | ?legacy=1 -> P3 (expired)`, () => expect(land(withLegacy(url), ON, CLOSED)).toBe(p3));
-    it(`${name} | window open | ?legacy=1 -> old area`, () => expect(dropLegacy(land(withLegacy(url), ON, OPEN))).toBe(r1));
-    it(`${name} | P3 off -> old area`, () => expect(land(url, OFF, OPEN)).toBe(r1));
+  for (const [name, url, p3] of ROWS) {
+    it(`${name} | no ?legacy -> P3`, () => expect(land(url, ON)).toBe(p3));
+    it(`${name} | ?legacy=1 -> P3 (expired)`, () => expect(land(withLegacy(url), ON)).toBe(p3));
   }
 });
 
@@ -117,15 +102,14 @@ describe('sign-in landing (/account/continue): person shape x P3', () => {
     for (const s of SHAPES.filter((x) => (x.organisers?.length ?? 0) > 0)) {
       const l = continueAsLanding(facts(s, ON), true);
       const tos = l.kind === 'go' ? [l.to] : l.kind === 'choose' ? l.sides.map((x) => x.to) : [];
-      for (const to of tos) for (const today of [OPEN, CLOSED]) expect(land(to, ON, today).startsWith(R1)).toBe(false);
+      for (const to of tos) expect(land(to, ON).startsWith(R1)).toBe(false);
     }
   });
 });
 
 describe('a malformed escape in an old link never throws (review r1 F2)', () => {
   it('series/%E0 redirects with the id encoded as typed', () => {
-    expect(land(`${R1}/series/%E0`, ON, OPEN)).toBe(`${P3}/events/%25E0`);
-    expect(r1LegacyPath(`${R1}/series/%E0`, '', '')).toBe(`${R1}/events/%25E0`);
+    expect(land(`${R1}/series/%E0`, ON)).toBe(`${P3}/events/%25E0`);
   });
 });
 
@@ -140,8 +124,8 @@ describe('F-04 / F-05: the "go" link after claim / invite / email code', () => {
     expect(JOIN_COPY.done.button).toBe('Open your organiser home');
     expect(new URL(acceptedInviteLanding('a', ON), 'https://x').pathname).toBe(P3);
   });
-  it('email-code proof (default returnTo, pinned byte-for-byte by Door.test) still ends on P3 Home, any window', () => {
-    for (const today of [OPEN, CLOSED]) expect(land(ORG_PATHS.home, ON, today)).toBe(P3);
+  it('email-code proof (default returnTo, pinned byte-for-byte by Door.test) still ends on P3 Home', () => {
+    expect(land(ORG_PATHS.home, ON)).toBe(P3);
   });
   it('invite without a page id and the claim card open the area Home', () => {
     expect(organiserAreaHome(ON)).toBe(P3);

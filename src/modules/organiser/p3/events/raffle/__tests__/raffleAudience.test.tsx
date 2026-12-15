@@ -9,6 +9,7 @@ vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flag
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
 
 import { SeriesSwitchCard } from '../RaffleParts';
+import { closeGate, getGate, subscribeGate } from '../../../onboarding/gate';
 
 const read = (over: Record<string, unknown> = {}) => ({ ok: true, series_id: 's1', series_raffle_enabled: true, can_edit: true, view_only_reason: null, nights: [], series_raffle_audience: 'new_only', series_raffle_audience_admin_set: false, ...over });
 const serve = (data: unknown, set: unknown = { ok: true, raffle_audience: 'anyone' }) =>
@@ -72,6 +73,17 @@ describe('flag on', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Could not change who can win. Try again.');
     expect(screen.getByText('New people only').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('Anyone').getAttribute('aria-pressed')).toBe('false');
+  });
+  it('onboarding refusal opens the gate sheet, no error line', async () => {
+    const off = subscribeGate(() => {});
+    h.rpc.mockImplementation((fn: string) => Promise.resolve(fn === 'organiser_raffle_nights_v1' ? { data: read(), error: null } : { data: null, error: { message: 'onboarding_incomplete', details: '{"organiser_id":"o1"}' } }));
+    wrap();
+    fireEvent.click(await screen.findByText('Anyone'));
+    await waitFor(() => expect(getGate()?.organiserId).toBe('o1'));
+    await waitFor(() => expect(screen.getByText('New people only').getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    closeGate();
+    off();
   });
   it('3: throw reverts and alerts', async () => {
     serve(read());

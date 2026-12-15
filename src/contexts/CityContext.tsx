@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { isRealCitySlug } from "@/lib/cityValidity";
+import { HOME_ROOT_CITY_SLUG } from "@/lib/homeOnRoot";
 
 type CityContextValue = {
   citySlug: string | null;
@@ -19,7 +20,10 @@ const CityContext = createContext<CityContextValue | undefined>(undefined);
 const STORAGE_KEY = "activeCitySlug";
 const cityValidityCache = new Map<string, boolean>();
 
-const getCityFromPath = (pathname: string): string | null => {
+// homeOnRoot (HOME_ON_ROOT switch, from the root loader): "/" IS the London home
+// page, so it names its city exactly as /city/london-gb does.
+const getCityFromPath = (pathname: string, homeOnRoot = false): string | null => {
+  if (homeOnRoot && pathname === "/") return HOME_ROOT_CITY_SLUG;
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] === "city" && segments[1]) {
     return segments[1];
@@ -27,7 +31,13 @@ const getCityFromPath = (pathname: string): string | null => {
   return null;
 };
 
-export const CityProvider = ({ children }: { children: React.ReactNode }) => {
+export const CityProvider = ({
+  children,
+  homeOnRoot = false,
+}: {
+  children: React.ReactNode;
+  homeOnRoot?: boolean;
+}) => {
   const location = useLocation();
   const [citySlug, setCitySlugState] = useState<string | null>(() => {
     // On a /city/:slug URL the path IS the source of truth — derive it
@@ -37,7 +47,7 @@ export const CityProvider = ({ children }: { children: React.ReactNode }) => {
     // without this the server render sees citySlug=null, the city queries stay
     // disabled, and the prerendered HTML is empty. Non-/city routes are
     // unchanged: localStorage on the client, null on the server (as before).
-    const fromPath = getCityFromPath(location.pathname);
+    const fromPath = getCityFromPath(location.pathname, homeOnRoot);
     if (fromPath) return fromPath.toLowerCase();
     return typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) || null : null;
   });
@@ -81,7 +91,7 @@ export const CityProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
-      const fromPath = getCityFromPath(location.pathname);
+      const fromPath = getCityFromPath(location.pathname, homeOnRoot);
       if (fromPath) {
         const valid = await isValidCitySlug(fromPath);
         if (cancelled) return;
@@ -98,7 +108,7 @@ export const CityProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       cancelled = true;
     };
-  }, [isAuthRoute, isValidCitySlug, location.pathname, setCitySlug]);
+  }, [homeOnRoot, isAuthRoute, isValidCitySlug, location.pathname, setCitySlug]);
 
   const value = useMemo(
     () => ({

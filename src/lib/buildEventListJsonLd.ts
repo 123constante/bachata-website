@@ -9,7 +9,7 @@
  * rich-result lever here.
  */
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
-import { eventHref } from '@/lib/seo/eventHref';
+import { absoluteEventHref } from '@/lib/seo/eventHref';
 import { type WallClock, wallClockToInstant } from '@/lib/time/wallClock';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { EVENT_ATTENDANCE_MODE_OFFLINE } from '@/lib/claims';
@@ -68,7 +68,7 @@ export const buildEventListJsonLd = ({
     const startDate = toInstantIso(e.occurrence_starts_at);
     if (!startDate) continue;
 
-    const eventUrl = `${origin}${eventHref(e)}`;
+    const eventUrl = absoluteEventHref(origin, e);
     // A row with no city_slug used to be called London. Every row this feed
     // emits today IS London (the Phase-Q gate above holds every other timezone
     // out), which is exactly what made the default invisible rather than

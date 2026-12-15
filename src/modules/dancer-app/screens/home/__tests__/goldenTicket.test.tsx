@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
-import { daysUntilKey, RAFFLE_FRESH_KEY, winTimeLine } from '../raffleWinModel';
+import { RAFFLE_FRESH_KEY, winTimeLine } from '../raffleWinModel';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -15,7 +15,7 @@ vi.mock('../../../../tickets/TicketQrCode', () => ({ default: () => <svg data-te
 vi.mock('../../../api/useMyDancerEdit', () => ({ useMyDancerEdit: () => ({ data: { first_name: 'Maya', avatar_url: null } }) }));
 const flag = vi.hoisted(() => ({ on: true, look: false, v2: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleGoldenTicket() { return flag.on; }, get homeGoldenLook() { return flag.look; }, get raffleWinCopyV2() { return flag.v2; } } }));
-vi.mock('@/lib/londonDate', () => ({ londonTodayKey: () => '2026-11-26' }));
+vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-11-26' }));
 
 import HomeRaffleWin, { useHasRaffleWin } from '../homeRaffleWin';
 
@@ -27,11 +27,9 @@ beforeEach(() => { flag.on = true; flag.look = false; flag.v2 = false; setTestUs
 afterEach(cleanup);
 
 describe('model helpers', () => {
-  it('time and day maths', () => {
+  it('time maths', () => {
     expect(winTimeLine('2026-11-29T20:00')).toBe('8:00 pm');
     expect(winTimeLine('2026-11-29T00:30')).toBe('12:30 am');
-    expect(daysUntilKey('2026-11-26', '2026-11-29')).toBe(3);
-    expect(daysUntilKey('2026-11-26', '2026-11-26')).toBe(0);
   });
 });
 

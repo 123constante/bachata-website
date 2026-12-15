@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/App", () => ({ createServerQueryClient: () => ({}) }));
-vi.mock("@/modules/person-page/PersonPage", () => ({ default: () => null }));
+vi.mock("@/modules/person-page/hub/PersonHub", () => ({ default: () => null }));
 vi.mock("../detailLoader", () => ({
   resolveEntityInLoader: vi.fn(), throwDetailNotFound: vi.fn(), cacheHeaders: () => ({}),
   taggedData: (d: unknown) => d, redirectUuidToSlug: vi.fn(), normalizeOgImage: () => "og",

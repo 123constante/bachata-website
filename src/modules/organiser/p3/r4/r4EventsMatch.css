@@ -1,0 +1,95 @@
+/* Organiser My events, flag organiserMatchMyEvents. Values copied from docs/design/match/my-events/*.md (390x844). Light only. */
+.r4me { font-family: "Inter Variable", system-ui, sans-serif; color: #1d0a03; background: #fff; padding: 12px 0 20px; margin: -14px 0 -24px; font-size: 15px; line-height: 1.35; }
+.r4me, .r4me * { font-family: "Inter Variable", system-ui, sans-serif; letter-spacing: normal; box-sizing: border-box; }
+.r4me-skel { min-height: 160px; border-radius: 16px; background: #f4eee8; }
+.r4me-title { margin: 2px 0 14px; text-align: center; font-size: 23px; line-height: 1.35; font-weight: 700; }
+.r4me-title strong { letter-spacing: -0.23px; font-weight: 700; }
+.r4me .r4me-big { margin: 24px 0 16px; letter-spacing: normal; }
+.r4me-why { margin: 0; text-align: center; font-size: 13px; line-height: 1.35; color: #6b5f57; }
+.r4me-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.r4me-chip { min-height: 52px; padding: 14px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #6b5f57; font-size: 15px; line-height: 1.35; font-weight: 700; text-align: center; cursor: pointer; }
+.r4me-chip-on { border-color: #1d0a03; color: #1d0a03; }
+.r4me-name { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.r4me-name b { font-size: 15px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.r4me-pill { margin-left: auto; flex: none; padding: 4px 10px; border-radius: 99px; background: #e6f4ea; color: #17713a; font-size: 12px; line-height: 1.35; font-weight: 700; }
+.r4me-pill[data-tone="grey"] { background: #e8e2dc; color: #1d0a03; }
+.r4me-pill-draft { background: #e8e2dc; color: #1d0a03; }
+.r4me-ghost, .r4me-main { display: block; width: 100%; margin: 0 0 10px; border-radius: 14px; font-size: 15px; line-height: 1.35; cursor: pointer; }
+.r4me-ghost { min-height: 48px; border: 1px solid #e8e2dc; background: #fff; color: #1d0a03; font-weight: 600; }
+.r4me-main { min-height: 52px; border: 0; background: #b9481a; color: #fff; font-weight: 700; }
+.r4me-ghost:disabled { opacity: 0.5; cursor: default; }
+.r4me-all { display: block; padding: 16px; border-radius: 16px; background: #b9481a; color: #fff; text-align: center; text-decoration: none; font-size: 15px; line-height: 1.35; }
+.r4me-all b { display: block; font-size: 19px; line-height: 1.35; font-weight: 700; }
+.r4me-h { margin: 15px 0; font-size: 15px; line-height: 1.35; }
+.r4me-h b { font-weight: 700; }
+.r4me-dates { display: flex; gap: 8px; padding: 0 0 6px; overflow-x: auto; }
+.r4me-tile { flex: none; width: 103.8px; padding: 10px 0; border: 2px solid #e8e2dc; border-radius: 16px; background: #fff; color: #6b5f57; text-align: center; text-decoration: none; font-size: 15px; line-height: 1.35; font-weight: 600; }
+.r4me-tile-old { background: #f7f4f1; color: #6b5f57; }
+.r4me-tile b { display: block; color: #1d0a03; font-size: 34px; line-height: 1.1; font-weight: 900; }
+.r4me-tile-name { display: block; padding: 4px 4px 0; font-size: 12px; line-height: 1.2; font-weight: 600; }
+.r4me-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 56px; padding: 8px 0; border: 0; border-bottom: 1px solid #e8e2dc; background: none; color: #1d0a03; text-align: left; text-decoration: none; font-size: 15px; line-height: 1.35; cursor: pointer; }
+.r4me-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r4me-row b { font-weight: 600; }
+.r4me-row i { flex: none; font-style: normal; font-size: 20px; line-height: 27px; color: #6b5f57; }
+.r4me-row i.r4me-open { transform: rotate(90deg); }
+.r4me-note { margin: 0 0 10px; font-size: 14px; color: #6b5f57; }
+.r4me-done { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #17713a; }
+.r4me-link { min-height: 44px; min-width: 44px; border: 0; background: none; color: #b9481a; text-decoration: underline; font-size: 15px; cursor: pointer; }
+.r4me-del { min-height: 44px; margin: 0 0 10px; padding: 0 14px; border: 2px solid #b3261e; border-radius: 12px; background: none; color: #b3261e; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me-foot { position: fixed; left: 0; right: 0; bottom: 64px; padding: 10px 16px; border-top: 1px solid #e8e2dc; background: #fff; z-index: 20; }
+.r4me-new { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .p3-grace-bar { display: none; }
+/* Plain drafts list + Delete sheet look, flag organiserMatchDrafts. Values from the owner mockup (390x844). */
+.r4me .r4me-drow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid #e8e2dc; color: #1d0a03; text-decoration: none; }
+.r4me .r4me-dmain { flex: 1; min-width: 0; }
+.r4me .r4me-dmain b { display: block; font-size: 15px; line-height: 20.25px; font-weight: 600; color: #1d0a03; overflow-wrap: anywhere; }
+.r4me .r4me-dmain small { display: block; font-size: 12px; line-height: 16.2px; font-weight: 400; color: #6b5f57; }
+.r4me .r4me-dtag { flex: none; padding: 4px 10px; border: 1.5px dashed #b9ada2; border-radius: 99px; background: #f7f4f1; color: #1d0a03; font-size: 12px; line-height: 16.2px; font-weight: 700; }
+.r4me .r4me-ddel { display: block; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0; border: 0; background: none; color: #b3261e; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.r4me.r4me-dlook .p3-scrim { background: rgba(20, 8, 0, 0.45); }
+.r4me.r4me-dlook .p3-sheet { background: #fff; color: #1d0a03; border-radius: 22px 22px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+.r4me.r4me-dlook .p3-sheet-head { min-height: 40px; height: 40px; }
+.r4me.r4me-dlook .p3-sheet h3 { font-size: 19px; line-height: 25.65px; font-weight: 700; color: #1d0a03; }
+.r4me.r4me-dlook .p3-sheet-head .p3-link { text-decoration: none; font-size: 19px; font-weight: 600; color: #b9481a; margin-left: auto; justify-content: flex-end; padding-right: 0; }
+.r4me.r4me-dlook .r4me-dyes, .r4me.r4me-dlook .r4me-dkeep { display: block; width: 100%; margin: 0; border-radius: 14px; text-align: center; cursor: pointer; }
+.r4me.r4me-dlook .r4me-dyes { min-height: 52px; background: #1d0a03; color: #fff; border: 0; font-size: 15px; font-weight: 700; }
+.r4me.r4me-dlook .r4me-dkeep { min-height: 48px; background: transparent; color: #1d0a03; border: 1.5px solid #e8e2dc; font-size: 15px; font-weight: 600; }
+.r4me.r4me-dlook .r4me-dsheet { display: flex; flex-direction: column; gap: 10px; }
+.r4me .r4me-fspace { height: 73px; }
+.r4me.r4me-dlook .r4me-dyes:disabled { opacity: 0.6; }
+/* Plain drafts view only: the whole screen is white (the shell's #FDFDFD shows through below the last row otherwise) */
+.p3-theme.p3-frame.r4-look:has(.r4me-plain) { background: #fff; }
+.p3-theme.p3-frame.r4-look:has(.r4me-plain) .r4-main { background: #fff; }
+/* Paused, Live again, Finished, Removed blocks, flag organiserMatchEventPage. Values from docs/briefs/ev-shell-w3.md (390 wide). */
+.r4me .r4me-block { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; text-align: center; font-size: 15px; line-height: 1.35; font-weight: 600; }
+.r4me .r4me-block > :last-child { margin-bottom: 0; }
+.r4me .r4me-paused { background: #fbeadf; color: #1d0a03; }
+.r4me .r4me-btitle { margin: 0; font-size: 22px; line-height: 29.7px; font-weight: 900; }
+.r4me .r4me-bline { margin: 0; font-size: 13px; line-height: 17.55px; font-weight: 600; color: #6b5f57; }
+.r4me .r4me-berr { margin: 8px 0 0; font-size: 13px; line-height: 17.55px; font-weight: 600; color: #b3261e; }
+.r4me .r4me-bmain { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: #b9481a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .r4me-bmain:disabled, .r4me .r4me-bout:disabled { opacity: 0.6; cursor: default; }
+.r4me .r4me-pill-paused { background: #b3261e; color: #fff; }
+.r4me .r4me-liveagain { margin: 15px 0; font-size: 15px; line-height: 1.35; }
+.r4me .r4me-liveagain b { font-weight: 700; }
+.r4me .r4me-fin, .r4me .r4me-removed { background: #e6f4ea; color: #17713a; }
+.r4me .r4me-removed { white-space: pre-line; }
+.r4me .r4me-fin { line-height: 0; }
+.r4me .r4me-fin > :not(.r4me-finpill) { line-height: 1.35; }
+.r4me .r4me-finpill { display: inline; padding: 4px 10px; border-radius: 99px; background: #e8e2dc; color: #1d0a03; font-size: 12px; line-height: 1.35; font-weight: 700; }
+.r4me .r4me-fintitle { margin: 8px 0 0; font-size: 22px; line-height: 1.35; font-weight: 900; color: #17713a; }
+.r4me .r4me-bout { display: block; width: 100%; height: 48px; margin: 12px 0 10px; border: 2px solid #b9481a; border-radius: 14px; background: transparent; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }
+.r4me .r4me-fin .r4me-berr { margin: 8px 0 0; }
+.r4me .r4me-badd { display: block; width: 100%; height: 52px; margin: 12px 0 0; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.r4me .r4me-bout + .r4me-badd, .r4me .r4me-berr + .r4me-badd { margin-top: 0; }
+.r4me .r4me-btext { display: block; width: 100%; height: 40px; border: 0; background: none; color: #b9481a; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* Every My events page under the event-page flag is white to the bottom (the shell's #FDFDFD showed below the content) */
+.p3-theme.p3-frame.r4-look:has(.r4me-evp) { background: #fff; }
+.p3-theme.p3-frame.r4-look:has(.r4me-evp) .r4-main { background: #fff; }
+/* Last night note (flag organiserMatchEventPage) */
+.r4me .r4me-lastnote { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgb(251, 234, 223); text-align: center; }
+.r4me .r4me-lastnote > b { display: block; font-size: 15px; font-weight: 900; }
+.r4me .r4me-lastnote .r4me-berr { margin: 4px 0 0; }
+.r4me .r4me-lastlink { min-height: 40px; border: 0; background: none; color: rgb(185, 72, 26); font-size: 15px; font-weight: 600; cursor: pointer; }
+.r4me .r4me-lastlink:disabled { opacity: 0.6; cursor: default; }
+.r4me-tile .r4me-tile-changed { display: inline; font-size: 15px; line-height: 1.35; font-weight: 800; color: #1d0a03; }

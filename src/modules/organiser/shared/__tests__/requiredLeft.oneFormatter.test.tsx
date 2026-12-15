@@ -16,7 +16,6 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, fr
 
 import { parseProfileProgress, profileLock, requiredLeftText } from '../profileProgress';
 import { profileRowLabel } from '../goLiveCheck';
-import { ProfileButton } from '../../home/ProfileButton';
 import { RequiredLine } from '../../page';
 import { ProgressBar } from '../../wizard/LevelTrack';
 import { markFinishLater } from '../../wizard/nudgeStore';
@@ -42,12 +41,6 @@ describe.each([
   beforeEach(() => { progress = { percent: 40, required_left: n, publish_ready: false, steps: [], declined: [] }; });
 
   it('the formatter', () => expect(requiredLeftText(n)).toBe(text));
-
-  it('Home: the button\'s line', async () => {
-    markFinishLater('u1', Date.now()); // no auto-open
-    wrap(<ProfileButton organiserId="org-1" userId="u1" />);
-    expect((await screen.findByTestId('home-profile-level')).textContent).toBe(`${text}. Needed before your events can go live.`);
-  });
 
   it('My page: the required line', async () => {
     wrap(<RequiredLine organiserId="org-1" />);

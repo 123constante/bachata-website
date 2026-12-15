@@ -1,5 +1,5 @@
-// The role bar over the public dancer page (flags.personHub ON); the model, the fades and the
-// gating live in roleBarModel.ts.
+// The role bar over the public dancer page; the fades live in roleBarModel.ts,
+// the model and gating in person-page/useRoleSwitch.ts.
 import { cn } from '@/lib/utils';
 import { RoleSwitchView } from '@/modules/person-page/RoleSwitchBar';
 import type { RoleSwitch } from '@/modules/person-page/roleSwitch';

@@ -9,8 +9,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
-import { EmbeddedProfileContext } from '@/lib/embeddedProfile';
 import { PAGE_GROUNDS } from '@/components/layout/pageGrounds';
+import { WALL } from '@/modules/person-page/wall/tokens';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (fn: string, args: unknown) => h.rpc(fn, args) } }));
@@ -32,15 +32,13 @@ const ROW = {
   languages: null, achievements: null, upcoming_events: [],
 };
 
-const mount = (embedded = false) =>
+const mount = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={['/djs/oreo']}>
-        <EmbeddedProfileContext.Provider value={embedded}>
           <Routes>
             <Route path="/djs/:id" element={<DJProfile />} />
           </Routes>
-        </EmbeddedProfileContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -70,19 +68,12 @@ describe('DJProfile /djs/:id', () => {
   it('loaded page (subheader hidden) still emits one BreadcrumbList JSON-LD ending at the DJ', async () => {
     h.rpc.mockResolvedValue({ data: ROW, error: null });
     mount();
-    await screen.findByTestId('dj-head');
+    await screen.findByTestId('dj-role-page');
     const lists = jsonLd();
     expect(lists).toHaveLength(1);
     const items = lists[0].itemListElement as Array<{ name: string; item: string }>;
     expect(items.map((i) => i.name)).toEqual(['Home', 'Parties', 'DJs', 'DJ Oreo']);
     expect(items[items.length - 1].item).toMatch(/\/djs\/oreo$/);
-  });
-
-  it('embedded as a /people/:id tab: no JSON-LD of its own (the person page owns it)', async () => {
-    h.rpc.mockResolvedValue({ data: ROW, error: null });
-    mount(true);
-    await screen.findByTestId('dj-head');
-    expect(jsonLd()).toHaveLength(0);
   });
 
   it("share with no share sheet and no clipboard shows the page link to copy by hand", async () => {
@@ -99,10 +90,10 @@ describe('DJProfile /djs/:id', () => {
     expect(link.value).toBe(`${window.location.origin}/djs/oreo`);
   });
 
-  it('loading state paints the DJ ground (no flash of #000)', () => {
+  it('loading state paints the warm wall ground (no flash of #000)', () => {
     h.rpc.mockReturnValue(new Promise(() => undefined));
     mount();
-    expect(document.body.style.backgroundColor).toBe(rgb(PAGE_GROUNDS.dj.base));
+    expect(document.body.style.backgroundColor).toBe(rgb(WALL.page));
   });
 
   it('error state paints the DJ ground', async () => {

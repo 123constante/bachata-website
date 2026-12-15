@@ -48,7 +48,7 @@ const flagsOf = (p3Live: boolean) => ({ organiserP3: p3Live, organiserSelfServe:
 /** P3 Home: no page -> Welcome; a page or a failed read stays on Home (its own error card). */
 const atP3Home = (s: State): string => (s.organisers?.length === 0 ? P3_START_PATH : P3H);
 const atOrganiserHome = (s: State, p3Live: boolean): string => {
-  const toP3 = r1AreaRedirect(flagsOf(p3Live), { pathname: R1, search: '', hash: '' }, '2026-11-01', false);
+  const toP3 = r1AreaRedirect(flagsOf(p3Live), { pathname: R1, search: '', hash: '' });
   if (toP3) return toP3 === P3H ? atP3Home(s) : toP3;
   if (s.dancer !== 'complete') return FINISH;
   return organiserHomeHandoff(p3Live, s.organisers === null ? null : s.organisers.length) ?? R1;

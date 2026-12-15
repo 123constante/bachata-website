@@ -21,7 +21,6 @@ import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { cn } from '@/lib/utils';
-import { flags } from '@/lib/featureFlags';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
 import { useCity } from '@/contexts/CityContext';
 import { useLondonToday } from '@/hooks/useLondonToday';
@@ -177,20 +176,16 @@ export default function CityMap() {
   // P5-native successor to v3, M2 repoint 2026-09-10) has
   // the ids, so the heading row's destination is resolved by matching the one
   // field both sides carry: the name. A venue that does not match simply gets
-  // no link and the panel degrades to nights-only, which is the same shape the
-  // flag-off path produces -- so no dead link can ship down either road.
-  // Gated on the flag so the query is not even issued when the destination is
-  // a ComingSoonGate, and keyed identically to /venues so the two share a cache.
+  // no link and the panel degrades to nights-only, so no dead link can ship.
+  // Keyed identically to /venues so the two share a cache.
   const { data: publicVenues } = useQuery({
     queryKey: ['venues-directory'],
     queryFn: fetchPublicVenuesList,
     staleTime: 5 * 60 * 1000,
-    enabled: flags.venueDetail,
   });
 
   const venueHrefByName = useMemo(() => {
     const m = new Map<string, string>();
-    if (!flags.venueDetail) return m;
     // AMBIGUOUS NAMES ARE INDEXED TO NOTHING.
     //
     // Two venues sharing a name is not something a name-join can resolve, and

@@ -15,7 +15,7 @@
  * - archived-stub URL  : DancerProfile only (the linked account's old stub page)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -140,10 +140,7 @@ vi.mock('@/contexts/CityContext', async (importOriginal) => ({
 vi.mock('@/components/profile/DancerProfileGrid', () => ({ DancerProfileGrid: () => null }));
 
 import { AuthGuard } from '@/components/auth/AuthGuard';
-import { useUserIds } from '@/hooks/useUserIds';
-import EditProfile from '@/pages/EditProfile';
 import DancerProfile from '@/pages/DancerProfile';
-import { DancerDashboard } from '@/components/profile/DancerDashboard';
 import { isMyProfile, personaIdForReads } from '@/lib/myPersona';
 
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -222,27 +219,6 @@ describe.each(SHAPES)('persona shape: $name', ({ persona, reads }) => {
     render(wrap(<AuthGuard><p>inside</p></AuthGuard>, '/profile'));
     await expectReads();
   });
-
-  it('useUserIds: dancerId is the persona (Profile, VendorDashboard inherit it)', async () => {
-    const { result } = renderHook(() => useUserIds(), {
-      wrapper: ({ children }) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>,
-    });
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    await expectReads();
-    expect(result.current.dancerId).toBe(reads);
-    expect(result.current.dancerProfileComplete).toBe(Boolean(reads));
-  });
-
-  it('EditProfile: the form loads the persona', async () => {
-    render(wrap(<EditProfile />, '/edit-profile'));
-    await expectReads();
-  });
-
-  it('DancerDashboard: the dashboard loads the persona', async () => {
-    render(wrap(<DancerDashboard />, '/profile'));
-    await expectReads();
-  });
-
 });
 
 // The owner-only "Your plans" block (and its read of the retired interested/going

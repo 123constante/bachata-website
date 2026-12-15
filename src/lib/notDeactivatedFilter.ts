@@ -21,7 +21,6 @@
  *     - app/routes/sitemap.tsx                         organiser query
  *     - app/routes/dancers.tsx                         SSR loader
  *     - src/pages/DancerProfile.tsx                    client query, same cache key
- *     - src/hooks/useDirectoryCounts.ts                organiser head-count
  *     - src/lib/organiserDirectoryList.ts              organiser directory (/organisers)
  *
  *   NOT using it, deliberately:

@@ -43,7 +43,8 @@ import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } fro
 import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
-import MagicLinkConfirmation, { forgetCodeStep, readCodeStep, rememberCodeStep, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import { forgetCodeStep, readCodeStep, rememberCodeStep } from "@/lib/codeStep";
+import MagicLinkConfirmation, { sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
@@ -334,7 +335,10 @@ const AuthContent = () => {
       }
     }
     const isCreateAccount = mode === "signup";
-    if (isCreateAccount) {
+    // A resend keeps what the first send stored: after a reload the form is empty and would overwrite the ticks.
+    if (resend) {
+      /* leave pending_profile_role and PENDING_ROLE_INTENT_KEY as they are */
+    } else if (isCreateAccount) {
       localStorage.setItem("pending_profile_role", selectedRole as EntryRole);
       localStorage.setItem(PENDING_ROLE_INTENT_KEY, JSON.stringify(rolesDraft));
     } else {
@@ -355,7 +359,8 @@ const AuthContent = () => {
         options: {
           shouldCreateUser: isCreateAccount,
           emailRedirectTo: callbackUrl.toString(),
-          data: isCreateAccount ? {
+          // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
+          data: isCreateAccount && !resend ? {
             user_type: selectedRole,
             first_name: firstName.trim(),
             city_id: cityId,

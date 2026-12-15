@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Both sign-up screens ask the dance role (required) and send it in the sign-up
+ * The /auth sign-up asks the dance role (required) and sends it in the sign-up
  * metadata as one of the exact values dancer_profiles_dance_role_check admits:
  * Leader / Follower / Lead and Follow. /auth also shows the WhatsApp contact
  * next to its invite-only message. The Supabase client is mocked.
@@ -31,8 +31,6 @@ vi.mock('@/components/ui/city-picker', () => ({
 }));
 
 import Auth from '../Auth';
-import { AuthStepper } from '@/components/auth/AuthStepper';
-import { AuthFormProvider } from '@/contexts/AuthFormContext';
 import { SIGNUP_HELP_WHATSAPP_URL } from '@/lib/auth-otp-routing';
 import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 
@@ -106,46 +104,5 @@ describe('/auth create account', () => {
     const link = screen.getByRole('link', { name: /message us on whatsapp/i });
     expect(link.getAttribute('href')).toBe(SIGNUP_HELP_WHATSAPP_URL);
     expect(link.getAttribute('target')).toBe('_blank');
-  });
-});
-
-describe('AuthStepper create account', () => {
-  const mount = () =>
-    render(
-      <MemoryRouter>
-        <AuthFormProvider>
-          {/* No userType prop: AuthStepper re-sets the role on every render when one is passed (setRole is not memoised) -- a pre-existing loop outside this change. The role is seeded via storage in toName instead. */}
-          <AuthStepper initialIntent="new" />
-        </AuthFormProvider>
-      </MemoryRouter>,
-      { wrapper: WithQueryClient },
-    );
-
-  const toName = async () => {
-    // The entry role arrives the way AuthFormProvider reads a legacy one.
-    localStorage.setItem('profile_entry_role', 'dancer');
-    mount();
-    // With a role and no details yet, the stepper opens on the name step.
-    fireEvent.change(await screen.findByPlaceholderText('Your first name'), { target: { value: 'Sam' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pick city' }));
-  };
-
-  it('the name step asks the dance role and will not continue without it', async () => {
-    await toName();
-    expect(screen.getByRole('radiogroup', { name: /dance role/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    expect(await screen.findByText('Choose your dance role.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /send code/i })).toBeNull();
-  });
-
-  it.each(ROLES)('%s is sent in the sign-up metadata as "%s"', async (label, stored) => {
-    await toName();
-    fireEvent.click(screen.getByRole('radio', { name: label }));
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'sam@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /send code/i }));
-    await waitFor(() => expect(signInWithOtp).toHaveBeenCalledTimes(1));
-    expect(signInWithOtp.mock.calls[0][0].options.data).toMatchObject({ dance_role: stored, first_name: 'Sam' });
   });
 });

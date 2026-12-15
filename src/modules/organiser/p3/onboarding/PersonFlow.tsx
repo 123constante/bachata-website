@@ -5,6 +5,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT } from '@/lib/profileCompletion';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
+import { flags } from '@/lib/featureFlags';
+import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
+import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { wizardCountries, type WizardCountry as Country } from '../../wizard/wizardCountries';
 import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS } from '../shell/paths';
@@ -169,6 +173,8 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [bounce, setBounce] = useState(false);
+  // flags.facePhoto: the photo step's check or upload is running ('checking' | 'uploading'); Continue waits.
+  const [photoBusy, setPhotoBusy] = useState<PhotoBusy>(null);
   const clearToast = useCallback(() => setToast(null), []);
   // The DJ steps are their own short path from Review (personModel DJ_ORDER); a teaching row from Review is a lone step (teachRowPath).
   const entry = initialStep ?? 'name';
@@ -205,7 +211,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   }, [bounce]);
 
   const continueStep = async () => {
-    if (saving) return;
+    if (saving || photoBusy) return;
     const reason = blockedReason(step, d);
     if (reason) {
       setToast(reason);
@@ -250,7 +256,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   const copy = STEP_COPY[step];
   const reason = blockedReason(step, d);
   const isLast = nextStep(step, path) === null;
-  const primaryLabel = saving ? 'Saving\u2026' : step === 'about' && d.about.trim() ? 'Save and continue' : isLast ? lastLabel : 'Continue';
+  const primaryLabel = photoBusy === 'checking' ? 'Checking your photo\u2026' : saving ? 'Saving\u2026' : step === 'about' && d.about.trim() ? 'Save and continue' : isLast ? lastLabel : 'Continue';
   const skippable = step === 'langs' || step === 'about';
   const title = step === 'about' && organiser?.name ? `About ${organiser.name}` : copy.title;
 
@@ -260,7 +266,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
       <button
         type="button"
         className="p3-ob-btn"
-        aria-disabled={reason || saving ? 'true' : undefined}
+        aria-disabled={reason || saving || photoBusy ? 'true' : undefined}
         aria-describedby={reason ? 'p3-ob-why' : undefined}
         data-bounce={bounce ? 'true' : undefined}
         onClick={() => void continueStep()}
@@ -283,7 +289,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
         <input className="p3-ob-inp" type="text" autoComplete="given-name" aria-labelledby="p3-ob-title" value={d.first_name} maxLength={80}
           onChange={(e) => set('first_name', e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void continueStep(); }} data-testid="p3-ob-name" />
       )}
-      {step === 'photo' && <PhotoStep url={d.avatar_url} userId={userId} onUrl={(u) => set('avatar_url', u)} upload={upload} />}
+      {step === 'photo' && <PhotoStep url={d.avatar_url} userId={userId} onUrl={(u) => set('avatar_url', u)} upload={upload} theme={theme} onBusy={setPhotoBusy} />}
       {step === 'role' && (
         <div className="p3-ob-tiles" data-three="true" role="radiogroup" aria-labelledby="p3-ob-title">
           {ROLE_OPTIONS.map((r) => (
@@ -362,15 +368,73 @@ function Tile({ role, on, onClick, label, help, testId }: { role: 'radio' | 'che
   );
 }
 
-function PhotoStep({ url, userId, onUrl, upload }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string> }) {
+type PhotoBusy = 'checking' | 'uploading' | null;
+
+function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string>; theme: 'light' | 'dark'; onBusy: (b: PhotoBusy) => void }) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // flags.facePhoto (brief face-photo-s6): the one-face check runs before the upload; a refused photo is never uploaded.
+  const face = flags.facePhoto;
+  const [checking, setChecking] = useState(false);
+  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
+  const [accepted, setAccepted] = useState(false);
+  const liveRef = useRef(true);
+  const runningRef = useRef(false);
+  const busyCb = useRef(onBusy);
+  busyCb.current = onBusy;
+  useEffect(() => {
+    liveRef.current = true;
+    return () => {
+      // Back / Escape mid-check or mid-upload: the answer is ignored, the parent is released now.
+      liveRef.current = false;
+      if (runningRef.current) busyCb.current(null);
+    };
+  }, []);
+  const onFaceFile = async (file: File) => {
+    if (runningRef.current) return;
+    const check = validateImageFile(file);
+    if (check.ok === false) {
+      setErr(check.message);
+      return;
+    }
+    runningRef.current = true;
+    clearRefusal();
+    setErr(null);
+    setChecking(true);
+    onBusy('checking');
+    try {
+      const verdict = await checkFacePhoto(file);
+      if (!liveRef.current) return;
+      if (isFaceRefusal(verdict)) {
+        refuse(verdict, file);
+        return;
+      }
+      setChecking(false);
+      setBusy(true);
+      onBusy('uploading');
+      const ext = file.name.split('.').pop() ?? 'jpg';
+      const u = upload ? await upload(file) : await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${ext}`);
+      if (!liveRef.current) return;
+      onUrl(u);
+      setAccepted(true);
+    } catch (x) {
+      if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
+    } finally {
+      if (liveRef.current) {
+        runningRef.current = false;
+        setChecking(false);
+        setBusy(false);
+        onBusy(null);
+      }
+    }
+  };
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (face) return onFaceFile(file);
     const check = validateImageFile(file);
     if (check.ok === false) {
       setErr(check.message);
@@ -387,18 +451,21 @@ function PhotoStep({ url, userId, onUrl, upload }: { url: string; userId: string
       setBusy(false);
     }
   };
+  const locked = busy || checking;
   return (
     <>
+      {face && <FaceRule />}
+      {face && !accepted && <FaceExamples />}
       <div className="p3-ob-ava-row">
         <div className="p3-ob-ava" data-has={url ? 'true' : undefined} data-testid="p3-ob-ava">
           {url ? <img src={url} alt="Your photo" loading="lazy" decoding="async" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" /></svg>}
         </div>
         <div className="p3-ob-ava-btns">
-          <button type="button" className="p3-ob-ava-btn" onClick={() => camera.current?.click()} disabled={busy} data-testid="p3-ob-photo-camera">
+          <button type="button" className="p3-ob-ava-btn" onClick={() => camera.current?.click()} disabled={locked} data-testid="p3-ob-photo-camera">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.5" /></svg>
             {busy ? 'Uploading\u2026' : 'Take a photo'}
           </button>
-          <button type="button" className="p3-ob-ava-btn" onClick={() => gallery.current?.click()} disabled={busy} data-testid="p3-ob-photo-gallery">
+          <button type="button" className="p3-ob-ava-btn" onClick={() => gallery.current?.click()} disabled={locked} data-testid="p3-ob-photo-gallery">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 16l5-5 4 4 3-3 4 4" strokeLinejoin="round" /></svg>
             Choose from gallery
           </button>
@@ -406,6 +473,7 @@ function PhotoStep({ url, userId, onUrl, upload }: { url: string; userId: string
       </div>
       <input ref={camera} className="p3-ob-sr" type="file" accept="image/*" capture="user" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} />
       <input ref={gallery} className="p3-ob-sr" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} data-testid="p3-ob-photo-file" />
+      {face && refusal && <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={theme} showHelp={refusals >= 2} />}
       {err && <p className="p3-ob-err" role="alert" data-testid="p3-ob-photo-err">{err}</p>}
     </>
   );
@@ -460,7 +528,7 @@ function NationalityStep({ value, onPick, onMore }: { value: string; onPick: (co
   const shown = chosen && !six.some((n) => n.code === chosen) ? [{ code: chosen, name: nationName(chosen, countries) }, ...six.slice(0, 5)] : six;
   return (
     <>
-      <SearchBox value={q} onChange={setQ} label="Search nationality" />
+      <SearchBox value={q} onChange={setQ} label="Search countries" />
       <div className="p3-ob-scrollbox">
         {shown.length === 0 ? (
           <p className="p3-ob-m" role="status">No match. Try All countries.</p>
@@ -495,7 +563,7 @@ function CountryRows({ value, onPick }: { value: string; onPick: (code: string) 
     </button>
   );
   return (
-    <div role="radiogroup" aria-label="Nationality">
+    <div role="radiogroup" aria-label="Where are your roots?">
       {POPULAR.map(row)}
       <div className="p3-ob-sect">All countries</div>
       {countries === null ? <p className="p3-ob-m" role="status">Loading&hellip;</p> : rest.map(row)}

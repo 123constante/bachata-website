@@ -1,0 +1,18 @@
+/* Past date sheet and Past events sheet (frames ev-d-past-date, ev-d-past-events). px only. */
+.ev2-sheet.pst-sheet .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
+.ev2-sheet.pst-sheet .ev2-sheet-panel { background: #fff; border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 94%; overflow-y: auto; color: #1d0a03; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.pst-sheet .ev2-sheet-head { height: 40px; display: flex; align-items: center; justify-content: space-between; }
+.ev2-sheet.pst-sheet .ev2-sheet-title { font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; color: #1d0a03; margin: 0; }
+.ev2-sheet.pst-sheet .ev2-sheet-close-word { height: 40px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.ev2-sheet.pst-sheet .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.pst-sheet .ev2-sheet-body > * { flex: none; }
+.pst-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pst-tile { display: flex; flex-direction: column; justify-content: center; padding: 14px; border: 2px solid #e8e2dc; border-radius: 18px; color: #6b5f57; text-align: center; text-decoration: none; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.pst-tile b { display: block; color: #1d0a03; font: 800 34px/37.4px "Inter Variable", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pst-why { margin: 0; color: #6b5f57; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; }
+.pst-err { margin: 0; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.pst-retry { min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #b9481a; color: #fff; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.pst-dates { display: flex; gap: 8px; padding: 0 0 6px; overflow-x: auto; }
+.pst-old { flex: none; width: 103.8px; padding: 10px 0; border: 2px solid #e8e2dc; border-radius: 16px; background: #f7f4f1; color: #6b5f57; text-align: center; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.pst-old b { display: block; color: #6b5f57; font: 900 34px/37.4px "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.pst-sheet [data-testid="pst-date"] { display: flex; flex-direction: column; gap: 10px; }

@@ -67,7 +67,7 @@ describe('RaffleDoor status -> screen', () => {
     expect(screen.getByText('⚠️')).toBeTruthy();
     expect(screen.getByText('Aisha K.')).toBeTruthy();
     expect(screen.getByText(/Friday Social/).textContent).toContain('Fri 28 Nov');
-    expect(screen.getByTestId('door-used-at').textContent).toBe('This prize was used at 21:40.');
+    expect(screen.getByTestId('door-used-at').textContent).toBe('Used at 21:40.');
     expect(screen.getByTestId('door-photo-rule').textContent).toBe('If this is Aisha K., let them in.');
     expect(screen.queryByTestId('door-photo')).toBeNull();
     expect(screen.queryByText(/Do not admit again/)).toBeNull();

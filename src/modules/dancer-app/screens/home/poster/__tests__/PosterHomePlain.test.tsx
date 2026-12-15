@@ -16,7 +16,6 @@ vi.mock('../../../nights/partyWeekPickerLazy', () => ({
     <section aria-label="After-party: pick a night" data-testid="party-week-picker" data-where={p.where} data-dates={JSON.stringify(p.ticketDates ?? [])} data-start={String(p.startDate ?? null)} />
   ),
 }));
-vi.mock('../AfterPartyBox', () => ({ default: () => <section data-testid="after-party-box" /> }));
 vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
 vi.mock('../../../nights/useMyNights', () => ({
   useMyNights: () => ({ on: h.on, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
@@ -237,22 +236,21 @@ describe('PosterHomePlain matrix', () => {
 describe('PosterHomePlain after-party picker (flag VITE_ENABLE_PARTY_WEEK)', () => {
   beforeEach(() => { h.poster = true; h.ticketing = true; h.loading = false; h.on = true; });
   afterEach(() => { cleanup(); h.week = false; h.on = true; h.loading = false; });
-  type R = { name: string; view: CardView; past: number; props: Partial<Props>; on?: boolean; loading?: boolean; boxOff: boolean; dates: string[]; start: string | null };
+  type R = { name: string; view: CardView; past: number; props: Partial<Props>; on?: boolean; loading?: boolean; dates: string[]; start: string | null };
   const rows3: R[] = [
-    { name: 'loading', view: { kind: 'loading' }, past: 0, props: {}, loading: true, boxOff: false, dates: [], start: null },
-    { name: 'ticket night with QR', view: tickets(many(1)), past: 0, props: {}, boxOff: true, dates: ['2099-12-05'], start: '2099-12-05' },
-    { name: 'ticket night, all refunded', view: tickets([mk(1, { refunded: true, qrToken: null }), mk(2, { refunded: true, qrToken: null })]), past: 0, props: {}, boxOff: false, dates: [], start: '2099-12-05' },
-    { name: 'ticket night, all event-cancelled', view: tickets(many(2, { eventCancelled: true })), past: 0, props: {}, boxOff: false, dates: [], start: '2099-12-05' },
-    { name: 'malformed eventDate', view: tickets(many(1, { eventDate: 'soon' })), past: 0, props: {}, boxOff: true, dates: [], start: null },
-    { name: 'planned night', view: NONE, past: 3, props: { night: GOING, goingCount: 3 }, boxOff: false, dates: [], start: null },
-    { name: 'history', view: NONE, past: 5, props: { went: 5 }, boxOff: false, dates: [], start: null },
-    { name: 'brand new', view: NONE, past: 0, props: { went: 0 }, boxOff: false, dates: [], start: null },
-    { name: 'history error', view: NONE, past: 0, props: { went: null, wentError: true }, on: false, boxOff: false, dates: [], start: null },
+    { name: 'loading', view: { kind: 'loading' }, past: 0, props: {}, loading: true, dates: [], start: null },
+    { name: 'ticket night with QR', view: tickets(many(1)), past: 0, props: {}, dates: ['2099-12-05'], start: '2099-12-05' },
+    { name: 'ticket night, all refunded', view: tickets([mk(1, { refunded: true, qrToken: null }), mk(2, { refunded: true, qrToken: null })]), past: 0, props: {}, dates: [], start: '2099-12-05' },
+    { name: 'ticket night, all event-cancelled', view: tickets(many(2, { eventCancelled: true })), past: 0, props: {}, dates: [], start: '2099-12-05' },
+    { name: 'malformed eventDate', view: tickets(many(1, { eventDate: 'soon' })), past: 0, props: {}, dates: [], start: null },
+    { name: 'planned night', view: NONE, past: 3, props: { night: GOING, goingCount: 3 }, dates: [], start: null },
+    { name: 'history', view: NONE, past: 5, props: { went: 5 }, dates: [], start: null },
+    { name: 'brand new', view: NONE, past: 0, props: { went: 0 }, dates: [], start: null },
+    { name: 'history error', view: NONE, past: 0, props: { went: null, wentError: true }, on: false, dates: [], start: null },
   ];
   it.each(rows3)('$name: flag on', async (r) => {
     h.week = true; h.view = r.view; h.past = pasts(r.past); h.upcoming = r.props.night ? [UPCOMING] : []; h.loading = r.loading ?? false; h.on = r.on ?? true;
     show(r.props);
-    expect(screen.queryByTestId('after-party-box')).toBeNull();
     if (r.loading) { expect(screen.queryByTestId('party-week-picker')).toBeNull(); return; }
     const all = await screen.findAllByTestId('party-week-picker');
     expect(all).toHaveLength(1);
@@ -264,7 +262,6 @@ describe('PosterHomePlain after-party picker (flag VITE_ENABLE_PARTY_WEEK)', () 
     h.week = false; h.view = r.view; h.past = pasts(r.past); h.upcoming = r.props.night ? [UPCOMING] : []; h.loading = r.loading ?? false; h.on = r.on ?? true;
     show(r.props);
     expect(screen.queryByTestId('party-week-picker')).toBeNull();
-    expect(Boolean(screen.queryByTestId('after-party-box'))).toBe(r.boxOff);
   });
 });
 

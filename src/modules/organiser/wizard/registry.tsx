@@ -129,7 +129,7 @@ const ENTRIES: WizardEntry[] = [
     help: 'You crop it on the next screen, then come back here.',
     to: (returnTo) => `${DANCER_PHOTO_PATH}?return=${encodeURIComponent(returnTo)}`,
   })),
-  dancer('nationality', 'What is your nationality?', 'nationality', makePickStep('nationality', { label: 'Nationality', placeholder: 'Search for a country', help: 'Type your country or nationality, for example United Kingdom or British, then tap the right one.', search: searchCountries, currentLabel: countryName }), { advanceOnAnswer: true }),
+  dancer('nationality', 'Where are your roots?', 'nationality', makePickStep('nationality', { label: 'Where are your roots?', placeholder: 'Search for a country', help: 'Type your country, for example United Kingdom, then tap the right one.', search: searchCountries, currentLabel: countryName }), { advanceOnAnswer: true }),
   dancer('languages', 'Which languages do you speak?', 'languages', makeListStep('languages', { label: 'Languages', placeholder: 'English' })),
   dancer('instagram', 'What is your Instagram?', 'instagram', makeInstagramStep('instagram', { label: 'Instagram' })),
   dancer('phone_or_whatsapp', 'What is your WhatsApp number?', 'whatsapp', makePhoneStep('phone_or_whatsapp', { label: 'WhatsApp', help: 'It stays private unless you choose to show it.' })),

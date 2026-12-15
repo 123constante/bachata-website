@@ -185,7 +185,7 @@ describe('shapes, entry and the link / phone rules', () => {
 
 describe('Review: organiser_onboarding_status_v1().missing[]', () => {
   // Every code _onboarding_missing_v1 returns on prod (pg_get_functiondef, 2026-10-29).
-  const CODES = ['first_name', 'city', 'dance_role', 'photo', 'nationality', 'languages', 'instagram', 'teach_answer', 'teach_styles', 'teach_years', 'teach_levels', 'dj_answer', 'dj_genres', 'org_logo', 'org_link', 'org_city', 'org_category', 'contact_confirm'];
+  const CODES = ['first_name', 'city', 'dance_role', 'photo', 'nationality', 'languages', 'instagram', 'teach_answer', 'teach_styles', 'teach_years', 'teach_levels', 'dj_answer', 'dj_genres', 'org_logo', 'org_link', 'org_city', 'org_category', 'contact_confirm', 'org_name'];
   it('every code has a row that goes somewhere (a screen here, or the dancer / page editor)', () => {
     expect(Object.keys(REVIEW_ROWS).sort()).toEqual([...CODES].sort());
     for (const c of CODES) {

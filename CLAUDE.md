@@ -113,7 +113,8 @@ matters without opening it:
   queue &mdash; the gates cease to exist rather than fail, while Vercel stays
   green. `pr-mergeable-guard.yml` (push/hourly, deliberately NOT `pull_request`)
   catches it; `npm run check:pr-mergeable`.
-- The numbered DB contract checks, the guards whose green is narrower than it
+- The numbered DB contract checks run nightly 06:00 UTC + manual only (not on
+  PRs; red = one GitHub issue), the guards whose green is narrower than it
   looks, and **the six rules `check-script-conventions.mjs` enforces &mdash; read
   those before writing a new guard** &mdash; are all in that doc. Never pin a
   check count in prose: `grep -c '^      - name: Run ' .github/workflows/db-contract-check.yml`.

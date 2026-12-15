@@ -20,9 +20,9 @@
  * Any letter case (SQL names are case-insensitive). Template or split strings are
  * out of reach for a regex and are not claimed.
  *
- * Exempt: the generated schema mirrors (src/integrations/supabase/types.ts,
- * src/types/supabase.ts) -- they list every function the database still has, and
- * the names leave them when P5 drops the functions and types are regenerated.
+ * Exempt: the generated schema mirror (src/integrations/supabase/types.ts)
+ * -- it lists every function the database still has, and
+ * the names leave it when P5 drops the functions and types are regenerated.
  * Tests outside src/ (tests/) are not scanned: the brief scopes this to src/.
  *
  * Local:  node scripts/check-going-legacy-rpcs.mjs
@@ -40,7 +40,7 @@ export const LEGACY_NAME =
   /\b(set_attendance(?:_v\d+|_p5\w*)?|set_my_occurrence_attendance\w*|get_my_event_attendance\w*|get_festival_attendance\w*|get_event_attendance_counts\w*)\b/gi;
 
 export const SCAN_ROOT = 'src';
-export const EXEMPT = new Set(['src/integrations/supabase/types.ts', 'src/types/supabase.ts']);
+export const EXEMPT = new Set(['src/integrations/supabase/types.ts']);
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.next']);
 const TEXT_EXT = /\.(?:[cm]?[jt]sx?|json|md|mdx|css|html|txt|ya?ml|snap)$/i;
 /** src/ holds well over a thousand source files; a walk that finds fewer has not looked. */
@@ -112,7 +112,7 @@ function selfTest(log = console) {
       'set_attendance_p5_v1',
     ].map((name) => ['mutant ' + name + ' is caught', scan(fake(many, (r) => (r === 'src/f8.ts' ? "rpc('" + name + "')" : ''))), 1, 'legacy-name']),
     ['a README mention is caught', scan(fake([...many, 'src/x/README.md'], (r) => (r.endsWith('.md') ? 'reads get_my_event_attendance_v1' : ''))), 1, 'legacy-name'],
-    ['generated types are exempt', scan(fake([...many, 'src/integrations/supabase/types.ts', 'src/types/supabase.ts'], (r) => (r.includes('supabase') ? 'set_attendance: {' : ''))), 0, 'clean'],
+    ['generated types are exempt', scan(fake([...many, 'src/integrations/supabase/types.ts'], (r) => (r.includes('supabase') ? 'set_attendance: {' : ''))), 0, 'clean'],
     ['the going RPCs are allowed', scan(fake(many, () => "rpc('set_my_going_v1'); rpc('get_nights_going_v1'); rpc('get_my_going_v1')")), 0, 'clean'],
     ['a longer identifier is not a hit', scan(fake(many, () => 'set_attendance_note; setAttendanceRpc')), 0, 'clean'],
     ['an empty walk is infrastructure', scan(fake([], clean)), 2, 'too-few-files'],

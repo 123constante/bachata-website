@@ -31,6 +31,10 @@ import {
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
+import {
+  OTHER_CITIES_ARGS, OTHER_CITIES_COPY, OTHER_CITIES_RPC, isTeacherOtherCitiesOn, londonNoMatchNote,
+  mapOtherCityRow, offCityNote, type OtherCitiesRpcRow,
+} from '@/modules/teachers-directory/otherCities';
 
 type Teacher = {
   id: string;
@@ -150,6 +154,22 @@ const Teachers = () => {
     staleTime: 5 * 60 * 1000,
   });
   const teachers = useMemo(() => teachersQuery.data ?? [], [teachersQuery.data]);
+
+  // Other cities (switch VITE_ENABLE_TEACHER_OTHER_CITIES, off): only under London's list
+  // (London's slug, or an inactive/unknown slug that falls back to it). Off = no request.
+  const otherOn = isTeacherOtherCitiesOn() && !!view && view.listSlug === DEFAULT_TEACHERS_CITY.slug;
+  const otherQuery = useQuery({
+    queryKey: ['teacher-profiles-other-cities'],
+    enabled: otherOn,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc(OTHER_CITIES_RPC, OTHER_CITIES_ARGS);
+      if (error) throw error;
+      return ((data ?? []) as OtherCitiesRpcRow[]).map(mapOtherCityRow) as Teacher[];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const otherTeachers = useMemo(() => (otherOn ? otherQuery.data ?? [] : []), [otherOn, otherQuery.data]);
+  const otherPending = otherOn && !otherQuery.isSuccess && !otherQuery.isError;
   const isLoading = !view || teachersQuery.isLoading;
   const loadError = activeCitiesQuery.isError || requestedQuery.isError || teachersQuery.isError;
   const retry = () => {
@@ -158,7 +178,11 @@ const Teachers = () => {
     if (teachersQuery.isError) void teachersQuery.refetch();
   };
 
-  const copy = view ? teachersCityCopy(view, teachersQuery.isSuccess ? teachers.length : null) : null;
+  const baseCopy = view ? teachersCityCopy(view, teachersQuery.isSuccess ? teachers.length : null) : null;
+  // Switch on, inactive-city URL: one line replaces the old note and its "Showing ... instead" line.
+  const copy = baseCopy && otherOn && view && view.mode === 'inactive'
+    ? { ...baseCopy, note: offCityNote(view.requestedName), fallbackLine: null }
+    : baseCopy;
   useSeo(buildSeoForRoute('teachers', copy?.seo ?? { canonicalPath: teachersPath(DEFAULT_TEACHERS_CITY.slug) }));
   const classesPath = buildCityPath(listSlug, 'classes');
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -184,12 +208,12 @@ const Teachers = () => {
   }
 
   const uniqueStyles = useMemo(
-    () => [...new Set(teachers.flatMap((t) => t.teaching_styles || []))].sort(),
-    [teachers],
+    () => [...new Set([...teachers, ...otherTeachers].flatMap((t) => t.teaching_styles || []))].sort(),
+    [teachers, otherTeachers],
   );
 
-  const filteredTeachers = useMemo(() => {
-    return teachers.filter((t) => {
+  const applyFilters = useMemo(() => (list: Teacher[]) => {
+    return list.filter((t) => {
       if (activeFilter === 'name' && searchName) {
         const full = buildFullName(t.first_name ?? '', t.hide_surname ? null : t.surname);
         return full.toLowerCase().includes(searchName.toLowerCase());
@@ -199,7 +223,14 @@ const Teachers = () => {
       }
       return true;
     });
-  }, [teachers, activeFilter, searchName, selectedStyle]);
+  }, [activeFilter, searchName, selectedStyle]);
+  const filteredTeachers = useMemo(() => applyFilters(teachers), [applyFilters, teachers]);
+  const filteredOther = useMemo(() => applyFilters(otherTeachers), [applyFilters, otherTeachers]);
+  const showOtherRows = otherOn && otherQuery.isSuccess && filteredOther.length > 0;
+  const showOtherError = otherOn && otherQuery.isError;
+  // London heading: shown from the first paint while the read is pending, so it never pops in.
+  const showLondonHeading = otherOn && (otherPending || showOtherRows || showOtherError);
+  const filterTerm = activeFilter === 'name' ? searchName : activeFilter === 'style' ? selectedStyle ?? '' : '';
 
   const clearFilters = () => {
     setActiveFilter('all');
@@ -215,6 +246,132 @@ const Teachers = () => {
     if (years >= 10) return '10+ yrs';
     return `${years} yr${years > 1 ? 's' : ''}`;
   };
+
+  const renderCard = (teacher: Teacher) => {
+        const name = getDisplayName(teacher);
+        const expLabel = getExperienceLabel(teacher.years_teaching);
+        return (
+          <StaggerItem key={teacher.id}>
+            <motion.div whileHover={{ y: -6, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.25 }}>
+              <Card
+                data-testid="teacher-card"
+                className="p-5 h-full bg-gradient-to-br from-surface to-background border-primary/20 hover:border-primary/50 transition-all duration-300 cursor-pointer group"
+                onClick={() => {
+                  emitProfileView({ personId: teacher.id, profileType: 'teacher', context: 'listing:teachers' });
+                  navigate(`/teachers/${teacher.id}`);
+                }}
+              >
+                {/* Top row: avatar + name/meta */}
+                <div className="flex items-start gap-4 mb-3">
+                  <div className="relative shrink-0">
+                    <Avatar className="w-14 h-14 border-2 border-primary/20 group-hover:border-primary/60 transition-colors shrink-0">
+                      <AvatarImage src={optimizedImageUrl(teacher.photo_url || '', 160) || undefined} alt={name} />
+                      <AvatarFallback className="bg-primary/10 text-primary text-lg font-bold">
+                        {(teacher.first_name ?? '?').charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <NationalityFlag code={teacher.nationality_code} size={56} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors truncate">
+                      {name}
+                    </h3>
+                    {teacher.city?.name && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        {teacher.city.name}
+                      </p>
+                    )}
+                    {expLabel && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {expLabel} teaching experience
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Styles badges */}
+                {teacher.teaching_styles && teacher.teaching_styles.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {teacher.teaching_styles.slice(0, 3).map((style) => (
+                      <Badge key={style} variant="secondary" className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary border-primary/20">
+                        {style}
+                      </Badge>
+                    ))}
+                    {teacher.teaching_styles.length > 3 && (
+                      <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-muted text-muted-foreground">
+                        +{teacher.teaching_styles.length - 3}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+
+                {/* Bottom row: lesson types + social icons */}
+                <div className="flex items-center justify-between pt-2 border-t border-border/40">
+                  <div className="flex gap-2">
+                    {teacher.offers_group && (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <Users className="w-3 h-3" /> Group
+                      </span>
+                    )}
+                    {teacher.offers_private && (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <User className="w-3 h-3" /> Private
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    {teacher.instagram && (
+                      <Instagram className="w-3.5 h-3.5 text-muted-foreground group-hover:text-festival-pink transition-colors" />
+                    )}
+                    {teacher.website && (
+                      <Globe className="w-3.5 h-3.5 text-muted-foreground group-hover:text-festival-teal transition-colors" />
+                    )}
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          </StaggerItem>
+        );
+  };
+
+  const secHeading = (text: string, testId: string) => (
+    <h3 data-testid={testId} className="max-w-7xl mx-auto px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      {text}
+    </h3>
+  );
+  const otherSection = showOtherRows || showOtherError ? (
+    <div className="mt-6" data-testid="teachers-other-cities">
+      {secHeading(OTHER_CITIES_COPY.heading, 'teachers-other-heading')}
+      {showOtherError ? (
+        <div className="max-w-7xl mx-auto px-2">
+          <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="teachers-other-error">
+            <p>{OTHER_CITIES_COPY.error}</p>
+            <button
+              type="button"
+              onClick={() => void otherQuery.refetch()}
+              className={cn(TAP, 'flex items-center underline')}
+            >
+              {OTHER_CITIES_COPY.retry}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2">
+          {filteredOther.map(renderCard)}
+        </StaggerContainer>
+      )}
+    </div>
+  ) : null;
+  const noMatch = (
+    <div className="text-center py-10">
+      <GraduationCap className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+      <p className="text-muted-foreground text-sm mb-3">No teachers match your filters.</p>
+      <Button variant="outline" onClick={clearFilters} className={cn(TAP, 'px-3')}>
+        Clear filters
+      </Button>
+    </div>
+  );
 
   const filterTabs: { value: FilterType; label: string; icon: string }[] = [
     { value: 'all', label: 'All', icon: '✨' },
@@ -475,7 +632,7 @@ const Teachers = () => {
           {activeFilter !== 'all' && (
             <div className="flex items-center justify-between mt-4">
               <span className="text-sm text-muted-foreground">
-                {filteredTeachers.length} teacher{filteredTeachers.length !== 1 ? 's' : ''} found
+                {filteredTeachers.length + filteredOther.length} teacher{filteredTeachers.length + filteredOther.length !== 1 ? 's' : ''} found
               </span>
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 Clear filters
@@ -513,112 +670,42 @@ const Teachers = () => {
             ))}
           </div>
         ) : teachers.length === 0 ? (
-          // The empty-city note above already carries the "Tell us" action; this
-          // offers the other way on: a city that has teachers.
+          <>
+          {/* The empty-city note above already carries the "Tell us" action; this
+              offers the other way on: a city that has teachers. */}
           <div className="text-center py-8" data-testid="teachers-empty">
             <GraduationCap className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
             <Button variant="outline" onClick={() => setSwitcherOpen(true)} className={cn(TAP, 'px-3')}>
               <MapPin className="w-4 h-4 mr-1" /> See another city
             </Button>
           </div>
+          {otherSection}
+          </>
         ) : filteredTeachers.length === 0 ? (
-          <div className="text-center py-10">
-            <GraduationCap className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm mb-3">No teachers match your filters.</p>
-            <Button variant="outline" onClick={clearFilters} className={cn(TAP, 'px-3')}>
-              Clear filters
-            </Button>
-          </div>
+          showOtherRows ? (
+            <>
+              {secHeading(OTHER_CITIES_COPY.londonHeading, 'teachers-london-heading')}
+              <div className="max-w-7xl mx-auto px-2">
+                <p className="rounded-lg bg-primary/10 p-3 text-sm text-foreground" data-testid="teachers-london-nomatch">
+                  {londonNoMatchNote(filterTerm)}
+                </p>
+              </div>
+              {otherSection}
+            </>
+          ) : otherPending ? null : (
+            <>
+              {noMatch}
+              {otherSection}
+            </>
+          )
         ) : (
-          <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2">
-            {filteredTeachers.map((teacher) => {
-              const name = getDisplayName(teacher);
-              const expLabel = getExperienceLabel(teacher.years_teaching);
-              return (
-                <StaggerItem key={teacher.id}>
-                  <motion.div whileHover={{ y: -6, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.25 }}>
-                    <Card
-                      data-testid="teacher-card"
-                      className="p-5 h-full bg-gradient-to-br from-surface to-background border-primary/20 hover:border-primary/50 transition-all duration-300 cursor-pointer group"
-                      onClick={() => {
-                        emitProfileView({ personId: teacher.id, profileType: 'teacher', context: 'listing:teachers' });
-                        navigate(`/teachers/${teacher.id}`);
-                      }}
-                    >
-                      {/* Top row: avatar + name/meta */}
-                      <div className="flex items-start gap-4 mb-3">
-                        <div className="relative shrink-0">
-                          <Avatar className="w-14 h-14 border-2 border-primary/20 group-hover:border-primary/60 transition-colors shrink-0">
-                            <AvatarImage src={optimizedImageUrl(teacher.photo_url || '', 160) || undefined} alt={name} />
-                            <AvatarFallback className="bg-primary/10 text-primary text-lg font-bold">
-                              {(teacher.first_name ?? '?').charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <NationalityFlag code={teacher.nationality_code} size={56} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors truncate">
-                            {name}
-                          </h3>
-                          {teacher.city?.name && (
-                            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                              <MapPin className="w-3 h-3 shrink-0" />
-                              {teacher.city.name}
-                            </p>
-                          )}
-                          {expLabel && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {expLabel} teaching experience
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Styles badges */}
-                      {teacher.teaching_styles && teacher.teaching_styles.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {teacher.teaching_styles.slice(0, 3).map((style) => (
-                            <Badge key={style} variant="secondary" className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary border-primary/20">
-                              {style}
-                            </Badge>
-                          ))}
-                          {teacher.teaching_styles.length > 3 && (
-                            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-muted text-muted-foreground">
-                              +{teacher.teaching_styles.length - 3}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Bottom row: lesson types + social icons */}
-                      <div className="flex items-center justify-between pt-2 border-t border-border/40">
-                        <div className="flex gap-2">
-                          {teacher.offers_group && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                              <Users className="w-3 h-3" /> Group
-                            </span>
-                          )}
-                          {teacher.offers_private && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                              <User className="w-3 h-3" /> Private
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex gap-2">
-                          {teacher.instagram && (
-                            <Instagram className="w-3.5 h-3.5 text-muted-foreground group-hover:text-festival-pink transition-colors" />
-                          )}
-                          {teacher.website && (
-                            <Globe className="w-3.5 h-3.5 text-muted-foreground group-hover:text-festival-teal transition-colors" />
-                          )}
-                        </div>
-                      </div>
-                    </Card>
-                  </motion.div>
-                </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
+          <>
+            {showLondonHeading && secHeading(OTHER_CITIES_COPY.londonHeading, 'teachers-london-heading')}
+            <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2">
+              {filteredTeachers.map(renderCard)}
+            </StaggerContainer>
+            {otherSection}
+          </>
         )}
       </section>
 

@@ -2,6 +2,7 @@ import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { withPublicNames } from "@/lib/publicDancerNames";
 import { supabase } from "@/integrations/supabase/client";
 import { flags } from "@/lib/featureFlags";
+import { homeOnRootEnabled } from "@/lib/homeOnRoot";
 import { edgeCacheControl } from "../detailLoader";
 import { resolvePublicName, type PublicNameSource } from "@/lib/publicName";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
@@ -43,6 +44,7 @@ const STATIC_ROUTES: StaticRoute[] = [
   { path: "/parties",                          changefreq: "daily",   priority: "0.9" },
   { path: "/classes",                          changefreq: "daily",   priority: "0.9" },
   { path: "/tonight",                          changefreq: "daily",   priority: "0.8" },
+  { path: "/bachata-this-weekend-london",      changefreq: "daily",   priority: "0.8" },
   { path: "/festivals",                        changefreq: "weekly",  priority: "0.8" },
   { path: "/venues",                           changefreq: "weekly",  priority: "0.7" },
   { path: "/djs",                              changefreq: "weekly",  priority: "0.6" },
@@ -220,7 +222,12 @@ async function fetchActiveCities(): Promise<CityRow[]> {
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {
   let xml: string;
   try {
-    const staticRoutes = [...STATIC_ROUTES];
+    // HOME_ON_ROOT on: London's home is "/" (its canonical), so list "/" and
+    // not /city/london-gb - never both. Read per call, not at module load.
+    const homeOnRoot = homeOnRootEnabled();
+    const staticRoutes = STATIC_ROUTES.map((r) =>
+      homeOnRoot && r.path === "/city/london-gb" ? { ...r, path: "/" } : r,
+    );
     // Feature-gated directory listings render noindex while off - keep them out
     // of the sitemap until the flag flips, else GSC logs "submitted URL marked
     // noindex". Same source of truth as the app (src/lib/featureFlags.ts).
@@ -229,11 +236,11 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
 
     const [events, venueUrls, dancerRows, organiserUrls, teacherIds, activeCities] = await Promise.all([
       fetchEvents(),
-      flags.venueDetail ? fetchVenues() : Promise.resolve([] as UrlRow[]),
+      fetchVenues(),
       fetchDancerProfiles(),
       flags.organiserDetail ? fetchOrganiserProfiles() : Promise.resolve([] as UrlRow[]),
       flags.teacherDetail ? fetchTeacherProfileIds() : Promise.resolve(new Set<string>()),
-      flags.teachersDirectory ? fetchActiveCities() : Promise.resolve([] as CityRow[]),
+      fetchActiveCities(),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });

@@ -6,7 +6,6 @@ import type { LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { isBackToMePath } from '@/lib/accountRouting';
-import { useEmbeddedProfile } from '@/lib/embeddedProfile';
 import PageHero, { type HeroWidget } from '@/components/PageHero';
 import PageBreadcrumb, { type BreadcrumbItemType } from '@/components/PageBreadcrumb';
 import { FloatingElements } from '@/components/FloatingElements';
@@ -31,6 +30,8 @@ const BackToMe = lazy(() => import('@/components/account/BackToMe'));
 
 interface GlobalLayoutProps {
   breadcrumbs?: BreadcrumbItemType[];
+  /** Absolute address of this page for the breadcrumb JSON-LD last item (default: www origin + path). */
+  canonicalUrl?: string;
   hero?: HeroProps;
   headerActions?: ReactNode;
   backHref?: string;
@@ -121,6 +122,7 @@ const FIT_CONTENT_CSS = '.route-shell:has(> [data-fit-content]){min-height:0}';
 
 const GlobalLayout = ({
   breadcrumbs = DEFAULT_BREADCRUMBS,
+  canonicalUrl,
   hero,
   headerActions,
   backHref,
@@ -137,7 +139,6 @@ const GlobalLayout = ({
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 });
   const location = useLocation();
-  const embedded = useEmbeddedProfile();
   // D84: invite + admin access pages use the organiser area's plain surface, no wash, no doodles.
   const plainBackground = isPlainBackgroundPath(location.pathname);
 
@@ -188,7 +189,7 @@ const GlobalLayout = ({
         {showBackToMe ? (
           <Suspense fallback={chevron}><BackToMe fallback={chevron} /></Suspense>
         ) : chevron}
-        <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} />
+        <PageBreadcrumb items={breadcrumbs} tone={subheaderTone} currentUrl={canonicalUrl} />
       </div>
       {headerActions && (
         <div className="flex items-center gap-2 shrink-0 pointer-events-auto">{headerActions}</div>
@@ -197,8 +198,7 @@ const GlobalLayout = ({
   );
 
   const ground = isGroundPalette(gradientPalette) ? PAGE_GROUNDS[gradientPalette] : null;
-  // Embedded (a tab of /people/:id): the person page owns the document paint.
-  const groundBase = !embedded && showGradientBg && ground ? ground.base : null;
+  const groundBase = showGradientBg && ground ? ground.base : null;
 
   // Paint the document so the strip above the footer matches the ground.
   useEffect(() => {
@@ -219,9 +219,6 @@ const GlobalLayout = ({
     gradientPalette === 'brass' ||
     gradientPalette === 'organiser' ||
     plainBackground;
-
-  // Role page shown as a tab of /people/:id: the person page owns the chrome.
-  if (embedded) return <>{children}</>;
 
   return (
     <div className={`${fitContent ? '' : 'min-h-screen '}text-foreground overflow-x-clip relative`} data-fit-content={fitContent || undefined}>

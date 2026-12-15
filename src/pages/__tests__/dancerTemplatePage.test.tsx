@@ -28,7 +28,6 @@ vi.mock('@/lib/seo', async (orig) => ({
 }));
 vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: () => undefined }));
 vi.mock('@/modules/person-page/AlsoRoles', () => ({ AlsoRoles: () => null }));
-vi.mock('@/modules/dancer-app/public-page/roleBarModel', () => ({ useDancerRoleBar: () => null }));
 vi.mock('@/modules/person-page/usePersonRoles', () => ({ usePersonSnapshot: () => ({ snapshot: null, answered: true }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 
@@ -99,13 +98,6 @@ describe('DancerProfile behind flags.personTemplate', () => {
     mount();
     await screen.findByText('Looking for a partner');
     expect(document.body.textContent).not.toContain('Partner experience');
-  });
-
-  it('embedded: today\'s page, not the template', async () => {
-    setFlag(true);
-    mount({ publicPage: page(), embedded: true });
-    await screen.findByText(/Sensual/);
-    expect(screen.queryByTestId('person-template')).toBeNull();
   });
 
   it('loading: skeleton boxes, no card', async () => {

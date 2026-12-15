@@ -41,7 +41,7 @@ function Where() {
   return <p data-testid="where">{`${pathname}${search}`}</p>;
 }
 
-const ASKED = '/account/o/team?o=org-1';
+const ASKED = '/account/o/complete?o=org-1';
 
 function at(status: AccountGateStatus) {
   gate.status = status;
@@ -73,7 +73,8 @@ describe('account gate in front of the organiser area (4.1, 4.3 #1)', () => {
     }
     expect(screen.getByTestId('auth-guard')).toBeTruthy();
     if (status === 'complete') {
-      expect(await screen.findByTestId('org-page-team', {}, { timeout: 10_000 })).toBeTruthy();
+      // The profile wizard (the one screen left under /account/o) renders behind the gate: no redirect.
+      await waitFor(() => expect(screen.queryByTestId('org-route-loading')).toBeNull(), { timeout: 10_000 });
       expect(screen.queryByTestId('where')).toBeNull();
       return;
     }

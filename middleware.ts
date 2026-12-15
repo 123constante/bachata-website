@@ -19,7 +19,6 @@ import {
   CLEAN_LISTINGS,
   cityCanonicalPath,
   citySelfCanonicalListing,
-  citySubpageNoindex,
   citySubpageSeo,
 } from './app/cityCanonical';
 
@@ -41,8 +40,7 @@ export const config = {
     // buildVenueJsonLd (LocalBusiness + BreadcrumbList) where middleware emitted
     // NO JSON-LD, and normalizeOgImage (the /api/og/card?kind=image letterbox)
     // renders the real venue photo where middleware's fetchVenueMeta fell back to
-    // the generic og-image.jpg. VITE_ENABLE_VENUE_DETAIL is on in prod, so the
-    // route serves real content, not the coming-soon gate (verified on preview).
+    // the generic og-image.jpg. The route serves real content (verified on preview).
     // /djs + /dancers were retired next (Phase 5, 2026-07-06): both are ungated
     // and their SSR loaders now normalize og:image via normalizeOgImage (same
     // /api/og/card?kind=image src as middleware's fetchDjMeta/fetchDancerMeta —
@@ -107,9 +105,6 @@ interface OgMeta {
   type: string;
   url: string;
   canonicalHref?: string;
-  // Set only for a self-canonical city subpage whose feature flag is OFF
-  // (citySubpageNoindex): emitted as <meta name="robots"> AND X-Robots-Tag.
-  noindex?: boolean;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -263,7 +258,7 @@ async function fetchCityMeta(
 // ─── HTML renderer ────────────────────────────────────────────────────────────
 
 function buildMetaHtml(meta: OgMeta): string {
-  const { title, description, image, type, url, canonicalHref, noindex } = meta;
+  const { title, description, image, type, url, canonicalHref } = meta;
 
   const descForMeta = description || title;
   const canonicalTag = canonicalHref
@@ -277,7 +272,6 @@ function buildMetaHtml(meta: OgMeta): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(descForMeta)}" />
-  ${noindex ? '<meta name="robots" content="noindex" />' : ''}
   ${canonicalTag}
   <meta property="og:site_name" content="Bachata Calendar" />
   <meta property="og:type" content="${escapeHtml(type)}" />
@@ -327,7 +321,7 @@ export default async function middleware(request: Request): Promise<Response> {
     case 'teachers': {
       // Person template S1 (docs/person-page/ARC.md "SEO / sharing"): with the teacher page open, bots
       // get the real SSR page (app/routes/teachers.tsx meta()); OFF keeps the bot card below. Read per
-      // request with a STATIC key, like gateEnv below. The matcher entry stays until S5.
+      // request with a STATIC key. The matcher entry stays until S5.
       if (process.env.VITE_ENABLE_TEACHER_DETAIL === 'true') return next();
       const ref = await resolveRef('dancer_profiles', id);
       meta = ref ? await fetchTeacherMeta(ref.id, canonicalUrl) : null;
@@ -384,13 +378,6 @@ export default async function middleware(request: Request): Promise<Response> {
       meta = await fetchCityMeta(id, canonicalUrl, selfListing);
       if (meta) {
         meta.canonicalHref = `${SITE_URL}${cityCanonicalPath(segments)}`;
-        // Read per request, not at module load, so the env the deploy carries
-        // is the one that answers. Flag OFF -> the SPA shows a coming-soon gate
-        // here, so the card stays shareable but the URL is not indexed.
-        // A STATIC key, like every other env read in this file: an edge bundler
-        // may inline process.env.X while offering no full process.env object.
-        const gateEnv = { VITE_ENABLE_TEACHERS_DIRECTORY: process.env.VITE_ENABLE_TEACHERS_DIRECTORY };
-        if (citySubpageNoindex(selfListing, gateEnv)) meta.noindex = true;
       }
       break;
     }
@@ -454,13 +441,6 @@ export default async function middleware(request: Request): Promise<Response> {
     headers['Cache-Control'] = 'public, s-maxage=300, stale-while-revalidate=600';
   } else {
     headers['Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=604800';
-  }
-
-  if (meta.noindex) {
-    headers['X-Robots-Tag'] = 'noindex';
-    // Short-lived, like the 404s above: a cached noindex must not outlive the
-    // flag flip by the untagged regime's hour + week of stale-while-revalidate.
-    headers['Cache-Control'] = 'public, max-age=0, s-maxage=300';
   }
 
   return new Response(buildMetaHtml(meta), { headers });

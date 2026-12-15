@@ -66,7 +66,6 @@ import Teachers from '@/pages/Teachers';
 import Dancers from '@/pages/Dancers';
 import Videographers from '@/pages/Videographers';
 import VendorDetail from '@/pages/VendorDetail';
-import { DjHero } from '@/components/dj/DjTiles';
 import { DancerProfileGrid } from '@/components/profile/DancerProfileGrid';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { PersonChip } from '@/modules/event-page/bento/blocks/schedule/PersonChip';
@@ -200,15 +199,6 @@ const SURFACES: Surface[] = [
     },
   },
   {
-    name: '/djs/:id hero (DjHero)',
-    read: 'get_public_dj_v1',
-    flagWithoutPhoto: true,
-    mount: async (s) => {
-      const row = { nationality: 'ES', nationality_code: s.code };
-      render(<MemoryRouter><DjHero name={s.name} photoUrl={s.photo} cityName={null} nationality={row.nationality} nationalityCode={row.nationality_code} bio={null} isLive={false} stats={{ gigs: null, upcoming: null, genres: null }} /></MemoryRouter>);
-    },
-  },
-  {
     name: '/dancers/:id hero (DancerProfileGrid)',
     read: 'dancer_profiles (stored alpha-2)',
     flagWithoutPhoto: true,
@@ -245,13 +235,11 @@ const SURFACES: Surface[] = [
   },
   {
     name: 'header search + Cmd+K overlay (searchRpc.mapPerson)',
-    read: 'search_public_v4/v5/v6',
+    read: 'search_public_v6/v7',
     flagWithoutPhoto: true,
     mount: async (s) => {
       const row = { id: ID, ...split(s), display_name: s.name, photo_url: s.photo, avatar_url: null, slug: null, nationality_code: s.code };
       const payload = { query: 'x', events: [], organisers: [], teachers: [row], djs: [], dancers: [], venues: [], vendors: [], cities: [], total_count: 1 };
-      fixtures.rpc.search_public_v4 = payload;
-      fixtures.rpc.search_public_v5 = payload;
       fixtures.rpc.search_public_v6 = payload;
       const results = await searchPublicV3('lu');
       const hit = results.find((r) => r.id === ID);
@@ -261,7 +249,7 @@ const SURFACES: Surface[] = [
   },
   {
     name: '/search result cards (SearchResults ResultCard: search payload passthrough)',
-    read: 'search_public_v4/v5/v6',
+    read: 'search_public_v6/v7',
     flagWithoutPhoto: true,
     mount: async (s) => {
       // useSearchResults passes the envelope through untouched; the card reads t.nationality_code.

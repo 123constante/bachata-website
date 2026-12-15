@@ -162,7 +162,7 @@ describe('S2b view fixes', () => {
 
   it('flag off: the template stays behind flags.personTemplate (prod pages unchanged)', () => {
     const src = readFileSync(resolve(__dirname, '..', '..', '..', '..', 'pages', 'TeacherProfile.tsx'), 'utf8');
-    expect(src).toMatch(/if \(flags\.personTemplate && !embedded/);
+    expect(src).toMatch(/if \(flags\.personTemplate &&/);
   });
 
   it('always-on underline on Instagram, Website and class names; none on Back or tabs', () => {

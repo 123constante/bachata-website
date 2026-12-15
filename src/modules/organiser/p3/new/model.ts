@@ -1,4 +1,4 @@
-import { addDateCommand, createDraftPayload, lifecycleCommand, newSeriesId, upsertCommand, type OwnerCommand, type OwnerFormat } from '../../shared/seriesCommands';
+import { addDateCommand, createDraftPayload, lifecycleCommand, newSeriesId, setProgramCommand, upsertCommand, type OwnerCommand, type OwnerFormat } from '../../shared/seriesCommands';
 import { createSeriesCommand } from '../../shared/selfServeApi';
 import { A1_APPLIED } from '../../shared/a1Gate';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
@@ -81,6 +81,8 @@ export interface CreateDraft {
   ticketUrl: string;
   /** The event's description (default_description), up to DESCRIPTION_MAX letters. */
   description: string;
+  /** Video links (default_video_urls): YouTube, Vimeo or an uploaded file's URL. Absent = none. */
+  videoUrls?: string[];
   /** RAFFLE card: switched on at create. Absent = Off. Sent after the create lands, never as a series command. */
   raffle?: boolean;
   /** Kept only in storage: the create landed (review 1 F1), so this draft is opened, never created again. */
@@ -113,7 +115,7 @@ export function blankCreate(kind: CreateKind, seriesId: string = newSeriesId()):
 function createSig(d: CreateDraft): string {
   return JSON.stringify({
     k: d.kind, n: d.name.trim(), v: d.venue?.id ?? null, f: d.firstDate, r: draftSig(d.repeat), x: d.extraDates,
-    s: d.sessions, p: d.pay, pr: d.prices.map(toPass), t: d.ticketUrl.trim(), de: d.description.trim(), ra: !!d.raffle,
+    s: d.sessions, p: d.pay, pr: d.prices.map(toPass), t: d.ticketUrl.trim(), de: d.description.trim(), ra: !!d.raffle, vu: d.videoUrls ?? [],
   });
 }
 
@@ -282,10 +284,11 @@ export function missingForLive(d: CreateDraft, hasCover: boolean): string[] {
 }
 
 /** Why Go live is off, or null when it can go. */
-export function liveBlock(d: CreateDraft, today: string, hasCover: boolean, a1 = A1_APPLIED): string | null {
-  if (!a1) return COPY.draftOnly;
+export function liveBlock(d: CreateDraft, today: string, hasCover: boolean, a1 = A1_APPLIED, noDraftWords = false): string | null {
+  // noDraftWords: the one-page New event page saves by itself and has no Save draft button, so no words may point at one.
+  if (!a1) return noDraftWords ? COPY.draftOnly.split(' Save it as a draft')[0] : COPY.draftOnly;
   const missing = missingForLive(d, hasCover);
-  const tail = draftBlock(d, today) ? '' : ' Save draft works now.';
+  const tail = noDraftWords || draftBlock(d, today) ? '' : ' Save draft works now.';
   if (missing.length === 1 && missing[0] === 'a flyer') return `A flyer is needed to go live.${tail}`;
   if (missing.length) return `Go live needs ${list(missing)}.${tail}`;
   return draftBlock(d, today);
@@ -355,6 +358,8 @@ export interface PlanInput {
   cityId: string | null;
   goLive: boolean;
   a1?: boolean;
+  /** The sessions step already landed on the server: an emptied draft then sends the empty programme. */
+  sessionsLanded?: boolean;
 }
 
 /** The create upsert's payload, WITHOUT the organiser key (createSeriesCommand adds it). Never a series time. */
@@ -368,6 +373,7 @@ export function createPayload(d: CreateDraft, input: Pick<PlanInput, 'cityId'>):
   if (!d.pay.includes('free') && d.prices.length) payload.default_passes = d.prices.map(toPass);
   if (d.ticketUrl.trim()) payload.default_ticket_url = d.ticketUrl.trim();
   if (d.description.trim()) payload.default_description = d.description.trim();
+  if (d.videoUrls?.length) payload.default_video_urls = d.videoUrls;
   return payload;
 }
 
@@ -390,6 +396,10 @@ export function savePlan(d: CreateDraft, input: PlanInput): PlanStep[] {
   if (d.sessions.length) {
     const built = sessionsBuilt(d);
     if (built.command) steps.push({ key: 'sessions', command: built.command });
+  } else if (input.sessionsLanded) {
+    // every session removed after the programme landed: the server keeps the old ones unless it is sent the empty one
+    // (series.set_program takes the COMPLETE tree; {days: []} is valid and clears it)
+    steps.push({ key: 'sessions', command: setProgramCommand([]) });
   }
   if (input.goLive) steps.push({ key: 'live', command: lifecycleCommand('live') });
   return steps;
@@ -473,6 +483,7 @@ export function parseStoredDraft(raw: string | null): CreateDraft | null {
       prices: Array.isArray(d.prices) ? d.prices : [],
       ticketUrl: typeof d.ticketUrl === 'string' ? d.ticketUrl : '',
       description: typeof d.description === 'string' ? d.description.slice(0, DESCRIPTION_MAX) : '',
+      ...(Array.isArray(d.videoUrls) && d.videoUrls.length ? { videoUrls: d.videoUrls.filter((x): x is string => typeof x === 'string') } : {}),
       ...(d.raffle === true ? { raffle: true } : {}),
       ...(d.created === true ? { created: true as const } : {}),
     };

@@ -2,10 +2,12 @@ import { useContext } from "react";
 import { data as routerData, redirect, UNSAFE_RouteContext } from "react-router";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
+import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from "@/lib/homeOnRoot";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
 import OrganiserRoute, { loader as organiserLoader, meta as organiserMeta } from "./organiser";
+import HomeRoute, { headers as homeHeaders, loader as homeLoader, meta as homeMeta } from "./home";
 
 // Bare "/" has no content of its own — the homepage is /city/london-gb. Redirect
 // on the SERVER (loader) so the root NEVER depends on client JS.
@@ -19,6 +21,8 @@ import OrganiserRoute, { loader as organiserLoader, meta as organiserMeta } from
 // the edge/server answers "/" with a 307 to /city/london-gb (an on-demand SSR +
 // tagged-ISR route, edge-cached and purged via the home-feed tag), with zero
 // reliance on the client.
+//
+// While HOME_ON_ROOT and LONDON_301 are both off this is a 307 to /city/london-gb. With either on, "/" renders the home itself (no redirect) and, with both on, /city/london-gb 301s back here (app/routes/home.tsx).
 //
 // 307 (temporary) so it is not hard-cached by browsers — keeps future geo /
 // last-city root routing possible without fighting a cached permanent redirect.
@@ -37,6 +41,15 @@ function withOrganiserLabel(res: unknown, label: string): unknown {
     return routerData({ ...(r.data as object), organiserLabel: label }, r.init ?? undefined);
   }
   return { ...(res as object), organiserLabel: label };
+}
+
+// HOME_ON_ROOT (src/lib/homeOnRoot.ts, default OFF): "/" off an event host IS the
+// London home page -- the /city/:slug loader with slug london-gb, so the same
+// payload, cache tags (home-feed,city-london-gb) and empty-feed gate. Its data
+// carries citySlug and nothing else here does: that is how headers/meta/the
+// component below tell home data from event/organiser data.
+function isHomeData(d: unknown): d is { citySlug: string } {
+  return !!d && typeof d === "object" && "citySlug" in d && "seoEventLinks" in d && !("organiserLabel" in d);
 }
 
 export async function loader(args: { request: Request; context?: unknown }) {
@@ -67,22 +80,48 @@ export async function loader(args: { request: Request; context?: unknown }) {
   if (info.kind !== "none") {
     return eventLoader({ ...args, params: { id: info.label } } as unknown as Parameters<typeof eventLoader>[0]);
   }
-  throw redirect("/city/london-gb", 307);
+  // homeServedOnRoot, not homeOnRootEnabled: with LONDON_301 on, "/" must never 307
+  // back to /city/london-gb (a cached 301 there would loop).
+  if (homeServedOnRoot()) {
+    return homeLoader({ ...args, params: { slug: HOME_ROOT_CITY_SLUG } } as unknown as Parameters<
+      typeof homeLoader
+    >[0]);
+  }
+  // Keep the query string (utm_*, etc.): the old vercel.json rule did.
+  throw redirect(`/city/london-gb${url.search}`, 307);
 }
 
 // Client-side navigation to "/": on www (header logo, Link to="/") the server
 // loader would 307 to the city page, so redirect here too (a null would render
 // a blank page). On an event host, fetch the event page from the server.
-export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<unknown> }) {
+export async function clientLoader({
+  request,
+  serverLoader,
+}: {
+  request: Request;
+  serverLoader: () => Promise<unknown>;
+}) {
   if (parseEventHost(window.location.host).kind !== "none") return serverLoader();
-  throw redirect("/city/london-gb");
+  // Switch on (root loader said so): "/" is the home page -- fetch it, no redirect.
+  if (homeOnRootOnClient()) return serverLoader();
+  // Search comes from the TARGET request: window.location is still the page being left.
+  throw redirect(`/city/london-gb${new URL(request.url).search}`);
 }
 
 export function headers(args: { loaderHeaders: Headers }) {
+  // headers() gets no loader data; home's loader marks its response by its tag
+  // (home-feed,...) or its degraded marker, neither of which an event emits.
+  const h = args.loaderHeaders;
+  if (h.get("X-Home-Degraded") || (h.get("Vercel-Cache-Tag") ?? "").split(",").includes("home-feed")) {
+    return homeHeaders(args as unknown as Parameters<typeof homeHeaders>[0]);
+  }
   return eventHeaders(args as unknown as Parameters<typeof eventHeaders>[0]);
 }
 
 export function meta(args: { data?: unknown }) {
+  if (isHomeData(args.data)) {
+    return homeMeta({ ...args, params: { slug: args.data.citySlug } } as unknown as Parameters<typeof homeMeta>[0]);
+  }
   if (args.data && typeof args.data === "object" && "organiserLabel" in args.data) {
     return organiserMeta(args as unknown as Parameters<typeof organiserMeta>[0]);
   }
@@ -110,9 +149,12 @@ export function OrganiserOnSubdomain(props: { loaderData: { organiserLabel: stri
   );
 }
 
-// Renders only on an event host (elsewhere the loader redirected first).
+// Renders on an event host, or on www with HOME_ON_ROOT on (else the loader redirected first).
 export default function RootIndex(props: { loaderData?: unknown }) {
   if (!props.loaderData) return null;
+  if (isHomeData(props.loaderData)) {
+    return <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />;
+  }
   if (typeof props.loaderData === "object" && "organiserLabel" in props.loaderData) {
     return <OrganiserOnSubdomain loaderData={props.loaderData as { organiserLabel: string }} />;
   }

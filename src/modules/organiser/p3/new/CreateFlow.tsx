@@ -30,7 +30,8 @@ import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
-import { NoSignalBanner } from '../../ui/StateKit';
+import { NewNightPage } from './NewNightPage';
+import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { StartScreen, startGate } from './StartGate';
 import './create.css';
@@ -286,13 +287,11 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
     const problem = checkFlyerFile(file);
     if (problem) { setCoverError(FLYER_PROBLEM_COPY[problem]); return; }
     setCoverError(null);
-    save.forgetCover();
     setCover(file);
   };
   // review D1 (R16): the flyer (or any picked photo) can be dropped before saving; the next save sends no cover
   const removeCover = () => {
     setCoverError(null);
-    save.forgetCover();
     setCover(null);
   };
 
@@ -597,9 +596,14 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 export default function CreateFlow() {
   const [params] = useSearchParams();
   const { home, organisers, selected } = useOrganiserChoice();
+  const navigate = useNavigate();
   const at = parseAt(params.get('at'));
   const kindParam = params.get('kind');
   const o = params.get('o');
+  const kitBack = { label: 'My events', onClick: () => navigate(P3_PATHS.events) };
+  const kitRetry = () => void home.refetch();
+  if (flags.organiserMatchStates && home.isPending && !home.isPaused) return <KitLoading layout="form" back={kitBack} onRetry={kitRetry} testId="p3-new-loading" />;
+  if (flags.organiserMatchStates && !home.data) return <KitScreen back={kitBack} testId="p3-new-home-error"><StateBlock kind="error" onRetry={kitRetry} /></KitScreen>;
 
   if (home.isPending && !home.isPaused) {
     return <Frame title={TITLE} back={EVENTS} testId="p3-new-loading"><StateCard title="Getting your page&hellip;" testId="p3-new-loading-card">This takes a second.</StateCard></Frame>;
@@ -656,6 +660,7 @@ export default function CreateFlow() {
       </Frame>
     );
   }
+  if (flags.organiserMatchCreate) return <NewNightPage key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
   if (flags.organiserLookCreate) return <CreateStepsV2 key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
   return <FormStep key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
 }

@@ -46,17 +46,19 @@ const codes = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is s
  * organiser_onboarding_status_v1() (no id = every page the person is on), for ONE page: the shown page
  * (`organiserId`; not listed = the person's codes only, never another page's), or with no shown page yet the first
  * page still missing something, else the first. `left` = the person's codes plus that page's, each once. Null = unknown: not an object, or `person.missing` / `organisers` not arrays.
+ * With the server switch `organiser_new_rules` ON (`new_rules` from statusQuery's read) `left` = that page's codes
+ * only: the server asks a page owner nothing personal then. OFF or absent: unchanged.
  */
 export function graceStatusFrom(raw: unknown, organiserId: string | null = null): GraceStatus | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as { complete?: unknown; is_admin?: unknown; person?: { missing?: unknown } | null; organisers?: unknown };
+  const r = raw as { complete?: unknown; is_admin?: unknown; person?: { missing?: unknown } | null; organisers?: unknown; new_rules?: unknown };
   // A code in both lists counts once (the server strips person codes from organisers[].missing today).
   if (!Array.isArray(r.person?.missing) || !Array.isArray(r.organisers)) return null;
   const orgs = r.organisers as RawOrg[];
   const page = organiserId !== null
     ? orgs.find((o) => o?.id === organiserId)
     : orgs.find((o) => o?.complete !== true && codes(o?.missing).length > 0) ?? orgs[0];
-  const missing = [...new Set([...codes(r.person?.missing), ...codes(page?.missing)])];
+  const missing = [...new Set([...(r.new_rules === true ? [] : codes(r.person?.missing)), ...codes(page?.missing)])];
   return {
     complete: r.complete === true,
     isAdmin: r.is_admin === true,

@@ -13,6 +13,7 @@ import {
   CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
 import { flags } from '@/lib/featureFlags';
+import { forgetCodeStep, readCodeStep, rememberCodeStep, withTimeout } from '@/lib/codeStep';
 
 /** Early bird (flag ticketEarlyBird, needs ticketPriceSteps): the refusal when the early tickets ran out. */
 const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price and tap Continue again.';
@@ -23,7 +24,7 @@ import { saveOrderId } from './orderStorage';
 import { CodeBoxes } from './CodeBoxes';
 import {
   CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, RESEND_SECONDS, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
-  basketSummaryLines, cleanBasket, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
+  basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
   type Basket, type PickerHeld,
 } from './pickerModel';
 
@@ -43,6 +44,8 @@ export interface TicketPickerB1Props {
   now?: Date;
   /** Early-bird rows, save line and early_bird_limit copy. Defaults to flags.ticketEarlyBird && flags.ticketPriceSteps; tests pass it. */
   earlyBird?: boolean;
+  /** Saved code step, plain fault lines, timeouts, phone Back to the tickets. Defaults to flags.ticketCodeStep; tests pass it. */
+  codeStep?: boolean;
 }
 
 // confirm = signed in (no email step): who the tickets go to, terms, Continue to Stripe.
@@ -77,9 +80,9 @@ function Trust({ compact = false }: { compact?: boolean }) {
 
 const NOT_YOU_FAILED = 'We could not sign you out. Try again.';
 
-export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueLine, onClose, now: nowProp, earlyBird = flags.ticketEarlyBird && flags.ticketPriceSteps }: TicketPickerB1Props) {
+export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueLine, onClose, now: nowProp, earlyBird = flags.ticketEarlyBird && flags.ticketPriceSteps, codeStep = flags.ticketCodeStep }: TicketPickerB1Props) {
   const location = useLocation();
-  const { user, signOut } = useAuth();
+  const { user, signOut, authStatus } = useAuth();
   const queryClient = useQueryClient();
   const now = useMemo(() => nowProp ?? new Date(), [nowProp]);
   const { data } = useQuery({
@@ -117,6 +120,20 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const [cancelled] = useState(() => new URLSearchParams(location.search).get(CANCELLED_PARAM) === 'cancelled');
   const inFlight = useRef(false);
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  // Flag ticketCodeStep. codeKind: how the code card shows its line (wrong = red + cleared; retry = Try again).
+  const [codeKind, setCodeKind] = useState<'' | 'wrong' | 'wait' | 'retry'>('');
+  // One number per send / verify call: a reply for an abandoned attempt changes nothing.
+  const sendSeq = useRef(0);
+  const verifySeq = useRef(0);
+  // A send that timed out may still have gone: a rate-limited resend to the same address opens the code card.
+  const timedOutSend = useRef<{ email: string; at: number } | null>(null);
+  // Sends started, and sends dropped by Change email / Not you: a late success after Back is still remembered.
+  const sendStarts = useRef(0);
+  const dropSends = useRef(0);
+  // One history entry for the card layer (email + code); swallowPops = our own history.back() calls still to arrive.
+  const cardEntry = useRef(false);
+  const swallowPops = useRef(0);
+  const abandon = () => { sendSeq.current += 1; verifySeq.current += 1; setBusy(false); };
 
   const clean = useMemo(() => cleanBasket(basket, types, now), [basket, types, now]);
   const sum = basketTotals(clean, types);
@@ -145,13 +162,36 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
 
   // The phone's Back closes the page, as the classic page does.
   useEffect(() => {
-    window.history.pushState({ eventTickets: true }, '');
-    const onPop = () => onClose();
+    // Flag ticketCodeStep: after a reload the tickets / card entries are still there; reuse them, never push over.
+    const st = (window.history.state ?? null) as { eventTickets?: boolean; eventTicketsCard?: boolean } | null;
+    if (codeStep && st?.eventTicketsCard) cardEntry.current = true;
+    else if (!(codeStep && st?.eventTickets)) window.history.pushState({ eventTickets: true }, '');
+    const onPop = () => {
+      if (swallowPops.current > 0) { swallowPops.current -= 1; return; }
+      // Payment is opening: Back is ignored; put back the entry it took.
+      if (codeStep && inFlight.current) { window.history.pushState(cardEntry.current ? { eventTicketsCard: true } : { eventTickets: true }, ''); return; }
+      // Flag ticketCodeStep: Back on the email or code card shows the tickets; a second Back closes.
+      if (cardEntry.current) { cardEntry.current = false; abandon(); setStage('pick'); return; }
+      onClose();
+    };
     window.addEventListener('popstate', onPop);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('popstate', onPop); document.body.style.overflow = prev; };
-  }, [onClose]);
+  }, [onClose, codeStep]);
+
+  // The card layer's history entry: pushed on the way in, consumed by any other way back to the tickets.
+  useEffect(() => {
+    if (!codeStep) return;
+    if (stage === 'email' || stage === 'code') {
+      if (!cardEntry.current) { cardEntry.current = true; window.history.pushState({ eventTicketsCard: true }, ''); }
+    } else if (stage === 'pick' && cardEntry.current) {
+      cardEntry.current = false; swallowPops.current += 1; window.history.back();
+    }
+  }, [stage, codeStep]);
+
+  // Signed in: no code step to come back to.
+  useEffect(() => { if (codeStep && user) forgetCodeStep(); }, [codeStep, user]);
 
   useEffect(() => {
     if (secs <= 0) return;
@@ -290,6 +330,9 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     if (continueOff) return;
     setNotYouErr('');
     if (knownEmail) { void startPayment(knownEmail); return; }
+    // A code was sent in this tab (a reload, or Back to tickets): straight to the code card, no new email.
+    const saved = codeStep && authStatus === 'ready' && !user ? readCodeStep(CODE_STEP_MODE) : null;
+    if (saved) { setEmail(saved.email); setSendErr(''); openCodeCard(saved.at); return; }
     setEmailBad(false); setSendErr(''); setStage('email');
   }
 
@@ -303,6 +346,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     try { outcome = await signOut(); } catch { outcome = 'failed'; }
     setNotYouBusy(false);
     if (outcome === 'failed') { setNotYouErr(NOT_YOU_FAILED); return; }
+    if (codeStep) { forgetCodeStep(); dropSends.current += 1; }
     setVerifiedEmail(''); setEmail(''); setEmailBad(false); setSendErr(''); setStage('email');
   }
 
@@ -310,19 +354,72 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const v = email.trim();
     if (!isEmail(v)) { setEmailBad(true); return; }
     setEmailBad(false); setBusy(true); setSendErr('');
-    const { error } = await supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
+    if (!codeStep) {
+      const { error } = await supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
+      setBusy(false);
+      if (error) { setSendErr(sendCodeError(error)); return; }
+      setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(RESEND_SECONDS); setStage('code');
+      return;
+    }
+    // A failed resend shows its own line, not the code card's old one.
+    setCodeErr(''); setCodeKind('');
+    const seq = ++sendSeq.current;
+    const start = ++sendStarts.current;
+    const drop = dropSends.current;
+    const at = Date.now();
+    const r = await withTimeout(() => supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } }), null, CODE_STEP_TIMEOUT_MS);
+    if (seq !== sendSeq.current) {
+      // Left by Back: the code is in the inbox, so Continue reopens the code card. Not after Change email / Not you, or a newer send.
+      if (r && !r.error && drop === dropSends.current && start === sendStarts.current) rememberCodeStep(v, CODE_STEP_MODE, at);
+      return;
+    }
     setBusy(false);
-    if (error) { setSendErr(sendCodeError(error)); return; }
-    setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(RESEND_SECONDS); setStage('code');
+    const error = r ? r.error : null;
+    const prior = timedOutSend.current;
+    // Sent; or rate limited right after a timed-out send to this address (that one did go).
+    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= RESEND_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
+    if (sentAt !== null) { timedOutSend.current = null; rememberCodeStep(v, CODE_STEP_MODE, sentAt); openCodeCard(sentAt); return; }
+    if (!r) timedOutSend.current = { email: v, at };
+    setSendErr(codeSendLine(error));
+  }
+
+  function openCodeCard(at: number) {
+    setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setCodeKind(''); setSecs(resendSecsLeft(at, Date.now())); setStage('code');
+  }
+
+  function codePassed(v: string) {
+    if (codeStep) forgetCodeStep();
+    setCodeErr(''); setCodeKind(''); setVerifiedEmail(v); void startPayment(v);
   }
 
   async function checkCode(code: string) {
     if (busy) return;
     setBusy(true);
+    if (codeStep) { await checkCodeStep(code); return; }
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' });
     setBusy(false);
     if (!error) { setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
     setCodeErr(verifyCodeError(error));
+    setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);
+    setDigits(Array(CODE_LENGTH).fill(''));
+    boxes.current[0]?.focus();
+  }
+
+  // Flag ticketCodeStep: 20 s timeout; a lost reply with a session for this address is a pass; digits kept on a fault.
+  async function checkCodeStep(code: string) {
+    const seq = ++verifySeq.current;
+    const v = email.trim();
+    const r = await withTimeout(() => supabase.auth.verifyOtp({ email: v, token: code, type: 'email' }), null, CODE_STEP_TIMEOUT_MS);
+    if (seq !== verifySeq.current) return;
+    if (r && !r.error) { setBusy(false); codePassed(v); return; }
+    const s = await withTimeout(() => supabase.auth.getSession(), null, CODE_STEP_TIMEOUT_MS);
+    if (seq !== verifySeq.current) return;
+    setBusy(false);
+    const sessionEmail = s?.data?.session?.user?.email;
+    if (sessionEmail && sessionEmail.toLowerCase() === v.toLowerCase()) { codePassed(v); return; }
+    const out = codeVerifyLine(r ? r.error : null);
+    setCodeErr(out.line); setCodeKind(out.kind);
+    if (out.kind !== 'wrong') return;
     setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);
     setDigits(Array(CODE_LENGTH).fill(''));
     boxes.current[0]?.focus();
@@ -393,7 +490,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   // A stage change mid-drag (the handle unmounts) leaves no offset behind.
   useEffect(() => { dragReset(); }, [stage]);
 
-  const backToTickets = <button type="button" onClick={() => setStage('pick')} className="mx-auto mt-2 block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>;
+  const leaveCard = () => { if (codeStep) abandon(); setStage('pick'); };
+  const backToTickets = <button type="button" onClick={leaveCard} className="mx-auto mt-2 block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>;
 
   const body = (
     <>
@@ -539,12 +637,16 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
               <div>
                 <h2 id="picker-card-title" className="mb-1 text-[17px] font-semibold" style={{ color: INK }}>Enter the {CODE_LENGTH}-digit code</h2>
                 <p className="mb-[14px] break-words" style={{ color: SUB }}>We sent it to {email.trim()}.</p>
-                <CodeBoxes digits={digits} onDigits={(n) => { setDigits(n); setCodeErr(''); }} onComplete={(c) => void checkCode(c)} busy={busy} bad={Boolean(codeErr)} shake={shake} boxes={boxes} />
-                <div role="alert" data-testid="code-error" className="mt-[6px] min-h-[34px] text-[12px]" style={{ color: BAD }}>{codeErr}</div>
+                <CodeBoxes digits={digits} onDigits={(n) => { setDigits(n); setCodeErr(''); setCodeKind(''); if (codeStep) setSendErr(''); }} onComplete={(c) => void checkCode(c)} busy={busy} bad={codeStep ? codeKind === 'wrong' : Boolean(codeErr)} shake={shake} boxes={boxes} />
+                <div role="alert" data-testid="code-error" className="mt-[6px] min-h-[34px] text-[12px]" style={{ color: BAD }}>{codeErr || (codeStep ? sendErr : '')}</div>
+                {codeStep && codeKind === 'retry' && (
+                  <button type="button" data-testid="code-try-again" onClick={() => void checkCode(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
+                )}
                 <div className="flex items-center justify-between text-[12px]" style={{ color: SUB }}>
-                  {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
-                  <button type="button" onClick={() => { setSecs(0); setStage('email'); }} className="min-h-[40px] underline" style={{ color: BRAND }}>Change email</button>
+                  {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} disabled={codeStep && busy} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
+                  <button type="button" onClick={() => { setSecs(0); if (codeStep) { forgetCodeStep(); dropSends.current += 1; abandon(); setCodeErr(''); setCodeKind(''); setSendErr(''); } setStage('email'); }} className="min-h-[40px] underline" style={{ color: BRAND }}>Change email</button>
                 </div>
+                {codeStep && <button type="button" data-testid="code-back-to-tickets" onClick={leaveCard} className="mx-auto mt-[6.75px] block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>}
               </div>
             )}
           </div>

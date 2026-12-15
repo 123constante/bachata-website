@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchContactSettings } from '../../shared/ownershipApi';
 import { claimOrganiser, createOrganiserProfile, fetchMyAccessRequests, requestOrganiserAccess, searchClaimableOrganisers, FIND_LIMIT, type ClaimableOrganiser, type MyAccessRequest } from '../../shared/selfServeApi';
 import { searchCities, type CityResult } from '../../home/onboarding/citySearch';
+import { readOnboardingStatus } from './statusQuery';
 import { GoLiveError, goLiveOutcomeFrom, goLiveRefusalOfMessage, type GoLiveOutcome, type PageCommand } from './pageModel';
 
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> };
@@ -97,7 +98,8 @@ async function fetchPage(id: string): Promise<Record<string, unknown> | null> {
 export const REAL_PAGE_READS: PageReads = {
   page: fetchPage,
   phone: async (id) => (await fetchContactSettings(id)).contact_phone,
-  status: (id) => must(rpc('organiser_onboarding_status_v1', { p_organiser_id: id })),
+  // The same read as Home's (statusQuery): the status for one page plus the organiser_new_rules switch.
+  status: (id) => readOnboardingStatus({ p_organiser_id: id }),
   // One extra row tells the screen that more pages matched than it shows.
   findPages: (q) => searchClaimableOrganisers(q, FIND_LIMIT + 1),
   cities: searchCities,

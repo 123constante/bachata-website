@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { ORGANISER_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { ROLE_CHIPS, ROLE_SOON, roleTarget, type RoleId } from '../screens/tickets/roleChips';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
@@ -40,7 +40,7 @@ export function ProfileSheetProvider({ incomplete, viewOnly, person = null, chil
 
 const TARGETS = {
   welcomeHref: appWelcomeHref(DANCER_TICKETS),
-  organiserHref: ORGANISER_HOME_PATH,
+  organiserHref: ORGANISER_AREA_HOME_PATH,
   teacherHref: AREA_PATHS.teacher,
   djHref: AREA_PATHS.dj,
 };

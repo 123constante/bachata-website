@@ -185,14 +185,14 @@ describe('middleware og:url stays on the host the bot fetched (og:url <-> og:ima
 });
 
 describe('wall telemetry: the profile type sent is the world the tile opens', () => {
-  it('a DJ who dances, from /dancers, with worlds ON', async () => {
+  it('a DJ who dances, from /dancers, with worlds ON (the hub tile wins; profile type stays the world)', async () => {
     const { flags } = await import('../src/lib/featureFlags');
     const { dancerWallPerson } = await import('../src/modules/person-page/wall/model');
     const was = flags.personWorlds;
     (flags as { personWorlds: boolean }).personWorlds = true;
     try {
       const p = dancerWallPerson({ id: 'p', avatar_url: null }, 'P', null, { id: 'p', roles: ['dj', 'dancer'], djName: null, djHasUpcoming: false, nextGigDate: null }, false);
-      expect([p.href, p.profileType]).toEqual(['/djs/p', 'dj']);
+      expect([p.href, p.profileType]).toEqual(['/people/p', 'dj']);
     } finally {
       (flags as { personWorlds: boolean }).personWorlds = was;
     }

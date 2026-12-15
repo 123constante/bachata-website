@@ -5,9 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const api = vi.hoisted(() => ({ people: vi.fn(), changes: vi.fn(), undo: vi.fn(), requests: vi.fn() }));
-const flags = vi.hoisted(() => ({ on: true }));
 const ctx = vi.hoisted(() => ({ viewerRole: 'owner' }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserTeamR3() { return flags.on; } } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: {} }));
 vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({
   ...(await orig<typeof import('@/modules/organiser/shared/selfServeApi')>()),
   fetchIncomingAccessRequests: api.requests,
@@ -23,7 +22,7 @@ vi.mock('../../../team/useTeamContext', () => ({
 import { R4TeamR2, undoErrorLine } from '../R4TeamR2';
 import { parseChanges } from '../r4TeamR2Api';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); ctx.viewerRole = 'owner'; flags.on = true; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); ctx.viewerRole = 'owner'; });
 
 const C = (o: object) => ({ at: '2026-11-25T10:00:00Z', actor: 'Ana', person: 'Leo', action: 'hidden', fromRole: null, toRole: null, id: null, canUndo: false, ...o });
 const seed = () => {
@@ -58,19 +57,12 @@ describe('undo refusal lines', () => {
 });
 
 describe('Team Recent changes Undo', () => {
-  it('flag ON owner: Undo only where canUndo and id', async () => {
+  it('owner: Undo only where canUndo and id', async () => {
     seed(); mount(); await openList();
     expect(screen.getAllByTestId('r4-team-r2-undo')).toHaveLength(1);
     expect(screen.getByTestId('r4-team-r2-undo').getAttribute('aria-label')).toContain('Undo: Ana hid Leo');
   });
-  it('flag OFF: no Undo, existing testids render', async () => {
-    flags.on = false; seed(); mount(); await openList();
-    expect(screen.queryByTestId('r4-team-r2-undo')).toBeNull();
-    for (const id of ['r4-team-r2', 'r4-team-r2-add', 'r4-team-r2-list', 'r4-team-r2-row', 'r4-team-r2-signin', 'r4-team-r2-public', 'r4-team-r2-changes', 'r4-team-r2-changes-toggle']) {
-      expect(screen.getAllByTestId(id).length).toBeGreaterThan(0);
-    }
-  });
-  it('flag ON keeps the same testids', async () => {
+  it('keeps the existing testids', async () => {
     seed(); mount(); await openList();
     for (const id of ['r4-team-r2', 'r4-team-r2-add', 'r4-team-r2-list', 'r4-team-r2-row', 'r4-team-r2-signin', 'r4-team-r2-public', 'r4-team-r2-changes', 'r4-team-r2-changes-toggle']) {
       expect(screen.getAllByTestId(id).length).toBeGreaterThan(0);

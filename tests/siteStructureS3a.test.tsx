@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// Site structure S3a: /learn-bachata-london absorbs the London Guide + FAQ behind flags.learnMerged.
+// Site structure S3a: /learn-bachata-london absorbs the London Guide + FAQ.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const flagState = vi.hoisted(() => ({ learnMerged: true }));
+const flagState = vi.hoisted(() => ({}));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: flagState }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
@@ -34,23 +34,20 @@ const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 
 afterEach(cleanup);
 
-describe('LearnBachataLondon, learnMerged ON', () => {
+describe('LearnBachataLondon', () => {
   it('shows every FAQ question exactly once', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     const text = visibleText(container);
     for (const { q } of FAQS) expect(count(text, q), q).toBe(1);
   });
 
   it('has no duplicate h2/h3 text', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     const heads = Array.from(container.querySelectorAll('h2, h3')).map((h) => h.textContent?.trim());
     expect(new Set(heads).size).toBe(heads.length);
   });
 
   it('emits exactly one FAQPage JSON-LD covering FAQS', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     const faq = Array.from(container.querySelectorAll('script[type="application/ld+json"]'))
       .map((s) => s.textContent ?? '')
@@ -60,7 +57,6 @@ describe('LearnBachataLondon, learnMerged ON', () => {
   });
 
   it('"Where to go next" no longer links to /faq or /london-bachata-guide', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     const h = Array.from(container.querySelectorAll('h2')).find((x) => x.textContent === 'Where to go next');
     const section = h?.closest('section');
@@ -72,24 +68,14 @@ describe('LearnBachataLondon, learnMerged ON', () => {
   });
 
   it('drops the duplicate question', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     expect(visibleText(container)).not.toContain('Is bachata hard to learn?');
   });
 
   it('shows one live events list (the beginner classes one), not the guide week list too', () => {
-    flagState.learnMerged = true;
     const { container } = renderPage();
     const text = visibleText(container);
     expect(text).toContain('Beginner classes this month');
     expect(text).not.toContain('Bachata events in London this week');
-  });
-});
-
-describe('LearnBachataLondon, learnMerged OFF', () => {
-  it('still renders the old beginner FAQ block', () => {
-    flagState.learnMerged = false;
-    const { container } = renderPage();
-    expect(container.textContent).toContain('Common questions from beginners');
   });
 });

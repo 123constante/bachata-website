@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { holdProps } from '@/lib/holdProps';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
-import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { flags } from '@/lib/featureFlags';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { saveAboutYou } from './claimLinkApi';
 import {
   ABOUT_YOU_FAILED_MESSAGE, ABOUT_YOU_MESSAGES, buildAboutYouArgs, validateAboutYou,
@@ -18,16 +21,21 @@ interface Props {
   onSaved: () => void;
   onSkip: () => void;
   onBack: () => void;
+  /** Optional: told while the photo is busy, so a host's own links wait too (flags.facePhoto). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 /** ONE About-you screen after a claim. Skip goes to the done screen; the server decides what is missing. */
-export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, onBack }: Props) {
+export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, onBack, onBusyChange }: Props) {
   const [firstName, setFirstName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [showContact, setShowContact] = useState(false);
   const [saving, setSaving] = useState(false);
+  // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
+  const [photoBusy, setPhotoBusy] = useState(false);
+  useForwardBusy(photoBusy, onBusyChange);
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -68,7 +76,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <Input id="about-you-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
       {err('name')}
       <p className="text-[14px] font-medium">Your photo</p>
-      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} userId={userId} name={firstName || null} />
+      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} disabled={flags.facePhoto && saving} userId={userId} name={firstName || null} />
       {err('photo')}
       <label className="text-[14px] font-medium" htmlFor="about-you-phone">Phone number</label>
       <Input id="about-you-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[48px] text-[16px]" data-testid="about-you-phone" />
@@ -83,10 +91,10 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
         <input type="checkbox" className="h-5 w-5" checked={showContact} onChange={(e) => setShowContact(e.target.checked)} data-testid="about-you-show-contact" />
         Show my contact on my page
       </label>
-      <button type="button" className={BTN} disabled={saving} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
-      <button type="button" className={GHOST} onClick={onBack} data-testid="about-you-back">Back</button>
-      <button type="button" className={GHOST} onClick={onSkip} data-testid="about-you-skip">Skip</button>
-      <Link to={ORGANISER_HOME_PATH} className={GHOST} data-testid="about-you-later">Save and finish later</Link>
+      <button type="button" className={BTN} disabled={saving || photoBusy} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
+      <button type="button" className={GHOST} disabled={photoBusy} onClick={onBack} data-testid="about-you-back">Back</button>
+      <button type="button" className={GHOST} disabled={photoBusy} onClick={onSkip} data-testid="about-you-skip">Skip</button>
+      <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="about-you-later">Save and finish later</Link>
     </div>
   );
 }

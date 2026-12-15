@@ -1,22 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 
-import { buildDash, compareOf, dayAfterOf, TIP_DRAFT, TIP_NO_TAPS, type DashInput, type DashNight, type HomeClock, type PastNight, type Seat } from '../dashModel';
-import { DashView } from '../DashView';
+import { buildDash, compareOf, dayAfterOf, type DashInput, type DashNight, type PastNight } from '../dashModel';
 import { homeClockOf, yesterdayOf } from '../homeClock';
 import { pastOf, raffleWordsOf } from '../pastNights';
 import { isPushed } from '../../shell/pushed';
 import { P3_PATHS } from '../../shell/paths';
 
-afterEach(cleanup);
 const TODAY = '2026-11-17';
-type Amount = 'zero' | 'some' | 'many';
-const AMT: Record<Amount, number> = { zero: 0, some: 3, many: 1234 };
 
 const night = (i: number, more: Partial<DashNight> = {}): DashNight => ({
   key: `s1:2026-11-${String(17 + i).padStart(2, '0')}`, date: `2026-11-${String(17 + i).padStart(2, '0')}`, when: `Night ${i}`, name: 'Salsa Fridays',
@@ -29,78 +23,6 @@ const input = (more: Partial<DashInput> = {}): DashInput => ({
   load: 'ready', seat: 'owner', nights: [night(0)], upcomingDates: 1, pageLink: 'https://x/o/1', profileSteps: [], cityOrganisers: null, cityAverage: null,
   sellingViaUs: false, teamCount: 1, ...more,
 });
-const taps = (n: number) => ({ ticket: n, share: n, whatsapp: n, directions: n });
-const draw = (m: ReturnType<typeof buildDash>) =>
-  render(<MemoryRouter><DashView model={m} pageName="Page" pageLink="https://x/o/1" doorTo="/door" compareTo={P3_PATHS.compare} /></MemoryRouter>);
-
-const MOJIBAKE = /\u00c3|\u00c2|\u00e2\u20ac/;
-const MONEY = /\u00a3|\bGBP\b|payout|revenue/i;
-const PAGE_VIEWS = /\bopens?\b|\bviews?\b|visitors/i;
-
-describe('slice 2 Home: clock x amount x seat x night shape', () => {
-  const clocks: HomeClock[] = ['before', 'night', 'after'];
-  const amounts: Amount[] = ['zero', 'some', 'many'];
-  const seats: Seat[] = ['contributor', 'owner'];
-  const shapes = ['live', 'cancelled', 'draft', 'series13'] as const;
-  const cases = clocks.flatMap((clock) => amounts.flatMap((amt) => seats.flatMap((seat) => shapes.map((shape) => ({ clock, amt, seat, shape })))));
-
-  it.each(cases)('$clock / $amt / $seat / $shape', ({ clock, amt, seat, shape }) => {
-    const n = AMT[amt];
-    // a contributor gets no analytics read: taps are {} for them, whatever the amount
-    const t = seat === 'contributor' ? {} : taps(n);
-    const nights = shape === 'series13'
-      ? Array.from({ length: 13 }, (_, i) => night(i, { taps: i === 0 ? t : {}, going: n }))
-      : shape === 'cancelled' ? [night(0, { cancelled: true }), night(7, { taps: t })]
-      : [night(0, { taps: t, draft: shape === 'draft', going: n })];
-    const last = past({ cameIn: n, ticketsSold: n, raffle: amt === 'zero' ? null : 'Raffle winner: Ana' });
-    const m = buildDash(input({ seat, clock, nights, upcomingDates: nights.length, lastNight: last, canDoor: true, hasPastNights: true }));
-    const { container } = draw(m);
-    const text = container.textContent ?? '';
-
-    expect(text).not.toMatch(MOJIBAKE);
-    expect(text).not.toMatch(MONEY);
-    expect(text).not.toMatch(PAGE_VIEWS);
-    // positive-only: no "0 ..." count is ever drawn
-    expect(text).not.toMatch(/(^|\D)0 (going|ticket|share|WhatsApp|directions|people|person)/);
-    expect(m.clock).toBe(clock);
-    // Compare nights is a row at the bottom of Home
-    expect(screen.getByTestId('dash-compare-row').getAttribute('href')).toBe(P3_PATHS.compare);
-
-    const hero = m.hero!;
-    if (shape === 'cancelled') expect(hero.night?.cancelled).toBe(false);
-    if (shape === 'draft') {
-      expect(hero.taps ?? null).toBeNull();
-      expect(hero.tip).toBe(TIP_DRAFT);
-      expect(hero.kind).not.toBe('night');
-    } else if (clock === 'night') {
-      expect(hero.kind).toBe('night');
-      expect(screen.getByTestId('dash-hero-door').getAttribute('href')).toBe('/door');
-    } else if (seat === 'owner' && n > 0) {
-      expect(screen.getByTestId('dash-hero-taps').textContent).toMatch(/ticket tap/);
-      expect(screen.queryByTestId('dash-hero-tip')).toBeNull();
-    } else if (!(n > 0 && shape === 'series13')) {
-      // zero row hidden; ONE tip in its place
-      expect(screen.queryByTestId('dash-hero-taps')).toBeNull();
-      if (!hero.headline) expect(screen.getByTestId('dash-hero-tip').textContent).toBe(TIP_NO_TAPS);
-    }
-
-    if (clock === 'after') {
-      const da = screen.getByTestId('dash-day-after');
-      if (n > 0) {
-        expect(screen.getByTestId('dash-day-after-big').textContent).toContain(n.toLocaleString('en-GB'));
-        expect(da.textContent).toMatch(/tickets? sold/);
-        expect(da.textContent).toContain('Raffle winner: Ana');
-      } else {
-        expect(screen.queryByTestId('dash-day-after-big')).toBeNull();
-        expect(screen.getByTestId('dash-day-after-tip')).toBeTruthy();
-      }
-    } else {
-      expect(screen.queryByTestId('dash-day-after')).toBeNull();
-    }
-    if (shape === 'series13') expect(m.seeAll?.label).toBe('See all 13 dates');
-  });
-});
-
 describe('slice 2: day after when the count is missing', () => {
   it('no check-in count: no big number, tickets-sold line only', () => {
     const d = dayAfterOf(past({ cameIn: null, ticketsSold: 12 }));

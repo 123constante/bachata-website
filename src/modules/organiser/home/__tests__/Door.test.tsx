@@ -196,14 +196,13 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
 
   it('byte for byte against main (checksums pinned from origin/main c36fbaf)', () => {
     expect(sha('shared/sessionProof.ts')).toBe('a5b3134170b5890e6915789351a06b07999c2f62b165d8d7cc5ae8cef00737d5');
-    // The one change since main: its spinners stop under reduced motion (F-INT B-N6). Nothing else moved.
+    // The one change since main: its spinners stop under reduced motion (F-INT B-N6); P464 added the opt-in createUser prop for the claim link.
     const proof = createHash('sha256').update(read('shared/components/EmailCodeProof.tsx').replace(/ motion-reduce:animate-none/g, '')).digest('hex');
-    expect(proof).toBe('bfd2478530189f4de4190959be8861f22f642e54134fab4ebb4c4bfc64891087');
+    expect(proof).toBe('3c0b6ebea30c7203cfc1dcabaee40080cda06e894f0064cc624b2c19e45a1cd1');
   });
 
-  it('the sheet imports the shared component and Home imports the shared proof; no parallel copy is left', () => {
+  it('the sheet imports the shared component; no parallel copy is left', () => {
     expect(read('home/onboarding/OrganiserSheet.tsx')).toMatch(/shared\/components\/EmailCodeProof/);
-    expect(read('home/index.tsx')).toMatch(/shared\/sessionProof/);
     expect(() => read('home/onboarding/EmailCode.tsx')).toThrow();
   });
 });

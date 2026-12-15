@@ -345,18 +345,6 @@ describe('no P3 write catch shows a refusal as a bare error line', () => {
       expect(readFileSync(resolve(dir, f), 'utf8'), f).toMatch(/useGatedCopy\(/);
     }
   });
-  it('Cover "Go live" with profile questions left (#1202): goes to P3 Review BEFORE any write, so no refusal reaches the gate', () => {
-    // One owner per refusal: NewFlow asks first and never sends the live write while questions are open; the gate
-    // only answers writes the server refused. NewFlow does not use the gate, so the two cannot both fire.
-    const src = readFileSync(resolve(__dirname, '../../../flows/new/NewFlow.tsx'), 'utf8');
-    const left = src.indexOf('await profileQuestionsLeft(seriesId)');
-    const review = src.indexOf("kind === 'p3' ? p3StartReview(", left);
-    const write = src.indexOf('await send(liveCommands())', left);
-    expect(left).toBeGreaterThan(-1);
-    expect(review).toBeGreaterThan(left);
-    expect(write).toBeGreaterThan(review);
-    expect(src).not.toMatch(/useGatedCopy|gatedCopy|openGate/);
-  });
 });
 
 // ---- the screen's facts (pure) ----------------------------------------------------------------------
@@ -387,7 +375,7 @@ describe('gateView: Continue target, count and rows per shape', () => {
         { id: 'oB', name: 'B', role: 'manager', complete: false, missing: ['org_logo', 'org_link'] },
       ],
     };
-    expect(gateView(raw, 'oB')).toEqual({ kind: 'left', count: '3 things left', rows: ['Nationality', 'Page logo', 'Page link'], to: '/account/p3/start?o=oB&at=review', why: null });
+    expect(gateView(raw, 'oB')).toEqual({ kind: 'left', count: '3 things left', rows: ['Where are your roots?', 'Page logo', 'Page link'], to: '/account/p3/start?o=oB&at=review', why: null });
     // no page named: graceModel's own pick, the first page still missing something
     expect(gateView(raw, null)).toMatchObject({ kind: 'left', to: '/account/p3/start?o=oB&at=review' });
   });

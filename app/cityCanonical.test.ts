@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   CLEAN_LISTINGS,
   CITY_SELF_CANONICAL,
   cityCanonicalPath,
   citySelfCanonicalListing,
-  citySubpageNoindex,
   citySubpageSeo,
   __cityDisplayFromSlugTwin,
 } from './cityCanonical';
@@ -21,6 +19,32 @@ import { cityDisplayFromSlug } from '../src/lib/cityDisplayName';
 const seg = (path: string) => path.split('/').filter(Boolean);
 
 describe('cityCanonicalPath', () => {
+  // city-home 1b: HOME_ON_ROOT, both switch states pinned.
+  it('HOME_ON_ROOT on: bare London canonical is "/"; others and subpages unchanged', () => {
+    expect(cityCanonicalPath(seg('/city/london-gb'), true)).toBe('/');
+    expect(cityCanonicalPath(seg('/city/berlin-de'), true)).toBe('/city/berlin-de');
+    expect(cityCanonicalPath(seg('/city/london-gb/map'), true)).toBe('/city/london-gb/map');
+    expect(cityCanonicalPath(seg('/city/london-gb/parties'), true)).toBe('/parties');
+  });
+
+  it('HOME_ON_ROOT off: bare London canonical is itself (byte-identical to before)', () => {
+    expect(cityCanonicalPath(seg('/city/london-gb'), false)).toBe('/city/london-gb');
+    expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/city/london-gb');
+  });
+
+  it('reads process.env.HOME_ON_ROOT when no argument is passed', () => {
+    const prev = process.env.HOME_ON_ROOT;
+    try {
+      process.env.HOME_ON_ROOT = 'true';
+      expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/');
+      process.env.HOME_ON_ROOT = 'false';
+      expect(cityCanonicalPath(seg('/city/london-gb'))).toBe('/city/london-gb');
+    } finally {
+      if (prev === undefined) delete process.env.HOME_ON_ROOT;
+      else process.env.HOME_ON_ROOT = prev;
+    }
+  });
+
   it('canonicalises a self-canonical subpage to ITSELF, carrying the slug', () => {
     expect(cityCanonicalPath(seg('/city/london-gb/map'))).toBe('/city/london-gb/map');
     // Not London-specific: the slug is echoed, never defaulted.
@@ -91,24 +115,6 @@ describe('/city/:slug/teachers is its own canonical (B1)', () => {
     expect(citySubpageSeo('map', 'stoke-on-trent-gb', 'Stoke-on-Trent')!.title).toBe('Bachata Map of Stoke On Trent');
   });
 
-  it('reads the SAME env var the SPA flag is built from (src/lib/featureFlags.ts)', () => {
-    // A rename on one side only would noindex a live directory forever.
-    const src = readFileSync('src/lib/featureFlags.ts', 'utf8');
-    const m = src.match(/teachersDirectory:\s*import\.meta\.env\.(\w+)\s*===\s*'true'/);
-    expect(m, 'featureFlags.ts teachersDirectory line changed shape').not.toBeNull();
-    expect(citySubpageNoindex('teachers', { [m![1]]: 'true' })).toBe(false);
-    expect(citySubpageNoindex('teachers', { [m![1]]: 'false' })).toBe(true);
-    expect(readFileSync('middleware.ts', 'utf8')).toContain(`process.env.${m![1]}`);
-  });
-
-  it('is noindex at the edge unless VITE_ENABLE_TEACHERS_DIRECTORY is exactly "true"', () => {
-    expect(citySubpageNoindex('teachers', {})).toBe(true);
-    expect(citySubpageNoindex('teachers', { VITE_ENABLE_TEACHERS_DIRECTORY: '' })).toBe(true);
-    expect(citySubpageNoindex('teachers', { VITE_ENABLE_TEACHERS_DIRECTORY: 'false' })).toBe(true);
-    expect(citySubpageNoindex('teachers', { VITE_ENABLE_TEACHERS_DIRECTORY: 'true' })).toBe(false);
-    expect(citySubpageNoindex('map', {})).toBe(false);
-    expect(citySubpageNoindex(null, {})).toBe(false);
-  });
 });
 
 describe('the two sets', () => {

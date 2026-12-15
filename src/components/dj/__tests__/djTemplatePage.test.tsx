@@ -51,9 +51,9 @@ beforeEach(() => { installJsdomPolyfills(); h.rpc.mockReset(); h.extras.mockRese
 afterEach(() => { cleanup(); setTemplate(false); });
 
 describe('DJProfile behind flags.personTemplate', () => {
-  it('OFF: today\'s page, fetchPublicExtras never called, no DJ card', async () => {
+  it('OFF: the role page, fetchPublicExtras never called, no DJ card', async () => {
     mount(row());
-    await screen.findByTestId('dj-head');
+    await screen.findByTestId('dj-role-page');
     expect(h.extras).not.toHaveBeenCalled();
     expect(screen.queryByTestId('pt-dj-card')).toBeNull();
   });

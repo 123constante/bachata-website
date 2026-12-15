@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
+import { flags } from '@/lib/featureFlags';
 import { P3PushedShell } from '../you/surface';
 import { P3_PATHS } from '../shell/paths';
 import { COPY, KINDS, afterKind, backOf, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from './model';
-import { forgetStoredDraft } from './useCreateSave';
+import { LANDED_PARAM, forgetStoredDraft } from './useCreateSave';
 import { FlyerStart } from './FlyerStart';
 import { flyerReaderOn, forgetFlyerHandoff } from './useFlyerRead';
 
@@ -76,6 +77,7 @@ const MAIN_LABEL: Partial<Record<CreateKind, string>> = { workshop: 'Festival or
 /** Step 1: "What kind of night?" (also reached with no kind chosen yet). */
 export function KindTilesStep({ organiserId, pageCount, current }: { organiserId: string | null; pageCount: number; current: CreateKind | null }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const today = useLondonToday();
   const [more, setMore] = useState(false);
   const [flyerOpen, setFlyerOpen] = useState(false);
@@ -84,9 +86,13 @@ export function KindTilesStep({ organiserId, pageCount, current }: { organiserId
     if (k.deferred) return;
     forgetFlyerHandoff();
     const kept = storedDraft();
-    if (!kept || kept.created || kept.kind !== k.kind) forgetStoredDraft();
+    // S2.13 R1: the same kind again on the screen that holds this created draft (its sid on the link) keeps the draft and its sid
+    const sid = params.get(LANDED_PARAM);
+    const held = flags.organiserDraftV2 && !!kept?.created && kept.kind === k.kind && current === k.kind && !!sid && kept.seriesId === sid;
+    if (!held && (!kept || kept.created || kept.kind !== k.kind)) forgetStoredDraft();
     const to = afterKind(k.kind, organiserId, pageCount);
-    navigate(to.includes('at=form') ? `${to}&step=2` : to);
+    const url = to.includes('at=form') ? `${to}&step=2` : to;
+    navigate(held && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
   };
   const tile = (k: KindInfo) => (
     <button key={k.kind} type="button" disabled={!!k.deferred} aria-pressed={current === k.kind} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}

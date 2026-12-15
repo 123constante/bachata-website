@@ -16,13 +16,13 @@ vi.mock('../../../shared/selfServeApi', () => ({
   runOccurrenceCommand: (env: unknown) => net.occ(env),
   saveOccurrenceProgramme: vi.fn(),
   fetchDateDetail: (id: string) => net.detail(id),
-  fetchCancellationReasons: async () => [{ key: 'a', label: 'Bad weather' }, { key: 'v', label: 'venue not available' }],
+  fetchCancellationReasons: async () => [{ key: 'a', label: 'Bad weather' }, { key: 'v', label: 'venue not available' }, { key: 'no_reason', label: 'No reason' }],
 }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London' }] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { EditorV2 } from '../EditorV2';
-import { SoldWarning, venueReasonLabel } from '../CancelNight';
+import { SoldWarning, noReasonLabel, venueReasonLabel } from '../CancelNight';
 import { V2 } from '../copy';
 
 const date = (extra: Record<string, unknown> = {}) => ({ id: 'o1', occurrence_date: '2026-11-26', version: 3, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, ...extra });
@@ -77,13 +77,14 @@ describe('cancel sheet', () => {
     expect(screen.getByTestId('v2-toast').textContent).not.toContain('Undo');
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });
-  it('No reason sends an empty reason', async () => {
+  it('No reason sends the No reason label, never empty', async () => {
     at(ws(date()));
     fireEvent.click(screen.getByTestId('cancel-open'));
     fireEvent.click(screen.getByLabelText('No reason'));
+    await waitFor(() => expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByTestId('cancel-go'));
     await waitFor(() => expect(net.occ).toHaveBeenCalled());
-    expect(JSON.stringify(net.occ.mock.calls[0][0])).toContain('"reason":""');
+    expect(JSON.stringify(net.occ.mock.calls[0][0])).toContain('"reason":"No reason"');
   });
   it('Keep this night saves nothing and closes', () => {
     at(ws(date()));
@@ -147,5 +148,15 @@ describe('helpers', () => {
     expect(venueReasonLabel(['A', 'B'])).toEqual({ label: 'A', exact: false });
     expect(venueReasonLabel([]).label).toBeNull();
     expect(V2.eventCancelledLine('x')).toBe('The whole event is cancelled. Reason: x.');
+  });
+});
+
+describe('noReasonLabel', () => {
+  it('reads the label of the no_reason row, never hard-coded', () => {
+    expect(noReasonLabel([{ key: 'a', label: 'x' }, { key: 'no_reason', label: 'Nope' }])).toBe('Nope');
+  });
+  it('null when the list lacks it (button stays disabled)', () => {
+    expect(noReasonLabel([{ key: 'a', label: 'No reason' }])).toBeNull();
+    expect(noReasonLabel([])).toBeNull();
   });
 });

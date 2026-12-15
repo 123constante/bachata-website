@@ -1,9 +1,8 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createServerQueryClient } from "@/App";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN, type SeoInput } from "@/lib/seo";
-import PersonPage from "@/modules/person-page/PersonPage";
-import { flags } from "@/lib/featureFlags";
-import { DEGRADED_EDGE_TTL_SECONDS, loadPublicPageV2 } from "@/modules/dancer-app/public-page/loadPublicPage";
+import PersonHub from "@/modules/person-page/hub/PersonHub";
+import { DEGRADED_EDGE_TTL_SECONDS } from "@/modules/dancer-app/public-page/loadPublicPage";
 import { loadPersonSnapshot } from "@/modules/person-page/reads";
 import { ROLE_PAGE_BASE, strongestRole } from "@/modules/person-page/personRoles";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
@@ -21,7 +20,7 @@ import { personPageTtlBound } from "../personPageTtl";
 import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/people";
 
-// /people/:id -- one page per person, roles as tabs (search v7). The id is the
+// /people/:id -- one page per person, a hub with one card per role page (search v7). The id is the
 // persona id the old /teachers, /djs and /dancers pages take. The loader runs the
 // SAME public reads those pages use (see modules/person-page/reads.ts); an unknown
 // or non-public id gets the same 404 + noindex treatment as they do.
@@ -35,20 +34,13 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
   if (!ref.id) throwDetailNotFound("Person");
   redirectUuidToSlug(ref, request, "/people");
 
-  // Public page v2 for the Dancing tab, exactly as app/routes/dancers.tsx loads it (same
-  // deadline; never rejects): the tab then matches /dancers/:id. page null (flag closed or
-  // read failed) = the classic embedded grid.
-  const publicPageLoad = loadPublicPageV2(ref.id as string);
-
   const person = await loadPersonSnapshot(qc, ref.id as string);
   if (!person || person.roles.length === 0) throwDetailNotFound("Person");
-  const { page: publicPage, degraded } = await publicPageLoad;
 
   return taggedData(
     {
       dehydratedState: dehydrate(qc),
       person,
-      publicPage,
       slugOrId: ref.slug ?? params.id,
       ogImage: normalizeOgImage({
         rawUrl: person.avatarUrl ?? person.djPhoto,
@@ -56,14 +48,11 @@ export const loader = withSsrLoaderTimeout("person-loader", async function loade
         fallbackImage: DEFAULT_OG_IMAGE,
       }),
     },
-    // S7c, flags.personHub ON (the hub, with its DJ / teacher cards): a DJ or teacher write purges
-    // this page too, as /dancers/:id, and a partial snapshot (a role read failed, a card may be
-    // missing) is cached briefly, the /dancers/:id rule. Flag OFF: today's tag and TTL, as the brief
-    // pins -- although the flag-OFF tabbed page shows DJ / Teaching tabs too, so it keeps today's
-    // staleness: an owner call, docs/people-arc/s7c/HANDOVER.md.
-    stampDancer(ref.id, flags.personHub),
-    // A failed flag / extras read is cached briefly, never for the full edge TTL.
-    personPageTtlBound(degraded, !(flags.personHub && person.partial), DEGRADED_EDGE_TTL_SECONDS),
+    // S7c: the hub (with its DJ / teacher cards): a DJ or teacher write purges this page too, as
+    // /dancers/:id, and a partial snapshot (a role read failed, a card may be missing) is cached
+    // briefly, the /dancers/:id rule.
+    stampDancer(ref.id, true),
+    personPageTtlBound(false, !person.partial, DEGRADED_EDGE_TTL_SECONDS),
   );
 });
 
@@ -98,7 +87,7 @@ export default function PeopleRoute({ loaderData, params }: Route.ComponentProps
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition key={params.id}>
-        <PersonPage person={loaderData.person} slugOrId={loaderData.slugOrId} publicPage={loaderData.publicPage} />
+        <PersonHub person={loaderData.person} />
       </InitialVisiblePageTransition>
     </HydrationBoundary>
   );

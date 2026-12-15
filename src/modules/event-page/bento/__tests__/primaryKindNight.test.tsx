@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({
   flag: { eventSheetBar: true } as Record<string, boolean>,
@@ -87,7 +88,8 @@ afterEach(() => {
   cleanup();
   h.kinds = {};
 });
-const at = (eventId: string, occ: string) => <BentoPage eventId={eventId} occurrenceId={occ} />;
+const qc = new QueryClient();
+const at = (eventId: string, occ: string) => (<QueryClientProvider client={qc}><BentoPage eventId={eventId} occurrenceId={occ} /></QueryClientProvider>);
 
 describe('BentoPage primary kind is keyed by night', () => {
   it('a previous night kind is never shown on a new night', () => {

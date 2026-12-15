@@ -8,8 +8,10 @@ import { PeopleGroup, type GroupPerson } from './PeopleGroup';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
 import { ClassInvites } from './ClassInvites';
-import { UnclaimedTeachers } from './UnclaimedTeachers';
+import { TeacherRow, UnclaimedTeachers } from './UnclaimedTeachers';
 import { flags } from '@/lib/featureFlags';
+import { SES } from './copySession';
+import './sessionSheet.css';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
 const GROUP_LABEL: Record<PeopleRole, string> = { teaching: 'Teachers', djing: 'DJs' };
@@ -23,7 +25,13 @@ export interface SessionSheetProps {
   /** "Thursday 26 November" for a night, "Thursday" for the usual week. */
   dayLabel: string;
   /** Night sheet only: lets a stored class invite a teacher who is not on the site (flagged). */
-  invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean };
+  invite?: { occurrenceId: string; eventName: string; dateLabel: string; canForwardItem: boolean;
+    /** Every tab: shows the next date's forward invites (Resend / Remove) and offers no way to make one. */ viewOnly?: boolean };
+  /** New look, edit only (a later brief wires it): lets one date be skipped or restored. Absent: no button. */
+  notRunning?: { running: boolean; dateLabel: string; onToggle: (row: DraftSession) => void };
+  /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
+  rooms?: { options: string[]; value: string | null; onChange: (room: string) => void;
+    /** Set when the save cannot change a room: the other chips are disabled and this reason is shown. */ fixedWhy?: string };
   onDone: (row: DraftSession) => void;
   onRemove: (row: DraftSession) => void;
   onClose: () => void;
@@ -69,16 +77,22 @@ export function timesProblem(start: string, end: string): boolean {
 }
 
 /** SH-SES: add, change or remove one class or party. Controlled: it hands the finished row back and saves nothing. */
-export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, invite, onDone, onRemove, onClose }: SessionSheetProps) {
-  const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: '', end: '', levels: [], removed: false, people: [] });
+export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, onDone, onRemove, onClose }: SessionSheetProps) {
+  const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: flags.organiserMatchEventPage ? '20:00' : '', end: flags.organiserMatchEventPage ? '21:00' : '', levels: [], removed: false, people: [] });
   const [tried, setTried] = useState(false);
+  const [warnLose, setWarnLose] = useState(false);
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
   const isNew = !row;
   const locked = !!d.original; // a stored session keeps its stored type (setSessionType rule)
-  const title = isNew ? V2.session.addTitle : d.title || typeLabel(d.type);
+  const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage ? typeLabel(d.type) : d.title || typeLabel(d.type);
   const people = d.people ?? [];
   const lost = lostOnTypeChange(d, d.type);
+  const skipped = !!row?.removed; // a skipped stored session: read only until it runs again
+  const lastRunning = count <= 1 && !skipped;
+  // A skip saves the stored session as it is, so typed edits would be dropped: say so first, never silently.
+  const edited = !!row && JSON.stringify([d.title, d.start, d.end, d.levels, d.people]) !== JSON.stringify([row.title, row.start, row.end, row.levels, row.people]);
+  const skipTap = (n: NonNullable<SessionSheetProps['notRunning']>) => { if (n.running && edited && !warnLose) { setWarnLose(true); return; } n.onToggle(d); };
   const err = tried && timesProblem(d.start, d.end);
 
   const setType = (t: string) => { if (!locked) setD((r) => ({ ...r, type: t })); };
@@ -94,6 +108,127 @@ export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, inv
     out = { ...out, title: d.title.trim() || typeLabel(d.type), levels: levelsApplyTo(d.type) ? d.levels : [] };
     onDone(out);
   };
+
+  const people_ = (
+    <>
+      {groupsFor(d.type, people).map((g) => {
+        const shown: GroupPerson[] = [];
+        const idx = new Map<string, number>();
+        people.forEach((p, i) => {
+          if (p.removed || !g.match(p.role)) return;
+          idx.set(p.id, i);
+          shown.push({ id: p.id, name: p.name, canRemove: g.editable && isEditableRole(p.role) });
+        });
+        const orig = d.original as Record<string, unknown> | null;
+        const item = orig && typeof orig.series_item_id === 'string' ? orig.series_item_id : invite?.viewOnly && orig && typeof orig.id === 'string' ? orig.id : null;
+        const added = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
+        const showInvites = flags.organiserClassInvites && !!invite && !!d.original && g.role === 'teaching' && (item !== null || added !== null);
+        const invitesNode = showInvites && invite ? (
+          <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
+            eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} viewOnly={invite.viewOnly} />
+        ) : null;
+        const group = (
+          <PeopleGroup
+            key={g.label}
+            label={g.label}
+            people={shown}
+            role={g.role}
+            hint={g.hint}
+            onIds={onSessionIds(d)}
+            onAdd={(p) => setD((r) => pickPerson(r, p))}
+            onRemove={(id) => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === id); return i < 0 ? r : removePerson(r, i); })}
+            look={flags.organiserMatchEventPage ? 'match' : undefined}
+            renderPerson={flags.organiserMatchEventPage && showInvites && invite && !invite.viewOnly ? (gp) => (
+              <TeacherRow occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
+                person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)}
+                onRemove={gp.canRemove ? () => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === gp.id); return i < 0 ? r : removePerson(r, i); }) : undefined} />
+            ) : undefined}
+            beforeAdd={flags.organiserMatchEventPage ? invitesNode : undefined}
+            onInvite={showInvites && !invite?.viewOnly ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
+          />
+        );
+        if (!showInvites || !invite) return group;
+        return (
+          <div key={g.label}>
+            {group}
+            {!flags.organiserMatchEventPage && <UnclaimedTeachers occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
+              people={shown.filter((s) => savedIds.has(s.id)).map((s) => ({ id: s.id, name: s.name }))} />}
+            {!flags.organiserMatchEventPage && invitesNode}
+          </div>
+        );
+      })}
+    </>
+  );
+  if (flags.organiserMatchEventPage) {
+    const chips = (
+      <div className="ses-grp">
+        <span className="flab">{V2.session.type}</span>
+        <div className="chipsw">
+          {SESSION_TYPES.map((t) => (
+            <button type="button" key={t} className="tchip" aria-pressed={d.type === t} disabled={locked && d.type !== t} onClick={() => setType(t)}>{typeLabel(t)}</button>
+          ))}
+        </div>
+      </div>
+    );
+    return (
+      <V2Sheet open title={title} onClose={onClose} closeWord={SES.close} className="ses-sheet">
+        {(isNew || !locked) && chips}
+        <div>
+          <label className="flab" htmlFor="ses-title">{SES.name}</label>
+          <input id="ses-title" className="ses-fld" type="text" disabled={skipped} value={d.title} placeholder={d.type === 'party' ? SES.namePhParty : SES.namePhOther} onChange={(e) => setD((r) => ({ ...r, title: e.target.value }))} />
+        </div>
+        <div className="two">
+          <div>
+            <label className="flab" htmlFor="ses-start">{V2.session.starts}</label>
+            <input id="ses-start" className="ses-fld" type="time" disabled={skipped} value={d.start} onChange={(e) => setD((r) => ({ ...r, start: e.target.value }))} />
+          </div>
+          <div>
+            <label className="flab" htmlFor="ses-end">{V2.session.ends}</label>
+            <input id="ses-end" className="ses-fld" type="time" disabled={skipped} value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
+          </div>
+        </div>
+        {err && <p className="ses-alert" role="alert">{V2.session.endsBefore}</p>}
+        {rooms && rooms.options.length > 0 && !(!isNew && rooms.value === null && !!rooms.fixedWhy) && (
+          <div className="ses-grp">
+            <span className="flab">{SES.room}</span>
+            <div className="chipsw">
+              {rooms.options.map((r) => (
+                <button type="button" key={r} className="tchip" aria-pressed={rooms.value === r} disabled={skipped || (!!rooms.fixedWhy && rooms.value !== r)} onClick={() => rooms.onChange(r)}>{r}</button>
+              ))}
+            </div>
+            {rooms.fixedWhy && rooms.options.some((r) => r !== rooms.value) && <p className="ses-why">{rooms.fixedWhy}</p>}
+          </div>
+        )}
+        {levelsApplyTo(d.type) && (
+          <div className="ses-grp">
+            <span className="flab">{V2.session.level}</span>
+            <div className="chipsw">
+              {LEVELS.map((l) => (
+                <button type="button" key={l} className="tchip" aria-pressed={d.levels.includes(l)} disabled={skipped} onClick={() => toggle(l)}>{LEVEL_LABEL[l]}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <fieldset disabled={skipped} style={{ display: 'contents' }}>{people_}</fieldset>
+        {lost.length > 0 && <p className="ses-why">{V2.session.willRemove(lost.join(', '))}</p>}
+        {!isNew && ctx === 'night' && <p className="ses-why">{SES.changesOnly(dayLabel)}</p>}
+        <button type="button" className="ses-main" disabled={skipped} onClick={done}>{isNew ? SES.addIt : SES.publish}</button>
+        {skipped && <p className="ses-why">{SES.skippedWhy}</p>}
+        {warnLose && edited && <p className="ses-why" role="alert">{SES.loseEdits}</p>}
+        {!isNew && notRunning && (
+          <button type="button" className="ses-ghost" disabled={notRunning.running && lastRunning} onClick={() => skipTap(notRunning)}>{notRunning.running ? SES.notRunning(notRunning.dateLabel) : SES.runningAgain(notRunning.dateLabel)}</button>
+        )}
+        {!isNew && (
+          <>
+            {!(flags.organiserMatchEventPage && notRunning) && (
+              <button type="button" className="ses-quiet" disabled={lastRunning || skipped} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+            )}
+            {lastRunning && <p className="ses-why">{V2.session.needOne}</p>}
+          </>
+        )}
+      </V2Sheet>
+    );
+  }
 
   return (
     <V2Sheet open title={title} onClose={onClose}>
@@ -126,46 +261,12 @@ export function SessionSheetV2({ row, count, ctx: _ctx, dayLabel: _dayLabel, inv
           </div>
         </>
       )}
-      {groupsFor(d.type, people).map((g) => {
-        const shown: GroupPerson[] = [];
-        const idx = new Map<string, number>();
-        people.forEach((p, i) => {
-          if (p.removed || !g.match(p.role)) return;
-          idx.set(p.id, i);
-          shown.push({ id: p.id, name: p.name, canRemove: g.editable && isEditableRole(p.role) });
-        });
-        const item = d.original && typeof d.original.series_item_id === 'string' ? d.original.series_item_id : null;
-        const added = d.original && typeof d.original.added_session_id === 'string' ? d.original.added_session_id : null;
-        const showInvites = flags.organiserClassInvites && !!invite && !!d.original && g.role === 'teaching' && (item !== null || added !== null);
-        const group = (
-          <PeopleGroup
-            key={g.label}
-            label={g.label}
-            people={shown}
-            role={g.role}
-            hint={g.hint}
-            onIds={onSessionIds(d)}
-            onAdd={(p) => setD((r) => pickPerson(r, p))}
-            onRemove={(id) => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === id); return i < 0 ? r : removePerson(r, i); })}
-            onInvite={showInvites ? (name) => setPrefill((c) => ({ name, n: (c?.n ?? 0) + 1 })) : undefined}
-          />
-        );
-        if (!showInvites || !invite) return group;
-        return (
-          <div key={g.label}>
-            {group}
-            <UnclaimedTeachers occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
-              people={shown.filter((s) => savedIds.has(s.id)).map((s) => ({ id: s.id, name: s.name }))} />
-            <ClassInvites occurrenceId={invite.occurrenceId} itemId={item} addedId={added} classTitle={d.title.trim() || typeLabel(d.type)}
-              eventName={invite.eventName} dateLabel={invite.dateLabel} canForward={invite.canForwardItem && item !== null} prefill={prefill} />
-          </div>
-        );
-      })}
+      {people_}
       {lost.length > 0 && <p className="warn">{V2.session.willRemove(lost.join(', '))}</p>}
       <button type="button" className="btn pri" onClick={done}>{V2.session.done}</button>
       {row && (
         <>
-          <button type="button" className="btn dan" disabled={count <= 1} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
+          <button type="button" className="btn dan" disabled={count <= 1 || !!row?.removed} onClick={() => onRemove(d)}>{V2.session.removeThis}</button>
           {count <= 1 && <p className="hint">{V2.session.needOne}</p>}
         </>
       )}

@@ -1,0 +1,26 @@
+/* Cancel sheets, event page look (flag organiserMatchEventPage). Everything under .cn1 / .cn1-*, px only: phones use a 13.5px root. */
+.ev2-sheet.cn1 .ev2-sheet-scrim { background: rgba(20, 8, 0, .45); }
+.ev2-sheet.cn1 .ev2-sheet-panel { background: #FFFFFF; border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; max-height: 94%; overflow-y: auto; color: #1D0A03; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-head { min-height: 40px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; }
+.ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-title { margin: 0; font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; color: #1D0A03; }
+.ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-close-word { min-height: 40px; min-width: 52px; padding: 0; border: 0; background: none; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; color: #B9481A; cursor: pointer; }
+.ev2-sheet.cn1 .ev2-sheet-panel .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ev2-sheet.cn1 .ev2-sheet-body > * { flex: none; }
+.cn1 .cn1-p { margin: 15px 0; }
+.cn1-area .cn1-p { margin: 0 0 15px; }
+.cn1 .cn1-p, .cn1-area .cn1-p { font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; }
+.cn1 .cn1-sold { margin: 15px 0; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #B3261E; }
+.cn1 .cn1-why, .cn1-area .cn1-why { margin: 0; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; color: #6B5F57; }
+.cn1 .cn1-err, .cn1-area .cn1-err { margin: 0; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #B3261E; }
+.cn1 .cn1-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #FBEADF; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; display: flex; flex-direction: column; }
+.cn1 .cn1-note b { font-weight: 900; }
+.cn1 .cn1-main, .cn1 .cn1-ghost, .cn1-area .cn1-ghost { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; border-radius: 14px; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.cn1 .cn1-main { min-height: 52px; border: 0; background: #1D0A03; color: #FFFFFF; font-weight: 700; }
+.cn1 .cn1-main.gap { margin-top: 12px; }
+.cn1 .cn1-ghost, .cn1-area .cn1-ghost { min-height: 48px; border: 1.5px solid #E8E2DC; background: #FFFFFF; color: #1D0A03; }
+.cn1 .cn1-main:disabled, .cn1 .cn1-ghost:disabled, .cn1-area .cn1-ghost:disabled { opacity: .4; cursor: default; }
+.cn1 .cn1-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; box-sizing: border-box; padding: 8px 0; border: 0; border-bottom: 1px solid #E8E2DC; background: none; text-align: left; font: 400 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; cursor: pointer; }
+.cn1 .cn1-row b { font-weight: 600; }
+.cn1 .cn1-row i { font-style: normal; font-size: 20px; line-height: 27px; color: #6B5F57; }
+.cn1-area { display: flex; flex-direction: column; gap: 0; padding-top: 1px; font-family: "Inter Variable", system-ui, sans-serif; }
+.cn1-back-on { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #E6F4EA; color: #17713A; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; }

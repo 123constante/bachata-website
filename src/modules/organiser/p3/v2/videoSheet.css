@@ -1,0 +1,23 @@
+/* Video sheet (flag organiserMatchEventPage). Sizes in px: phones use a 13.5px root. */
+.vs1 .ev2-sheet-panel { background: #FFFFFF; border-radius: 22px 22px 0 0; padding: 16px; color: #1D0A03; font-family: "Inter Variable", system-ui, sans-serif; font-size: 15px; line-height: 20.25px; }
+.vs1 .ev2-sheet-head { padding: 0; margin: 0; min-height: 40px; }
+.vs1 .ev2-sheet-title { font-size: 19px; line-height: 25.65px; font-weight: 700; color: #1D0A03; }
+.vs1 .ev2-sheet-close-word { font-size: 19px; line-height: 25.65px; font-weight: 600; color: #B9481A; min-height: 40px; min-width: 52px; background: none; border: 0; }
+.vs1 .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vs1 .vs1-main { display: block; box-sizing: border-box; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1D0A03; color: #FFFFFF; font: 700 15px/20.25px "Inter Variable", system-ui, sans-serif; text-align: center; cursor: pointer; }
+.vs1 .vs1-main:disabled, .vs1 .vs1-main[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.vs1 .vs1-up { display: flex; align-items: center; justify-content: center; }
+.vs1 .vs1-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vs1 .vs1-row { display: grid; grid-template-columns: 1fr 78px; gap: 7px; }
+.vs1 .vs1-in { box-sizing: border-box; min-width: 0; min-height: 52px; padding: 12px; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; color: #1D0A03; background: #FFFFFF; border: 1px solid #B9ADA2; border-radius: 12px; }
+.vs1 .vs1-why { margin: 0; font-size: 13px; line-height: 17.55px; color: #6B5F57; }
+.vs1 .vs1-bad { margin: 0; font-size: 13px; line-height: 17.55px; color: #B3261E; }
+.vs1 .vs1-prev { height: 180px; border-radius: 12px; background: linear-gradient(#14161C, #565B69); color: #FFFFFF; font-size: 34px; line-height: 45.9px; display: flex; align-items: center; justify-content: center; }
+.vs1 .vs1-quiet { min-height: 44px; border: 0; background: none; font: 600 14px/18.9px "Inter Variable", system-ui, sans-serif; color: #B3261E; text-align: center; cursor: pointer; }
+.vs1 .vs1-quiet:disabled { opacity: 0.4; cursor: default; }
+/* fix B: beat look.css (22px title), bold buttons, helper text at frame size, warm scrim. */
+.ev2-sheet.vs1 .ev2-sheet-scrim { background: rgba(20, 8, 0, 0.45); }
+.ev2-sheet.vs1 .ev2-sheet-panel .ev2-sheet-title { font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; margin: 0; color: #1D0A03; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-main, .ev2-sheet.vs1 .ev2-sheet-panel .vs1-quiet { font-weight: 700; font-family: "Inter Variable", system-ui, sans-serif; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-why, .ev2-sheet.vs1 .ev2-sheet-panel .vs1-bad { font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; text-align: left; }
+.ev2-sheet.vs1 .ev2-sheet-panel .vs1-in::placeholder { font-weight: 400; color: #6B5F57; opacity: 1; }

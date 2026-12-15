@@ -180,6 +180,8 @@ export const CHECKS = [
   ["check:image-widths:self-test", "the width and quality rules still fire, driven through checkTree"],
   ["check:image-widths", "no /_vercel/image width or quality vercel.json would 400"],
   ["check:rpc-typing", "no rpc(x as never) escapes"],
+  ["check:flag-expiry:self-test", "the flag-expiry guard still fails its own fixtures"],
+  ["check:flag-expiry", "every feature-flag key is in the expiry registry, dated unless grandfathered"],
   // Canary BEFORE the check: the check alone is a diff against an allowlist, so
   // it would still pass if the DETECTORS silently stopped matching. That pairing
   // was local-tier for this guard only; check-mojibake and

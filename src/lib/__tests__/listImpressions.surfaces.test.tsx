@@ -11,8 +11,6 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
 vi.mock('@/lib/viewerSession', () => ({ getViewerSession: () => 'sess-1' }));
 
 import VenueWhatsOnList from '@/components/venue/VenueWhatsOnList';
-import { DjUpcoming } from '@/components/dj/DjTiles';
-import EventRow from '@/components/events/EventRow';
 import { useListImpressions } from '@/lib/listImpressions';
 import { TeacherWorld } from '@/modules/person-page/worlds/teacher/TeacherWorld';
 import { teacherWorldView } from '@/modules/person-page/worlds/teacher/model';
@@ -61,13 +59,6 @@ describe('rendered surfaces send one batched call', () => {
     expectOneBatch('venue', ['v1', 'v2']);
   });
 
-  it('profile (DJ upcoming)', async () => {
-    const g = (n: string) => ({ eventId: n, name: n, startTime: '2026-11-01T20:00:00', location: null });
-    const { unmount } = render(<MemoryRouter><DjUpcoming gigs={[g('d1'), g('d2')]} /></MemoryRouter>);
-    await seeAllThenLeave(unmount);
-    expectOneBatch('profile', ['d1', 'd2']);
-  });
-
   it('profile (teacher world, Next classes)', async () => {
     const today = londonTodayKey();
     const row = {
@@ -83,21 +74,6 @@ describe('rendered surfaces send one batched call', () => {
     expectOneBatch('profile', ['t1', 't2']);
   });
 
-  it('organiser (shared EventRow with impressionRef)', async () => {
-    const Harness = () => {
-      const t = useListImpressions('organiser');
-      return (
-        <MemoryRouter>
-          {['o1', 'o2'].map((id) => (
-            <EventRow key={id} href={`/event/${id}`} name={id} posterUrl={null} dateDay="1" dateMon="NOV" meta="m" impressionRef={t(id)} />
-          ))}
-        </MemoryRouter>
-      );
-    };
-    const { unmount } = render(<Harness />);
-    await seeAllThenLeave(unmount);
-    expectOneBatch('organiser', ['o1', 'o2']);
-  });
 });
 
 // Heavy page-level surfaces cannot render in a unit test without mocking most of
@@ -114,7 +90,6 @@ describe('every surface is wired (static table)', () => {
     ['tonight', 'src/pages/Tonight.tsx', /useListImpressions\('tonight'\)[\s\S]*ref=\{trackImpression\(/],
     ['festivals', 'src/pages/FestivalHub.tsx', /useListImpressions\('festivals'\)[\s\S]*ref=\{trackImpression\(/],
     ['venue', 'src/components/venue/VenueWhatsOnList.tsx', /useListImpressions\('venue'\)[\s\S]*ref=\{track\(/],
-    ['profile', 'src/components/dj/DjTiles.tsx', /useListImpressions\('profile'\)[\s\S]*ref=\{track\(/],
     ['profile', 'src/modules/person-page/worlds/teacher/TeacherWorld.tsx', /useListImpressions\('profile'\)[\s\S]*ref=\{track\(c\.eventId\)\}/],
   ];
   it.each(rows)('%s', (_surface, file, re) => {

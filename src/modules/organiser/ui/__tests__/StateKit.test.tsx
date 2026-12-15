@@ -92,6 +92,12 @@ describe('stateKit.css', () => {
   it('has the reduced-motion block', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
   });
+  it('hides the shell around a kit screen and sets button weight and sub text size', () => {
+    expect(css).toContain('.r4-look:has(.org-state-kit.org-screen) .r4-tabs');
+    expect(css).toContain('[data-testid="r4-header"]');
+    expect(css).toMatch(/\.org-main\{[^}]*font:inherit;font-weight:700/);
+    expect(css).toMatch(/\.org-state p\{[^}]*font-size:15px/);
+  });
   it('keeps mockup values', () => {
     expect(css).toContain('height:28px;width:55%;margin:6px auto 10px');
     expect(css).toContain('text-align:center;padding:90px 8px 0');

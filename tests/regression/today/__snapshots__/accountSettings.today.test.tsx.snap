@@ -169,6 +169,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -188,6 +189,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -207,6 +209,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -228,6 +231,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -247,6 +251,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -267,6 +272,7 @@ exports[`account settings at '390x844' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -295,6 +301,7 @@ exports[`account settings at '390x844' > check: admin > /account/settings/delete
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -314,6 +321,7 @@ exports[`account settings at '390x844' > check: admin > /account/settings/owners
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -333,6 +341,7 @@ exports[`account settings at '390x844' > check: plain dancer > /account/settings
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -353,6 +362,7 @@ exports[`account settings at '390x844' > check: plain dancer > /account/settings
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -373,6 +383,7 @@ exports[`account settings at '390x844' > check: sole organiser owner > /account/
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -393,6 +404,7 @@ exports[`account settings at '390x844' > check: sole organiser owner > /account/
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -577,6 +589,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -596,6 +609,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -615,6 +629,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -636,6 +651,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -655,6 +671,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -675,6 +692,7 @@ exports[`account settings at 'desktop' > /account/settings/delete: the delete (=
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -703,6 +721,7 @@ exports[`account settings at 'desktop' > check: admin > /account/settings/delete
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -722,6 +741,7 @@ exports[`account settings at 'desktop' > check: admin > /account/settings/owners
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -741,6 +761,7 @@ exports[`account settings at 'desktop' > check: plain dancer > /account/settings
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -761,6 +782,7 @@ exports[`account settings at 'desktop' > check: plain dancer > /account/settings
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -781,6 +803,7 @@ exports[`account settings at 'desktop' > check: sole organiser owner > /account/
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2
@@ -801,6 +824,7 @@ exports[`account settings at 'desktop' > check: sole organiser owner > /account/
 heading "What happens" level=2
 text "Your profile is hidden from everyone straight away, and you are signed out on every device."
 text "Sign in within 30 days to undo it: your account comes back as it was."
+text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
 text "After that it stays hidden. For a full erase of your data, ask us at ."
 text "support @bachatacalendar.co.uk"
 heading "Keep a copy first?" level=2

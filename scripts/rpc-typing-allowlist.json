@@ -14,9 +14,6 @@
   "src/components/DiscountPartners.tsx": {
     "get_discount_partners_with_next_event": 1
   },
-  "src/hooks/useFavouriteVenue.ts": {
-    "is_venue_favourited_v1": 1
-  },
   "src/hooks/usePopularSearches.ts": {
     "get_popular_searches_v1": 1
   },

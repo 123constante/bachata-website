@@ -6,7 +6,6 @@ const SRC_DIR = path.join(ROOT, 'src');
 
 const ALLOWED_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const EXCLUDED_FILES = new Set([
-  'src/types/supabase.ts',
   'src/integrations/supabase/types.ts',
   'src/vite-env.d.ts',
 ]);
@@ -75,7 +74,6 @@ const RULES = [
       // organiser_id; ticketsApi.ts is their one boundary, and its spec feeds it server rows.
       'src/modules/organiser/tickets/ticketsApi.ts',
       'src/modules/organiser/tickets/__tests__/ticketsApi.wire.test.ts',
-      'src/modules/organiser/events/__tests__/goLive.webA1a.test.tsx',
       'src/modules/organiser/events/__tests__/goLive.profilePage.test.tsx',
       'src/modules/organiser/shared/__tests__/goLiveCheck.parse.test.ts',
       // Invite W2: the same server answer with A1's teacher / DJ entries.

@@ -41,7 +41,7 @@ test.describe('dancer app options 390x844', () => {
     await page.screenshot({ path: `${SHOTS}/options.png` });
   });
 
-  test('dancer + organising: "I run events" goes to /account/o', async ({ page }) => {
+  test('dancer + organising: the options row says "I run events"', async ({ page }) => {
     await open(page, ['organising']);
     await expect(page.getByTestId('opt-switch-organiser')).toHaveText('I run events');
   });

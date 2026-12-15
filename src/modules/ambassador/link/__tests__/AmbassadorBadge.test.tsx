@@ -12,8 +12,6 @@ import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
-import { flags } from '@/lib/featureFlags';
-import { EmbeddedProfileContext } from '@/lib/embeddedProfile';
 import type { PersonSnapshot } from '@/modules/person-page/reads';
 
 const h = vi.hoisted(() => ({
@@ -31,7 +29,6 @@ vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: vi.fn() }));
 vi.mock('@/modules/person-page/AlsoRoles', () => ({ AlsoRoles: () => null }));
 vi.mock('@/components/profile/ProfileEventTimeline', () => ({ default: () => null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'bristol-gb' }) }));
-vi.mock('@/pages/DancerProfile', () => ({ default: () => <div data-testid="body-dancer" /> }));
 vi.mock('@/lib/seo', async (orig) => ({
   ...(await orig<typeof import('@/lib/seo')>()),
   useEntitySlugOrId: () => ({ id: h.routeId, slug: null, arrivedViaUuid: false, notFound: false }),
@@ -39,7 +36,7 @@ vi.mock('@/lib/seo', async (orig) => ({
 }));
 
 import { AmbassadorBadge, AMBASSADOR_LABEL, AMBASSADOR_NOTE, AMBASSADOR_RPC } from '../AmbassadorBadge';
-import PersonPage from '@/modules/person-page/PersonPage';
+import PersonHub from '@/modules/person-page/hub/PersonHub';
 import DJProfile from '@/pages/DJProfile';
 import TeacherProfile from '@/pages/TeacherProfile';
 
@@ -66,7 +63,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  (flags as { personHub: boolean }).personHub = false;
 });
 
 describe('AmbassadorBadge', () => {
@@ -152,20 +148,20 @@ const snap = (id: string): PersonSnapshot => ({
   id, name: 'Ana Garcia', avatarUrl: null, city: 'Bristol', instagramUrl: null, roles: ['dancer'], djPhoto: null,
 });
 
-type Page = 'PersonHub' | 'tabbed header' | 'DJ' | 'Teacher';
-const PAGES: Page[] = ['PersonHub', 'tabbed header', 'DJ', 'Teacher'];
+// The DJ role page (the warm W2-C page) carries no ambassador badge; it never did in production.
+type Page = 'PersonHub' | 'DJ' | 'Teacher';
+const PAGES: Page[] = ['PersonHub', 'Teacher'];
 
 function mountPage(page: Page, profileId: string) {
   h.routeId = profileId;
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  (flags as { personHub: boolean }).personHub = page === 'PersonHub';
   const el =
     page === 'DJ' ? (
       <MemoryRouter initialEntries={['/djs/x']}><Routes><Route path="/djs/:id" element={<DJProfile />} /></Routes></MemoryRouter>
     ) : page === 'Teacher' ? (
       <MemoryRouter initialEntries={['/teachers/x']}><Routes><Route path="/teachers/:id" element={<TeacherProfile />} /></Routes></MemoryRouter>
     ) : (
-      <MemoryRouter><PersonPage person={snap(profileId)} slugOrId="ana-garcia" /></MemoryRouter>
+      <MemoryRouter><PersonHub person={snap(profileId)} /></MemoryRouter>
     );
   return render(<QueryClientProvider client={qc}>{el}</QueryClientProvider>);
 }
@@ -176,8 +172,8 @@ const MATRIX = SHAPES.flatMap((shape) =>
 );
 
 describe('ambassadorBadge matrix', () => {
-  it('covers 4 shapes x 4 pages x 2 auth states', () => {
-    expect(MATRIX).toHaveLength(32);
+  it('covers 4 shapes x 2 pages x 2 auth states', () => {
+    expect(MATRIX).toHaveLength(16);
   });
   it.each(MATRIX)('$shape | $page | $auth', async ({ shape, page, auth }) => {
     h.user = auth === 'signed in' ? { id: 'viewer-1' } : null;
@@ -198,8 +194,8 @@ describe('ambassadorBadge matrix', () => {
       expect(screen.queryByTestId('ambassador-badge')).toBeNull();
     }
   });
-  it('DJ and Teacher role pages show the badge when the function says true', async () => {
-    for (const page of ['DJ', 'Teacher'] as const) {
+  it('The Teacher role page shows the badge when the function says true', async () => {
+    for (const page of ['Teacher'] as const) {
       h.rpc.mockReset();
       h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
         if (fn === AMBASSADOR_RPC) return { data: true, error: null };
@@ -211,28 +207,5 @@ describe('ambassadorBadge matrix', () => {
       expect(await screen.findByTestId('ambassador-badge')).toBeTruthy();
       cleanup();
     }
-  });
-  it.each(['DJ', 'Teacher'] as const)('%s page embedded in a /people tab does not repeat the header badge', async (page) => {
-    h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
-      if (fn === AMBASSADOR_RPC) return { data: true, error: null };
-      if (fn === 'get_public_dj_v1') return { data: djRow(String(args.p_dj_id)), error: null };
-      if (fn === 'get_public_teacher_detail_v1') return { data: [teacherRow(String(args.p_entity_id))], error: null };
-      return { data: null, error: null };
-    });
-    h.routeId = 'p-any';
-    const path = page === 'DJ' ? '/djs/:id' : '/teachers/:id';
-    const El = page === 'DJ' ? DJProfile : TeacherProfile;
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={[path.replace(':id', 'x')]}>
-          <EmbeddedProfileContext.Provider value={true}>
-            <Routes><Route path={path} element={<El />} /></Routes>
-          </EmbeddedProfileContext.Provider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(h.rpc.mock.calls.some(([fn]) => fn !== AMBASSADOR_RPC)).toBe(true));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByTestId('ambassador-badge')).toBeNull();
   });
 });

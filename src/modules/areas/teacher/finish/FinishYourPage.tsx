@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { CityPicker } from '@/components/ui/city-picker';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { afterDancerSave, type RawSaveError, fetchWizardDancer, saveWizardDancer, wizardDancerQueryKey, type WizardDancer } from '@/modules/organiser/wizard/dancerApi';
 import { Card, PrimaryButton } from '@/modules/organiser/ui';
 import {
@@ -22,8 +24,12 @@ const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center round
 const LABEL = 'text-[14px] font-medium';
 const INPUT = 'min-h-[48px] text-[16px]';
 
-/** Banner on /account/t: "Finish your page" until bio, photo and city exist. Never forced. */
-export function FinishYourPage() {
+/**
+ * Banner on /account/t: "Finish your page" until bio, photo and city exist. Never forced.
+ * onPhotoBusyChange (flags.facePhoto, passed by RoleAreaPage): the page learns while the photo is checked or uploaded,
+ * so its own leave controls wait (the new photo would be lost).
+ */
+export function FinishYourPage({ onPhotoBusyChange }: { onPhotoBusyChange?: (busy: boolean) => void } = {}) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const userId = user?.id ?? '';
@@ -51,10 +57,10 @@ export function FinishYourPage() {
       </Card>
     );
   }
-  return <FinishSteps userId={userId} email={user?.email ?? null} cur={cur} raw={q.data} qc={qc} onClose={() => setOpen(false)} />;
+  return <FinishSteps userId={userId} email={user?.email ?? null} cur={cur} raw={q.data} qc={qc} onClose={() => setOpen(false)} onPhotoBusyChange={onPhotoBusyChange} />;
 }
 
-function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string; email: string | null; cur: FinishPerson; raw: WizardDancer; qc: ReturnType<typeof useQueryClient>; onClose: () => void }) {
+function FinishSteps({ userId, email, cur, raw, qc, onClose, onPhotoBusyChange }: { userId: string; email: string | null; cur: FinishPerson; raw: WizardDancer; qc: ReturnType<typeof useQueryClient>; onClose: () => void; onPhotoBusyChange?: (busy: boolean) => void }) {
   const found = suggestedWhatsapp(cur.whatsapp);
   const [step, setStep] = useState<'about' | 'photo'>('about');
   const [bio, setBio] = useState(cur.bio ?? '');
@@ -70,6 +76,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
   const [city, setCity] = useState(cur.based_city_id ?? '');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  useForwardBusy(uploading, onPhotoBusyChange);
   const [err, setErr] = useState<{ field: string | null; text: string } | null>(null);
   const [now, setNow] = useState<FinishPerson>(cur);
   const [done, setDone] = useState(false);
@@ -183,7 +190,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose }: { userId: string;
         <PrimaryButton testId="finish-show-page" disabled={saving || uploading} onClick={() => void run(buildPhotoCityDelta(photo, city, now), () => setDone(true))}>
           {saving ? <>Saving&hellip;</> : 'Show my page'}
         </PrimaryButton>
-        <button type="button" className={GHOST} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
+        <button type="button" className={GHOST} disabled={flags.facePhoto && uploading} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
       </div>
     </Card>
   );

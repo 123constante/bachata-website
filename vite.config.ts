@@ -20,11 +20,12 @@ export default defineConfig(({ isSsrBuild }) => ({
   // know a build is a Vercel PREVIEW. VERCEL_ENV is set by Vercel at build time
   // (production / preview / development); anywhere else it is "" and the switch
   // stays off. Same value in the client and server builds, so SSR and hydration agree.
-  // VITE_ENABLE_GOING_PREVIEW is defined too (the per-build flag the preview tool passes) so both
-  // reads become string literals and no import.meta.env object is inlined.
+  // VITE_ENABLE_GOING_PREVIEW (the per-build flag the preview tool passes) and VITE_ENABLE_GOING (the
+  // production switch) are defined too so all reads become string literals and no import.meta.env object is inlined.
   define: {
     "import.meta.env.VITE_VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? ""),
     "import.meta.env.VITE_ENABLE_GOING_PREVIEW": JSON.stringify(process.env.VITE_ENABLE_GOING_PREVIEW ?? ""),
+    "import.meta.env.VITE_ENABLE_GOING": JSON.stringify(process.env.VITE_ENABLE_GOING ?? ""),
     "import.meta.env.VITE_TICKET_PREVIEW_ORIGIN": JSON.stringify(process.env.VITE_TICKET_PREVIEW_ORIGIN ?? ""),
     // Client skew cookie (app/lib/clientSkewCookie.ts): Vercel sets these at build time.
     "import.meta.env.VITE_VERCEL_DEPLOYMENT_ID": JSON.stringify(process.env.VERCEL_DEPLOYMENT_ID ?? ""),

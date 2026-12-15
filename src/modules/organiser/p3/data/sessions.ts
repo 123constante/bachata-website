@@ -62,7 +62,7 @@ export const formOfItem = (it: PItem): SessForm => ({
 });
 
 export const formOfDraft = (d: DraftSession): SessForm => ({
-  type: d.type, title: d.title, start: d.start, end: d.end, levels: d.levels, roomId: d.original ? str(d.original.venue_room_id) : null,
+  type: d.type, title: d.title, start: d.start, end: d.end, levels: d.levels, roomId: storedRoomId(d),
 });
 
 /** A form with only the levels its type takes (a party carries none). */
@@ -180,6 +180,25 @@ function dateBuilt(next: DraftSession[], was: DraftSession[]): DateBuilt {
 export const draftFor = (drafts: DraftSession[], key: string): DraftSession | null =>
   drafts.find((d) => d.key === key || (itemIdOf(key) !== null && d.key === `s:${itemIdOf(key)}`)) ?? null;
 
+/** The room a stored session already has (venue_room_id), so a form built from it keeps that room. */
+export const storedRoomId = (d: DraftSession): string | null => (d.original ? str(d.original.venue_room_id) : null);
+
+/**
+ * True when this date's session is not the usual week's: added to this date only, skipped, or its name, times or levels differ
+ * from the series item it came from. Used for the "This week" tag.
+ */
+export function differsFromUsual(d: DraftSession, tree: PTree): boolean {
+  const o = d.original;
+  if (!o) return true;
+  if (typeof o.added_session_id === 'string') return true;
+  if (d.removed) return true;
+  const id = str(o.series_item_id);
+  const it = id ? itemOf(tree, `i:${id}`) : null;
+  if (!it) return false; // no usual item to compare with: say nothing rather than guess
+  const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
+  return d.title.trim() !== it.title.trim() || d.start.slice(0, 5) !== it.start.slice(0, 5) || d.end.slice(0, 5) !== it.end.slice(0, 5) || !same(d.levels, it.levels);
+}
+
 /** True for a session added to this date only (added_session_id). */
 export const isExtra = (d: DraftSession) => !!d.original && typeof d.original.added_session_id === 'string';
 
@@ -224,6 +243,10 @@ export function useDateProgramme(occurrenceId: string | null) {
 }
 
 export const draftsOf = (p: Programme): DraftSession[] => toDraft(p.sessions, p.sessionPeople);
+
+/** Room chips and names show only when the venue has 2 or more rooms; a session's room is the one its stored venue_room_id names. */
+export const roomsShown = (rooms: Room[] | undefined): Room[] => ((rooms ?? []).length >= 2 ? rooms ?? [] : []);
+export const roomNameOf = (rooms: Room[], r: DraftSession | undefined): string | null => (r ? rooms.find((x) => x.id === storedRoomId(r))?.name ?? null : null);
 
 const venueRoomsKey = (venueId: string | null) => ['p3-venue-rooms', venueId] as const;
 

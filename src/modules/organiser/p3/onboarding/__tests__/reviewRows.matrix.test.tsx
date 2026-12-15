@@ -99,11 +99,12 @@ const STEP_CONTROL: Record<string, string> = {
   teach: 'p3-ob-teach-yes', styles: 'p3-ob-styles', years: 'p3-ob-years', levels: 'p3-ob-level-Beginner',
   dj: 'p3-ob-dj-yes', djgenres: 'p3-ob-djgenres',
   contact: 'p3-ob-page-row-return', cat: 'p3-ob-page-row-return', link: 'p3-ob-page-row-return', logo: 'p3-ob-page-row-return',
+  'name-page': 'p3-ob-rename',
 };
 const STEP_OF: Record<string, string> = {
   first_name: 'name', dance_role: 'role', photo: 'photo', nationality: 'nat', languages: 'langs', teach_answer: 'teach',
   teach_styles: 'styles', teach_years: 'years', teach_levels: 'levels', dj_answer: 'dj', dj_genres: 'djgenres',
-  org_logo: 'logo', org_link: 'link', org_category: 'cat', contact_confirm: 'contact',
+  org_logo: 'logo', org_link: 'link', org_category: 'cat', contact_confirm: 'contact', org_name: 'name-page',
 };
 
 type Expect = { screen?: string; testId?: string; selector?: string; path?: RegExp; na?: string };

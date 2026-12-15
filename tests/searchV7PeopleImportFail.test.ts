@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const flagState = vi.hoisted(() => ({ searchV5: true, searchV6: true, searchV7: true, teacherDetail: false }));
+const flagState = vi.hoisted(() => ({ searchV5: true, searchV7: true, teacherDetail: false }));
 const rpc = vi.hoisted(() => vi.fn());
 const report = vi.hoisted(() => vi.fn());
 

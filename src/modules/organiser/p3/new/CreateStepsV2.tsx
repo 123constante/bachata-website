@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '../../shared/flyerModel';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
@@ -10,6 +10,8 @@ import { useStripe } from '../tickets/data';
 import { canSetUpPayouts } from '../../tickets/ticketModel';
 import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
 import { flags } from '@/lib/featureFlags';
+import { NoSignalBanner } from '../../ui/StateKit';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { useQuery } from '@tanstack/react-query';
 import { rowsOf } from '../data/home';
 import { latestTeachers } from './lastTeachers';
@@ -19,7 +21,7 @@ import {
   priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, forgetStoredDraft, useCreateSave } from './useCreateSave';
+import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
 import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from './sheets';
 import { Sheet } from '../screens/Sheet';
 import { fullDate } from '../../shared/dateWords';
@@ -35,8 +37,11 @@ const TOTAL = 4;
 /** Same switch as CreateFlow (read at render so a test can flip it). */
 const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK === 'true';
 
-function bootDraft(kind: CreateKind, landedId: string | null): { draft: CreateDraft; open: string | null } {
+/** Same as FormStep's bootDraft (CreateFlow.tsx), S2.11: with organiserDraftV2 ON, a reloaded early draft keeps its form and resumes. */
+export function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
+  const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  if (stored && resume) return { draft: stored, open: null, resume };
   if (stored?.created) {
     forgetStoredDraft();
     return stored.seriesId === landedId ? { draft: stored, open: stored.seriesId } : { draft: blankCreate(kind), open: null };
@@ -47,11 +52,12 @@ function bootDraft(kind: CreateKind, landedId: string | null): { draft: CreateDr
 /** The 4-step create (flag organiserLookCreate): step 1 kind, 2 details, 3 tickets, 4 go live. Same draft, same save as FormStep. */
 export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const today = useLondonToday();
   const [params, setParams] = useSearchParams();
   const raw = Number(params.get('step'));
   const step = raw >= 1 && raw <= TOTAL ? raw : 2;
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM)));
+  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2));
   const [d, setD] = useState<CreateDraft>(boot.draft);
   const [flyer] = useState(() => (boot.open ? null : flyerHandoffFor(boot.draft.seriesId)));
   const [choices, setChoices] = useState<SessionChoice[]>(() => flyer?.sessionChoices ?? []);
@@ -65,10 +71,18 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const guardOn = useRef(false);
   const CREATE_LOOK = createLookOn();
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
+  // S2.13 R1/R2: while this screen holds a created draft (switch ON), the link carries its sid. A link without it (an older
+  // history entry, a re-picked kind) gets it back by REPLACE, never a new history entry, so a reload keeps the form.
+  const heldSid = flags.organiserDraftV2 && d.created && !boot.open ? d.seriesId : null;
+  const linkSid = params.get(LANDED_PARAM);
+  useEffect(() => {
+    if (!heldSid || linkSid === heldSid) return;
+    setParams((p) => { const q = new URLSearchParams(p); q.set(LANDED_PARAM, heldSid); return q; }, { replace: true });
+  }, [heldSid, linkSid, setParams]);
   const exists = useRef(false);
   const stateNow = save.state.s;
   useEffect(() => { exists.current = stateNow === 'partial' || stateNow === 'details' || stateNow === 'discardFailed'; }, [stateNow]);
@@ -115,7 +129,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow,
   }).data ?? null;
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
-  const stepUrl = (n: number) => `${P3_PATHS.createStep('form', kind.kind, params.get('o'))}&step=${n}`;
+  // S2.12 F1: Back (link and phone back) keeps the query as it is, `sid` included, the way goStep does
+  const stepUrl = (n: number) => { const q = new URLSearchParams(params); q.set('step', String(n)); return `${pathname}?${q.toString()}`; };
   const title = `Step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
@@ -184,9 +199,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     if (!file) return;
     const problem = checkFlyerFile(file);
     if (problem) { setCoverError(FLYER_PROBLEM_COPY[problem]); return; }
-    setCoverError(null); save.forgetCover(); setCover(file);
+    setCoverError(null); setCover(file);
   };
-  const removeCover = () => { setCoverError(null); save.forgetCover(); setCover(null); };
+  const removeCover = () => { setCoverError(null); setCover(null); };
 
   if (save.state.s === 'partial' || save.state.s === 'discarding' || save.state.s === 'discardFailed') {
     const st = save.state;
@@ -252,6 +267,18 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   return (
     <Shell title={title} back={back} end={end} testId="p3-new-form">
       {failedCard}
+      {/* S2.12 F3 (organiserDraftV2): the early create was refused; as FormStep, every typed character stays */}
+      {save.early.s === 'refused' && !failed && (
+        <div data-testid="p3-new-early-refused">
+          {save.early.offline ? <NoSignalBanner testId="p3-new-early-offline" /> : (
+            <StateCard title={save.early.synced ? RESULT_COPY.partTitle : RESULT_COPY.nothingSaved} testId="p3-new-early-error">
+              <p data-testid="p3-new-early-text">{save.early.quota.text}</p>
+              {save.early.quota.showDeleteLink && <P3Link to={DELETE_DRAFT_TO} testId="p3-new-early-delete">{QUOTA_COPY.deleteLink}</P3Link>}
+            </StateCard>
+          )}
+          <RetryButton onClick={() => void save.retryEarly()} />
+        </div>
+      )}
       {flyer && flyer.notes.length > 0 && (
         <div className="p3-card p3-stack-s p3-new-flyer-notes" data-testid="p3-new-flyer-notes">
           <strong>From your flyer</strong>

@@ -50,11 +50,11 @@ describe('/djs wall: person shape table', () => {
   const badges = badgeMap(B('three', ['teacher', 'dj', 'dancer']), B('gig', ['dj']), B('stage', ['dj'], { djName: 'DJ El Rugido' }));
 
   it.each([
-    ['gig', { name: 'Bisket', date: 'Friday 23 October', chips: ['DJ'], flag: true, href: '/djs/gig' }],
+    ['gig', { name: 'Bisket', date: 'Friday 23 October', chips: ['DJ'], flag: true, href: '/people/gig' }],
     ['nogig', { name: 'Roger', date: null, chips: ['DJ'], flag: false, href: '/djs/nogig' }],
-    ['stage', { name: 'El Rugido', date: null, chips: ['DJ'], flag: false, href: '/djs/stage' }],
+    ['stage', { name: 'El Rugido', date: null, chips: ['DJ'], flag: false, href: '/people/stage' }],
     ['long', { name: 'Carlos De La Cruz', date: null, chips: ['DJ'], flag: false, href: '/djs/long' }],
-    ['three', { name: 'Tri', date: null, chips: ['Teacher', 'DJ', 'Dancer'], flag: false, href: '/djs/three' }],
+    ['three', { name: 'Tri', date: null, chips: ['Teacher', 'DJ', 'Dancer'], flag: false, href: '/people/three' }],
     ['past', { name: 'Oldie', date: null, chips: ['DJ'], flag: false, href: '/djs/past' }],
   ])('%s', (id, want) => {
     mountDjs(rows, badges);
@@ -98,13 +98,13 @@ describe('/djs wall: person shape table', () => {
     mountDjs(rows, badges);
     expect(pills()).toEqual(['All', 'Dancers', 'DJs', 'Teachers']); // owner order
     fireEvent.click(screen.getByRole('button', { name: 'Dancers' }));
-    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/djs/three']);
+    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/people/three']);
   });
 
   it('Teachers pill filters when teacher pages are open', () => {
     mountDjs(rows, badges, { teachers: true });
     fireEvent.click(screen.getByRole('button', { name: 'Teachers' }));
-    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/djs/three']);
+    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/people/three']);
     expect(screen.queryByTestId('wall-teachers-soon')).toBeNull();
   });
 
@@ -149,7 +149,8 @@ describe('/dancers wall: person shape table', () => {
   ])('%s', (id, want) => {
     mountDancers(rows, names, badges);
     const t = tile(id as string);
-    expect(t.getAttribute('href')).toBe(`/dancers/${id}`);
+    // A badged person with an open role opens the hub; 'zero' has none, so the list page.
+    expect(t.getAttribute('href')).toBe(id === 'zero' ? '/dancers/zero' : `/people/${id}`);
     expect(within(t).getByTestId('tile-name').textContent).toBe(want.name);
     expect(chips(t)).toEqual(want.chips);
     expect(t.getAttribute('data-lead')).toBe(want.lead);

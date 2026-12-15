@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { pickerRow, type ProfileNames } from '../peoplePicker';
-import { cancelledLabel, shownCancelReason } from '@/modules/organiser/shared/cancelLabel';
 import { ownTitle, sessionHeading, sessionName, sessionSummary } from '@/modules/organiser/shared/sessionSummary';
 import { SESSION_TYPES, levelsApplyTo } from '@/modules/organiser/shared/programmeModel';
 import { shownProblems } from '../dateModel';
@@ -27,22 +26,6 @@ describe('5: pickerRow', () => {
     ['DJ without a DJ name (name is the full name)', res('Ben Hall', null), 'djing', prof(null, 'Ben', 'Hall'), 'Ben Hall', 'DJ'],
   ] as const)('%s', (_n, result, role, profile, name, sublabel) => {
     expect(pickerRow(result, role, profile)).toEqual({ id: 'p1', name, sublabel, avatarUrl: null });
-  });
-});
-
-describe('9: cancelled label', () => {
-  it.each([
-    ['Other', 'Cancelled', null],
-    ['OTHER', 'Cancelled', null],
-    [' other ', 'Cancelled', null],
-    ['', 'Cancelled', null],
-    [null, 'Cancelled', null],
-    [undefined, 'Cancelled', null],
-    ['Illness', 'Cancelled \u00b7 Illness', 'Illness'],
-    ['Other commitments', 'Cancelled \u00b7 Other commitments', 'Other commitments'],
-  ] as const)('%j', (reason, label, shown) => {
-    expect(cancelledLabel(reason)).toBe(label);
-    expect(shownCancelReason(reason)).toBe(shown);
   });
 });
 

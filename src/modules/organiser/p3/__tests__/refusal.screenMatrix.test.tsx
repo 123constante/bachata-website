@@ -23,6 +23,8 @@ import { reasonMessage } from '../../tickets/ticketModel';
 import { RESULT_COPY } from '../new/model';
 import { declinedNextLine } from '../../home/onboarding/onboardingModel';
 
+const NOW = new Date('2026-10-30T12:00:00Z');
+
 const ROOT = path.resolve(__dirname, '../../../../..');
 const src = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -52,11 +54,6 @@ const ROWS: Row[] = [
   { id: 'repeat:date_cap', screen: 'RepeatSheet', via: 'commandErrorMessage', check: () => ownReason(commandErrorMessage(refusal('permission_denied: date_cap: X'))) },
   { id: 'any:authentication_required (42501)', screen: 'every command screen', via: 'commandErrorMessage', check: () => ownReason(commandErrorMessage({ message: 'authentication_required', code: '42501' })) },
 
-  // F-10: the first-event create sends the command but shows the onboarding refusal as a fixed line: no gate sheet, no way to act.
-  { id: 'new:onboarding_incomplete has a way to act', fix: 'F-10', screen: 'NewFlow (flows/new)', via: 'commandErrorMessage, no gated()', check: () => {
-    expect(commandErrorMessage(refusal('onboarding_incomplete: X'))).toBe(ONBOARDING_REFUSAL);
-    expect(src('src/modules/organiser/flows/new/NewFlow.tsx')).toMatch(/gated\(|GateSheet/);
-  } },
   { id: 'create:onboarding_incomplete opens the gate sheet', screen: 'CreateFlow (p3/new)', via: 'useCreateSave gated()', check: () => {
     expect(src('src/modules/organiser/p3/new/useCreateSave.ts')).toMatch(/gated\(/);
   } },
@@ -78,7 +75,7 @@ const ROWS: Row[] = [
     .map((c): Row => ({ id: `team:${c}`, screen: 'Organisers/Team', via: 'teamErrorMessage', check: () => ownReason(teamErrorMessage(refusal(c))) })),
 
   // F-46: a refused join request. The reason card is gated on !orgId, so the person who asked from a page link gets a silent Welcome.
-  { id: 'join:declined says what to do', screen: 'onboarding / join', via: 'declinedNextLine', check: () => { ownReason(declinedNextLine('2026-12-12')); ownReason(declinedNextLine(null)); expect(declinedNextLine(null)).not.toMatch(/ask again/i); expect(declinedNextLine('2026-12-12')).toMatch(/ask again from \w+day \d{1,2} \w+/); } },
+  { id: 'join:declined says what to do', screen: 'onboarding / join', via: 'declinedNextLine', check: () => { ownReason(declinedNextLine('2026-12-12', NOW)); ownReason(declinedNextLine(null, NOW)); expect(declinedNextLine(null, NOW)).not.toMatch(/ask again/i); expect(declinedNextLine('2026-12-12', NOW)).toMatch(/ask again from \w+day \d{1,2} \w+/); } },
   { id: 'join:declined shows with a page in hand', fix: 'F-46', screen: 'onboarding / join', via: 'OnboardingFlow declined card', check: () => {
     expect(src('src/modules/organiser/p3/onboarding/OnboardingFlow.tsx')).not.toMatch(/!orgId && declined\.length > 0/);
   } },
@@ -86,7 +83,6 @@ const ROWS: Row[] = [
 
 /** Shrink-only: rows red on main today. Each fix slice deletes its line. */
 const KNOWN_GAPS = [
-  'new:onboarding_incomplete has a way to act',
   'create:discard refused says why',
   'tickets:thrown refusal says why',
   'join:declined shows with a page in hand',
@@ -107,6 +103,6 @@ describe('P3 screen x live refusal', () => {
 
   it('every FIXLIST row this brief aims at is either a gap or proven fixed', () => {
     const fixes = new Set(ROWS.filter((r) => r.fix).map((r) => r.fix));
-    expect([...fixes].sort()).toEqual(['F-10', 'F-11', 'F-15', 'F-46']);
+    expect([...fixes].sort()).toEqual(['F-11', 'F-15', 'F-46']);
   });
 });

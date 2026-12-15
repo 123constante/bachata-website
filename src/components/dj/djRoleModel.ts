@@ -1,8 +1,14 @@
-// W2-C DJ page, owner pick D-C "Vinyl kept, centred" (behind flags.personHub). Pure rules, so the
+// W2-C DJ page, owner pick D-C "Vinyl kept, centred". Pure rules, so the
 // table-driven tests cover every shape: the name size steps, the dates shown first, the empty state.
 import { splitInstagramWebsite } from './djContacts';
 import { instagramUrl, normalizeUrl, parseDateParts } from './djFormat';
-import type { DjGig } from './DjTiles';
+
+export type DjGig = {
+  eventId: string;
+  name: string;
+  startTime: string | null;
+  location: string | null;
+};
 
 /**
  * A text field as the RPC really returns it, made safe to show: string -> trimmed (blank = null);
@@ -64,7 +70,7 @@ const CLOCK = /^\d{4}-\d{2}-\d{2}[T ](\d{2}):(\d{2})/;
 
 /**
  * Day, month and clock time of a gig, read exactly as stored: times are naive ("local-as-UTC"),
- * so never Intl-convert (same rule as DjTiles parseDateParts, which this reuses, and DJProfile's
+ * so never Intl-convert (same rule as parseDateParts in ./djFormat, which this reuses, and DJProfile's
  * dateKey). Midnight on the dot is a date with no time.
  */
 export function gigWhen(iso: string | null): { day: string; mon: string; time: string | null } | null {
@@ -104,7 +110,7 @@ export function noDates(instagram: string | null): { line: string; hint: string;
 
 export type ListenLink = { key: 'soundcloud' | 'mixcloud' | 'instagram' | 'website' | 'facebook'; label: string; href: string };
 
-/** "Listen & book": one button per link the DJ has, in this order (URLs as DjContactPanel builds them). Empty = no section. */
+/** "Listen & book": one button per link the DJ has, in this order (URLs as normalizeUrl / instagramUrl build them). Empty = no section. */
 export function listenLinks(p: { soundcloud: string | null; mixcloud: string | null; instagram: string | null; website: string | null; facebook: string | null }): ListenLink[] {
   const all: [ListenLink['key'], string, string | null][] = [
     ['soundcloud', 'SoundCloud', normalizeUrl(p.soundcloud)],

@@ -29,12 +29,21 @@ const summarizeSupabase = (result) => {
   }
 };
 
+// Pure: a YouTube player reporting a browser feature the embed was not granted
+// is not our page breaking (compute-pressure, run 48964365047). Only that
+// message, only from YouTube: every other console error still reds.
+export const isEmbedPolicyNoise = (text, url) => {
+  if (!String(text).startsWith('Permissions policy violation:')) return false;
+  try { return /(^|\.)youtube(-nocookie)?\.com$/.test(new URL(url).hostname); } catch { return false; }
+};
+
 const attachObservers = (page, getCurrent) => {
   page.on('console', (msg) => {
     const current = getCurrent();
     if (!current) return;
     if (msg.type() === 'error') {
       const where = msg.location()?.url;
+      if (isEmbedPolicyNoise(msg.text(), where)) return;
       current.consoleErrors.push(where ? `${msg.text()} [${where}]` : msg.text());
     }
   });
@@ -199,6 +208,12 @@ const selfTest = () => {
     ['410 not a page', isNotAPage(410), true],
     ['500 is a page (reds)', isNotAPage(500), false],
     ['200 is a page', isNotAPage(200), false],
+    ['youtube policy noise ignored', isEmbedPolicyNoise('Permissions policy violation: compute-pressure is not allowed in this document.', 'https://www.youtube.com/s/player/x/base.js'), true],
+    ['nocookie policy noise ignored', isEmbedPolicyNoise('Permissions policy violation: x', 'https://www.youtube-nocookie.com/embed/a'), true],
+    ['our own policy violation reds', isEmbedPolicyNoise('Permissions policy violation: x', 'https://www.bachatacalendar.co.uk/a.js'), false],
+    ['lookalike host reds', isEmbedPolicyNoise('Permissions policy violation: x', 'https://notyoutube.com/a.js'), false],
+    ['other youtube error reds', isEmbedPolicyNoise('TypeError boom', 'https://www.youtube.com/a.js'), false],
+    ['no source url reds', isEmbedPolicyNoise('Permissions policy violation: x', undefined), false],
   ];
   let bad = 0;
   for (const [name, got, want] of cases) {
@@ -330,7 +345,9 @@ const run = async () => {
     // exercise the cold direct-hydration path in a fresh tab
     const directPage = await context.newPage();
     let directErrors = 0;
-    directPage.on('console', (msg) => { if (msg.type() === 'error') directErrors += 1; });
+    directPage.on('console', (msg) => {
+      if (msg.type() === 'error' && !isEmbedPolicyNoise(msg.text(), msg.location()?.url)) directErrors += 1;
+    });
     directPage.on('pageerror', () => { directErrors += 1; });
     await directPage.goto(`${baseUrl}${eventPath}`, { waitUntil: 'networkidle' });
     await directPage.waitForTimeout(1500);

@@ -187,6 +187,16 @@ export const multiWinnerOn = (): boolean => import.meta.env.VITE_ENABLE_RAFFLE_M
 export const nightIsOpen = (n: RaffleNight): boolean =>
   multiWinnerOn() && n.seatsLeft !== undefined ? n.seatsLeft > 0 : !n.winnerFirstName;
 
+/** Nights a visitor can still enter: a free seat AND a London date of today or later. The RPC also lists
+ *  nights that ended up to 7 days ago (so their winners can show), and those can still report a free seat. */
+export const openUpcomingNights = (nights: RaffleNight[], now: Date = new Date()): RaffleNight[] => {
+  const today = londonDateKey(now);
+  return nights.filter((n) => {
+    const k = londonKeyOf(n.start);
+    return k !== null && k >= today && nightIsOpen(n);
+  });
+};
+
 /** `Ana`, `Ana, Ben`, `Ana, Ben and Cleo`; null when nobody has won. */
 export const winnerNamesLabel = (n: RaffleNight): string | null => {
   const names = multiWinnerOn() ? n.winnerNames : n.winnerFirstName ? [n.winnerFirstName] : [];

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
-import { ORGANISER_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { flags } from '@/lib/featureFlags';
@@ -51,7 +51,7 @@ function TicketsBody() {
         <TicketCard view={view} retry={retry} copy={CARD_COPY} />
       </Suspense>
       {showOrganiserCard(sheet.person) && (
-        <Link to={ORGANISER_HOME_PATH} className="dt-org-card" data-testid="tickets-organiser-card">
+        <Link to={ORGANISER_AREA_HOME_PATH} className="dt-org-card" data-testid="tickets-organiser-card">
           <span>{ORGANISER_CARD}</span>
           <ChevronRight aria-hidden="true" style={{ width: 16, height: 16 }} />
         </Link>

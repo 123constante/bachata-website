@@ -285,7 +285,7 @@ export function R4TeamR2() {
             ? <p className="r4-hint" data-testid="r4-team-r2-nochanges">{R4_TEAM_R2_COPY.noChanges}</p>
             : <ul className="r4-stack">{changes.data.slice(0, 20).map((c, n) => {
               const sentence = changeSentence(c, now);
-              const canUndo = flags.organiserTeamR3 && ctx.viewerRole === 'owner' && c.canUndo && !!c.id;
+              const canUndo = ctx.viewerRole === 'owner' && c.canUndo && !!c.id;
               if (!canUndo) return <li key={n} className="r4-sub" data-testid="r4-team-r2-change">{sentence}</li>;
               const id = c.id!;
               const busy = undoing.has(id);

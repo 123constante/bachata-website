@@ -11,7 +11,11 @@
     "ticket_type_set_status_v1",
     "ticket_promo_create_v1",
     "ticket_promo_update_v1",
-    "series_festival_artists_set_v1"
+    "series_festival_artists_set_v1",
+    "organiser_raffle_audience_set_v1",
+    "organiser_set_night_no_door_v1",
+    "ticket_early_bird_set_v1",
+    "organiser_class_invite_create_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -19,12 +23,7 @@
     "series_remove_organiser_v1",
     "self_heal_occurrence_integrity_v1"
   ],
-  "expected_pending": [
-    {
-      "name": "admin_bulk_occurrence_command_p5",
-      "reason": "Several-dates change (flows/change/Pick.tsx). Gated by admin PR #1141; the lead removes this entry and adds the name to gated after the apply."
-    }
-  ],
+  "expected_pending": [],
   "wrappers": {
     "src/modules/organiser/events/festivalHeadliners.ts": [
       "series_festival_artists_set_v1"
@@ -32,16 +31,17 @@
     "src/modules/organiser/shared/selfServeApi.ts": [
       "series_command_p5",
       "occurrence_command_p5",
-      "organiser_set_occurrence_programme_v1"
-    ],
-    "src/modules/organiser/flows/change/bulkApi.ts": [
-      "admin_bulk_occurrence_command_p5"
+      "organiser_set_occurrence_programme_v1",
+      "organiser_set_night_no_door_v1"
     ],
     "src/modules/organiser/p3/tickets/promo/promoApi.ts": ["ticket_promo_create_v1", "ticket_promo_update_v1"],
     "src/modules/organiser/tickets/ticketsApi.ts": [
       "ticket_type_upsert_v1",
-      "ticket_type_set_status_v1"
-    ]
+      "ticket_type_set_status_v1",
+      "ticket_early_bird_set_v1"
+    ],
+    "src/modules/organiser/p3/events/raffle/raffleApi.ts": ["organiser_raffle_audience_set_v1"],
+    "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"]
   },
   "not_event_writes": [
     {
@@ -97,10 +97,6 @@
       "reason": "Ambassador shared join link on/off switch; not an event write."
     },
     {
-      "name": "add_favourite_venue_v1",
-      "reason": "Dancer favourite venue."
-    },
-    {
       "name": "admin_add_entity_member_v1",
       "reason": "Admin tool, organiser-page membership."
     },
@@ -143,10 +139,6 @@
     {
       "name": "organiser_team_set_public_v1",
       "reason": "Organiser-page team visibility, not an event edit."
-    },
-    {
-      "name": "remove_favourite_venue_v1",
-      "reason": "Dancer favourite venue."
     },
     {
       "name": "remove_organiser_member_v1",
@@ -195,6 +187,38 @@
     {
       "name": "submit_organiser_profile_v1",
       "reason": "Submits the organiser page for review."
+    },
+    {
+      "name": "raffle_set_entry_role_v1",
+      "reason": "A raffle entrant records leader or follower on their own entry; public entry data, not an event edit."
+    },
+    {
+      "name": "save_my_about_you_v1",
+      "reason": "The About-you screen after a claim saves the person's own profile details, not an event."
+    },
+    {
+      "name": "organiser_delete_draft_v1",
+      "reason": "Deletes a never-published draft (owner only, inside the RPC). Removing a draft must stay possible before onboarding is finished."
+    },
+    {
+      "name": "organiser_team_set_switches_v1",
+      "reason": "Which jobs a team member may do; a team setting, not an event edit."
+    },
+    {
+      "name": "organiser_team_undo_v1",
+      "reason": "Owner undo of a team change; not an event edit."
+    },
+    {
+      "name": "organiser_create_venue_v1",
+      "reason": "Adds a venue to the shared venue list; not an event edit. Saving the event that uses it is gated."
+    },
+    {
+      "name": "organiser_update_venue_facts_v1",
+      "reason": "Edits a venue's own facts (the site sends only photo_url); a venue, not an event."
+    },
+    {
+      "name": "owner_add_date_v1",
+      "reason": "IS an event write, but every write goes through gated doors: it calls series_command_p5 first in the same transaction (the onboarding gate refuses before anything is written), then organiser_set_occurrence_programme_v1 and occurrence_command_p5 (both gated) and ticket_night_price_set_v1 (a price, listed here). Body: admin 20270325130000_extra_date_set_programme_v1.sql. Re-check this entry whenever an admin migration redefines owner_add_date_v1."
     }
   ]
 }

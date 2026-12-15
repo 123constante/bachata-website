@@ -10,6 +10,7 @@ import { fetchEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
 import { useTicketDraft } from './useTicketDraft';
+import { useGatedCopy } from '../onboarding/gate';
 import { EarlyBirds, formOfStored, wantedOf, type Bird } from './EarlyBirds';
 
 const T = V2.ticketSheet;
@@ -58,6 +59,31 @@ const refusal = (r: WriteResult, steps = false) => (steps ? stepReasonMessage(r.
  */
 const liveNow = async (seriesId: string): Promise<boolean> => {
   try { return (await fetchEventWorkspace(seriesId)).series.lifecycle_status === 'live'; } catch { return false; }
+};
+
+/** A step after a NEW ticket row was made threw: the row exists (a draft) and its id must reach the caller so it can close it. */
+export class HalfMadeTicketError extends Error {
+  readonly createdId: string;
+  constructor(createdId: string, cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'ticket half made', { cause });
+    this.name = 'HalfMadeTicketError';
+    this.createdId = createdId;
+  }
+}
+/** The id of the half-made row a thrown save left behind, if any. */
+export const halfMadeIdOf = (e: unknown): string | undefined => (e instanceof HalfMadeTicketError ? e.createdId : undefined);
+/** The server's own error behind a thrown save (what the onboarding gate reads). */
+export const causeOf = (e: unknown): unknown => (e instanceof HalfMadeTicketError ? e.cause : e);
+/**
+ * Close the half-made row held in ref. true = nothing left open (no id, closed, or refused for good: a refusal is
+ * permanent, so the ref is cleared). false = the close threw: the id stays so the next Save tries again first.
+ */
+export const closeHalfMade = async (ref: { current: string | null }): Promise<boolean> => {
+  const id = ref.current;
+  if (!id) return true;
+  try { await setTicketStatus(id, 'closed'); } catch { return false; }
+  ref.current = null;
+  return true;
 };
 
 /**
@@ -115,25 +141,31 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
   }
   if (!id) return { ok: false, error: T.notSaved, wrote };
   const createdId = a.type ? undefined : id;
-  if (soldPrice) {
-    // back to the price before the pending change: remove it; else replace it (or add one when none is pending)
-    const r = pending && w.basePence === priceStarted(a.basePence, a.steps)
-      ? await removePriceStep(pending.id)
-      : await setPriceStep({ p_ticket_type_id: id, p_step_id: pending?.id ?? null, p_effective_from: new Date(Date.now() + 60_000).toISOString(), p_price_pence: w.basePence });
-    if (!r.ok) return { ok: false, error: refusal(r, true), wrote, createdId };
-    wrote = true;
+  // a throw from here on must not lose the new row's id: the caller closes the half-made row (HalfMadeTicketError)
+  try {
+    if (soldPrice) {
+      // back to the price before the pending change: remove it; else replace it (or add one when none is pending)
+      const r = pending && w.basePence === priceStarted(a.basePence, a.steps)
+        ? await removePriceStep(pending.id)
+        : await setPriceStep({ p_ticket_type_id: id, p_step_id: pending?.id ?? null, p_effective_from: new Date(Date.now() + 60_000).toISOString(), p_price_pence: w.basePence });
+      if (!r.ok) return { ok: false, error: refusal(r, true), wrote, createdId };
+      wrote = true;
+    }
+    for (const m of moves) {
+      const r = await setPriceStep({ p_ticket_type_id: id, p_step_id: m.was?.id ?? null, p_effective_from: m.s.at, p_price_pence: m.s.pence });
+      if (!r.ok) return { ok: false, error: refusal(r, true), wrote, createdId };
+      wrote = true;
+    }
+    if (!a.type && !a.seriesLive && !(await liveNow(a.seriesId))) return { ok: true, id, changed: true, draft: true };
+    if (!a.type) {
+      const st = await setTicketStatus(id, 'on_sale');
+      if (!st.ok) return { ok: false, error: refusal(st), wrote, createdId };
+    }
+    return { ok: true, id, changed: true };
+  } catch (e) {
+    if (createdId) throw new HalfMadeTicketError(createdId, e);
+    throw e;
   }
-  for (const m of moves) {
-    const r = await setPriceStep({ p_ticket_type_id: id, p_step_id: m.was?.id ?? null, p_effective_from: m.s.at, p_price_pence: m.s.pence });
-    if (!r.ok) return { ok: false, error: refusal(r, true), wrote, createdId };
-    wrote = true;
-  }
-  if (!a.type && !a.seriesLive && !(await liveNow(a.seriesId))) return { ok: true, id, changed: true, draft: true };
-  if (!a.type) {
-    const st = await setTicketStatus(id, 'on_sale');
-    if (!st.ok) return { ok: false, error: refusal(st), wrote, createdId };
-  }
-  return { ok: true, id, changed: true };
 }
 
 /** A sold type shows the price counting now and only the steps still to come (a started step is history, see writeTicket). */
@@ -200,6 +232,7 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const [qty, setQty] = useState(d0 ? d0.qty : String(first.qty));
   const [birds, setBirds] = useState<Bird[]>(d0 ? (d0.birds as Bird[]) : first.birds);
   const [err, setErr] = useState('');
+  const gated = useGatedCopy();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   // Early bird count tier (flag ticketEarlyBird): not with date early birds, not on a free ticket.
@@ -211,6 +244,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
   const savedId = useRef<string | null>(null);
   // whether that first write left the row a draft (the server may have said live although the snapshot said draft)
   const savedDraft = useRef(false);
+  // a new ticket row that could not be closed after a failed save; the next Save closes it first
+  const halfMade = useRef<string | null>(null);
   const sold = p.soldAll;
   // keep the draft while typing (an untouched form stores nothing)
   // draft.save changes with the row fingerprint (sales arriving): re-save so a typed draft follows the new base
@@ -272,15 +307,18 @@ export function TicketSheetV2(p: TicketSheetProps) {
     if (earlyBad) { setErr(earlyReasonMessage(earlyBad)); return; }
     // A saved early tier cannot ride on a free ticket (the early price would still be charged): refuse before any write.
     if (flags.ticketEarlyBird && f.free && p.managed?.earlyPricePence != null) { setErr(EARLY_OFF_FIRST); return; }
+    // a half-made row from an earlier failed save is closed first: nothing new is made while it is still open
+    // (only awaited when a row is waiting: an ordinary save must start its write in the same tick)
+    if (!savedId.current && halfMade.current && !(await closeHalfMade(halfMade))) { setErr(T.notSaved); p.onFail(T.notSaved); return; }
     const out: Out = savedId.current
       ? { ok: true, id: savedId.current, changed: false, ...(savedDraft.current ? { draft: true as const } : {}) }
       : await writeTicket({ organiserId: p.organiserId, seriesId: p.seriesId, seriesLive: p.seriesLive, type: p.type, basePence: p.basePence, steps: p.steps, form: f, sold })
-        .catch((): Out => ({ ok: false, error: T.notSaved, wrote: true }));
+        .catch((e: unknown): Out => ({ ok: false, error: gated(causeOf(e), () => T.notSaved) ?? '', wrote: true, createdId: halfMadeIdOf(e) }));
     if ('error' in out) {
       // a write may have landed before the failure: put the old ticket back, best effort
       if (p.type && back && out.wrote === true) { try { await restore(back, p.type); } catch { /* the refresh shows the truth */ } }
       // a new ticket whose later step failed: close the half-made row so a retry cannot make a second one
-      if (!p.type && out.createdId) { try { await setTicketStatus(out.createdId, 'closed'); } catch { /* the refresh shows the truth */ } }
+      if (!p.type && out.createdId) { halfMade.current = out.createdId; await closeHalfMade(halfMade); }
       setErr(out.error); p.onFail(out.error);
       return;
     }
@@ -290,8 +328,9 @@ export function TicketSheetV2(p: TicketSheetProps) {
     const cmd = row ? earlyCommand(early, row) : null;
     if (cmd) {
       let refusal: string | null = null;
-      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch { refusal = earlyReasonMessage(null); }
-      if (refusal) {
+      // '' = refused by the onboarding gate: still not saved, its sheet is the answer
+      try { const e = await setEarlyBird(cmd); if (!e.ok) refusal = earlyReasonMessage(e.reason); } catch (e) { refusal = gated(e, () => earlyReasonMessage(null)) ?? ''; }
+      if (refusal !== null) {
         if (!type) { savedId.current = id; savedDraft.current = out.draft === true; }
         setErr(refusal); p.onFail(refusal);
         return;

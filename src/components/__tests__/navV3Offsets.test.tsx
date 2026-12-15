@@ -8,7 +8,6 @@ const src = (p: string) => readFileSync(resolve(__dirname, '../../', p), 'utf8')
 const CASES: Array<[string, RegExp[]]> = [
   ['modules/event-page/bento/BentoPage.tsx', [/top-\[60px\]/]],
   ['components/BottomNav.tsx', [/top-\[60px\]/]],
-  ['components/profile/ProfileEntryRouter.tsx', [/top-\[60px\]/]],
   ['components/seo/classes/ClassesTwoDoors.tsx', [/top-\[60px\]/, /scroll-mt-\[60px\]/]],
   ['components/search/HeaderSearch.tsx', [/top-\[60px\]/]],
   ['pages/FestivalDetail.tsx', [/top-\[60px\] z-30/]],

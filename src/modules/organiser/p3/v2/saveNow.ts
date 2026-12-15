@@ -40,14 +40,16 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   const done = useCallback((n: number) => setToast((t) => (t && t.seq === n ? null : t)), []);
 
   const saveNow = async (
-    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean } = {},
-  ): Promise<{ ok: boolean; error: string | null }> => {
+    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean; quiet?: boolean } = {},
+  ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number }> => {
     if (!steps.length) return { ok: false, error: null };
     const ok = await runRef.current(steps);
     if (!ok) {
       // run() reports the text through state; let that render land, then read it (a second tap during the run returns false with none)
       await new Promise((r) => { setTimeout(r, 0); });
-      return { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT };
+      // a run that stopped part-way says how many steps are in (a refused second tap sent nothing: no counts)
+      const part = save.lastRun.current;
+      return { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
     }
     const inverse = opts.noUndo ? null : undoPlan(steps, before);
     const onUndo = inverse
@@ -58,7 +60,8 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
         })();
       }
       : undefined;
-    show(label, onUndo);
+    // quiet: no new toast, and one already showing goes too
+    if (opts.quiet) setToast(null); else show(label, onUndo);
     return { ok: true, error: null };
   };
   return { saveNow, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };

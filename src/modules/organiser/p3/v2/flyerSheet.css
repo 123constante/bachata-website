@@ -1,0 +1,31 @@
+/* Flyer and photos sheet (flag organiserMatchEventPage). Sizes in px: phones use a 13.5px root. */
+.fl1 .ev2-sheet-panel { background: #FFFFFF; border-radius: 22px 22px 0 0; padding: 16px; color: #1D0A03; font-family: "Inter Variable", system-ui, sans-serif; font-size: 15px; line-height: 20.25px; }
+.fl1 .ev2-sheet-head { padding: 0; margin: 0; min-height: 40px; }
+.ev2-sheet.fl1 .ev2-sheet-scrim { background: rgba(20, 8, 0, 0.45); }
+.ev2-sheet.fl1 .ev2-sheet-panel .ev2-sheet-title { margin: 0; font: 700 19px/25.65px "Inter Variable", system-ui, sans-serif; letter-spacing: normal; color: #1D0A03; }
+.fl1 .ev2-sheet-close-word { font-size: 19px; line-height: 25.65px; font-weight: 600; color: #B9481A; min-height: 40px; min-width: 52px; background: none; border: 0; }
+.fl1 .ev2-sheet-body { padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fl1 .ev2-sheet-body .fl1-why { margin: 0; font: 400 13px/17.55px "Inter Variable", system-ui, sans-serif; color: #6B5F57; }
+.fl1 .fl1-why.c { text-align: center; }
+.fl1 .fl1-err { margin: 0; font-size: 13px; line-height: 17.55px; color: #B3261E; }
+.fl1 .fl1-note { margin: 0 0 10px; padding: 12px; border: 2px solid #B9481A; border-radius: 14px; font-size: 15px; line-height: 20.25px; font-weight: 700; color: #1D0A03; }
+.fl1 .fl1-pics { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 153.8px; gap: 6px; }
+.fl1 .fl1-tile { position: relative; border: 0; padding: 0; border-radius: 12px; overflow: hidden; background: #E9E9E9; color: #FFFFFF; font-size: 26px; line-height: 35.1px; text-align: center; cursor: pointer; }
+.fl1 .fl1-tile.big { grid-column: span 2; grid-row: span 2; }
+.fl1 .fl1-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fl1 .fl1-tile.vid { background: linear-gradient(#14161C, #565B69); }
+.fl1 .fl1-badge { position: absolute; left: 6px; bottom: 6px; padding: 3px 9px; border-radius: 99px; background: #FFFFFF; color: #1D0A03; font-size: 12px; line-height: 16.2px; font-weight: 700; }
+.fl1 .fl1-addtile { border: 1px dashed #D9B7A3; border-radius: 12px; background: none; color: #B9481A; font-size: 14px; line-height: 18.9px; font-weight: 700; cursor: pointer; }
+.fl1 .fl1-addtile.big { grid-column: span 2; grid-row: span 2; }
+.fl1 .fl1-addtile:disabled { opacity: 0.4; cursor: default; }
+.fl1 .fl1-btn { min-height: 48px; border-radius: 14px; font-size: 15px; line-height: 20.25px; font-weight: 700; color: #1D0A03; background: none; border: 1px solid #E8E2DC; cursor: pointer; }
+.fl1 .fl1-btn.dark { min-height: 52px; font-weight: 700; color: #FFFFFF; background: #1D0A03; border-color: #1D0A03; }
+.fl1 .fl1-btn:disabled { opacity: 0.4; cursor: default; }
+.fl1 .fl1-quiet { min-height: 44px; border: 0; background: none; font-size: 14px; line-height: 18.9px; font-weight: 700; color: #B3261E; cursor: pointer; }
+.fl1 .fl1-quiet:disabled { opacity: 0.4; cursor: default; }
+.fl1 .fl1-prev { width: 172px; height: 230px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #E9E9E9; color: #FFFFFF; font-size: 34px; line-height: 45.9px; display: flex; align-items: center; justify-content: center; }
+.fl1 .fl1-prev.vid { background: linear-gradient(#14161C, #565B69); }
+.fl1 .fl1-prev img { width: 100%; height: 100%; object-fit: cover; }
+.fl1 .fl1-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fl1 .fl1-lab { font-size: 12px; line-height: 16.2px; color: #6B5F57; }
+.fl1 .fl1-in { width: 100%; box-sizing: border-box; margin-top: 3px; padding: 12px; font-size: 12px; line-height: 16.2px; font-weight: 600; color: #1D0A03; background: #FFFFFF; border: 1px solid #B9ADA2; border-radius: 12px; }

@@ -199,6 +199,8 @@ export interface TicketType {
   salesCloseAt: string | null;
   status: TicketStatus;
   manualSoldOut: boolean;
+  /** ticket_types.kind ('night', a course pass, ...). Undefined when the row did not carry it. */
+  kind?: string;
 }
 
 export interface TypeSales {

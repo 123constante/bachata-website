@@ -50,12 +50,6 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
 }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity: async () => (h.cityResolves ? { cityId: 'c1' } : null) }));
-vi.mock('@/modules/organiser-self-serve/selfServeApi', () => ({
-  fetchOrganiserHome: async () => {
-    if (h.organisers === 'throws') throw new Error('boom');
-    return { organisers: Array.from({ length: h.organisers }) };
-  },
-}));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserSelfServe() { return h.selfServe; } } }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 

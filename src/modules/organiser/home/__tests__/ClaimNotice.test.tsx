@@ -55,10 +55,4 @@ describe('ClaimNotice on Home (finding 7)', () => {
     expect(screen.queryByTestId('home-claim-notice')).toBeNull();
   });
 
-  it('Home renders it above the job list', () => {
-    const src = readFileSync(join(__dirname, '..', 'index.tsx'), 'utf8');
-    const at = src.indexOf('<ClaimNotice');
-    expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(src.indexOf('data-testid="home-jobs"'));
-  });
 });

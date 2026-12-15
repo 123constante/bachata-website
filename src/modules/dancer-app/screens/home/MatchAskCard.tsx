@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/modules/organiser/ui';
-import { flags } from '@/lib/featureFlags';
 import { answerMatch, fetchMatchCandidates, type MatchAnswer, type MatchCandidate } from '@/lib/profileMatch';
 import { buttonStyle } from '../nights/nightsStyles';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
@@ -53,12 +52,12 @@ const OneCandidate = ({ c, onHide }: { c: MatchCandidate; onHide: () => void }) 
   );
 };
 
-/** Top of the signed-in dancer home. Flag off, or no candidates: renders nothing. */
+/** Top of the signed-in dancer home. No candidates: renders nothing. */
 export const MatchAskCard = () => {
-  const q = useQuery({ queryKey: MATCH_CANDIDATES_KEY, queryFn: fetchMatchCandidates, enabled: flags.profileMatchAsk, staleTime: 60_000 });
+  const q = useQuery({ queryKey: MATCH_CANDIDATES_KEY, queryFn: fetchMatchCandidates, staleTime: 60_000 });
   // "No, not me" hides that card here, so the heading goes with the last one.
   const [gone, setGone] = useState<string[]>([]);
-  const list = (flags.profileMatchAsk ? q.data ?? [] : []).filter((c) => !gone.includes(c.id));
+  const list = (q.data ?? []).filter((c) => !gone.includes(c.id));
   if (list.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 12, marginBottom: 12 }} data-testid="match-ask">
