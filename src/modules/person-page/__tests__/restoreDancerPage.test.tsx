@@ -57,11 +57,18 @@ const h2s = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.te
 beforeEach(() => { m.snap = { snapshot: null, answered: true }; m.extras.mockReset().mockResolvedValue(extras); });
 afterEach(cleanup);
 describe('pure rules', () => {
-  it('S5 styles: Bachata / Salsa / Other, bare name = General, junk = Other', () => {
-    expect(styleFamilies(['Bachata Sensual', 'Bachata', 'Salsa On2', 'Salsa', 'Zouk', 'ghghg', null, ' '])).toEqual([
-      { family: 'Bachata', names: ['Sensual', 'General'] }, { family: 'Salsa', names: ['On2', 'General'] }, { family: 'Other', names: ['Zouk', 'ghghg'] },
-    ]);
-  });
+  const G = (family: string, names: string[]) => ({ family, names });
+  it.each([
+    ['all bare', ['Moderna', 'Fusion', 'Dominican bachata', 'Traditional', 'Sensual'], [G('Bachata', ['Moderna', 'Fusion', 'Dominican', 'Traditional', 'Sensual'])]],
+    ['mixed', ['Bachata Sensual', 'Moderna', 'Salsa On1', 'Zouk'], [G('Bachata', ['Sensual', 'Moderna']), G('Salsa', ['On1']), G('Other dances', ['Zouk'])]],
+    ['all prefixed', ['Bachata Sensual', 'Bachata', 'Salsa On2', 'Salsa'], [G('Bachata', ['Sensual', 'General']), G('Salsa', ['On2', 'General'])]],
+    ['with skills', ['Musicality', 'Footwork', 'Ladies styling', 'Tradicional', 'Kizomba'], [G('Bachata', ['Traditional']), G('Other dances', ['Kizomba']), G('Skills', ['Musicality', 'Footwork', 'Ladies styling'])]],
+    ['junk, repeats, blanks', ['ghghg', 'ghghg', 'moderna', 'Moderna', null, ' '], [G('Bachata', ['Moderna']), G('Other dances', ['Ghghg'])]],
+    ['none', [], []],
+    ['inherited keys', ['constructor', '__proto__', 'toString'], [G('Other dances', ['Constructor', '__proto__', 'ToString'])]],
+    ['word break', ['Bachatango', 'Salsation'], [G('Other dances', ['Bachatango', 'Salsation'])]],
+    ['bare extras', ['Dominican', 'Influence', 'Body movement', 'Shines', 'Technique'], [G('Bachata', ['Dominican', 'Influence']), G('Skills', ['Body movement', 'Shines', 'Technique'])]],
+  ])('styles grouped: %s', (_n, input, want) => { expect(styleFamilies(input)).toEqual(want); });
   it('Row hrefs: only http(s) (wa.me is https)', () => {
     const got = ['https://wa.me/447700900123', 'http://example.com', 'mailto:a@b.c', 'javascript:alert(1)', 'tel:+44', 'example.com', null].map(cleanHref);
     expect(got).toEqual(['https://wa.me/447700900123', 'http://example.com/', null, null, null, null, null]);
