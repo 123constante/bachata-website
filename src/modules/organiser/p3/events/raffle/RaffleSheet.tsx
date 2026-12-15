@@ -121,7 +121,8 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
 }
 
 // Spec light values as fallbacks; the p3 theme variables win so the dark sheet stays readable.
-const INK = 'var(--fg, rgb(29, 10, 3))';
+// Spec ink is the literal brown: the page's --fg is near-black rgb(3, 3, 3) in the real app.
+const INK = 'rgb(29, 10, 3)';
 const MUTE = 'var(--m-mut, rgb(107, 95, 87))';
 const LINE = 'var(--m-line, rgb(232, 226, 220))';
 const lab = { display: 'block', fontSize: 12, lineHeight: '16.2px', color: MUTE } as const;
@@ -137,7 +138,7 @@ function MatchSteps({ step }: { step: number }) {
     <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>
       {TRACK.map((w, i) => (
         <li key={w} aria-current={i === step ? 'step' : undefined} data-testid="raffle-step" data-state={i < step ? 'done' : i === step ? 'now' : 'next'}
-          style={{ borderTop: `5px solid ${i <= step ? INK : LINE}`, paddingTop: 5, fontSize: 12, lineHeight: '16.2px', fontWeight: 700, color: i <= step ? INK : MUTE }}>{w}</li>
+          style={{ textAlign: 'center', borderTop: `5px solid ${i <= step ? INK : LINE}`, paddingTop: 5, fontSize: 12, lineHeight: '16.2px', fontWeight: 700, color: i <= step ? INK : MUTE }}>{w}</li>
       ))}
     </ol>
   );
@@ -198,7 +199,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
   const greyed = !canChoose;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="raffle-sheet" data-chip={n.chip}>
-      <div style={{ textAlign: 'center', padding: '8px 0', fontSize: 17, fontWeight: 700 }} data-testid="raffle-hero">
+      <div style={{ textAlign: 'center', padding: '8px 0', fontSize: 17, fontWeight: 700, color: INK }} data-testid="raffle-hero">
         <b style={{ display: 'block', fontSize: 112, lineHeight: '106.4px', fontWeight: 800, letterSpacing: -4.48 }} data-testid="raffle-hero-n">{n.entries}</b>entered
       </div>
       {step >= 0 && <MatchSteps step={step} />}
