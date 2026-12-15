@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** www /festival/<slug|uuid> -> ONE 301 to the short address (EVENT_SUBDOMAIN_LINKS). */
+/** www /festival/<slug|uuid> -> ONE 301 to the short address (event subdomain links are always on). */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 const UUID = '00000000-0000-4000-8000-0000000000f3';
@@ -49,67 +49,47 @@ afterEach(() => {
 });
 
 describe('/festival 301 to short address', () => {
-  it('slug on www, switch ON -> one 301 to the subdomain', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
+  it('slug on www, one 301 to the subdomain', async () => {
     const r = await run('https://www.bachatacalendar.co.uk/festival/coolfest', 'coolfest');
     expect(r.thrown?.status).toBe(301);
     expect(r.thrown?.headers.get('location')).toBe('https://coolfest.bachatacalendar.co.uk/');
   }, BUDGET);
 
   it('uuid on www -> same single hop (no slug detour)', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     st.ref = { id: UUID, slug: 'coolfest', arrivedViaUuid: true };
     const r = await run(`https://www.bachatacalendar.co.uk/festival/${UUID}`, UUID);
     expect(r.thrown?.headers.get('location')).toBe('https://coolfest.bachatacalendar.co.uk/');
   }, BUDGET);
 
   it('keeps occurrenceId, drops junk query', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     const r = await run(`https://www.bachatacalendar.co.uk/festival/coolfest?occurrenceId=${OCC}&utm=1`, 'coolfest');
     expect(r.thrown?.headers.get('location')).toBe(`https://coolfest.bachatacalendar.co.uk/?occurrenceId=${OCC}`);
   }, BUDGET);
 
   it('x-forwarded-host www wins over the URL host', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     const r = await run('https://internal.vercel.app/festival/coolfest', 'coolfest', {
       'x-forwarded-host': 'www.bachatacalendar.co.uk',
     });
     expect(r.thrown?.status).toBe(301);
   }, BUDGET);
 
-  it('switch OFF -> no redirect (200 data)', async () => {
-    const r = await run('https://www.bachatacalendar.co.uk/festival/coolfest', 'coolfest');
-    expect(r.thrown).toBeUndefined();
-    expect(r.ok).toBeDefined();
-  }, BUDGET);
-
-  it('switch OFF + uuid -> today\'s uuid->slug 301 on /festival', async () => {
-    st.ref = { id: UUID, slug: 'coolfest', arrivedViaUuid: true };
-    const r = await run(`https://www.bachatacalendar.co.uk/festival/${UUID}`, UUID);
-    expect(r.thrown?.headers.get('location')).toBe('/festival/coolfest');
-  }, BUDGET);
-
   it('*.vercel.app host -> unchanged', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     const r = await run('https://bachata-x.vercel.app/festival/coolfest', 'coolfest');
     expect(r.thrown).toBeUndefined();
   }, BUDGET);
 
   it('subdomain host -> unchanged', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     const r = await run('https://coolfest.bachatacalendar.co.uk/festival/coolfest', 'coolfest');
     expect(r.thrown).toBeUndefined();
   }, BUDGET);
 
   it('slug that is not a valid label (dash) -> unchanged', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     st.ref = { id: 'x', slug: 'cool-fest', arrivedViaUuid: false };
     const r = await run('https://www.bachatacalendar.co.uk/festival/x', 'x');
     expect(r.thrown).toBeUndefined();
   }, BUDGET);
 
   it('hidden festival still 404, never redirected', async () => {
-    vi.stubEnv('EVENT_SUBDOMAIN_LINKS', 'true');
     st.ref = { id: null, slug: 'coolfest', arrivedViaUuid: false };
     const r = await run('https://www.bachatacalendar.co.uk/festival/coolfest', 'coolfest');
     expect(r.thrown?.status).toBe(404);

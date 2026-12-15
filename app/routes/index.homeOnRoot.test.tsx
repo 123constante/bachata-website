@@ -58,7 +58,6 @@ describe("routes/index loader with HOME_ON_ROOT", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.HOME_ON_ROOT;
-    delete process.env.EVENT_SUBDOMAIN_LINKS;
     delete process.env.ORGANISER_SUBDOMAIN_LINKS;
   });
   afterEach(() => {
