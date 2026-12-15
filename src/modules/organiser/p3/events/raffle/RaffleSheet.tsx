@@ -5,6 +5,7 @@ import type { Night } from '../eventsModel';
 import { flags } from '@/lib/featureFlags';
 import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
 import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, entriesWord, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
+import { shortDay } from '../../v2/eventStatusModel';
 import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
@@ -14,7 +15,7 @@ type Phase = { kind: 'view' } | { kind: 'confirm'; action: 'open' | 'close' } | 
 /** The Raffle sheet of one night (Option B): the 4-step track, the status story, the facts, and the ONE button. */
 export function RaffleSheet({ night, onClose }: { night: Night; onClose: () => void }) {
   const q = useRaffleNights(night.seriesId);
-  const title = `Raffle, ${night.dayLabel}`;
+  const title = `Raffle, ${flags.organiserMatchSelling && night.date ? shortDay(night.date) : night.dayLabel}`;
   if (q.isPending) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-loading">Loading the raffle&hellip;</p></Sheet>;
   if (q.isError || q.data.kind === 'refused') {
     return (
