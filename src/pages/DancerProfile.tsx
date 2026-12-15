@@ -34,6 +34,7 @@ import { personTemplateModel } from '@/modules/person-page/template/model';
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
 import { DancerRoleCard } from '@/modules/person-page/template/DancerRoleCard';
 import { personCardPhoto } from '@/lib/seo/personCard';
+import { RestoreDancerPage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
 import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfile';
 import type { PublicPageExtras } from '@/modules/dancer-app/public-page/model';
 
@@ -112,7 +113,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
     buildPath: (s) => `/dancers/${s}`,
   });
   const navigate = useNavigate();
-  const { data: dancer, isLoading, error: dancerError } = useQuery({
+  const { data: dancer, isLoading, error: dancerError, refetch } = useQuery({
     queryKey: ["dancer-profile", id],
     queryFn: async () => {
       if (!id) throw new Error("Dancer ID required");
@@ -150,6 +151,12 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
     if (!viewedId) return;
     emitProfileView({ personId: viewedId, profileType: 'dancer', context: 'profile-page' });
   }, [viewedId]);
+  // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, including not-found and failed,
+  // in the restored page. `publicPage` keeps its meaning (B3): the page reads the extras itself when it is null.
+  if (flags.dancerRestore && flags.personTemplate) {
+    const status = restoreStatus(isLoading || resolved.isLoading, dancerError, !!(dancer && dancerView));
+    return <RestoreDancerPage id={id} slug={resolved.slug} status={status} view={dancerView} loaderPage={publicPage} onRetry={() => void refetch()} />;
+  }
   // Person template (flags.personTemplate ON; wins over personWorlds and the publicPage branch). Missing/error
   // falls through to the existing states. OFF: skipped, nothing new is read.
   if (flags.personTemplate && (isLoading || resolved.isLoading || (dancer && dancerView && !error))) {
