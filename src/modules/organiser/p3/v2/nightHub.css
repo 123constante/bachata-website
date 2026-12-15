@@ -12,3 +12,21 @@
 .nh-tile:disabled { cursor: default; }
 .nh-num { font-size: 34px; font-weight: 800; color: #1d0a03; line-height: 37.4px; }
 .nh-lab { font-size: 15px; font-weight: 700; color: #6b5f57; }
+
+/* Sold pop-up (flag organiserMatchSelling) */
+.sold { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.sold-tiles { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.sold-tiles[data-cols='2'] { grid-template-columns: 1fr 1fr; }
+.sold-tile { display: flex; flex-direction: column; align-items: center; border: 2px solid #e8e2dc; border-radius: 18px; padding: 14px; font-size: 15px; }
+.sold-tile b { font-size: 34px; line-height: 1.1; }
+.sold-main { min-height: 52px; width: 100%; border: 0; border-radius: 14px; background: #f0703a; color: #1d0a03; font: 700 16px inherit; }
+.sold-ghost { min-height: 48px; width: 100%; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; font: 600 15px inherit; }
+.sold-pri { border: 2px solid #f0703a; }
+.sold-link { min-height: 44px; border: 0; background: none; font: 600 15px inherit; text-decoration: underline; }
+.sold-find { min-height: 48px; width: 100%; border: 1px solid #e8e2dc; border-radius: 12px; padding: 0 12px; font: inherit; }
+.sold-row { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; border: 0; border-bottom: 1px solid #e8e2dc; background: none; font: 600 15px inherit; text-align: left; }
+.sold-row:disabled { opacity: 1; }
+.sold-mute { color: #7a6f68; font-weight: 400; }
+.sold-note { margin: 0; font-size: 14px; color: #7a6f68; }
+.sold-rep { display: flex; flex-direction: column; border-block: 1px solid #e8e2dc; padding: 12px 0; font-size: 15px; color: #7a6f68; }
+.sold-rep b { color: #1d0a03; }
