@@ -1,13 +1,13 @@
-# INVENTORY match-selling fix-e (flag organiserMatchSelling)
+# INVENTORY match-selling fix-f (guest list main sheet, raffle scrim)
 
-| # | Sheet / element | File:line | Change |
-|---|---|---|---|
-| 1 | Price pop-up root, panel, `.txt`, `.txt b` (class `tk-sheet`, flag-on only: PriceSheet.tsx:243) | src/modules/organiser/p3/v2/tickets-sheet.css:2-3 | explicit Inter Variable face |
-| 2 | Raffle sheet root + buttons/chips (class `p3-sheet-match`, flag-on only: RaffleSheet.tsx:78) | src/modules/organiser/p3/theme/p3.css:189-190 | Inter Variable face |
-| 3 | Raffle sheet header (Sheet.tsx:34 `.p3-sheet-head`, close link) | p3.css:191-192 (min-height 44 -> 40, matched only) | header 40 tall |
-| 4 | Ended header sub line `.tix3-se-sub` (TicketList.tsx:115) | src/modules/organiser/p3/tickets3/ticketList.css:79 | block, line-height 16.2px |
+| Element | Where | Fix |
+|---|---|---|
+| Sheet class (main V2Sheet only) | GuestSelling.tsx:176 | `pm-sheet tk-sheet gs-sheet` |
+| Scrim | people.css:23 (reaches once class added); tickets-sheet.css gs rule | rgba(20,8,0,.45) |
+| Title | people.css:26 | weight 700 (explicit) |
+| Switch row / `.sw` | v2.css:248-253, look.css:62 | 600, 48x28, green, knob 22px, translate 20px |
+| Tiles | nightHub.css:9-14 | margin-top 8, height 89.6, 800 / 700 |
+| Done `.btn.pri` | people.css:36, look.css:39 | dark brown, 700, 52px, margin-top 0 |
+| Raffle scrim | RaffleSheet.tsx:78, Sheet.tsx:31, p3.css:176 | `:has(> .p3-sheet-match)` rule in p3.css |
 
-Hypothesis check: correct for the raffle (Sheet portals under `.p3-theme`, not `.tix3-se-scroll`, which alone sets Inter Variable at ticketList.css:73). For the price sheet the panel already set Inter Variable via people.css, but `.txt` / `b` were not pinned, so they are now pinned explicitly (flag-on class only). Sold sheet untouched.
-
-GAPs: no live flag-on browser walk possible here (flag off in prod, needs organiser auth). Pixel values not re-measured.
-Coverage: 4 of 4 elements touched; 3 fixes, 0 unmapped.
+GAPs: title 6.5px lower: not applied (pm-sheet already re-lays the head; needs a live measure). Coverage: 6 of 7 rows.

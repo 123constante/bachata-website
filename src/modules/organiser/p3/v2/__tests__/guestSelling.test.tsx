@@ -34,12 +34,14 @@ describe('guest list selling', () => {
     expect(screen.getByText('Guest list: On')).toBeTruthy();
     expect(screen.queryByTestId('guest-link')).toBeNull();
     expect(screen.queryByTestId('guest-copy')).toBeNull();
+    expect(document.querySelector('.ev2-sheet.pm-sheet.tk-sheet.gs-sheet')).not.toBeNull();
   });
   it('flag off: today\'s sheet keeps the link and Copy link', async () => {
     h.flag = false;
     at();
     expect(await screen.findByTestId('guest-copy')).toBeTruthy();
     expect(screen.queryByTestId('gs-tiles')).toBeNull();
+    expect(document.querySelector('.pm-sheet, .tk-sheet, .gs-sheet')).toBeNull();
   });
   it('prices: Done with nothing changed sends no command; a change sends only that key', async () => {
     at();
