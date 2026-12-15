@@ -23,12 +23,12 @@ const sheet = (o: Partial<React.ComponentProps<typeof HonestySheet>> = {}) => {
 beforeEach(() => sessionStorage.clear());
 
 describe('GateScreen', () => {
-  it('shows every prototype line and signs in via winAuthHref', () => {
+  it('shows the V2 gate lines (no kicker, no sign-in line) and signs in via winAuthHref', () => {
     wrap(<GateScreen token="tok1" />);
-    expect(screen.getByText('Free entry · one night')).toBeTruthy();
+    expect(screen.queryByText('Free entry · one night')).toBeNull();
     expect(screen.getByRole('heading', { name: 'You won a free night' })).toBeTruthy();
     expect(screen.getByText('Sealed. Sign in to open it.')).toBeTruthy();
-    expect(screen.getByText('Sign in to claim it. Keep this link private.')).toBeTruthy();
+    expect(screen.queryByText('Sign in to claim it. Keep this link private.')).toBeNull();
     expect(screen.getByText('The first account to sign in keeps the prize. Do not forward this link.')).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Sign in to claim' });
     expect(link.getAttribute('href')).toBe(winAuthHref('tok1'));

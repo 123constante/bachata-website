@@ -2,12 +2,11 @@
 // selection and banner, and applies refusals with applyRefusal(). The step rail belongs to the shell.
 import { useMemo, useState } from 'react';
 import { Search, TriangleAlert } from 'lucide-react';
-import { flags } from '@/lib/featureFlags';
 import { daysLeftLabel, winExpiryOn, type OpenNight } from '../model';
 import { DaysLeftPill } from '../screens/StatusScreen';
 import { EventCard } from './EventCard';
 import {
-  DOCK_IDLE, LOCK_LABEL, PICK_INTRO, PICK_TITLE, PICK_WINDOW, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
+  DOCK_IDLE, LOCK_LABEL, PICK_TITLE, PICK_WINDOW, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
 } from './pickCopy';
 import { autoSelection, filterEvents, groupNights, selectedNight, type PickEvent, type PickSelection } from './pickModel';
 
@@ -22,7 +21,7 @@ type Props = {
   daysLeft?: number | null;
 };
 
-export function PickScreen({ daysLeft, nights, selection, banner, bannerText, photoNote, onSelect, onLock }: Props) {
+export function PickScreen({ daysLeft, nights, selection, banner, bannerText, onSelect, onLock }: Props) {
   const [q, setQ] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
@@ -48,10 +47,7 @@ export function PickScreen({ daysLeft, nights, selection, banner, bannerText, ph
       <h1 className="text-[24px] font-extrabold leading-tight">{PICK_TITLE}</h1>
       <p className="text-[13.5px] opacity-70">{PICK_WINDOW}</p>
       {typeof daysLeft === 'number' && winExpiryOn() ? <div className="flex justify-center"><DaysLeftPill {...daysLeftLabel(daysLeft)} /></div> : null}
-      {flags.raffleWinCopyV2 ? null : <p className="text-[13.5px] opacity-70">{PICK_INTRO}</p>}
-      {photoNote && !flags.raffleWinCopyV2 ? (
-        <div data-testid="pick-photo-note" className="rounded-[13px] border border-[rgba(245,185,66,.35)] bg-[rgba(245,185,66,.1)] p-[10px] text-[13px] font-semibold">The door uses this photo to let you in. Your photo and first name are shown on the site as a winner.</div>
-      ) : null}
+
       <label className="flex h-[46px] items-center gap-[10px] rounded-[14px] border-[1.5px] border-white/15 bg-white/10 px-[14px]">
         <Search className="h-[18px] w-[18px] flex-none opacity-70" aria-hidden="true" />
         <input
