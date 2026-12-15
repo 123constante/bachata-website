@@ -11,3 +11,4 @@
 | Raffle scrim | RaffleSheet.tsx:78, Sheet.tsx:31, p3.css:176 | `:has(> .p3-sheet-match)` rule in p3.css |
 
 GAPs: title 6.5px lower: not applied (pm-sheet already re-lays the head; needs a live measure). Coverage: 6 of 7 rows.
+| Tiles margin (f2) | tickets-sheet.css:25 | margin-top -2 (grid gap 10 + -2 = 8 total) |

@@ -21,7 +21,8 @@
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .swrow .sw::after { top: 3px; left: 3px; width: 22px; height: 22px; }
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .swrow .sw.on { background: rgb(23, 113, 58); }
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .swrow .sw.on::after { transform: translateX(20px); }
-.ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .nh-tiles { margin-top: 8px; }
+/* match-selling-fix-f2: pm-sheet body is a grid with a 10px gap (people.css:28) and grid items do not collapse margins, so 10px gap + -2px here = 8px to the tiles. */
+.ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .nh-tiles { margin-top: -2px; }
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .nh-tile { height: 89.6px; box-sizing: border-box; }
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .nh-num { font-weight: 800; }
 .ev2-sheet.pm-sheet.tk-sheet.gs-sheet .ev2-sheet-panel .nh-lab { font-weight: 700; }
