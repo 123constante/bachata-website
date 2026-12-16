@@ -106,7 +106,7 @@ for (const size of SIZES) {
       await page.getByTestId('onboarding-partner-yes').click();
       const sheet = page.getByTestId('partner-sheet');
       await sheet.getByRole('checkbox').first().click();
-      await sheet.getByTestId('partner-role-Lead').click();
+      await sheet.getByTestId('partner-role-Leader').click();
       await sheet.getByRole('radiogroup', { name: 'Years dancing' }).getByRole('radio').first().click();
       const save = page.getByTestId('partner-sheet-save');
       await reach(page, save, sheet);
