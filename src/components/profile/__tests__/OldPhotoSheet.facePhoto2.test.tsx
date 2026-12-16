@@ -34,6 +34,7 @@ vi.mock('@/components/GlobalBackground', () => ({ GlobalBackground: () => null }
 vi.mock('@/components/profile/ProfileCompletionChrome', () => ({ default: () => null }));
 
 import OldPhotoSheet from '../OldPhotoSheet';
+import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { AppChrome } from '@/components/AppChrome';
 import {
   oldPhotoSheetPathAllowed,
@@ -366,5 +367,52 @@ describe('the photo flow', () => {
     act(() => go('/city/london'));
     await flush();
     expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
+  });
+
+  it('s5b: /door/... (staff door screen) never gets the sheet', () => {
+    expect(oldPhotoSheetPathAllowed('/door/abc123')).toBe(false);
+    expect(oldPhotoSheetPathAllowed('/door')).toBe(false);
+    expect(oldPhotoSheetPathAllowed('/doorbell')).toBe(true);
+  });
+
+  it('s5b: zoomed photo saving shows "Saving your photo" and the buttons are off', async () => {
+    h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
+    h.upload.mockReturnValue(new Promise(() => {}));
+    await mount();
+    pick();
+    await flush();
+    fireEvent.click(btn('Use this photo'));
+    await flush();
+    expect(btn('Saving your photo\u2026').disabled).toBe(true);
+    expect(btn('Choose another photo').disabled).toBe(true);
+  });
+
+  it('s5b: account switch during the upload saves nothing', async () => {
+    let done!: (u: string) => void;
+    h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
+    h.upload.mockReturnValue(new Promise<string>((r) => { done = r; }));
+    const r = await mount();
+    pick();
+    await flush();
+    h.user = { id: 'u2' };
+    r.rerender(wrap(<OldPhotoSheet userId="u1" />));
+    await act(async () => { done(NEW); });
+    await flush();
+    expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
+  });
+
+  it('s5b: same account: saves, and refreshes my-dancer-summary', async () => {
+    h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
+    h.upload.mockResolvedValue(NEW);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const spy = vi.spyOn(qc, 'invalidateQueries');
+    render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={['/city/london']}><OldPhotoSheet userId="u1" /></MemoryRouter></QueryClientProvider>);
+    await flush();
+    await flush();
+    pick();
+    await flush();
+    await flush();
+    expect(calls('save_my_dancer_profile_v2')).toHaveLength(1);
+    expect(spy.mock.calls.some((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey) === JSON.stringify([MY_DANCER_SUMMARY_ROOT]))).toBe(true);
   });
 });

@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
@@ -37,6 +39,9 @@ const text: React.CSSProperties = { margin: 0, fontSize: 15, lineHeight: '21px' 
 export default function OldPhotoSheet({ userId }: { userId: string }) {
   const { pathname } = useLocation();
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const currentUserRef = useRef<string | null>(user?.id ?? null);
+  currentUserRef.current = user?.id ?? null;
   const allowed = oldPhotoSheetPathAllowed(pathname);
   const [oldUrl, setOldUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -101,8 +106,10 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
         url = await uploadToR2(p.blob, 'avatars', `${userId}-${Math.random()}.${p.ext}`);
         uploadedRef.current = { blob: p.blob, url };
       }
+      // Another account signed in during the upload: the save would land on them. Save nothing.
+      if (currentUserRef.current !== userId) return;
       await saveNewAvatar(url);
-      for (const k of [['my-dancer-edit'], ['profile-completion'], ['wizard-dancer']]) void qc.invalidateQueries({ queryKey: k });
+      for (const k of [['my-dancer-edit'], ['profile-completion'], ['wizard-dancer'], [MY_DANCER_SUMMARY_ROOT]]) void qc.invalidateQueries({ queryKey: k });
       if (!mountedRef.current || pickRef.current !== mine) return;
       close(); // saved: closes, and the flag no longer matches the photo up
     } catch {
@@ -184,7 +191,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
     );
   } else if (phase === 'saving' && picked?.zoomed) {
     body = (
-      <ZoomConfirm original={picked.original} zoomed={picked.blob} faces={picked.faces} tone="dark" busy onUse={() => undefined} onChooseAnother={() => undefined} />
+      <ZoomConfirm original={picked.original} zoomed={picked.blob} faces={picked.faces} tone="dark" busy busyLabel={<>Saving your photo&hellip;</>} onUse={() => undefined} onChooseAnother={() => undefined} />
     );
   } else if (phase === 'refused' && refused.refusal) {
     body = (

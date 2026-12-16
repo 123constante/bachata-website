@@ -13,6 +13,8 @@ interface ZoomConfirmProps {
   faces: 1 | 2;
   tone: FaceTone;
   busy?: boolean;
+  /** Words on the main button while busy (e.g. "Saving your photo"). */
+  busyLabel?: React.ReactNode;
   onUse(): void;
   onChooseAnother(): void;
 }
@@ -32,7 +34,7 @@ function useBlobSrc(blob: Blob) {
 
 const caption: React.CSSProperties = { margin: 0, fontSize: 12, lineHeight: '17px', textAlign: 'center' };
 
-export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, onUse, onChooseAnother }: ZoomConfirmProps) {
+export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, busyLabel, onUse, onChooseAnother }: ZoomConfirmProps) {
   const originalRef = useBlobSrc(original);
   const zoomedRef = useBlobSrc(zoomed);
   const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
@@ -62,7 +64,7 @@ export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, onUse
         onClick={onUse}
         style={{ ...button, fontWeight: 700, padding: '1px 6px', border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff' }}
       >
-        Use this photo
+        {busy && busyLabel ? busyLabel : 'Use this photo'}
       </button>
       <button
         type="button"
