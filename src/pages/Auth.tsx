@@ -18,7 +18,12 @@ import {
   claimLinkToken,
   initialClaimSignupRoles,
   loadClaimSignupRoles,
-  claimPreselect,
+  applyClaimRoleChoice,
+  readClaimRoleChoice,
+  writeClaimRoleChoice,
+  recordClaimRoleTap,
+  EMPTY_CLAIM_CHOICE,
+  type ClaimRoleChoice,
   DANCE_ROLE_REQUIRED_ERROR,
   OTP_NO_ACCOUNT_NOTICE,
   SIGNUP_INVITE_ONLY_DESCRIPTION,
@@ -207,34 +212,49 @@ const AuthContent = () => {
   // rides to /auth/callback beside it and only changes where the account lands.
   // Teacher claim link (switch on): a sign-up returning to /claim/teacher-link/<token> starts with Teacher ticked too.
   // Claim anyone (switch on): it starts with the profile's own roles instead, once the peek answers.
-  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() =>
-    initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
+  // Claim anyone: the person's own ticks and unticks on this link, kept for the tab (reload, Back,
+  // Create account again), so the peek's roles never re-add a role they unticked.
+  const claimToken = CLAIM_ANYONE_ENABLED ? claimLinkToken(explicitReturnTo) : null;
+  const [claimChoice, setClaimChoice] = useState<ClaimRoleChoice>(() =>
+    claimToken ? readClaimRoleChoice(claimToken) : EMPTY_CLAIM_CHOICE,
+  );
+  const claimRolesTouched = useRef(claimChoice);
+  const saveClaimChoice = (next: ClaimRoleChoice) => {
+    claimRolesTouched.current = next;
+    setClaimChoice(next);
+    if (claimToken) writeClaimRoleChoice(claimToken, next);
+  };
+  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() => {
+    const start = initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
       claimAnyone: CLAIM_ANYONE_ENABLED,
       teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
-    }),
-  );
-  // While the peek loads, Continue waits (unless the person has already changed a tick: their choice
-  // stands and the peek never overwrites it). A peek that fails or is slow leaves the default.
-  const [rolesTouched, setRolesTouched] = useState(false);
-  const rolesTouchedRef = useRef(false);
+    });
+    return claimToken ? applyClaimRoleChoice(start, null, claimRolesTouched.current) : start;
+  });
+  // While the peek loads, Continue (and Send) wait, so no role set is stored before it answers; a tick
+  // made meanwhile is kept and merged. A peek that fails or takes over 6 s leaves the ticks as they are.
   // Pending is worked out from the current returnTo: held only while THIS link's peek has not settled.
-  const claimToken = CLAIM_ANYONE_ENABLED ? claimLinkToken(explicitReturnTo) : null;
   const [settledClaimToken, setSettledClaimToken] = useState<string | null>(null);
   useEffect(() => {
     if (!claimToken) return;
+    const stored = readClaimRoleChoice(claimToken);
+    claimRolesTouched.current = stored;
+    setClaimChoice(stored);
     let settled = false;
     const giveUp = window.setTimeout(() => { settled = true; setSettledClaimToken(claimToken); }, 6000);
     void loadClaimSignupRoles(explicitReturnTo, peekClaimLink).then((claimRoles) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(giveUp);
-      setRolesDraft((current) => claimPreselect(current, claimRoles, rolesTouchedRef.current));
+      setRolesDraft((current) => applyClaimRoleChoice(current, claimRoles, claimRolesTouched.current));
       setSettledClaimToken(claimToken);
     });
     return () => { settled = true; window.clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- claimToken is derived from explicitReturnTo
   }, [claimToken]);
-  const rolesHeld = claimToken !== null && settledClaimToken !== claimToken && !rolesTouched;
+  const rolesHeld = claimToken !== null && settledClaimToken !== claimToken;
+  // A claim link always shows "What do you do?" until Continue there, even when a role is stored on the phone.
+  const claimRoleStepDue = claimToken !== null && !claimChoice.confirmed;
 
   useEffect(() => {
     if (validRole && validRole !== selectedRole) {
@@ -251,7 +271,7 @@ const AuthContent = () => {
   // third field is filled. A form that arrives already filled starts past it.
   const [detailsDone, setDetailsDone] = useState(() => getNextStep(formState) === "email");
   const resolvedStep = getNextStep(formState);
-  const autoStep: SignupStep = resolvedStep === "email" && !detailsDone ? "details" : resolvedStep;
+  const autoStep: SignupStep = claimRoleStepDue ? "role" : resolvedStep === "email" && !detailsDone ? "details" : resolvedStep;
   const activeStep = manualStep ?? autoStep;
   const activeStepIndex = getStepIndex(activeStep);
   const progressPercent = mode === "signup" ? Math.round(((activeStepIndex + 1) / SIGNUP_STEPS.length) * 100) : 0;
@@ -304,6 +324,7 @@ const AuthContent = () => {
 
   const handleRoleContinue = () => {
     if (rolesDraft.length === 0 || rolesHeld) return;
+    if (claimToken) saveClaimChoice({ ...claimRolesTouched.current, confirmed: true });
     const role = signupUserType(rolesDraft);
     setRole(role);
     persistRoleSelection(role);
@@ -338,6 +359,11 @@ const AuthContent = () => {
     const normalizedEmail = normalizeEmail(resend ? codeEmail || email : email);
     if (!isValidEmail(normalizedEmail)) {
       setFieldErrors({ email: "Enter a valid email, like name@example.com." });
+      return "failed";
+    }
+    // Claim anyone: never store a role set the person has not seen, or before the peek has answered.
+    if (!resend && mode === "signup" && (claimRoleStepDue || rolesHeld)) {
+      setManualStep("role");
       return "failed";
     }
     if (!resend && mode === "signup" && !selectedRole) {
@@ -851,8 +877,7 @@ const AuthContent = () => {
                             }`}
                             aria-pressed={isActive}
                             onClick={() => {
-                              rolesTouchedRef.current = true;
-                              setRolesTouched(true);
+                              if (claimToken) saveClaimChoice(recordClaimRoleTap(claimRolesTouched.current, role.value, isActive));
                               setRolesDraft((current) => toggleSignupRole(current, role.value));
                               setFieldErrors((prev) => ({ ...prev, role: undefined }));
                             }}

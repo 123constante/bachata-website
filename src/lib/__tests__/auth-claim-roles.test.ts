@@ -1,7 +1,13 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import {
   claimLinkToken,
-  claimPreselect,
+  applyClaimRoleChoice,
+  EMPTY_CLAIM_CHOICE,
+  readClaimRoleChoice,
+  recordClaimRoleTap,
+  writeClaimRoleChoice,
+  type ClaimRoleChoice,
   initialClaimSignupRoles,
   loadClaimSignupRoles,
   withClaimRoles,
@@ -15,10 +21,10 @@ const BOTH_OFF = { claimAnyone: false, teacherClaimSignup: false };
 const DANCER: SignupRole[] = ["dancer"];
 
 /** What the roles step shows after the peek, the way Auth.tsx runs it. */
-const afterPeek = async (peek: Parameters<typeof loadClaimSignupRoles>[1], touched: SignupRole[] | null = null) => {
-  const start = initialClaimSignupRoles(DANCER, RT, ON);
+const afterPeek = async (peek: Parameters<typeof loadClaimSignupRoles>[1], choice: ClaimRoleChoice = EMPTY_CLAIM_CHOICE) => {
+  const start = applyClaimRoleChoice(initialClaimSignupRoles(DANCER, RT, ON), null, choice);
   const roles = await loadClaimSignupRoles(RT, peek);
-  return claimPreselect(touched ?? start, roles, touched !== null);
+  return applyClaimRoleChoice(start, roles, choice);
 };
 
 describe("claim link sign-up roles (claim anyone)", () => {
@@ -56,10 +62,34 @@ describe("claim link sign-up roles (claim anyone)", () => {
     expect(await afterPeek(async () => ({ status, roles: ["teaching"] }))).toEqual(["dancer"]);
   });
 
-  it("person unticks before the peek returns: their choice stays", async () => {
-    expect(await afterPeek(async () => ({ status: "open", roles: ["teaching", "djing"] }), ["organiser"])).toEqual([
+  it("a tick during the load keeps the profile's roles: claim roles + ticked - unticked", async () => {
+    let choice = recordClaimRoleTap(EMPTY_CLAIM_CHOICE, "organiser", false);
+    expect(await afterPeek(async () => ({ status: "open", roles: ["djing"] }), choice)).toEqual(["dancer", "organiser", "dj"]);
+    choice = recordClaimRoleTap(choice, "dancer", true);
+    expect(await afterPeek(async () => ({ status: "open", roles: ["teaching", "djing"] }), choice)).toEqual([
       "organiser",
+      "teacher",
+      "dj",
     ]);
+  });
+
+  it("an untick is never re-added by the peek, and the last tap on a role wins", async () => {
+    const off = recordClaimRoleTap(EMPTY_CLAIM_CHOICE, "teacher", true);
+    expect(await afterPeek(async () => ({ status: "open", roles: ["teaching", "djing"] }), off)).toEqual(["dancer", "dj"]);
+    const backOn = recordClaimRoleTap(off, "teacher", false);
+    expect(backOn).toEqual({ added: ["teacher"], removed: [], confirmed: false });
+  });
+
+  it("the choice survives a reload for the same link only, and junk in storage is ignored", () => {
+    sessionStorage.clear();
+    const choice: ClaimRoleChoice = { added: ["organiser"], removed: ["teacher"], confirmed: true };
+    writeClaimRoleChoice("tok123", choice);
+    expect(readClaimRoleChoice("tok123")).toEqual(choice);
+    expect(readClaimRoleChoice("other")).toEqual(EMPTY_CLAIM_CHOICE);
+    sessionStorage.setItem("claim_signup_roles_v1", JSON.stringify({ token: "tok123", added: ["admin", "dj"], removed: "x", confirmed: "yes" }));
+    expect(readClaimRoleChoice("tok123")).toEqual({ added: ["dj"], removed: [], confirmed: false });
+    sessionStorage.setItem("claim_signup_roles_v1", "{not json");
+    expect(readClaimRoleChoice("tok123")).toEqual(EMPTY_CLAIM_CHOICE);
   });
 
   it("switch on: no Teacher before the peek answers", () => {
