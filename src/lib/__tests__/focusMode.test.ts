@@ -111,7 +111,7 @@ describe('isSignupFocusPath with the poster flag', () => {
 });
 
 describe('shellChrome with the poster flag', () => {
-  const unfinished = { strength: { missing: ['name'] } } as never;
+  const unfinished = { strength: { missing: ['first_name'] } } as never;
   const done = { strength: { missing: [] } } as never;
   it('profile not read yet on /app/welcome: bare focus, never the full app', () => {
     expect(shellChrome('/app/welcome', '', null, true)).toMatchObject({ focus: true, bare: true });
