@@ -102,11 +102,14 @@ for (const size of SIZES) {
       await page.getByRole('checkbox').first().click();
       await press();
       await step('onboarding-years');
+      // A saved photo ends the required steps, so the app tab bar is over the partner pop-up.
+      addPhoto();
       if (LADDER) await page.getByTestId('years-ladder-scroll').getByRole('radio').first().click();
       else await page.getByRole('radio').first().click();
       await press();
 
       await step('onboarding-partner');
+      await expect(page.getByTestId('dancer-app-tabs')).toBeVisible();
       await page.getByTestId('onboarding-partner-yes').click();
       const sheet = page.getByTestId('partner-sheet');
       await sheet.getByRole('checkbox').first().click();
@@ -123,18 +126,6 @@ for (const size of SIZES) {
       await page.goto('/app/welcome?step=bio');
       await reach(page, page.getByTestId('onboarding-finish'));
       await reach(page, page.getByTestId('onboarding-skip'));
-
-      // Back to the partner pop-up with the app tab bar showing: Save must not sit under it.
-      addPhoto();
-      await page.goto('/app/welcome');
-      await step('onboarding-bio');
-      await page.getByTestId('onboarding-back').click();
-      await step('onboarding-photo');
-      await page.getByTestId('onboarding-back').click();
-      await step('onboarding-partner');
-      await expect(page.getByTestId('dancer-app-tabs')).toBeVisible();
-      await page.getByTestId('onboarding-partner-yes').click();
-      await reach(page, save, sheet);
     });
 
     test('raffle winner: email and code screens', async ({ page }) => {
