@@ -4,7 +4,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { setBackOnCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
-import { mapPauseError } from '../data/pauseError';
+import { mapPauseError, pauseRanNothing } from '../data/pauseError';
 import { PauseUntilSheet } from './EventStatusSheets';
 import { PAUSED_CARD, allNightsCancelled, dayMonth, longDay, pauseNights, pausedEveryLine } from './eventStatusModel';
 import { upcomingOf } from './editorModel';
@@ -25,7 +25,8 @@ export function pausedCardShows(ws: EventWorkspace, today: string, flagOn: boole
 /**
  * Paused card on the Every tab (flag pauseUntil, paused weekly series): "Back on <day>" from ws.backOn or the Not sure yet
  * line, Resume now, Change the date (W2's picker; ONE series.set_back_on). `keep` = arrived from the email's Keep link: nothing is
- * written, the card shows highlighted. `openPicker` = the email's Push back link opens the picker once.
+ * written, the card shows highlighted. `openPicker` = the email's Push back link opens the picker once. A lost answer keeps the
+ * command's idempotency key for the retry (saveNow's hold); a definite refusal drops it (W8a, pauseRanNothing).
  */
 export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
   ws: EventWorkspace; saveNow: OnSave; onResume: () => void; resuming?: boolean; onSeeDates?: () => void;
@@ -60,7 +61,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     setFail(null);
     try {
       const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b), order: 1 };
-      const r = await saveNow([step], [], b ? P.changed(longDay(b, today)) : P.cleared, { noUndo: true });
+      const r = await saveNow([step], [], b ? P.changed(longDay(b, today)) : P.cleared, { noUndo: true, ranNothing: pauseRanNothing });
       if (r.ok) { setOpen(false); return; }
       const raw = r.raw ?? { text: '', network: false };
       if (!raw.network && mapPauseError(raw.text).kind === 'notPaused') {

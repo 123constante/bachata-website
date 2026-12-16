@@ -10,6 +10,18 @@ export interface PauseError {
 
 const BLOCKED = 'pause_blocked_by_bookings';
 
+/**
+ * W8a: the server refused a pause / back-on change outright, so it ran NOTHING (a refusal raises and rolls back; only a
+ * write that ran is replayed by its idempotency key). The next send is a new command: new key, current version. A lost
+ * answer (network) or a `retryable:` one is NOT this: the write may have run, so the retry keeps its key.
+ */
+export function pauseRanNothing(raw: { text: string; network: boolean } | null | undefined): boolean {
+  if (!raw || raw.network) return false;
+  if (/\bversion_conflict\b/.test(raw.text)) return true;
+  const kind = mapPauseError(raw.text).kind;
+  return kind === 'blocked' || kind === 'notPaused' || kind === 'date';
+}
+
 export function mapPauseError(raw: string): PauseError {
   const text = typeof raw === 'string' ? raw : '';
   if (/\bretryable:/.test(text)) return { kind: 'retry' };
