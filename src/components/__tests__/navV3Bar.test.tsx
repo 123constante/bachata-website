@@ -17,12 +17,17 @@ const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, home
 vi.mock('@/lib/featureFlags', () => ({ flags }));
 const city = vi.hoisted(() => ({ slug: 'london-gb' as string | null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: city.slug }) }));
-const host = vi.hoisted(() => ({ sub: false, hint: false }));
-vi.mock('@/lib/signedInHint', () => ({
-  currentHost: () => (host.sub ? 'party.bachatacalendar.co.uk' : 'www.bachatacalendar.co.uk'),
-  isEventSubdomain: () => host.sub,
-  hasSignedInHint: () => host.hint,
-}));
+const host = vi.hoisted(() => {
+  const st = { sub: false, hint: false };
+  const apply = () => {
+    vi.stubGlobal('location', { hostname: st.sub ? 'party.bachatacalendar.co.uk' : 'www.bachatacalendar.co.uk', protocol: 'https:' });
+    document.cookie = `bc_hint=${st.hint ? '1' : ''}; Path=/; Max-Age=${st.hint ? 1000 : 0}`;
+  };
+  return {
+    get sub() { return st.sub; }, set sub(v: boolean) { st.sub = v; apply(); },
+    get hint() { return st.hint; }, set hint(v: boolean) { st.hint = v; apply(); },
+  };
+});
 vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
 vi.mock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => <div data-testid="search-trigger" /> }));
 const openSearch = vi.hoisted(() => vi.fn());

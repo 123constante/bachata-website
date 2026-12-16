@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
-import { buildSignInHref } from '@/lib/authRouting';
+import { useSignedInHint } from '@/lib/signedInHint';
 import { DANCER_HOME_PATH, MY_TICKETS_ACCOUNT_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
@@ -61,6 +61,13 @@ function Row({ row, amber, onNavigate }: { row: MenuRow; amber?: boolean; onNavi
       <span>{row.label}</span>
     </>
   );
+  if (row.id === 'account' && /^https?:/.test(row.href)) {
+    return (
+      <a href={row.href} onClick={onNavigate} className={cls} data-testid="menu-row-account">
+        {inner}
+      </a>
+    );
+  }
   if (row.external) {
     return (
       <a href={row.href} target="_blank" rel="noopener noreferrer" onClick={onNavigate} className={cls} data-testid={`menu-row-${row.id}`}>
@@ -86,9 +93,10 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
   const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: signedIn, staleTime: 5 * 60_000 });
   const role: MenuRole = !signedIn ? 'signedOut' : (home.data?.organisers?.length ?? 0) > 0 ? 'organiser' : 'signedIn';
   const p3 = ORGANISER_AREA_HOME_PATH === '/account/p3';
-  const { account, browse } = menuRows({
+  const hint = useSignedInHint(`${pathname}${search}`);
+  const { account: baseAccount, browse } = menuRows({
     role,
-    signInHref: buildSignInHref(`${pathname}${search}`),
+    signInHref: hint.signInHref,
     venuesHref: buildCityPath(citySlug, 'venues'),
     communityHref: WHATSAPP_GROUP_URL,
     // Own profile = the dancer side (organisers included); /account would land organisers on the dashboard.
@@ -98,6 +106,10 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
     myTicketsHref: flags.navV3 ? MY_TICKETS_ACCOUNT_PATH : undefined,
     instagramHref: flags.navV3 ? INSTAGRAM_URL : undefined,
   });
+  // signinHint: a subdomain never has the session, so the cookie note swaps Sign in for Account (www, same tab).
+  const account = !signedIn && hint.hintAccount
+    ? baseAccount.map((r) => (r.id === 'signin' ? { ...r, id: 'account', label: 'Account', emoji: '\u{1F464}', href: hint.accountHref } : r))
+    : baseAccount;
   // Auth still resolving: no Sign in row yet.
   const accountRows = authStatus === 'ready' || signedIn ? account : [];
 

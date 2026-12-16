@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
-import { buildSignInHref } from '@/lib/authRouting';
+import { useSignedInHint } from '@/lib/signedInHint';
 import { ACCOUNT_HOME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -137,6 +137,13 @@ function RowLink({ row, onNavigate }: { row: MenuRow; onNavigate: () => void }) 
       <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
     </>
   );
+  if (row.id === 'account' && /^https?:/.test(row.href)) {
+    return (
+      <a href={row.href} onClick={onNavigate} className={rowCls} data-testid="menu-row-account">
+        {inner}
+      </a>
+    );
+  }
   if (row.external) {
     return (
       <a href={row.href} target="_blank" rel="noopener noreferrer" className={rowCls}>
@@ -160,15 +167,20 @@ function MenuView({ onClose, onSearch, onSupport }: { onClose: () => void; onSea
   const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: signedIn, staleTime: 5 * 60_000 });
   const role: MenuRole = !signedIn ? 'signedOut' : (home.data?.organisers?.length ?? 0) > 0 ? 'organiser' : 'signedIn';
   const p3 = ORGANISER_AREA_HOME_PATH === '/account/p3';
-  const { account, browse } = menuRows({
+  const hint = useSignedInHint(`${pathname}${search}`);
+  const { account: baseAccount, browse } = menuRows({
     role,
-    signInHref: buildSignInHref(`${pathname}${search}`),
+    signInHref: hint.signInHref,
     venuesHref: buildCityPath(citySlug, 'venues'),
     communityHref: WHATSAPP_GROUP_URL,
     accountHref: ACCOUNT_HOME_PATH,
     organiserHomeHref: ORGANISER_AREA_HOME_PATH,
     sellTicketsHref: p3 ? `${ORGANISER_AREA_HOME_PATH}/events` : ORGANISER_AREA_HOME_PATH,
   });
+  // signinHint: a subdomain never has the session, so the cookie note swaps Sign in for Account (www, same tab).
+  const account = !signedIn && hint.hintAccount
+    ? baseAccount.map((r) => (r.id === 'signin' ? { ...r, id: 'account', label: 'Account', emoji: '\u{1F464}', href: hint.accountHref } : r))
+    : baseAccount;
   // Auth still resolving: no Sign in row yet (a signed-in reader would read it as a dropped session).
   const accountRows = authStatus === 'ready' || signedIn ? account : [];
 
@@ -194,6 +206,10 @@ function MenuView({ onClose, onSearch, onSupport }: { onClose: () => void; onSea
                 <Link key={r.id} to={r.href} onClick={onClose} data-testid="menu-row-signin" className={cn('flex min-h-[48px] items-center justify-center rounded-xl bg-primary text-[15px] font-bold text-primary-foreground no-underline', ring)}>
                   Sign in
                 </Link>
+              ) : r.id === 'account' ? (
+                <a key={r.id} href={r.href} onClick={onClose} data-testid="menu-row-account" className={cn('flex min-h-[48px] items-center justify-center rounded-xl bg-primary text-[15px] font-bold text-primary-foreground no-underline', ring)}>
+                  Account
+                </a>
               ) : (
                 <RowLink key={r.id} row={r} onNavigate={onClose} />
               ),

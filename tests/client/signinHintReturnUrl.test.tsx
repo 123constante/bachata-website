@@ -16,12 +16,15 @@ vi.mock('@/lib/featureFlags', () => ({ flags }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london' }) }));
 vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
 vi.mock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => null }));
-const env = vi.hoisted(() => ({ host: 'www.bachatacalendar.co.uk' }));
-vi.mock('@/lib/signedInHint', async (orig) => ({
-  ...(await orig<typeof import('@/lib/signedInHint')>()),
-  currentHost: () => env.host,
-  hasSignedInHint: () => false,
-}));
+const env = vi.hoisted(() => {
+  const st = { host: 'www.bachatacalendar.co.uk', hint: false };
+  return {
+    get host() { return st.host; },
+    set host(v: string) { st.host = v; vi.stubGlobal('location', { hostname: v, protocol: 'https:' }); },
+    get hint() { return st.hint; },
+    set hint(v: boolean) { st.hint = v; document.cookie = `bc_hint=${v ? '1' : ''}; Path=/; Max-Age=${v ? 1000 : 0}`; },
+  };
+});
 
 import { GlobalHeader } from '@/components/GlobalHeader';
 import { EVENT_RESERVED_LABELS, sanitizeEventReturnUrl } from '@/lib/authRouting';

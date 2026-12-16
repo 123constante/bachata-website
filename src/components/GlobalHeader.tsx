@@ -12,13 +12,11 @@ import { cn } from '@/lib/utils';
 import { flags } from '@/lib/featureFlags';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { useAuth } from '@/hooks/useAuth';
-import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib/authRouting';
+import { sanitizeReturnTo } from '@/lib/authRouting';
 import { ACCOUNT_HOME_PATH, isAccountPath } from '@/lib/accountPaths';
-import { currentHost, hasSignedInHint, isEventSubdomain } from '@/lib/signedInHint';
+import { useSignedInHint } from '@/lib/signedInHint';
 import { NavV3Bar, type NavV3Profile } from '@/components/NavV3Bar';
 
-// signinHint: www owns the session, so the subdomain Account icon goes there.
-const WWW_ACCOUNT_URL = `https://www.bachatacalendar.co.uk${ACCOUNT_HOME_PATH}`;
 
 // NO framer-motion here (perf, Pillar A): the header mounts on every page, so
 // a `motion.*` import would drag the whole library into the first-load bundle.
@@ -116,31 +114,17 @@ export const GlobalHeader = () => {
   // (localStorage is per origin), so a "this phone is signed in" cookie note
   // shows the Account icon (to www) instead of a false "Sign in" -- even before
   // auth resolves. Read after mount so the server HTML and hydration agree.
-  const [hintAccount, setHintAccount] = useState(false);
-  useEffect(() => {
-    if (!flags.signinHint) return;
-    setHintAccount(isEventSubdomain(currentHost()) && hasSignedInHint());
-  }, []);
+  const { hintAccount, signInHref, accountHref } = useSignedInHint(here);
   const showHintAccount = flags.signinHint && flags.organiserSelfServe && hintAccount && !user && !searching;
   const showSignIn = flags.organiserSelfServe && authStatus === 'ready' && !user && !searching
     && !showHintAccount && sanitizeReturnTo(here) !== null;
-  // signinHint PR2: /auth on a subdomain is forwarded to www (app/lib/eventHostForward),
-  // where a relative returnTo means www's own page, not this event. So the full
-  // event URL rides along, judged by the same rule Auth uses (sanitizeEventReturnUrl);
-  // a host it refuses keeps today's href. Off / www: unchanged.
-  const eventHere = flags.signinHint && isEventSubdomain(currentHost())
-    ? sanitizeEventReturnUrl(`https://${currentHost()}${here}`)
-    : null;
-  const signInHref = eventHere
-    ? `/auth?mode=signin&returnTo=${encodeURIComponent(eventHere)}`
-    : buildSignInHref(here);
   // navV3 Profile: the same targets as the icons above (minus the search-open
   // hiding, the phone bar has no inline search). Unresolved auth = /account,
   // never a false "Sign in".
   const navV3Profile: NavV3Profile = flags.organiserSelfServe && user
     ? { kind: 'account', href: ACCOUNT_HOME_PATH, external: false }
     : flags.signinHint && flags.organiserSelfServe && hintAccount
-      ? { kind: 'account', href: WWW_ACCOUNT_URL, external: true }
+      ? { kind: 'account', href: accountHref, external: true }
       : flags.organiserSelfServe && authStatus === 'ready' && sanitizeReturnTo(here) !== null
         ? { kind: 'signin', href: signInHref }
         : { kind: 'pending', href: ACCOUNT_HOME_PATH };
@@ -341,7 +325,7 @@ export const GlobalHeader = () => {
 
         {showHintAccount && (
           <a
-            href={WWW_ACCOUNT_URL}
+            href={accountHref}
             className={cn(
               'inline-flex items-center justify-center w-[44px] h-[44px] rounded-md shrink-0 transition-colors text-muted-foreground hover:text-foreground hover:bg-primary/5',
               flags.homePolish && !v2 && 'max-md:hidden',
