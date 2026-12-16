@@ -1,0 +1,14 @@
+/* Years dancing ladder (years-dancing W2). Values from docs/briefs/years-dancing/spec/ladder.md. Explicit px: the html font is ~13.5px on phones. */
+.yl-lbl{font:700 15px/normal var(--fd,"Space Grotesk",system-ui,sans-serif);margin:0 0 4px;color:#141414}
+.yl-hint{font:500 13px/normal var(--fd,"Space Grotesk",system-ui,sans-serif);margin:0 0 10px;color:#5a5446}
+.yl-list{border:2.5px solid #141414;border-radius:6px;background:#fff;padding:6px}
+.yl-row{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border:2.5px solid #141414;border-radius:4px;background:#f0e9d6;padding:0 12px;margin:0 0 6px;font:700 16px/normal var(--fd,"Space Grotesk",system-ui,sans-serif);color:#141414;text-align:left;cursor:pointer}
+.yl-row i{font:500 14px/normal var(--fd,"Space Grotesk",system-ui,sans-serif);font-style:normal;opacity:.75}
+.yl-row.on{background:#141414;color:#fdf8ee}
+.yl-row.on::before{content:"\2713\00a0"}
+.yl-row.on span{flex:1}
+.yl-row:disabled{opacity:.6;cursor:default}
+.yl-row:focus-visible{outline:3px solid #ffd56a;outline-offset:2px}
+.yl-shows{margin:12px 0 0;padding:10px 12px;background:#141414;color:#fdf8ee;border-radius:4px;font:500 14px/normal var(--fd,"Space Grotesk",system-ui,sans-serif)}
+.yl-shows b{color:#ffd56a;font-weight:700}
+.yl-error{margin:6px 0 0;font:500 13px/normal var(--fd,"Space Grotesk",system-ui,sans-serif);color:var(--danger,#b3261e)}
