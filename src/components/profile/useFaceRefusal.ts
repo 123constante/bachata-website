@@ -21,13 +21,13 @@ export function useFaceRefusal<V = FaceRefusalVerdict>() {
     release();
     setRefusal(null);
   }, []);
-  /** Show a refused photo and count it. */
-  const refuse = useCallback((verdict: V, file: Blob) => {
+  /** Show a refused photo and count it (count false: the same photo checked again). */
+  const refuse = useCallback((verdict: V, file: Blob, count = true) => {
     release();
     const url = URL.createObjectURL(file);
     urlRef.current = url;
     setRefusal({ verdict, url });
-    setRefusals((n) => n + 1);
+    if (count) setRefusals((n) => n + 1);
   }, []);
   useEffect(() => release, []);
 

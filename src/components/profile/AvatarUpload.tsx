@@ -198,13 +198,14 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 
   // flags.facePhoto2: frame the photo BEFORE the upload; ok goes up as picked, zoom waits for
   // "Use this photo", refused never uploads. Busy holds from the pick through the zoom step.
-  const checkFrame = async (file: File | null, faces: 1 | 2) => {
+  const checkFrame = async (file: File | null, faces: 1 | 2, recheck = false) => {
     if (busyRef.current) return;
     const mine = ++pickRef.current;
     const live = () => mountedRef.current && pickRef.current === mine;
     busyRef.current = true;
     phaseRef.current = 'checking';
     frame.clear();
+    refusedRef.current = null; // the tick must never re-check an older photo (re-set below if refused)
     setIsChecking(true);
     busyCbRef.current?.(true);
     try {
@@ -215,7 +216,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       if (!live()) return;
       if (r.kind === 'refused') {
         refusedRef.current = file;
-        frame.refuse(r.reason, file);
+        frame.refuse(r.reason, file, !recheck); // a tick re-check is the same photo: not counted again
         if (allowCouple && r.reason === 'many') setCoupleShown(true);
         return;
       }
@@ -266,7 +267,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 
   const tickCouple = (checked: boolean) => {
     setCouple(checked);
-    if (refusedRef.current) void checkFrame(refusedRef.current, checked ? 2 : 1);
+    if (refusedRef.current) void checkFrame(refusedRef.current, checked ? 2 : 1, true);
   };
 
   const handleRemove = () => {
@@ -281,7 +282,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const busy = isUploading || isChecking;
   const locked = busy || disabled;
   // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
-  const DISC = 'rgb(33, 33, 33)';
+  // facePhoto2 (specs 11/19/21/22): a see-through grey disc on the page.
+  const DISC = face2 ? 'rgba(136, 136, 136, 0.267)' : 'rgb(33, 33, 33)';
 
   const row = (
     <div className={face ? 'flex items-center' : 'flex items-center gap-6'} style={face ? { gap: 18 } : undefined}>
@@ -326,7 +328,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             variant="outline" 
             disabled={locked}
             className="relative min-h-[44px] overflow-hidden"
-            style={face ? { height: 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
+            style={face ? { height: face2 ? 48 : 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
           >
             {isChecking ? (
               <>Checking your photo&hellip;</>
@@ -351,7 +353,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             />
           </Button>
         </div>
-        <p className="text-[10px] text-muted-foreground" style={face ? { fontSize: 11, lineHeight: '15.4px', margin: 0 } : undefined}>
+        <p className="text-[10px] text-muted-foreground" style={face ? { fontSize: 11, lineHeight: '15.4px', margin: face2 ? '6px 0 0' : 0 } : undefined}>
           Recommended: Square JPG or PNG, max 2MB.
         </p>
       </div>

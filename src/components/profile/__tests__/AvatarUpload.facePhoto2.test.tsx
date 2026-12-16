@@ -247,6 +247,54 @@ describe('facePhoto2 on', () => {
     expect(h.upload).not.toHaveBeenCalled();
   });
 
+  it('a new pick that fails validation drops the older refused photo: ticking never re-checks or uploads it', async () => {
+    result({ kind: 'refused', reason: 'many' });
+    mount({ allowCouple: true });
+    pick();
+    await flush();
+    result({ kind: 'ok', square: { x: 0, y: 0, side: 400 }, width: 400, height: 400 } as FrameResult);
+    pick(new File(['<svg/>'], 'me.svg', { type: 'image/svg+xml' }));
+    await flush();
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'We are a couple act' }));
+    await flush();
+    expect(h.frame).toHaveBeenCalledTimes(1);
+    expect(h.upload).not.toHaveBeenCalled();
+  });
+
+  it('a tick re-check that refuses again is not a second refusal: no help link until a second photo', async () => {
+    result({ kind: 'refused', reason: 'many' });
+    mount({ allowCouple: true });
+    pick();
+    await flush();
+    result({ kind: 'refused', reason: 'too-many' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'We are a couple act' }));
+    await flush();
+    expect(h.frame).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    pick();
+    await flush();
+    expect(screen.getByTestId('face-help')).toBeTruthy();
+  });
+
+  it('specs 11/12/14/19/21/22: 48px Upload Photo, 6px above the hint, see-through grey empty disc', () => {
+    mount({ value: '' });
+    const btn = screen.getByRole('button', { name: /Upload Photo/ });
+    expect(btn.style.height).toBe('48px');
+    expect(screen.getByText('Recommended: Square JPG or PNG, max 2MB.').style.margin).toBe('6px 0px 0px');
+    expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgba(136, 136, 136, 0.267)');
+  });
+
+  it('facePhoto only (facePhoto2 off): button 44, hint margin 0, disc unchanged', () => {
+    h.flags.facePhoto2 = false;
+    h.flags.facePhoto = true;
+    mount({ value: '' });
+    expect(screen.getByRole('button', { name: /Upload Photo/ }).style.height).toBe('44px');
+    expect(screen.getByText('Recommended: Square JPG or PNG, max 2MB.').style.margin).toBe('0px');
+    expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgb(33, 33, 33)');
+  });
+
   it('no tick without allowCouple, even after "many"', async () => {
     result({ kind: 'refused', reason: 'many' });
     mount();
