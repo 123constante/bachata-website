@@ -17,7 +17,7 @@ import { londonTodayKey } from '@/lib/londonDate';
  */
 
 /** Words carried in router state, read once into component state, then dropped from history (as RemovedToast does). */
-export function useCarriedWords(on: boolean): { finished: string | null; removed: string | null; removedDay: string | null; clearFinished: () => void } {
+export function useCarriedWords(on: boolean): { finished: string | null; removed: string | null; removedDay: string | null; clearFinished: () => void; clearRemoved: () => void } {
   const location = useLocation();
   const navigate = useNavigate();
   const [finished, setFinished] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function useCarriedWords(on: boolean): { finished: string | null; removed
     if (day) setRemovedDay(day);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [on, fin, toast, day, navigate, location.pathname, location.search]);
-  return { finished, removed, removedDay, clearFinished: () => setFinished(null) };
+  return { finished, removed, removedDay, clearFinished: () => setFinished(null), clearRemoved: () => { setRemoved(null); setRemovedDay(null); } };
 }
 
 /** One idempotency key and one error per series, held in R4EventsMatch so they survive the blocks remounting (Top is defined in its render body). */

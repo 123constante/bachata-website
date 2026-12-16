@@ -170,7 +170,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   // A restart that just succeeded reads as live before the refreshed home read lands.
   const isPaused = (g: Group) => evp && g.row.lifecycle === 'paused' && !liveAgain.has(g.row.id);
   const liveHead = evp && !!head && liveAgain.has(head.row.id) && !finShown;
-  const markLive = (id: string) => setLiveAgain((s) => new Set(s).add(id));
+  const markLive = (id: string) => { setLiveAgain((s) => new Set(s).add(id)); carried.clearRemoved(); };
   const draftDel = head && head.r.draft && flags.organiserDraftV2 && ownedIds.has(head.row.id);
   const share = async (g: Group) => {
     const link = typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, g.row.publicEventRef); return l ? refLink(l) : null; })();
