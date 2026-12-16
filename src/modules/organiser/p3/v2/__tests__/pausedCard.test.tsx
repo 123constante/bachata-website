@@ -23,6 +23,16 @@ const mount = (o: { backOn?: string | null; save?: Save; keep?: boolean; openPic
 };
 const text = () => document.body.textContent ?? '';
 
+describe('PausedCard width (pause-until W6)', () => {
+  it('drops the .grp gutter on the shell page only, so the card is 358px at x=16 like mockup v5', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/modules/organiser/p3/v2/eventStatus.css', 'utf8');
+    expect(css).toMatch(/\.evs-page \.grp\[data-testid='paused-card'\]\s*\{\s*padding:\s*0;\s*\}/);
+    mount();
+    expect(screen.getByTestId('paused-card').className).toBe('grp');
+  });
+});
+
 describe('PausedCard', () => {
   it('shows Back on <day> from ws.backOn and the auto-live line', () => {
     mount();

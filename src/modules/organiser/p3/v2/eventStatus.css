@@ -103,4 +103,6 @@
 .pu-paused .pp-btn { box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 12px; background: #272030; color: #f1ecf5; border: 1px solid #493e57; border-radius: 12px; font: 400 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
 .pu-paused .pp-go { background: #fb8a3c; border-color: #fb8a3c; color: #1b1208; font-weight: 800; }
 .pu-paused .pp-btn:disabled { cursor: default; opacity: .6; }
+/* pause-until W6: the shell page (.evs-page) already gives a 16px gutter; .ev2 .grp added a second 16px, so the card sat 16px in on each side of mockup v5 screen G. Paused card only. */
+.evs-page .grp[data-testid='paused-card'] { padding: 0; }
 .pp-note { margin: 0; font-size: 14px; line-height: 20px; color: #696969; }
