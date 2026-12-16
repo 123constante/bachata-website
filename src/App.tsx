@@ -13,6 +13,7 @@ import { CityProvider } from "@/contexts/CityContext";
 import { AppChrome } from "@/components/AppChrome";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { reportClientErrorLazy } from "@/lib/reportClientErrorLazy";
+import { AccountSwapGate } from "@/components/AccountSwapGate";
 
 // Global query defaults: 60s staleTime, single retry, refetch on window focus.
 // Per-query staleTimes (2--5 min) still override where set.
@@ -140,6 +141,7 @@ export const AppProviders = ({ children, client }: { children: ReactNode; client
 export const AppShell = () => (
   <>
     <ScrollToTop />
+    {flags.severalEmails && <AccountSwapGate />}
     <CityProvider>
       <SearchProvider>
         {flags.nearMe ? (
