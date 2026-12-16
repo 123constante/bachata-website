@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useSetupScreen } from '@/lib/focusMode';
 import { fetchMyDancerEdit, saveMyDancerProfile } from '@/modules/dancer-app/api/rpc';
 import { saveMyRole } from '@/modules/areas/shared/areaApi';
 import { roleErrorMessage } from '@/modules/areas/shared/errorCopy';
@@ -34,6 +35,9 @@ export default function ClassJoinPage() {
   const [levels, setLevels] = useState<string[]>([]);
 
   const [attempt, setAttempt] = useState(0);
+
+  // The details step is a setup screen: no site nav (loading, retry, closed, open, done keep it).
+  useSetupScreen(step === 'details' && !authLoading);
 
   useEffect(() => {
     let live = true;
