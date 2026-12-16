@@ -201,7 +201,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // the onSendFailed prop (claim anyone screen fixes) hides the claim page line after a failed first send
     const proof = createHash('sha256').update(read('shared/components/EmailCodeProof.tsx').replace(/ motion-reduce:animate-none/g, '')).digest('hex');
     // claim anyone removed tracking-widest from the claim-screen code box (codeProofPlain only)
-    expect(proof).toBe('ceca98691ff1587db7ba8f950e870055c917d21d21d56102897298a332e1cbc4');
+    // several emails C1c (PR #3415): behind severalEmails, verify waits for the account swap before onProven
+    expect(proof).toBe('f04ac418cd9de75ef73455c090ea3e757ffcadc22a8a650d700f06d64eef3076');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {
