@@ -26,7 +26,7 @@ const text = () => document.body.textContent ?? '';
 describe('PausedCard', () => {
   it('shows Back on <day> from ws.backOn and the auto-live line', () => {
     mount();
-    expect(screen.getByTestId('paused-head').textContent).toBe('Paused, back Wed 20 Jan');
+    expect(screen.getByTestId('paused-head').textContent).toBe('Paused, back Wed 20 Jan 2027'); // W5 year rule: next year prints the year
     expect(text()).toContain('Goes live by itself at 6am that day.');
   });
   it('null backOn shows the mockup no-date line and Add a back-on date opens the picker', () => {

@@ -808,6 +808,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
               <EventPausedBanner
                 key={banner}
                 backOn={flags.pauseUntil ? pageModel.page.backOn ?? null : null}
+                pauseUntil={flags.pauseUntil}
               />
             ),
           )}

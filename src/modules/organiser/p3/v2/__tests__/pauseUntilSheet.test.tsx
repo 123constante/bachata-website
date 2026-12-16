@@ -159,7 +159,7 @@ describe('PauseUntilSheet', () => {
     fireEvent.click(btn(/1 month/));
     view.rerender(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={{ text: BLOCK, network: false }} onClose={vi.fn()} onConfirm={view.onConfirm} onClearFailure={view.onClearFailure} />);
     expect(html()).toContain("Can't pause yet");
-    expect(html()).toContain('2 dates before 20 Jan have people booked');
+    expect(html()).toContain('2 dates before 20 Jan 2027 have people booked');
     expect(screen.getByTestId('evs-blocked-nights').textContent).toContain('Wed 16 Dec');
     expect(html()).not.toContain('pause_blocked_by_bookings');
     fireEvent.click(screen.getByTestId('evs-pick-another'));

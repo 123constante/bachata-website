@@ -1,5 +1,6 @@
 import { PauseCircle } from 'lucide-react';
 import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
+import { longDay } from '@/modules/organiser/p3/v2/eventStatusModel';
 
 // Reachable since admin #716/#718 (2026-10-08): a paused series WITH a past
 // public date resolves (200, indexable, in the sitemap). This line is the page's
@@ -20,8 +21,16 @@ export const backOnLabel = (backOn: string | null | undefined, now: Date = new D
   return `${part({ weekday: 'short' })} ${d.getUTCDate()} ${part({ month: 'short' })}`;
 };
 
-export const EventPausedBanner = ({ backOn = null }: { backOn?: string | null } = {}) => {
-  const label = backOnLabel(backOn);
+/** pause-until W5 (flag ON): "Wed 20 Jan", or "Wed 20 Jan 2027" by the ONE year rule (organiser longDay);
+ *  null unless backOn is a real YYYY-MM-DD key today or later (London). */
+export const backOnLongLabel = (backOn: string | null | undefined, now: Date = new Date()): string | null => {
+  if (!backOn || !isRealDateKey(backOn)) return null;
+  const today = londonTodayKey(now);
+  return backOn < today ? null : longDay(backOn, today);
+};
+
+export const EventPausedBanner = ({ backOn = null, pauseUntil = false }: { backOn?: string | null; pauseUntil?: boolean } = {}) => {
+  const label = pauseUntil ? backOnLongLabel(backOn) : backOnLabel(backOn);
   return (
     <div
       className="w-full border-b-2 border-slate-600 px-4 py-2.5 text-white shadow-lg"
@@ -36,18 +45,18 @@ export const EventPausedBanner = ({ backOn = null }: { backOn?: string | null } 
         <PauseCircle className="h-4 w-4 shrink-0 mt-[1px]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-bold leading-tight tracking-[-0.01em]">
-            On hiatus &mdash; no upcoming dates
+            {pauseUntil ? <>On hiatus &middot; PAUSED</> : <>On hiatus &mdash; no upcoming dates</>}
           </div>
           <div className="mt-0.5 text-[11px] leading-tight opacity-90">
             {label ? `Back on ${label}.` : 'Check back later or follow the organiser for updates.'}
           </div>
         </div>
-        <span
+        {!pauseUntil && (<span
           className="shrink-0 rounded-[3px] bg-white px-1.5 py-0.5 text-[9px] font-black tracking-[0.1em] text-slate-600"
           aria-hidden="true"
         >
           PAUSED
-        </span>
+        </span>)}
       </div>
     </div>
   );
