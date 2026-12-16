@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+import './posterSignup.css';
+
+/** Number of questions in the sign-up poster flow (flags.dancerSignupPoster). */
+export const POSTER_TOTAL = 9;
+
+type Props = {
+  /** 1-based position; omitted = no counter (a Home bio top-up). */
+  n?: number;
+  /** Back on every step after the first. */
+  onBack?: () => void;
+  children: ReactNode;
+};
+
+/** Poster frame for the sign-up questions: counter line, Back, then the step body. Look only; the body is today's card. */
+export const PosterFrame = ({ n, onBack, children }: Props) => (
+  <div className="poster-signup" data-testid="poster-frame">
+    <div className="poster-signup-top">
+      {onBack ? (
+        <button type="button" className="poster-signup-back" data-testid="onboarding-back" aria-label="Back" onClick={onBack}>
+          &lsaquo;
+        </button>
+      ) : null}
+      {n ? (
+        <span className="poster-signup-n" data-testid="poster-step" aria-label={`Step ${n} of ${POSTER_TOTAL}`}>
+          {n} of {POSTER_TOTAL}
+        </span>
+      ) : null}
+    </div>
+    <div className="poster-signup-mid">{children}</div>
+  </div>
+);
+
+/** Loading state (spec case Loading): same frame, heading, one line and a skeleton bar. */
+export const PosterLoading = () => (
+  <div className="poster-signup" data-testid="onboarding-skeleton" aria-busy="true" aria-label="Loading">
+    <div className="poster-signup-top" />
+    <div className="poster-signup-mid">
+      <h1>One moment</h1>
+      <p>Loading&hellip;</p>
+      <div className="poster-signup-sk" />
+    </div>
+  </div>
+);
