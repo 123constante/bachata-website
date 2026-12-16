@@ -47,6 +47,11 @@ function setup(host: string, over: Partial<SharedSessionDeps> & { jar?: ReturnTy
 const session = (rt: string, pad = 0) =>
   JSON.stringify({ access_token: 'fake.' + 'a'.repeat(pad), refresh_token: rt, expires_at: 1, expires_in: 3600, token_type: 'bearer', user: { id: 'u1' } });
 
+const b64url = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** A session whose access token is a JWT carrying session_id (signature is fake). */
+const withSessionId = (rt: string, sid: string) =>
+  JSON.stringify({ access_token: `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'u1', session_id: sid })}.sig`, refresh_token: rt, expires_at: 1, user: { id: 'u1' } });
+
 // Real shape (survey 2026-12-16, 172 users): user_metadata up to 338 chars, app_metadata 45,
 // one identity with identity_data up to 338. The access token JWT also carries user_metadata.
 const meta = { email: 'x'.repeat(30) + '@example.com', email_verified: true, full_name: 'F'.repeat(40), first_name: 'F'.repeat(20), last_name: 'L'.repeat(20), phone_verified: false, sub: '00000000-0000-0000-0000-000000000000', avatar_url: 'https://example.com/' + 'p'.repeat(32) };
@@ -199,6 +204,44 @@ describe('sharedSessionStorage', () => {
     reader.local.setItem(KEY, session('own'));
     expect(reader.s.getItem(KEY)).toBe(session('own'));
     expect(jar.store.has('bc_sess.n')).toBe(true);
+  });
+
+  // Slice 3: a new sign-in in a tab that still holds an old session is told apart from a refresh by the
+  // access token session_id (a refresh keeps it, a sign-in gets a new one).
+  it('stale tab holding s1, signed out elsewhere, signs in again with no read between: s2 is shared', () => {
+    const jar = fakeJar();
+    const tab = setup('night.bachatacalendar.co.uk', { jar });
+    tab.s.setItem(KEY, withSessionId('r1', 's1'));
+    markSignedOut(setup('www.bachatacalendar.co.uk', { jar }).deps);
+    tab.s.setItem(KEY, withSessionId('r2', 's2'));
+    expect(jar.store.has('bc_out')).toBe(false);
+    expect(setup('www.bachatacalendar.co.uk', { jar }).s.getItem(KEY)).toBe(withSessionId('r2', 's2'));
+  });
+
+  it('same session_id refresh after a sign-out elsewhere: marker stays, no cookie', () => {
+    const jar = fakeJar();
+    const tab = setup('night.bachatacalendar.co.uk', { jar });
+    tab.s.setItem(KEY, withSessionId('r1', 's1'));
+    markSignedOut(setup('www.bachatacalendar.co.uk', { jar }).deps);
+    tab.s.setItem(KEY, withSessionId('r1b', 's1'));
+    expect(jar.store.get('bc_out')).toBe('1');
+    expect(jar.store.has('bc_sess.n')).toBe(false);
+  });
+
+  it.each([
+    ['new value has no access_token', withSessionId('r1', 's1'), JSON.stringify({ refresh_token: 'r2' })],
+    ['new value has a garbage access_token', withSessionId('r1', 's1'), JSON.stringify({ access_token: 'x.!!!.y', refresh_token: 'r2' })],
+    ['new token payload has no session_id', withSessionId('r1', 's1'), session('r2')],
+    ['held value has no session_id', session('r1'), withSessionId('r2', 's2')],
+    ['new value is not JSON', withSessionId('r1', 's1'), 'not json'],
+  ])('%s after a sign-out elsewhere: marker stays, no throw', (_name, held, next) => {
+    const jar = fakeJar();
+    const tab = setup('night.bachatacalendar.co.uk', { jar });
+    tab.s.setItem(KEY, held);
+    markSignedOut(setup('www.bachatacalendar.co.uk', { jar }).deps);
+    expect(() => tab.s.setItem(KEY, next)).not.toThrow();
+    expect(jar.store.get('bc_out')).toBe('1');
+    expect(jar.store.has('bc_sess.n')).toBe(false);
   });
 
   it('a 3-chunk session (over the 2-chunk ceiling) stays in localStorage only', () => {

@@ -171,6 +171,26 @@ function refreshTokenOf(value: string | null): string | null {
   }
 }
 
+/**
+ * The `session_id` claim of the access token JWT in a session value, or null when absent or unreadable.
+ * A refresh keeps the id; a new sign-in gets a new one. Never throws.
+ */
+function sessionIdOf(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const o = JSON.parse(value) as { access_token?: unknown; currentSession?: { access_token?: unknown } } | null;
+    const at = o?.access_token ?? o?.currentSession?.access_token;
+    if (typeof at !== 'string') return null;
+    const part = at.split('.')[1];
+    if (!part) return null;
+    const payload = JSON.parse(decodeSessionValue(part)) as { session_id?: unknown } | null;
+    const id = payload?.session_id;
+    return typeof id === 'string' && id !== '' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- cookie session read / write ----------
 
 /** TORN = another tab is mid-write (chunk generations differ): not a sign-out, nothing is deleted. */
@@ -284,9 +304,14 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
    * wipe it (removeItem), and a held token tells a background refresh apart from a new sign-in (setItem).
    */
   let heldRefreshToken: string | null = null;
+  /** The access token session_id of the held session: set and cleared exactly with heldRefreshToken. */
+  let heldSessionId: string | null = null;
   let initialised = false;
   const hold = (value: string | null) => {
-    if (!initialised) heldRefreshToken = refreshTokenOf(value);
+    if (!initialised) {
+      heldRefreshToken = refreshTokenOf(value);
+      heldSessionId = sessionIdOf(value);
+    }
     initialised = true;
     return value;
   };
@@ -307,6 +332,7 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
           // sign-in (writes the cookie, clears bc_out), not a background refresh.
           lsRemove(d, key);
           heldRefreshToken = null;
+          heldSessionId = null;
           initialised = true;
           return null;
         }
@@ -334,11 +360,18 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
         if (!shared(key)) return;
         const signedOut = readJar(d).get(SIGNED_OUT_COOKIE) === '1';
         const refresh = initialised && heldRefreshToken !== null;
+        const prevSessionId = heldSessionId;
         initialised = true;
         heldRefreshToken = refreshTokenOf(value);
+        heldSessionId = sessionIdOf(value);
         // Signed out elsewhere: a background refresh of a tab that still holds a session must not sign
-        // everyone back in. Only a new sign-in (this tab held no session) clears the marker.
-        if (signedOut && refresh) return;
+        // everyone back in. Only a new sign-in clears the marker: this tab held no session, or it held one
+        // and the new value carries a DIFFERENT session_id (signed in again with no read in between).
+        // Same id, or either id missing = a refresh: fail closed, the marker stays.
+        if (signedOut && refresh) {
+          const newSignIn = prevSessionId !== null && heldSessionId !== null && prevSessionId !== heldSessionId;
+          if (!newSignIn) return;
+        }
         writeSharedSession(d, value); // refused (size / blocked) = localStorage only
         if (signedOut) deleteCookie(d, SIGNED_OUT_COOKIE);
       } catch {
@@ -352,6 +385,7 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
         if (!shared(key)) return;
         const held = heldRefreshToken;
         heldRefreshToken = null;
+        heldSessionId = null;
         initialised = true;
         const current = readSharedSession(d);
         if (current === null || current === TORN) return;
