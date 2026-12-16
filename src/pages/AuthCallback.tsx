@@ -18,6 +18,8 @@ import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { flags } from "@/lib/featureFlags";
+import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
+import { appWelcomeHref } from "@/lib/accountRouting";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
 import {
@@ -30,6 +32,7 @@ import {
   SET_MY_ROLE_INTENT_RPC,
   armPostLoginPrompt,
   choseTeacherOrDj,
+  clearPostLoginPrompt,
   holdsSeatFromOrganiserHome,
   isDanceRoleValue,
   isFirstSignIn,
@@ -135,6 +138,9 @@ const AuthCallback = () => {
   // then shows "Already listed?" instead, and its Continue lands where that landing was going.
   const alreadyListedPending = useRef(false);
   const [alreadyListedTo, setAlreadyListedTo] = useState<string | null>(null);
+  // flags.dancerSignupPoster: the account's first sign-in with an unfinished profile. Every landing then
+  // goes through the questions (/app/welcome) carrying the destination today's rules chose.
+  const posterWelcome = useRef(false);
 
   // Pages claimed at this sign-in: kept for organiser Home, which draws the notice in its own
   // flow with a 44 px Close until it is closed ("Tell us" is the only way to undo a claim that
@@ -145,7 +151,9 @@ const AuthCallback = () => {
   // Every signed-in landing goes through here. On Home the notice is Home's own line, so no toast
   // covers its rows (review finding 7). Anywhere else (a return path wins, D37) a SHORT toast says
   // it on that page too; never Infinity, because the shared toast sits mid-screen.
-  const land = (path: string) => {
+  const land = (target: string) => {
+    // An event return leaves this origin (leaveForEvent) and cannot ride a same-site query: it keeps today's landing.
+    const path = posterWelcome.current && !(eventReturn && target === eventReturn) ? appWelcomeHref(target) : target;
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -247,6 +255,20 @@ const AuthCallback = () => {
       // holds the sign-in; empty on any failure.
       claimedRef.current = await claimOrganisersAtSignIn(user.id);
 
+      // Sign-up poster: a FIRST sign-in whose dancer profile is unfinished goes to the questions. A failed or
+      // slow completeness read (or any non-"incomplete" answer) keeps today's landing; it never blocks the sign-in.
+      if (flags.dancerSignupPoster && isFirstSignIn(user)) {
+        try {
+          const completion = await withTimeout(fetchProfileCompletion());
+          posterWelcome.current = completion !== "timeout" && completion.status === "incomplete";
+        } catch {
+          posterWelcome.current = false;
+        }
+        // The questions carry the destination themselves: an armed finish-profile hop would
+        // replace to /finish-profile and drop it (onwardReturnTo drops /app/welcome paths).
+        if (posterWelcome.current) clearPostLoginPrompt();
+      }
+
       try {
         const pendingRole = localStorage.getItem("pending_profile_role");
         const isSignupFlow = callbackMode === "signup" || (callbackMode !== "signin" && Boolean(pendingRole));
@@ -256,19 +278,20 @@ const AuthCallback = () => {
         let pendingRoles: string | null = null;
         try {
           pendingRoles = localStorage.getItem(PENDING_ROLE_INTENT_KEY);
-          localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
+          // The questions' role step reads the pending ticks: leave them there.
+          if (!posterWelcome.current) localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
         } catch { /* unreadable: the metadata still carries them */ }
         const signupRoles = isSignupFlow ? readSignupRoles(pendingRoles, user.user_metadata?.[ROLE_INTENT_META_KEY]) : null;
         let holdsOrganiserSeat: boolean | null = claimedRef.current.length > 0 ? true : null;
         if (signupRoles) {
           // Only the account's FIRST sign-in records: set_my_role_intent_v1 replaces the stored roles, and the
           // sign-up form used again on an existing account must not overwrite what it chose then.
-          if (isFirstSignIn(user)) await recordRoleIntent(signupRoles);
+          if (isFirstSignIn(user) && !posterWelcome.current) await recordRoleIntent(signupRoles);
           if (holdsOrganiserSeat === null && choseTeacherOrDj(signupRoles)) holdsOrganiserSeat = await readHoldsOrganiserSeat();
           signupRolesRef.current = signupRoles;
           holdsSeatRef.current = holdsOrganiserSeat;
           // A sign-up from a claim link (either switch on) already holds the link that claims the page: no "Already listed?" step.
-          alreadyListedPending.current = showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status })
+          alreadyListedPending.current = !posterWelcome.current && showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status })
             && !((TEACHER_CLAIM_SIGNUP_ENABLED || CLAIM_ANYONE_ENABLED) && isTeacherClaimReturnTo(safeReturnTo));
         }
         // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the

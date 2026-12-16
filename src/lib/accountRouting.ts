@@ -17,6 +17,7 @@
  */
 
 import { sanitizeReturnTo } from './authRouting';
+import { flags } from './featureFlags';
 import type { DeletionLanding } from './accountDeletion';
 import { ACCOUNT_HOME_PATH, isAccountPath } from './accountPaths';
 import { P3_START_PATH } from './p3StartPath';
@@ -553,6 +554,8 @@ export type OldDancerHomeFacts = {
   profile: 'complete' | 'incomplete' | 'no_profile' | 'error' | 'loading' | 'signed_out' | null;
   /** /finish-profile's ?returnTo= (the gated page the person wanted): it rides on into onboarding. */
   returnTo?: string | null;
+  /** Sign-up poster switch; omitted = flags.dancerSignupPoster. */
+  poster?: boolean;
 };
 
 /**
@@ -570,6 +573,8 @@ export type OldDancerHomeFacts = {
  */
 export const oldDancerHomeRedirect = (f: OldDancerHomeFacts): string | null => {
   if (!f.allowed) return null;
+  // flags.dancerSignupPoster: /finish-profile of an unfinished profile always goes to the questions, returnTo carried on.
+  if (f.view === 'finish' && f.profile === 'incomplete' && (f.poster ?? flags.dancerSignupPoster)) return appWelcomeHref(f.returnTo);
   // An explicit returnTo wins before the home check: an organiser whose dancer
   // profile is unfinished is sent here by the /account/o gate (M35).
   const explicit = f.view === 'finish' && onwardReturnTo(f.returnTo) !== null;

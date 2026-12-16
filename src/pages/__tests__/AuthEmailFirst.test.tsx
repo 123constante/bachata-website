@@ -289,8 +289,9 @@ describe('flag ON: S2 fix round 1', () => {
         expect(sel.trim().startsWith('.ap[data-look="poster"]')).toBe(true);
       }
     }
-    expect(css).toMatch(/\.ap-tc \{[^}]*margin: 6px 0 18px/);
-    expect(css).toMatch(/\.ap-q \{[^}]*min-height: 38px;[^}]*padding: 6px 12px/);
+    expect(css).toMatch(/\.ap-tc \{[^}]*margin: 6px 0;/);
+    expect(css).toMatch(/\.ap-f \+ \.ap-tc \{[^}]*margin-bottom: 18px/);
+    expect(css).toMatch(/\.ap-q \{[^}]*min-height: 38px;[^}]*padding: 1px 6px/);
   });
 
   it('a refused code is never sent again: the button stays off until the digits change', async () => {
