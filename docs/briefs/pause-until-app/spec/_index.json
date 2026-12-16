@@ -1,54 +1,66 @@
 [
  {
   "case": "event-page",
-  "elements": 23
- },
- {
-  "case": "back-on",
-  "elements": 30
- },
- {
-  "case": "blocked",
-  "elements": 24
- },
- {
-  "case": "paused",
   "elements": 26
  },
  {
-  "case": "email-day-before",
-  "elements": 24
+  "case": "back-on",
+  "elements": 36
  },
  {
-  "case": "public",
-  "elements": 22
+  "case": "blocked",
+  "elements": 27
  },
  {
-  "case": "admin",
+  "case": "paused",
   "elements": 30
  },
  {
+  "case": "email-day-before",
+  "elements": 27
+ },
+ {
+  "case": "public",
+  "elements": 33
+ },
+ {
+  "case": "admin",
+  "elements": 34
+ },
+ {
+  "case": "admin-not-sure",
+  "elements": 34
+ },
+ {
+  "case": "admin-2027",
+  "elements": 34
+ },
+ {
   "case": "loading",
-  "elements": 24
+  "elements": 27
  },
  {
   "case": "error",
-  "elements": 25
+  "elements": 28
  },
  {
   "case": "no-signal",
-  "elements": 23
+  "elements": 26
  },
  {
   "case": "email-refused",
-  "elements": 24
+  "elements": 27
  },
  {
   "case": "email-30day",
-  "elements": 24
+  "elements": 27
  },
  {
   "case": "email-link",
-  "elements": 21
+  "elements": 24
+ },
+ {
+  "case": "change-date",
+  "elements": 38
  }
 ]
