@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
  * Brief face-photo2-s4: with flags.facePhoto2 on, the dancer photo screen FRAMES the crop at Next (never the original
- * file). ok = today's preview; refused = stay in the crop with the reason, nothing uploads; zoom = "We zoomed in",
+ * file). ok = today's preview; refused = the refused card (specs 3-6: reason + one button), nothing uploads; zoom = "We zoomed in",
  * and only the zoomed square is saved, only after "Use this photo". Late answers are ignored. Flag off = main.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FrameResult } from '@/lib/faceFrame';
 
 const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true } }));
@@ -35,6 +35,8 @@ const SQUARE = new Blob(['zoomed square'], { type: 'image/jpeg' });
 const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
 const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
 let uploaded: Blob[] = [];
+/** Run after each test even when it fails, so a held upload or an offline event cannot leak into the next test. */
+let undo: Array<() => void> = [];
 let crops: Blob[] = [];
 let frame: ReturnType<typeof vi.fn>;
 let check: ReturnType<typeof vi.fn>;
@@ -68,6 +70,8 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
 });
 afterEach(() => {
+  undo.forEach((f) => f());
+  undo = [];
   cleanup();
   resetShell();
   vi.restoreAllMocks();
@@ -106,7 +110,13 @@ describe('before picking (spec 1)', () => {
     expect(screen.getByLabelText('Upload photo')).toBeTruthy();
     expect(screen.queryByTestId('photo-input-camera')).toBeNull();
     expect(screen.queryByText(/Choose from my photos/)).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Add your photo');
+    // s4b: the spec title is an 18px h3 inside the card, with the button; no shell h1.
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    const title = screen.getByRole('heading', { level: 3 });
+    expect(title.textContent).toBe('Add your photo');
+    const card = title.parentElement as HTMLElement;
+    expect(card.contains(screen.getByTestId('photo-actions'))).toBe(true);
+    expect(card.contains(screen.getByLabelText('Upload photo'))).toBe(true);
   });
   it('a saved photo: the rule without the examples', async () => {
     await open();
@@ -134,11 +144,11 @@ describe('Next frames the crop', () => {
   });
 
   it.each([
-    ['far', /You’re too far away\. Choose a closer photo\./],
+    ['far', /You\u2019re too far away\. Choose a closer photo\./],
     ['many', /more than one person/],
     ['cut', /Drag to fit your face in, or choose another photo/],
-    ['none', /can’t see a real face/],
-  ] as const)('refused %s: stays in the crop with the reason, never uploads', async (reason, words) => {
+    ['none', /can\u2019t see a real face/],
+  ] as const)('refused %s: the refused card (specs 3-6), never uploads', async (reason, words) => {
     frame.mockResolvedValue({ kind: 'refused', reason });
     const { backend } = await open();
     await toCrop();
@@ -147,10 +157,21 @@ describe('Next frames the crop', () => {
     expect(box.textContent).toMatch(words);
     expect(box.querySelector('img')?.getAttribute('src')).toMatch(/^blob:url-/);
     expect(URL.createObjectURL).toHaveBeenCalledWith(crops[0]);
-    expect(screen.getByTestId('photo-crop')).toBeTruthy();
+    // s4b: reason plus ONE "Choose another photo"; no crop box, slider, Next or second button.
+    const card = screen.getByTestId('photo-refused');
+    expect(screen.queryByTestId('photo-crop')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-box')).toBeNull();
+    expect(screen.queryByTestId('photo-zoom')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-done')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-another')).toBeNull();
     expect(screen.queryByTestId('photo-preview')).toBeNull();
     expect(screen.queryByTestId('zoom-confirm')).toBeNull();
-    expect(screen.getByTestId('photo-crop-another').textContent).toBe('Choose another photo');
+    expect(card.querySelectorAll('button')).toHaveLength(0);
+    const another = screen.getByTestId('photo-refused-another');
+    expect(another.textContent).toBe('Choose another photo');
+    expect(within(card).getByRole('heading', { level: 3 }).textContent).toBe('Add your photo');
+    expect(within(card).getByTestId('face-rule')).toBeTruthy();
+    expect(within(card).getByTestId('photo-actions').contains(another)).toBe(true);
     expect(screen.queryByTestId('face-help')).toBeNull();
     expect(uploaded).toEqual([]);
     expect(backend.writes).toBe(0);
@@ -162,8 +183,26 @@ describe('Next frames the crop', () => {
     await toCrop();
     await next();
     await screen.findByTestId('face-refusal');
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    // "Choose another photo" opens the picker straight away: the new pick goes to the crop.
+    await act(async () => { fireEvent.change(screen.getByTestId('photo-refused-input'), { target: { files: [FILE] } }); });
+    await screen.findByTestId('photo-crop');
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
     await next();
     await screen.findByTestId('face-help');
+    expect(frame).toHaveBeenCalledTimes(2);
+  });
+
+  it('a file the picker cannot use from the refused card: back to picking with the words', async () => {
+    frame.mockResolvedValue({ kind: 'refused', reason: 'far' });
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-refused');
+    const bad = new File(['x'], 'notes.txt', { type: 'text/plain' });
+    await act(async () => { fireEvent.change(screen.getByTestId('photo-refused-input'), { target: { files: [bad] } }); });
+    await screen.findByTestId('photo-pick');
+    expect(screen.getByTestId('photo-refusal')).toBeTruthy();
   });
 
   it('while framing: Next reads "Checking your photo" and is off; Choose another is off', async () => {
@@ -173,7 +212,7 @@ describe('Next frames the crop', () => {
     await toCrop();
     await next();
     const btn = screen.getByTestId('photo-crop-done') as HTMLButtonElement;
-    expect(btn.textContent).toBe('Checking your photo…');
+    expect(btn.textContent).toBe('Checking your photo\u2026');
     expect(btn.disabled).toBe(true);
     expect((screen.getByTestId('photo-crop-another') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { d.resolve({ kind: 'ok' }); });
@@ -232,6 +271,51 @@ describe('zoom (spec 2)', () => {
     expect(uploaded).toEqual([]);
     expect(backend.writes).toBe(0);
     expect(backend.current()?.avatar_url).toBe(OLD);
+  });
+});
+
+describe('zoom: Saving locks the screen (review 3367-r1 B2)', () => {
+  it('no Back while Saving; leaving by a tab during Saving: the save lands, no second redirect', async () => {
+    frame.mockResolvedValue(zoomed());
+    const up = deferred<string>();
+    photoScreenDeps.flow.upload = async (b) => { uploaded.push(b); return up.promise; };
+    undo.push(() => up.resolve(NEW));
+    const { backend, location } = await open('/app/me/photo?return=/app/home');
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    expect(screen.getByTestId('photo-back')).toBeTruthy();
+    await tap(/Use this photo/);
+    expect(screen.getByText(/Saving/)).toBeTruthy();
+    expect(screen.queryByTestId('photo-back')).toBeNull();
+    expect((screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Choose another photo/ }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByTestId('dancer-app-tab-nights')); });
+    const there = location();
+    expect(there).not.toBe('/app/home');
+    await act(async () => { up.resolve(NEW); });
+    await waitFor(() => expect(backend.writes).toBe(1));
+    expect(location()).toBe(there);
+  });
+
+  it('offline: "Use this photo" is disabled and looks it; Choose another still works', async () => {
+    frame.mockResolvedValue(zoomed());
+    const { backend } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    undo.push(() => window.dispatchEvent(new Event('online')));
+    await act(async () => { window.dispatchEvent(new Event('offline')); });
+    const use = screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement;
+    expect(use.disabled).toBe(true);
+    expect(use.style.opacity).toBe('0.6');
+    await tap(/Use this photo/);
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+    expect((screen.getByRole('button', { name: /Choose another photo/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(use.disabled).toBe(false);
+    expect(use.style.opacity).toBe('1');
   });
 });
 
