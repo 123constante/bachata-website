@@ -62,7 +62,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('switch', () => {
-  it('off: today’s Teachers waiting page, the people list is never asked for', async () => {
+  it('off: today\u2019s Teachers waiting page, the people list is never asked for', async () => {
     sw.on = false; api.teachers.mockResolvedValue([]);
     render(wrap());
     expect(await screen.findByText('Teachers waiting')).toBeTruthy();
@@ -89,14 +89,14 @@ describe('list', () => {
   it('rows: roles, city, photo, classes only for teachers, link states, pair', async () => {
     render(wrap());
     await screen.findAllByTestId('people-row');
-    expect(rowOf('Jeff').textContent).toContain('Teacher, DJ, Dancer · London · photo · 106 upcoming classes');
-    expect(rowOf('Melita Somos').textContent).toContain('Link sent · re-make');
+    expect(rowOf('Jeff').textContent).toContain('Teacher, DJ, Dancer \u00b7 London \u00b7 photo \u00b7 106 upcoming classes');
+    expect(rowOf('Melita Somos').textContent).toContain('Link sent \u00b7 re-make');
     expect(rowOf('Kimberly').textContent).toContain('Link expired');
-    expect(rowOf('Joey Brooks').textContent).toContain('DJ, Dancer · London · photo');
+    expect(rowOf('Joey Brooks').textContent).toContain('DJ, Dancer \u00b7 London \u00b7 photo');
     expect(rowOf('Joey Brooks').textContent).not.toMatch(/upcoming/);
-    expect(rowOf('Bobby Blanco').textContent).toContain('DJ · no photo');
+    expect(rowOf('Bobby Blanco').textContent).toContain('DJ \u00b7 no photo');
     const pair = rowOf('Marchant & Davina');
-    expect(pair.textContent).toContain('Teacher · no photo · 17 upcoming classes');
+    expect(pair.textContent).toContain('Teacher \u00b7 no photo \u00b7 17 upcoming classes');
     expect(pair.textContent).toContain('Two people on one profile. Make this one by hand.');
     expect(screen.getByRole('button', { name: 'Make by hand' })).toHaveProperty('disabled', true);
     expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(5);
@@ -110,10 +110,10 @@ describe('list', () => {
     expect(api.people).toHaveBeenLastCalledWith('Lobo');
     expect(screen.getByTestId('people-header').textContent).toBe('1 person waiting to claim their profile');
   });
-  it('loading: Loading… and no count', () => {
+  it('loading: Loading\u2026 and no count', () => {
     api.people.mockReturnValue(new Promise(() => {}));
     render(wrap());
-    expect(screen.getByRole('status').textContent).toBe('Loading…');
+    expect(screen.getByRole('status').textContent).toBe('Loading\u2026');
     expect(screen.queryByTestId('people-header')).toBeNull();
   });
   it('loaderr: load error, no count', async () => {
@@ -139,7 +139,7 @@ describe('copy link', () => {
     await waitFor(() => expect(share).toHaveBeenCalledWith({ text: msg }));
     expect(api.issue).toHaveBeenCalledWith('jeff');
     expect(clip).not.toHaveBeenCalled();
-    await waitFor(() => expect(rowOf('Jeff').textContent).toContain('Link sent · re-make'));
+    await waitFor(() => expect(rowOf('Jeff').textContent).toContain('Link sent \u00b7 re-make'));
     expect(screen.queryByText('Copied')).toBeNull();
   });
   it('copied: share cancelled falls back to the clipboard', async () => {
@@ -148,7 +148,7 @@ describe('copy link', () => {
     copyIn('Jeff');
     expect(await screen.findByText('Copied')).toBeTruthy();
     expect(clip).toHaveBeenCalledWith(msg);
-    expect(rowOf('Jeff').textContent).toContain('Link sent · re-make');
+    expect(rowOf('Jeff').textContent).toContain('Link sent \u00b7 re-make');
   });
   it('copied: no share sheet copies straight away', async () => {
     render(wrap()); await screen.findAllByTestId('people-row');
@@ -199,7 +199,7 @@ describe('gate', () => {
   });
   it('checking', () => {
     Object.assign(gate, { admin: false, pending: true }); render(wrap());
-    expect(screen.getByText('One moment…')).toBeTruthy();
+    expect(screen.getByText('One moment\u2026')).toBeTruthy();
   });
   it('checkerr', () => {
     Object.assign(gate, { admin: false, error: true }); render(wrap());
@@ -216,7 +216,9 @@ describe('name and facts', () => {
     [{ displayName: null, djName: null }, 'This person'],
   ])('%o -> %s', (p, want) => expect(personName(p)).toBe(want));
   it('one class is singular; dancer only has no classes', () => {
-    expect(personFacts(P({ profileId: 'x', roles: ['teaching'], upcomingClasses: 1 }))).toBe('Teacher · London · photo · 1 upcoming class');
-    expect(personFacts(P({ profileId: 'y', roles: ['dancing'], upcomingClasses: 4 }))).toBe('Dancer · London · photo');
+    expect(personFacts(P({ profileId: 'x', roles: ['teaching'], upcomingClasses: 1 }))).toBe('Teacher \u00b7 London \u00b7 photo \u00b7 1 upcoming class');
+    expect(personFacts(P({ profileId: 'y', roles: ['dancing'], upcomingClasses: 4 }))).toBe('Dancer \u00b7 London \u00b7 photo');
+    // Prod has 2 unclaimed people with no role at all: no leading separator.
+    expect(personFacts(P({ profileId: 'z', roles: [], cityName: null, hasPhoto: false }))).toBe('no photo');
   });
 });

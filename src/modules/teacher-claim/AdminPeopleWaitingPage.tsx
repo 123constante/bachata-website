@@ -21,7 +21,7 @@ export function personName(p: Pick<UnclaimedPerson, 'displayName' | 'djName'>): 
   return p.djName ?? p.displayName ?? 'This person';
 }
 
-/** Roles · city · photo · upcoming classes (teachers only). */
+/** Roles \u00b7 city \u00b7 photo \u00b7 upcoming classes (teachers only). */
 export function personFacts(p: UnclaimedPerson): string {
   const n = p.upcomingClasses;
   return [
@@ -29,7 +29,7 @@ export function personFacts(p: UnclaimedPerson): string {
     p.cityName,
     p.hasPhoto ? 'photo' : 'no photo',
     p.roles.includes('teaching') ? `${n} upcoming ${n === 1 ? 'class' : 'classes'}` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' \u00b7 ');
 }
 
 function Body() {
@@ -85,7 +85,7 @@ function Body() {
         {rows.map((p) => {
           const name = personName(p);
           const sent = p.linkStatus === 'open' || madeIds.has(p.profileId);
-          const status = p.isPair ? null : sent ? 'Link sent · re-make' : p.linkStatus === 'expired' ? 'Link expired' : null;
+          const status = p.isPair ? null : sent ? 'Link sent \u00b7 re-make' : p.linkStatus === 'expired' ? 'Link expired' : null;
           return (
             <li key={p.profileId} className="mb-[8px] rounded-[12px] border border-border p-[12px]" data-testid="people-row">
               <div className="flex items-center gap-[10px]">
@@ -120,7 +120,7 @@ export default function AdminPeopleWaitingPage() {
   return (
     <GlobalLayout>
       <p className="mx-auto max-w-md px-[16px] pt-[60px] text-center text-[14px]" role={admin.isError ? 'alert' : 'status'}>
-        {admin.isPending ? 'One moment…' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
+        {admin.isPending ? 'One moment\u2026' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
       </p>
     </GlobalLayout>
   );
