@@ -133,9 +133,6 @@ jobs:
           VITE_ENABLE_ORGANISER_TICKETING: 'true'
           # walk-p3-series-pictures: the Pictures sheet with order and cover (flags.organiserPhotoOrder).
           VITE_ENABLE_ORGANISER_PHOTO_ORDER: 'true'
-          # welcome-scroll: the sign-up screens on short phones.
-          VITE_ENABLE_DANCER_ONBOARDING_V3: 'true'
-          VITE_ENABLE_YEARS_LADDER: 'true'
           # walk-p3-create-kinds (fix-1208 r4): turns its missing-mount skip into a failure.
           P3_GEOMETRY_REQUIRED: '1'
         run: npm run test:e2e:p3 -- --shard=${{ matrix.shard }}/${{ matrix.total }}
