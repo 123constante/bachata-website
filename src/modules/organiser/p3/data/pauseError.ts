@@ -6,6 +6,8 @@ type PauseErrorKind = 'retry' | 'blocked' | 'date' | 'notPaused' | 'other';
 export interface PauseError {
   kind: PauseErrorKind;
   nights?: BlockedNight[];
+  /** Which `date` refusal, where the screen words it differently. */
+  why?: 'tooFar' | 'notLater';
 }
 
 /** One blocked date. occurrenceId null = day tickets sold for a date with no night row (admin M2); it has no night screen. */
@@ -33,7 +35,9 @@ export function mapPauseError(raw: string): PauseError {
     const nights = parseNights(text.slice(at + BLOCKED.length));
     return nights ? { kind: 'blocked', nights } : { kind: 'other' };
   }
-  if (/\bback_on_(not_after_today|too_far|not_after_old)\b/.test(text)) return { kind: 'date' };
+  if (/\bback_on_too_far\b/.test(text)) return { kind: 'date', why: 'tooFar' };
+  if (/\bback_on_not_after_old\b/.test(text)) return { kind: 'date', why: 'notLater' };
+  if (/\bback_on_not_after_today\b/.test(text)) return { kind: 'date' };
   if (/\bseries_not_paused\b/.test(text)) return { kind: 'notPaused' };
   return { kind: 'other' };
 }
