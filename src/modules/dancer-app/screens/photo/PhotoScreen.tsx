@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
+import type { CSSProperties, ChangeEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { showShellToast } from '../../shell/shellToast';
 
@@ -52,6 +52,18 @@ const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
 const PHOTO_WELL = 'var(--da-photo-well)';
 /** Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */
 const FACE_TONE = GIG_POSTER_ENABLED ? 'light' : 'dark';
+
+/**
+ * flags.facePhoto2 on the dark look (walk 390x844 against specs 1-6, brief face-photo2-s4): the spec card and its
+ * white / outline buttons, not the app card and the orange pill. The poster look keeps posterPhoto.css.
+ */
+const SPEC_CARD: CSSProperties = {
+  display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 16px', borderRadius: 22,
+  background: '#121212', border: '1px solid #333333', color: '#f5f5f5', fontSize: 15, lineHeight: '21px',
+};
+const SPEC_BUTTON: CSSProperties = { height: 48, minHeight: 48, borderRadius: 8, fontSize: 15, lineHeight: '21px' };
+const SPEC_PRIMARY: CSSProperties = { ...SPEC_BUTTON, border: 'none', background: '#f5f5f5', color: '#111111', fontWeight: 700 };
+const SPEC_SECOND: CSSProperties = { ...SPEC_BUTTON, border: '1px solid #777777', background: 'transparent', color: '#f5f5f5', fontWeight: 400 };
 const GUIDE_INK = 'var(--da-text)';
 
 const GuideOverlay = () => (
@@ -90,6 +102,8 @@ const PhotoScreen = () => {
   // flags.facePhoto2 (brief face-photo2-s4) wins over facePhoto: the crop is framed instead (ok / zoom / refused).
   const face2 = flags.facePhoto2;
   const face = useFaceCheck(flags.facePhoto || face2, face2);
+  const spec = face2 && !GIG_POSTER_ENABLED;
+  const specCard = spec ? SPEC_CARD : undefined;
   // facePhoto2: the zoomed square waiting for "Use this photo" (crop = the judged crop, shown as "Your photo").
   const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
   const [sending, setSending] = useState(false);
@@ -341,7 +355,7 @@ const PhotoScreen = () => {
 
       {phase === 'pick' && (
         <div data-testid="photo-pick" className="grid gap-[12px]">
-          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {face.v2 ? (
               /* Spec 1: the rule, then the examples only while there is no saved photo (12/14 drop them). */
               <div className="grid gap-[14px]">
@@ -378,7 +392,7 @@ const PhotoScreen = () => {
           <StickyActions testId="photo-actions">
             {face.v2 ? (
               /* Spec 1: one button. Without capture, a phone's picker offers the camera and the library. */
-              <label className={`${LINK_PRIMARY} cursor-pointer`}>
+              <label className={`${LINK_PRIMARY} cursor-pointer`} style={spec ? SPEC_PRIMARY : undefined}>
                 Upload photo
                 <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Upload photo" />
               </label>
@@ -401,7 +415,7 @@ const PhotoScreen = () => {
 
       {phase === 'crop' && decoded && (
         <div data-testid="photo-crop" className="grid gap-[12px]">
-          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {face.v2 && <FaceRule v2 />}
             <p className={NOTE_MUTED}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
@@ -457,10 +471,10 @@ const PhotoScreen = () => {
             {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
           </Card>
           <StickyActions testId="photo-actions">
-            <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done">
+            <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done" style={spec ? SPEC_PRIMARY : undefined}>
               {frozen ? <>Checking your photo&hellip;</> : 'Next'}
             </PrimaryButton>
-            <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another">
+            <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another" style={spec ? SPEC_SECOND : undefined}>
               {face.v2 ? 'Choose another photo' : 'Choose a different photo'}
             </GhostButton>
             {backLink}
@@ -471,7 +485,7 @@ const PhotoScreen = () => {
       {phase === 'zoom' && zoom && (
         /* facePhoto2 (spec 2): the crop beside the zoomed square; only the square is saved, only after the tap. */
         <div data-testid="photo-zoom-step" className="grid gap-[12px]">
-          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             <ZoomConfirm
               original={zoom.crop}
               zoomed={zoom.square}
