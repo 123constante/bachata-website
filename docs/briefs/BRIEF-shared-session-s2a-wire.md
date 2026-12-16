@@ -9,11 +9,11 @@ Design: none (no screen change)
 Slice 1 (website#3326, merged) added `createSharedSessionStorage` in src/lib/sharedSessionStorage.ts, not used anywhere. Wire it as the Supabase `auth.storage` and pin the sign-in flow. Switch `sharedSession` (VITE_ENABLE_SHARED_SESSION) stays OFF: with it off the adapter is plain localStorage, exactly as today. Plan: ~/.claude/plans/FEATURE-subdomain-signin-A1.md (S1-S16). Sign-in is risky: keep the diff small.
 
 ## What main lacks
-- client.ts uses the shared adapter in the browser -- grep: createSharedSessionStorage
+- client.ts uses the shared adapter in the browser -- grep: ? createSharedSessionStorage()
 - client.ts pins flowType implicit (S11; today it is the library default, which is implicit in the installed supabase-js; the pin stops a later upgrade or @supabase/ssr from moving it to PKCE) -- grep: flowType: 'implicit'
-- test that no SSR loader or document-cache path reads the Cookie header (S14) -- grep: S14
-- N4 log when a session write is refused for size (log, never throw, never print cookie values) -- grep: refused for size
-- N8 stale comment fixed -- grep: Exported for tests
+- test that no SSR loader or document-cache path reads the Cookie header (S14) -- grep: sharedSessionWiring
+- N4 log when a session write is refused for size (log, never throw, never print cookie values) -- grep: warnRefusedOnce
+- N8 stale comment fixed -- grep: Module-private, covered through the adapter
 
 ## Files
 - src/integrations/supabase/client.ts (edit; it is auto-generated, keep the banner and the SSR-safe `typeof window` guard, edit only the auth block)
@@ -25,7 +25,7 @@ Slice 1 (website#3326, merged) added `createSharedSessionStorage` in src/lib/sha
 ## What to build
 1. client.ts auth block: `storage: typeof window !== 'undefined' ? createSharedSessionStorage() : undefined`, add `flowType: 'implicit'`, keep persistSession, autoRefreshToken, detectSessionInUrl. Import from '@/lib/sharedSessionStorage'. The flag-off path must be byte-for-byte the localStorage behaviour (the adapter already does this: test it through the client wiring test with the flag off).
 2. Hard line from review r2 (N2): no storage read outside auth-js's own lock. Do not add any getItem/localStorage read of the sb key in new code.
-3. N4, N8, N7 as listed. Existing comments in files you edit stay.
+3. N4, N8, N7 as listed. Name the N4 helper `warnRefusedOnce`; the N8 comment text must contain "Module-private, covered through the adapter"; the wiring test file holds the S14 grep pin. Existing comments in files you edit stay.
 4. Run: npx vitest run src/lib/__tests__/sharedSessionStorage.test.ts tests/ssr ; npx tsc --noEmit -p tsconfig.app.json (no new errors in changed files) ; npm run check:mojibake ; node scripts/check-flag-expiry.mjs ; npx knip is run by CI: do not add unused exports. ASCII only.
 
 ## Do NOT touch
