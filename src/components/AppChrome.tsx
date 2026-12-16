@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { GlobalBackground } from '@/components/GlobalBackground';
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { isSignupFocusPath } from '@/lib/focusMode';
+import { isFinishProfilePath, isSignupFocusPath, useIsSetupScreen } from '@/lib/focusMode';
 import { BottomNav } from '@/components/BottomNav';
 import { flags } from '@/lib/featureFlags';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
@@ -76,7 +76,11 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   // screens are focus paths too, but the dancer-app shell draws those itself, so
   // here only the pre-account /auth paths matter (profileComplete is moot there).
   const poster = flags.dancerSignupPoster;
-  const focus = !ownChrome && isSignupFocusPath(pathname, search, false, poster);
+  const setupScreen = useIsSetupScreen();
+  // Setup screens (profile-state driven, or /finish-profile) are focus mode, and always draw
+  // FocusHeader + its spacer, also with the poster flag on.
+  const setupFocus = !ownChrome && (setupScreen || isFinishProfilePath(pathname));
+  const focus = setupFocus || (!ownChrome && isSignupFocusPath(pathname, search, false, poster));
   const siteChrome = !ownChrome && !focus;
   // `user` is null on the server and on the first client render alike (auth
   // resolves after hydration), so this cannot cause a hydration mismatch.
@@ -94,13 +98,13 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
     <ProfileGateContext.Provider value={gateValue}>
       <GlobalBackground />
       {siteChrome && <GlobalHeader />}
-      {focus && !poster && (
+      {focus && (!poster || setupFocus) && (
         <Suspense fallback={null}>
           <FocusHeader />
         </Suspense>
       )}
       {/* Spacer that matches the sticky header height so NO page is blocked behind it. */}
-      {!ownChrome && !(focus && poster) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
+      {!ownChrome && !(focus && poster && !setupFocus) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
       {/* Mobile section row: sticky just under the header (md:hidden inside). Not on /app (own chrome). */}
       {siteChrome && !flags.homePolish && <BottomNav />}
       {/* Stays mounted on /app too: it publishes ProfileGateContext (its banner is hidden there by BANNER_HIDDEN_ON). */}
