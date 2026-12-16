@@ -15,7 +15,7 @@ If the peek fails or times out, those roles are lost, and `[]` can be saved.
 Switch off stays exactly as today.
 
 ## What main lacks
-- changes: the choice stores the confirmed role set -- grep: claimRolesTouched
+- changes: the choice stores the confirmed role set -- grep: confirmedClaimRoles
 
 ## Inventory first
 Before editing, write INVENTORY.md in your notes: every state of the sign-up role ticks (default, peek
