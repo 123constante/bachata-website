@@ -1,0 +1,23 @@
+# Spec: face-photo2/11-before-picking (390 wide; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,342,258: font 15px/21px w400 ls normal; color rgb(245, 245, 245); bg rgb(18, 18, 18); border 1px solid rgb(51, 51, 51); radius 22px; pad 20px 16px; gap 14px; display flex; align start
+- p.rule "Just you. A close photo of your face." @ 17,21,308,21: font 15px/21px w700 ls normal; color rgb(245, 245, 245); display block; align start
+- div.ex @ 17,56,308,79: font 15px/21px w400 ls normal; color rgb(245, 245, 245); gap 6px; display flex; align start
+- figure.g @ 17,56,62,79: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- svg @ 17,56,62,62: font 12px/17px w400 ls normal; color rgb(245, 245, 245); border 3px solid rgb(47, 163, 92); radius 10px; display block; align center
+- figcaption "Yes" @ 17,118,62,17: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- figure.r @ 94,56,62,79: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- svg @ 94,56,62,62: font 12px/17px w400 ls normal; color rgb(245, 245, 245); border 3px solid rgb(224, 69, 58); radius 10px; display block; align center
+- figcaption "Too far" @ 94,118,62,17: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- figure.r @ 170,56,65,79: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- svg @ 171,56,62,62: font 12px/17px w400 ls normal; color rgb(245, 245, 245); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 1.4375px; display block; align center
+- figcaption "Not a group" @ 170,118,65,17: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- figure.r @ 249,56,76,79: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- svg @ 256,56,62,62: font 12px/17px w400 ls normal; color rgb(245, 245, 245); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 6.78125px 0px 6.76562px; display block; align center
+- figcaption "Not a drawing" @ 249,118,76,17: font 12px/17px w400 ls normal; color rgb(245, 245, 245); display block; align center
+- div.row @ 17,149,308,88: font 15px/21px w400 ls normal; color rgb(245, 245, 245); gap 18px; display flex; align start
+- span.av @ 17,149,88,88: font 15px/21px w400 ls normal; color rgb(245, 245, 245); display block; align start
+- div.disc @ 17,149,88,88: font 15px/21px w400 ls normal; color rgb(245, 245, 245); bg rgba(136, 136, 136, 0.267); radius 50%; display block; align start
+- div @ 123,151,202,84: font 15px/21px w400 ls normal; color rgb(245, 245, 245); display block; align start
+- button.s "Upload Photo" @ 123,151,122,48: font 15px/normal w400 ls normal; color rgb(245, 245, 245); border 1px solid rgb(119, 119, 119); radius 8px; pad 0px 14px; display inline-block; align center
+- p.hint "Recommended: Square JPG or PNG, max 2MB." @ 123,205,202,30: font 11px/15px w400 ls normal; color rgb(245, 245, 245); margin 6px 0px 0px; display block; align start; opacity 0.7
