@@ -78,7 +78,7 @@ describe('Your emails: states', () => {
     h.list.mockResolvedValueOnce({ ok: false, error: 'not_signed_in' });
     mount();
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('We couldn’t load your emails. Check your connection.');
+    expect(alert.textContent).toBe('We couldn\u2019t load your emails. Check your connection.');
     h.list.mockResolvedValueOnce(ok(0));
     fireEvent.click(screen.getByText('Try again'));
     expect(await screen.findByTestId('settings-signin-email-main')).toBeTruthy();
@@ -90,7 +90,7 @@ describe('Your emails: states', () => {
     expect(await screen.findByTestId('settings-signin-emails-error')).toBeTruthy();
   });
 
-  it('disabled (server switch off) shows today’s EmailSection', async () => {
+  it('disabled (server switch off) shows today\u2019s EmailSection', async () => {
     h.list.mockResolvedValue({ ok: false, error: 'disabled' });
     mount();
     expect(await screen.findByTestId('today-email')).toBeTruthy();
@@ -109,8 +109,8 @@ describe('Your emails: states', () => {
       h.list.mockResolvedValue(ok(t.added));
       mount(t.onAdd ? vi.fn() : undefined);
       const main = await screen.findByTestId('settings-signin-email-main');
-      expect(main.textContent).toContain('ma••••@x.co');
-      expect(main.textContent).toContain('Main email · our emails go here');
+      expect(main.textContent).toContain('ma\u2022\u2022\u2022\u2022@x.co');
+      expect(main.textContent).toContain('Main email \u00b7 our emails go here');
       expect(within(main).getByText('Main')).toBeTruthy();
       const rows = screen.queryAllByTestId('settings-signin-email-row');
       expect(rows).toHaveLength(t.rows);
@@ -133,7 +133,7 @@ describe('Your emails: states', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it('Change main email toggles today’s EmailSection below', async () => {
+  it('Change main email toggles today\u2019s EmailSection below', async () => {
     mount();
     const btn = await screen.findByText('Change main email');
     expect(screen.queryByTestId('today-email')).toBeNull();
@@ -154,12 +154,12 @@ describe('Your emails: remove', () => {
     it(`${name}: closes, refetches, shows the removed line`, async () => {
       mount();
       await openSheet();
-      expect(screen.getByText('ad••••@y.co will stop opening this account. Your tickets and profile stay here.')).toBeTruthy();
+      expect(screen.getByText('ad\u2022\u2022\u2022\u2022@y.co will stop opening this account. Your tickets and profile stay here.')).toBeTruthy();
       h.remove.mockResolvedValueOnce(reply);
       h.list.mockResolvedValue(ok(0));
       fireEvent.click(screen.getByText('Remove email'));
       const status = await screen.findByRole('status');
-      expect(status.textContent).toBe('Removed. ad••••@y.co no longer opens this account.');
+      expect(status.textContent).toBe('Removed. ad\u2022\u2022\u2022\u2022@y.co no longer opens this account.');
       await waitFor(() => expect(screen.queryByText('Remove this email?')).toBeNull());
       await waitFor(() => expect(screen.queryAllByTestId('settings-signin-email-row')).toHaveLength(0));
       expect(h.remove).toHaveBeenCalledWith({ p_doorway_user_id: 'd1' });
@@ -204,7 +204,7 @@ describe('Your emails: remove', () => {
 describe('Account settings mount', () => {
   const page = () => render(wrap(<AccountSettings view="home" />));
 
-  it('switch OFF: today’s EmailSection, no sign-in emails RPC', async () => {
+  it('switch OFF: today\u2019s EmailSection, no sign-in emails RPC', async () => {
     h.on = false;
     page();
     expect(await screen.findByTestId('settings-email')).toBeTruthy();

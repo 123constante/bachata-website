@@ -25,7 +25,7 @@ const REMOVE_BTN =
 const OK_FG = "#8fe0b0";
 const OK_BG = "#1f3a2a";
 
-export const REMOVE_FAILED = "That didn’t work. Check your connection and try again.";
+export const REMOVE_FAILED = "That didn\u2019t work. Check your connection and try again.";
 
 export type SignInEmailsProps = {
   /** Today's EmailSection: shown when the server switch is off, and under "Change main email". */

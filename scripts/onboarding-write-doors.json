@@ -157,6 +157,10 @@
       "reason": "Copies the dancer's own sign-in email to their private profile email; never public; not an event write."
     },
     {
+      "name": "remove_signin_email_v1",
+      "reason": "Several emails C2: the signed-in person removes one of their OWN added sign-in emails (Account settings); scoped to the caller inside the RPC, not an event write."
+    },
+    {
       "name": "save_my_role_v1",
       "reason": "Account role choice."
     },
