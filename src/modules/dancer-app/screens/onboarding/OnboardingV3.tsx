@@ -8,7 +8,7 @@ import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
 import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import { saveMyBuyerRoles } from '../../api/rpc';
-import type { BuyerRole, DancerDelta, MyDancerEdit } from '../../api/types';
+import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from '../../api/types';
 import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
@@ -20,6 +20,9 @@ import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
 import { PrimaryButton, WRAP } from './ui';
 import { flags } from '@/lib/featureFlags';
+import { useAuth } from '@/hooks/useAuth';
+import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { PENDING_ROLE_INTENT_KEY, ROLE_INTENT_META_KEY, SET_MY_ROLE_INTENT_RPC, parseRoleIntentResult, readSignupRoles } from '@/lib/auth-otp-routing';
 import { validStartYear } from '@/lib/yearsDancing';
 import { LockedHome } from '../home/lockedMode';
 import { DANCER_RATE_ENABLED } from '../nights/heldRatings';
@@ -58,6 +61,40 @@ const flag = (op: 'get' | 'set' | 'clear'): boolean => {
   return false;
 };
 
+/** Neither role-intent call holds the step longer than the sign-up's own read timeout. */
+const ROLE_INTENT_TIMEOUT_MS = 4000;
+
+/** Poster step 1: the sign-up's pending roles (this browser's stash, then the account metadata), or none. */
+const pendingSignupRoles = (meta: unknown): readonly BuyerRole[] => {
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(PENDING_ROLE_INTENT_KEY);
+  } catch {
+    /* unreadable: the metadata still carries them */
+  }
+  return readSignupRoles(stored, meta) ?? [];
+};
+
+/** Records the ticked roles once with set_my_role_intent_v1; true only when it answered. Never throws, logs no account detail. */
+const recordRoleIntent = async (roles: readonly BuyerRole[]): Promise<boolean> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      rpcLoose(SET_MY_ROLE_INTENT_RPC, { p_roles: [...roles] }),
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), ROLE_INTENT_TIMEOUT_MS);
+      }),
+    ]);
+    if (result !== 'timeout' && !result.error && parseRoleIntentResult(result.data)) return true;
+  } catch {
+    /* falls through */
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  console.debug('[set_my_role_intent] not recorded');
+  return false;
+};
+
 /** Set once the "You're in" moment has shown, so a reload does not repeat it. */
 const SEEN_FLAG = 'da-onboarding-v8-youre-in';
 const seen = (set?: boolean): boolean => {
@@ -89,6 +126,7 @@ const OnboardingV3 = () => {
   const bioOnly = params.get('step') === 'bio';
   const { data: profile, isPending, isError, isFetching, error: loadError, save, refetch } = useMyDancerEdit({ refetchOnMount: 'always', retry: false });
   const put = usePutMyDancerEdit();
+  const { user } = useAuth();
   const [step, setStep] = useState<PosterStep | null>(null);
   // flags.dancerSignupPoster: nine questions in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
   const poster = flags.dancerSignupPoster;
@@ -133,7 +171,10 @@ const OnboardingV3 = () => {
       setStep(start);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
       setPartner(partnerDraftFrom(profile));
-      setRoles(profile.buyer_roles.length > 0 ? profile.buyer_roles : ['dancer']);
+      // Poster: the saved roles plus the sign-up's pending ones (claim links and ?userType arrive this way).
+      const pending = poster ? pendingSignupRoles((user as { user_metadata?: Record<string, unknown> } | null)?.user_metadata?.[ROLE_INTENT_META_KEY]) : [];
+      const ticks = poster ? BUYER_ROLES.filter((r) => profile.buyer_roles.includes(r) || pending.includes(r)) : profile.buyer_roles;
+      setRoles(ticks.length > 0 ? ticks : ['dancer']);
       setStyles(profile.favorite_styles);
       setBand(bandForYearV3(profile.dance_started_year));
       setYear(validStartYear(profile.dance_started_year));
@@ -336,6 +377,13 @@ const OnboardingV3 = () => {
                     async () => {
                       const next = await saveMyBuyerRoles(roles, profile);
                       if (next !== profile) put(next);
+                      if (poster && (await recordRoleIntent(roles))) {
+                        try {
+                          window.localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
+                        } catch {
+                          /* blocked storage: harmless */
+                        }
+                      }
                       return next;
                     },
                     'roles',
