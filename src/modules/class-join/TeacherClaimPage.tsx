@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useSetupScreen } from '@/lib/focusMode';
 import { firstName, longDay } from './classJoinApi';
 import {
   claimAuthHref, peekTeacherClaim, redeemTeacherClaim,
@@ -48,6 +49,9 @@ export default function TeacherClaimPage() {
       setError(GENERIC);
     } finally { setBusy(false); }
   };
+
+  // Setup state: the open claim screen only (not loading, retry, closed, linked or requested).
+  useSetupScreen(step === 'open' && !authLoading);
 
   let body: JSX.Element;
   if (step === 'loading' || authLoading) {

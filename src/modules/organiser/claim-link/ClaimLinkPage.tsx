@@ -4,6 +4,7 @@ import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { useSetupScreen } from '@/lib/focusMode';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
@@ -56,6 +57,13 @@ export default function ClaimLinkPage() {
   useEffect(() => {
     if (authStatus === 'ready' && user && step === 'email' && outcome === null && CLAIM_TOKEN_RE.test(token)) void redeem();
   }, [authStatus, user, step, outcome, token, redeem]);
+
+  // Setup states: asking for the email, the code, the about-you form, and the claim result that leads into them.
+  useSetupScreen(
+    authStatus !== 'resolving' && CLAIM_TOKEN_RE.test(token)
+      && (step === 'email' || step === 'code' || step === 'about'
+        || (step === 'result' && !!outcome && (outcome.kind === 'success' || (outcome.kind === 'refused' && outcome.reason === 'email_unproven')))),
+  );
 
   const shell = (body: React.ReactNode) => (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
