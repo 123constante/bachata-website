@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOCUS_NOT_NOW_LABEL, isSignupFocusPath } from '@/lib/focusMode';
 import { focusNotNowHref } from '@/components/layout/FocusHeader';
+import { shellChrome } from '@/modules/dancer-app/shell/focusChrome';
 
 const CASES: Array<[string, string, boolean, boolean]> = [
   // pathname, search, profileComplete, expected
@@ -70,5 +71,62 @@ describe('focusNotNowHref', () => {
 
   it('the label is the pinned one', () => {
     expect(FOCUS_NOT_NOW_LABEL).toBe('Not now');
+  });
+});
+
+// flags.dancerSignupPoster: S1 -- no header or tabs on sign-up screens.
+describe('isSignupFocusPath with the poster flag', () => {
+  const ON: Array<[string, string, boolean]> = [
+    ['/auth', '', false],
+    ['/auth', '?mode=signin', false],
+    ['/auth', '?mode=signup', true],
+    ['/auth/callback', '?mode=signin', false],
+    ['/auth/callback', '', false],
+    ['/app/welcome', '', true], // complete or not
+    ['/app/welcome', '', false],
+    ['/app/me/photo', '?return=/app/welcome', true],
+    ['/app/me/photo', '?return=%2Fapp%2Fwelcome%3FreturnTo%3D%252Fevent%252F1', false],
+  ];
+  it.each(ON)('ON %s%s (complete=%s) -> focus', (p, s, c) => {
+    expect(isSignupFocusPath(p, s, c, true)).toBe(true);
+  });
+  it.each([
+    ['/app/me/photo', ''],
+    ['/app/me/photo', '?return=/app/me'],
+    ['/app/tickets', ''],
+    ['/app/home', ''],
+    ['/', ''],
+    ['/event/abc', ''],
+    ['/authx', ''],
+  ])('ON %s%s stays the normal chrome', (p, s) => {
+    expect(isSignupFocusPath(p, s, true, true)).toBe(false);
+    expect(isSignupFocusPath(p, s, false, true)).toBe(false);
+  });
+  it('flag OFF is today\'s behaviour exactly', () => {
+    for (const [p, s, c, want] of CASES) {
+      expect(isSignupFocusPath(p, s, c, false)).toBe(want);
+      expect(isSignupFocusPath(p, s, c)).toBe(want);
+    }
+  });
+});
+
+describe('shellChrome with the poster flag', () => {
+  const unfinished = { strength: { missing: ['first_name'] } } as never;
+  const done = { strength: { missing: [] } } as never;
+  it('profile not read yet on /app/welcome: bare focus, never the full app', () => {
+    expect(shellChrome('/app/welcome', '', null, true)).toMatchObject({ focus: true, bare: true });
+    expect(shellChrome('/app/welcome', '', undefined, true)).toMatchObject({ focus: true, bare: true });
+  });
+  it('a complete account on /app/welcome is still bare focus', () => {
+    expect(shellChrome('/app/welcome', '', done, true)).toMatchObject({ focus: true, bare: true });
+  });
+  it('flag OFF: framed focus with "Not now", unchanged; complete = full app', () => {
+    expect(shellChrome('/app/welcome', '', unfinished)).toMatchObject({ focus: true, bare: false });
+    expect(shellChrome('/app/welcome', '', done)).toMatchObject({ focus: false, bare: false });
+  });
+  it('every other path keeps its chrome (flag ON, old complete account)', () => {
+    for (const p of ['/app/home', '/app/tickets', '/app/me', '/app/nights']) {
+      expect(shellChrome(p, '', done, true)).toMatchObject({ focus: false, bare: false });
+    }
   });
 });

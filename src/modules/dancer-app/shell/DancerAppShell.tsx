@@ -99,8 +99,10 @@ export const DancerAppShell = () => {
   // Layout C drops the Tickets tab, but a view-only buyer still lives on /app/tickets (their QRs), so they keep it.
   const keepTicketsTab = DANCER_LAYOUT_C_ENABLED && viewOnly && activeTabFor(pathname) === 'tickets';
   const tabsLocked = ticketsOn && !teaser && (viewOnly || noProfile);
-  const { focus, notNowTo } = shellChrome(pathname, search, candidate ? profile.data : null);
+  const { focus, notNowTo, bare } = shellChrome(pathname, search, candidate ? profile.data : null, flags.dancerSignupPoster);
   const active = activeTabFor(pathname);
+  // dancerSignupPoster: no shell header on focus screens, nor on /app/tickets while the profile is unfinished (tabs stay).
+  const hideHeader = bare || (flags.dancerSignupPoster && incomplete && active === 'tickets');
   // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
   const chatFocus = isPartyChatPath(pathname);
   const guardRef = useRef<LeaveGuard | null>(null);
@@ -119,7 +121,7 @@ export const DancerAppShell = () => {
     <EmberWorld data-profile="dancer" className="dancer-app" data-testid="dancer-app-shell" data-chrome={focus ? 'focus' : chatFocus ? 'chat' : 'full'} data-look={GIG_POSTER_ENABLED ? 'poster' : undefined} data-edit-finish={editFinishFlag.on ? 'on' : undefined}>
       <LeaveGuardProvider guardRef={guardRef}>
       <ProfileSheetProvider incomplete={incomplete} viewOnly={viewOnly} person={profile.data ?? null}>
-      {!chatFocus && (
+      {!chatFocus && !hideHeader && (
       <header className="da-header" data-testid="dancer-app-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           {GIG_POSTER_ENABLED ? (
