@@ -82,9 +82,9 @@ describe('W8b blocked sheet wording by row mix (table)', () => {
   const N = { date: '2026-12-23', occurrence_id: 'o1' };
   const D = { date: '2026-12-24', occurrence_id: null };
   const table = [
-    { name: 'all day-only', rows: [D, { ...D, date: '2026-12-26' }], pause: 'Refund those day tickets first. Then pause. Or pick a later return day.', change: 'Refund those day tickets first. Then change the date. Or pick a later return day.', goTo: false },
-    { name: 'mixed', rows: [N, D], pause: 'Cancel those nights and refund the day tickets first. Then pause. Or pick a later return day.', change: 'Cancel those nights and refund the day tickets first. Then change the date. Or pick a later return day.', goTo: true },
-    { name: 'no day-only', rows: [N, { ...N, date: '2026-12-30' }], pause: 'Cancel those dates first so everyone is told. Then pause. Or pick a later return day.', change: 'Cancel those dates first so everyone is told. Then change the date. Or pick a later return day.', goTo: true },
+    { name: 'all day-only', rows: [D, { ...D, date: '2026-12-26' }], pause: 'Refund those day tickets first. Then pause. Or pick an earlier return day.', change: 'Refund those day tickets first. Then change the date. Or pick an earlier return day.', goTo: false },
+    { name: 'mixed', rows: [N, D], pause: 'Cancel those nights and refund the day tickets first. Then pause. Or pick an earlier return day.', change: 'Cancel those nights and refund the day tickets first. Then change the date. Or pick an earlier return day.', goTo: true },
+    { name: 'no day-only', rows: [N, { ...N, date: '2026-12-30' }], pause: 'Cancel those dates first so everyone is told. Then pause. Or pick an earlier return day.', change: 'Cancel those dates first so everyone is told. Then change the date. Or pick an earlier return day.', goTo: true },
   ];
   for (const c of table) for (const change of [false, true]) {
     it(`${c.name} / ${change ? 'change' : 'pause'}`, () => {

@@ -186,13 +186,13 @@ export const PAUSE_UNTIL = {
   loading: 'Loading',
   blockedTitle: "Can't pause yet",
   blockedHead: (n: number, day: string | null) => `${n} ${n === 1 ? 'date' : 'dates'}${day ? ` before ${day}` : ''} ${n === 1 ? 'has' : 'have'} people booked`,
-  blockedHelp: 'Cancel those dates first so everyone is told. Then pause. Or pick a later return day.',
+  blockedHelp: 'Cancel those dates first so everyone is told. Then pause. Or pick an earlier return day.',
   goToDates: 'Go to those dates',
   /** W8b fix: help when every blocked row is day tickets only (no night to cancel) / a mix of nights and day tickets. */
-  blockedHelpDayOnly: 'Refund those day tickets first. Then pause. Or pick a later return day.',
-  blockedHelpMixed: 'Cancel those nights and refund the day tickets first. Then pause. Or pick a later return day.',
-  changeBlockedHelpDayOnly: 'Refund those day tickets first. Then change the date. Or pick a later return day.',
-  changeBlockedHelpMixed: 'Cancel those nights and refund the day tickets first. Then change the date. Or pick a later return day.',
+  blockedHelpDayOnly: 'Refund those day tickets first. Then pause. Or pick an earlier return day.',
+  blockedHelpMixed: 'Cancel those nights and refund the day tickets first. Then pause. Or pick an earlier return day.',
+  changeBlockedHelpDayOnly: 'Refund those day tickets first. Then change the date. Or pick an earlier return day.',
+  changeBlockedHelpMixed: 'Cancel those nights and refund the day tickets first. Then change the date. Or pick an earlier return day.',
   /** W8b: a blocked row with no night row (occurrence_id null): day tickets were sold for that date. Taps to the tickets screen. */
   dayTicketsOnly: 'Day tickets sold for this date',
   pickAnother: 'Pick another day',
@@ -215,7 +215,7 @@ export const PAUSE_UNTIL = {
   changeSaving: 'Saving\u2026',
   changeErrTitle: 'We could not save the date',
   changeBlockedTitle: "Can't change the date yet",
-  changeBlockedHelp: 'Cancel those dates first so everyone is told. Then change the date. Or pick a later return day.',
+  changeBlockedHelp: 'Cancel those dates first so everyone is told. Then change the date. Or pick an earlier return day.',
   other: 'Try again in a moment. Your date is kept.',
   noNights: 'No coming dates to pick.',
 } as const;
