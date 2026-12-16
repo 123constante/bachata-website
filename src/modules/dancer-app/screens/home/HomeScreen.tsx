@@ -27,6 +27,7 @@ import { MatchAskCard } from './MatchAskCard';
 import { useMyNumbers } from '../../api/useMyNumbers';
 import NoProfileWayOut from '../options/NoProfileWayOut';
 import { HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from '../../copy/sharedCopy';
+import './homeErrorPoster.css';
 
 const path = (id: 'nights' | 'me' | 'options') => DANCER_TABS.find((t) => t.id === id)?.path ?? '/app';
 
@@ -234,6 +235,20 @@ const HomeBody = ({ profile }: { profile: MyDancerEdit }) => {
 /** Sneak peek (onboarding): the real Home body, rendered by LockedHome inside its lock. No going feed props change. */
 export const HomeBodyForPeek = HomeBody;
 
+/** Sign-up poster look (flags.dancerSignupPoster): the load-error screen. Retry is today's retry. */
+export const HomeErrorPoster = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="hep" data-testid="home-error-poster" role="alert">
+    <div className="top" />
+    <div className="mid">
+      <h1>Home</h1>
+      <p>We could not load your Home.</p>
+      <p className="err">Check your connection and try again.</p>
+    </div>
+    <button type="button" className="go" onClick={onRetry}>Try again</button>
+    <div className="why" />
+  </div>
+);
+
 const HomeScreen = () => {
   const profile = useMyDancerEdit({ staleTime: 60_000 });
 
@@ -257,7 +272,9 @@ const HomeScreen = () => {
     );
   } else if (profile.error || !profile.data) {
     const message = profile.error instanceof Error ? profile.error.message : 'We couldn\u2019t load your home.';
-    body = B_CARDS ? (
+    body = flags.dancerSignupPoster ? (
+      <HomeErrorPoster onRetry={() => void profile.refetch()} />
+    ) : B_CARDS ? (
       <HomeBError message={message} onRetry={() => void profile.refetch()} />
     ) : (
       <Message>
