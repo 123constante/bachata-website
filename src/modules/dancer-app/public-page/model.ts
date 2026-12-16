@@ -1,6 +1,8 @@
 import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfile';
 import { buildSignInHref } from '@/lib/authRouting';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
+import { flags } from '@/lib/featureFlags';
+import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { LEVEL_RETIRED_ENABLED } from '@/lib/levelRetiredFlag';
 import { nightLine } from '@/modules/going/goingCopy';
 import type { GoingNextNight } from '@/modules/going/goingRpc';
@@ -360,7 +362,9 @@ export const buildPublicDancerPage = (
     contacts,
     city: cityOnly(view.city),
     facts: {
-      dancing: Number.isFinite(years) && years >= 0 ? `${years} ${years === 1 ? 'year' : 'years'}` : null,
+      dancing: flags.yearsLadder
+        ? yearsDancingTextFromYears(view.yearsDancing)
+        : Number.isFinite(years) && years >= 0 ? `${years} ${years === 1 ? 'year' : 'years'}` : null,
       // Dancer level retired (owner 2026-11-24): flag ON = no Level fact on the card; years dancing stays.
       level: !LEVEL_RETIRED_ENABLED && Number.isFinite(years) && years >= 0 ? experienceLevel(years) : null,
       style: clean(view.favoriteStyles).join(', ') || null,

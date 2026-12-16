@@ -5,6 +5,8 @@
 // real prod shape (docs/people-arc/worlds/data.md). A world never formats one of
 // these facts itself.
 import { formatKeyDayLabel, isRealDateKey, londonDateKey, parseUtcIso } from '@/lib/londonDate';
+import { flags } from '@/lib/featureFlags';
+import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { languageNames } from '@/lib/languageNames';
 import { normaliseNationalityCode } from '@/components/people/nationality';
 import { ROLE_LABEL, type PersonRole } from '../personRoles';
@@ -74,6 +76,7 @@ export const plural = (n: number, word: string): string => `${n} ${word}${n === 
  * number above 0 shows; null, "", "0", a negative (a future start year) or junk -> null, never "0 years".
  */
 export const yearsDancingLine = (raw: string | null | undefined): string | null => {
+  if (flags.yearsLadder) return yearsDancingTextFromYears(raw);
   const years = Number(raw);
   return raw && Number.isFinite(years) && years > 0 ? `${plural(years, 'year')} dancing` : null;
 };
