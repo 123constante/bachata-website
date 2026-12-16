@@ -21,7 +21,7 @@ import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { CoverBlock } from '@/modules/event-page/bento/blocks/CoverBlock';
 import { VideoBlock } from '@/modules/event-page/bento/blocks/VideoBlock';
 import { pickPlayableVideo } from '@/lib/parseVenueVideoUrl';
-import { DateBlock } from '@/modules/event-page/bento/blocks/DateBlock';
+import { DateBlock, tileBackOn } from '@/modules/event-page/bento/blocks/DateBlock';
 import { DescriptionBlock } from '@/modules/event-page/bento/blocks/DescriptionBlock';
 import { OrganiserCardBlock } from '@/modules/event-page/bento/blocks/OrganiserCardBlock';
 import { MusicStylesRow } from '@/modules/event-page/bento/blocks/MusicStylesRow';
@@ -575,6 +575,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           <DateBlock
             occurrence={occurrence}
             isEnded={isEnded}
+            // pause-until W7: a paused series' tile shows the back-on date the banner names.
+            backOn={tileBackOn(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn)}
             // DateBlock still renders the date when past -- just not clickable.
             onClick={over ? undefined : () => setCalendarOpen(true)}
           />
