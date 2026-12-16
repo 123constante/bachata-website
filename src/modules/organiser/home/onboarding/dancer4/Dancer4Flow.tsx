@@ -104,7 +104,7 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
   const sent = useRef<Partial<Record<ProfileField, string>>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
+  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   useForwardBusy(photoBusy, onPhotoBusyChange);
   const field = plan.steps[idx] as ProfileField | undefined;
@@ -256,7 +256,7 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
       )}
 
       {field === 'avatar_url' && (
-        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} userId={profileId} name={firstName} />
+        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={profileId} name={firstName} />
       )}
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="dancer4-error">{error}</p>}

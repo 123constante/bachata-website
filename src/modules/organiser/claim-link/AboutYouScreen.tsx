@@ -21,7 +21,7 @@ interface Props {
   onSaved: () => void;
   onSkip: () => void;
   onBack: () => void;
-  /** Optional: told while the photo is busy, so a host's own links wait too (flags.facePhoto). */
+  /** Optional: told while the photo is busy, so a host's own links wait too (flags.facePhoto or facePhoto2). */
   onBusyChange?: (busy: boolean) => void;
 }
 
@@ -33,7 +33,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
   const [email, setEmail] = useState('');
   const [showContact, setShowContact] = useState(false);
   const [saving, setSaving] = useState(false);
-  // flags.facePhoto: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
+  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   useForwardBusy(photoBusy, onBusyChange);
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
@@ -76,7 +76,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <Input id="about-you-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
       {err('name')}
       <p className="text-[14px] font-medium">Your photo</p>
-      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} disabled={flags.facePhoto && saving} userId={userId} name={firstName || null} />
+      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} disabled={(flags.facePhoto || flags.facePhoto2) && saving} userId={userId} name={firstName || null} />
       {err('photo')}
       <label className="text-[14px] font-medium" htmlFor="about-you-phone">Phone number</label>
       <Input id="about-you-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[48px] text-[16px]" data-testid="about-you-phone" />
