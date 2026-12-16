@@ -319,7 +319,7 @@ const OnboardingV3 = () => {
     } catch (err) {
       const failure = toDancerError(err);
       setError(failure.message);
-      if (poster && from === 'bio' && (failure.code === 'invalid_handle' || (failure.code === 'invalid_url' && failure.field === 'website_url'))) setBadLink(true);
+      if (poster && from === 'bio' && (failure.code === 'invalid_handle' || failure.code === 'invalid_instagram' || (failure.code === 'invalid_url' && failure.field === 'website_url'))) setBadLink(true);
     } finally {
       setBusy(false);
     }

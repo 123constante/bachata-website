@@ -92,7 +92,7 @@
 
 /* S5b2 (flags.dancerSignupPoster): photo and bio, spec cases Photo-compulsory, Photo-added, Bio, Bad-link. */
 .dancer-app[data-look="poster"] .poster-signup-face {
-  display: flex; align-items: center; justify-content: center; box-sizing: content-box; width: 190px; height: 190px; margin: 6px auto 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; box-sizing: content-box; width: 190px; height: 190px; margin: 0 auto 16px; overflow: hidden;
   border: 2px dashed #151311; border-radius: 50%; background: #fffaf0; color: #151311; font-size: 16px; font-weight: 600; line-height: normal; text-align: center;
 }
 .dancer-app[data-look="poster"] .poster-signup-face.on { border-style: solid; border-color: #e23a24; background: #fde3dd; }
