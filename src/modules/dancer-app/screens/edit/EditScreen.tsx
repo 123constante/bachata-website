@@ -55,6 +55,8 @@ import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
 import { achievementYearsFlag } from './achievementYearsFlag';
+import { YearsLadder } from './YearsLadder';
+import { flags } from '@/lib/featureFlags';
 import { editFinishFlag } from './editFinishFlag';
 import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';
 import './posterEdit.css';
@@ -340,7 +342,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     const id = focusParam ? FOCUS_IDS[focusParam] : null;
     if (!id) return;
     const el = document.getElementById(id);
-    const target = el?.matches('input,textarea,button') ? el : el?.querySelector<HTMLElement>('input,textarea,button');
+    const target = el?.matches('input,textarea,button') ? el : el?.querySelector<HTMLElement>('[role=radio][tabindex="0"],input,textarea,button');
     target?.focus();
     el?.scrollIntoView?.({ block: 'center' });
   }, [focusParam]);
@@ -456,6 +458,16 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
           </Suspense>
         </Field>
 
+        {flags.yearsLadder ? (
+          <div id="dance_started_year" data-testid="field-dance_started_year" className="flex flex-col gap-1">
+            <YearsLadder
+              value={draft.dance_started_year}
+              onChange={(year) => set('dance_started_year', year)}
+              error={shown('dance_started_year')}
+              disabled={mutation.isPending}
+            />
+          </div>
+        ) : (
         <Field id="dance_started_year" label="Dancing since" error={shown('dance_started_year')}>
           <ChipChoice<YearBand>
             id="dance_started_year"
@@ -468,6 +480,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
             }}
           />
         </Field>
+        )}
 
         <Field id="favorite_styles" label="Favourite styles" error={shown('favorite_styles')}>
           <ChipChoice
