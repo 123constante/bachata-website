@@ -1,14 +1,14 @@
 // Several emails C2: "Your emails" on Account settings (mockup v4 screens 1 to 5).
 // Loaded with lazy() from AccountSettings only when flags.severalEmails is ON; OFF
 // the page renders today's EmailSection and this file is never fetched.
-import { Component, Suspense, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SheetView } from "@/modules/organiser/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { maskEmail } from "@/lib/accountSwap";
-import { addedLabel, distinctMasks, fetchSigninEmails, removeSigninEmail, signinEmailsKey, type SigninEmail, type SigninEmailsResult } from "@/lib/signinEmails";
+import { addedLabel, claimJoinedNotice, distinctMasks, fetchSigninEmails, hasJoinedNotice, releaseJoinedNotice, removeSigninEmail, signinEmailsKey, type SigninEmail, type SigninEmailsResult } from "@/lib/signinEmails";
 
 // The page's own classes (AccountSettings.tsx CARD / NOTE / ERR / OUTLINE / DANGER),
 // copied because a lazy chunk must not import the page module that loads it.
@@ -63,6 +63,12 @@ function Shell({ children }: { children: ReactNode }) {
 /** Keyed by user id: a sheet or "Removed" line never survives an account change. */
 export default function SignInEmails(props: SignInEmailsProps) {
   const { user } = useAuth();
+  // Not keyed: it outlives an account swap. Leaving the page (or no user) clears the notice.
+  useEffect(() => {
+    claimJoinedNotice();
+    return () => releaseJoinedNotice();
+  }, [user?.id]);
+  useEffect(() => { if (!user) releaseJoinedNotice(true); }, [user]);
   return <SignInEmailsFor key={user?.id ?? "none"} {...props} />;
 }
 
@@ -148,6 +154,12 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
 
   return (
     <>
+      {hasJoinedNotice() && (
+        <section className={CARD} data-testid="settings-signin-emails-joined">
+          <p role="status" className="text-[15px]" style={{ color: OK_FG }}>Done. One profile now.</p>
+          <p className={NOTE}>We sent a short notice to both emails.</p>
+        </section>
+      )}
       <Shell>
         <p className={NOTE}>Sign in with any of these. They all open this account.</p>
         {removed && (

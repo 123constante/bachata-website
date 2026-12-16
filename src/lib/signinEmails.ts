@@ -98,7 +98,8 @@ type AddCallFail = { ok: false; error: string };
 export type RequestResult = { ok: true; error?: undefined } | AddCallFail;
 export type ConfirmResult = { ok: true; error?: undefined; needsLogin: boolean; otherUserId: string | null } | AddCallFail;
 export type LoginResult = { ok: true; error?: undefined; otherUserId: string } | AddCallFail;
-export type JoinPreview = { keptUserId: string; canJoin: boolean; refusals: unknown; accounts: unknown };
+export type JoinAccount = { userId: string; isMe: boolean; kept: boolean; displayName: string | null; lastUsedAt: string | null };
+export type JoinPreview = { keptUserId: string; canJoin: boolean; refusals: string[]; accounts: JoinAccount[] };
 export type PreviewResult = { ok: true; error?: undefined; preview: JoinPreview } | AddCallFail;
 export type JoinResult = { ok: true; error?: undefined } | AddCallFail;
 
@@ -156,7 +157,18 @@ export async function previewSigninJoin(otherUserId: string): Promise<PreviewRes
     if (d.ok !== true) return errOf(d);
     return {
       ok: true,
-      preview: { keptUserId: String(d.kept_user_id ?? ''), canJoin: d.can_join === true, refusals: d.refusals ?? null, accounts: d.accounts ?? null },
+      preview: {
+        keptUserId: String(d.kept_user_id ?? ''),
+        canJoin: d.can_join === true,
+        refusals: Array.isArray(d.refusals) ? d.refusals.filter((x): x is string => typeof x === 'string') : [],
+        accounts: Array.isArray(d.accounts) ? d.accounts.map(asObj).map((a) => ({
+          userId: String(a.user_id ?? ''),
+          isMe: a.is_me === true,
+          kept: a.kept === true,
+          displayName: typeof a.display_name === 'string' && a.display_name.trim() ? a.display_name : null,
+          lastUsedAt: typeof a.last_used_at === 'string' ? a.last_used_at : null,
+        })) : [],
+      },
     };
   } catch {
     return FAILED;
@@ -174,3 +186,36 @@ export async function joinSigninEmail(otherUserId: string, keptUserId: string): 
     return FAILED;
   }
 }
+
+const USED_FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short' });
+
+/** "used 16 Dec" (Europe/London); a missing or unreadable date gives '' (no "used" part). */
+export function usedLabel(lastUsedAt: string | null): string {
+  const d = lastUsedAt ? new Date(lastUsedAt) : null;
+  return d && !Number.isNaN(d.getTime()) ? `used ${USED_FMT.format(d)}` : '';
+}
+
+// Joined notice (C3b): module-level so it survives the remount an account swap causes.
+// `survive` is true from the join until the remounted page picks it up.
+let joined: { survive: boolean } | null = null;
+export const setJoinedNotice = (survive: boolean): void => {
+  joined = { survive };
+  if (survive) void armJoinedNoticeSignOut();
+};
+// One listener for the life of the tab: SIGNED_OUT clears the notice even when the page is already unmounted.
+let armed = false;
+async function armJoinedNoticeSignOut(): Promise<void> {
+  if (armed) return;
+  armed = true;
+  try {
+    const supabase = await getSupabase();
+    supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') joined = null; });
+  } catch {
+    armed = false;
+  }
+}
+export const hasJoinedNotice = (): boolean => joined !== null;
+/** Page mount: the notice lives on, and the next unmount may clear it. */
+export const claimJoinedNotice = (): void => { if (joined) joined.survive = false; };
+/** Page unmount or sign out: clear unless a swap is about to remount the page. */
+export const releaseJoinedNotice = (force = false): void => { if (force || !joined?.survive) joined = null; };
