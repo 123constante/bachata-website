@@ -30,7 +30,7 @@ describe('longDay year rule', () => {
 
 describe('public banner', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T12:00:00Z')); });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); });
   const OLD = 'Check back later or follow the organiser for updates.';
   const banner = () => screen.getByTestId('event-paused-banner').textContent;
 
