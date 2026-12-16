@@ -51,7 +51,7 @@ const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
  */
 const PHOTO_WELL = 'var(--da-photo-well)';
 /** Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */
-const FACE_TONE = GIG_POSTER_ENABLED ? 'light' : 'dark';
+const FACE_TONE_BASE = GIG_POSTER_ENABLED ? 'light' : 'dark';
 
 /**
  * flags.facePhoto2 on the dark look (walk 390x844 against specs 1-6, brief face-photo2-s4): the spec card and its
@@ -88,6 +88,9 @@ const PhotoScreen = () => {
   // so pick and crop carry their own way back. Without it, the tabs are the way back.
   const hasReturn = params.get('return') !== null;
   const backLabel = returnTo.split('?')[0] === APP_WELCOME_PATH ? 'Back to setup' : 'Back';
+  // flags.dancerSignupPoster: only the sign-up walk (return starts with /app/welcome) gets the poster look. Off = main.
+  const signup = flags.dancerSignupPoster && returnTo.startsWith(APP_WELCOME_PATH);
+  const FACE_TONE = signup ? 'light' : FACE_TONE_BASE;
 
   const [phase, setPhase] = useState<Phase>('pick');
   const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
@@ -106,7 +109,7 @@ const PhotoScreen = () => {
   // flags.facePhoto2 (brief face-photo2-s4) wins over facePhoto: the crop is framed instead (ok / zoom / refused).
   const face2 = flags.facePhoto2;
   const face = useFaceCheck(flags.facePhoto || face2, face2);
-  const spec = face2 && !GIG_POSTER_ENABLED;
+  const spec = face2 && !GIG_POSTER_ENABLED && !signup;
   const specCard = spec ? SPEC_CARD : undefined;
   // facePhoto2: the zoomed square waiting for "Use this photo" (crop = the judged crop, shown as "Your photo").
   const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
@@ -414,9 +417,19 @@ const PhotoScreen = () => {
       data-testid="dancer-screen-photo"
       aria-labelledby={spec ? undefined : 'photo-title'}
       aria-label={spec ? 'Add your photo' : undefined}
-      className="photo-poster grid gap-[12px]"
+      className={`photo-poster grid gap-[12px]${signup ? ' photo-signup' : ''}`}
     >
-      {!spec && <ScreenTitle id="photo-title">{face.v2 ? 'Add your photo' : 'Your photo'}</ScreenTitle>}
+      {signup && (phase === 'pick' || phase === 'preview' || phase === 'saving') && (
+        <div className="photo-signup-top">
+          <Link to={returnTo} replace className="photo-signup-back" aria-label={backLabel} data-testid="photo-back">&lsaquo;</Link>
+          <span className="photo-signup-n" aria-label="Step 8 of 9">8 of 9</span>
+        </div>
+      )}
+      {!spec && (
+        <ScreenTitle id="photo-title">
+          {signup ? (phase === 'pick' ? 'Show us your face' : 'Your photo') : face.v2 ? 'Add your photo' : 'Your photo'}
+        </ScreenTitle>
+      )}
 
       {hasStatus && (
         <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
@@ -437,7 +450,36 @@ const PhotoScreen = () => {
         </Card>
       )}
 
-      {phase === 'pick' && (
+      {phase === 'pick' && signup && (
+        /* Sign-up poster look (spec Photo-compulsory / Photo-refused / Camera-off): the photo is compulsory, so there is
+           no skip and "Use this photo" stays off until a photo is cropped. Same inputs and handlers as below. */
+        <div data-testid="photo-pick" className="grid gap-[12px]">
+          <p>A photo is required. Partners and organisers need to know who you are.</p>
+          {refusal && (
+            <p role="alert" data-testid="photo-refusal" className="photo-signup-err">
+              {refusal} Pick another photo to carry on.
+            </p>
+          )}
+          {!refusal && <div className="photo-signup-face" aria-hidden="true">Your face, looking at the camera</div>}
+          <label className={`${LINK_GHOST} photo-signup-o cursor-pointer`}>
+            Take photo
+            <input type="file" accept="image/*" capture="user" onChange={onFile} style={inputStyle} data-testid="photo-input-camera" aria-label="Take photo" />
+          </label>
+          <label className={`${LINK_GHOST} photo-signup-o cursor-pointer`}>
+            Choose from my photos
+            <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Choose from my photos" />
+          </label>
+          <p className="photo-signup-tc">
+            If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
+          </p>
+          <div className="photo-signup-foot" data-testid="photo-actions">
+            <button type="button" disabled className="photo-signup-go" data-testid="photo-use">Use this photo</button>
+            <div className="photo-signup-why">Add a photo to continue.</div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'pick' && !signup && (
         <div data-testid="photo-pick" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}

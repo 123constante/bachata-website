@@ -2,6 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
+const signupFlag = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? signupFlag.on : Reflect.get(t, k)) }) };
+});
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
@@ -218,5 +223,76 @@ describe('return path', () => {
     await toPreview();
     fireEvent.click(screen.getByTestId('photo-use'));
     await waitFor(() => expect(location()).toBe('/app/home'));
+  });
+});
+
+describe('flags.dancerSignupPoster: sign-up poster look', () => {
+  const SIGNUP = '/app/me/photo?return=/app/welcome';
+  afterEach(() => { signupFlag.on = false; });
+
+  it('flag OFF: the sign-up entry is today\'s screen (no poster hooks, no step count)', async () => {
+    signupFlag.on = false;
+    const { container } = renderInShell({ path: SIGNUP });
+    await ready();
+    expect(container.querySelector('.photo-signup')).toBeNull();
+    expect(screen.queryByText('8 of 9')).toBeNull();
+    expect(screen.getByText('Your photo')).toBeTruthy();
+  });
+
+  it('flag ON but another entry (Edit): unchanged', async () => {
+    signupFlag.on = true;
+    const { container } = renderInShell({ path: '/app/me/photo?return=/app/me/edit' });
+    await ready();
+    expect(container.querySelector('.photo-signup')).toBeNull();
+  });
+
+  it('flag ON from sign-up: step 8 of 9, compulsory (Use this photo off, why, no skip), both pickers', async () => {
+    signupFlag.on = true;
+    const { container } = renderInShell({ path: SIGNUP });
+    await ready();
+    expect(container.querySelector('.photo-signup')).not.toBeNull();
+    expect(screen.getByText('8 of 9')).toBeTruthy();
+    expect(screen.getByText('Show us your face')).toBeTruthy();
+    expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Add a photo to continue.')).toBeTruthy();
+    expect(screen.queryByText(/skip|later|not now/i)).toBeNull();
+    expect(screen.getByTestId('photo-input-camera').getAttribute('capture')).toBe('user');
+    expect(screen.getByTestId('photo-input-library')).toBeTruthy();
+  });
+
+  it('refused file (HEIC / over 5 MB): words in the poster error, pickers stay, nothing is lost', async () => {
+    signupFlag.on = true;
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await pick(jpeg('big.jpg', 6 * 1024 * 1024));
+    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/5 ?MB|too big|smaller/i);
+    expect(screen.getByTestId('photo-input-library')).toBeTruthy();
+    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
+    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/heic|jpg|png|webp/i);
+  });
+
+  it('crop then preview, upload fails: crop result kept, Try again uploads and saves', async () => {
+    signupFlag.on = true;
+    let n = 0;
+    photoScreenDeps.flow.upload = async () => { order.push('upload'); if (n++ === 0) throw new Error('x'); return NEW; };
+    const { backend } = renderInShell({ path: SIGNUP });
+    await ready();
+    await toPreview();
+    expect(screen.getByText('8 of 9')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('photo-use'));
+    expect((await screen.findByTestId('photo-failure')).textContent).toMatch(/could not upload/i);
+    expect(screen.getByTestId('photo-another')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('photo-use'));
+    await waitFor(() => expect(backend.writes).toBe(1));
+  });
+
+  it('offline: Use this photo is off and says why', async () => {
+    signupFlag.on = true;
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await toPreview();
+    await act(async () => { window.dispatchEvent(new Event('offline')); });
+    expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('photo-offline')).toBeTruthy();
   });
 });
