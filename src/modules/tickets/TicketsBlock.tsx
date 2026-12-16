@@ -29,7 +29,7 @@ import { TicketGlyph } from './TicketGlyph';
 import { NightPicker, scrollToNights, type NightOption } from './NightPicker';
 import { SYMBOL_GRADIENT, ticketSymbol } from './ticketSymbol';
 import { useAuth } from '@/hooks/useAuth';
-import { buildSignInHref } from '@/lib/authRouting';
+import { useSignedInHint } from '@/lib/signedInHint';
 import { TICKET_WHERE } from './myTicketsModel';
 import { clearOrderId, saveOrderId } from './orderStorage';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_CHECKBOX_LABEL, TERMS_OF_SALE } from './legalCopy';
@@ -89,6 +89,7 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
   const navigate = useNavigate();
   const { user, authStatus } = useAuth();
   const guest = !user && authStatus !== 'resolving';
+  const { hintAccount, signInHref } = useSignedInHint(`${location.pathname}${location.search}`);
   const { data: types } = useQuery({
     queryKey: publicTicketKeys.types(seriesId, occurrenceId),
     queryFn: () => (priceSteps ? fetchPublicTicketTypes(seriesId, occurrenceId, true, earlyBird) : fetchPublicTicketTypes(seriesId, occurrenceId)),
@@ -580,14 +581,18 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
           </label>
           {guest && (
             <p className="text-[13px]" style={muted} data-testid="tickets-guest-note">
-              {TICKET_WHERE.guestNote}{' '}
-              <Link
-                to={buildSignInHref(`${location.pathname}${location.search}`)}
-                className="inline-flex min-h-[44px] items-center underline"
-                data-testid="tickets-guest-signin"
-              >
-                {TICKET_WHERE.guestSignIn}
-              </Link>
+              {hintAccount ? TICKET_WHERE.guestNoteHint : (
+                <>
+                  {TICKET_WHERE.guestNote}{' '}
+                  <Link
+                    to={signInHref}
+                    className="inline-flex min-h-[44px] items-center underline"
+                    data-testid="tickets-guest-signin"
+                  >
+                    {TICKET_WHERE.guestSignIn}
+                  </Link>
+                </>
+              )}
             </p>
           )}
           <label className="block">
