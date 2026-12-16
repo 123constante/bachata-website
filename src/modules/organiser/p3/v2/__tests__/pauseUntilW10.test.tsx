@@ -7,6 +7,7 @@ import type { EventWorkspace } from '../../../events/eventModel';
 
 /* pause-until W10: Push back quick picks count from the current back-on date; "Paused until <day>" reaches the events list once. */
 const f = vi.hoisted(() => ({ pauseUntil: true, evp: true }));
+const run = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   const on: Record<string, boolean> = { organiserLookEvents: true, organiserMatchMyEvents: true };
@@ -18,6 +19,7 @@ vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ da
 // Events list harness (as r4/__tests__/matchEventStates.flag.test.tsx): RemovedToast stands in as the would-be SECOND toast.
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 vi.mock('../../data/useP3RefLink', () => ({ useP3RefLink: () => (l: string) => l }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), runSeriesCommand: run }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null }));
 const ev = { today: '2026-12-15', page: { id: 'o1', role: 'owner', series: [] }, loading: false, error: false, noPage: false, retry: () => {}, eventId: null, event: null, choose: () => {}, rows: [] as unknown[] };
 vi.mock('../../r4/EventChoice', () => ({ useEventChoice: () => ev }));
@@ -34,7 +36,7 @@ const TODAY = '2026-12-15';
 const WEDS = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 16 + 7 * i)).toISOString().slice(0, 10));
 const after = (k: string) => WEDS.filter((n) => n > k);
 
-afterEach(() => { cleanup(); f.pauseUntil = true; f.evp = true; });
+afterEach(() => { cleanup(); run.mockReset(); ev.rows = []; f.pauseUntil = true; f.evp = true; });
 
 describe('W10 pausePicks: counting base', () => {
   it('Push back from a far back-on date (20 Jan): three picks, all after it', () => {
@@ -164,5 +166,32 @@ describe('W10 toast after Pause', () => {
     expect(screen.queryByTestId('r4me-removed')).toBeNull();
     expect(saveNow.mock.calls[0][2]).toBe('Paused');
     expect(saveNow.mock.calls[0][3]).toEqual({ noUndo: true });
+  });
+});
+
+/** W10b: the carried "Paused until <day>" must clear once the event is live again (it has no timeout of its own). */
+describe('W10b carried words clear on restart', () => {
+  const pausedRow = { id: 'a', name: 'Bachata Fridays', lifecycle: 'paused', kind: 'weekly', status: { key: 'hidden', past: false, label: 'Hidden' }, next: { date: '2026-12-18', status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', place: null, upcoming: 3, publicEventRef: 'a', cover: 'x' };
+  const landed = () => {
+    ev.rows = [pausedRow];
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}><MemoryRouter initialEntries={[{ pathname: '/account/p3/events', state: { p3Toast: 'Paused until 23 Dec' } }]}><R4Events /></MemoryRouter></QueryClientProvider>);
+  };
+  it('Start it again succeeds: "Paused until" is gone and "Event is live again" shows', async () => {
+    run.mockResolvedValue({ ok: true, new_version: 3 });
+    landed();
+    await waitFor(() => expect(screen.getByText('Paused until 23 Dec')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('r4me-restart'));
+    await waitFor(() => expect(screen.getByText('Event is live again')).toBeTruthy());
+    expect(screen.queryByText('Paused until 23 Dec')).toBeNull();
+    expect(screen.queryByTestId('r4me-removed')).toBeNull();
+  });
+  it('a refused restart keeps the message', async () => {
+    run.mockRejectedValue(new Error('permission_denied'));
+    landed();
+    await waitFor(() => expect(screen.getByText('Paused until 23 Dec')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('r4me-restart'));
+    await waitFor(() => expect(screen.getByTestId('r4me-restart-error')).toBeTruthy());
+    expect(screen.getByText('Paused until 23 Dec')).toBeTruthy();
+    expect(screen.queryByText('Event is live again')).toBeNull();
   });
 });

@@ -27,8 +27,17 @@ Brief: `brief/pause-until-w10:docs/briefs/BRIEF-pause-until-w10.md`. Branch `cla
 
 ## Not verified
 - Browser walk at 390x844 against a real organiser login (no organiser session in the cloud worker).
-- Follow-up found by review, outside the brief's files: with `organiserMatchEventPage` on, the carried words show in
-  `RemovedBlock` (r4/MatchStates.tsx), which has no timeout and is not cleared by the paused block's "Start it again";
-  so "Paused until 23 Dec" stays on screen next to "Event is live again" until reload. Same pre-existing behaviour as
-  "Removed from your events." Fix belongs in `useCarriedWords` (add a clear, call it from `markLive`).
 - No PR opened from this worker (brief forbids `gh api`); open it from the branch.
+
+## W10b: carried words clear when the event is live again (brief-pause-until-w10b)
+`useCarriedWords` now returns `clearRemoved` (clears `removed` and `removedDay`); `markLive` in `R4EventsMatch.tsx` calls it,
+so both restart paths (paused block, finished block) clear "Paused until <day>". A failed restart never reaches `markLive`.
+
+Verified:
+- Two new tests in `pauseUntilW10.test.tsx`: land on the list with "Paused until 23 Dec", Start it again succeeds -> message
+  gone, "Event is live again" shown; refused restart -> message stays. The success test FAILED on the unfixed code first.
+- `src/modules/organiser/p3/v2` + `p3/r4`: 185 files, 3982 tests pass.
+- `tsc -p tsconfig.app.json`: 0 errors in touched files (25 elsewhere, pre-existing). `check:mojibake`: clean.
+
+Not verified:
+- Browser walk at 390x844 with a real organiser login (none in the cloud worker). Prod data not re-surveyed (no data change).
