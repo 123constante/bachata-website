@@ -8,7 +8,7 @@
 
 const MIN_START_YEAR = 1950;
 
-export type LadderRow = { n: number; label: string; year: number };
+type LadderRow = { n: number; label: string; year: number };
 
 const browserYear = (): number => new Date().getFullYear();
 

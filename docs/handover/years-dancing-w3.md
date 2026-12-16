@@ -1,6 +1,6 @@
 # years-dancing W3 handover (W3a: dancer onboarding only)
 
-The organiser wizard is W3c; its diff is saved in `docs/handover/years-dancing-w3c-organiser-wizard.patch.md`. This PR touches only `src/modules/dancer-app/**` and docs.
+The organiser wizard was W3c (#3327). This PR touches only `src/modules/dancer-app/**` and docs.
 
 Done (all behind `flags.yearsLadder`, OFF = old paths byte-for-byte):
 - OnboardingV3 + YearsNeon + YearsCardV3 show `<YearsLadder>`; state is the start year; untouched answer sends nothing; Continue disabled until a row is picked; `stepIsSatisfied('years')` uses `year`.
