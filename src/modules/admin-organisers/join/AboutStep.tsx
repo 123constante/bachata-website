@@ -54,7 +54,7 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
   });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  // flags.facePhoto: while the photo is checked or uploaded nothing saves (the new photo would be lost).
+  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   const set = (key: ProfileField, value: string) => setDraft((d) => ({ ...d, [key]: value }));
   const org = preview.organiserName;
@@ -112,7 +112,7 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
       {fields.includes('avatar_url') && completion.profileId && (
         <div className="flex flex-col gap-1">
           <p className="text-[14px] font-semibold">{JOIN_COPY.about.photo}<span className="block text-[13px] font-normal text-muted-foreground">{JOIN_COPY.about.photoHint}</span></p>
-          <AvatarUpload value={draft.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} userId={completion.profileId} name={draft.first_name.trim() || null} />
+          <AvatarUpload value={draft.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={completion.profileId} name={draft.first_name.trim() || null} />
         </div>
       )}
 
