@@ -9,7 +9,7 @@ Design: https://claude.ai/artifact/Hc9mL7gLRA6VMwCSs5M5da (frozen; spec JSON tix
 In the checkout Tickets area the guest note says "You are not signed in..." which is false for a person signed in on www (the session is not on the subdomain). With flag `signinHint` on, on an event subdomain, with the bc_hint cookie, show the new note instead. Everything else (flag off, no hint, www) = exactly as today.
 
 ## What main lacks
-- extends: hint-aware guest note in the tickets area (hook useSignedInHint already exists on this branch from slice 1, src/lib/signedInHint.ts)
+- hint-aware guest note text in the tickets area -- grep: guestNoteHint
 
 ## Files
 - src/modules/tickets/TicketsBlock.tsx
