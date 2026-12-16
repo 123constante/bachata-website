@@ -5,8 +5,11 @@
 type PauseErrorKind = 'retry' | 'blocked' | 'date' | 'notPaused' | 'other';
 export interface PauseError {
   kind: PauseErrorKind;
-  nights?: { date: string; occurrenceId: string }[];
+  nights?: BlockedNight[];
 }
+
+/** One blocked date. occurrenceId null = day tickets sold for a date with no night row (admin M2); it has no night screen. */
+export interface BlockedNight { date: string; occurrenceId: string | null }
 
 const BLOCKED = 'pause_blocked_by_bookings';
 
@@ -30,22 +33,23 @@ export function mapPauseError(raw: string): PauseError {
     const nights = parseNights(text.slice(at + BLOCKED.length));
     return nights ? { kind: 'blocked', nights } : { kind: 'other' };
   }
-  if (/\bback_on_(not_after_today|too_far)\b/.test(text)) return { kind: 'date' };
+  if (/\bback_on_(not_after_today|too_far|not_after_old)\b/.test(text)) return { kind: 'date' };
   if (/\bseries_not_paused\b/.test(text)) return { kind: 'notPaused' };
   return { kind: 'other' };
 }
 
-function parseNights(rest: string): { date: string; occurrenceId: string }[] | null {
+function parseNights(rest: string): BlockedNight[] | null {
   const start = rest.indexOf('[');
   const end = rest.lastIndexOf(']');
   if (start < 0 || end < start) return null;
   try {
     const parsed: unknown = JSON.parse(rest.slice(start, end + 1));
     if (!Array.isArray(parsed)) return null;
-    const out: { date: string; occurrenceId: string }[] = [];
+    const out: BlockedNight[] = [];
     for (const n of parsed) {
       const o = n as { date?: unknown; occurrence_id?: unknown } | null;
-      if (!o || typeof o.date !== 'string' || typeof o.occurrence_id !== 'string') return null;
+      if (!o || typeof o.date !== 'string') return null;
+      if (o.occurrence_id !== null && typeof o.occurrence_id !== 'string') return null;
       out.push({ date: o.date.slice(0, 10), occurrenceId: o.occurrence_id });
     }
     return out;

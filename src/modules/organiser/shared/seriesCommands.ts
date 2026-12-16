@@ -216,8 +216,14 @@ export const lifecycleCommand = (to: 'paused' | 'live' | 'archived', opts?: { ba
   kind: 'series.set_lifecycle',
   payload: to === 'paused' && opts?.backOn !== undefined ? { to, back_on: opts.backOn } : { to },
 });
-/** series.set_back_on: payload exactly {back_on}, a YYYY-MM-DD (tomorrow..today+365, London) or null to clear. */
-export const setBackOnCommand = (backOn: string | null): OwnerCommand => ({ kind: 'series.set_back_on', payload: { back_on: backOn } });
+/**
+ * series.set_back_on: payload {back_on}, a YYYY-MM-DD (tomorrow..today+365, London) or null to clear. Push back (admin M2)
+ * adds after_current: true, so the server refuses a date not after the current one (back_on_not_after_old); without opts the
+ * payload is exactly {back_on}, as before.
+ */
+export const setBackOnCommand = (backOn: string | null, opts?: { afterCurrent?: boolean }): OwnerCommand => ({
+  kind: 'series.set_back_on', payload: opts?.afterCurrent ? { back_on: backOn, after_current: true } : { back_on: backOn },
+});
 
 // ---- one date (W5) -------------------------------------------------------------
 

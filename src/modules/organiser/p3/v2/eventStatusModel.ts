@@ -1,6 +1,6 @@
 import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
-import { mapPauseError } from '../data/pauseError';
+import { mapPauseError, type BlockedNight } from '../data/pauseError';
 import { ownerWeeklyRule } from '../../shared/eventState';
 import { isVersionConflict } from '../../shared/selfServeErrors';
 
@@ -188,6 +188,8 @@ export const PAUSE_UNTIL = {
   blockedHead: (n: number, day: string | null) => `${n} ${n === 1 ? 'date' : 'dates'}${day ? ` before ${day}` : ''} ${n === 1 ? 'has' : 'have'} people booked`,
   blockedHelp: 'Cancel those dates first so everyone is told. Then pause. Or pick a later return day.',
   goToDates: 'Go to those dates',
+  /** W8b: a blocked row with no night row (occurrence_id null): day tickets were sold for that date. Taps to the tickets screen. */
+  dayTicketsOnly: 'Day tickets sold for this date',
   pickAnother: 'Pick another day',
   errTitle: 'We could not pause it',
   tryAgain: 'Try again',
@@ -254,7 +256,7 @@ export function pausePicks(nights: readonly string[], today: string): { label: s
 }
 
 export type PauseFailure =
-  | { kind: 'blocked'; nights: string[] }
+  | { kind: 'blocked'; nights: BlockedNight[] }
   | { kind: 'error'; line: string; retry: boolean }
   | { kind: 'offline' };
 
@@ -262,7 +264,7 @@ export type PauseFailure =
 export function pauseFailure(raw: { text: string; network: boolean } | null | undefined): PauseFailure {
   if (!raw || raw.network) return { kind: 'offline' };
   const e = mapPauseError(raw.text);
-  if (e.kind === 'blocked') return { kind: 'blocked', nights: (e.nights ?? []).map((n) => n.date).sort() };
+  if (e.kind === 'blocked') return { kind: 'blocked', nights: [...(e.nights ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
   if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
   if (/\bback_on_too_far\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.tooFar, retry: false };
   if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };

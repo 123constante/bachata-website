@@ -28,8 +28,10 @@ export function pausedCardShows(ws: EventWorkspace, today: string, flagOn: boole
  * written, the card shows highlighted. `openPicker` = the email's Push back link opens the picker once. A lost answer keeps the
  * command's idempotency key for the retry (saveNow's hold); a definite refusal drops it (W8a, pauseRanNothing).
  */
-export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
+export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, onSeeTickets, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
   ws: EventWorkspace; saveNow: OnSave; onResume: () => void; resuming?: boolean; onSeeDates?: () => void;
+  /** W8b: a blocked row with day tickets only (no night row) opens the series' tickets screen. */
+  onSeeTickets?: () => void;
   keep?: boolean; openPicker?: boolean; onParamUsed?: () => void;
   /** The server says the event is not paused any more: the PAGE shows the words (this card unmounts after the refresh). */
   onNotPaused?: () => void;
@@ -60,7 +62,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     setBusy(true);
     setFail(null);
     try {
-      const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b), order: 1 };
+      const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b, push ? { afterCurrent: true } : undefined), order: 1 };
       const r = await saveNow([step], [], b ? P.changed(longDay(b, today)) : P.cleared, { noUndo: true, ranNothing: pauseRanNothing });
       if (r.ok) { setOpen(false); return; }
       const raw = r.raw ?? { text: '', network: false };
@@ -99,7 +101,8 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
       </section>
       {open && (
         <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
-          onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }} />
+          onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }}
+          onSeeTickets={onSeeTickets ? () => { setOpen(false); onSeeTickets(); } : undefined} />
       )}
     </div>
   );

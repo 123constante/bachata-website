@@ -120,6 +120,8 @@ export interface PauseUntilSheetProps extends EventStatusCommon {
   /** Clears the last refusal (Back, Pick another day). */
   onClearFailure: () => void;
   onSeeDates?: () => void;
+  /** W8b: a blocked row with no night (day tickets only) opens the series' tickets screen. Absent = the row is plain text. */
+  onSeeTickets?: () => void;
   /** Paused card > Change the date: same picker, words say Change, not Pause. */
   change?: boolean;
 }
@@ -167,7 +169,11 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
       <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
           <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? longDay(kept, p.today).slice(4) : null)}</b>
-          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{longDay(d, p.today)}</li>)}</ul>
+          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((n, i) => (n.occurrenceId === null
+            ? <li key={`d${i}`} data-testid="evs-blocked-day-only">{p.onSeeTickets
+              ? <button type="button" data-testid="evs-blocked-tickets" onClick={p.onSeeTickets} style={{ display: 'block', width: '100%', minHeight: '44px', padding: 0, background: 'none', border: 0, color: 'inherit', font: 'inherit', textAlign: 'left', textDecoration: 'underline', cursor: 'pointer' }}>{longDay(n.date, p.today)} &middot; {T.dayTicketsOnly}</button>
+              : <>{longDay(n.date, p.today)} &middot; {T.dayTicketsOnly}</>}</li>
+            : <li key={`n${i}`}>{longDay(n.date, p.today)}</li>))}</ul>
         </div>
         <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
         <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>

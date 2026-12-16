@@ -149,7 +149,8 @@ export function EventStatus(p: Props) {
       {open === 'pause' && !flags.pauseUntil && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
       {open === 'pause' && flags.pauseUntil && (
         <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={close}
-          onConfirm={(b) => void pauseUntil(b)} onSeeDates={() => { close(); navigate(P3_PATHS.eventDates(s.id)); }} onClearFailure={() => setPauseFail(null)} />
+          onConfirm={(b) => void pauseUntil(b)} onSeeDates={() => { close(); navigate(P3_PATHS.eventDates(s.id)); }}
+          onSeeTickets={p.onOpenTickets ? () => { close(); p.onOpenTickets?.(); } : undefined} onClearFailure={() => setPauseFail(null)} />
       )}
       {open === 'cancelall' && (
         <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={close} onRetrySold={retrySold}
