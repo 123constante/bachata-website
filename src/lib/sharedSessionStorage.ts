@@ -307,7 +307,16 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
   /** The access token session_id of the held session: set and cleared exactly with heldRefreshToken. */
   let heldSessionId: string | null = null;
   let initialised = false;
+  /**
+   * Every session_id this adapter has read or saved; never cleared. A held id goes stale when the tab adopts
+   * another host's session, so "new sign-in" means an id never seen here (review 3333-r1).
+   */
+  const seenSessionIds = new Set<string>();
+  const see = (id: string | null) => {
+    if (id !== null) seenSessionIds.add(id);
+  };
   const hold = (value: string | null) => {
+    see(sessionIdOf(value));
     if (!initialised) {
       heldRefreshToken = refreshTokenOf(value);
       heldSessionId = sessionIdOf(value);
@@ -364,14 +373,12 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
         initialised = true;
         heldRefreshToken = refreshTokenOf(value);
         heldSessionId = sessionIdOf(value);
-        // Signed out elsewhere: a background refresh of a tab that still holds a session must not sign
-        // everyone back in. Only a new sign-in clears the marker: this tab held no session, or it held one
-        // and the new value carries a DIFFERENT session_id (signed in again with no read in between).
-        // Same id, or either id missing = a refresh: fail closed, the marker stays.
-        if (signedOut && refresh) {
-          const newSignIn = prevSessionId !== null && heldSessionId !== null && prevSessionId !== heldSessionId;
-          if (!newSignIn) return;
-        }
+        const seen = heldSessionId !== null && seenSessionIds.has(heldSessionId);
+        see(heldSessionId);
+        // Signed out elsewhere: only a new sign-in clears the marker. A session_id seen before never is one
+        // (a late save of the signed-out session). A tab still holding a session also needs both ids, else
+        // this is a refresh: fail closed, the marker stays.
+        if (signedOut && (seen || (refresh && (prevSessionId === null || heldSessionId === null)))) return;
         writeSharedSession(d, value); // refused (size / blocked) = localStorage only
         if (signedOut) deleteCookie(d, SIGNED_OUT_COOKIE);
       } catch {

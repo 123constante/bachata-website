@@ -218,6 +218,23 @@ describe('sharedSessionStorage', () => {
     expect(setup('www.bachatacalendar.co.uk', { jar }).s.getItem(KEY)).toBe(withSessionId('r2', 's2'));
   });
 
+  // Review 3333-r1: ids already seen are never a "new sign-in", however late the save lands.
+  it.each([
+    ['sign-out lands, then the old save', false],
+    ['sign-out lands, a read, then the old save', true],
+  ])('a session adopted from another host stays signed out (updateUser in flight): %s', (_n, readFirst) => {
+    const jar = fakeJar();
+    const tab = setup('night.bachatacalendar.co.uk', { jar });
+    tab.s.setItem(KEY, withSessionId('r1', 's1'));
+    setup('www.bachatacalendar.co.uk', { jar }).s.setItem(KEY, withSessionId('r2', 's2'));
+    expect(tab.s.getItem(KEY)).toBe(withSessionId('r2', 's2'));
+    markSignedOut(setup('www.bachatacalendar.co.uk', { jar }).deps);
+    if (readFirst) expect(tab.s.getItem(KEY)).toBeNull();
+    tab.s.setItem(KEY, withSessionId('r2', 's2'));
+    expect(jar.store.get('bc_out')).toBe('1');
+    expect(jar.store.has('bc_sess.n')).toBe(false);
+  });
+
   it('same session_id refresh after a sign-out elsewhere: marker stays, no cookie', () => {
     const jar = fakeJar();
     const tab = setup('night.bachatacalendar.co.uk', { jar });
