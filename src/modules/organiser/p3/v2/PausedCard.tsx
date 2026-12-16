@@ -5,7 +5,7 @@ import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { setBackOnCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { mapPauseError, pauseRanNothing } from '../data/pauseError';
-import { PauseUntilSheet } from './EventStatusSheets';
+import { DayTicketOrders, PauseUntilSheet, canOpenDayOrders } from './EventStatusSheets';
 import { PAUSED_CARD, allNightsCancelled, dayMonth, longDay, pauseNights, pausedEveryLine } from './eventStatusModel';
 import { upcomingOf } from './editorModel';
 import { isDraftEvent } from './GoLiveBar';
@@ -42,6 +42,8 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
   /** Push back (email link): only dates AFTER the current back-on date are offered. Change the date offers every coming night. */
   const [push, setPush] = useState(openPicker);
   const [busy, setBusy] = useState(false);
+  /** W8b fix 2: a day-tickets-only blocked row opens the orders list (its refund sheet) over this page. */
+  const [dayOrders, setDayOrders] = useState(false);
   const [fail, setFail] = useState<{ text: string; network: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const today = londonTodayKey();
@@ -60,7 +62,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     setBusy(true);
     setFail(null);
     try {
-      const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b), order: 1 };
+      const step: WriteStep = { part: 'Back on', target: 'series', id: s.id, version: s.version, command: setBackOnCommand(b, push ? { afterCurrent: true } : undefined), order: 1 };
       const r = await saveNow([step], [], b ? P.changed(longDay(b, today)) : P.cleared, { noUndo: true, ranNothing: pauseRanNothing });
       if (r.ok) { setOpen(false); return; }
       const raw = r.raw ?? { text: '', network: false };
@@ -99,8 +101,10 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
       </section>
       {open && (
         <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
-          onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }} />
+          onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }}
+          onSeeTickets={canOpenDayOrders() ? () => { setOpen(false); setDayOrders(true); } : undefined} />
       )}
+      {dayOrders && <DayTicketOrders seriesId={s.id} onClose={() => setDayOrders(false)} />}
     </div>
   );
 }

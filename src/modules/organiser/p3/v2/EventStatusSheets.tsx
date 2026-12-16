@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PauseCalendar } from './PauseCalendar';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
@@ -8,6 +9,18 @@ import {
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
 import './eventStatus.css';
+
+const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
+
+/**
+ * W8b fix 2: where a day-tickets-only row of the blocked sheet leads. The orders list with its refund sheet (startOn orders), the
+ * same overlay TicketList opens, so it works with ticketEditorV3 on or off. Both hosts of the blocked sheet use it. Off (no
+ * organiserTicketing) = no orders list, so the row stays plain text. Closing returns to the event screen: the overlay unmounts.
+ */
+export const canOpenDayOrders = (): boolean => flags.organiserTicketing;
+export function DayTicketOrders({ seriesId, onClose }: { seriesId: string; onClose: () => void }) {
+  return <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={onClose} /></Suspense>;
+}
 
 /** Props every status sheet shares. A sheet never closes itself on confirm: the parent does, after a saved change. */
 export interface EventStatusCommon {
@@ -120,6 +133,8 @@ export interface PauseUntilSheetProps extends EventStatusCommon {
   /** Clears the last refusal (Back, Pick another day). */
   onClearFailure: () => void;
   onSeeDates?: () => void;
+  /** W8b: a blocked row with no night (day tickets only) opens the series' tickets screen. Absent = the row is plain text. */
+  onSeeTickets?: () => void;
   /** Paused card > Change the date: same picker, words say Change, not Pause. */
   change?: boolean;
 }
@@ -163,14 +178,23 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   }
 
   if (fail?.kind === 'blocked') {
+    const dayOnly = fail.nights.filter((n) => n.occurrenceId === null).length;
+    const allDayOnly = dayOnly > 0 && dayOnly === fail.nights.length;
+    const blockedHelp = dayOnly === 0 ? (p.change ? T.changeBlockedHelp : T.blockedHelp)
+      : allDayOnly ? (p.change ? T.changeBlockedHelpDayOnly : T.blockedHelpDayOnly)
+      : (p.change ? T.changeBlockedHelpMixed : T.blockedHelpMixed);
     return (
       <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
           <b data-testid="evs-blocked-head">{T.blockedHead(fail.nights.length, kept ? longDay(kept, p.today).slice(4) : null)}</b>
-          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((d) => <li key={d}>{longDay(d, p.today)}</li>)}</ul>
+          <ul className="pu-sub pu-dates" data-testid="evs-blocked-nights">{fail.nights.map((n, i) => (n.occurrenceId === null
+            ? <li key={`d${i}`} data-testid="evs-blocked-day-only">{p.onSeeTickets
+              ? <button type="button" data-testid="evs-blocked-tickets" onClick={p.onSeeTickets} style={{ display: 'block', width: '100%', minHeight: '44px', padding: 0, background: 'none', border: 0, color: 'inherit', font: 'inherit', textAlign: 'left', textDecoration: 'underline', cursor: 'pointer' }}>{longDay(n.date, p.today)} &middot; {T.dayTicketsOnly}</button>
+              : <>{longDay(n.date, p.today)} &middot; {T.dayTicketsOnly}</>}</li>
+            : <li key={`n${i}`}>{longDay(n.date, p.today)}</li>))}</ul>
         </div>
-        <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
-        <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
+        <p className="pu-help">{blockedHelp}</p>
+        {allDayOnly ? null : <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>}
         <button type="button" className="pu-btn" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
       </PU>
     );
