@@ -15,7 +15,7 @@ import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterCity, PosterDone, PosterLead, PosterName, PosterPartner, PosterPartnerSheet, PosterStyles, PosterYears } from './PosterSteps';
+import { PosterBio, PosterCity, PosterDone, PosterLead, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterStyles, PosterYears } from './PosterSteps';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -168,6 +168,8 @@ const OnboardingV3 = () => {
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Poster bio step: the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
+  const [badLink, setBadLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
@@ -304,6 +306,7 @@ const OnboardingV3 = () => {
   const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }) => {
     setBusy(true);
     setError(null);
+    setBadLink(false);
     try {
       await work();
       // flags.dancerSignupPoster: no confetti on any step.
@@ -314,7 +317,9 @@ const OnboardingV3 = () => {
       if (to === 'end') endFlow();
       else if (to) setStep(to);
     } catch (err) {
-      setError(toDancerError(err).message);
+      const failure = toDancerError(err);
+      setError(failure.message);
+      if (poster && from === 'bio' && (failure.code === 'invalid_handle' || failure.code === 'invalid_instagram' || (failure.code === 'invalid_url' && failure.field === 'website_url'))) setBadLink(true);
     } finally {
       setBusy(false);
     }
@@ -338,6 +343,7 @@ const OnboardingV3 = () => {
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
   const goBack = () => {
     setError(null);
+    setBadLink(false);
     setSheet(false);
     if (prev) setStep(prev);
   };
@@ -368,6 +374,15 @@ const OnboardingV3 = () => {
         {kids}
       </Card>
     );
+  const clearBadLink = () => {
+    if (!badLink) return;
+    setBadLink(false);
+    setError(null);
+  };
+  const pickPhoto = () => {
+    flag('set');
+    navigate(photoHandoff(params.get(RETURN_TO_PARAM)));
+  };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
   const bioProps = {
     ...card,
@@ -378,6 +393,8 @@ const OnboardingV3 = () => {
     onSkip: endFlow,
     onContinue: () => {
       const r = bioLinkResult(profile, bio, link);
+      // Poster: an error that goes away with the link box left out is the link's (bio errors win, as today).
+      if (r.error && poster && bioLinkResult(profile, bio, '').error === null) setBadLink(true);
       if (r.error) return setError(r.error);
       void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);
     },
@@ -523,18 +540,37 @@ const OnboardingV3 = () => {
                 onContinue={() => void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'))}
               />
             ) : null}
-            {step === 'photo' ? (
-              <Photo
+            {step === 'photo' && poster ? (
+              <PosterPhoto
                 {...card}
                 photoUrl={profile.avatar_url}
-                onPickPhoto={() => {
-                  flag('set');
-                  navigate(photoHandoff(params.get(RETURN_TO_PARAM)));
-                }}
+                onPickPhoto={pickPhoto}
                 onContinue={() => void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'))}
               />
             ) : null}
-            {step === 'bio' ? (
+            {step === 'photo' && !poster ? (
+              <Photo
+                {...card}
+                photoUrl={profile.avatar_url}
+                onPickPhoto={pickPhoto}
+                onContinue={() => void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'))}
+              />
+            ) : null}
+            {step === 'bio' && poster ? (
+              <PosterBio
+                {...bioProps}
+                badLink={badLink}
+                onBio={(v) => {
+                  setBio(v);
+                  clearBadLink();
+                }}
+                onLink={(v) => {
+                  setLink(v);
+                  clearBadLink();
+                }}
+              />
+            ) : null}
+            {step === 'bio' && !poster ? (
               neonStep ? (
                 <BioNeon {...bioProps} bioOnly={bioOnly} />
               ) : (

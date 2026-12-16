@@ -17,7 +17,7 @@ import type { CardProps } from './steps';
 type PosterCardProps = Omit<CardProps, 'tag'>;
 
 /** Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why). */
-const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; onGo: () => void }) => (
+const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
   <>
     {error ? (
       <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
@@ -25,7 +25,7 @@ const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding
       </p>
     ) : null}
     <div className="poster-signup-foot">
-      <button type="button" className="poster-signup-go" data-testid={`${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
+      <button type="button" className="poster-signup-go" data-testid={goId ?? `${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
         {busy ? 'Saving\u2026' : label}
       </button>
       <div className="poster-signup-why" data-testid={`${id}-why`}>
@@ -249,9 +249,17 @@ const YEAR_PILLS = PARTNER_YEARS_V3.map((y) => ({ label: y.label, value: y.id })
 /** The partner sheet (spec Partner-sheet). Close keeps the draft and saves nothing; Save is the only save. */
 export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: { draft: PartnerDraftV3; busy?: boolean; onChange: (d: PartnerDraftV3) => void; onClose: () => void; onSave: () => void }) => {
   const ready = draft.kinds.length > 0 && draft.role !== null && draft.years !== null;
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => closeBtn.current?.focus(), []);
+  // Closing hands focus back to the partner screen's Continue (it stays on screen under the sheet).
+  const close = () => {
+    const back = closeBtn.current?.closest('section')?.querySelector<HTMLElement>('[data-testid="onboarding-continue"]');
+    onClose();
+    back?.focus();
+  };
   return (
-    <div className="poster-signup-sheet" role="dialog" aria-modal="true" aria-label="Your ideal partner" data-testid="partner-sheet" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <button type="button" className="poster-signup-close" data-testid="partner-sheet-close" onClick={onClose}>
+    <div className="poster-signup-sheet" role="dialog" aria-modal="true" aria-label="Your ideal partner" data-testid="partner-sheet" onKeyDown={(e) => e.key === 'Escape' && close()}>
+      <button ref={closeBtn} type="button" className="poster-signup-close" data-testid="partner-sheet-close" onClick={close}>
         Close {'\u2715'}
       </button>
       <div className="poster-signup-smid">
@@ -266,3 +274,68 @@ export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: {
     </div>
   );
 };
+
+/** Step 8 (spec Photo-compulsory / Photo-added): every photo button is today's photo hand-off; "Use this photo" is today's Continue. */
+export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => (
+  <>
+    <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
+    <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
+      {photoUrl ? (
+        <img src={photoUrl} alt="Your photo" />
+      ) : (
+        <span>
+          Your face,
+          <br />
+          looking at the camera
+        </span>
+      )}
+    </div>
+    {photoUrl ? (
+      <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
+        Take another
+      </button>
+    ) : (
+      <>
+        <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
+          Take photo
+        </button>
+        <button type="button" className="poster-signup-o" data-testid="poster-photo-choose" onClick={onPickPhoto}>
+          Choose from my photos
+        </button>
+      </>
+    )}
+    <Foot error={error} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
+  </>
+);
+
+const BIO_LABEL = 'A short bio (optional)';
+const LINK_LABEL = 'Instagram or other link (optional)';
+/** The drawn Bad-link line: shown for every refusal of the link box (client rule or the server's invalid_handle). */
+const BAD_LINK_MESSAGE = 'That link does not look right. Paste the full address, starting with https://';
+
+/** Step 9 (spec Bio / Bad-link): today's two boxes and save; a refused link shows the drawn line and hides Skip. */
+export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, onContinue, onSkip }: StepProps & { bio: string; link: string; onBio: (v: string) => void; onLink: (v: string) => void; badLink: boolean; onSkip: () => void }) => (
+  <>
+    <Head title="Tell us about you" line="Optional. Skip any time." />
+    <textarea className="poster-signup-f" aria-label={BIO_LABEL} placeholder={BIO_LABEL} value={bio} onChange={(e) => onBio(e.target.value)} data-testid="onboarding-bio-input" />
+    <input
+      type="text"
+      inputMode="url"
+      autoCapitalize="none"
+      autoCorrect="off"
+      className="poster-signup-f"
+      aria-label={LINK_LABEL}
+      placeholder={LINK_LABEL}
+      aria-invalid={badLink || undefined}
+      value={link}
+      onChange={(e) => onLink(e.target.value)}
+      data-testid="onboarding-link-input"
+    />
+    <Foot error={badLink ? BAD_LINK_MESSAGE : error} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
+    {badLink ? null : (
+      <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
+        Skip for now
+      </button>
+    )}
+  </>
+);
