@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { useSetupScreen } from '@/lib/focusMode';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
@@ -88,6 +89,9 @@ export default function SelfSignupPage() {
     }, DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [name, city, step]);
+
+  // Setup steps (email, code, who, result, refused, about, event, social) hide the site nav; not loading, not-found or finished.
+  useSetupScreen(flagOn && !notFound && authStatus !== 'resolving' && step !== 'working' && step !== 'done');
 
   const shell = (body: React.ReactNode, footer = false) => (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>

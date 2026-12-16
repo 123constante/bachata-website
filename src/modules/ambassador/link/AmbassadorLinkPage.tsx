@@ -5,6 +5,7 @@ import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { useSetupScreen } from '@/lib/focusMode';
 import { buildSignInHref } from '@/lib/authRouting';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,8 @@ export default function AmbassadorLinkPage() {
     signInHref: (r, mode) => buildSignInHref(r, mode),
     contactHref: dancerMessageUsUrl(CONTACT_MESSAGE + (typeof window !== 'undefined' ? window.location.href : '')),
   });
+  // Setup states: the person is joining (invite) or signing in to join (signed-out). Not loading, error, not-found, refused or finished.
+  useSetupScreen(view.kind === 'invite' || view.kind === 'signed-out');
   const chip = view.city ? (view.kind === 'joined' || view.kind === 'already_joined' ? view.city : city.data?.name ?? view.city) : null;
 
   return (
