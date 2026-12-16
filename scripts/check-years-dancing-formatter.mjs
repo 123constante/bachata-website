@@ -26,7 +26,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OWNER = 'src/lib/yearsDancing.ts';
 
 /** debt: W4 migrated the dancerPublicProfile printer behind flags.yearsLadder (flag-OFF branch still prints old text); W4b migrated public-page/model.ts and DancerPageM1.tsx behind the flag too, but their OFF branches still offend, so entries stay; delete each entry with its OFF branch when the flag is removed. W4d (DancerCards) added no entry: it prints through the lib. */
-export const DEBT = [
+const DEBT = [
   'src/modules/profile/dancerPublicProfile.ts', // :231
   'src/modules/dancer-app/public-page/model.ts', // :363
   'src/modules/dancer-app/public-page/DancerPageM1.tsx', // :77,138
@@ -35,22 +35,22 @@ export const DEBT = [
   'src/modules/dancer-app/screens/onboarding/modelV3.ts', // :14
 ];
 
-export const PATTERNS = [
+const PATTERNS = [
   { name: "'Under 1 year' literal", re: /['"`]Under 1 year/ },
   { name: "n === 1 ? 'year'", re: /\w+\s*===\s*1\s*\?\s*['"`]years?\b/ },
   { name: "plural(.., 'year') near dancing", re: /plural\(.*'year'.*dancing|dancing.*plural\(.*'year'/ },
-  { name: 'currentYear - dance_started_year', re: /[\w.()]+\s+-\s*[\w.]*dance_started_year/ },
+  { name: 'currentYear - dance_started_year', re: /[\w.()]+\s*-\s*[\w.]*dance_started_year\b(?!['"`])/ },
   { name: 'getFullYear() - years (display)', re: /getFullYear\(\)\s*-\s*[\w.]*years/ },
   { name: '`N years dancing` template', re: /\}\s*years?\s+dancing/ },
 ];
 
-export class CannotRun extends Error {}
+class CannotRun extends Error {}
 
 const isComment = (line) => /^\s*(\/\/|\*|\/\*)/.test(line);
 const isTest = (p) => /(^|\/)__tests__\//.test(p) || /\.test\.[tj]sx?$/.test(p);
 
 /** files: [{ path (posix, repo-relative), text }] -> { offenders, stale } */
-export function scan(files, debt = DEBT) {
+function scan(files, debt = DEBT) {
   const hits = new Map();
   for (const f of files) {
     if (f.path === OWNER || isTest(f.path)) continue;
@@ -149,6 +149,8 @@ async function selfTest() {
   add('plural near dancing FAILS', () => bad("`${plural(n, 'year')} dancing`"), 1);
   add('plural for teaching passes', () => bad("`${plural(n, 'year')} teaching`"), 0);
   add('currentYear - dance_started_year FAILS', () => bad('currentYear - p.dance_started_year'), 1);
+  add('unspaced currentYear-dance_started_year FAILS', () => bad('currentYear-p.dance_started_year'), 1);
+  add('a hyphenated test id passes', () => bad('<div data-testid="field-dance_started_year">'), 0);
   add('getFullYear() - years FAILS', () => bad('new Date().getFullYear() - exp.years'), 1);
   add('comment lines are ignored', () => bad("// 'Under 1 year' is the wording"), 0);
   add('tests are ignored', () => bad("expect(t).toBe('Under 1 year')", 'src/a/__tests__/x.test.ts'), 0);

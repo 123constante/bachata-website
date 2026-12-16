@@ -372,7 +372,7 @@ export const flags = {
   // Pause until a date (pause-until W1): data, command and error mapper only; no screen reads it yet.
   // OFF = today's pause exactly. Turn on with VITE_ENABLE_PAUSE_UNTIL=true (Vercel env) -- no code change.
   pauseUntil:          import.meta.env.VITE_ENABLE_PAUSE_UNTIL === 'true',
-  // Years dancing ladder (years-dancing W1). OFF = today. Turn on with VITE_ENABLE_YEARS_LADDER=true (Vercel env). Remove by 2026-12-30.
+  // Years dancing ladder (years-dancing W1). OFF = today. Turn on with VITE_ENABLE_YEARS_LADDER=true (Vercel env). Remove by 2027-01-13.
   yearsLadder:         import.meta.env.VITE_ENABLE_YEARS_LADDER === 'true',
 } as const;
 
