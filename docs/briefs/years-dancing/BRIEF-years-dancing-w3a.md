@@ -1,7 +1,7 @@
 # BRIEF: Years dancing ladder W3a (fix PR #3323: dancer onboarding only; organiser wizard split out)
 
 Brief-version: 1
-Size: 8 files, 250 lines
+Size: 5 files, 200 lines (NeonSteps.tsx, YearsLadder.tsx, YearsLadder.css, one test file, handover; the 3 organiser files are only restored to main)
 Design: https://claude.ai/artifact/KtKEZrvxXCzF5CwPe53b6D (FROZEN mockup v7; ladder on the Neon onboarding screen).
 Repo: 123constante/bachata-website. Work on the EXISTING branch claude/years-dancing-w3 (PR #3323 stays open; push to it, no new PR). First `git fetch` and rebase it onto origin/main (W4b and W4 are merged; the formatter guard flagging EditScreen.tsx:464 only comes from being behind). Stop after the push and report. Never merge or approve. Behind flags.yearsLadder only; OFF = today byte-for-byte. HTML entities in JSX. Files over 2 KB: scripts/safe-edit.py / safe-write.py.
 
