@@ -275,6 +275,107 @@ export const isTeacherClaimReturnTo = (returnTo: string | null | undefined): boo
 export const withTeacherRole = (roles: readonly SignupRole[]): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => v === "teacher" || roles.includes(v));
 
+/** The token of a claim-link returnTo (/claim/teacher-link/<token>), else null. */
+export const claimLinkToken = (returnTo: string | null | undefined): string | null => {
+  if (!isTeacherClaimReturnTo(returnTo)) return null;
+  const token = (returnTo as string).split(/[?#]/, 1)[0].split("/")[3];
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return token;
+  }
+};
+
+const CLAIM_ROLE_TO_SIGNUP: Record<string, SignupRole> = { teaching: "teacher", djing: "dj", dancing: "dancer" };
+
+/** The same roles plus the claimed profile's own (teaching, djing, dancing), in the on-screen order. */
+export const withClaimRoles = (roles: readonly SignupRole[], claimRoles: readonly string[]): SignupRole[] => {
+  const extra = claimRoles.map((r) => CLAIM_ROLE_TO_SIGNUP[r]).filter(Boolean);
+  return SIGNUP_ROLE_ORDER.filter((v) => roles.includes(v) || extra.includes(v));
+};
+
+/**
+ * The person's own changes to a claim-link sign-up's ticks: roles they ticked, roles they unticked, and
+ * whether they pressed Continue on "What do you do?". Kept per link for this tab (sessionStorage), so a
+ * reload, Back, or Create account again never re-adds a role they unticked.
+ */
+export type ClaimRoleChoice = { added: SignupRole[]; removed: SignupRole[]; confirmed: boolean };
+export const EMPTY_CLAIM_CHOICE: ClaimRoleChoice = { added: [], removed: [], confirmed: false };
+const CLAIM_CHOICE_KEY = "claim_signup_roles_v1";
+
+const signupRoleList = (value: unknown): SignupRole[] =>
+  Array.isArray(value) ? SIGNUP_ROLE_ORDER.filter((r) => value.includes(r)) : [];
+
+/** The stored choice for this link's token; another link's (or none, or unreadable) = empty. */
+export const readClaimRoleChoice = (token: string): ClaimRoleChoice => {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(CLAIM_CHOICE_KEY) ?? "null") as Record<string, unknown> | null;
+    if (!raw || typeof raw !== "object" || raw.token !== token) return EMPTY_CLAIM_CHOICE;
+    return { added: signupRoleList(raw.added), removed: signupRoleList(raw.removed), confirmed: raw.confirmed === true };
+  } catch {
+    return EMPTY_CLAIM_CHOICE;
+  }
+};
+
+export const writeClaimRoleChoice = (token: string, choice: ClaimRoleChoice): void => {
+  try {
+    sessionStorage.setItem(CLAIM_CHOICE_KEY, JSON.stringify({ token, ...choice }));
+  } catch {
+    /* storage blocked: the choice lasts this mount only */
+  }
+};
+
+/** Records one tap on a role: the last tap on a role wins (ticked = added, unticked = removed). */
+export const recordClaimRoleTap = (choice: ClaimRoleChoice, role: SignupRole, wasTicked: boolean): ClaimRoleChoice => {
+  const without = (list: readonly SignupRole[]) => list.filter((r) => r !== role);
+  const plus = (list: readonly SignupRole[]) => SIGNUP_ROLE_ORDER.filter((r) => r === role || list.includes(r));
+  return wasTicked
+    ? { ...choice, added: without(choice.added), removed: plus(choice.removed) }
+    : { ...choice, added: plus(choice.added), removed: without(choice.removed) };
+};
+
+/**
+ * The ticks: what is shown now, plus the profile's own roles (once the peek answers; null = none),
+ * plus what the person ticked, minus what they unticked. Safe to apply more than once.
+ */
+export const applyClaimRoleChoice = (
+  current: readonly SignupRole[],
+  claimRoles: readonly string[] | null,
+  choice: ClaimRoleChoice,
+): SignupRole[] =>
+  withClaimRoles([...current, ...choice.added], claimRoles ?? []).filter((r) => !choice.removed.includes(r));
+
+/**
+ * The roles a claim-link sign-up starts with before any peek. Claim-anyone on: the plain default
+ * (the profile's own roles are added once the peek answers). Off: exactly the older behaviour.
+ */
+export const initialClaimSignupRoles = (
+  base: readonly SignupRole[],
+  returnTo: string | null | undefined,
+  switches: { claimAnyone: boolean; teacherClaimSignup: boolean },
+): SignupRole[] => {
+  if (!isTeacherClaimReturnTo(returnTo) || switches.claimAnyone) return [...base];
+  return switches.teacherClaimSignup ? withTeacherRole(base) : [...base];
+};
+
+/**
+ * The claimed profile's roles for a claim-link sign-up: null when the returnTo is not a claim link
+ * (no peek is made), the link is not open, or the peek fails. Never throws.
+ */
+export const loadClaimSignupRoles = async (
+  returnTo: string | null | undefined,
+  peek: (token: string) => Promise<{ status: string; roles: readonly string[] }>,
+): Promise<string[] | null> => {
+  const token = claimLinkToken(returnTo);
+  if (!token) return null;
+  try {
+    const answer = await peek(token);
+    return answer.status === "open" ? [...answer.roles] : null;
+  } catch {
+    return null;
+  }
+};
+
 export const toggleSignupRole = (roles: readonly SignupRole[], role: SignupRole): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => (v === role ? !roles.includes(v) : roles.includes(v)));
 

@@ -1,5 +1,5 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
@@ -15,8 +15,15 @@ import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { checkAccountExistsByEmail, getEmailLookupTransition } from "@/lib/auth-intent";
 import {
-  isTeacherClaimReturnTo,
-  withTeacherRole,
+  claimLinkToken,
+  initialClaimSignupRoles,
+  loadClaimSignupRoles,
+  applyClaimRoleChoice,
+  readClaimRoleChoice,
+  writeClaimRoleChoice,
+  recordClaimRoleTap,
+  EMPTY_CLAIM_CHOICE,
+  type ClaimRoleChoice,
   DANCE_ROLE_REQUIRED_ERROR,
   OTP_NO_ACCOUNT_NOTICE,
   SIGNUP_INVITE_ONLY_DESCRIPTION,
@@ -62,6 +69,8 @@ import "@/modules/dancer-app/screens/onboarding/neon/neonAuth.css";
 import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupStep } from "@/lib/auth-signup-resolver";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
+import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
+import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
 import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
@@ -202,11 +211,47 @@ const AuthContent = () => {
   // `user_type` (organiser when Organiser is ticked, else dancer); the full list
   // rides to /auth/callback beside it and only changes where the account lands.
   // Teacher claim link (switch on): a sign-up returning to /claim/teacher-link/<token> starts with Teacher ticked too.
-  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() =>
-    TEACHER_CLAIM_SIGNUP_ENABLED && isTeacherClaimReturnTo(explicitReturnTo)
-      ? withTeacherRole(initialSignupRoles(selectedRoleValue ?? validRole))
-      : initialSignupRoles(selectedRoleValue ?? validRole),
+  // Claim anyone (switch on): it starts with the profile's own roles instead, once the peek answers.
+  // The person's own ticks and unticks on this link are kept for the tab (reload, Back, Create account
+  // again), so the peek's roles never re-add a role they unticked.
+  const claimToken = CLAIM_ANYONE_ENABLED ? claimLinkToken(explicitReturnTo) : null;
+  const [claimChoice, setClaimChoice] = useState<ClaimRoleChoice>(() =>
+    claimToken ? readClaimRoleChoice(claimToken) : EMPTY_CLAIM_CHOICE,
   );
+  const claimRolesTouched = useRef(claimChoice);
+  const saveClaimChoice = (next: ClaimRoleChoice) => {
+    claimRolesTouched.current = next;
+    setClaimChoice(next);
+    if (claimToken) writeClaimRoleChoice(claimToken, next);
+  };
+  const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() => {
+    const start = initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
+      claimAnyone: CLAIM_ANYONE_ENABLED,
+      teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
+    });
+    return claimToken ? applyClaimRoleChoice(start, null, claimChoice) : start;
+  });
+  // While the peek loads, Continue (and Send) wait, so no role set is stored before it answers; a tick
+  // made meanwhile is kept and merged. A peek that fails or takes over 6 s leaves the ticks as they are.
+  // Pending is worked out from the current returnTo: held only while THIS link's peek has not settled.
+  const [settledClaimToken, setSettledClaimToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (!claimToken) return;
+    let settled = false;
+    const giveUp = window.setTimeout(() => { settled = true; setSettledClaimToken(claimToken); }, 6000);
+    void loadClaimSignupRoles(explicitReturnTo, peekClaimLink).then((claimRoles) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(giveUp);
+      setRolesDraft((current) => applyClaimRoleChoice(current, claimRoles, claimRolesTouched.current));
+      setSettledClaimToken(claimToken);
+    });
+    return () => { settled = true; window.clearTimeout(giveUp); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- claimToken is derived from explicitReturnTo
+  }, [claimToken]);
+  const rolesHeld = claimToken !== null && settledClaimToken !== claimToken;
+  // A claim link always shows "What do you do?" until Continue there, even when a role is stored on the phone.
+  const claimRoleStepDue = claimToken !== null && !claimChoice.confirmed;
 
   useEffect(() => {
     if (validRole && validRole !== selectedRole) {
@@ -223,7 +268,7 @@ const AuthContent = () => {
   // third field is filled. A form that arrives already filled starts past it.
   const [detailsDone, setDetailsDone] = useState(() => getNextStep(formState) === "email");
   const resolvedStep = getNextStep(formState);
-  const autoStep: SignupStep = resolvedStep === "email" && !detailsDone ? "details" : resolvedStep;
+  const autoStep: SignupStep = claimRoleStepDue ? "role" : resolvedStep === "email" && !detailsDone ? "details" : resolvedStep;
   const activeStep = manualStep ?? autoStep;
   const activeStepIndex = getStepIndex(activeStep);
   const progressPercent = mode === "signup" ? Math.round(((activeStepIndex + 1) / SIGNUP_STEPS.length) * 100) : 0;
@@ -275,7 +320,8 @@ const AuthContent = () => {
   };
 
   const handleRoleContinue = () => {
-    if (rolesDraft.length === 0) return;
+    if (rolesDraft.length === 0 || rolesHeld) return;
+    if (claimToken) saveClaimChoice({ ...claimRolesTouched.current, confirmed: true });
     const role = signupUserType(rolesDraft);
     setRole(role);
     persistRoleSelection(role);
@@ -310,6 +356,11 @@ const AuthContent = () => {
     const normalizedEmail = normalizeEmail(resend ? codeEmail || email : email);
     if (!isValidEmail(normalizedEmail)) {
       setFieldErrors({ email: "Enter a valid email, like name@example.com." });
+      return "failed";
+    }
+    // Claim anyone: never store a role set the person has not seen, or before the peek has answered.
+    if (!resend && mode === "signup" && (claimRoleStepDue || rolesHeld)) {
+      setManualStep("role");
       return "failed";
     }
     if (!resend && mode === "signup" && !selectedRole) {
@@ -823,6 +874,7 @@ const AuthContent = () => {
                             }`}
                             aria-pressed={isActive}
                             onClick={() => {
+                              if (claimToken) saveClaimChoice(recordClaimRoleTap(claimRolesTouched.current, role.value, isActive));
                               setRolesDraft((current) => toggleSignupRole(current, role.value));
                               setFieldErrors((prev) => ({ ...prev, role: undefined }));
                             }}
@@ -849,11 +901,15 @@ const AuthContent = () => {
                       <PrimaryButton
                         className="h-[48px] rounded-full bg-[#ffa600] text-black"
                         onClick={handleRoleContinue}
-                        disabled={rolesDraft.length === 0}
-                        aria-describedby={rolesDraft.length === 0 ? "auth-roles-required" : undefined}
+                        disabled={rolesDraft.length === 0 || rolesHeld}
+                        aria-busy={rolesHeld || undefined}
+                        aria-describedby={rolesDraft.length === 0 ? "auth-roles-required" : rolesHeld ? "auth-roles-loading" : undefined}
                       >
                         Continue
                       </PrimaryButton>
+                      {rolesHeld && rolesDraft.length > 0 && (
+                        <p id="auth-roles-loading" className="text-center text-[13px] text-[var(--mut)]">Checking your link&hellip;</p>
+                      )}
                       {rolesDraft.length === 0 && (
                         <p id="auth-roles-required" className="text-center text-[13px] text-[var(--mut)]">{SIGNUP_ROLES_REQUIRED_ERROR}</p>
                       )}

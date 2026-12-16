@@ -28,8 +28,10 @@ const h = vi.hoisted(() => ({
   seat: { data: { organisers: [] as unknown[] }, error: null } as { data: unknown; error: unknown },
   intentAnswer: { data: { roles: [], declined: [], changed: true }, error: null } as { data: unknown; error: unknown },
   claimSignup: false,
+  claimAnyone: false,
 }));
 vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ get TEACHER_CLAIM_SIGNUP_ENABLED() { return h.claimSignup; } }));
+vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ get CLAIM_ANYONE_ENABLED() { return h.claimAnyone; } }));
 const maybeSingle = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const rpcLoose = vi.hoisted(() => vi.fn());
@@ -95,6 +97,7 @@ beforeEach(() => {
   h.claimStatus = 'no_match';
   h.claimed = [];
   h.claimSignup = false;
+  h.claimAnyone = false;
   h.seat = { data: { organisers: [] }, error: null };
   h.intentAnswer = { data: { roles: [], declined: [], changed: true }, error: null };
   user.user_metadata = {};
@@ -292,6 +295,18 @@ describe('sign-up from a teacher claim link (Teacher pre-ticked on /auth)', () =
       carry(['dancer', 'teacher'], carrier);
       mount(entry);
       expect(await finish(false)).toBe('/claim/teacher-link/tok');
+    });
+    it(`claim anyone on alone (${carrier}): no "Already listed?" step, back to the claim link`, async () => {
+      h.claimAnyone = true;
+      carry(['dancer', 'dj'], carrier);
+      mount(entry);
+      expect(await finish(false)).toBe('/claim/teacher-link/tok');
+    });
+    it(`claim anyone on, not a claim link (${carrier}): the "Already listed?" step still shows`, async () => {
+      h.claimAnyone = true;
+      carry(['dancer', 'teacher'], carrier);
+      mount('/auth/callback?mode=signup');
+      expect(await screen.findByText('Already listed on Bachata Calendar?')).toBeTruthy();
     });
     it(`switch off (${carrier}): unchanged, the "Already listed?" step still shows first`, async () => {
       carry(['dancer', 'teacher'], carrier);
