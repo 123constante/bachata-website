@@ -1,7 +1,7 @@
 // Several emails C3a: "Add another email" (type, code, added). Full-screen Radix Dialog.
 // Loaded with lazy() from SignInEmails only when the add button is tapped (flags.severalEmails ON),
 // so switch OFF fetches nothing. Server calls live in src/lib/signinEmails.ts.
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { maskEmail } from "@/lib/accountSwap";
@@ -9,6 +9,7 @@ import {
   confirmSigninEmail,
   createSigninLogin,
   distinctMasks,
+  fetchSigninEmails,
   joinSigninEmail,
   previewSigninJoin,
   requestSigninEmail,
@@ -51,7 +52,7 @@ function routeOtherCases(_otherUserId: string, _preview: JoinPreview): View {
 
 type Resume = { needsLogin: boolean; otherUserId: string | null };
 
-export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => void }) {
+export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch: boolean) => void; onListChanged?: () => void }) {
   const { user } = useAuth();
   const myId = user?.id ?? "";
   const [view, setView] = useState<View>("type");
@@ -63,6 +64,14 @@ export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => v
   const [freshCode, setFreshCode] = useState(true);
   const [runOut, setRunOut] = useState(false);
   const inFlight = useRef(false);
+  // Closed (unmounted) = no later step may start. passed = step 2 worked; joinSent = a join left and may have landed.
+  const alive = useRef(true);
+  const passed = useRef(false);
+  const joinSent = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const resume = useRef<Resume | null>(null);
   const cells = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -105,31 +114,55 @@ export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => v
   const advance = async () => {
     const r = resume.current;
     if (!r) return;
-    const stop = (error: string) => {
+    const stop = async (error: string) => {
+      if (!alive.current) return;
       if (error === "disabled") return onClose(true);
       const p = CODE_PROBLEM[error];
+      // A join was sent and its reply was lost: the code is used up, but the email may be on the list.
+      if (error === "code_required" && joinSent.current) {
+        try {
+          const l = await fetchSigninEmails();
+          if (l.kind === "ok" && l.emails.some((e) => e.email.trim().toLowerCase() === clean.toLowerCase())) {
+            onListChanged?.();
+            if (alive.current) setView("added");
+            return;
+          }
+        } catch {
+          /* keep the run out view */
+        }
+        if (!alive.current) return;
+      }
       if (p) {
         setProblem(p);
-        setFreshCode(false);
+        setFreshCode(p === "wrong" || p === "net");
         setRunOut(p === "runout");
         if (p === "runout") resume.current = null;
       } else setView("fallback");
     };
     if (r.needsLogin && !r.otherUserId) {
       const l = await createSigninLogin(clean);
+      if (!alive.current) return;
       if (!l.ok) return stop(l.error);
       r.otherUserId = l.otherUserId;
     }
     const other = r.otherUserId;
     if (!other) return stop("failed");
     for (let i = 0; i < 3; i += 1) {
+      if (!alive.current) return;
       const p = await previewSigninJoin(other);
+      if (!alive.current) return;
       if (!p.ok) return stop(p.error);
       if (!(r.needsLogin && p.preview.canJoin && p.preview.keptUserId === myId)) {
         setView(routeOtherCases(other, p.preview));
         return;
       }
+      joinSent.current = true;
       const j = await joinSigninEmail(other, p.preview.keptUserId);
+      if (!alive.current) {
+        // Closed while the join ran: it cannot be cancelled, so the list is refreshed when the reply lands.
+        if (j.ok) onListChanged?.();
+        return;
+      }
       if (j.ok) {
         setView("added");
         return;
@@ -152,13 +185,23 @@ export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => v
           setProblem(p);
           return;
         }
+        passed.current = true;
         resume.current = { needsLogin: c.needsLogin, otherUserId: c.otherUserId };
       }
+      if (!alive.current) return;
       await advance();
     });
 
   const setDigit = (i: number, v: string) => {
-    const d = v.replace(/\D/g, "").slice(-1);
+    const all = v.replace(/\D/g, "");
+    if (all.length >= 6) {
+      // Phone autofill: the whole code arrives in one box. Spread it exactly like paste.
+      const t = all.slice(0, 6);
+      setDigits(Array.from({ length: 6 }, (_, k) => t[k] ?? ""));
+      cells.current[5]?.focus();
+      return;
+    }
+    const d = all.slice(-1);
     setDigits((cur) => cur.map((x, k) => (k === i ? d : x)));
     if (d && i < 5) cells.current[i + 1]?.focus();
   };
@@ -179,14 +222,14 @@ export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => v
 
   const masked = maskEmail(clean);
   const [newLabel, mainLabel] = distinctMasks([clean, user?.email]);
-  const refetch = view === "added";
+  const closeNow = () => onClose(view === "added" || passed.current); // read the ref at click time
 
-  const bad = view === "type" ? problem !== null && problem !== "send_failed" : problem === "wrong" || problem === "runout";
+  const bad = view === "type" ? problem !== null : problem === "wrong" || problem === "runout";
   const title = { type: "Add another email", code: "Enter the code", added: "Email added", fallback: "Add another email" }[view];
   const inputCls = "min-h-[44px] w-full rounded-[var(--r-ctl)] border bg-[var(--bg)] px-[12px] text-[16px] text-[var(--fg)]";
 
   return (
-    <Dialog.Root open onOpenChange={(o) => { if (!o) onClose(refetch); }}>
+    <Dialog.Root open onOpenChange={(o) => { if (!o) closeNow(); }}>
       <Dialog.Portal>
         <Dialog.Content
           aria-describedby={undefined}
@@ -200,7 +243,7 @@ export default function AddEmail({ onClose }: { onClose: (refetch: boolean) => v
             <button
               type="button"
               aria-label="Close"
-              onClick={() => onClose(refetch)}
+              onClick={closeNow}
               className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-[var(--card2)] text-[18px] text-[var(--fg)]"
             >
               &#10005;

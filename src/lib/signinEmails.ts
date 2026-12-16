@@ -94,7 +94,7 @@ export function distinctMasks(emails: ReadonlyArray<string | null | undefined>):
 // ---- Several emails C3a: the add-another-email calls (server live, switch off in prod). ----
 // Every call returns a plain result and never throws: a throw or a bad reply is 'failed'.
 
-export type AddCallFail = { ok: false; error: string };
+type AddCallFail = { ok: false; error: string };
 export type RequestResult = { ok: true; error?: undefined } | AddCallFail;
 export type ConfirmResult = { ok: true; error?: undefined; needsLogin: boolean; otherUserId: string | null } | AddCallFail;
 export type LoginResult = { ok: true; error?: undefined; otherUserId: string } | AddCallFail;

@@ -1,7 +1,7 @@
 // Several emails C2: "Your emails" on Account settings (mockup v4 screens 1 to 5).
 // Loaded with lazy() from AccountSettings only when flags.severalEmails is ON; OFF
 // the page renders today's EmailSection and this file is never fetched.
-import { Suspense, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +27,22 @@ const OK_FG = "#8fe0b0";
 const OK_BG = "#1f3a2a";
 
 // Only fetched when "Add another email" is tapped.
-const AddEmail = lazyWithRetry(() => import("@/components/account/AddEmail"));
+const loadAddEmail = () => lazyWithRetry(() => import("@/components/account/AddEmail"));
+const ADD_LOAD_FAILED = "We couldn\u2019t open that. Check your connection and try again.";
+
+/** Local boundary: a lazy chunk that fails to load must not take the whole settings page down. */
+class AddBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export const REMOVE_FAILED = "That didn\u2019t work. Check your connection and try again.";
 
@@ -64,6 +79,8 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
   const [removed, setRemoved] = useState<string | null>(null);
   const [target, setTarget] = useState<SigninEmail | null>(null);
   const [adding, setAdding] = useState(false);
+  const [Add, setAdd] = useState(loadAddEmail);
+  const [addFailed, setAddFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [changeOpen, setChangeOpen] = useState(() => !!user?.new_email);
@@ -162,9 +179,12 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
           </div>
         ))}
         {showAdd && (
-          <button type="button" className={OUTLINE} onClick={() => { setRemoved(null); setAdding(true); }} data-testid="settings-signin-email-add">
+          <button type="button" className={OUTLINE} onClick={() => { setRemoved(null); setAddFailed(false); setAdding(true); }} data-testid="settings-signin-email-add">
             Add another email
           </button>
+        )}
+        {addFailed && (
+          <p role="alert" className={ERR} data-testid="settings-signin-email-add-error">{ADD_LOAD_FAILED}</p>
         )}
         <button
           type="button"
@@ -204,14 +224,17 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
       </Shell>
       {changeOpen && fallback}
       {adding && (
-        <Suspense fallback={null}>
-          <AddEmail
-            onClose={(refetch) => {
-              setAdding(false);
-              if (refetch) void queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
-            }}
-          />
-        </Suspense>
+        <AddBoundary onError={() => { setAdding(false); setAddFailed(true); setAdd(loadAddEmail); }}>
+          <Suspense fallback={null}>
+            <Add
+              onListChanged={() => void queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) })}
+              onClose={(refetch) => {
+                setAdding(false);
+                if (refetch) void queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
+              }}
+            />
+          </Suspense>
+        </AddBoundary>
       )}
     </>
   );

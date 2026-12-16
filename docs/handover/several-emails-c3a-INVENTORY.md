@@ -26,5 +26,21 @@ Source of truth: `AddEmail.tsx` (classes) and `SignInEmails.test.tsx` (strings).
 | 20 | D Fallback | title, "We couldn't add that email. Nothing changed.", Done | same | yes |
 | 21 | Close / disabled behaviour | back to list, refetch after C / on disabled | same | yes |
 
+## Round 2 (review 3421-r1): states this round touches
+
+Row 6 above was wrong: the input border did not turn red after a failed send (GAP, fixed in F4). Line numbers are AddEmail.tsx before the round-2 edit.
+
+| # | State | Where (before) | Expected | Match |
+|---|---|---|---|---|
+| 22 | Join sent, reply lost, Try again gets `code_required` | AddEmail.tsx:132-137, :42 | refetch list; typed email in it = "Email added", else "run out" | GAP (F1): said "Nothing changed" |
+| 23 | Closed while a request runs (Close, Escape) | AddEmail.tsx:189, :203, :142-158 | no step 3/4/5 starts after close; a sent join refetches the list on close and when its reply lands | GAP (F2): chain kept running, list stale |
+| 24 | Autofilled code (whole code in one box) | AddEmail.tsx:160-163, :243 | spread over the boxes like paste | GAP (F3): last digit only |
+| 25 | Failed send, email input border | AddEmail.tsx:184, board AddSlow `#ff8a7a` | error colour while the error shows | GAP (F4): kept #776e60 |
+| 26 | Lead "It works for 15 minutes." after step 3-5 network failure | AddEmail.tsx:113 vs :150 | same as confirm network failure (kept) | GAP (F5): dropped |
+| 27 | Lazy AddEmail chunk fails to load | SignInEmails.tsx:206-215 | no page error boundary; add button usable for a retry | GAP (F7): threw to page boundary |
+
+Round 2 rows: 6 of 6 were GAPs before; fixed in this round, covered by tests F1-F4, F7 (F5 shares the F1 test file case).
+Coverage: 21 of 27 rows matched before the round; after the fixes 27 of 27 match in code (browser walk not done).
+
 21 of 21 rows match in code. Visible differences known: none found; not looked at in a browser.
 Note: the "page" colour on the Dialog is `var(--bg)` from `.org-theme`; the global Dialog primitive is not used (calendar exclusion untouched).

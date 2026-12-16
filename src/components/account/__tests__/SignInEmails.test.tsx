@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(),
   invoke: vi.fn(),
   calls: [] as string[],
+  chunkFail: false,
 }));
 
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -41,6 +42,11 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
     return { data: await h.rpc(fn, args), error: null };
   },
 }));
+
+vi.mock('@/lib/lazyWithRetry', async (orig) => {
+  const real = await orig<typeof import('@/lib/lazyWithRetry')>();
+  return { ...real, lazyWithRetry: (f: () => Promise<never>) => real.lazyWithRetry(() => (h.chunkFail ? Promise.reject(new Error('offline')) : f())) };
+});
 
 import SignInEmails, { REMOVE_FAILED } from '../SignInEmails';
 import AccountSettings from '@/pages/AccountSettings';
@@ -68,6 +74,7 @@ const deferred = <T,>() => {
 
 beforeEach(() => {
   h.on = true;
+  h.chunkFail = false;
   h.calls = [];
   h.user = { id: 'u1', email: 'main@x.co', new_email: undefined };
   h.list.mockReset().mockResolvedValue(ok(1));
@@ -573,6 +580,98 @@ describe('Add another email', () => {
     fireEvent.click(screen.getByText('Add another email'));
     await screen.findByTestId('add-email');
     expect((screen.getByLabelText('Your other email') as HTMLInputElement).value).toBe('');
+  });
+
+  it('F1: join reply lost, Try again gets code_required: list shows the email = Email added', async () => {
+    await toCode();
+    let lost = true;
+    script({ confirm: { ok: true, needs_login: true }, preview: () => (lost ? PREVIEW_OK : { ok: false, error: 'code_required' }), join: () => { if (lost) throw new Error('net'); return null; } });
+    fill();
+    tap('Check code');
+    await screen.findByText('We couldn\u2019t check the code. Your digits are still here. Try again.');
+    lost = false;
+    h.list.mockResolvedValue({ ok: true, max_emails: 3, emails: [E(1), { user_id: 'o1', email: NEW, joined_at: 'x' }] });
+    tap('Try again');
+    await screen.findByText('Email added');
+  });
+
+  it('F1: code_required after a lost join and the email is not on the list keeps the run out view', async () => {
+    await toCode();
+    let lost = true;
+    script({ confirm: { ok: true, needs_login: true }, preview: () => (lost ? PREVIEW_OK : { ok: false, error: 'code_required' }), join: () => { if (lost) throw new Error('net'); return null; } });
+    fill();
+    tap('Check code');
+    await screen.findByText('We couldn\u2019t check the code. Your digits are still here. Try again.');
+    lost = false;
+    tap('Try again');
+    expect((await screen.findByRole('alert')).textContent).toBe('That code has run out. Nothing changed.');
+  });
+
+  it('F2: closing during step 3 starts no step 4 or 5; closing during a join refetches when its reply lands', async () => {
+    await toCode();
+    const login = deferred<unknown>();
+    script({ confirm: { ok: true, needs_login: true }, preview: PREVIEW_OK, join: { ok: true } });
+    h.invoke.mockImplementation(async () => ({ data: await login.promise, error: null }));
+    fill();
+    tap('Check code');
+    await waitFor(() => expect(h.invoke).toHaveBeenCalled());
+    fireEvent.keyDown(screen.getByTestId('add-email'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+    login.resolve({ ok: true, other_user_id: 'o1' });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(count('join_preview_signin_email_v1')).toBe(0);
+    expect(count('join_signin_email_v1')).toBe(0);
+  });
+
+  it('F2: a join already sent: list refetched on close and again when the reply lands', async () => {
+    await toCode();
+    const join = deferred<unknown>();
+    script({ confirm: { ok: true, needs_login: true }, preview: PREVIEW_OK, join: () => join.promise });
+    fill();
+    tap('Check code');
+    await waitFor(() => expect(count('join_signin_email_v1')).toBe(1));
+    h.list.mockClear();
+    fireEvent.click(screen.getByLabelText('Close'));
+    await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+    await waitFor(() => expect(h.list).toHaveBeenCalledTimes(1));
+    join.resolve({ ok: true });
+    await waitFor(() => expect(h.list).toHaveBeenCalledTimes(2));
+  });
+
+  it('F3: autofill puts the whole code in one box and it spreads over all six', async () => {
+    await toCode();
+    fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: '123456' } });
+    expect([1, 2, 3, 4, 5, 6].map((n) => (screen.getByLabelText(`Digit ${n}`) as HTMLInputElement).value).join('')).toBe('123456');
+  });
+
+  it('F4: after a failed send the email input border is the error colour', async () => {
+    script({ request: { ok: false, error: 'boom' } });
+    await open();
+    typeEmail();
+    expect((screen.getByLabelText('Your other email') as HTMLInputElement).style.borderColor).toBe('var(--line-strong)');
+    fireEvent.click(btn('Send code'));
+    await screen.findByRole('alert');
+    expect((screen.getByLabelText('Your other email') as HTMLInputElement).style.borderColor).toBe('var(--danger)');
+  });
+
+  it('F5: a step 3-5 network failure keeps "It works for 15 minutes."', async () => {
+    await toCode();
+    script({ confirm: { ok: true, needs_login: true }, preview: () => { throw new Error('net'); } });
+    fill();
+    tap('Check code');
+    await screen.findByText('We couldn\u2019t check the code. Your digits are still here. Try again.');
+    expect(screen.getByText(/It works for 15 minutes/)).toBeTruthy();
+  });
+
+  it('F7: the add chunk failing to load shows a line, not the page boundary, and a retry works', async () => {
+    h.chunkFail = true;
+    h.list.mockResolvedValue(ok(1));
+    mount();
+    fireEvent.click(await screen.findByText('Add another email'));
+    expect((await screen.findByTestId('settings-signin-email-add-error')).textContent).toContain('try again');
+    h.chunkFail = false;
+    fireEvent.click(screen.getByText('Add another email'));
+    await screen.findByTestId('add-email');
   });
 
   it('switch OFF: the list renders today\u2019s section and no add call is made', async () => {
