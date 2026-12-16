@@ -45,9 +45,10 @@ export const notNowTarget = (search: string): string => {
 /** Only these paths can be focus at all; the shell reads the profile only for them. */
 export const mayBeFocus = (pathname: string, search: string): boolean => isSignupFocusPath(pathname, search, false);
 
-export type ShellChrome = { focus: boolean; notNowTo: string };
+export type ShellChrome = { focus: boolean; notNowTo: string; bare: boolean };
 
-export const shellChrome = (pathname: string, search: string, profile: Pick<MyDancerEdit, 'strength'> | null | undefined): ShellChrome => {
-  const focus = isSignupFocusPath(pathname, search, requiredDone(profile));
-  return { focus, notNowTo: focus ? notNowTarget(search) : NOT_NOW_HOME };
+/** `poster` = flags.dancerSignupPoster: focus draws no header and no tabs (`bare`), so no "Not now" either. */
+export const shellChrome = (pathname: string, search: string, profile: Pick<MyDancerEdit, 'strength'> | null | undefined, poster = false): ShellChrome => {
+  const focus = isSignupFocusPath(pathname, search, requiredDone(profile), poster);
+  return { focus, notNowTo: focus ? notNowTarget(search) : NOT_NOW_HOME, bare: focus && poster };
 };

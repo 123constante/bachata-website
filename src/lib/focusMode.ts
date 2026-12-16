@@ -33,15 +33,17 @@ export function authModeFromSearch(search: string | URLSearchParams): 'signin' |
   return params.get('mode') === 'signup' ? 'signup' : 'signin';
 }
 
-export function isSignupFocusPath(pathname: string, search: string, profileComplete: boolean): boolean {
+export function isSignupFocusPath(pathname: string, search: string, profileComplete: boolean, poster = false): boolean {
   // Case-folded, as the router matches.
   const path = trimSlash(pathname.toLowerCase());
   const params = new URLSearchParams(search);
   if (path === '/auth' || path === '/auth/callback') {
     // L1: a bare /auth opens sign-in, so only an explicit mode=signup is focus mode.
-    return authModeFromSearch(params) === 'signup';
+    // flags.dancerSignupPoster: every /auth screen (sign-in too) is a full-screen focus screen.
+    return poster || authModeFromSearch(params) === 'signup';
   }
-  if (profileComplete) return false;
+  // Poster: the setup screens are focus whether or not the profile is complete.
+  if (profileComplete && !poster) return false;
   if (path === SETUP_PATH) return true;
   // The photo hand-off can carry an onward destination inside its own return
   // (/app/me/photo?return=%2Fapp%2Fwelcome%3FreturnTo%3D...): compare the path only.
