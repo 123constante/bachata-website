@@ -182,7 +182,13 @@ const OnboardingV3 = () => {
   };
   // Poster: the bio step ending the flow (saved or skipped) shows the finished screen first; its button runs finishSetup.
   const [done, setDone] = useState(false);
-  const endFlow = () => (poster && !bioOnly ? setDone(true) : finishSetup());
+  const endFlow = () => {
+    if (poster && !bioOnly) {
+      // A reload on the finished screen must not reopen the photo step.
+      flag('clear');
+      setDone(true);
+    } else finishSetup();
+  };
   /** ?step=peek: the locked real Home. B3 owns the trigger; the screen itself only shows while photo, years and styles are all missing. */
   const [peekDone, setPeekDone] = useState(false);
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */

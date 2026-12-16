@@ -178,6 +178,26 @@ const atPhoto = () => {
 };
 
 describe('finished screen', () => {
+  it('reload on the finished screen does not reopen the photo step (flag cleared)', async () => {
+    const r = open(atPhoto());
+    await screen.findByTestId('onboarding-photo');
+    fireEvent.click(go());
+    fireEvent.click(await screen.findByTestId('onboarding-skip'));
+    await screen.findByTestId('onboarding-done');
+    expect(sessionStorage.getItem('da-onboarding-v3-photo')).toBeNull();
+    const flagBefore = sessionStorage.getItem('da-onboarding-v3-photo');
+    cleanup();
+    resetShell();
+    const again = atPhoto();
+    if (flagBefore !== null) sessionStorage.setItem('da-onboarding-v3-photo', flagBefore);
+    else sessionStorage.removeItem('da-onboarding-v3-photo');
+    open(again, '/app/welcome');
+    await act(async () => {
+      await new Promise((res) => setTimeout(res, 50));
+    });
+    expect(screen.queryByTestId('onboarding-photo')).toBeNull();
+    void r;
+  });
   it('bio skipped -> the finished screen, no confetti; its button leaves to returnTo', async () => {
     const r = open(atPhoto(), '/app/welcome?returnTo=%2Fapp%2Fme');
     await screen.findByTestId('onboarding-photo');
@@ -238,5 +258,16 @@ describe('flag OFF = today', () => {
     fireEvent.click(await screen.findByTestId('onboarding-skip'));
     await waitFor(() => expect(r.location()).not.toContain('/app/welcome'));
     expect(screen.queryByTestId('onboarding-done')).toBeNull();
+  });
+});
+
+describe('city search key', () => {
+  it('Enter blurs the search input so the keyboard closes', async () => {
+    open(at('city'));
+    const input = (await screen.findByTestId('poster-city-search')) as HTMLInputElement;
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(document.activeElement).not.toBe(input);
   });
 });

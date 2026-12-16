@@ -101,7 +101,7 @@ export const PosterCity = ({ profile, busy, error, onSubmit }: PosterCardProps) 
   return (
     <>
       <Head title="Where do you dance?" line="Every city is open. Type to search." />
-      <input className="poster-signup-f" aria-label="Search for your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input className="poster-signup-f" aria-label="Search for your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
