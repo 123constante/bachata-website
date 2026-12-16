@@ -20,7 +20,7 @@ import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { usePublicSearch } from '@/hooks/usePublicSearch';
 import type { SearchResult } from '@/lib/searchRpc';
-import { menuRows, RATE_US_URL, SUPPORT_LINKS, type MenuRole, type MenuRow } from './menuModel';
+import { withHintAccount, menuRows, RATE_US_URL, SUPPORT_LINKS, type MenuRole, type MenuRow } from './menuModel';
 import { clearRecent, pushRecent, readRecent } from './recentSearches';
 import { searchGroupOf, type SearchFilter, SEARCH_FILTERS } from './searchFilter';
 
@@ -137,13 +137,6 @@ function RowLink({ row, onNavigate }: { row: MenuRow; onNavigate: () => void }) 
       <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
     </>
   );
-  if (row.id === 'account' && /^https?:/.test(row.href)) {
-    return (
-      <a href={row.href} onClick={onNavigate} className={rowCls} data-testid="menu-row-account">
-        {inner}
-      </a>
-    );
-  }
   if (row.external) {
     return (
       <a href={row.href} target="_blank" rel="noopener noreferrer" className={rowCls}>
@@ -179,7 +172,7 @@ function MenuView({ onClose, onSearch, onSupport }: { onClose: () => void; onSea
   });
   // signinHint: a subdomain never has the session, so the cookie note swaps Sign in for Account (www, same tab).
   const account = !signedIn && hint.hintAccount
-    ? baseAccount.map((r) => (r.id === 'signin' ? { ...r, id: 'account', label: 'Account', emoji: '\u{1F464}', href: hint.accountHref } : r))
+    ? withHintAccount(baseAccount, hint.accountHref)
     : baseAccount;
   // Auth still resolving: no Sign in row yet (a signed-in reader would read it as a dropped session).
   const accountRows = authStatus === 'ready' || signedIn ? account : [];

@@ -31,6 +31,11 @@ export interface MenuInput {
   instagramHref?: string;
 }
 
+/** signinHint: the cookie note swaps the Sign in row for an Account link (both menu sheets). */
+export function withHintAccount(rows: MenuRow[], accountHref: string): MenuRow[] {
+  return rows.map((r) => (r.id === 'signin' ? { ...r, id: 'account', label: 'Account', emoji: '\u{1F464}', href: accountHref } : r));
+}
+
 export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] } {
   const account: MenuRow[] = [];
   if (i.role === 'signedOut') {

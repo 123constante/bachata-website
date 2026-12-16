@@ -27,7 +27,7 @@ const env = vi.hoisted(() => {
 });
 
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { EVENT_RESERVED_LABELS, sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { sanitizeEventReturnUrl } from '@/lib/authRouting';
 import { RESERVED_LABELS, parseEventHost } from '../../app/lib/eventSubdomain';
 
 afterEach(cleanup);
@@ -94,10 +94,6 @@ const ROWS: [string | null, string | null][] = [
 describe('sanitizeEventReturnUrl', () => {
   it.each(ROWS)('%s -> %s', (input, want) => {
     expect(sanitizeEventReturnUrl(input)).toBe(want);
-  });
-
-  it('the restated reserved list equals the server one', () => {
-    expect([...EVENT_RESERVED_LABELS]).toEqual([...RESERVED_LABELS]);
   });
 
   it('every URL it passes is on a host the server parses as an event', () => {

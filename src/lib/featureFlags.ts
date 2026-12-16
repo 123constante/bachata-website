@@ -353,7 +353,7 @@ export const flags = {
   // Turn on with VITE_ENABLE_SIGNIN_HINT=true (Vercel env) -- no code change.
   signinHint:          import.meta.env.VITE_ENABLE_SIGNIN_HINT === 'true',
   // Shared session (shared-session s1): sb-*-auth-token stored in a .bachatacalendar.co.uk cookie so www and every
-  // event subdomain share one sign-in. Slice 1 = module only, NOT wired. OFF = localStorage exactly as today.
+  // event subdomain share one sign-in. OFF = localStorage exactly as today.
   // Turn on with VITE_ENABLE_SHARED_SESSION=true (Vercel env) -- no code change. Remove by 2026-12-30.
   sharedSession:       import.meta.env.VITE_ENABLE_SHARED_SESSION === 'true',
   // Referrer host (referrer-host PR2): send the arrival host (never the URL) with event views as p_referrer_host.

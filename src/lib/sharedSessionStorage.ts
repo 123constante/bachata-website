@@ -6,16 +6,14 @@
 // Domain=.bachatacalendar.co.uk cookie (chunked: bc_sess.0, bc_sess.1, ... plus a
 // count cookie bc_sess.n) so every subdomain reads the same session.
 //
-// Slice 1: NOT imported by client.ts or anything else yet (slice 2 wires it).
-// Slice 2a: client.ts now uses it as the Supabase auth.storage (switch still off).
+// client.ts uses it as the Supabase auth.storage.
 // Switch off, a non-site host (preview, localhost, vercel.app) or blocked
 // cookies = plain localStorage exactly as today; no Domain cookie is written.
 // No method ever throws: every failure falls back to localStorage behaviour.
 
 import { flags } from '@/lib/featureFlags';
-import { isEventSubdomain, isSiteHost } from '@/lib/signedInHint';
+import { isEventSubdomain, isSiteHost, SITE_DOMAIN } from '@/lib/signedInHint';
 
-const SITE_DOMAIN = 'bachatacalendar.co.uk';
 const SESSION_COOKIE = 'bc_sess';
 const COUNT_COOKIE = `${SESSION_COOKIE}.n`;
 const PROBE_COOKIE = `${SESSION_COOKIE}.t`;
@@ -52,7 +50,7 @@ export interface SharedSessionDeps {
   enabled: boolean;
 }
 
-export interface SharedSessionStorage {
+interface SharedSessionStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -427,13 +425,3 @@ export function markSignedOut(deps?: Partial<SharedSessionDeps>): void {
   }
 }
 
-/** Removes the signed-out marker (a new sign-in). */
-export function clearSignedOutMarker(deps?: Partial<SharedSessionDeps>): void {
-  try {
-    const d = resolveDeps(deps);
-    if (!isShared(d)) return;
-    deleteCookie(d, SIGNED_OUT_COOKIE);
-  } catch {
-    /* never throws */
-  }
-}

@@ -1,3 +1,5 @@
+import { EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
+
 export const AUTH_PENDING_RETURN_TO_KEY = "auth_pending_return_to";
 
 /**
@@ -30,11 +32,7 @@ export const sanitizeReturnTo = (value: string | null, opts: { exclude?: string 
   return trimmed;
 };
 
-// Restated from app/lib/eventSubdomain.ts (RESERVED_LABELS, LABEL_RE; the list is
-// asserted equal in tests/client/signinHintReturnUrl.test.tsx): importing that
-// module would pull londonDate into the header's first-load graph. Same label rule
-// as the server's parseEventHost, so only a host that can serve an event passes.
-export const EVENT_RESERVED_LABELS: readonly string[] = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs", "media"];
+// Same label rule as the server's parseEventHost, so only a host that can serve an event passes.
 const EVENT_HOST_RE = /^([a-z0-9]+)\.bachatacalendar\.co\.uk$/;
 
 /**
@@ -60,7 +58,7 @@ export const sanitizeEventReturnUrl = (raw: string | null): string | null => {
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   const host = url.hostname;
   const m = EVENT_HOST_RE.exec(host);
-  if (!m || EVENT_RESERVED_LABELS.includes(m[1])) return null;
+  if (!m || EVENT_SUBDOMAIN_RESERVED_LABELS.includes(m[1])) return null;
   // The typed text must name that host verbatim (no %2e, no upper case, no tricks the parser folded).
   if (raw !== `https://${host}` && !raw.startsWith(`https://${host}/`) && !raw.startsWith(`https://${host}?`)) return null;
   return `${url.origin}${url.pathname}${url.search}`;
