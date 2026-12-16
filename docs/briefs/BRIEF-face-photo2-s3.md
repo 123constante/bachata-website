@@ -11,4 +11,5 @@ Specs: branch brief/face-photo2-s2, docs/design/face-photo2/. Raffle: 7-10 (dark
 2. Raffle with flags.raffleCutout on: zoom first, cut out the zoomed square, and the existing cut-out preview is the ONLY confirm. If the cut-out returns nothing, show ZoomConfirm instead (never upload a zoom unconfirmed).
 3. `src/modules/organiser/p3/onboarding/PersonFlow.tsx` (its PhotoStep): same, faces 1, light tone. No couple option. Keep the `upload` prop path.
 4. Continue waits from the pick until the zoom is used or dropped (both screens; PersonFlow via onBusy). A failed upload stays on the zoom step so "Use this photo" can be tapped again. Back/Escape mid-check or mid-zoom ignores the answer and releases the parent.
-5. Tests: refused never uploads; zoom uploads the square only after the tap; raffle cut-out on shows one confirm; flags off unchanged. New tests must fail without the fix.
+
+Tests: refused never uploads; zoom uploads the square only after the tap; raffle cut-out on shows one confirm; flags off unchanged. New tests must fail without the fix.
