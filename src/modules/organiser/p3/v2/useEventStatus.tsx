@@ -9,6 +9,7 @@ import { lifecycleCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { flags } from '@/lib/featureFlags';
 import { removePlan } from '../data/eventPage';
+import { pauseRanNothing } from '../data/pauseError';
 import { P3_PATHS } from '../shell/paths';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
@@ -112,7 +113,7 @@ export function EventStatus(p: Props) {
     setPauseFail(null);
     setWorking(true);
     try {
-      const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], 'Paused', { noUndo: true });
+      const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], 'Paused', { noUndo: true, ranNothing: pauseRanNothing });
       if (r.ok) done(P3_PATHS.events);
       else setPauseFail(r.raw ?? { text: '', network: false });
     } finally { setWorking(false); }

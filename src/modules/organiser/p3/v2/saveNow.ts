@@ -8,6 +8,16 @@ export const UNDONE_TEXT = 'Undone';
 const NOT_SAVED_TEXT = 'Not saved. Try again.';
 export const UNDO_FAILED_TEXT = "Couldn't undo. Reload and try again.";
 
+export interface SaveNowOpts {
+  noUndo?: boolean;
+  quiet?: boolean;
+  /**
+   * W8a: a failed run's idempotency keys are kept for the retry (the write may have landed) UNLESS this says the
+   * server ran nothing (a definite refusal): then the next send is a new command with a new key at the current version.
+   */
+  ranNothing?: (raw: { text: string; network: boolean }) => boolean;
+}
+
 /** The inverse steps, in the order Undo runs them (reverse), or null when any step has none. */
 export function undoPlan(steps: readonly WriteStep[], before: readonly (StepBefore | null | undefined)[]): WriteStep[] | null {
   const inv: WriteStep[] = [];
@@ -40,7 +50,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   const done = useCallback((n: number) => setToast((t) => (t && t.seq === n ? null : t)), []);
 
   const saveNow = async (
-    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: { noUndo?: boolean; quiet?: boolean } = {},
+    steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: SaveNowOpts = {},
   ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
     if (!steps.length) return { ok: false, error: null };
     const ok = await runRef.current(steps);
@@ -49,7 +59,10 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       await new Promise((r) => { setTimeout(r, 0); });
       // a run that stopped part-way says how many steps are in (a refused second tap sent nothing: no counts)
       const part = save.lastRun.current;
-      return { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, raw: save.rawError.current, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
+      const raw = save.rawError.current;
+      const out = { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, raw };
+      if (raw && opts.ranNothing?.(raw)) save.forget();
+      return { ...out, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
     }
     const inverse = opts.noUndo ? null : undoPlan(steps, before);
     const onUndo = inverse
