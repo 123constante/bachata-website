@@ -12,7 +12,7 @@ import { calculateDuration } from "@/components/profile/ExperiencePicker";
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { NationalityFlag, TILE_FLAG_SIZE } from '@/components/people/NationalityFlag';
 import { flags } from '@/lib/featureFlags';
-import { yearsLineFromYears } from '@/lib/yearsDancing';
+import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { LEVEL_RETIRED_ENABLED } from '@/lib/levelRetiredFlag';
 import { partnerYearsLabel } from '@/modules/profile/dancerPublicProfile';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
@@ -21,8 +21,8 @@ interface DancerProfileGridProps {
   dancer: DancerPublicViewModel;
 }
 
-const yearsLine = (years: string): string => {
-  if (flags.yearsLadder) return yearsLineFromYears(years) ?? '';
+const yearsDancingText = (years: string): string => {
+  if (flags.yearsLadder) return yearsDancingTextFromYears(years) ?? '';
   const n = Number(years);
   if (n < 1) return 'Under 1 year dancing';
   return n === 1 ? '1 year dancing' : `${n} years dancing`;
@@ -103,7 +103,7 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
   const experienceDuration = flags.yearsLadder ? null : calculateDuration(dancer.dancingStartDate);
   const experienceYears = experienceDuration?.years ?? (dancer.yearsDancing ? Number(dancer.yearsDancing) : null);
   const experienceMonths = experienceDuration?.months ?? null;
-  const hasExperience = typeof experienceYears === 'number' && Number.isFinite(experienceYears) && experienceYears >= 0 && (!flags.yearsLadder || yearsLine(String(experienceYears)) !== '');
+  const hasExperience = typeof experienceYears === 'number' && Number.isFinite(experienceYears) && experienceYears >= 0 && (!flags.yearsLadder || yearsDancingText(String(experienceYears)) !== '');
 
   const getExperienceLevel = (years: number) => {
     if (years >= 8) return { label: 'Veteran', color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/30' };
@@ -190,10 +190,10 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
                   {dancer.partnerRole}
                 </div>
               )}
-              {(flags.yearsLadder ? yearsLine(dancer.yearsDancing ?? '') !== '' : dancer.yearsDancing) && (
+              {(flags.yearsLadder ? yearsDancingText(dancer.yearsDancing ?? '') !== '' : dancer.yearsDancing) && (
                 <div className="text-sm text-muted-foreground flex items-center gap-1">
                   {LEVEL_RETIRED_ENABLED || flags.yearsLadder ? (
-                    <span className="font-semibold text-primary">{yearsLine(dancer.yearsDancing ?? '')}</span>
+                    <span className="font-semibold text-primary">{yearsDancingText(dancer.yearsDancing ?? '')}</span>
                   ) : (
                     <><span className="font-semibold text-primary">{dancer.yearsDancing}</span> years dancing</>
                   )}
@@ -341,7 +341,7 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
               <div className="mt-auto">
                 <div className="flex items-baseline gap-1">
                   {LEVEL_RETIRED_ENABLED || flags.yearsLadder ? (
-                    <span className="text-lg font-black text-primary">{yearsLine(String(experienceYears))}</span>
+                    <span className="text-lg font-black text-primary">{yearsDancingText(String(experienceYears))}</span>
                   ) : (
                     <>
                       <span className={`text-3xl font-black ${level.color}`}>{experienceYears}</span>
