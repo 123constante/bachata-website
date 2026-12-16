@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useAuth } from '@/hooks/useAuth';
+import { useSetupScreen } from '@/lib/focusMode';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -90,6 +91,12 @@ function ClaimScreen({ token }: { token: string }) {
       if (alive.current) setBusy(false);
     }
   }, [token, goArea]);
+
+  // Setup states: "Is this you?" and the email-code proof (new claim, or the owner's own used link). Not loading, failed or dead-link states.
+  useSetupScreen(
+    !failed && !!peek && authStatus !== 'resolving'
+      && (usedByMe ? mine === 'unproven' : peek.status === 'open' && (!outcome || outcome === 'email_unproven')),
+  );
 
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
   const wait = <p className={MUT} role="status">One moment&hellip;</p>;

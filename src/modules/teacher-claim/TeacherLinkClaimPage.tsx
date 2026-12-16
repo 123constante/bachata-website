@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useAuth } from '@/hooks/useAuth';
+import { useSetupScreen } from '@/lib/focusMode';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -64,6 +65,9 @@ function TeacherOnlyClaimPage() {
       else setOutcome(r.status);
     } catch { setError('Something went wrong. Try again.'); } finally { setBusy(false); }
   };
+
+  // Setup states: "Is this you?" and the email-code proof. Not loading, failed or dead-link states.
+  useSetupScreen(!failed && !!peek && authStatus !== 'resolving' && peek.status === 'open' && (!outcome || outcome === 'email_unproven'));
 
   const signup = TEACHER_CLAIM_SIGNUP_ENABLED;
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
