@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { profileCompletionQueryKey, useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { flags } from '@/lib/featureFlags';
+import { useSetupScreen } from '@/lib/focusMode';
 import { claimAtSignIn, type ClaimOutcome } from '@/lib/claimMyDancerProfile';
 import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { ORGANISER_HOME_KEY, fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -412,6 +413,9 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
   // While the reload's re-check is out the remembered stop still shows (never About on the stub in between).
   const remembered = !stop && user && authStatus === 'ready' && open ? recallUnmatched(token, user.id) : null;
   const shownStop: JoinStop | null = stop ?? (remembered ? { kind: 'unmatched', claim: remembered } : null);
+  // Setup steps (email, code, about, join, claim-first) hide the site nav; stops, dead, checking, unreachable, done do not.
+  const claimFirstShown = Boolean(info && open && showClaimFirst({ enabled: claimFirst, step, confirmed: claimConfirmed }));
+  useSetupScreen(!shownStop && (claimFirstShown || step === 'email' || step === 'code' || step === 'about' || step === 'join'));
   if (shownStop) {
     return (
       <StepFrame step={step} stop={shownStop.kind}>
