@@ -79,7 +79,7 @@
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid$="-help"] { color: var(--b-mute); }
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid^="error-"],
 .dancer-app[data-look="poster"] .edit-poster-card [role="alert"] { color: var(--b-red-text); font-weight: 600; }
-.dancer-app[data-look="poster"] .edit-poster-card p { color: var(--b-ink); }
+.dancer-app[data-look="poster"] .edit-poster-card p:not(:where(.yl-shows)):not(:where(.yl-lbl)):not(:where(.yl-hint)) { color: var(--b-ink); }
 .dancer-app[data-look="poster"] .edit-poster-card [data-testid="edit-add-city"] { color: var(--b-ink); }
 
 /* chips */
