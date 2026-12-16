@@ -11,7 +11,7 @@ const zoom = (x: number, y: number, side: number) => ({ kind: 'zoom', square: { 
 const no = (reason: string) => ({ kind: 'refused', reason });
 const OK = { kind: 'ok' };
 
-type Row = [name: string, input: { width?: number; height?: number; boxes: Box[]; meshCount?: number; outside?: number | null; faces?: 1 | 2 }, want: unknown];
+type Row = [name: string, input: { width?: number; height?: number; boxes: Box[]; meshCount?: number; outside?: number | null; faces?: 1 | 2; scale?: number }, want: unknown];
 const rows: Row[] = [
   // one face
   ['no box is none, even with a mesh', { boxes: [], meshCount: 1 }, no('none')],
@@ -23,6 +23,14 @@ const rows: Row[] = [
   ['width 0.399 zooms: face fills half, centre lifted 0.05 x side', { boxes: [box(300, 300, 399)] }, zoom(101, 61, 798)],
   ['box 0.02 past the centre square is ok (slack)', { boxes: [box(-20, 300, 400)] }, OK],
   ['box 0.021 past the left edge cannot fit the zoom: cut', { boxes: [box(-21, 300, 400)] }, no('cut')],
+  // brief face-photo2-far: scale = judged pixels per pixel of the person's own picture; far = under 200 OWN pixels
+  ['scale 1 is the same as no scale (AvatarUpload): side 200 zooms', { boxes: [box(450, 450, 100)], scale: 1 }, zoom(400, 390, 200)],
+  ['scale 1 is the same as no scale (AvatarUpload): side 198 is far', { boxes: [box(450, 450, 99)], scale: 1 }, no('far')],
+  ['small source stretched to 1024 (scale 2.56): side 400 is 156 own px: far', { width: 1024, height: 1024, boxes: [box(412, 412, 200)], scale: 2.56 }, no('far')],
+  ['small source stretched to 1024 (scale 2.56): side 512 is 200 own px: zoom', { width: 1024, height: 1024, boxes: [box(384, 384, 256)], scale: 2.56 }, zoom(256, 230, 512)],
+  ['large source shrunk to 1024 (scale 0.256): side 120 is 469 own px: zoom', { width: 1024, height: 1024, boxes: [box(482, 482, 60)], scale: 0.256 }, zoom(452, 446, 120)],
+  ['large source shrunk to 1024 (scale 0.256): side 51 is 199 own px: far', { width: 1024, height: 1024, boxes: [box(487, 487, 25.5)], scale: 0.256 }, no('far')],
+  ['couple, small source (scale 2.56): both heads framed but under 200 own px: far', { width: 1024, height: 1024, faces: 2, boxes: [box(400, 450, 100), box(520, 450, 100)], scale: 2.56 }, no('far')],
   ['width 100 gives side 200: zoom', { boxes: [box(450, 450, 100)] }, zoom(400, 390, 200)],
   ['width 99 gives side 198: far', { boxes: [box(450, 450, 99)] }, no('far')],
   ['a box taller than the zoom square is cut', { boxes: [box(450, 300, 100, 300)] }, no('cut')],
@@ -59,7 +67,7 @@ const rows: Row[] = [
 
 describe('judgeFrame', () => {
   it.each(rows)('%s', (_n, i, want) => {
-    const v = judgeFrame({ width: i.width ?? 1000, height: i.height ?? 1000, boxes: i.boxes, meshCount: i.meshCount ?? 1, outside: i.outside ?? null, faces: i.faces ?? 1 });
+    const v = judgeFrame({ width: i.width ?? 1000, height: i.height ?? 1000, boxes: i.boxes, meshCount: i.meshCount ?? 1, outside: i.outside ?? null, faces: i.faces ?? 1, scale: i.scale });
     expect(v).toEqual(want);
     if (v.kind === 'zoom') {
       const { x, y, side } = v.square;

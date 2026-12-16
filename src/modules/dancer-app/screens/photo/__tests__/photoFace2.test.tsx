@@ -27,7 +27,8 @@ import { photoScreenDeps } from '../photoScreenDeps';
 import { realPhotoDeps } from '../photoFlow';
 import { decodePhoto } from '../decodeImage';
 import { checkFacePhoto } from '@/lib/facePhoto';
-import { frameFacePhoto } from '@/lib/faceFrame';
+import { frameFacePhoto, judgeFrame } from '@/lib/faceFrame';
+import { OUTPUT_SIZE } from '../cropModel';
 
 const NEW = 'https://img.example/new.jpg';
 const OLD = 'https://img.example/ana.jpg';
@@ -134,7 +135,7 @@ describe('Next frames the crop', () => {
     expect(frame).toHaveBeenCalledTimes(1);
     expect(frame.mock.calls[0][0]).toBe(crops[0]);
     expect(frame.mock.calls[0][0]).not.toBe(FILE);
-    expect(frame.mock.calls[0][1]).toEqual({ faces: 1 });
+    expect(frame.mock.calls[0][1]).toEqual({ faces: 1, scale: OUTPUT_SIZE / 600 }); // 800x600: a 600px crop drawn at 1024
     await act(async () => { fireEvent.click(screen.getByTestId('photo-use')); });
     await waitFor(() => expect(location()).toBe('/app/me'));
     expect(uploaded).toEqual([crops[0]]);
@@ -217,6 +218,28 @@ describe('Next frames the crop', () => {
     expect((screen.getByTestId('photo-crop-another') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { d.resolve({ kind: 'ok' }); });
     await screen.findByTestId('photo-preview');
+  });
+});
+
+// brief face-photo2-far: the crop is resized to 1024 before it is framed, so "far" is judged on the person's own pixels.
+describe('far is judged on the photo\u2019s own pixels', () => {
+  const real = (_b: Blob, o?: { faces?: 1 | 2; scale?: number }): Promise<FrameResult> => {
+    // one face 1/5 of the crop wide: the zoom square is 410 of the 1024 crop pixels
+    const v = judgeFrame({ width: OUTPUT_SIZE, height: OUTPUT_SIZE, boxes: [{ originX: 410, originY: 410, width: 205, height: 205 }], meshCount: 1, outside: null, faces: 1, scale: o?.scale });
+    return Promise.resolve(v.kind === 'zoom' ? zoomed() : v);
+  };
+  it.each([
+    ['a 300px photo: the square is 120 own px, refused as far', 300, 'photo-refused'],
+    ['a 4000px photo: the square is 1600 own px, zoomed', 4000, 'zoom-confirm'],
+  ])('%s', async (_n, side, shown) => {
+    photoScreenDeps.decode = vi.fn(async () => ({ ...fakeDecoded, rawW: side, rawH: side, w: side, h: side }));
+    frame.mockImplementation(real);
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId(shown);
+    expect(frame.mock.calls[0][1]).toEqual({ faces: 1, scale: OUTPUT_SIZE / side });
+    expect(uploaded).toEqual([]);
   });
 });
 

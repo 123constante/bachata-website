@@ -11,6 +11,7 @@ import {
   OUTPUT_QUALITY,
   OUTPUT_SIZE,
   clampView,
+  cropRect,
   initialView,
   panView,
   renderCrop,
@@ -259,7 +260,8 @@ const PhotoScreen = () => {
       let out: Blob;
       if (face.v2) {
         // Frame the rendered crop. refused: stay in the crop with the reason; zoom: wait for "Use this photo".
-        const framed = await face.frame(() => renderOutput(decoded));
+        // scale: the crop is resized to OUTPUT_SIZE, so "far" is judged on the person's own pixels.
+        const framed = await face.frame(() => renderOutput(decoded), OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side);
         if (!framed || framed.outcome === 'refused') return;
         if (framed.outcome === 'zoom') {
           uploadedUrl.current = null;
