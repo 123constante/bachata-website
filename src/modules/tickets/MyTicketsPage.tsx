@@ -28,6 +28,16 @@ import {
   type PageState,
 } from './myTicketsModel';
 import QrCode from './TicketQrCode';
+import { useQuery } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
+import { fetchMyDancerEdit } from '@/modules/dancer-app/api/rpc';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import { DancerApiError } from '@/modules/dancer-app/api/errors';
+import { useViewOnly } from '@/modules/dancer-app/gate/viewOnly';
+import { requiredDone } from '@/modules/dancer-app/shell/focusChrome';
+import { profileIncomplete } from '@/modules/dancer-app/screens/tickets/profileIncomplete';
+import { ProfileBox } from '@/modules/dancer-app/screens/tickets/TicketsScreen';
+import '@/modules/dancer-app/screens/tickets/tickets.css';
 
 /**
  * /account/my-tickets (queue B, flags.publicTicketing). A signed-in buyer's paid tickets with
@@ -199,6 +209,25 @@ function MyTicketsView({ result, authReady, onRetry, today }: {
       ) : (
         <StateBox state={shownState as Exclude<PageState, 'ready'>} signIn={buildSignInHref(MY_TICKETS_PATH)} onRetry={onRetry} />
       )}
+      {flags.dancerSignupPoster && shownState === 'ready' && <PosterProfileBox />}
+    </div>
+  );
+}
+
+/** Sign-up poster: the dancer-profile box under the list. Same read and same "unfinished" rule as the dancer app shell; pending / failed read = no box. */
+export function PosterProfileBox() {
+  const { user } = useAuth();
+  const viewOnly = useViewOnly();
+  const profile = useQuery({ queryKey: myDancerEditKey(user?.id), queryFn: fetchMyDancerEdit, enabled: Boolean(user?.id) && !viewOnly, retry: false });
+  const noProfile = profile.error instanceof DancerApiError && profile.error.code === 'no_profile';
+  const read = {
+    status: profile.data ? 'success' : noProfile ? 'no_profile' : profile.isError ? 'error' : 'pending',
+    requiredDone: requiredDone(profile.data),
+  } as const;
+  if (viewOnly || !profileIncomplete(false, read)) return null;
+  return (
+    <div data-profile="dancer" data-testid="my-tickets-profile-box">
+      <ProfileBox />
     </div>
   );
 }
