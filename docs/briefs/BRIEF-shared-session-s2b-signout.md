@@ -12,7 +12,6 @@ Review r1/r2 of website#3326 left two HARD lines for the wiring: B2 (sign-out in
 - explicit sign-out calls markSignedOut -- grep: useAuth.sharedSession
 - reserved label media -- grep: "docs", "media"
 - test of the B2 journey in the real AuthProvider signOut -- grep: B2 journey
-- clearSignedOutMarker on a new sign-in: the adapter's setItem already clears bc_out when this tab holds no session; do NOT add a second call unless a test shows the sign-in path (verifyOtp, OAuth callback, magic link) leaves bc_out set
 
 ## Files
 - src/hooks/useAuth.tsx (edit: in signOut, call markSignedOut() from '@/lib/sharedSessionStorage' immediately before clearPersonScopedStorage(); it never throws; keep the four-step order and the SIGN_OUT_SERVER_WAIT_MS cap untouched)
@@ -22,8 +21,9 @@ Review r1/r2 of website#3326 left two HARD lines for the wiring: B2 (sign-out in
 
 ## What to build
 1. As above. Name the describe block "B2 journey" in the new test file. S1: a dead session reached through a later read is cleaned because sign-out marks the marker, and the adapter's removeItem already deletes the cookie only if it still holds this tab's refresh token (S13); add a test, do not change slice 1 behaviour.
-2. vercel.json: check `grep -n media vercel.json`; there is no reserved-label list there today (verified); change it only if a list of labels exists.
-3. Run: npx vitest run src/hooks app/lib/eventSubdomain.test.ts src/lib/__tests__/sharedSessionStorage.test.ts ; npx tsc --noEmit -p tsconfig.app.json ; npm run check:mojibake. ASCII only.
+2. Sign-in clears bc_out: the adapter setItem already clears it when this tab holds no session; add clearSignedOutMarker only if a test shows a sign-in path (verifyOtp, OAuth callback, magic link) leaves bc_out set.
+3. vercel.json: check `grep -n media vercel.json`; there is no reserved-label list there today (verified); change it only if a list of labels exists.
+4. Run: npx vitest run src/hooks app/lib/eventSubdomain.test.ts src/lib/__tests__/sharedSessionStorage.test.ts ; npx tsc --noEmit -p tsconfig.app.json ; npm run check:mojibake. ASCII only.
 
 ## Do NOT touch
 client.ts and sharedSessionStorage.ts (slice 2a, another branch). personScopedStorage.ts (it already clears sb-* localStorage keys). No switch on. Never merge or approve.
