@@ -1,3 +1,5 @@
+import { useEffect, useSyncExternalStore } from 'react';
+
 // A LEAF module on purpose: AppChrome (every route's first load) reads it, so an
 // import here is one more first-load request on every page (perf-budget ratchet).
 
@@ -49,4 +51,40 @@ export function isSignupFocusPath(pathname: string, search: string, profileCompl
   // (/app/me/photo?return=%2Fapp%2Fwelcome%3FreturnTo%3D...): compare the path only.
   const back = (params.get('return') ?? '').split('?')[0];
   return path === SETUP_PHOTO_PATH && trimSlash(back.toLowerCase()) === SETUP_PATH;
+}
+
+// --- Setup screens that depend on profile state (not on the URL) ---------------
+// A screen calls useSetupScreen(true) while it is a setup screen; AppChrome reads
+// useIsSetupScreen(). A counter, so two screens mounting/unmounting cannot clear each other.
+let setupCount = 0;
+const setupListeners = new Set<() => void>();
+const setupSubscribe = (fn: () => void) => {
+  setupListeners.add(fn);
+  return () => {
+    setupListeners.delete(fn);
+  };
+};
+const setupSnapshot = () => setupCount > 0;
+
+/** Say "I am a setup screen" while mounted and `active`. */
+export function useSetupScreen(active: boolean = true): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    setupCount += 1;
+    setupListeners.forEach((fn) => fn());
+    return () => {
+      setupCount -= 1;
+      setupListeners.forEach((fn) => fn());
+    };
+  }, [active]);
+}
+
+/** True while any mounted screen has called useSetupScreen(true). */
+export function useIsSetupScreen(): boolean {
+  return useSyncExternalStore(setupSubscribe, setupSnapshot, () => false);
+}
+
+/** /finish-profile: case-folded, trailing slash allowed. Not part of isSignupFocusPath. */
+export function isFinishProfilePath(pathname: string): boolean {
+  return trimSlash(pathname.toLowerCase()) === '/finish-profile';
 }

@@ -60,7 +60,7 @@ describe('AppChrome on /app/*', () => {
 });
 
 describe('AppChrome elsewhere is unchanged', () => {
-  it.each(['/account', '/dancers', '/application', '/apps', '/finish-profile'])('%s: header, bottom nav, footer and both spacers', (path) => {
+  it.each(['/account', '/dancers', '/application', '/apps'])('%s: header, bottom nav, footer and both spacers', (path) => {
     const { container } = renderAt(path);
     expect(screen.getByTestId('site-header')).toBeTruthy();
     expect(screen.getByTestId('site-bottom-nav')).toBeTruthy();

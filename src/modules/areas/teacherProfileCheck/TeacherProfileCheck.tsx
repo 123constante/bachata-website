@@ -16,6 +16,7 @@ import {
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { useSetupScreen } from '@/lib/focusMode';
 import { isTeacherRoleSignupOn } from './flag';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
@@ -193,6 +194,8 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const checkShown = useRef(false);
   const roleAsked = useRef(false);
   if (completion.status === 'incomplete' || completion.status === 'no_profile') checkShown.current = true;
+  // No site nav while the form (or the no-profile message) is showing; back after the save and on leaving the route.
+  useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile') && !savedCity);
   useEffect(() => {
     if (completion.status !== 'complete' || checkShown.current || roleAsked.current || !isTeacherRoleSignupOn()) return;
     roleAsked.current = true;
