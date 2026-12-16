@@ -155,6 +155,26 @@ describe('bio (step 9)', () => {
     expect(saves(r)).toEqual([]);
   });
 
+  it.each([
+    ['website only, no scheme (4 prod rows)', { website_url: 'amara.com' }, 'amara.com'],
+    ['stored instagram today\u2019s rule would refuse (2 prod rows)', { instagram: 'insta amara' }, 'insta amara'],
+    ['both stored: Instagram shows (15 prod rows)', { instagram: 'amara.dance', website_url: 'https://amara.com' }, 'amara.dance'],
+  ] as const)('prefilled %s: untouched sends nothing and is not called a bad link', async (_n, over, shown) => {
+    const r = await toBio(over);
+    expect(linkBox().value).toBe(shown);
+    fireEvent.click(finish());
+    await screen.findByTestId('onboarding-done');
+    expect(saves(r)).toEqual([]);
+  });
+
+  it('a 648-character stored bio (prod max) is kept whole and untouched sends nothing', async () => {
+    const r = await toBio({ bio: 'b'.repeat(648) });
+    expect(bioBox().value).toHaveLength(648);
+    fireEvent.click(finish());
+    await screen.findByTestId('onboarding-done');
+    expect(saves(r)).toEqual([]);
+  });
+
   it('Skip saves nothing', async () => {
     const r = await toBio();
     fireEvent.change(bioBox(), { target: { value: 'typed, then skipped' } });
