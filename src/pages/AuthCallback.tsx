@@ -32,6 +32,7 @@ import {
   SET_MY_ROLE_INTENT_RPC,
   armPostLoginPrompt,
   choseTeacherOrDj,
+  clearPostLoginPrompt,
   holdsSeatFromOrganiserHome,
   isDanceRoleValue,
   isFirstSignIn,
@@ -263,6 +264,9 @@ const AuthCallback = () => {
         } catch {
           posterWelcome.current = false;
         }
+        // The questions carry the destination themselves: an armed finish-profile hop would
+        // replace to /finish-profile and drop it (onwardReturnTo drops /app/welcome paths).
+        if (posterWelcome.current) clearPostLoginPrompt();
       }
 
       try {

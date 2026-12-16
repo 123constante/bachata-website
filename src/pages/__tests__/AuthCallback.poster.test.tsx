@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   poster: true,
   completion: 'incomplete' as 'incomplete' | 'complete' | 'throw' | 'hang',
   restore: null as string | null,
+  arm: false,
 }));
 const getSession = vi.hoisted(() => vi.fn());
 const maybeSingle = vi.hoisted(() => vi.fn());
@@ -32,7 +33,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose }));
 vi.mock('@/lib/claimMyDancerProfile', () => ({
   claimAtSignIn: async () => ({ status: 'no_match', profileId: null }),
-  shouldArmFinishHop: () => false,
+  shouldArmFinishHop: () => h.arm,
 }));
 vi.mock('@/lib/claimMyOrganisers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/claimMyOrganisers')>()),
@@ -55,6 +56,7 @@ vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
 import AuthCallback from '../AuthCallback';
+import { isPostLoginPromptArmed } from '@/lib/auth-otp-routing';
 
 const COMPLETE_ROW = { id: 'p1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' };
 
@@ -76,7 +78,7 @@ const mount = (entry: string) =>
 const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).textContent;
 
 beforeEach(() => {
-  h.poster = true; h.completion = 'incomplete'; h.restore = null;
+  h.poster = true; h.completion = 'incomplete'; h.restore = null; h.arm = false;
   Object.assign(user, NEW_ACCOUNT, { user_metadata: {} });
   localStorage.clear(); sessionStorage.clear();
   getSession.mockResolvedValue({ data: { session: { user } } });
@@ -97,8 +99,25 @@ describe('AuthCallback, sign-up poster S3', () => {
   it('a stashed path rides along', async () => {
     localStorage.setItem('auth_pending_return_to', '/event/e9');
     mount('/auth/callback');
-    const where = await landed();
-    expect(where).toMatch(/^\/app\/welcome/);
+    expect(await landed()).toBe('/app/welcome?returnTo=%2Fevent%2Fe9');
+  });
+  it('hop really armed: the questions keep the destination and no armed hop remains', async () => {
+    h.arm = true;
+    mount('/auth/callback?returnTo=%2Fevent%2Fe1');
+    expect(await landed()).toBe('/app/welcome?returnTo=%2Fevent%2Fe1');
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it('hop really armed, no returnTo: no armed hop remains', async () => {
+    h.arm = true;
+    mount('/auth/callback');
+    expect(await landed()).toMatch(/^\/app\/welcome\?returnTo=%2Faccount%2Fcontinue/);
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it('flag OFF, hop armed: the hop stays armed (today)', async () => {
+    h.poster = false; h.arm = true;
+    mount('/auth/callback?returnTo=%2Fevent%2Fe1');
+    expect(await landed()).toBe('/event/e1');
+    expect(isPostLoginPromptArmed()).toBe(true);
   });
   it('not the first sign-in: today\'s landing, no questions', async () => {
     Object.assign(user, OLD_ACCOUNT);
@@ -125,6 +144,7 @@ describe('AuthCallback, sign-up poster S3', () => {
   it('hostile or external returnTo is sanitised as today, never carried', async () => {
     mount('/auth/callback?returnTo=https%3A%2F%2Fevil.example%2Fx');
     const where = (await landed()) ?? '';
+    expect(where).toMatch(/^\/app\/welcome\?returnTo=%2Faccount%2Fcontinue/);
     expect(where).not.toContain('evil');
     expect(where).not.toContain('https');
   });
@@ -138,11 +158,15 @@ describe('AuthCallback, sign-up poster S3', () => {
     mount('/auth/callback?mode=signup');
     await landed();
     expect(rpcLoose).not.toHaveBeenCalledWith('set_my_role_intent_v1', expect.anything());
+    expect(localStorage.getItem('pending_role_intent')).toBe('teacher');
   });
   it('opened twice: lands once', async () => {
-    const view = mount('/auth/callback?returnTo=%2Fevent%2Fe1');
-    await landed();
-    expect(view.container.querySelectorAll('[data-testid="landed"]').length).toBe(1);
+    const first = mount('/auth/callback?returnTo=%2Fevent%2Fe1');
+    expect(await landed()).toBe('/app/welcome?returnTo=%2Fevent%2Fe1');
+    first.unmount();
+    const second = mount('/auth/callback?returnTo=%2Fevent%2Fe1');
+    expect(await landed()).toBe('/app/welcome?returnTo=%2Fevent%2Fe1');
+    expect(second.container.querySelectorAll('[data-testid="landed"]').length).toBe(1);
   });
   it('signed out mid-way: no session, nothing lands before the sign-in bounce', async () => {
     getSession.mockResolvedValue({ data: { session: null } });
@@ -159,6 +183,18 @@ describe('AuthCallback, sign-up poster S3', () => {
     h.poster = false;
     mount('/auth/callback?returnTo=%2Fevent%2Fe1');
     expect(await landed()).toBe('/event/e1');
+  });
+  it('flag OFF, no returnTo: lands on today\'s landing, not the questions', async () => {
+    h.poster = false;
+    mount('/auth/callback');
+    expect(await landed()).toMatch(/^\/account\/continue/);
+  });
+  it('flag OFF, role intent: ticks are consumed as today', async () => {
+    h.poster = false;
+    localStorage.setItem('pending_role_intent', 'teacher');
+    mount('/auth/callback?mode=signup');
+    await landed();
+    expect(localStorage.getItem('pending_role_intent')).toBeNull();
   });
 });
 
