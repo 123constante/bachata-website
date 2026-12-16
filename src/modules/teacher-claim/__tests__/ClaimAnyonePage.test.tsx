@@ -182,6 +182,20 @@ describe('failures', () => {
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
     expect(api.redeem).toHaveBeenCalledTimes(2);
   });
+  it('own used link, session without email code: Check your email, never Link not working, proven reaches the area', async () => {
+    api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
+    api.redeem.mockResolvedValueOnce({ status: 'email_unproven', ok: false, roles: [] });
+    signIn(); page();
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeTruthy();
+    expect(screen.getByTestId('claim-unproven').textContent).toBe('Please sign in with the email code first, so we know it is you.');
+    expect(proof.look).toEqual({ box: 'plain' });
+    expect(screen.queryByText('Link not working')).toBeNull();
+    expect(nav).not.toHaveBeenCalled();
+    api.redeem.mockResolvedValueOnce({ status: 'already_linked', ok: true, roles: ['djing'] });
+    act(() => proof.onProven?.());
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
+    expect(api.redeem).toHaveBeenCalledTimes(2);
+  });
   it('email_unproven: code screen, then proven redeems again', async () => {
     api.redeem.mockResolvedValueOnce({ status: 'email_unproven', ok: false, roles: [] });
     await press();

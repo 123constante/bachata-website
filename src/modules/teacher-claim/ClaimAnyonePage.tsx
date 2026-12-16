@@ -51,8 +51,9 @@ function ClaimScreen({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Own used link: 'refused' is a real refusal answer, 'error' a thrown call (retryable, never "Link not working").
-  const [mine, setMine] = useState<'wait' | 'refused' | 'error'>('wait');
+  // Own used link: 'refused' is a real refusal answer, 'error' a thrown call (retryable, never "Link not working"),
+  // 'unproven' a session without an email code (Google or password): prove the email, then redeem again.
+  const [mine, setMine] = useState<'wait' | 'refused' | 'error' | 'unproven'>('wait');
   const [mineTry, setMineTry] = useState(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -66,7 +67,11 @@ function ClaimScreen({ token }: { token: string }) {
   useEffect(() => {
     if (!usedByMe) return;
     redeemClaimLink(token)
-      .then((r) => { if (!alive.current) return; if (r.status === 'already_linked' && r.ok) goArea(r.roles); else setMine('refused'); })
+      .then((r) => {
+        if (!alive.current) return;
+        if (r.status === 'already_linked' && r.ok) goArea(r.roles);
+        else setMine(r.status === 'email_unproven' ? 'unproven' : 'refused');
+      })
       .catch(() => { if (alive.current) setMine('error'); });
   }, [usedByMe, token, goArea, mineTry]);
 
@@ -94,6 +99,15 @@ function ClaimScreen({ token }: { token: string }) {
     </>
   );
 
+  // claim-unproven: the same "Check your email" screen for a new claim and for the owner's own used link.
+  const checkEmail = (onProven: () => void) => (
+    <>
+      <h1 className={H1}>Check your email</h1>
+      <p className={MUT} data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>
+      <EmailCodeProof look={codeProofPlain} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
+    </>
+  );
+
   if (failed) {
     return <><h1 className={H1}>Something went wrong</h1><p className={MUT}>Check your connection and open the link again.</p></>;
   }
@@ -107,17 +121,10 @@ function ClaimScreen({ token }: { token: string }) {
       </>
     );
   }
+  if (usedByMe && mine === 'unproven') return checkEmail(() => { setMine('wait'); setMineTry((n) => n + 1); });
   if (usedByMe) return mine === 'refused' ? dead(DEAD_LINK) : wait;
   if (peek.status !== 'open') return dead(DEAD_LINK);
-  if (outcome === 'email_unproven') {
-    return (
-      <>
-        <h1 className={H1}>Check your email</h1>
-        <p className={MUT} data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>
-        <EmailCodeProof look={codeProofPlain} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={() => { setOutcome(null); void redeem(); }} />
-      </>
-    );
-  }
+  if (outcome === 'email_unproven') return checkEmail(() => { setOutcome(null); void redeem(); });
   if (outcome) return dead(OUTCOME[outcome] ?? DEAD_LINK);
 
   const { name, sub, meta } = claimCardLines(peek);
