@@ -107,6 +107,20 @@ export const resumeStep = (p: ResumeProfile): StepV3 | 'done' => {
   return 'done';
 };
 
+/** Sign-up poster flow (flags.dancerSignupPoster): the nine questions, in order. `lead` = how you dance (Leader/Follower). */
+export const POSTER_STEPS = ['roles', 'name', 'city', 'lead', 'styles', 'years', 'partner', 'photo', 'bio'] as const;
+export type PosterStep = (typeof POSTER_STEPS)[number];
+
+/** First poster step still missing from SERVER data; all done -> 'done'. `bio` never counts as missing. */
+export const posterResume = (p: ResumeProfile & Pick<MyDancerEdit, 'strength'>): PosterStep | 'done' => {
+  const missing = p.strength.missing;
+  if (p.buyer_roles.length === 0) return 'roles';
+  if (missing.includes('first_name')) return 'name';
+  if (missing.includes('city')) return 'city';
+  if (missing.includes('role')) return 'lead';
+  return resumeStep(p);
+};
+
 /** Partner sheet vocabulary: prototype label -> the value the server stores (client-only map, no DB change). */
 export const PARTNER_KINDS_V3 = [
   { label: 'Social dancing', value: 'Social dancing' },

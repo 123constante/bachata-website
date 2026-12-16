@@ -13,7 +13,8 @@ import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
-import { bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type StepV3, type YearBandV3 } from './modelV3';
+import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
+import { PosterFrame, PosterLoading } from './PosterFrame';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -88,7 +89,9 @@ const OnboardingV3 = () => {
   const bioOnly = params.get('step') === 'bio';
   const { data: profile, isPending, isError, isFetching, error: loadError, save, refetch } = useMyDancerEdit({ refetchOnMount: 'always', retry: false });
   const put = usePutMyDancerEdit();
-  const [step, setStep] = useState<StepV3 | null>(null);
+  const [step, setStep] = useState<PosterStep | null>(null);
+  // flags.dancerSignupPoster: nine questions in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
+  const poster = flags.dancerSignupPoster;
   const [roles, setRoles] = useState<BuyerRole[]>([]);
   const [styles, setStyles] = useState<string[]>([]);
   const [band, setBand] = useState<YearBandV3 | null>(null);
@@ -117,18 +120,18 @@ const OnboardingV3 = () => {
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */
   const [phase, setPhase] = useState<'in' | 'peek' | null>(null);
 
-  const pre = profile ? PRE_STAGES.find((s) => s === firstRequiredStage(profile.strength.missing)) ?? null : null;
+  const pre = profile && !poster ? PRE_STAGES.find((s) => s === firstRequiredStage(profile.strength.missing)) ?? null : null;
 
   // Decide the starting screen ONCE, from the first server shape with the sign-up questions answered.
   if (profile && !pre && step === null && !leaving) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
-    const finished = DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
-    const resumed = bioOnly ? 'bio' : finished ? 'done' : resumeStep(profile);
+    const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
+    const resumed: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
-    const start: StepV3 | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
+    const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {
       setStep(start);
-      if (DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
+      if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
       setPartner(partnerDraftFrom(profile));
       setRoles(profile.buyer_roles.length > 0 ? profile.buyer_roles : ['dancer']);
       setStyles(profile.favorite_styles);
@@ -171,6 +174,7 @@ const OnboardingV3 = () => {
     );
   }
   if (isPending || !profile || (!pre && step === null)) {
+    if (poster) return <PosterLoading />;
     return (
       <Card variant="padded" aria-busy="true" aria-label="Loading" testId="onboarding-skeleton" className="min-h-[240px]">
         <div className="h-[14px] w-[40%] rounded-[8px] bg-[var(--card2)]" />
@@ -182,7 +186,7 @@ const OnboardingV3 = () => {
 
   if (phase === 'in' && !pre) return <YoureIn firstName={(profile.first_name ?? profile.display_name ?? '').trim() || 'there'} onDone={() => setPhase('peek')} />;
 
-  if (!peekDone && !pre && (params.get('step') === 'peek' || phase === 'peek') && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) {
+  if (!poster && !peekDone && !pre && (params.get('step') === 'peek' || phase === 'peek') && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) {
     return (
       <LockedHome
         profile={profile}
@@ -194,7 +198,7 @@ const OnboardingV3 = () => {
     );
   }
 
-  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: StepV3 | 'end' | null, filled = { bio: false, link: false }) => {
+  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }) => {
     setBusy(true);
     setError(null);
     try {
@@ -212,10 +216,10 @@ const OnboardingV3 = () => {
     }
   };
 
-  const list = stepsFor(roles);
+  const list: readonly PosterStep[] = poster ? POSTER_STEPS : stepsFor(roles);
   const position = step ? Math.max(0, list.indexOf(step)) : 0;
   const prev = step && position > 0 && !bioOnly ? list[position - 1] : null;
-  const nextAfter = (s: StepV3): StepV3 | 'end' => {
+  const nextAfter = (s: PosterStep): PosterStep | 'end' => {
     const n = list[list.indexOf(s) + 1];
     return n ?? 'end';
   };
@@ -223,13 +227,21 @@ const OnboardingV3 = () => {
   const toggleStyle = (s: string) => setStyles((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
   const card = { busy, error };
   // v8 Neon Night look for roles, styles, years only: same state and handlers, different shell and rows.
-  const neonStep = DANCER_ONBOARDING_V3_ENABLED && (step === 'roles' || step === 'styles' || step === 'years' || step === 'partner' || step === 'photo' || step === 'bio');
+  const neonStep = !poster && DANCER_ONBOARDING_V3_ENABLED && (step === 'roles' || step === 'styles' || step === 'years' || step === 'partner' || step === 'photo' || step === 'bio');
   const Roles = neonStep ? RolesNeon : RolesCardV3;
   const Styles = neonStep ? StylesNeon : StylesCardV3;
   const Years = neonStep ? YearsNeon : YearsCardV3;
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
+  const goBack = () => {
+    setError(null);
+    if (prev) setStep(prev);
+  };
   const shell = (kids: ReactNode) =>
-    neonStep ? (
+    poster ? (
+      <PosterFrame n={bioOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev ? goBack : undefined}>
+        {kids}
+      </PosterFrame>
+    ) : neonStep ? (
       <NeonFrame
         pos={position}
         total={list.length}
@@ -266,6 +278,8 @@ const OnboardingV3 = () => {
     },
   };
   const preProps = { profile, busy, error, tag: null, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, null) };
+  /** Poster flow: the same card and the same save, then the next step in order (no server-shape hop). */
+  const posterProps = (s: PosterStep) => ({ ...preProps, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s)) });
 
   return (
     <section data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>
@@ -284,8 +298,8 @@ const OnboardingV3 = () => {
         </Card>
       ) : (
         <>
-          {bioOnly || neonStep ? null : <Progress total={list.length} position={position} />}
-          {bioOnly ? (
+          {bioOnly || neonStep || poster ? null : <Progress total={list.length} position={position} />}
+          {bioOnly && !poster ? (
             <button
               type="button"
               data-testid="onboarding-back"
@@ -295,7 +309,7 @@ const OnboardingV3 = () => {
               <ChevronLeft size={18} aria-hidden /> Back
             </button>
           ) : null}
-          {prev && !neonStep ? (
+          {prev && !neonStep && !poster ? (
             <button
               type="button"
               data-testid="onboarding-back"
@@ -309,6 +323,9 @@ const OnboardingV3 = () => {
             </button>
           ) : null}
           {shell(<>
+            {step === 'name' ? <NameCard {...posterProps('name')} /> : null}
+            {step === 'city' ? <CityCard {...posterProps('city')} /> : null}
+            {step === 'lead' ? <RoleCard {...posterProps('lead')} /> : null}
             {step === 'roles' ? (
               <Roles
                 {...card}
