@@ -12,14 +12,12 @@
 // No method ever throws: every failure falls back to localStorage behaviour.
 
 import { flags } from '@/lib/featureFlags';
-import { isEventSubdomain, isSiteHost, SITE_DOMAIN } from '@/lib/signedInHint';
+import { buildCookie, currentHost, isEventSubdomain, isHttps, isSiteHost, MAX_AGE_S } from '@/lib/signedInHint';
 
 const SESSION_COOKIE = 'bc_sess';
 const COUNT_COOKIE = `${SESSION_COOKIE}.n`;
 const PROBE_COOKIE = `${SESSION_COOKIE}.t`;
 const SIGNED_OUT_COOKIE = 'bc_out';
-/** 90 days, in seconds. */
-const SHARED_SESSION_MAX_AGE_S = 7776000;
 /** Longest value of one chunk cookie, in characters (base64url is cookie-safe). */
 export const SHARED_SESSION_CHUNK_CHARS = 3000;
 /**
@@ -59,17 +57,7 @@ interface SharedSessionStorage {
 const noJar: CookieJar = { get: () => '', set: () => undefined };
 
 function defaultDeps(): SharedSessionDeps {
-  let host = '';
-  let isSecure = false;
   let local: LocalStore | null = null;
-  try {
-    if (typeof location !== 'undefined') {
-      host = location.hostname.toLowerCase();
-      isSecure = location.protocol === 'https:';
-    }
-  } catch {
-    /* no location: host stays '' (not a site host) */
-  }
   try {
     local = typeof localStorage === 'undefined' ? null : localStorage;
   } catch {
@@ -79,7 +67,7 @@ function defaultDeps(): SharedSessionDeps {
     typeof document === 'undefined'
       ? noJar
       : { get: () => document.cookie, set: (c: string) => { document.cookie = c; } };
-  return { host, isSecure, cookieJar, local, enabled: flags.sharedSession };
+  return { host: currentHost(), isSecure: isHttps(), cookieJar, local, enabled: flags.sharedSession };
 }
 
 function resolveDeps(deps?: Partial<SharedSessionDeps>): SharedSessionDeps {
@@ -111,17 +99,10 @@ function readJar(d: SharedSessionDeps): Map<string, string> {
   return out;
 }
 
-/** The Set-Cookie style string for a Domain-wide cookie. Module-private, covered through the adapter. */
-function buildSharedCookie(name: string, value: string, maxAge: number, secure: boolean): string {
-  const parts = [`${name}=${value}`, `Domain=.${SITE_DOMAIN}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
-  if (secure) parts.push('Secure');
-  return parts.join('; ');
-}
-
 function writeCookie(d: SharedSessionDeps, name: string, value: string, maxAge: number): void {
   // Guard: a Domain cookie is only ever written for one of our hosts.
   if (!isSiteHost(d.host)) return;
-  try { d.cookieJar.set(buildSharedCookie(name, value, maxAge, d.isSecure)); } catch { /* blocked */ }
+  try { d.cookieJar.set(buildCookie(name, value, maxAge, d.isSecure, true)); } catch { /* blocked */ }
 }
 
 const deleteCookie = (d: SharedSessionDeps, name: string) => writeCookie(d, name, '', 0);
@@ -252,27 +233,25 @@ function warnRefusedOnce(chunkCount: number): void {
   }
 }
 
-/** Writes the chunks + count, deletes surplus old chunks, reads back. false = refused (cleaned up). */
-function writeSharedSession(d: SharedSessionDeps, value: string): boolean {
+/** Writes the chunks + count, deletes surplus old chunks, reads back; a refused write is cleaned up. */
+function writeSharedSession(d: SharedSessionDeps, value: string): void {
   const chunks = splitSessionValue(value);
   if (chunks.length > MAX_CHUNKS) {
     warnRefusedOnce(chunks.length);
     deleteSessionCookies(d);
-    return false;
+    return;
   }
   const before = readJar(d);
   const gen = newGen();
-  chunks.forEach((c, i) => writeCookie(d, `${SESSION_COOKIE}.${i}`, `${gen}.${c}`, SHARED_SESSION_MAX_AGE_S));
-  writeCookie(d, COUNT_COOKIE, `${chunks.length}.${gen}`, SHARED_SESSION_MAX_AGE_S);
+  chunks.forEach((c, i) => writeCookie(d, `${SESSION_COOKIE}.${i}`, `${gen}.${c}`, MAX_AGE_S));
+  writeCookie(d, COUNT_COOKIE, `${chunks.length}.${gen}`, MAX_AGE_S);
   for (const name of before.keys()) {
     const m = new RegExp(`^${SESSION_COOKIE}\\.(\\d+)$`).exec(name);
     if (m && Number(m[1]) >= chunks.length) deleteCookie(d, name);
   }
   const back = readSharedSession(d);
-  if (back === value) return true;
-  if (back === TORN) return false; // another writer is mid-write: its cookies are not ours to delete
-  deleteSessionCookies(d);
-  return false;
+  // TORN = another writer is mid-write: its cookies are not ours to delete.
+  if (back !== value && back !== TORN) deleteSessionCookies(d);
 }
 
 /** Can this host set and read back a Domain cookie? Probed once per adapter. */
@@ -409,7 +388,7 @@ export function markSignedOut(deps?: Partial<SharedSessionDeps>): void {
   try {
     const d = resolveDeps(deps);
     if (!isShared(d)) return;
-    writeCookie(d, SIGNED_OUT_COOKIE, '1', SHARED_SESSION_MAX_AGE_S);
+    writeCookie(d, SIGNED_OUT_COOKIE, '1', MAX_AGE_S);
     deleteSessionCookies(d);
     const local = d.local;
     if (local && typeof local.key === 'function' && typeof local.length === 'number') {
