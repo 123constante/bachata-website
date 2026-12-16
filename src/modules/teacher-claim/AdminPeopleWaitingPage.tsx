@@ -30,7 +30,7 @@ export function personFacts(p: UnclaimedPerson): string {
     p.roles.map((r) => ROLE_LABEL[r]).join(', '),
     p.cityName,
     p.hasPhoto ? 'photo' : 'no photo',
-    p.roles.includes('teaching') ? `${n} upcoming ${n === 1 ? 'class' : 'classes'}` : null,
+    p.roles.includes('teaching') && n > 0 ? `${n} upcoming ${n === 1 ? 'class' : 'classes'}` : null,
   ].filter(Boolean).join(' \u00b7 ');
 }
 

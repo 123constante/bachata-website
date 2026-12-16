@@ -33,7 +33,7 @@ export const codeProofPlain = {
   box: 'mt-[8px] rounded-[8px] border border-[#664300] bg-[#140d00] p-[12px] text-[14px] leading-[19.6px] text-white',
   text: 'my-[14px] text-[14px] leading-[19.6px] text-white',
   label: 'my-[13px] block text-[13px] leading-[18.2px] text-white',
-  input: 'mb-[10px] mt-[6px] block h-[44px] w-full rounded-[12px] border border-[#333] bg-black px-[12px] text-[16px] tracking-widest text-white',
+  input: 'mb-[10px] mt-[6px] block h-[44px] w-full rounded-[12px] border border-[#333] bg-black px-[12px] text-[16px] text-white',
   main: 'flex h-[44px] items-center gap-[6px] rounded-full bg-[#ffa600] px-[12px] text-[14px] font-semibold text-black disabled:opacity-50',
   resend: 'flex h-[44px] items-center rounded-[12px] border border-[#333] px-[12px] text-[14px] font-semibold text-white disabled:opacity-50',
   bad: 'my-[14px] text-[14px] leading-[19.6px] text-[#f87171]',
