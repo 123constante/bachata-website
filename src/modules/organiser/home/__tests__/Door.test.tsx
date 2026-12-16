@@ -200,7 +200,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // claim anyone W1 (PR #3352) added the opt-in `look` prop (codeProofPlain) for the claim screen. Without `look` the old render is untouched.
     // the onSendFailed prop (claim anyone screen fixes) hides the claim page line after a failed first send
     const proof = createHash('sha256').update(read('shared/components/EmailCodeProof.tsx').replace(/ motion-reduce:animate-none/g, '')).digest('hex');
-    expect(proof).toBe('2c62f5cc6f7242e8e16a3a015cba02ffd4b8361bbacf538e3f5c60986b805646');
+    // claim anyone removed tracking-widest from the claim-screen code box (codeProofPlain only)
+    expect(proof).toBe('ceca98691ff1587db7ba8f950e870055c917d21d21d56102897298a332e1cbc4');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {
