@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import './posterSignup.css';
 
 /** Number of questions in the sign-up poster flow (flags.dancerSignupPoster). */
-export const POSTER_TOTAL = 9;
+const POSTER_TOTAL = 9;
 
 type Props = {
   /** 1-based position; omitted = no counter (a Home bio top-up). */
