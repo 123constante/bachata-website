@@ -4,6 +4,7 @@
 // both go through rpcLoose (the one narrow cast), the way accountSettings.ts does.
 // Behind flags.severalEmails: this module is only loaded (lazy) when the switch is ON.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { maskEmail } from '@/lib/accountSwap';
 
 export type SigninEmail = { user_id: string; email: string; joined_at: string };
 
@@ -54,4 +55,37 @@ const ADDED_FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', 
 export function addedLabel(joinedAt: string): string {
   const d = new Date(joinedAt);
   return Number.isNaN(d.getTime()) ? 'Added' : `Added ${ADDED_FMT.format(d)}`;
+}
+
+const DOTS = '\u2022\u2022\u2022\u2022';
+
+function maskWith(email: string, n: number): string {
+  if (n <= 2) return maskEmail(email);
+  const at = email.lastIndexOf('@');
+  const local = at < 0 ? email : email.slice(0, at);
+  if (n >= local.length) return email;
+  return `${local.slice(0, n)}${DOTS}${at < 0 ? '' : email.slice(at)}`;
+}
+
+/**
+ * One display text per email, same order. No collision = today's maskEmail.
+ * Two that mask the same get more leading characters until they differ
+ * (the full address if needed), so Remove never names the wrong email.
+ */
+export function distinctMasks(emails: ReadonlyArray<string | null | undefined>): string[] {
+  const list = emails.map((e) => e ?? '');
+  const n = list.map(() => 2);
+  for (;;) {
+    const masks = list.map((e, i) => maskWith(e, n[i]));
+    const seen = new Map<string, number[]>();
+    masks.forEach((m, i) => { if (m) seen.set(m, [...(seen.get(m) ?? []), i]); });
+    let grew = false;
+    for (const idx of seen.values()) {
+      if (idx.length < 2) continue;
+      for (const i of idx) {
+        if (masks[i] !== list[i]) { n[i] += 1; grew = true; }
+      }
+    }
+    if (!grew) return masks;
+  }
 }

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SheetView } from "@/modules/organiser/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { maskEmail } from "@/lib/accountSwap";
-import { addedLabel, fetchSigninEmails, removeSigninEmail, signinEmailsKey, type SigninEmail } from "@/lib/signinEmails";
+import { addedLabel, distinctMasks, fetchSigninEmails, removeSigninEmail, signinEmailsKey, type SigninEmail, type SigninEmailsResult } from "@/lib/signinEmails";
 
 // The page's own classes (AccountSettings.tsx CARD / NOTE / ERR / OUTLINE / DANGER),
 // copied because a lazy chunk must not import the page module that loads it.
@@ -43,7 +43,13 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
+/** Keyed by user id: a sheet or "Removed" line never survives an account change. */
+export default function SignInEmails(props: SignInEmailsProps) {
+  const { user } = useAuth();
+  return <SignInEmailsFor key={user?.id ?? "none"} {...props} />;
+}
+
+function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const queryClient = useQueryClient();
@@ -57,12 +63,13 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
   const [target, setTarget] = useState<SigninEmail | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [changeOpen, setChangeOpen] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(() => !!user?.new_email);
   const inFlight = useRef(false);
 
   if (q.data?.kind === "disabled") return <>{fallback}</>;
 
-  if (q.isError) {
+  // Error card only with nothing to show: a failed background refetch keeps the list.
+  if (q.isError && !q.data) {
     return (
       <Shell>
         <p role="alert" className={ERR} data-testid="settings-signin-emails-error">
@@ -90,6 +97,8 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
   const { emails, maxEmails } = q.data;
   const total = 1 + emails.length;
   const showAdd = !!onAdd && total < maxEmails;
+  const [mainLabel, ...rowLabels] = distinctMasks([user?.email, ...emails.map((e) => e.email)]);
+  const labelOf = (e: SigninEmail) => rowLabels[emails.findIndex((x) => x.user_id === e.user_id)] ?? maskEmail(e.email);
 
   const openRemove = (e: SigninEmail) => {
     setFailed(false);
@@ -105,7 +114,11 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
     if (outcome === "failed") {
       setFailed(true);
     } else {
-      setRemoved(maskEmail(target.email));
+      const gone = target.user_id;
+      setRemoved(labelOf(target));
+      queryClient.setQueryData<SigninEmailsResult>(signinEmailsKey(userId), (old) =>
+        old?.kind === "ok" ? { ...old, emails: old.emails.filter((x) => x.user_id !== gone) } : old,
+      );
       setTarget(null);
       await queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
     }
@@ -124,7 +137,7 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
         )}
         <div className={ROW} data-testid="settings-signin-email-main">
           <div className="min-w-0">
-            <p className="truncate text-[15px] text-[var(--fg)]">{maskEmail(user?.email)}</p>
+            <p className="truncate text-[15px] text-[var(--fg)]">{mainLabel}</p>
             <p className={NOTE}>Main email &middot; our emails go here</p>
           </div>
           <span
@@ -134,10 +147,10 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
             Main
           </span>
         </div>
-        {emails.map((e) => (
+        {emails.map((e, i) => (
           <div key={e.user_id} className={ROW} data-testid="settings-signin-email-row">
             <div className="min-w-0">
-              <p className="truncate text-[15px] text-[var(--fg)]">{maskEmail(e.email)}</p>
+              <p className="truncate text-[15px] text-[var(--fg)]">{rowLabels[i]}</p>
               <p className={NOTE}>{addedLabel(e.joined_at)}</p>
             </div>
             <button type="button" className={REMOVE_BTN} onClick={() => openRemove(e)} data-testid="settings-signin-email-remove">
@@ -152,7 +165,7 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
         )}
         <button
           type="button"
-          className="flex min-h-[44px] items-center text-[13px] text-[var(--mut)] underline underline-offset-2"
+          className="flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"
           aria-expanded={changeOpen}
           onClick={() => setChangeOpen((o) => !o)}
           data-testid="settings-signin-email-change-main"
@@ -160,7 +173,7 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
           Change main email
         </button>
         {total >= 2 ? (
-          <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails. At {maxEmails} the add button goes away.</p>
+          <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails.{onAdd ? ` At ${maxEmails} the add button goes away.` : ""}</p>
         ) : showAdd ? (
           <p className={NOTE} data-testid="settings-signin-emails-hint">Have tickets under another email? Add it here.</p>
         ) : null}
@@ -181,7 +194,7 @@ export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
           }
         >
           <p className="text-[15px] text-[var(--fg)]">
-            {target ? maskEmail(target.email) : ""} will stop opening this account. Your tickets and profile stay here.
+            {target ? labelOf(target) : ""} will stop opening this account. Your tickets and profile stay here.
           </p>
           {failed && <p role="alert" className={ERR} data-testid="settings-signin-email-remove-error">{REMOVE_FAILED}</p>}
         </SheetView>

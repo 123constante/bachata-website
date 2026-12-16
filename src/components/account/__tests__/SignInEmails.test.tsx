@@ -43,15 +43,21 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
 import SignInEmails, { REMOVE_FAILED } from '../SignInEmails';
 import AccountSettings from '@/pages/AccountSettings';
 
-const E = (n: number) => ({ user_id: `d${n}`, email: `added${n}@y.co`, joined_at: '2026-12-16T10:00:00Z' });
+// Distinct first two letters, so no two masks collide (collisions have their own tests).
+const E = (n: number) => ({ user_id: `d${n}`, email: `${['ad', 'be', 'ce'][n - 1]}ded${n}@y.co`, joined_at: '2026-12-16T10:00:00Z' });
 const ok = (count: number) => ({ ok: true, max_emails: 3, emails: Array.from({ length: count }, (_, i) => E(i + 1)) });
 
-const wrap = (ui: ReactNode) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: ReactNode, client: QueryClient = newClient()) => (
+  <QueryClientProvider client={client}>
     <MemoryRouter>{ui}</MemoryRouter>
   </QueryClientProvider>
 );
-const mount = (onAdd?: () => void) => render(wrap(<SignInEmails fallback={<p data-testid="today-email">today</p>} onAdd={onAdd} />));
+const FALLBACK = <input aria-label="new main" data-testid="today-email" />;
+const mount = (onAdd?: () => void, client: QueryClient = newClient()) => {
+  const r = render(wrap(<SignInEmails fallback={FALLBACK} onAdd={onAdd} />, client));
+  return { ...r, client, again: () => r.rerender(wrap(<SignInEmails fallback={FALLBACK} onAdd={onAdd} />, client)) };
+};
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
   const promise = new Promise<T>((r) => { resolve = r; });
@@ -61,6 +67,7 @@ const deferred = <T,>() => {
 beforeEach(() => {
   h.on = true;
   h.calls = [];
+  h.user = { id: 'u1', email: 'main@x.co', new_email: undefined };
   h.list.mockReset().mockResolvedValue(ok(1));
   h.remove.mockReset().mockResolvedValue({ ok: true, removed_user_id: 'd1' });
 });
@@ -98,11 +105,12 @@ describe('Your emails: states', () => {
   });
 
   const TABLE = [
-    { added: 0, onAdd: false, rows: 0, add: false, hint: false, limit: false },
+    { added: 0, onAdd: false, rows: 0, add: false, hint: false, limit: false as string | false },
     { added: 0, onAdd: true, rows: 0, add: true, hint: true, limit: false },
-    { added: 1, onAdd: false, rows: 1, add: false, hint: false, limit: true },
-    { added: 1, onAdd: true, rows: 1, add: true, hint: false, limit: true },
-    { added: 2, onAdd: true, rows: 2, add: false, hint: false, limit: true },
+    { added: 1, onAdd: false, rows: 1, add: false, hint: false, limit: 'Up to 3 emails.' },
+    { added: 1, onAdd: true, rows: 1, add: true, hint: false, limit: 'Up to 3 emails. At 3 the add button goes away.' },
+    { added: 2, onAdd: false, rows: 2, add: false, hint: false, limit: 'Up to 3 emails.' },
+    { added: 2, onAdd: true, rows: 2, add: false, hint: false, limit: 'Up to 3 emails. At 3 the add button goes away.' },
   ];
   for (const t of TABLE) {
     it(`${t.added + 1} email(s), onAdd ${t.onAdd ? 'given' : 'absent'}`, async () => {
@@ -116,11 +124,12 @@ describe('Your emails: states', () => {
       expect(rows).toHaveLength(t.rows);
       rows.forEach((r) => {
         expect(r.textContent).toContain('Added 16 Dec');
-        expect(r.textContent).not.toContain('added');
+        expect(r.textContent).not.toMatch(/ded\d@/);
       });
       expect(!!screen.queryByText('Add another email')).toBe(t.add);
       expect(!!screen.queryByText('Have tickets under another email? Add it here.')).toBe(t.hint);
-      expect(!!screen.queryByText('Up to 3 emails. At 3 the add button goes away.')).toBe(t.limit);
+      const limit = screen.queryByTestId('settings-signin-emails-limit');
+      expect(limit?.textContent ?? false).toBe(t.limit);
       expect(screen.getByText('Sign in with any of these. They all open this account.')).toBeTruthy();
     });
   }
@@ -141,6 +150,94 @@ describe('Your emails: states', () => {
     expect(screen.getByTestId('today-email')).toBeTruthy();
     fireEvent.click(btn);
     expect(screen.queryByTestId('today-email')).toBeNull();
+  });
+
+  it('fix 5: Change main email starts open when user.new_email is set', async () => {
+    h.user = { ...h.user, new_email: 'new@z.co' };
+    mount();
+    const btn = await screen.findByText('Change main email');
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('today-email')).toBeTruthy();
+  });
+
+  it('fix 7: Change main email link is centred', async () => {
+    mount();
+    expect((await screen.findByText('Change main email')).className).toContain('justify-center');
+  });
+});
+
+describe('Your emails: masks that collide', () => {
+  it('fix 2: main and an added email that mask the same get longer prefixes everywhere', async () => {
+    h.list.mockResolvedValue({ ok: true, max_emails: 3, emails: [{ ...E(1), email: 'maria@x.co' }] });
+    mount();
+    const main = await screen.findByTestId('settings-signin-email-main');
+    expect(main.textContent).toContain('mai\u2022\u2022\u2022\u2022@x.co');
+    const row = screen.getByTestId('settings-signin-email-row');
+    expect(row.textContent).toContain('mar\u2022\u2022\u2022\u2022@x.co');
+    fireEvent.click(screen.getByText('Remove'));
+    expect(await screen.findByText('mar\u2022\u2022\u2022\u2022@x.co will stop opening this account. Your tickets and profile stay here.')).toBeTruthy();
+    h.list.mockResolvedValue(ok(0));
+    fireEvent.click(screen.getByText('Remove email'));
+    expect((await screen.findByRole('status')).textContent).toBe('Removed. mar\u2022\u2022\u2022\u2022@x.co no longer opens this account.');
+  });
+
+  it('fix 2: two added emails, one a prefix of the other, fall back to the full address', async () => {
+    h.list.mockResolvedValue({ ok: true, max_emails: 3, emails: [{ ...E(1), email: 'ab@y.co' }, { ...E(2), email: 'abc@y.co' }] });
+    mount();
+    const rows = await screen.findAllByTestId('settings-signin-email-row');
+    expect(rows[0].textContent).toContain('ab@y.co');
+    expect(rows[1].textContent).toContain('abc@y.co');
+    expect(screen.getByTestId('settings-signin-email-main').textContent).toContain('ma\u2022\u2022\u2022\u2022@x.co');
+  });
+});
+
+describe('Your emails: background refetch and account change', () => {
+  it('fix 1: a failed background refetch keeps the list, removed line and open Change main email', async () => {
+    const { client } = mount();
+    fireEvent.click(await screen.findByText('Remove'));
+    h.list.mockResolvedValue(ok(0));
+    fireEvent.click(await screen.findByText('Remove email'));
+    await screen.findByRole('status');
+    fireEvent.click(screen.getByText('Change main email'));
+    fireEvent.change(screen.getByTestId('today-email'), { target: { value: 'typed@z.co' } });
+    h.list.mockRejectedValue(new Error('offline'));
+    await act(async () => { await client.invalidateQueries({ queryKey: ['signin-emails', 'u1'] }); });
+    await waitFor(() => expect(client.getQueryState(['signin-emails', 'u1'])?.status).toBe('error'));
+    expect(screen.queryByTestId('settings-signin-emails-error')).toBeNull();
+    expect(screen.getByTestId('settings-signin-email-main')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Removed.');
+    expect((screen.getByTestId('today-email') as HTMLInputElement).value).toBe('typed@z.co');
+  });
+
+  it('fix 3: ok drops the row at once, before the refetch answers', async () => {
+    mount();
+    fireEvent.click(await screen.findByText('Remove'));
+    h.list.mockReturnValue(new Promise(() => undefined));
+    fireEvent.click(await screen.findByText('Remove email'));
+    await screen.findByRole('status');
+    expect(screen.queryAllByTestId('settings-signin-email-row')).toHaveLength(0);
+  });
+
+  it('fix 4: an open sheet does not survive an account change', async () => {
+    const { again } = mount();
+    fireEvent.click(await screen.findByText('Remove'));
+    await screen.findByText('Remove this email?');
+    h.user = { id: 'u2', email: 'other@x.co', new_email: undefined };
+    again();
+    await waitFor(() => expect(screen.getByTestId('settings-signin-email-main').textContent).toContain('ot\u2022\u2022\u2022\u2022@x.co'));
+    expect(screen.queryByText('Remove this email?')).toBeNull();
+  });
+
+  it('fix 4: the removed line does not survive an account change', async () => {
+    const { again } = mount();
+    fireEvent.click(await screen.findByText('Remove'));
+    h.list.mockResolvedValue(ok(1));
+    fireEvent.click(await screen.findByText('Remove email'));
+    await screen.findByRole('status');
+    h.user = { id: 'u2', email: 'other@x.co', new_email: undefined };
+    again();
+    await waitFor(() => expect(screen.getByTestId('settings-signin-email-main').textContent).toContain('ot\u2022\u2022\u2022\u2022@x.co'));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
