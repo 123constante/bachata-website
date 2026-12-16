@@ -4,6 +4,13 @@ const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: rpc }));
 
 import { areaForRoles, claimAnyoneMessage, peekClaimLink, redeemClaimLink, fetchUnclaimedPeople } from '../claimAnyoneApi';
+import { CLAIM_ANYONE_ENABLED } from '../claimAnyoneFlag';
+
+describe('CLAIM_ANYONE_ENABLED', () => {
+  it('is false when the env var is unset', () => {
+    expect(CLAIM_ANYONE_ENABLED).toBe(false);
+  });
+});
 
 beforeEach(() => rpc.mockReset());
 

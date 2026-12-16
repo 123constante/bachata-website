@@ -46,7 +46,9 @@ export async function peekClaimLink(token: string): Promise<ClaimPeek> {
 
 export async function redeemClaimLink(token: string): Promise<{ status: RedeemStatus; ok: boolean; roles: ClaimRole[] }> {
   const d = await call('redeem_teacher_admin_claim_link_v1', { p_token: token });
-  return { status: REDEEM.find((x) => x === d.status) ?? 'invalid', ok: d.ok === true, roles: roleList(d.roles) };
+  const status = REDEEM.find((x) => x === d.status);
+  if (!status) return { status: 'invalid', ok: false, roles: [] };
+  return { status, ok: d.ok === true, roles: roleList(d.roles) };
 }
 
 export async function fetchUnclaimedPeople(search: string): Promise<{ total: number; people: UnclaimedPerson[] }> {
