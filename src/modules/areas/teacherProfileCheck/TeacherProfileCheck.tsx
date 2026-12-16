@@ -142,7 +142,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       ) : tick('dance_role')}
       {need('avatar_url') ? (
         <div className="space-y-2" ref={photoRef}>
-          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} />
+          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
           {!a.avatar_url && !photoBusy && <p className="text-sm text-muted-foreground">+ Add a photo of your face</p>}
           {photoError && (
             <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="teacher-check-photo-error">

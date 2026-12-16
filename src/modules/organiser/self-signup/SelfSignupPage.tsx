@@ -58,7 +58,7 @@ export default function SelfSignupPage() {
   const [sentSocial, setSentSocial] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [flagOn, setFlagOn] = useState(false);
-  // flags.facePhoto: the About-you photo is checked or uploading; "Save later" would leave and lose it.
+  // flags.facePhoto (or facePhoto2): the About-you photo is checked or uploading; "Save later" would leave and lose it.
   const [photoBusy, setPhotoBusy] = useState(false);
   const seq = useRef(0);
 
@@ -145,7 +145,7 @@ export default function SelfSignupPage() {
 
   if (step === 'about' && user) {
     return shell(
-      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto ? setPhotoBusy : undefined} />,
+      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto || flags.facePhoto2 ? setPhotoBusy : undefined} />,
       true,
     );
   }
