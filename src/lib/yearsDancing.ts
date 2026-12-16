@@ -6,7 +6,7 @@
  * the server year. `now` is never allowed to exceed the browser year.
  */
 
-export const MIN_START_YEAR = 1950;
+const MIN_START_YEAR = 1950;
 
 export type LadderRow = { n: number; label: string; year: number };
 
