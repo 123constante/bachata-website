@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
+import type { CSSProperties, ChangeEvent, ReactNode, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { showShellToast } from '../../shell/shellToast';
 
@@ -24,7 +24,8 @@ import { PhotoFlowError, replacePhoto } from './photoFlow';
 import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
 import { flags } from '@/lib/featureFlags';
-import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
+import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
 import { useFaceCheck } from './useFaceCheck';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
@@ -33,7 +34,7 @@ import './posterPhoto.css';
 const BOX = 300; // CSS px of the square crop box
 const NUDGE = 12; // box px per arrow key press
 
-type Phase = 'pick' | 'crop' | 'preview' | 'saving';
+type Phase = 'pick' | 'crop' | 'preview' | 'saving' | 'zoom';
 
 const NOTE = 'mx-0 mb-0 mt-[8px] text-[14px] leading-[1.4]';
 const NOTE_MUTED = `${NOTE} text-[var(--mut)]`;
@@ -49,6 +50,24 @@ const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
  * photo's edges read against it; the guide is white over any photo.
  */
 const PHOTO_WELL = 'var(--da-photo-well)';
+/** Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */
+const FACE_TONE = GIG_POSTER_ENABLED ? 'light' : 'dark';
+
+/**
+ * flags.facePhoto2 on the dark look (walk 390x844 against specs 1-6, brief face-photo2-s4): the spec card and its
+ * white / outline buttons, not the app card and the orange pill. The poster look keeps posterPhoto.css.
+ */
+const SPEC_CARD: CSSProperties = {
+  display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 16px', borderRadius: 22,
+  background: '#121212', border: '1px solid #333333', color: '#f5f5f5', fontSize: 15, lineHeight: '21px',
+};
+const SPEC_BUTTON: CSSProperties = { height: 48, minHeight: 48, borderRadius: 8, fontSize: 15, lineHeight: '21px' };
+const SPEC_PRIMARY: CSSProperties = { ...SPEC_BUTTON, border: 'none', background: '#f5f5f5', color: '#111111', fontWeight: 700 };
+const SPEC_SECOND: CSSProperties = { ...SPEC_BUTTON, border: '1px solid #777777', background: 'transparent', color: '#f5f5f5', fontWeight: 400 };
+/** Spec 1-6: the title is an 18px h3 inside the card (no shell h1 above it). */
+const SPEC_TITLE: CSSProperties = { margin: 0, fontSize: 18, lineHeight: '21px', fontWeight: 700, letterSpacing: 'normal' };
+/** Spec 1-6: the buttons sit inside the card, under its content. */
+const SPEC_ACTIONS: CSSProperties = { display: 'grid', gap: 14 };
 const GUIDE_INK = 'var(--da-text)';
 
 const GuideOverlay = () => (
@@ -84,13 +103,30 @@ const PhotoScreen = () => {
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
   // flags.facePhoto (brief face-photo-s5): the crop is judged before the preview. Flag off: face.on is false and
   // every path below is main's.
-  const face = useFaceCheck(flags.facePhoto);
+  // flags.facePhoto2 (brief face-photo2-s4) wins over facePhoto: the crop is framed instead (ok / zoom / refused).
+  const face2 = flags.facePhoto2;
+  const face = useFaceCheck(flags.facePhoto || face2, face2);
+  const spec = face2 && !GIG_POSTER_ENABLED;
+  const specCard = spec ? SPEC_CARD : undefined;
+  // facePhoto2: the zoomed square waiting for "Use this photo" (crop = the judged crop, shown as "Your photo").
+  const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
+  const [sending, setSending] = useState(false);
+  // s4b: the zoom step's "Use this photo" is off offline / with no profile. ZoomConfirm (shared, not ours to edit)
+  // only knows busy, which would also turn off Choose another; so its first button is set here after each commit.
+  const zoomWrap = useRef<HTMLDivElement | null>(null);
+  // s4b (review 3367-r1 B2): a save that ends after the screen has gone must not redirect a second time.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const frozen = face.checking; // the judged crop is the shown crop: no drag, pinch, zoom or keys while it runs
   const refusalRef = useRef<HTMLDivElement | null>(null);
   // Walk 390x844: the box sits below the fold, under the sticky buttons. Bring it into view when it appears.
+  const shownRefusal = face.refusal ?? face.frameRefusal;
   useEffect(() => {
-    if (face.refusal) refusalRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  }, [face.refusal]);
+    if (shownRefusal) refusalRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [shownRefusal]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -124,6 +160,7 @@ const PhotoScreen = () => {
     setBlob(null);
     setPreviewUrl(null);
     setFailure(null);
+    setZoom(null);
     setPhase('pick');
   }, [cancelFace]);
 
@@ -137,6 +174,7 @@ const PhotoScreen = () => {
     const check = validateImageFile(file);
     if (check.ok === false) {
       setRefusal(check.message);
+      setPhase('pick'); // from the refused card (s4b): the words show on the pick screen. Flag off: already there.
       return;
     }
     try {
@@ -146,6 +184,7 @@ const PhotoScreen = () => {
       setView(initialView(photo.w, photo.h));
       setPhase('crop');
     } catch (err) {
+      setPhase('pick');
       setRefusal(err instanceof DecodeError ? err.message : 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.');
     }
   };
@@ -213,7 +252,18 @@ const PhotoScreen = () => {
     setFailure(null);
     try {
       let out: Blob;
-      if (face.on) {
+      if (face.v2) {
+        // Frame the rendered crop. refused: stay in the crop with the reason; zoom: wait for "Use this photo".
+        const framed = await face.frame(() => renderOutput(decoded));
+        if (!framed || framed.outcome === 'refused') return;
+        if (framed.outcome === 'zoom') {
+          uploadedUrl.current = null;
+          setZoom({ crop: framed.blob, square: framed.square });
+          setPhase('zoom');
+          return;
+        }
+        out = framed.blob;
+      } else if (face.on) {
         // Render the crop as today, then judge THAT blob. A refusal keeps the crop with the box; null = stale or a 2nd tap.
         const judged = await face.judge(() => renderOutput(decoded));
         if (!judged || judged.outcome === 'refused') return;
@@ -249,11 +299,19 @@ const PhotoScreen = () => {
       }
     }
     setPhase('saving');
+    if (!(await persist(blob))) setPhase('preview');
+  };
+
+  /** Upload + save, then leave. false = failed: the words are set and the photo stays for a retry. */
+  const persist = async (out: Blob): Promise<boolean> => {
+    if (!current) return false;
     try {
-      const { profile } = await replacePhoto({ blob, current, uploadedUrl: uploadedUrl.current }, photoScreenDeps.flow);
+      const { profile } = await replacePhoto({ blob: out, current, uploadedUrl: uploadedUrl.current }, photoScreenDeps.flow);
       putProfile(profile);
       showShellToast('Saved');
+      if (face.v2 && !alive.current) return true; // left during Saving (tab, hardware Back): stay where they went
       navigate(returnTo, { replace: true });
+      return true;
     } catch (err) {
       const stage = err instanceof PhotoFlowError ? err.stage : 'upload';
       if (err instanceof PhotoFlowError && err.uploadedUrl) uploadedUrl.current = err.uploadedUrl;
@@ -265,9 +323,27 @@ const PhotoScreen = () => {
             ? 'Your photo uploaded but we could not save it to your profile. Check your connection and try again.'
             : photoUploadFailureMessage(cause),
       );
-      setPhase('preview');
+      return false;
     }
   };
+
+  /** facePhoto2: "Use this photo" on the zoom step saves the zoomed square only. A failure keeps it for a retry. */
+  const saveZoomed = async () => {
+    if (!zoom || sending || !canUse) return;
+    setFailure(null);
+    setSending(true);
+    const ok = await persist(zoom.square);
+    if (!ok) setSending(false);
+  };
+
+  const zoomUseOff = phase === 'zoom' && !sending && !canUse;
+  useEffect(() => {
+    const use = zoomWrap.current?.querySelector<HTMLButtonElement>('[data-testid="zoom-confirm"] > button');
+    if (!use) return;
+    use.disabled = sending || zoomUseOff;
+    use.style.opacity = sending || zoomUseOff ? '0.6' : '1';
+    use.style.cursor = sending || zoomUseOff ? 'not-allowed' : 'pointer';
+  });
 
   const inputStyle = useMemo(() => ({ display: 'none' }) as const, []);
   const backLink = hasReturn ? (
@@ -278,10 +354,69 @@ const PhotoScreen = () => {
 
   // Review N8: each phase is its words in a Card, then its buttons pinned at the bottom (StickyActions, prototype .foot).
   // The bar sits OUTSIDE the Card: Card is overflow-hidden, which would stop it sticking.
+  const pickActions = (
+    <>
+      {face.v2 ? (
+        /* Spec 1: one button. Without capture, a phone's picker offers the camera and the library. */
+        <label className={`${LINK_PRIMARY} cursor-pointer`} style={spec ? SPEC_PRIMARY : undefined}>
+          Upload photo
+          <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Upload photo" />
+        </label>
+      ) : (
+        <>
+          <label className={`${LINK_PRIMARY} cursor-pointer`}>
+            Take photo
+            <input type="file" accept="image/*" capture="user" onChange={onFile} style={inputStyle} data-testid="photo-input-camera" aria-label="Take photo" />
+          </label>
+          <label className={`${LINK_GHOST} cursor-pointer`}>
+            Choose from my photos
+            <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Choose from my photos" />
+          </label>
+        </>
+      )}
+      {backLink}
+    </>
+  );
+  const cropActions = (
+    <>
+      <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done" style={spec ? SPEC_PRIMARY : undefined}>
+        {frozen ? <>Checking your photo&hellip;</> : 'Next'}
+      </PrimaryButton>
+      <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another" style={spec ? SPEC_SECOND : undefined}>
+        {face.v2 ? 'Choose another photo' : 'Choose a different photo'}
+      </GhostButton>
+      {backLink}
+    </>
+  );
+  const refusedActions = (
+    <>
+      <label className={`${LINK_PRIMARY} cursor-pointer`} style={spec ? SPEC_PRIMARY : undefined} data-testid="photo-refused-another">
+        Choose another photo
+        <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-refused-input" aria-label="Choose another photo" />
+      </label>
+      {backLink}
+    </>
+  );
+  const cardTitle = spec ? <h3 style={SPEC_TITLE}>Add your photo</h3> : null;
+  /** Spec look: the buttons inside the card. Otherwise the sticky bar after it (it cannot stick inside the Card). */
+  const actions = (inCard: boolean, children: ReactNode) =>
+    spec !== inCard ? null : spec ? (
+      <div data-testid="photo-actions" style={SPEC_ACTIONS}>{children}</div>
+    ) : (
+      <StickyActions testId="photo-actions">{children}</StickyActions>
+    );
+  // facePhoto2, specs 3-6: a refused crop is its own card: rule, the refused crop with the reason, one button.
+  const refused = face.v2 && face.frameRefusal ? face.frameRefusal : null;
+
   const hasStatus = profileQuery.isError || profileQuery.isLoading || !online;
   return (
-    <section data-testid="dancer-screen-photo" aria-labelledby="photo-title" className="photo-poster grid gap-[12px]">
-      <ScreenTitle id="photo-title">Your photo</ScreenTitle>
+    <section
+      data-testid="dancer-screen-photo"
+      aria-labelledby={spec ? undefined : 'photo-title'}
+      aria-label={spec ? 'Add your photo' : undefined}
+      className="photo-poster grid gap-[12px]"
+    >
+      {!spec && <ScreenTitle id="photo-title">{face.v2 ? 'Add your photo' : 'Your photo'}</ScreenTitle>}
 
       {hasStatus && (
         <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
@@ -304,47 +439,75 @@ const PhotoScreen = () => {
 
       {phase === 'pick' && (
         <div data-testid="photo-pick" className="grid gap-[12px]">
-          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
-            {face.on && (
-              <div className="grid gap-[8px]">
-                <FaceRule />
-                <FaceExamples />
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
+            {cardTitle}
+            {face.v2 ? (
+              /* Spec 1: the rule, then the examples only while there is no saved photo (12/14 drop them). */
+              <div className="grid gap-[14px]">
+                <FaceRule v2 />
+                {!current?.avatar_url && <FaceExamples v2 />}
               </div>
+            ) : (
+              <>
+                {face.on && (
+                  <div className="grid gap-[8px]">
+                    <FaceRule />
+                    <FaceExamples />
+                  </div>
+                )}
+                <p className={NOTE_MUTED}>
+                  {face.on ? 'This is how people find you.' : 'Head and shoulders, facing the camera. This is how people find you.'}
+                </p>
+                <p className={NOTE_MUTED}>
+                  If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
+                </p>
+              </>
             )}
-            <p className={NOTE_MUTED}>
-              {face.on ? 'This is how people find you.' : 'Head and shoulders, facing the camera. This is how people find you.'}
-            </p>
-            <p className={NOTE_MUTED}>
-              If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
-            </p>
             {refusal && (
               <p role="alert" data-testid="photo-refusal" className={NOTE_DANGER}>
                 {refusal} Pick another photo to carry on.
               </p>
             )}
-            {current?.avatar_url && (
+            {current?.avatar_url && !face.v2 && (
               <p className={NOTE_MUTED}>
                 Your current photo stays until you save a new one.
               </p>
             )}
+            {actions(true, pickActions)}
           </Card>
-          <StickyActions testId="photo-actions">
-            <label className={`${LINK_PRIMARY} cursor-pointer`}>
-              Take photo
-              <input type="file" accept="image/*" capture="user" onChange={onFile} style={inputStyle} data-testid="photo-input-camera" aria-label="Take photo" />
-            </label>
-            <label className={`${LINK_GHOST} cursor-pointer`}>
-              Choose from my photos
-              <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Choose from my photos" />
-            </label>
-            {backLink}
-          </StickyActions>
+          {actions(false, pickActions)}
         </div>
       )}
 
-      {phase === 'crop' && decoded && (
+      {phase === 'crop' && decoded && refused && (
+        /* facePhoto2, specs 3-6: rule, the refused crop with the reason, ONE "Choose another photo" (it opens the
+           picker). No crop box, slider or Next; nothing was uploaded. The help link comes from the 2nd refusal. */
+        <div data-testid="photo-refused" className="grid gap-[12px]">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
+            {cardTitle}
+            <FaceRule v2 />
+            <div ref={refusalRef} className={spec ? undefined : 'mt-[8px]'}>
+              <FaceRefusal
+                verdict="none" /* unused: words given */
+                words={frameWords(refused.verdict, true)}
+                photoUrl={refused.url}
+                canZoom
+                tone={FACE_TONE}
+                showHelp={face.showHelp}
+              />
+            </div>
+            {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
+            {actions(true, refusedActions)}
+          </Card>
+          {actions(false, refusedActions)}
+        </div>
+      )}
+
+      {phase === 'crop' && decoded && !refused && (
         <div data-testid="photo-crop" className="grid gap-[12px]">
-          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
+            {cardTitle}
+            {face.v2 && <FaceRule v2 />}
             <p className={NOTE_MUTED}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
             </p>
@@ -380,21 +543,43 @@ const PhotoScreen = () => {
             </label>
             {face.refusal && (
               <div ref={refusalRef} className="mt-[8px]">
-                {/* Spec = the light poster card. The older dark look gets the dark tone, or the red is unreadable. */}
-                <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={GIG_POSTER_ENABLED ? 'light' : 'dark'} showHelp={face.showHelp} />
+                <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={FACE_TONE} showHelp={face.showHelp} />
               </div>
             )}
             {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
+            {actions(true, cropActions)}
           </Card>
-          <StickyActions testId="photo-actions">
-            <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done">
-              {frozen ? <>Checking your photo&hellip;</> : 'Next'}
-            </PrimaryButton>
-            <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another">
-              Choose a different photo
-            </GhostButton>
-            {backLink}
-          </StickyActions>
+          {actions(false, cropActions)}
+        </div>
+      )}
+
+      {phase === 'zoom' && zoom && (
+        /* facePhoto2 (spec 2): the crop beside the zoomed square; only the square is saved, only after the tap. */
+        <div data-testid="photo-zoom-step" className="grid gap-[12px]">
+          <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
+            <div ref={zoomWrap} data-use-off={zoomUseOff || undefined}>
+            <ZoomConfirm
+              original={zoom.crop}
+              zoomed={zoom.square}
+              faces={1}
+              tone={FACE_TONE}
+              busy={sending}
+              onUse={() => void saveZoomed()}
+              onChooseAnother={startOver}
+            />
+            </div>
+            {sending && <p role="status" className={NOTE_MUTED}>Saving&hellip;</p>}
+            {failure && (
+              <p role="alert" data-testid="photo-failure" className={NOTE_DANGER}>
+                {failure}
+              </p>
+            )}
+            {!online && <p className={NOTE_MUTED}>Use this photo is off until you are back online.</p>}
+            {profileQuery.isError && <p className={NOTE_MUTED}>Use this photo is off until your profile has loaded. Press Try again above.</p>}
+            {/* Review 3367-r1 B2: no Back while Saving (the save would still land and redirect again). */}
+            {spec && backLink && !sending && <div className="grid">{backLink}</div>}
+          </Card>
+          {!spec && backLink && !sending && <div className="grid">{backLink}</div>}
         </div>
       )}
 
