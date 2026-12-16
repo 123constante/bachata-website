@@ -6,6 +6,8 @@ import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from './claimSignupFlag';
+import { CLAIM_ANYONE_ENABLED } from './claimAnyoneFlag';
+import ClaimAnyonePage from './ClaimAnyonePage';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import {
   peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekAnswer, type RedeemStatus,
@@ -21,8 +23,13 @@ const OUTCOME_COPY: Partial<Record<RedeemStatus, string>> = {
   already_linked: 'Your account already has a profile. Ask the person who sent the link.',
 };
 
-/** /claim/teacher-link/:token (flag teacherAdminClaim). */
+/** /claim/teacher-link/:token (flag teacherAdminClaim). Switch CLAIM_ANYONE_ENABLED on: the claim screen for anyone. */
 export default function TeacherLinkClaimPage() {
+  return CLAIM_ANYONE_ENABLED ? <ClaimAnyonePage /> : <TeacherOnlyClaimPage />;
+}
+
+/** Today's page, unchanged (switch off). */
+function TeacherOnlyClaimPage() {
   useNoindexMeta(true);
   useSeo({ title: 'Claim your profile', description: 'Make your teacher profile yours on Bachata Calendar.' });
   const { token = '' } = useParams<{ token: string }>();

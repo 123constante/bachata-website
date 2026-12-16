@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth } }));
 
-import { EmailCodeProof } from '../components/EmailCodeProof';
+import { EmailCodeProof, codeProofPlain } from '../components/EmailCodeProof';
 
 async function mountSent(onProven = vi.fn()) {
   render(<EmailCodeProof email="a@b.example" onProven={onProven} />);
@@ -120,5 +120,49 @@ describe('EmailCodeProof createUser (P464)', () => {
     fireEvent.change(await screen.findByTestId('email-code-input'), { target: { value: '12345678' } });
     confirm();
     expect((await screen.findByRole('alert')).textContent).toMatch(/did not work/i);
+  });
+});
+
+describe('EmailCodeProof look (claim screen only)', () => {
+  it('default look keeps the old markup: mail icon, narrow code box, ghost Resend', async () => {
+    await mountSent();
+    const box = screen.getByTestId('email-code-proof');
+    expect(box.className).toBe('rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2');
+    expect(screen.getByTestId('email-code-status').querySelector('svg')).not.toBeNull();
+    expect(screen.getByTestId('email-code-input').className).toContain('w-36');
+    expect(screen.getByTestId('email-code-resend').className).not.toContain('border-[#333]');
+  });
+
+  it('plain look matches the spec: 14px text, no icon, full-width box, bordered Resend', async () => {
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} look={codeProofPlain} />);
+    const status = screen.getByTestId('email-code-status');
+    expect(status.className).toContain('text-[14px]');
+    expect(status.querySelector('svg')).toBeNull();
+    expect(status.textContent).toBe('To prove a@b.example is yours, we\u2019ll email you a code.');
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    const input = await screen.findByTestId('email-code-input');
+    expect(input.className).toContain('w-full');
+    expect(screen.getByText('Code from your email').className).toContain('text-[13px]');
+    const resend = screen.getByTestId('email-code-resend');
+    expect(resend.className).toContain('border-[#333]');
+    expect(resend.className).toContain('rounded-[12px]');
+    expect(resend.textContent).toBe('Resend in 30s');
+    expect(screen.getByTestId('email-code-proof').querySelector('svg')).toBeNull();
+  });
+
+  it('plain look: code flow and bad code still work', async () => {
+    auth.verifyOtp.mockResolvedValueOnce({ error: { message: 'invalid' } });
+    const onProven = vi.fn();
+    render(<EmailCodeProof email="a@b.example" onProven={onProven} look={codeProofPlain} />);
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    const input = (await screen.findByTestId('email-code-input')) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '12a345678' } });
+    expect(input.value).toBe('12345678');
+    confirm();
+    const alert = await screen.findByRole('alert');
+    expect(alert.className).toContain('text-[#f87171]');
+    expect(alert.textContent).toMatch(/did not work/i);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(onProven).toHaveBeenCalled());
   });
 });
