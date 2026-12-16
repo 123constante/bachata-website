@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { judgeFrame, ovalOffPicture } from '../faceFrame';
+import { OVAL, type Box } from '../facePhoto';
+
+const URL_ = '/mediapipe/0.10.14/vision_bundle.mjs';
+const report = vi.fn();
+vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: (...a: unknown[]) => report(...a) }));
+
+const box = (originX: number, originY: number, width: number, height = width): Box => ({ originX, originY, width, height });
+const zoom = (x: number, y: number, side: number) => ({ kind: 'zoom', square: { x, y, side } });
+const no = (reason: string) => ({ kind: 'refused', reason });
+const OK = { kind: 'ok' };
+
+type Row = [name: string, input: { width?: number; height?: number; boxes: Box[]; meshCount?: number; outside?: number | null; faces?: 1 | 2 }, want: unknown];
+const rows: Row[] = [
+  // one face
+  ['no box is none, even with a mesh', { boxes: [], meshCount: 1 }, no('none')],
+  ['two boxes is many', { boxes: [box(100, 100, 300), box(600, 100, 300)] }, no('many')],
+  ['one box but two meshes is many', { boxes: [box(300, 300, 400)], meshCount: 2 }, no('many')],
+  ['oval 0.02 off the picture is still ok', { boxes: [box(300, 300, 400)], outside: 0.02 }, OK],
+  ['oval 0.021 off the picture is cut', { boxes: [box(300, 300, 400)], outside: 0.021 }, no('cut')],
+  ['width exactly 0.40 inside the centre is ok', { boxes: [box(300, 300, 400)] }, OK],
+  ['width 0.399 zooms: face fills half, centre lifted 0.05 x side', { boxes: [box(300, 300, 399)] }, zoom(101, 61, 798)],
+  ['box 0.02 past the centre square is ok (slack)', { boxes: [box(-20, 300, 400)] }, OK],
+  ['box 0.021 past the left edge cannot fit the zoom: cut', { boxes: [box(-21, 300, 400)] }, no('cut')],
+  ['width 100 gives side 200: zoom', { boxes: [box(450, 450, 100)] }, zoom(400, 390, 200)],
+  ['width 99 gives side 198: far', { boxes: [box(450, 450, 99)] }, no('far')],
+  ['a box taller than the zoom square is cut', { boxes: [box(450, 300, 100, 300)] }, no('cut')],
+  ['face at the top edge: square stays inside', { boxes: [box(450, 0, 100)] }, zoom(400, 0, 200)],
+  ['face at the bottom edge: square stays inside', { boxes: [box(450, 900, 100)] }, zoom(400, 800, 200)],
+  ['face at the left edge: square stays inside', { boxes: [box(0, 450, 100)] }, zoom(0, 390, 200)],
+  ['landscape: face at the right edge, square clamped', { width: 2000, height: 1000, boxes: [box(1800, 400, 150)] }, zoom(1700, 310, 300)],
+  ['landscape: big face off-centre, side capped at the short side', { width: 2000, height: 1000, boxes: [box(1300, 100, 600)] }, zoom(1000, 0, 1000)],
+  ['landscape: big face in the centre square is ok', { width: 2000, height: 1000, boxes: [box(700, 100, 600)] }, OK],
+  ['portrait: face above the centre square zooms to the top', { width: 1000, height: 2000, boxes: [box(400, 100, 300)] }, zoom(250, 0, 600)],
+  // couple
+  ['couple, one person: the one-face rules', { faces: 2, boxes: [box(300, 300, 400)] }, OK],
+  ['couple, one person far', { faces: 2, boxes: [box(450, 450, 99)] }, no('far')],
+  ['couple, three meshes: too-many', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)], meshCount: 3 }, no('too-many')],
+  ['couple, three boxes: too-many', { faces: 2, boxes: [box(0, 0, 200), box(300, 0, 200), box(600, 0, 200)] }, no('too-many')],
+  ['couple, both 0.25 inside the centre: ok', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)] }, OK],
+  ['couple, one 0.249: zoom on both heads', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 249)] }, zoom(100, 26, 799)],
+  ['couple, zoom keeps each at exactly 0.25: zoom', { width: 2000, height: 2000, faces: 2, boxes: [box(400, 400, 200), box(840, 400, 200)] }, zoom(320, 100, 800)],
+  ['couple, zoom leaves one at 0.249: one-small', { width: 2000, height: 2000, faces: 2, boxes: [box(400, 400, 200), box(840, 400, 199)] }, no('one-small')],
+  ['couple, one tiny face far away: one-small', { faces: 2, boxes: [box(100, 100, 400), box(700, 700, 90)] }, no('one-small')],
+  ['couple, both tiny: far', { faces: 2, boxes: [box(400, 400, 40), box(460, 400, 40)] }, no('far')],
+  ['couple, two meshes but one box: one-small', { faces: 2, boxes: [box(300, 300, 400)], meshCount: 2 }, no('one-small')],
+  ['couple, an oval off the picture: cut', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)], outside: 0.03 }, no('cut')],
+  ['couple at the landscape edge: square clamped inside', { width: 2000, height: 1000, faces: 2, boxes: [box(1500, 400, 200), box(1750, 400, 200)] }, zoom(1390, 195, 610)],
+];
+
+describe('judgeFrame', () => {
+  it.each(rows)('%s', (_n, i, want) => {
+    const v = judgeFrame({ width: i.width ?? 1000, height: i.height ?? 1000, boxes: i.boxes, meshCount: i.meshCount ?? 1, outside: i.outside ?? null, faces: i.faces ?? 1 });
+    expect(v).toEqual(want);
+    if (v.kind === 'zoom') {
+      const { x, y, side } = v.square;
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + side).toBeLessThanOrEqual(i.width ?? 1000);
+      expect(y + side).toBeLessThanOrEqual(i.height ?? 1000);
+    }
+  });
+});
+
+const mesh = (pts: Array<[number, number]>) => {
+  const marks = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+  OVAL.forEach((j, i) => { const [x, y] = pts[i % pts.length]; marks[j] = { x, y }; });
+  return marks;
+};
+
+describe('ovalOffPicture measures against the whole picture', () => {
+  it('inside is 0; past an edge is a fraction of the short side; none is null', () => {
+    expect(ovalOffPicture(mesh([[0.1, 0.5]]), 2000, 1000)).toBe(0);
+    expect(ovalOffPicture(mesh([[1.01, 0.5]]), 2000, 1000)).toBeCloseTo(0.02);
+    expect(ovalOffPicture(mesh([[0.5, -0.03]]), 1000, 2000)).toBeCloseTo(0.06);
+    expect(ovalOffPicture([], 1000, 1000)).toBeNull();
+  });
+});
+
+// ---- frameFacePhoto with a mocked vision bundle ----
+let bmp = { width: 1000, height: 1000, close: vi.fn() };
+let canvases: Array<{ width: number; height: number; draws: number[][] }> = [];
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  report.mockClear();
+  canvases = [];
+  bmp = { width: 1000, height: 1000, close: vi.fn() };
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => bmp));
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const c = {
+        width: 0, height: 0, draws: [] as number[][],
+        getContext: () => ({ drawImage: (_b: unknown, ...a: number[]) => { c.draws.push(a); } }),
+        toBlob: (cb: (b: Blob) => void) => cb(new Blob(['jpg'], { type: 'image/jpeg' })),
+      };
+      canvases.push(c);
+      return c;
+    },
+  });
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.doUnmock(URL_); });
+
+function bundle(found: Box[][], meshes: unknown[] = [mesh([[0.5, 0.5]])]) {
+  let n = 0;
+  const detect = vi.fn(() => ({ detections: (found[Math.min(n++, found.length - 1)] ?? []).map((b) => ({ boundingBox: b })) }));
+  const makeLandmarker = vi.fn(async () => ({ detect: () => ({ faceLandmarks: meshes }) }));
+  return {
+    detect, makeLandmarker,
+    mod: {
+      FilesetResolver: { forVisionTasks: async () => ({}) },
+      FaceDetector: { createFromOptions: async () => ({ detect }) },
+      FaceLandmarker: { createFromOptions: makeLandmarker },
+    },
+  };
+}
+async function run<T>(p: Promise<T>) {
+  await vi.advanceTimersByTimeAsync(100);
+  return p;
+}
+
+describe('frameFacePhoto', () => {
+  it('ok for one big centred face; no report; four-face mesh; bitmap closed', async () => {
+    const b = bundle([[box(300, 300, 400)]]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toEqual({ kind: 'ok' });
+    expect(report).not.toHaveBeenCalled();
+    expect(bmp.close).toHaveBeenCalled();
+    expect(b.makeLandmarker).toHaveBeenCalledWith({}, expect.objectContaining({ numFaces: 4 }));
+  });
+  it('landscape: boxes map back to original pixels and the zoom blob is cut from the original', async () => {
+    bmp = { width: 4000, height: 2000, close: vi.fn() };
+    // centre square is x 1000..3000 drawn at 1000px: k = 2. Box (100,300,100) -> (1200,600,200).
+    const b = bundle([[box(100, 300, 100)]]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    const r = await run(frameFacePhoto(new Blob(['x'])));
+    expect(r).toMatchObject({ kind: 'zoom', square: { x: 1100, y: 480, side: 400 }, width: 4000, height: 2000 });
+    expect(r.kind === 'zoom' && r.blob.type).toBe('image/jpeg');
+    expect(canvases[0].draws[0]).toEqual([1000, 0, 2000, 2000, 0, 0, 1000, 1000]);
+    expect(canvases.at(-1)).toMatchObject({ width: 400, height: 400 });
+    expect(canvases.at(-1)!.draws[0]).toEqual([1100, 480, 400, 400, 0, 0, 400, 400]);
+    expect(report).not.toHaveBeenCalled();
+  });
+  it('portrait with no face in the centre looks once more at the top square', async () => {
+    bmp = { width: 1000, height: 2000, close: vi.fn() };
+    const b = bundle([[], [box(400, 100, 300)]]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toMatchObject({ kind: 'zoom', square: { x: 250, y: 0, side: 600 } });
+    expect(b.detect).toHaveBeenCalledTimes(2);
+    expect(canvases[1].draws[0]).toEqual([0, 0, 1000, 1000, 0, 0, 1000, 1000]);
+  });
+  it('a refusal is reported with the fixed tag; the mesh is never loaded with no box', async () => {
+    const b = bundle([[]]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toEqual({ kind: 'refused', reason: 'none' });
+    expect(b.makeLandmarker).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect((report.mock.calls[0][0] as Error).message).toBe('face_photo2:none');
+  });
+  it('couple: two meshes and two boxes, both big: ok; three meshes: too-many', async () => {
+    const b = bundle([[box(200, 300, 250), box(550, 300, 250)]], [mesh([[0.5, 0.5]]), mesh([[0.5, 0.5]])]);
+    vi.doMock(URL_, () => b.mod);
+    let m = await import('../faceFrame');
+    expect(await run(m.frameFacePhoto(new Blob(['x']), { faces: 2 }))).toEqual({ kind: 'ok' });
+    vi.resetModules();
+    const c = bundle([[box(200, 300, 250), box(550, 300, 250)]], [mesh([[0.5, 0.5]]), mesh([[0.5, 0.5]]), mesh([[0.5, 0.5]])]);
+    vi.doMock(URL_, () => c.mod);
+    m = await import('../faceFrame');
+    expect(await run(m.frameFacePhoto(new Blob(['x']), { faces: 2 }))).toEqual({ kind: 'refused', reason: 'too-many' });
+  });
+  it('a load failure gives unchecked, reported', async () => {
+    vi.doMock(URL_, () => { throw new Error('offline'); });
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toEqual({ kind: 'unchecked' });
+    expect((report.mock.calls[0][0] as Error).message).toBe('face_photo2:unchecked');
+    expect(report.mock.calls[0][1]).toBe('error');
+  });
+  it('unchecked after 8 seconds when the loader hangs', async () => {
+    vi.doMock(URL_, () => new Promise(() => {}));
+    const { frameFacePhoto } = await import('../faceFrame');
+    const p = frameFacePhoto(new Blob(['x']));
+    await vi.advanceTimersByTimeAsync(7999);
+    let done = false;
+    void p.then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await p).toEqual({ kind: 'unchecked' });
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+});
