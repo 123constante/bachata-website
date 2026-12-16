@@ -38,7 +38,7 @@ vi.mock('@/components/ui/city-picker', () => ({
 vi.mock('@/components/profile/AvatarUpload', async () => {
   const { useState } = await vi.importActual<typeof import('react')>('react');
   // Stands in for the real block: its face check shows its own red refusal (data-testid face-refusal), as AvatarUpload does.
-  const AvatarUpload = ({ onChange, onBusyChange }: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void }) => {
+  const AvatarUpload = ({ onChange, onBusyChange, onZoomWaitChange }: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void; onZoomWaitChange?: (w: boolean) => void }) => {
     const [refused, setRefused] = useState(false);
     return (
     <>
@@ -48,6 +48,8 @@ vi.mock('@/components/profile/AvatarUpload', async () => {
       {refused && <div role="alert" data-testid="face-refusal">We can&rsquo;t see your face. Choose a clear photo of just you.</div>}
       <button type="button" data-testid="photo-ok" onClick={() => { onBusyChange?.(true); setRefused(false); onChange('https://x/p.jpg'); onBusyChange?.(false); }}>ok</button>
       <button type="button" data-testid="photo-fail" onClick={() => { onBusyChange?.(true); setRefused(false); onBusyChange?.(false); }}>fail</button>
+      <button type="button" data-testid="zoom-wait" onClick={() => { onBusyChange?.(true); onZoomWaitChange?.(true); }}>zoom wait</button>
+      <button type="button" data-testid="zoom-upload" onClick={() => onZoomWaitChange?.(false)}>zoom upload</button>
       <button type="button" data-testid="photo-busy" onClick={() => onBusyChange?.(true)}>busy</button>
     </>
     );
@@ -89,6 +91,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('TeacherProfileCheck', () => {
+  it('zoom waiting for a tap: the button reads Save and open my teacher area, disabled; uploading reads Uploading...', () => {
+    mount();
+    fillAll('photo');
+    fireEvent.click(screen.getByTestId('zoom-wait'));
+    expect(btn().textContent).toBe('Save and open my teacher area');
+    expect(btn().disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('zoom-upload'));
+    expect(btn().textContent).toBe('Uploading...');
+    expect(btn().disabled).toBe(true);
+  });
+
   it('switch off: the area renders exactly as before, no check', () => {
     h.flag = false;
     mount();

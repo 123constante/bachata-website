@@ -21,6 +21,8 @@ interface AvatarUploadProps {
   name?: string | null;
   /** Optional: told true while a check or upload runs, false when it ends. */
   onBusyChange?: (busy: boolean) => void;
+  /** Optional: told true only while the zoom step waits for a tap (nothing uploading), false on every way out. */
+  onZoomWaitChange?: (waiting: boolean) => void;
   /** Optional: no new photo can be picked (the caller is saving and will leave). */
   disabled?: boolean;
   /** flags.facePhoto2: after a "more than one person" refusal, offer "We are a couple act". */
@@ -41,6 +43,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   userId,
   name = null,
   onBusyChange,
+  onZoomWaitChange,
   disabled = false,
   allowCouple = false,
 }) => {
@@ -280,6 +283,12 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const busy = isUploading || isChecking;
+  // Zoom shown and nothing uploading: the person is deciding, not waiting on us.
+  const zoomWaiting = !!zoom && !isUploading;
+  const zoomCbRef = useRef(onZoomWaitChange);
+  useLayoutEffect(() => { zoomCbRef.current = onZoomWaitChange; });
+  useEffect(() => { zoomCbRef.current?.(zoomWaiting); }, [zoomWaiting]);
+  useEffect(() => () => { zoomCbRef.current?.(false); }, []);
   const locked = busy || disabled;
   // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
   // facePhoto2 (specs 11/19/21/22): a see-through grey disc on the page.
