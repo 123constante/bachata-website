@@ -26,7 +26,7 @@ const INPUT = 'min-h-[48px] text-[16px]';
 
 /**
  * Banner on /account/t: "Finish your page" until bio, photo and city exist. Never forced.
- * onPhotoBusyChange (flags.facePhoto, passed by RoleAreaPage): the page learns while the photo is checked or uploaded,
+ * onPhotoBusyChange (flags.facePhoto or facePhoto2, passed by RoleAreaPage): the page learns while the photo is checked or uploaded,
  * so its own leave controls wait (the new photo would be lost).
  */
 export function FinishYourPage({ onPhotoBusyChange }: { onPhotoBusyChange?: (busy: boolean) => void } = {}) {
@@ -181,7 +181,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose, onPhotoBusyChange }
         <h2 className="text-[20px] font-bold leading-tight">Last step: so students find you</h2>
         <p className="text-[14px]">Your public page stays hidden until you add both a photo and a city.</p>
         <p className={LABEL}>Your photo</p>
-        <AvatarUpload value={photo || null} onChange={setPhoto} onBusyChange={setUploading} userId={userId} name={s(raw.first_name)} />
+        <AvatarUpload value={photo || null} onChange={setPhoto} onBusyChange={setUploading} userId={userId} name={s(raw.first_name)} allowCouple />
         {fieldErr('photo')}
         <p className={LABEL}>Your city</p>
         <CityPicker value={city || undefined} onChange={(id) => setCity(id)} aria-label="Based city" placeholder="Search your city" className="min-h-[56px] w-full" />
@@ -190,7 +190,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose, onPhotoBusyChange }
         <PrimaryButton testId="finish-show-page" disabled={saving || uploading} onClick={() => void run(buildPhotoCityDelta(photo, city, now), () => setDone(true))}>
           {saving ? <>Saving&hellip;</> : 'Show my page'}
         </PrimaryButton>
-        <button type="button" className={GHOST} disabled={flags.facePhoto && uploading} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
+        <button type="button" className={GHOST} disabled={(flags.facePhoto || flags.facePhoto2) && uploading} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
       </div>
     </Card>
   );
