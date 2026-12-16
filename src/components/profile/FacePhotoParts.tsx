@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FaceRefusalVerdict } from '@/lib/facePhoto';
+import type { FrameRefusal } from '@/lib/faceFrame';
 import { whatsAppWith } from '@/lib/auth-otp-routing';
 
 /**
@@ -25,6 +26,18 @@ function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
     case 'cut': return canZoom
       ? 'Your whole face isn\u2019t in the picture. Drag to fit your face in, or choose another photo.'
       : 'Your whole face isn\u2019t in the picture. Choose another photo.';
+  }
+}
+
+/** The words for a photo refused by frameFacePhoto (flag facePhoto2). */
+export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
+  switch (reason) {
+    case 'none': return 'We can\u2019t see a real face. Choose a clear photo of you.';
+    case 'many': return faceWords('many', canZoom);
+    case 'cut': return faceWords('cut', canZoom);
+    case 'far': return 'You\u2019re too far away. Choose a closer photo.';
+    case 'one-small': return 'One face is too small. Choose a closer photo of you both.';
+    case 'too-many': return 'Only the two of you, please. Choose another photo.';
   }
 }
 
@@ -88,9 +101,11 @@ interface FaceRefusalProps {
   tone: FaceTone;
   /** From the 2nd refusal on: the WhatsApp "Message us" link under the box. */
   showHelp: boolean;
+  /** Replaces the verdict's words (e.g. frameWords). */
+  words?: string;
 }
 
-export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp }: FaceRefusalProps) {
+export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp, words }: FaceRefusalProps) {
   return (
     <>
       <div
@@ -102,7 +117,7 @@ export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp }: Face
           {photoUrl && <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
         </div>
         <p style={{ margin: 0, fontSize: 14, lineHeight: '19.6px', fontWeight: 700, color: tone === 'dark' ? '#ff7a6b' : '#b3261e' }}>
-          {faceWords(verdict, canZoom)}
+          {words ?? faceWords(verdict, canZoom)}
         </p>
       </div>
       {showHelp && (
