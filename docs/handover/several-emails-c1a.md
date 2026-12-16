@@ -2,7 +2,7 @@
 
 Behind `flags.severalEmails` (`VITE_ENABLE_SEVERAL_EMAILS=true`, remove by 2026-12-30). OFF = today exactly: the gate is not mounted, so no listener, no call, no screen.
 
-- `src/lib/accountSwap.ts` (new): `settleAccountSwap(session)` and a small subscribable `{phase, maskedEmail}` state. One flight per user id; joined:false or swapped-into ids are not asked again. joined:true shows `opening`, then verifyOtp({token_hash,type}). An HTTP error, a failed verifyOtp, or no answer (retried once) on a fresh sign-in leads to signOut({scope:'local'}) and `failed`. No answer on an old session keeps the session. A 404 counts as no answer (function not deployed).
+- `src/lib/accountSwap.ts` (new): `settleAccountSwap(session, signOut)` (pass `signOut` from `useAuth`) and a small subscribable `{phase, maskedEmail}` state. One flight per user id; joined:false or swapped-into ids are not asked again. joined:true shows `opening`, then verifyOtp({token_hash,type}). An HTTP error, a failed verifyOtp, or no answer (retried once) on a fresh sign-in leads to the useAuth signOut (the one choke point) and `failed`. No answer on an old session keeps the session. A 404 counts as no answer (function not deployed).
 - `src/components/AccountSwapGate.tsx` (new): onAuthStateChange SIGNED_IN/INITIAL_SESSION, deferred with setTimeout 0. Shows screens 15 and 16 with the brief's px values.
 - `src/App.tsx`: `{flags.severalEmails && <AccountSwapGate />}` in AppShell (inside router + AuthProvider).
 - `src/lib/featureFlags.ts`, `scripts/flag-expiry.json` (6th file, needed because check:flag-expiry requires every flag to have an expiry date).

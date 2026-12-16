@@ -5,6 +5,8 @@
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
+/** The app's one sign-out (useAuth): it also clears the person's data from this browser. */
+export type SwapSignOut = () => Promise<unknown>;
 export type SwapResult = 'none' | 'swapped' | 'failed';
 export type SwapPhase = 'idle' | 'opening' | 'failed';
 export interface SwapState { phase: SwapPhase; maskedEmail: string }
@@ -77,30 +79,30 @@ async function askOnce(): Promise<Answer> {
   }
 }
 
-async function fail(): Promise<SwapResult> {
-  try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* signed out locally regardless */ }
+async function fail(signOut: SwapSignOut): Promise<SwapResult> {
+  try { await signOut(); } catch { /* the failed screen shows either way */ }
   setSwapPhase('failed');
   return 'failed';
 }
 
-async function run(session: Session): Promise<SwapResult> {
+async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> {
   const userId = session.user.id;
   let answer = await askOnce();
   if (answer.kind === 'no-answer') answer = await askOnce();
 
   if (answer.kind === 'no-answer') {
     // Page reload of an existing session: keep it, ask again next time.
-    return isFreshSignIn(session) ? fail() : 'none';
+    return isFreshSignIn(session) ? fail(signOut) : 'none';
   }
-  if (answer.kind === 'http-error') return fail();
+  if (answer.kind === 'http-error') return fail(signOut);
 
   const data = answer.data;
-  if (!data || data.ok !== true) return fail();
+  if (!data || data.ok !== true) return fail(signOut);
   if (!data.joined) {
     settled.add(userId);
     return 'none';
   }
-  if (!data.token_hash) return fail();
+  if (!data.token_hash) return fail(signOut);
 
   setSwapPhase('opening', maskEmail(session.user.email));
   try {
@@ -108,25 +110,25 @@ async function run(session: Session): Promise<SwapResult> {
       token_hash: data.token_hash,
       type: (data.type ?? 'email') as 'email',
     });
-    if (error) return fail();
+    if (error) return fail(signOut);
     settled.add(userId);
     const newId = verified?.user?.id ?? verified?.session?.user?.id;
     if (newId) settled.add(newId);
     setSwapPhase('idle');
     return 'swapped';
   } catch {
-    return fail();
+    return fail(signOut);
   }
 }
 
 /** One flight per user id; a user id that answered joined:false (or was swapped into) is never asked again this page load. */
-export function settleAccountSwap(session: Session | null | undefined): Promise<SwapResult> {
+export function settleAccountSwap(session: Session | null | undefined, signOut: SwapSignOut): Promise<SwapResult> {
   if (!session?.user?.id) return Promise.resolve('none');
   const userId = session.user.id;
   if (settled.has(userId)) return Promise.resolve('none');
   const existing = inFlight.get(userId);
   if (existing) return existing;
-  const p = run(session).finally(() => { inFlight.delete(userId); });
+  const p = run(session, signOut).finally(() => { inFlight.delete(userId); });
   inFlight.set(userId, p);
   return p;
 }

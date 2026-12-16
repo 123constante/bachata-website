@@ -1,7 +1,8 @@
 // Several emails C1a: screens 15 (opening) and 16 (failed) of the sign-in
 // swap. Mounted once in AppShell, only when flags.severalEmails is ON.
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getSwapState, setSwapPhase, settleAccountSwap, subscribeSwapState, type SwapState } from '@/lib/accountSwap';
 
@@ -25,11 +26,16 @@ export function AccountSwapGate() {
 
   useEffect(() => subscribeSwapState(setState), []);
 
+  // Latest signOut: the listener below is set up once, before the session exists.
+  const { signOut } = useAuth();
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
         // Never call supabase inside this callback (supabase-js deadlocks): defer.
-        setTimeout(() => { void settleAccountSwap(session); }, 0);
+        setTimeout(() => { void settleAccountSwap(session, () => signOutRef.current()); }, 0);
       }
     });
     return () => data.subscription.unsubscribe();
@@ -70,5 +76,3 @@ export function AccountSwapGate() {
     </div>
   );
 }
-
-export default AccountSwapGate;

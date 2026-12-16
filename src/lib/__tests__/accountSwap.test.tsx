@@ -13,12 +13,12 @@ const onAuthStateChange = vi.fn((cb: (event: string, session: unknown) => void) 
   return { data: { subscription: { unsubscribe: vi.fn() } } };
 });
 
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ signOut }) }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     functions: { invoke: (...a: unknown[]) => invoke(...a) },
     auth: {
       verifyOtp: (...a: unknown[]) => verifyOtp(...a),
-      signOut: (...a: unknown[]) => signOut(...a),
       onAuthStateChange: (cb: (event: string, session: unknown) => void) => onAuthStateChange(cb),
     },
   },
@@ -51,7 +51,7 @@ function renderGate() {
 beforeEach(() => {
   __resetAccountSwapForTests();
   invoke.mockReset(); verifyOtp.mockReset(); signOut.mockReset(); onAuthStateChange.mockClear();
-  signOut.mockResolvedValue({ error: null });
+  signOut.mockResolvedValue('signed-out');
   authCb = null;
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -74,8 +74,8 @@ describe('settleAccountSwap', () => {
   it('joined:false signs nothing out and is not asked twice', async () => {
     invoke.mockResolvedValue({ data: { ok: true, joined: false }, error: null });
     const s = makeSession('u1', 30);
-    expect(await settleAccountSwap(s)).toBe('none');
-    expect(await settleAccountSwap(s)).toBe('none');
+    expect(await settleAccountSwap(s, signOut)).toBe('none');
+    expect(await settleAccountSwap(s, signOut)).toBe('none');
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith('account-signin-swap', { method: 'POST' });
     expect(signOut).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('settleAccountSwap', () => {
     const phases: string[] = [];
     let resolveVerify: (v: unknown) => void = () => {};
     verifyOtp.mockImplementation(() => new Promise((r) => { resolveVerify = r; }));
-    const p = settleAccountSwap(makeSession('u2', 30));
+    const p = settleAccountSwap(makeSession('u2', 30), signOut);
     await vi.waitFor(() => expect(verifyOtp).toHaveBeenCalled());
     phases.push(getSwapState().phase);
     expect(getSwapState().maskedEmail).toBe('ad••••@gmail.com');
@@ -98,15 +98,15 @@ describe('settleAccountSwap', () => {
     expect(getSwapState().phase).toBe('idle');
     expect(signOut).not.toHaveBeenCalled();
     // swapped-into id is never asked again
-    expect(await settleAccountSwap(makeSession('main1', 30))).toBe('none');
+    expect(await settleAccountSwap(makeSession('main1', 30), signOut)).toBe('none');
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it('two concurrent callers make one call and share the promise', async () => {
     invoke.mockResolvedValue({ data: { ok: true, joined: false }, error: null });
     const s = makeSession('u3', 30);
-    const a = settleAccountSwap(s);
-    const b = settleAccountSwap(s);
+    const a = settleAccountSwap(s, signOut);
+    const b = settleAccountSwap(s, signOut);
     expect(a).toBe(b);
     await Promise.all([a, b]);
     expect(invoke).toHaveBeenCalledTimes(1);
@@ -119,40 +119,40 @@ describe('settleAccountSwap', () => {
     ['500 swap_failed', () => httpError(500, { error: 'swap_failed' })],
   ])('%s signs out locally and fails', async (_n, answer) => {
     invoke.mockResolvedValue(answer());
-    expect(await settleAccountSwap(makeSession('u4', 9999))).toBe('failed');
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(await settleAccountSwap(makeSession('u4', 9999), signOut)).toBe('failed');
+    expect(signOut).toHaveBeenCalled();
     expect(getSwapState().phase).toBe('failed');
   });
 
   it('verifyOtp failure signs out and fails', async () => {
     invoke.mockResolvedValue({ data: { ok: true, joined: true, token_hash: 'th', type: 'email' }, error: null });
     verifyOtp.mockResolvedValue({ data: { user: null, session: null }, error: { message: 'expired' } });
-    expect(await settleAccountSwap(makeSession('u5', 30))).toBe('failed');
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(await settleAccountSwap(makeSession('u5', 30), signOut)).toBe('failed');
+    expect(signOut).toHaveBeenCalled();
     expect(getSwapState().phase).toBe('failed');
   });
 
   it('no answer on a fresh sign-in retries once, then fails', async () => {
     invoke.mockResolvedValue(fetchError());
-    expect(await settleAccountSwap(makeSession('u6', 30))).toBe('failed');
+    expect(await settleAccountSwap(makeSession('u6', 30), signOut)).toBe('failed');
     expect(invoke).toHaveBeenCalledTimes(2);
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(signOut).toHaveBeenCalled();
     expect(getSwapState().phase).toBe('failed');
   });
 
   it('no answer on an old session keeps the session and asks again next time', async () => {
     invoke.mockResolvedValue(fetchError());
     const s = makeSession('u7', 5000);
-    expect(await settleAccountSwap(s)).toBe('none');
+    expect(await settleAccountSwap(s, signOut)).toBe('none');
     expect(signOut).not.toHaveBeenCalled();
     expect(getSwapState().phase).toBe('idle');
-    expect(await settleAccountSwap(s)).toBe('none');
+    expect(await settleAccountSwap(s, signOut)).toBe('none');
     expect(invoke).toHaveBeenCalledTimes(4);
   });
 
   it('no answer retry that succeeds carries on', async () => {
     invoke.mockResolvedValueOnce(fetchError()).mockResolvedValueOnce({ data: { ok: true, joined: false }, error: null });
-    expect(await settleAccountSwap(makeSession('u8', 30))).toBe('none');
+    expect(await settleAccountSwap(makeSession('u8', 30), signOut)).toBe('none');
     expect(signOut).not.toHaveBeenCalled();
   });
 });
@@ -188,7 +188,7 @@ describe('AccountSwapGate', () => {
   it('403 shows screen 16; Try again goes to /auth?mode=signin and idles', async () => {
     invoke.mockResolvedValue(httpError(403, { error: 'proof_required' }));
     renderGate();
-    await act(async () => { await settleAccountSwap(makeSession('g3', 30)); });
+    await act(async () => { await settleAccountSwap(makeSession('g3', 30), signOut); });
     expect(screen.getByText('We couldn’t open your account')).toBeTruthy();
     expect(screen.getByText('You are not signed in, and nothing changed.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -200,7 +200,7 @@ describe('AccountSwapGate', () => {
   it('500 shows screen 16; Back to the site goes to / and idles', async () => {
     invoke.mockResolvedValue(httpError(500, { error: 'swap_failed' }));
     renderGate();
-    await act(async () => { await settleAccountSwap(makeSession('g4', 30)); });
+    await act(async () => { await settleAccountSwap(makeSession('g4', 30), signOut); });
     fireEvent.click(screen.getByRole('button', { name: 'Back to the site' }));
     expect(screen.getByTestId('where').textContent).toBe('/');
     expect(getSwapState().phase).toBe('idle');
@@ -210,7 +210,7 @@ describe('AccountSwapGate', () => {
     invoke.mockResolvedValue({ data: { ok: true, joined: true, token_hash: 'th', type: 'email' }, error: null });
     verifyOtp.mockImplementation(() => new Promise(() => {}));
     renderGate();
-    void settleAccountSwap(makeSession('g5', 30));
+    void settleAccountSwap(makeSession('g5', 30), signOut);
     await screen.findByTestId('account-swap-opening');
     expect(screen.getByText('Opening your account…')).toBeTruthy();
     expect(screen.getByText('You signed in with ad••••@gmail.com. It belongs to your account.')).toBeTruthy();
