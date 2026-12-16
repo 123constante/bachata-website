@@ -132,11 +132,16 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const [isVerifying, setIsVerifying] = useState(false);
   const [wrongCodes, setWrongCodes] = useState(() => storedWrongCodes(email));
   const [expired, setExpired] = useState(false);
+  // Poster: the last code the server judged wrong (never sent again) and a 429 wait on "Send a new code".
+  const [refusedCode, setRefusedCode] = useState('');
+  const [tooSoon, setTooSoon] = useState(false);
   const locked = wrongCodes >= MAX_WRONG_CODES;
   const verifying = useRef(false);
   // The last code sent for checking: a kept wrong code is never sent again unchanged.
   const lastTried = useRef('');
   const sentAt = useRef(storedSentAt(email));
+
+  useEffect(() => { if (countdown <= 0) setTooSoon(false); }, [countdown]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -149,6 +154,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
 
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
+    if (poster && token === refusedCode) return;
     verifying.current = true;
     lastTried.current = token;
     setIsVerifying(true);
@@ -177,6 +183,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         shown = EXPIRED_MESSAGE;
       } else if (isInvalid) {
         const wrong = wrongCodes + 1;
+        setRefusedCode(token);
         setWrongCodes(wrong);
         storeWrongCodes(email, wrong);
         const left = MAX_WRONG_CODES - wrong;
@@ -243,8 +250,10 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
       // H7: only a send that landed, or a "too soon" refusal (wait it out), restarts the wait;
       // a plain failure can be retried at once. The reason shows under the box (resendError).
       if (outcome !== 'failed') setCountdown(COOLDOWN);
+      setTooSoon(outcome === 'wait');
       if (outcome === 'sent') {
         sentAt.current = Date.now();
+        setRefusedCode('');
         setCode('');
         setCodeError(null);
         setExpired(false);
@@ -267,14 +276,15 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   if (poster && !raffleClaim) {
     const dead = locked || expired;
     const resting = countdown > 0 && !dead;
-    const message = locked ? LOCKED_MESSAGE : codeError || resendError;
+    // A failed "Send a new code" is shown even when the box is locked or run out.
+    const message = dead ? resendError || (locked ? LOCKED_MESSAGE : codeError) : codeError || resendError;
     const legal = (
       <>
         <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer">Terms</a> and{' '}
         <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">Privacy</a>.
       </>
     );
-    const notReady = code.length < CODE_LENGTH || isVerifying;
+    const notReady = code.length < CODE_LENGTH || isVerifying || code === refusedCode;
     return (
       <PosterFrame
         why={dead || isResending || isVerifying ? '' : notReady ? 'Enter the code to continue.' : ''}
@@ -282,10 +292,10 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           <button
             type="button"
             className="ap-go"
-            disabled={dead ? isResending : notReady}
+            disabled={dead ? isResending || tooSoon : notReady}
             onClick={() => (dead ? void handleResend() : void verify(code))}
           >
-            {dead ? (isResending ? sendingLabel(stillSending) : 'Send a new code') : isVerifying ? <>Checking&hellip;</> : 'Sign me in'}
+            {dead ? (isResending ? sendingLabel(stillSending) : tooSoon ? `Send a new code (${countdown}s)` : 'Send a new code') : isVerifying ? <>Checking&hellip;</> : 'Sign me in'}
           </button>
         }
       >
@@ -296,12 +306,11 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           className="ap-f ap-code"
           value={code}
           onChange={(e) => onPosterCode(e.target.value)}
-          disabled={isVerifying || dead}
+          readOnly={isVerifying || dead}
           autoFocus
           autoComplete="one-time-code"
           inputMode="numeric"
           pattern="[0-9]*"
-          maxLength={CODE_LENGTH}
           placeholder={CODE_LABEL}
           aria-label={CODE_LABEL}
           aria-invalid={message ? true : undefined}

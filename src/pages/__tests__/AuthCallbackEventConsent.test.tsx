@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const h = vi.hoisted(() => ({ terms: 0, release: null as null | (() => void) }));
+const h = vi.hoisted(() => ({ terms: 0, release: null as null | (() => void), flags: { organiserSelfServe: true, signinHint: true, dancerSignupPoster: false } }));
 const user = vi.hoisted(() => ({
   id: 'u1',
   user_metadata: {} as Record<string, unknown>,
@@ -47,7 +47,7 @@ vi.mock('@/lib/termsConsent', () => ({
 }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: vi.fn() }));
 vi.mock('@/lib/city-canonical', () => ({ resolveCanonicalCity: vi.fn() }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, signinHint: true } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
 import AuthCallback from '../AuthCallback';
@@ -72,6 +72,7 @@ let assign: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   h.terms = 0;
   h.release = null;
+  h.flags.dancerSignupPoster = false;
   localStorage.clear();
   sessionStorage.clear();
   assign = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
@@ -88,6 +89,20 @@ describe('/auth/callback event leave waits for consent', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith(EVENT));
   });
   it('sign-in: leaves at once with no consent call', async () => {
+    mount('signin');
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(EVENT));
+    expect(h.terms).toBe(0);
+  });
+  it('poster flag ON, sign-in mode: records the consent (first sign-in, or a retry after a failed record)', async () => {
+    h.flags.dancerSignupPoster = true;
+    mount('signin');
+    await waitFor(() => expect(h.terms).toBe(1));
+    h.release?.();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(EVENT));
+  });
+  it('poster flag ON, sign-in mode: no second record when the code screen already recorded it', async () => {
+    h.flags.dancerSignupPoster = true;
+    sessionStorage.setItem('terms_recorded_this_signup', '1');
     mount('signin');
     await waitFor(() => expect(assign).toHaveBeenCalledWith(EVENT));
     expect(h.terms).toBe(0);

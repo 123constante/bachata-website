@@ -9,6 +9,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 
 const mocks = vi.hoisted(() => ({
@@ -66,7 +68,7 @@ const reachCode = async (url = '/auth?mode=signin') => {
 
 /** The nth wrong code (1-based): a different full code each time. */
 const typeWrong = async (nth: number) => {
-  await waitFor(() => expect(box().disabled).toBe(false));
+  await waitFor(() => expect(box().readOnly).toBe(false));
   fireEvent.change(box(), { target: { value: String(nth).repeat(8) } });
   await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(nth));
 };
@@ -242,14 +244,14 @@ describe('flag ON: the code screen', () => {
     await typeWrong(2);
     await typeWrong(3);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Too many tries. Send a new code to carry on.'));
-    expect(box().disabled).toBe(true);
+    expect(box().readOnly).toBe(true);
     expect(mocks.verifyOtp).toHaveBeenCalledTimes(3);
     const again = screen.getByRole('button', { name: 'Send a new code' }) as HTMLButtonElement;
     expect(again.disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Use a different email' })).toBeTruthy();
     fireEvent.click(again);
     await waitFor(() => expect(mocks.signInWithOtp).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(box().disabled).toBe(false));
+    await waitFor(() => expect(box().readOnly).toBe(false));
   });
 
   it('an old code says it has run out and offers a new one', async () => {
@@ -260,7 +262,7 @@ describe('flag ON: the code screen', () => {
     fireEvent.change(box(), { target: { value: '12345678' } });
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('This code has run out. Codes last a few minutes.'));
     expect(screen.getByRole('button', { name: 'Send a new code' })).toBeTruthy();
-    expect(box().disabled).toBe(true);
+    expect(box().readOnly).toBe(true);
   });
 
   it('a reload within 10 minutes restores the code step', async () => {
@@ -275,5 +277,82 @@ describe('flag ON: the code screen', () => {
     const user = await reachCode();
     await user.click(screen.getByRole('button', { name: 'Use a different email' }));
     expect(((await screen.findByLabelText('Email')) as HTMLInputElement).value).toBe('ada@example.com');
+  });
+});
+
+describe('flag ON: S2 fix round 1', () => {
+  it('the poster CSS is scoped to the /auth root, so the dancer app (data-look) is not restyled', () => {
+    const css = readFileSync(resolve(__dirname, '../authPoster.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = css.split('{').slice(0, -1).map((chunk) => chunk.split('}').pop() ?? '');
+    for (const group of selectors) {
+      for (const sel of group.split(',')) {
+        expect(sel.trim().startsWith('.ap[data-look="poster"]')).toBe(true);
+      }
+    }
+    expect(css).toMatch(/\.ap-tc \{[^}]*margin: 6px 0 18px/);
+    expect(css).toMatch(/\.ap-q \{[^}]*min-height: 38px;[^}]*padding: 6px 12px/);
+  });
+
+  it('a refused code is never sent again: the button stays off until the digits change', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    await reachCode();
+    await typeWrong(1);
+    const go = () => screen.getByRole('button', { name: 'Sign me in' }) as HTMLButtonElement;
+    await waitFor(() => expect(go().disabled).toBe(true));
+    fireEvent.click(go());
+    expect(mocks.verifyOtp).toHaveBeenCalledTimes(1);
+    fireEvent.change(box(), { target: { value: '12345678' } });
+    await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(2));
+  });
+
+  it('a failed "Send a new code" is shown on a locked box', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    await reachCode();
+    await typeWrong(1);
+    await typeWrong(2);
+    await typeWrong(3);
+    mocks.signInWithOtp.mockResolvedValue({ error: { message: 'Failed to fetch', status: 0 } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/couldn.t send your email/i));
+  });
+
+  it('a 429 on "Send a new code" shows the reason and keeps the button off', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    await reachCode();
+    await typeWrong(1);
+    await typeWrong(2);
+    await typeWrong(3);
+    mocks.signInWithOtp.mockResolvedValue({ error: { message: 'rate limit', status: 429, code: 'over_email_send_rate_limit' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/too many/i));
+    expect((screen.getByRole('button', { name: /send a new code/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('a pasted "1234 5678" is read as 8 digits, and the box keeps focus after a wrong code', async () => {
+    mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
+    await reachCode();
+    expect(box().getAttribute('maxlength')).toBeNull();
+    box().focus();
+    fireEvent.change(box(), { target: { value: '1234 5678' } });
+    await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledTimes(1));
+    expect(mocks.verifyOtp.mock.calls[0][0].token).toBe('12345678');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(posterWrongCodeMessage(2)));
+    expect(box().disabled).toBe(false);
+    expect(document.activeElement).toBe(box());
+  });
+
+  it('a ?userType link keeps its role for a new account sent in sign-in mode', async () => {
+    await reachCode('/auth?mode=signin&userType=organiser');
+    expect(localStorage.getItem('pending_profile_role')).toBe('organiser');
+  });
+
+  it('no "sign in instead" wording when sign-ups are disabled', async () => {
+    mocks.signInWithOtp.mockResolvedValue({ error: { message: 'Signups not allowed for otp', status: 422, code: 'otp_disabled' } });
+    const user = userEvent.setup();
+    renderAuth('/auth?mode=signin');
+    await typeEmail(user);
+    await user.click(sendButton());
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/can.t create new accounts/i));
+    expect(screen.getByRole('alert').textContent).not.toMatch(/sign in instead/i);
   });
 });

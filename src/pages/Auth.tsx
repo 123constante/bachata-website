@@ -387,6 +387,8 @@ const AuthContent = () => {
       setManualStep("details");
       return "failed";
     }
+    // Poster: the claim-link peek holds the send too, so no role set is stored before it answers.
+    if (poster && !resend && rolesHeld) return "failed";
     setFieldErrors({});
     const emailUpdate = updateEmail(normalizedEmail);
     if (emailUpdate.changed && !resend) {
@@ -413,7 +415,8 @@ const AuthContent = () => {
     // A resend keeps what the first send stored: after a reload the form is empty and would overwrite the ticks.
     if (resend) {
       /* leave pending_profile_role and PENDING_ROLE_INTENT_KEY as they are */
-    } else if (isCreateAccount) {
+    } else if (isCreateAccount || (poster && validRole)) {
+      // Poster: a bare /auth sends mode=signin, but a ?userType= link still names the new account's role.
       localStorage.setItem("pending_profile_role", (selectedRole ?? signupUserType(rolesDraft)) as EntryRole);
       localStorage.setItem(PENDING_ROLE_INTENT_KEY, JSON.stringify(rolesDraft));
     } else {
@@ -485,7 +488,9 @@ const AuthContent = () => {
       }
       setFieldErrors({
         send: isSignupDisabled
-          ? "We can't create new accounts right now. If you already have an account, sign in instead."
+          ? poster
+            ? "We can't create new accounts right now."
+            : "We can't create new accounts right now. If you already have an account, sign in instead."
           : "We couldn't send your email. Please try again in a moment.",
       });
       return "failed";
@@ -678,7 +683,7 @@ const AuthContent = () => {
       : rateLimited
         ? "Too many emails just now. Wait a few minutes, then try again."
         : fieldErrors.send || fieldErrors.email;
-    const blocked = isSubmitting || !emailOk || rateLimited;
+    const blocked = isSubmitting || !emailOk || rateLimited || rolesHeld;
     const send = () => { if (!blocked) void handleSendMagicLink(); };
     return (
       <PosterFrame

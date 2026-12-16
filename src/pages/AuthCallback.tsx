@@ -281,7 +281,7 @@ const AuthCallback = () => {
           sessionStorage.removeItem("terms_recorded_this_signup");
         } catch { /* unreadable: record again, harmless */ }
         // signinHint N1: kept so the event leave below can wait for it (a full page load would cancel the save).
-        const termsSave: Promise<boolean> | null = callbackMode === "signup" && !alreadyRecorded ? acceptTerms() : null;
+        const termsSave: Promise<boolean> | null = (callbackMode === "signup" || flags.dancerSignupPoster) && !alreadyRecorded ? acceptTerms() : null;
         const meta = user.user_metadata || {};
         // Called for its side effect (it persists a metadata role); routing reads the role itself.
         resolveRolePreference(pendingRole, meta.user_type);
