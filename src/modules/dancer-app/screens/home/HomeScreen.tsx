@@ -236,7 +236,7 @@ const HomeBody = ({ profile }: { profile: MyDancerEdit }) => {
 export const HomeBodyForPeek = HomeBody;
 
 /** Sign-up poster look (flags.dancerSignupPoster): the load-error screen. Retry is today's retry. */
-export const HomeErrorPoster = ({ onRetry }: { onRetry: () => void }) => (
+const HomeErrorPoster = ({ onRetry }: { onRetry: () => void }) => (
   <div className="hep" data-testid="home-error-poster" role="alert">
     <div className="top" />
     <div className="mid">
