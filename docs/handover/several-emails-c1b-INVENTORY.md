@@ -59,3 +59,29 @@ on the session it returned (the main account after a swap).
 20 of 20 post-sign-in uses run after the swap (rows 2-14 and 18-22 plus the session
 swap itself, row 1; rows 15-17 are entry points / the sign-in itself, row 16 a
 presence check). 22 rows listed in total; 3 GAPs, all outside or at the edge of this slice.
+
+## Review fix round 1 (brief r1): callers and `settled`
+
+Line numbers on the r1 head of `claude/several-emails-c1b`. Test-file uses are left out.
+
+| # | file:line | what | r1 state |
+|---|-----------|------|----------|
+| R1 | src/components/AccountSwapGate.tsx:42 | `settleAccountSwap(session, app signOut)` on SIGNED_IN / INITIAL_SESSION (deferred) | unchanged |
+| R2 | src/lib/accountSwap.ts:220 | `sessionAfterSwap` calls `settleAccountSwap` with the registered app signOut | covered: waits at most 5 s for it; none = null, no ask, no direct `supabase.auth.signOut` |
+| R3 | src/pages/AuthCallback.tsx:229 | `sessionAfterSwap()` | covered: null or a failed import = `navigateToSignInFallback("manual")` |
+| R4 | src/components/MagicLinkConfirmation.tsx:173 | `sessionAfterSwap()`; null = stop before `onVerified` | unchanged (GAP-A) |
+| R5 | src/components/AccountSwapGate.tsx:34 | `registerSwapSignOut(app signOut)`; the returned unregister runs on unmount | covered |
+| R6 | src/components/AccountSwapGate.tsx:39 | `forgetSettledSwaps()` on SIGNED_OUT (no supabase call in the callback) | covered (new) |
+| S1 | src/lib/accountSwap.ts:23 | `settled` declared | - |
+| S2 | src/lib/accountSwap.ts:122 | read in `run` (inside the lock) | covered |
+| S3 | src/lib/accountSwap.ts:139 | write: id that answered `joined:false` | covered: cleared on SIGNED_OUT |
+| S4 | src/lib/accountSwap.ts:153 | write: the MAIN id after a swap; the doorway id is never written | covered (fix 2) |
+| S5 | src/lib/accountSwap.ts:163 | clear: `forgetSettledSwaps` | covered (new) |
+| S6 | src/lib/accountSwap.ts:170 | read in `settleAccountSwap` | covered |
+| S7 | src/lib/accountSwap.ts:230 | clear: test-only reset | n/a |
+
+GAPs:
+- GAP-A: on the typed-code screen a null result (no gate signOut within 5 s) returns before `onVerified` and the screen stays as it is; the brief's item 3 covers AuthCallback only.
+- GAP-B: an ask still in flight when SIGNED_OUT lands can write its id after the clear (S3/S4); the next sign-in of that id then is not asked until the next sign-out. Narrow (needs a sign-out during the ask).
+
+Coverage: 11 of 13 rows covered or n/a; 2 GAPs (A, B).

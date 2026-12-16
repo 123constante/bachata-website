@@ -220,11 +220,21 @@ const AuthCallback = () => {
       // Several emails C1b: a sign-in with a second email is moved to the main account first, so
       // nothing below acts on the second one. null = stop (screen 16 shows, or signed out elsewhere).
       // The dynamic import also keeps every supabase call out of the onAuthStateChange callback's tick.
+      // A failed import or a null result takes the page's failure path, never the skeleton for ever.
       let current = session;
       if (flags.severalEmails) {
-        const { sessionAfterSwap } = await import("@/lib/accountSwap");
-        current = await sessionAfterSwap();
-        if (!current?.user) return;
+        let after = null;
+        try {
+          const { sessionAfterSwap } = await import("@/lib/accountSwap");
+          after = await sessionAfterSwap();
+        } catch {
+          after = null;
+        }
+        if (!after?.user) {
+          navigateToSignInFallback("manual");
+          return;
+        }
+        current = after;
       }
 
       const user = current.user;

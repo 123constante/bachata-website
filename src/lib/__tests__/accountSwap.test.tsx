@@ -50,7 +50,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { settleAccountSwap, getSwapState, maskEmail, isFreshSignIn, __resetAccountSwapForTests, sessionAfterSwap, registerSwapSignOut, ASK_LIMIT_MS } from '@/lib/accountSwap';
+import { settleAccountSwap, getSwapState, maskEmail, isFreshSignIn, __resetAccountSwapForTests, sessionAfterSwap, registerSwapSignOut, ASK_LIMIT_MS, SIGN_OUT_WAIT_MS } from '@/lib/accountSwap';
 import { AccountSwapGate } from '@/components/AccountSwapGate';
 import MagicLinkConfirmation from '@/components/MagicLinkConfirmation';
 import AuthCallback from '@/pages/AuthCallback';
@@ -81,7 +81,11 @@ function renderGate() {
 beforeEach(async () => {
   __resetAccountSwapForTests();
   // The instance the call sites import (a fresh one after the two-tab test's resetModules).
-  (await import('@/lib/accountSwap')).__resetAccountSwapForTests();
+  const live = await import('@/lib/accountSwap');
+  live.__resetAccountSwapForTests();
+  // The gate registers the app signOut in the real app; here both instances get the test one.
+  registerSwapSignOut(() => signOut());
+  live.registerSwapSignOut(() => signOut());
   invoke.mockReset(); verifyOtp.mockReset(); signOut.mockReset(); onAuthStateChange.mockClear();
   signOut.mockResolvedValue('signed-out');
   store.session = null; getSession.mockClear();
@@ -360,11 +364,72 @@ describe('sessionAfterSwap (C1b)', () => {
     expect(getSwapState().phase).toBe('failed');
   });
 
-  it('nothing registered: falls back to a local supabase signOut', async () => {
+  it('nothing registered after 5 s: returns null, asks nothing, never signs out directly', async () => {
+    __resetAccountSwapForTests();
+    vi.useFakeTimers();
     makeSession('s4', 30);
     invoke.mockResolvedValue(httpError(403, { error: 'refused' }));
-    expect(await sessionAfterSwap()).toBeNull();
-    expect(authSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    let got: unknown = 'pending';
+    const p = sessionAfterSwap().then((v) => { got = v; });
+    await vi.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS - 1);
+    expect(got).toBe('pending');
+    await vi.advanceTimersByTimeAsync(1);
+    await p;
+    expect(got).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(authSignOut).not.toHaveBeenCalled();
+  });
+
+  it('a signOut registered while waiting is the one used', async () => {
+    __resetAccountSwapForTests();
+    makeSession('s4b', 30);
+    invoke.mockResolvedValue(httpError(403, { error: 'refused' }));
+    const late = vi.fn(async () => 'out');
+    const p = sessionAfterSwap();
+    await new Promise((r) => setTimeout(r, 10));
+    registerSwapSignOut(late);
+    expect(await p).toBeNull();
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(authSignOut).not.toHaveBeenCalled();
+  });
+
+  it('(a) swap, sign out, sign in with the second email again: asks and swaps again', async () => {
+    renderGate();
+    const main = { access_token: 'x', user: { id: 'amain' } };
+    invoke.mockResolvedValue({ data: { ok: true, joined: true, token_hash: 'th', type: 'email' }, error: null });
+    verifyOtp.mockImplementation(async () => { store.session = main; return { data: { user: main.user, session: main }, error: null }; });
+    makeSession('a2nd', 30);
+    expect(await sessionAfterSwap()).toBe(main);
+    act(() => { store.session = null; authCb?.('SIGNED_OUT', null); });
+    makeSession('a2nd', 30);
+    expect(await sessionAfterSwap()).toBe(main);
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(verifyOtp).toHaveBeenCalledTimes(2);
+  });
+
+  it('(a) without a sign-out in between, the second email is still asked again', async () => {
+    const main = { access_token: 'x', user: { id: 'a3main' } };
+    invoke.mockResolvedValue({ data: { ok: true, joined: true, token_hash: 'th', type: 'email' }, error: null });
+    verifyOtp.mockImplementation(async () => { store.session = main; return { data: { user: main.user, session: main }, error: null }; });
+    makeSession('a3nd', 30);
+    expect(await sessionAfterSwap()).toBe(main);
+    makeSession('a3nd', 30);
+    expect(await sessionAfterSwap()).toBe(main);
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('(b) B not joined, sign out, join, sign in with B: asks again and swaps', async () => {
+    renderGate();
+    invoke.mockResolvedValueOnce({ data: { ok: true, joined: false }, error: null });
+    const b = makeSession('bnd', 30);
+    expect(await sessionAfterSwap()).toBe(b);
+    act(() => { store.session = null; authCb?.('SIGNED_OUT', null); });
+    const main = { access_token: 'x', user: { id: 'bmain' } };
+    invoke.mockResolvedValueOnce({ data: { ok: true, joined: true, token_hash: 'th', type: 'email' }, error: null });
+    verifyOtp.mockImplementation(async () => { store.session = main; return { data: { user: main.user, session: main }, error: null }; });
+    makeSession('bnd', 30);
+    expect(await sessionAfterSwap()).toBe(main);
+    expect(invoke).toHaveBeenCalledTimes(2);
   });
 
   it('no session returns null and asks nothing', async () => {
@@ -389,7 +454,7 @@ describe('call sites (C1b)', () => {
     for (const f of ['src/pages/AuthCallback.tsx', 'src/components/MagicLinkConfirmation.tsx']) {
       const src = readFileSync(f, 'utf8');
       expect(src).not.toMatch(/^import[^;]*accountSwap/m);
-      expect(src).toMatch(/if \(flags\.severalEmails\) \{\s+const \{ sessionAfterSwap \} = await import\(["']@\/lib\/accountSwap["']\);/);
+      expect(src).toMatch(/if \(flags\.severalEmails\) \{\s+(?:let after = null;\s+try \{\s+)?const \{ sessionAfterSwap \} = await import\(["']@\/lib\/accountSwap["']\);/);
     }
   });
 
@@ -476,5 +541,30 @@ describe('call sites (C1b)', () => {
     await waitFor(() => expect(live.getSwapState().phase).toBe('failed'));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(h.order).toEqual([]);
+    // Not the skeleton for ever: the page's own failure path (screen 16 sits on top).
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/auth?mode=signin&callbackError=manual'));
+  });
+
+  it('callback, switch ON: no session after the swap leaves the skeleton for /auth', async () => {
+    h.flagOn = true;
+    makeSession('cb5', 5);
+    invoke.mockImplementation(async () => { store.session = null; return { data: { ok: true, joined: false }, error: null }; });
+    mountCallback();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/auth?mode=signin&callbackError=manual'));
+    expect(h.order).toEqual([]);
+  });
+
+  it('callback, switch ON: a failed import of the swap module leaves the skeleton for /auth', async () => {
+    h.flagOn = true;
+    makeSession('cb6', 5);
+    vi.doMock('@/lib/accountSwap', () => { throw new Error('chunk load failed'); });
+    try {
+      mountCallback();
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/auth?mode=signin&callbackError=manual'));
+      expect(h.order).toEqual([]);
+      expect(invoke).not.toHaveBeenCalled();
+    } finally {
+      vi.doUnmock('@/lib/accountSwap');
+    }
   });
 });
