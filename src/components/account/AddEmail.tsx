@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useAuth } from "@/hooks/useAuth";
-import { maskEmail } from "@/lib/accountSwap";
+import { forgetSettledSwaps, maskEmail, setSwapPhase, settleAccountSwap } from "@/lib/accountSwap";
+import { getSupabase } from "@/integrations/supabase/getSupabase";
+import JoinScreen, { type JoinScreenKind } from "@/components/account/JoinViews";
 import {
   confirmSigninEmail,
   createSigninLogin,
@@ -13,6 +15,8 @@ import {
   joinSigninEmail,
   previewSigninJoin,
   requestSigninEmail,
+  setJoinedNotice,
+  type JoinAccount,
   type JoinPreview,
 } from "@/lib/signinEmails";
 
@@ -25,7 +29,7 @@ const LINK = "inline-flex min-h-[44px] w-full items-center justify-center border
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY = ["", "", "", "", "", ""];
 
-type View = "type" | "code" | "added" | "fallback";
+type View = "type" | "code" | "added" | "fallback" | JoinScreenKind;
 type Problem = "send_failed" | "taken" | "max" | "rate" | "invalid" | "wrong" | "runout" | "net" | null;
 
 const TEXT: Record<Exclude<Problem, null>, string> = {
@@ -42,18 +46,23 @@ const TEXT: Record<Exclude<Problem, null>, string> = {
 const SEND_PROBLEM: Record<string, Problem> = { own_email: "taken", already_added: "taken", max_emails: "max", rate_limited: "rate", invalid_email: "invalid" };
 const CODE_PROBLEM: Record<string, Problem> = { wrong_code: "wrong", expired: "runout", too_many_attempts: "runout", no_pending_request: "runout", code_required: "runout", failed: "net" };
 
-/**
- * Every case that is not "auto-joined" (the email already had a login, kept is not me,
- * can_join is false). C3b replaces this one function; for now it is the fallback view.
- */
-function routeOtherCases(_otherUserId: string, _preview: JoinPreview): View {
-  return "fallback";
+const REFUSED = ["message_us", "both_sell_or_organise", "join_move_both_organise"];
+
+/** Every case that is not "auto-joined" (the email already had a login, kept is not me, can_join is false). */
+function routeOtherCases(preview: JoinPreview): { view: View; problem?: Problem } {
+  const r = preview.refusals;
+  if (preview.canJoin) return { view: "keep" };
+  if (r.some((x) => REFUSED.includes(x))) return { view: "refused" };
+  if (r.includes("already_joined")) return { view: "type", problem: "taken" };
+  if (r.includes("max_emails")) return { view: "type", problem: "max" };
+  if (r.includes("code_required")) return { view: "code", problem: "runout" };
+  return { view: "fallback" };
 }
 
 type Resume = { needsLogin: boolean; otherUserId: string | null };
 
 export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch: boolean) => void; onListChanged?: () => void }) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const myId = user?.id ?? "";
   const [view, setView] = useState<View>("type");
   const [email, setEmail] = useState("");
@@ -68,6 +77,9 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
   const alive = useRef(true);
   const passed = useRef(false);
   const joinSent = useRef(false);
+  const joinFlight = useRef(false);
+  const joinTarget = useRef<{ other: string; kept: string; keptMe: boolean } | null>(null);
+  const [accounts, setAccounts] = useState<JoinAccount[]>([]);
   useEffect(() => {
     alive.current = true;
     return () => { alive.current = false; };
@@ -109,6 +121,102 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
       // On the code screen only rate_limited has its own line; anything else stays a send failure.
       setProblem(fromCode && p !== "rate" ? "send_failed" : p);
     });
+
+  const show = (other: string, preview: JoinPreview) => {
+    const route = routeOtherCases(preview);
+    if (route.view === "keep") {
+      joinTarget.current = { other, kept: preview.keptUserId, keptMe: preview.keptUserId === myId };
+      setAccounts(preview.accounts);
+    }
+    if (route.problem) {
+      setProblem(route.problem);
+      if (route.problem === "taken") setBlocked(clean);
+      if (route.view === "code") { setFreshCode(false); setRunOut(true); resume.current = null; }
+    }
+    setView(route.view);
+  };
+
+  // The signed-in session became the closed account: settle the swap (same helper the sign-in code uses).
+  const swapAway = async (signOutIfNone = true): Promise<boolean> => {
+    forgetSettledSwaps();
+    const supabase = await getSupabase();
+    const { data } = await supabase.auth.getSession();
+    const res = await settleAccountSwap(data.session, signOut);
+    if (res === "none" && signOutIfNone) {
+      await signOut();
+      setSwapPhase("failed");
+    }
+    return res === "swapped";
+  };
+
+  const join = async () => {
+    const t = joinTarget.current;
+    if (!t || joinFlight.current) return;
+    joinFlight.current = true;
+    try {
+      setView("joining");
+      joinSent.current = true;
+      const j = await joinSigninEmail(t.other, t.kept);
+      if (!alive.current) {
+        // Closed while the join ran: refresh the list when the reply lands; a swap still has to happen.
+        if (j.ok) {
+          if (t.keptMe) { setJoinedNotice(false); onListChanged?.(); } else { setJoinedNotice(true); await swapAway(); }
+        }
+        return;
+      }
+      if (j.ok) {
+        if (t.keptMe) {
+          setJoinedNotice(false);
+          return onClose(true);
+        }
+        setJoinedNotice(true);
+        await swapAway();
+        return onClose(true);
+      }
+      if (j.error === "kept_changed") {
+        const p = await previewSigninJoin(t.other);
+        if (!alive.current) return;
+        return p.ok ? show(t.other, p.preview) : setView("failed");
+      }
+      if (j.error === "disabled") return onClose(true);
+      if (j.error === "code_required") {
+        if (t.keptMe) {
+          try {
+            const l = await fetchSigninEmails();
+            if (l.kind === "ok" && l.emails.some((e) => e.email.trim().toLowerCase() === clean.toLowerCase())) {
+              setJoinedNotice(false);
+              return onClose(true);
+            }
+          } catch { /* fall through */ }
+        } else if (await swapAway(false)) {
+          setJoinedNotice(true);
+          return onClose(true);
+        }
+        if (!alive.current) return;
+        setProblem("runout");
+        setRunOut(true);
+        resume.current = null;
+        return setView("code");
+      }
+      if (!t.keptMe && j.error === "failed" && (await swapAway(false))) {
+        // The reply was lost but the swap shows the join landed.
+        setJoinedNotice(true);
+        return onClose(true);
+      }
+      if (t.keptMe && j.error === "failed") {
+        try {
+          const l = await fetchSigninEmails();
+          if (l.kind === "ok" && l.emails.some((e) => e.email.trim().toLowerCase() === clean.toLowerCase())) {
+            setJoinedNotice(false);
+            return onClose(true);
+          }
+        } catch { /* keep the failed view */ }
+      }
+      if (alive.current) setView("failed");
+    } finally {
+      joinFlight.current = false;
+    }
+  };
 
   // Steps 3 to 5, resumable: the code (step 2) is never asked again once it worked.
   const advance = async () => {
@@ -153,7 +261,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
       if (!alive.current) return;
       if (!p.ok) return stop(p.error);
       if (!(r.needsLogin && p.preview.canJoin && p.preview.keptUserId === myId)) {
-        setView(routeOtherCases(other, p.preview));
+        show(other, p.preview);
         return;
       }
       joinSent.current = true;
@@ -221,11 +329,13 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
   };
 
   const masked = maskEmail(clean);
+  const joinMasks = distinctMasks([user?.email, clean]);
   const [newLabel, mainLabel] = distinctMasks([clean, user?.email]);
   const closeNow = () => onClose(view === "added" || passed.current); // read the ref at click time
 
   const bad = view === "type" ? problem !== null : problem === "wrong" || problem === "runout";
-  const title = { type: "Add another email", code: "Enter the code", added: "Email added", fallback: "Add another email" }[view];
+  const joinKind = view === "keep" || view === "joining" || view === "failed" || view === "refused" ? view : null;
+  const title = { type: "Add another email", code: "Enter the code", added: "Email added", fallback: "Add another email" }[view as "type"] ?? "";
   const inputCls = "min-h-[44px] w-full rounded-[var(--r-ctl)] border bg-[var(--bg)] px-[12px] text-[16px] text-[var(--fg)]";
 
   return (
@@ -234,9 +344,12 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
         <Dialog.Content
           aria-describedby={undefined}
           data-testid="add-email"
-          className="org-theme fixed inset-0 z-[80] flex flex-col gap-[12px] overflow-y-auto bg-[var(--bg)] px-[16px] py-[12px] leading-[1.4] text-[var(--fg)] outline-none"
+          className={`org-theme fixed inset-0 z-[80] flex flex-col gap-[12px] overflow-y-auto bg-[var(--bg)] leading-[1.4] text-[var(--fg)] outline-none ${joinKind ? "px-[16px] pb-[96px] pt-[16px]" : "px-[16px] py-[12px]"}`}
         >
-          <div className="flex items-center justify-between gap-[8px]">
+          {joinKind && (
+            <JoinScreen kind={joinKind} accounts={accounts} masks={[joinMasks[0], joinMasks[1]]} onJoin={() => void join()} onClose={closeNow} />
+          )}
+          {!joinKind && <div className="flex items-center justify-between gap-[8px]">
             <Dialog.Title asChild>
               <h1 className="text-[22px] font-extrabold">{title}</h1>
             </Dialog.Title>
@@ -248,7 +361,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
             >
               &#10005;
             </button>
-          </div>
+          </div>}
 
           {view === "type" && (
             <>

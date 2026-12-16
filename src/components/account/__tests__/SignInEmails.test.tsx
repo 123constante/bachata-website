@@ -20,6 +20,9 @@ const h = vi.hoisted(() => ({
   invoke: vi.fn(),
   calls: [] as string[],
   chunkFail: false,
+  swap: vi.fn(),
+  signOut: vi.fn(),
+  phase: vi.fn(),
 }));
 
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -27,13 +30,17 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'severalEmails' ? h.on : Reflect.get(t, k)) }) };
 });
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ user: h.user, session: {}, isLoading: false, authStatus: 'ready', signOut: vi.fn() }),
+  useAuth: () => ({ user: h.user, session: {}, isLoading: false, authStatus: 'ready', signOut: h.signOut }),
 }));
+vi.mock('@/lib/accountSwap', async (orig) => {
+  const real = await orig<typeof import('@/lib/accountSwap')>();
+  return { ...real, settleAccountSwap: (...a: unknown[]) => h.swap(...a), setSwapPhase: (...a: unknown[]) => h.phase(...a), forgetSettledSwaps: vi.fn() };
+});
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/hooks/useMyProfileVisibility', () => ({ useMyProfileVisibility: () => ({ status: 'visible', refetch: vi.fn() }) }));
-vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { updateUser: vi.fn() }, functions: { invoke: (...a: unknown[]) => h.invoke(...a) } }) }));
+vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { updateUser: vi.fn(), getSession: async () => ({ data: { session: { user: { id: 'o1' } } } }) }, functions: { invoke: (...a: unknown[]) => h.invoke(...a) } }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string, args?: Record<string, unknown>) => {
     h.calls.push(fn);
@@ -81,6 +88,9 @@ beforeEach(() => {
   h.remove.mockReset().mockResolvedValue({ ok: true, removed_user_id: 'd1' });
   h.rpc.mockReset().mockResolvedValue(null);
   h.invoke.mockReset();
+  h.swap.mockReset().mockResolvedValue('swapped');
+  h.signOut.mockReset().mockResolvedValue(undefined);
+  h.phase.mockReset();
 });
 afterEach(cleanup);
 
@@ -496,24 +506,168 @@ describe('Add another email', () => {
     await waitFor(() => expect(h.list).toHaveBeenCalled());
   });
 
-  const FALLBACKS = [
-    { name: 'the email already had a login', confirm: { ok: true, other_user_id: 'o9' }, preview: PREVIEW_OK },
-    { name: 'kept is not me', confirm: { ok: true, needs_login: true }, preview: { ...PREVIEW_OK, kept_user_id: 'o1' } },
-    { name: 'can_join is false', confirm: { ok: true, needs_login: true }, preview: { ...PREVIEW_OK, can_join: false } },
+  const ACC = (keptMe: boolean) => [
+    { user_id: 'u1', is_me: true, kept: keptMe, display_name: 'Ana Main', email_masked: 'x', last_used_at: '2026-12-16T10:00:00Z' },
+    { user_id: 'o1', is_me: false, kept: !keptMe, display_name: null, email_masked: 'y', last_used_at: null },
   ];
-  for (const t of FALLBACKS) {
-    it(`no auto-join: ${t.name} shows the fallback`, async () => {
+  const P = (o: Record<string, unknown>) => ({ ...PREVIEW_OK, accounts: ACC(true), ...o });
+  const ROUTES = [
+    { name: '1 can_join, kept is not me: Keep', preview: P({ kept_user_id: 'o1', accounts: ACC(false) }), see: 'Join your two profiles' },
+    { name: '2 message_us: Refused', preview: P({ can_join: false, refusals: ['message_us'] }), see: 'We can\u2019t join these here' },
+    { name: '2 both_sell_or_organise: Refused', preview: P({ can_join: false, refusals: ['both_sell_or_organise'] }), see: 'We can\u2019t join these here' },
+    { name: '2 join_move_both_organise: Refused', preview: P({ can_join: false, refusals: ['join_move_both_organise'] }), see: 'We can\u2019t join these here' },
+    { name: '3 already_joined', preview: P({ can_join: false, refusals: ['already_joined'] }), see: 'That email is already on this account.', disabled: true },
+    { name: '4 max_emails', preview: P({ can_join: false, refusals: ['max_emails'] }), see: 'You already have 3 emails.' },
+    { name: '5 code_required', preview: P({ can_join: false, refusals: ['code_required'] }), see: 'That code has run out. Nothing changed.' },
+    { name: '6 other refusal: fallback', preview: P({ can_join: false, refusals: ['weird'] }), see: 'We couldn\u2019t add that email. Nothing changed.' },
+  ];
+  for (const t of ROUTES) {
+    it(`routing ${t.name}`, async () => {
       await toCode();
-      script({ confirm: t.confirm, preview: t.preview, join: { ok: true } });
+      script({ confirm: { ok: true, other_user_id: 'o1' }, preview: t.preview, join: { ok: true } });
       fill();
       tap('Check code');
-      expect((await screen.findByRole('alert')).textContent).toBe('We couldn\u2019t add that email. Nothing changed.');
+      await screen.findByText(t.see);
       expect(count('join_signin_email_v1')).toBe(0);
-      expect(count('join_preview_signin_email_v1')).toBe(1);
-      tap('Done');
-      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      if (t.disabled) expect(btn('Send code').disabled).toBe(true);
     });
   }
+
+  it('Keep text: kept is me, then kept is the other', async () => {
+    await toCode();
+    script({ confirm: { ok: true, other_user_id: 'o1' }, preview: P({}) });
+    fill();
+    tap('Check code');
+    await screen.findByText('We keep this one');
+    expect(screen.getByText('Ana Main')).toBeTruthy();
+    expect(screen.getByText(/ma\u2022\u2022\u2022\u2022@x\.co \u00b7 used 16 Dec/)).toBeTruthy();
+    expect(screen.getByText('ot\u2022\u2022\u2022\u2022@z.co')).toBeTruthy();
+    expect(screen.getAllByText('Keep')).toHaveLength(1);
+    expect(screen.getByText('Both emails sign in to it.')).toBeTruthy();
+    cleanup();
+    h.calls = [];
+    await toCode();
+    script({ confirm: { ok: true, other_user_id: 'o1' }, preview: P({ kept_user_id: 'o1', accounts: ACC(false) }) });
+    fill();
+    tap('Check code');
+    await screen.findByText('This one is closed');
+    expect(screen.getByText('ot\u2022\u2022\u2022\u2022@z.co').closest('section')?.textContent).toContain('We keep this one');
+  });
+
+  describe('join from the Keep view', () => {
+    const toKeep = async (preview: unknown, join: () => unknown) => {
+      await toCode();
+      script({ confirm: { ok: true, other_user_id: 'o1' }, preview, join });
+      fill();
+      tap('Check code');
+      await screen.findByText('We keep this one');
+    };
+    const notKeptMe = P({ kept_user_id: 'o1', accounts: ACC(false) });
+
+    it('kept is me: one call, closes, notice set, no swap', async () => {
+      await toKeep(P({}), () => ({ ok: true }));
+      h.list.mockClear();
+      tap('Join my profiles');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(h.rpc).toHaveBeenCalledWith('join_signin_email_v1', { p_other_user_id: 'o1', p_kept_user_id: 'u1' });
+      expect(screen.getByText('Done. One profile now.')).toBeTruthy();
+      expect(h.swap).not.toHaveBeenCalled();
+      await waitFor(() => expect(h.list).toHaveBeenCalled());
+    });
+
+    it('kept is the other: the swap runs; none signs out', async () => {
+      await toKeep(notKeptMe, () => ({ ok: true }));
+      h.swap.mockResolvedValue('swapped');
+      tap('Join my profiles');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(h.swap).toHaveBeenCalledTimes(1);
+      expect(h.rpc).toHaveBeenCalledWith('join_signin_email_v1', { p_other_user_id: 'o1', p_kept_user_id: 'o1' });
+    });
+
+    it('swap none: signs out and sets the failed phase', async () => {
+      await toKeep(notKeptMe, () => ({ ok: true }));
+      h.swap.mockResolvedValue('none');
+      tap('Join my profiles');
+      await waitFor(() => expect(h.signOut).toHaveBeenCalled());
+      expect(h.phase).toHaveBeenCalledWith('failed');
+    });
+
+    it('double tap is one join; Joining shows', async () => {
+      const d = deferred<unknown>();
+      await toKeep(P({}), () => d.promise);
+      tap('Join my profiles');
+      expect(screen.getByText('Please keep this page open.')).toBeTruthy();
+      expect(count('join_signin_email_v1')).toBe(1);
+      d.resolve({ ok: true });
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(count('join_signin_email_v1')).toBe(1);
+    });
+
+    it('kept_changed previews again and shows the new kept', async () => {
+      let n = 0;
+      await toKeep(P({}), () => (n++ === 0 ? { ok: false, error: 'kept_changed' } : { ok: true }));
+      script({ confirm: null, preview: notKeptMe, join: () => ({ ok: false, error: 'kept_changed' }) });
+      tap('Join my profiles');
+      await waitFor(() => expect(count('join_preview_signin_email_v1')).toBe(2));
+      await screen.findByText('We keep this one');
+    });
+
+    it('other error: failed state, Try again sends again, Not now closes', async () => {
+      let bad = true;
+      await toKeep(P({}), () => (bad ? { ok: false, error: 'boom' } : { ok: true }));
+      tap('Join my profiles');
+      expect((await screen.findByRole('alert')).textContent).toBe('We couldn\u2019t join them. Nothing changed. Both accounts work as before.');
+      bad = false;
+      tap('Try again');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(count('join_signin_email_v1')).toBe(2);
+    });
+
+    it('failed then Not now closes', async () => {
+      await toKeep(P({}), () => ({ ok: false, error: 'boom' }));
+      tap('Join my profiles');
+      await screen.findByRole('alert');
+      tap('Not now');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+    });
+
+    it('lost reply, email on the list: joined', async () => {
+      await toKeep(P({}), () => { throw new Error('net'); });
+      h.list.mockResolvedValue({ ok: true, max_emails: 3, emails: [E(1), { user_id: 'o1', email: NEW, joined_at: 'x' }] });
+      tap('Join my profiles');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(screen.getByText('Done. One profile now.')).toBeTruthy();
+    });
+
+    it('lost reply, kept is the other: swapped = joined; none = failed state', async () => {
+      await toKeep(notKeptMe, () => { throw new Error('net'); });
+      h.swap.mockResolvedValue('none');
+      tap('Join my profiles');
+      await screen.findByRole('alert');
+      expect(h.signOut).not.toHaveBeenCalled();
+      h.swap.mockResolvedValue('swapped');
+      tap('Try again');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+    });
+
+    it('code_required after the join was sent shows run out', async () => {
+      await toKeep(P({}), () => ({ ok: false, error: 'code_required' }));
+      tap('Join my profiles');
+      expect((await screen.findByRole('alert')).textContent).toBe('That code has run out. Nothing changed.');
+    });
+  });
+
+  it('Refused: message link opens a new tab; Back to settings closes', async () => {
+    await toCode();
+    script({ confirm: { ok: true, other_user_id: 'o1' }, preview: P({ can_join: false, refusals: ['message_us'] }) });
+    fill();
+    tap('Check code');
+    const link = (await screen.findByText('Message us and we will sort it')) as HTMLAnchorElement;
+    expect(link.target).toBe('_blank');
+    expect(link.href).toContain('Hi!%20I%20want%20to%20join%20my%20two%20Bachata%20Calendar%20accounts.');
+    tap('Back to settings');
+    await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+  });
 
   const RETRY = [
     { step: 3, login: { ok: false, error: 'x' } as unknown, preview: PREVIEW_OK, join: { ok: true } },
