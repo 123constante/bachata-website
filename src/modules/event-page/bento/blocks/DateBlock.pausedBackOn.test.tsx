@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { DateBlock, backOnDateParts, tileBackOn } from '@/modules/event-page/bento/blocks/DateBlock';
-import { backOnLongLabel } from '@/modules/event-page/bento/EventPausedBanner';
+import { backOnLongLabel, shareDateLabel } from '@/modules/event-page/bento/EventPausedBanner';
 import { asWallClock } from '@/lib/time/wallClock';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 
@@ -113,5 +113,19 @@ describe('backOnLongLabel BST', () => {
     const p = backOnDateParts('2027-01-20', now)!;
     expect(backOnLongLabel('2027-01-20', now)).toBe('Wed 20 Jan 2027');
     expect(`${p.startWeekday.slice(0, 3)} ${p.startDay} ${p.startMonth.slice(0, 3)}`).toBe('WED 20 JAN');
+  });
+});
+
+describe('shareDateLabel (what a paused page shares)', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+  const last = 'Wed 9 Dec';
+  it.each([
+    [true, true, '2027-01-27', 'Back on Wed 27 Jan 2027'],
+    [true, true, null, null],
+    [true, true, '2026-12-01', null],
+    [true, false, '2027-01-27', last],
+    [false, true, '2027-01-27', last],
+  ] as const)('flag %s paused %s backOn %s', (flag, paused, backOn, want) => {
+    expect(shareDateLabel(flag, paused, backOn, last, now)).toBe(want);
   });
 });
