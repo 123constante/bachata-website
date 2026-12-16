@@ -244,27 +244,26 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   // The face2 cut-out preview stands in for the zoom confirm: Continue waits on it too.
   const waiting = !!zoom || (face2 && !!cut);
 
-  const btn = 'min-h-[52px] flex-1 rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] text-[15px] font-bold disabled:opacity-50';
+  // flags.facePhoto2 (specs 7-10): 48px see-through buttons with a 1px #777 border, radius 8, 15px regular.
+  const btn = face2
+    ? 'h-[48px] flex-1 rounded-[8px] border border-[#777777] bg-transparent px-[6px] text-[15px] font-normal leading-normal disabled:opacity-50'
+    : 'min-h-[52px] flex-1 rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] text-[15px] font-bold disabled:opacity-50';
   const accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
   const onPick = face2 ? pickFrame : face ? pickFace : pick;
-  return (
-    <ProfileStep
-      chrome={chrome}
-      heading="Add a photo of you"
-      canContinue={has && !busy && !waiting}
-      onContinue={onContinue}
-      continueLabel={face && checking ? <>Checking your photo&hellip;</> : undefined}
-    >
+  // Spec 9: the zoom screen shows only the zoom card, so the step's heading and Continue step aside.
+  const zoomOnly = face2 && !!zoom;
+  const body = (
+    <>
       {face2 && zoom && (
         <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone="dark" busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
       )}
       {face && !zoom && <FaceRule v2={face2} />}
       {face && !zoom && (face2 ? !has : !accepted) && <FaceExamples v2={face2} />}
       {featureFlags.raffleCutout && cut && <CutoutPreview url={cut.url} busy={busy} onUse={useCut} onRetry={clearCut} />}
-      {featureFlags.raffleCutout && !cut && !has && !zoom && <FaceGuide />}
+      {featureFlags.raffleCutout && !face2 && !cut && !has && !zoom && <FaceGuide />}
       {!(featureFlags.raffleCutout && cut) && !zoom && (
       <div className="flex justify-center">
-        <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
+        <PersonAvatar photoUrl={value || null} name={name} size={face2 ? 150 : 190} loading="eager" />
       </div>
       )}
       {!face && noFace && (
@@ -290,6 +289,19 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone="dark" showHelp={refusals >= 2} />
       )}
       {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}
+    </>
+  );
+  return (
+    <ProfileStep
+      chrome={chrome}
+      heading="Add a photo of you"
+      canContinue={has && !busy && !waiting}
+      onContinue={onContinue}
+      continueLabel={face && checking ? <>Checking your photo&hellip;</> : undefined}
+      bare={zoomOnly}
+    >
+      {/* Specs 7-10: the photo block's text is rgb(245,245,245), not the raffle cream. */}
+      {face2 ? <div style={{ display: 'contents', color: '#f5f5f5' }}>{body}</div> : body}
     </ProfileStep>
   );
 }

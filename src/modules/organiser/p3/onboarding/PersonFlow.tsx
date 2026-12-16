@@ -262,14 +262,18 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   const skippable = step === 'langs' || step === 'about';
   const title = step === 'about' && organiser?.name ? `About ${organiser.name}` : copy.title;
 
-  const foot = (
+  // flags.facePhoto2 (spec 17): the zoom screen shows only the zoom card, so the step heading,
+  // helper and Continue step aside. No "Add a photo" reason while a photo is checked or zoomed.
+  const zoomOnly = photoBusy === 'zoom';
+  const why = photoBusy && flags.facePhoto2 ? null : reason;
+  const foot = zoomOnly ? null : (
     <>
-      {error ? <p className="p3-ob-err" role="alert" data-testid="p3-ob-error">{error}</p> : reason ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{reason}</p> : null}
+      {error ? <p className="p3-ob-err" role="alert" data-testid="p3-ob-error">{error}</p> : why ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{why}</p> : null}
       <button
         type="button"
         className="p3-ob-btn"
         aria-disabled={reason || saving || photoBusy ? 'true' : undefined}
-        aria-describedby={reason ? 'p3-ob-why' : undefined}
+        aria-describedby={why ? 'p3-ob-why' : undefined}
         data-bounce={bounce ? 'true' : undefined}
         onClick={() => void continueStep()}
         data-testid="p3-ob-continue"
@@ -282,11 +286,11 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
 
   return (
     <ObShell screen={step} dir={dir} percent={percentOf(step, path)} onBack={back} backLabel="Back" onEscape={escape} theme={theme} foot={foot}>
-      <h1 className="p3-ob-t" id="p3-ob-title" tabIndex={-1} data-testid="p3-ob-title">
+      <h1 className={zoomOnly ? 'p3-ob-sr' : 'p3-ob-t'} id="p3-ob-title" tabIndex={-1} data-testid="p3-ob-title">
         {title}
         {copy.optional && <span className="p3-ob-opt">optional</span>}
       </h1>
-      {copy.helper && <p className="p3-ob-m">{copy.helper}</p>}
+      {copy.helper && !zoomOnly && <p className="p3-ob-m">{copy.helper}</p>}
       {step === 'name' && (
         <input className="p3-ob-inp" type="text" autoComplete="given-name" aria-labelledby="p3-ob-title" value={d.first_name} maxLength={80}
           onChange={(e) => set('first_name', e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void continueStep(); }} data-testid="p3-ob-name" />
@@ -541,14 +545,35 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
     }
   };
   const locked = busy || checking;
-  return (
+  // flags.facePhoto2 (specs 15-18): ink rgb(23,20,26) on light, a centred 120px disc, and two
+  // 48px see-through buttons side by side, "Take a photo" and "Choose a photo".
+  const ink = theme === 'dark' ? '#f5f5f5' : '#17141a';
+  const btn2: React.CSSProperties = { flex: 1, minWidth: 0, height: 48, borderRadius: 8, border: '1px solid #777777', background: 'transparent', color: ink, font: 'inherit', fontSize: 15, fontWeight: 400, lineHeight: 'normal', padding: '0 6px', cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.5 : 1 };
+  const body = (
     <>
       {face2 && zoom && (
         <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone={theme} busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
       )}
       {face && !zoom && <FaceRule v2={face2} />}
       {face && !zoom && (face2 ? !url : !accepted) && <FaceExamples v2={face2} />}
-      {!zoom && (
+      {face2 && !zoom && (
+      <>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div data-has={url ? 'true' : undefined} data-testid="p3-ob-ava" style={{ width: 120, height: 120, borderRadius: '50%', overflow: 'hidden', background: url ? undefined : 'rgba(136,136,136,.267)', flex: 'none' }}>
+            {url && <img src={url} alt="Your photo" loading="lazy" decoding="async" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button type="button" style={btn2} onClick={() => camera.current?.click()} disabled={locked} data-testid="p3-ob-photo-camera">
+            {busy ? 'Uploading…' : 'Take a photo'}
+          </button>
+          <button type="button" style={btn2} onClick={() => gallery.current?.click()} disabled={locked} data-testid="p3-ob-photo-gallery">
+            Choose a photo
+          </button>
+        </div>
+      </>
+      )}
+      {!face2 && (
       <div className="p3-ob-ava-row">
         <div className="p3-ob-ava" data-has={url ? 'true' : undefined} data-testid="p3-ob-ava">
           {url ? <img src={url} alt="Your photo" loading="lazy" decoding="async" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" /></svg>}
@@ -572,6 +597,7 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       {err && <p className="p3-ob-err" role="alert" data-testid="p3-ob-photo-err">{err}</p>}
     </>
   );
+  return face2 ? <div style={{ display: 'contents', color: ink }}>{body}</div> : body;
 }
 
 /**

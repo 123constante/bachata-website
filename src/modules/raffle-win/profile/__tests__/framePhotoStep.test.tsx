@@ -77,7 +77,8 @@ describe('raffle PhotoStep, facePhoto2 on', () => {
     await pick();
     expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
     expect(m.upload).not.toHaveBeenCalled();
-    expect(cont().disabled || cont().getAttribute('aria-disabled') === 'true').toBe(true);
+    // Spec 9: the zoom card stands alone; there is no Continue to tap until the zoom is used.
+    expect(screen.queryByRole('button', { name: /Continue|Checking/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Use this photo' }));
     await flush();
     expect(m.upload).toHaveBeenCalledTimes(1);
@@ -176,7 +177,40 @@ describe('raffle PhotoStep, facePhoto2 on', () => {
   });
 });
 
+describe('raffle PhotoStep, facePhoto2 on: matches specs 7-10 (brief s3b)', () => {
+  it('spec 9: the zoom screen hides the step heading and Continue; both come back after the tap', async () => {
+    m.frame.mockResolvedValue(ZOOM);
+    const { pick } = setup();
+    await pick();
+    expect(screen.getByRole('heading', { name: 'Add a photo of you' }).className).toBe('sr-only');
+    expect(screen.getByRole('heading', { name: 'We zoomed in on your face' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Continue/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use this photo' }));
+    await flush();
+    expect(screen.getByRole('heading', { name: 'Add a photo of you' }).className).not.toBe('sr-only');
+    expect(cont().disabled).toBe(false);
+  });
+
+  it('spec 7: 150px avatar, side-by-side buttons, no oval guide, text rgb(245,245,245)', () => {
+    m.flags.raffleCutout = true;
+    setup('');
+    expect(screen.getByRole('button', { name: 'Take a photo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choose from library' })).toBeTruthy();
+    expect(screen.getByTestId('face-rule').parentElement?.style.color).toBe('rgb(245, 245, 245)');
+    expect(document.querySelector('[style*="width: 150px"]')).toBeTruthy();
+    expect(document.querySelector('[style*="width: 190px"]')).toBeNull();
+  });
+});
+
 describe('flags off: unchanged', () => {
+  it('facePhoto2 off: 190px avatar, the old heading and Continue stay', () => {
+    m.flags.facePhoto2 = false;
+    setup('');
+    expect(document.querySelector('[style*="width: 190px"]')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Add a photo of you' }).className).not.toBe('sr-only');
+    expect(cont()).toBeTruthy();
+  });
+
   it.each([false, true])('facePhoto2 off (facePhoto %s): never frames', async (one) => {
     m.flags.facePhoto2 = false;
     m.flags.facePhoto = one;

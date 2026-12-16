@@ -91,8 +91,8 @@ describe('facePhoto2 on', () => {
     await flush();
     expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
     expect(f.upload).not.toHaveBeenCalled();
-    expect(held()).toBe(true);
-    await act(async () => { fireEvent.click(cont()); });
+    // Spec 17: the zoom card stands alone; there is no Continue to tap until the zoom is used.
+    expect(screen.queryByTestId('p3-ob-continue')).toBeNull();
     expect(f.sent).toEqual([]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); });
     await flush();
@@ -112,7 +112,7 @@ describe('facePhoto2 on', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); });
     await flush();
     expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
-    expect(held()).toBe(true);
+    expect(screen.queryByTestId('p3-ob-continue')).toBeNull();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); });
     await flush();
     expect(shownUrl()).toBe(NEW);
@@ -155,7 +155,70 @@ describe('facePhoto2 on', () => {
   });
 });
 
+const noPhoto: PersonDraft = { ...EMPTY_DRAFT, first_name: 'Sam' };
+function mountEmpty() {
+  const writes: PersonWrites = { run: vi.fn(async () => {}), skipAbout: vi.fn(async () => {}) };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PersonScreens held={noPhoto} organiser={null} userId="u1" writes={writes} theme="light" onExit={vi.fn()} onDone={vi.fn()} initialStep="photo" upload={vi.fn(async () => NEW)} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('facePhoto2 on: matches specs 15-18 (brief s3b)', () => {
+  it('button text: "Take a photo" and "Choose a photo", side by side under a 120px disc', () => {
+    mount();
+    expect(screen.getByTestId('p3-ob-photo-camera').textContent).toBe('Take a photo');
+    expect(screen.getByTestId('p3-ob-photo-gallery').textContent).toBe('Choose a photo');
+    expect(screen.getByTestId('p3-ob-ava').style.width).toBe('120px');
+    expect(screen.getByTestId('p3-ob-photo-camera').parentElement).toBe(screen.getByTestId('p3-ob-photo-gallery').parentElement);
+    expect(screen.queryByText('Choose from gallery')).toBeNull();
+    expect(screen.getByTestId('face-rule').parentElement?.style.color).toBe('rgb(23, 20, 26)');
+  });
+
+  it('no "Add a photo to continue." footer while the photo is checked', async () => {
+    let done: (v: unknown) => void = () => {};
+    h.frame.mockReturnValue(new Promise((r) => { done = r; }));
+    mountEmpty();
+    expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
+    await pick();
+    expect(screen.queryByTestId('p3-ob-why')).toBeNull();
+    expect(cont().textContent).toBe('Checking your photo…');
+    await act(async () => { done({ kind: 'refused', reason: 'far' }); });
+    await flush();
+    expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
+  });
+
+  it('spec 17: zoom shows no footer, no step heading or helper; they return after "Choose another photo"', async () => {
+    h.frame.mockResolvedValue(ZOOM);
+    mountEmpty();
+    await pick();
+    await flush();
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect(screen.queryByTestId('p3-ob-why')).toBeNull();
+    expect(screen.queryByTestId('p3-ob-continue')).toBeNull();
+    expect(screen.getByTestId('p3-ob-title').className).toBe('p3-ob-sr');
+    expect(screen.queryByText(/Dancers like to see/)).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Choose another photo' })); });
+    expect(screen.getByTestId('p3-ob-title').className).toBe('p3-ob-t');
+    expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
+    expect(held()).toBe(true);
+  });
+});
+
 describe('facePhoto2 off: unchanged', () => {
+  it.each([false, true])('facePhoto %s: the old stacked buttons and the footer reason while checking', async (one) => {
+    h.flags.facePhoto2 = false;
+    h.flags.facePhoto = one;
+    h.check.mockReturnValue(new Promise(() => {}));
+    mountEmpty();
+    expect(screen.getByTestId('p3-ob-photo-gallery').textContent).toBe('Choose from gallery');
+    expect(screen.getByTestId('p3-ob-ava').className).toBe('p3-ob-ava');
+    if (!one) return; // no check runs with both flags off
+    await pick();
+    expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
+  });
+
   it.each([false, true])('facePhoto %s: never frames', async (one) => {
     h.flags.facePhoto2 = false;
     h.flags.facePhoto = one;
