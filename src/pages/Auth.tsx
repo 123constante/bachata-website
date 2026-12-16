@@ -22,6 +22,8 @@ import {
   readClaimRoleChoice,
   writeClaimRoleChoice,
   recordClaimRoleTap,
+  confirmClaimRoles,
+  confirmedClaimRoles,
   EMPTY_CLAIM_CHOICE,
   type ClaimRoleChoice,
   DANCE_ROLE_REQUIRED_ERROR,
@@ -249,7 +251,8 @@ const AuthContent = () => {
     return () => { settled = true; window.clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- claimToken is derived from explicitReturnTo
   }, [claimToken]);
-  const rolesHeld = claimToken !== null && settledClaimToken !== claimToken;
+  // A confirmed set (stored on Continue) is never held: after a reload the peek cannot change it.
+  const rolesHeld = claimToken !== null && !confirmedClaimRoles(claimChoice) && settledClaimToken !== claimToken;
   // A claim link always shows "What do you do?" until Continue there, even when a role is stored on the phone.
   const claimRoleStepDue = claimToken !== null && !claimChoice.confirmed;
 
@@ -321,7 +324,7 @@ const AuthContent = () => {
 
   const handleRoleContinue = () => {
     if (rolesDraft.length === 0 || rolesHeld) return;
-    if (claimToken) saveClaimChoice({ ...claimRolesTouched.current, confirmed: true });
+    if (claimToken) saveClaimChoice(confirmClaimRoles(claimRolesTouched.current, rolesDraft));
     const role = signupUserType(rolesDraft);
     setRole(role);
     persistRoleSelection(role);
