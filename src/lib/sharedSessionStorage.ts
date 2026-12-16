@@ -20,7 +20,7 @@ const COUNT_COOKIE = `${SESSION_COOKIE}.n`;
 const PROBE_COOKIE = `${SESSION_COOKIE}.t`;
 const SIGNED_OUT_COOKIE = 'bc_out';
 /** 90 days, in seconds. */
-export const SHARED_SESSION_MAX_AGE_S = 7776000;
+const SHARED_SESSION_MAX_AGE_S = 7776000;
 /** Longest value of one chunk cookie, in characters (base64url is cookie-safe). */
 export const SHARED_SESSION_CHUNK_CHARS = 3000;
 /**
@@ -33,7 +33,7 @@ const AUTH_KEY = /^sb-.+-auth-token$/;
 /** Every key of this host's Supabase auth state (session, code verifier, user). */
 const SB_KEY = /^sb-/;
 
-export interface CookieJar {
+interface CookieJar {
   /** The document.cookie string ("a=1; b=2"). */
   get(): string;
   /** One Set-Cookie style assignment, as `document.cookie = value`. */
@@ -113,7 +113,7 @@ function readJar(d: SharedSessionDeps): Map<string, string> {
 }
 
 /** The Set-Cookie style string for a Domain-wide cookie. Exported for tests. */
-export function buildSharedCookie(name: string, value: string, maxAge: number, secure: boolean): string {
+function buildSharedCookie(name: string, value: string, maxAge: number, secure: boolean): string {
   const parts = [`${name}=${value}`, `Domain=.${SITE_DOMAIN}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
   if (secure) parts.push('Secure');
   return parts.join('; ');
@@ -143,7 +143,7 @@ export function encodeSessionValue(s: string): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function decodeSessionValue(s: string): string {
+function decodeSessionValue(s: string): string {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   const bytes = new Uint8Array(bin.length);
