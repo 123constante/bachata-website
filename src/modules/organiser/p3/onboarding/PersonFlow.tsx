@@ -374,7 +374,7 @@ function Tile({ role, on, onClick, label, help, testId }: { role: 'radio' | 'che
   );
 }
 
-// 'zoom' (flags.facePhoto2): the zoomed square waits for "Use this photo"; Continue waits too.
+// 'zoom' (flags.facePhoto2): a zoom is pending (waiting for "Use this photo", or uploading it); Continue waits too.
 type PhotoBusy = 'checking' | 'zoom' | 'uploading' | null;
 
 function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string>; theme: 'light' | 'dark'; onBusy: (b: PhotoBusy) => void }) {
@@ -495,7 +495,8 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
     runningRef.current = true;
     setBusy(true);
     setErr(null);
-    onBusy('uploading');
+    // Stays 'zoom' while it uploads: the zoom card keeps the screen alone (spec 17, review 3366-r2 N1).
+    onBusy('zoom');
     try {
       const u = await send(new File([zoom.blob], 'photo.jpg', { type: zoom.blob.type || 'image/jpeg' }));
       if (!liveRef.current) return;
@@ -565,7 +566,7 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="button" style={btn2} onClick={() => camera.current?.click()} disabled={locked} data-testid="p3-ob-photo-camera">
-            {busy ? 'Uploading…' : 'Take a photo'}
+            {busy ? 'Uploading\u2026' : 'Take a photo'}
           </button>
           <button type="button" style={btn2} onClick={() => gallery.current?.click()} disabled={locked} data-testid="p3-ob-photo-gallery">
             Choose a photo

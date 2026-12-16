@@ -204,6 +204,25 @@ describe('facePhoto2 on: matches specs 15-18 (brief s3b)', () => {
     expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
     expect(held()).toBe(true);
   });
+
+  it('spec 17: heading and Continue stay hidden while the zoomed photo uploads, and after it fails (review 3366-r2 N1)', async () => {
+    h.frame.mockResolvedValue(ZOOM);
+    const f = mount();
+    let fail: (e: Error) => void = () => {};
+    f.upload.mockImplementationOnce(() => new Promise<string>((_ok, no) => { fail = no; }));
+    await pick();
+    await flush();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); });
+    expect(f.upload).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect(screen.queryByTestId('p3-ob-continue')).toBeNull();
+    expect(screen.getByTestId('p3-ob-title').className).toBe('p3-ob-sr');
+    await act(async () => { fail(new Error('net')); });
+    await flush();
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect(screen.queryByTestId('p3-ob-continue')).toBeNull();
+    expect(screen.getByTestId('p3-ob-title').className).toBe('p3-ob-sr');
+  });
 });
 
 describe('facePhoto2 off: unchanged', () => {
