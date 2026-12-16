@@ -12,6 +12,8 @@ export type SwapPhase = 'idle' | 'opening' | 'failed';
 export interface SwapState { phase: SwapPhase; maskedEmail: string }
 
 const FRESH_SECONDS = 600;
+/** verifyOtp gets this long before the swap counts as failed (screen 15 has no button). */
+export const VERIFY_LIMIT_MS = 15_000;
 
 let state: SwapState = { phase: 'idle', maskedEmail: '' };
 const listeners = new Set<(s: SwapState) => void>();
@@ -62,7 +64,7 @@ export function isFreshSignIn(session: Session, nowMs: number = Date.now()): boo
 
 type Answer =
   | { kind: 'answer'; data: { ok?: boolean; joined?: boolean; token_hash?: string; type?: string } | null }
-  | { kind: 'http-error' }
+  | { kind: 'http-error'; status: number | undefined }
   | { kind: 'no-answer' };
 
 async function askOnce(): Promise<Answer> {
@@ -72,7 +74,7 @@ async function askOnce(): Promise<Answer> {
     const ctx = (error as { context?: unknown }).context;
     const status = ctx instanceof Response ? ctx.status : undefined;
     // A 404 means the function is not deployed: treat as no answer.
-    if ((error as { name?: string }).name === 'FunctionsHttpError' && status !== 404) return { kind: 'http-error' };
+    if ((error as { name?: string }).name === 'FunctionsHttpError' && status !== 404) return { kind: 'http-error', status };
     return { kind: 'no-answer' };
   } catch {
     return { kind: 'no-answer' };
@@ -85,8 +87,36 @@ async function fail(signOut: SwapSignOut): Promise<SwapResult> {
   return 'failed';
 }
 
+function withLimit<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('verify_timeout')), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+/** One ask per browser, not per page: tabs share the session, so they share this lock. */
+function withBrowserLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Partial<Navigator>).locks : undefined;
+  if (!locks || typeof locks.request !== 'function') return fn(); // no Web Locks: today's behaviour
+  return locks.request('account-swap', fn) as Promise<T>;
+}
+
+/** The user id of the session stored now (another tab may have swapped or signed out). */
+async function storedUserId(): Promise<string | null | undefined> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user?.id ?? null;
+  } catch {
+    return undefined; // unknown: carry on as before
+  }
+}
+
 async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> {
   const userId = session.user.id;
+  const current = await storedUserId();
+  // Another tab already swapped (or signed out): never touch the session it stored.
+  if (current !== undefined && current !== userId) return 'none';
+  if (settled.has(userId)) return 'none';
   let answer = await askOnce();
   if (answer.kind === 'no-answer') answer = await askOnce();
 
@@ -94,7 +124,11 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
     // Page reload of an existing session: keep it, ask again next time.
     return isFreshSignIn(session) ? fail(signOut) : 'none';
   }
-  if (answer.kind === 'http-error') return fail(signOut);
+  // Old session + server error keeps the session (the server never swaps an old
+  // session anyway); only a fresh sign-in or a 403 refusal signs out.
+  if (answer.kind === 'http-error') {
+    return (answer.status === 403 || isFreshSignIn(session)) ? fail(signOut) : 'none';
+  }
 
   const data = answer.data;
   if (!data || data.ok !== true) return fail(signOut);
@@ -106,10 +140,10 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
 
   setSwapPhase('opening', maskEmail(session.user.email));
   try {
-    const { data: verified, error } = await supabase.auth.verifyOtp({
+    const { data: verified, error } = await withLimit(supabase.auth.verifyOtp({
       token_hash: data.token_hash,
       type: (data.type ?? 'email') as 'email',
-    });
+    }), VERIFY_LIMIT_MS);
     if (error) return fail(signOut);
     settled.add(userId);
     const newId = verified?.user?.id ?? verified?.session?.user?.id;
@@ -128,7 +162,7 @@ export function settleAccountSwap(session: Session | null | undefined, signOut: 
   if (settled.has(userId)) return Promise.resolve('none');
   const existing = inFlight.get(userId);
   if (existing) return existing;
-  const p = run(session, signOut).finally(() => { inFlight.delete(userId); });
+  const p = withBrowserLock(() => run(session, signOut)).finally(() => { inFlight.delete(userId); });
   inFlight.set(userId, p);
   return p;
 }
