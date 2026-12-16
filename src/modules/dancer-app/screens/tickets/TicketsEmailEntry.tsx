@@ -10,7 +10,7 @@ import { AccountLinkPanel } from './AccountLinkPanel';
 
 export const ENTRY_OPEN = 'Have tickets under another email? Add it';
 export const ENTRY_ERROR = 'Couldn\u2019t check your emails.';
-export const ENTRY_LOAD_FAILED = 'We couldn\u2019t open that. Check your connection and try again.';
+const ENTRY_LOAD_FAILED = 'We couldn\u2019t open that. Check your connection and try again.';
 
 const loadAddEmail = () => lazyWithRetry(() => import('@/components/account/AddEmail'));
 
