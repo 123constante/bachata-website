@@ -35,8 +35,6 @@ export type DraftV3 = {
   roles: readonly BuyerRole[];
   styles: readonly string[];
   band: YearBandV3 | null;
-  /** Years ladder (flags.yearsLadder): the picked START YEAR. When present it, not `band`, decides the years step. */
-  year?: number | null;
   /** null = not answered. */
   lookingForPartner: boolean | null;
   partnerRole: string | null;
@@ -76,7 +74,7 @@ export const stepIsSatisfied = (step: StepV3, d: DraftV3): boolean => {
   switch (step) {
     case 'roles': return d.roles.length >= 1;
     case 'styles': return d.styles.length >= 1;
-    case 'years': return d.year !== undefined ? d.year !== null : d.band !== null;
+    case 'years': return d.band !== null;
     case 'partner':
       if (d.lookingForPartner === null) return false;
       return d.lookingForPartner ? partnerCanSave(d) : true;
