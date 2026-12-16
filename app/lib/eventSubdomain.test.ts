@@ -67,6 +67,12 @@ describe("parseEventHost (rows 1, 4, 5, 7)", () => {
     expect(parseEventHost(`${l}.bachatacalendar.co.uk`)).toEqual({ kind: "none" });
     expect(parseEventHost(`www.${l}.bachatacalendar.co.uk`)).toEqual({ kind: "none" });
   });
+
+  it("media (the image CDN host, S12) is reserved, never an event", () => {
+    expect(RESERVED_LABELS).toContain("media");
+    expect(parseEventHost("media.bachatacalendar.co.uk")).toEqual({ kind: "none" });
+    expect(isSubdomainLabel("media")).toBe(false);
+  });
 });
 
 describe("night paths (row 2)", () => {

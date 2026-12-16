@@ -4,6 +4,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import type { ProfileCompletionStatus, ProfileField, RatingGate } from "@/lib/profileCompletion";
 import { clearPersonScopedStorage } from "@/lib/personScopedStorage";
+import { markSignedOut } from "@/lib/sharedSessionStorage";
 import { flags } from "@/lib/featureFlags";
 import { syncSignedInHint } from "@/lib/signedInHint";
 import {
@@ -215,6 +216,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       new Promise<boolean>((done) => setTimeout(() => done(false), SIGN_OUT_SERVER_WAIT_MS)),
     ]);
 
+    // B2: shared-session switch on, this ends the session on every subdomain too (bc_out=1, bc_sess*
+    // gone) so www does not sign back in from its local copy. Switch off: a no-op. Never throws.
+    markSignedOut();
     clearPersonScopedStorage();
 
     if (opts?.leave) {

@@ -14,6 +14,7 @@ export const EVENT_SUBDOMAIN_WWW_HOME = `https://www.${EVENT_SUBDOMAIN_DOMAIN}/`
 /** Labels that are infrastructure, never events. Keep in sync with vercel.json. */
 export const RESERVED_LABELS: readonly string[] = [
   "www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs",
+  "media",
 ];
 
 /** Server env EVENT_SUBDOMAIN_TEST_LABELS: comma list of labels served on their own
