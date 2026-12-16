@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type ReactNode } from 'react';
 import { Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,9 @@ import { readRaw, write, readCodeStep, rememberCodeStep, forgetCodeStep } from '
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
+import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/termsConsent';
+import '@/pages/authPoster.css';
 
 import { NeonPhoto } from '@/modules/dancer-app/screens/onboarding/neon/NeonPhoto';
 import '@/modules/dancer-app/screens/onboarding/neon/neon.css';
@@ -39,7 +42,22 @@ interface MagicLinkConfirmationProps {
   extraAction?: { label: string; onClick: () => void };
   /** Neon code screen: raffle claimants only (v3 flag AND returnTo=/raffle/win/...). */
   raffleClaim?: boolean;
+  /** Sign-up poster look (flags.dancerSignupPoster): the poster code screen. Off = today's screen. */
+  poster?: boolean;
 }
+
+/** The poster page: top strip, scrolling middle, one big button and its "why" line. Loads the poster fonts once. */
+export const PosterFrame = ({ children, action, why }: { children: ReactNode; action: ReactNode; why?: string }) => {
+  useEffect(() => { loadGigPosterFonts(); }, []);
+  return (
+    <div data-look="poster" className="ap" data-testid="poster-frame">
+      <div className="ap-top" />
+      <div className="ap-mid">{children}</div>
+      {action}
+      <div className="ap-why" role="status">{why}</div>
+    </div>
+  );
+};
 
 const COOLDOWN = OTP_RESEND_COOLDOWN_SECONDS;
 const CODE_LENGTH = OTP_CODE_LENGTH;
@@ -84,6 +102,10 @@ const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
+/** Poster look wording (frozen mockup): no "check the latest email"; the count uses the live MAX_WRONG_CODES. */
+export const posterWrongCodeMessage = (triesLeft: number): string =>
+  `That code is not right. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
+
 /** How long a send may be pending before its button says "Still sending". */
 export const STILL_SENDING_MS = 3000;
 
@@ -101,7 +123,7 @@ export function useStillSending(pending: boolean): boolean {
 
 export const sendingLabel = (stillSending: boolean) => (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>);
 
-const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false }: MagicLinkConfirmationProps) => {
+const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false, poster = false }: MagicLinkConfirmationProps) => {
   const [countdown, setCountdown] = useState(COOLDOWN);
   const [isResending, setIsResending] = useState(false);
   const stillSending = useStillSending(isResending);
@@ -110,11 +132,16 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   const [isVerifying, setIsVerifying] = useState(false);
   const [wrongCodes, setWrongCodes] = useState(() => storedWrongCodes(email));
   const [expired, setExpired] = useState(false);
+  // Poster: the last code the server judged wrong (never sent again) and a 429 wait on "Send a new code".
+  const [refusedCode, setRefusedCode] = useState('');
+  const [tooSoon, setTooSoon] = useState(false);
   const locked = wrongCodes >= MAX_WRONG_CODES;
   const verifying = useRef(false);
   // The last code sent for checking: a kept wrong code is never sent again unchanged.
   const lastTried = useRef('');
   const sentAt = useRef(storedSentAt(email));
+
+  useEffect(() => { if (countdown <= 0) setTooSoon(false); }, [countdown]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -127,6 +154,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
 
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
+    if (poster && token === refusedCode) return;
     verifying.current = true;
     lastTried.current = token;
     setIsVerifying(true);
@@ -155,9 +183,11 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         shown = EXPIRED_MESSAGE;
       } else if (isInvalid) {
         const wrong = wrongCodes + 1;
+        setRefusedCode(token);
         setWrongCodes(wrong);
         storeWrongCodes(email, wrong);
-        shown = wrong >= MAX_WRONG_CODES ? LOCKED_MESSAGE : wrongCodeMessage(MAX_WRONG_CODES - wrong);
+        const left = MAX_WRONG_CODES - wrong;
+        shown = wrong >= MAX_WRONG_CODES ? LOCKED_MESSAGE : poster ? posterWrongCodeMessage(left) : wrongCodeMessage(left);
       } else {
         shown = 'We could not check that code. Please try again.';
         // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
@@ -220,8 +250,10 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
       // H7: only a send that landed, or a "too soon" refusal (wait it out), restarts the wait;
       // a plain failure can be retried at once. The reason shows under the box (resendError).
       if (outcome !== 'failed') setCountdown(COOLDOWN);
+      setTooSoon(outcome === 'wait');
       if (outcome === 'sent') {
         sentAt.current = Date.now();
+        setRefusedCode('');
         setCode('');
         setCodeError(null);
         setExpired(false);
@@ -232,6 +264,71 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
       setIsResending(false);
     }
   };
+
+  // Poster look: the 8th digit submits by itself (verify guards a double fire and a repeat of a refused code).
+  const onPosterCode = (value: string) => {
+    const cleaned = value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    setCode(cleaned);
+    if (codeError && !expired && !locked) setCodeError(null);
+    if (cleaned.length === CODE_LENGTH && cleaned !== lastTried.current) void verify(cleaned);
+  };
+
+  if (poster && !raffleClaim) {
+    const dead = locked || expired;
+    const resting = countdown > 0 && !dead;
+    // A failed "Send a new code" is shown even when the box is locked or run out.
+    const message = dead ? resendError || (locked ? LOCKED_MESSAGE : codeError) : codeError || resendError;
+    const legal = (
+      <>
+        <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer">Terms</a> and{' '}
+        <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">Privacy</a>.
+      </>
+    );
+    const notReady = code.length < CODE_LENGTH || isVerifying || code === refusedCode;
+    return (
+      <PosterFrame
+        why={dead || isResending || isVerifying ? '' : notReady ? 'Enter the code to continue.' : ''}
+        action={
+          <button
+            type="button"
+            className="ap-go"
+            disabled={dead ? isResending || tooSoon : notReady}
+            onClick={() => (dead ? void handleResend() : void verify(code))}
+          >
+            {dead ? (isResending ? sendingLabel(stillSending) : tooSoon ? `Send a new code (${countdown}s)` : 'Send a new code') : isVerifying ? <>Checking&hellip;</> : 'Sign me in'}
+          </button>
+        }
+      >
+        <h1>Check your email</h1>
+        <p>{codeError || dead ? 'Type the 8-digit code we sent.' : 'Click the link in the email, or enter the 8-digit code from it.'}</p>
+        <input
+          id="email-code"
+          className="ap-f ap-code"
+          value={code}
+          onChange={(e) => onPosterCode(e.target.value)}
+          readOnly={isVerifying || dead}
+          autoFocus
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          placeholder={CODE_LABEL}
+          aria-label={CODE_LABEL}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={ERROR_ID}
+        />
+        <p id={ERROR_ID} role="alert" aria-live="assertive" className="ap-err">{message}</p>
+        {!dead && showConsent && <p className="ap-tc" data-testid="auth-consent">Entering the code confirms you agree to our {legal}</p>}
+        {!dead && <p className="ap-tc">Already have an account? Use the email you signed up with.</p>}
+        {!dead && (
+          <button type="button" className="ap-q" disabled={resting || isResending} onClick={handleResend}>
+            {isResending ? sendingLabel(stillSending) : resting ? `Resend code (${countdown}s)` : 'Resend code'}
+          </button>
+        )}
+        <button type="button" className="ap-q" onClick={onChangeEmail}>Use a different email</button>
+        {extraAction && <button type="button" className="ap-q" onClick={extraAction.onClick}>{extraAction.label}</button>}
+      </PosterFrame>
+    );
+  }
 
   if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) {
     const resting = countdown > 0 && !locked && !expired;
