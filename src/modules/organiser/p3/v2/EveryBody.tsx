@@ -351,7 +351,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const weeklyWord = ws.endedOn ? repeats : `Weekly on ${day}`;
   return (
     <>
-      {pausedCardOn && <PausedCard ws={ws} saveNow={saveNow} onResume={() => void resumeNow()} resuming={resuming} onSeeDates={onOpenDates} onSeeTickets={onOpenTickets}
+      {pausedCardOn && <PausedCard ws={ws} saveNow={saveNow} onResume={() => void resumeNow()} resuming={resuming} onSeeDates={onOpenDates}
         keep={pauseParam === 'keep'} openPicker={pauseParam === 'pushback'} onParamUsed={onPauseParamUsed} onNotPaused={() => setPausedNote(PAUSED_CARD.gone)} />}
       {pausedNote && <p className="pp-note" role="status" data-testid="paused-gone">{pausedNote}</p>}
       {newStatus && (

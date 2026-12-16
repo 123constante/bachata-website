@@ -56,3 +56,32 @@ Coverage: 9 items, 3 GAPs found (6, 7, 8), 3 fixed, 0 left; items 1-2 checked pe
 ## Fix run dt_2261bdc00344 (blocked wording)
 - Tests (table 3 mixes x pause/change): run on unfixed code first: all-day-only and mixed failed (4 red); after fix p3/v2 suite 119 files / 1581 tests green. tsc: 0 errors in touched files (checked after fix). check:mojibake clean.
 - Not verified: 390x844 browser walk (not run in this session), preview URL, PR check status (no GitHub API here), real prod refusal.
+
+## Fix 2 run dt_bd870933f7ee (day-only row opens the orders list)
+Problem: the day-only row called `onSeeTickets` -> `/events/:id/tickets` (TicketList offers "See who bought" only when ended; TicketsV2 has no refund code), so "Refund those day tickets first" pointed at a control not on screen.
+
+### INVENTORY (blocked sheet hosts and where each row kind leads; file:line before this fix)
+| # | Item | Host / where | Leads to | Status |
+|---|---|---|---|---|
+| 1 | Night row (occurrenceId set) | EventStatusSheets.tsx:190-196, plain date text | nowhere (text) | OK, unchanged |
+| 2 | Day-only row | EventStatusSheets.tsx:191-192 | was `/events/:id/tickets` (no refund control) | FIXED: opens orders list (`DayTicketOrders`) |
+| 3 | Host A: Pause until | useEventStatus.tsx (`onSeeTickets`), was `p.onOpenTickets` | was navigate to tickets | FIXED |
+| 4 | Host B: Change the date | PausedCard.tsx (`onSeeTickets`), was prop from EveryBody.tsx:354 | was navigate to tickets | FIXED (prop removed, card owns the overlay) |
+| 5 | "Go to those dates" (evs-see-dates) | EventStatusSheets.tsx:197 | dates screen | unchanged |
+| 6 | "Pick another day" (evs-pick-another) | EventStatusSheets.tsx:198, always shown | back to picker | unchanged: a sheet of only day-only rows never dead-ends |
+| 7 | organiserTicketing off | `canOpenDayOrders()` false -> `onSeeTickets` undefined | row stays plain text | NEW, tested |
+Coverage: 7 items, 2 GAPs (2, 3/4 same cause), both fixed, 0 left.
+
+### Orders list can refund a day-ticket order with no night (read in code)
+- `fetchOrders(typeIds)` (tickets/ticketsApi.ts:200-230) selects by `ticket_type_id` only; no occurrence filter, so a day order whose type has no night is returned.
+- Refund gate is `refundable(o)` = status paid and money left (ticketModel.ts:615) plus owner role (TicketsEntry.tsx:342, :406); occurrence is not read. So the refund action is enabled for it for an owner. A manager gets "ask the owner" (existing behaviour, same as any order).
+- Not verified against a live order (no write path from here).
+
+### Change
+- `DayTicketOrders` + `canOpenDayOrders` in EventStatusSheets.tsx: lazy `<TicketsEntry seriesId startOn="orders" onOrdersClose/>` (same as TicketList.tsx:183), independent of ticketEditorV3. Both hosts hold `dayOrders` state; the sheet closes first, closing the overlay unmounts it (no stuck overlay, page not locked: it is the same overlay TicketList uses).
+- EveryBody.tsx drops the now-unused `onSeeTickets` prop pass (one line, outside the brief list).
+
+### Verified
+- Tests: new `W8b fix 2` block (3 tests: PausedCard host, EventStatus host, organiserTicketing off). Run on the UNFIXED code first: 2 failed (both hosts), the off-case passes (it asserts unchanged behaviour). After fix: p3/v2 119 files / 1584 tests green. check:mojibake clean.
+- tsc run on this commit (`tsc -p tsconfig.app.json --noEmit`): 0 errors in branch files.
+- Not verified: 390x844 browser walk, preview URL, PR #3332 check status (no GitHub API here), a real refund from the opened list, TicketsEntry itself (mocked in the test; it is the existing component).

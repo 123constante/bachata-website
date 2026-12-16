@@ -14,7 +14,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
-import { CancelAllSheet, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet } from './EventStatusSheets';
+import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, canOpenDayOrders } from './EventStatusSheets';
 import { pauseNights, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
@@ -65,6 +65,7 @@ export function EventStatus(p: Props) {
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<string>('');
   const [working, setWorking] = useState(false);
+  const [dayOrders, setDayOrders] = useState(false);
   const [pauseFail, setPauseFail] = useState<{ text: string; network: boolean } | null>(null);
 
   const allowed = (home.data?.organisers ?? []).some((o) => (o.role === 'owner' || o.role === 'manager') && o.series.some((x) => x.id === s.id));
@@ -150,8 +151,9 @@ export function EventStatus(p: Props) {
       {open === 'pause' && flags.pauseUntil && (
         <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={close}
           onConfirm={(b) => void pauseUntil(b)} onSeeDates={() => { close(); navigate(P3_PATHS.eventDates(s.id)); }}
-          onSeeTickets={p.onOpenTickets ? () => { close(); p.onOpenTickets?.(); } : undefined} onClearFailure={() => setPauseFail(null)} />
+          onSeeTickets={canOpenDayOrders() ? () => { close(); setDayOrders(true); } : undefined} onClearFailure={() => setPauseFail(null)} />
       )}
+      {dayOrders && <DayTicketOrders seriesId={s.id} onClose={() => setDayOrders(false)} />}
       {open === 'cancelall' && (
         <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={close} onRetrySold={retrySold}
           onSeeBuyers={() => p.onOpenTickets?.()} onConfirm={() => void cancelAll()} />

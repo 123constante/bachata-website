@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PauseCalendar } from './PauseCalendar';
 import { REMOVE_STAYS_SUB, removeBlocked } from '../data/eventPage';
@@ -8,6 +9,18 @@ import {
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
 import './eventStatus.css';
+
+const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
+
+/**
+ * W8b fix 2: where a day-tickets-only row of the blocked sheet leads. The orders list with its refund sheet (startOn orders), the
+ * same overlay TicketList opens, so it works with ticketEditorV3 on or off. Both hosts of the blocked sheet use it. Off (no
+ * organiserTicketing) = no orders list, so the row stays plain text. Closing returns to the event screen: the overlay unmounts.
+ */
+export const canOpenDayOrders = (): boolean => flags.organiserTicketing;
+export function DayTicketOrders({ seriesId, onClose }: { seriesId: string; onClose: () => void }) {
+  return <Suspense fallback={null}><TicketsEntry seriesId={seriesId} startOn="orders" onOrdersClose={onClose} /></Suspense>;
+}
 
 /** Props every status sheet shares. A sheet never closes itself on confirm: the parent does, after a saved change. */
 export interface EventStatusCommon {

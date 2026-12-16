@@ -5,7 +5,7 @@ import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { setBackOnCommand } from '../../shared/seriesCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { mapPauseError, pauseRanNothing } from '../data/pauseError';
-import { PauseUntilSheet } from './EventStatusSheets';
+import { DayTicketOrders, PauseUntilSheet, canOpenDayOrders } from './EventStatusSheets';
 import { PAUSED_CARD, allNightsCancelled, dayMonth, longDay, pauseNights, pausedEveryLine } from './eventStatusModel';
 import { upcomingOf } from './editorModel';
 import { isDraftEvent } from './GoLiveBar';
@@ -28,10 +28,8 @@ export function pausedCardShows(ws: EventWorkspace, today: string, flagOn: boole
  * written, the card shows highlighted. `openPicker` = the email's Push back link opens the picker once. A lost answer keeps the
  * command's idempotency key for the retry (saveNow's hold); a definite refusal drops it (W8a, pauseRanNothing).
  */
-export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, onSeeTickets, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
+export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep = false, openPicker = false, onParamUsed, onNotPaused }: {
   ws: EventWorkspace; saveNow: OnSave; onResume: () => void; resuming?: boolean; onSeeDates?: () => void;
-  /** W8b: a blocked row with day tickets only (no night row) opens the series' tickets screen. */
-  onSeeTickets?: () => void;
   keep?: boolean; openPicker?: boolean; onParamUsed?: () => void;
   /** The server says the event is not paused any more: the PAGE shows the words (this card unmounts after the refresh). */
   onNotPaused?: () => void;
@@ -44,6 +42,8 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, onSeeT
   /** Push back (email link): only dates AFTER the current back-on date are offered. Change the date offers every coming night. */
   const [push, setPush] = useState(openPicker);
   const [busy, setBusy] = useState(false);
+  /** W8b fix 2: a day-tickets-only blocked row opens the orders list (its refund sheet) over this page. */
+  const [dayOrders, setDayOrders] = useState(false);
   const [fail, setFail] = useState<{ text: string; network: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const today = londonTodayKey();
@@ -102,8 +102,9 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, onSeeT
       {open && (
         <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
           onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }}
-          onSeeTickets={onSeeTickets ? () => { setOpen(false); onSeeTickets(); } : undefined} />
+          onSeeTickets={canOpenDayOrders() ? () => { setOpen(false); setDayOrders(true); } : undefined} />
       )}
+      {dayOrders && <DayTicketOrders seriesId={s.id} onClose={() => setDayOrders(false)} />}
     </div>
   );
 }

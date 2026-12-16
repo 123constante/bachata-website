@@ -8,6 +8,17 @@ import { PauseUntilSheet } from '../EventStatusSheets';
 import { PausedCard, pausedCardShows } from '../PausedCard';
 import { pauseFailure } from '../eventStatusModel';
 import { setBackOnCommand } from '../../../shared/seriesCommands';
+import { MemoryRouter } from 'react-router-dom';
+import { EventStatus } from '../useEventStatus';
+import { flags } from '@/lib/featureFlags';
+
+vi.mock('../../tickets/TicketsEntry', () => ({
+  TicketsEntry: ({ seriesId, startOn, onOrdersClose }: { seriesId: string; startOn?: string; onOrdersClose?: () => void }) => (
+    <div data-testid="orders-overlay" data-series={seriesId} data-start={startOn}><button type="button" data-testid="orders-close" onClick={onOrdersClose}>x</button></div>
+  ),
+}));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: { organisers: [{ role: 'owner', series: [{ id: 's1' }] }] } }) }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [{ label: 'No reason' }], isError: false, refetch: vi.fn() }) }));
 
 afterEach(cleanup);
 const TODAY = '2026-12-15';
@@ -125,5 +136,51 @@ describe('W8b set_back_on payload: Push back vs Change the date', () => {
     expect(pausedCardShows(mkWs('2026-12-23'), TODAY, false)).toBe(false);
     expect(setBackOnCommand('2027-01-06')).toEqual({ kind: 'series.set_back_on', payload: { back_on: '2027-01-06' } });
     expect(setBackOnCommand(null, { afterCurrent: false })).toEqual({ kind: 'series.set_back_on', payload: { back_on: null } });
+  });
+});
+
+describe('W8b fix 2: a day-tickets-only row opens the orders list from BOTH hosts', () => {
+  const DAY = { text: `invalid_transition: pause_blocked_by_bookings ${JSON.stringify([{ date: '2026-12-24', occurrence_id: null }, { date: '2026-12-23', occurrence_id: 'o1' }])}`, network: false };
+  const refused = (raw = DAY) => vi.fn(async () => ({ ok: false, error: 'x', raw }));
+  const on = flags as unknown as { organiserTicketing: boolean; pauseUntil: boolean };
+  const prev = { t: on.organiserTicketing, p: on.pauseUntil };
+  afterEach(() => { on.organiserTicketing = prev.t; on.pauseUntil = prev.p; });
+  const proof = async () => {
+    fireEvent.click(await screen.findByTestId('evs-blocked-tickets'));
+    const o = await screen.findByTestId('orders-overlay');
+    expect(o.getAttribute('data-start')).toBe('orders');
+    expect(o.getAttribute('data-series')).toBe('s1');
+    expect(screen.queryByTestId('evs-blocked-nights')).toBeNull();
+    fireEvent.click(screen.getByTestId('orders-close'));
+    expect(screen.queryByTestId('orders-overlay')).toBeNull();
+  };
+  it('PausedCard (Change the date): the row opens orders, closing returns, the sheet is gone', async () => {
+    on.organiserTicketing = true;
+    render(<QueryClientProvider client={new QueryClient()}><PausedCard ws={mkWs('2026-12-23')} saveNow={refused() as never} onResume={vi.fn()} /></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('paused-change'));
+    fireEvent.click(screen.getAllByTestId('evs-quick')[0]);
+    fireEvent.click(screen.getByTestId('evs-confirm'));
+    await proof();
+  });
+  it('EventStatus (Pause until): the row opens orders, closing returns', async () => {
+    on.organiserTicketing = true;
+    on.pauseUntil = true;
+    const ws = mkWs(null, 'live');
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EventStatus ws={ws} weekly saveNow={refused() as never} day="Wednesday" /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('evs-link'));
+    fireEvent.click(await screen.findByTestId('evs-pause-instead'));
+    fireEvent.click((await screen.findAllByTestId('evs-quick'))[0]);
+    fireEvent.click(screen.getByTestId('evs-confirm'));
+    await proof();
+  });
+  it('organiserTicketing off: the day-only row is plain text, no button', async () => {
+    on.organiserTicketing = false;
+    render(<QueryClientProvider client={new QueryClient()}><PausedCard ws={mkWs('2026-12-23')} saveNow={refused() as never} onResume={vi.fn()} /></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('paused-change'));
+    fireEvent.click(screen.getAllByTestId('evs-quick')[0]);
+    fireEvent.click(screen.getByTestId('evs-confirm'));
+    expect(await screen.findByTestId('evs-blocked-day-only')).toBeTruthy();
+    expect(screen.queryByTestId('evs-blocked-tickets')).toBeNull();
+    expect(screen.getByTestId('evs-pick-another')).toBeTruthy();
   });
 });
