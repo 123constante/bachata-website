@@ -67,6 +67,24 @@ describe('W8b blocked sheet: a date with day tickets only (occurrence_id null)',
   });
 });
 
+describe('W8b blocked sheet wording by row mix (table)', () => {
+  const N = { date: '2026-12-23', occurrence_id: 'o1' };
+  const D = { date: '2026-12-24', occurrence_id: null };
+  const table = [
+    { name: 'all day-only', rows: [D, { ...D, date: '2026-12-26' }], pause: 'Refund those day tickets first. Then pause. Or pick a later return day.', change: 'Refund those day tickets first. Then change the date. Or pick a later return day.', goTo: false },
+    { name: 'mixed', rows: [N, D], pause: 'Cancel those nights and refund the day tickets first. Then pause. Or pick a later return day.', change: 'Cancel those nights and refund the day tickets first. Then change the date. Or pick a later return day.', goTo: true },
+    { name: 'no day-only', rows: [N, { ...N, date: '2026-12-30' }], pause: 'Cancel those dates first so everyone is told. Then pause. Or pick a later return day.', change: 'Cancel those dates first so everyone is told. Then change the date. Or pick a later return day.', goTo: true },
+  ];
+  for (const c of table) for (const change of [false, true]) {
+    it(`${c.name} / ${change ? 'change' : 'pause'}`, () => {
+      render(<PauseUntilSheet name="Coco Loco" nights={NIGHTS} today={TODAY} failure={block(c.rows)} change={change} onClose={vi.fn()} onConfirm={vi.fn()} onClearFailure={vi.fn()} onSeeDates={vi.fn()} onSeeTickets={vi.fn()} />);
+      expect(document.querySelector('.pu-help')?.textContent).toBe(change ? c.change : c.pause);
+      expect(!!screen.queryByTestId('evs-see-dates')).toBe(c.goTo);
+      expect(screen.getByTestId('evs-pick-another')).toBeTruthy();
+    });
+  }
+});
+
 const mkWs = (backOn: string | null, lifecycle = 'paused') => ({
   series: { id: 's1', name: 'Coco Loco', version: 4, lifecycle_status: lifecycle, removed_dates: [] },
   dates: NIGHTS.map((d, i) => ({ id: `o${i}`, occurrence_date: d, lifecycle_status: 'scheduled' })),

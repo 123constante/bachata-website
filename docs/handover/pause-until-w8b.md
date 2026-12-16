@@ -38,3 +38,21 @@ Preview: needs owner: the Vercel API is blocked by this session's network policy
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiAyZkDPMbsNonp8mV6
+
+## INVENTORY.md (blocked sheet, fix dt_2261bdc00344; file:line on the fixed code)
+| # | String / control | Where | Status |
+|---|---|---|---|
+| 1 | Title "Can't pause yet" / "Can't change the date yet" | eventStatusModel.ts:187, :212; EventStatusSheets.tsx:174 | OK: no "cancel" wording, unchanged (brief 4) |
+| 2 | Head "N dates [before D] have people booked" | eventStatusModel.ts:188; EventStatusSheets.tsx:176 | OK: no "cancel" wording, unchanged (brief 4) |
+| 3 | Row: night "Wed 23 Dec" | EventStatusSheets.tsx:181 | OK |
+| 4 | Row: day-only "<date> · Day tickets sold for this date" (taps to tickets) | eventStatusModel.ts:dayTicketsOnly; EventStatusSheets.tsx:177-180 | OK |
+| 5 | Help, no day-only rows (pause / change) | eventStatusModel.ts:blockedHelp, changeBlockedHelp | unchanged |
+| 6 | Help, all day-only (pause / change) | eventStatusModel.ts:blockedHelpDayOnly, changeBlockedHelpDayOnly | FIXED (was "Cancel those dates first": GAP) |
+| 7 | Help, mixed (pause / change) | eventStatusModel.ts:blockedHelpMixed, changeBlockedHelpMixed | FIXED (GAP) |
+| 8 | Button "Go to those dates" (evs-see-dates) | EventStatusSheets.tsx:184 | FIXED: hidden when all rows day-only (GAP: pointed at dates that cannot be cancelled) |
+| 9 | Button "Pick another day" (evs-pick-another) | EventStatusSheets.tsx:185 | OK, always shown |
+Coverage: 9 items, 3 GAPs found (6, 7, 8), 3 fixed, 0 left; items 1-2 checked per brief 4 and left alone.
+
+## Fix run dt_2261bdc00344 (blocked wording)
+- Tests (table 3 mixes x pause/change): run on unfixed code first: all-day-only and mixed failed (4 red); after fix p3/v2 suite 119 files / 1581 tests green. tsc: 0 errors in touched files (checked after fix). check:mojibake clean.
+- Not verified: 390x844 browser walk (not run in this session), preview URL, PR check status (no GitHub API here), real prod refusal.

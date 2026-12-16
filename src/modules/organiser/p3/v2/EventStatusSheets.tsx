@@ -165,6 +165,11 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   }
 
   if (fail?.kind === 'blocked') {
+    const dayOnly = fail.nights.filter((n) => n.occurrenceId === null).length;
+    const allDayOnly = dayOnly > 0 && dayOnly === fail.nights.length;
+    const blockedHelp = dayOnly === 0 ? (p.change ? T.changeBlockedHelp : T.blockedHelp)
+      : allDayOnly ? (p.change ? T.changeBlockedHelpDayOnly : T.blockedHelpDayOnly)
+      : (p.change ? T.changeBlockedHelpMixed : T.blockedHelpMixed);
     return (
       <PU onClose={p.onClose} title={p.change ? T.changeBlockedTitle : T.blockedTitle}>
         <div className="pu-card pu-red">
@@ -175,8 +180,8 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
               : <>{longDay(n.date, p.today)} &middot; {T.dayTicketsOnly}</>}</li>
             : <li key={`n${i}`}>{longDay(n.date, p.today)}</li>))}</ul>
         </div>
-        <p className="pu-help">{p.change ? T.changeBlockedHelp : T.blockedHelp}</p>
-        <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>
+        <p className="pu-help">{blockedHelp}</p>
+        {allDayOnly ? null : <button type="button" className="pu-go" data-testid="evs-see-dates" onClick={p.onSeeDates ?? p.onClose}>{T.goToDates}</button>}
         <button type="button" className="pu-btn" data-testid="evs-pick-another" onClick={back}>{T.pickAnother}</button>
       </PU>
     );
