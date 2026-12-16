@@ -21,6 +21,9 @@ const AccountSwapGate = lazyWithRetry(() =>
   import("@/components/AccountSwapGate").then((m) => ({ default: m.AccountSwapGate })),
 );
 
+export const SeveralEmailsGate = () =>
+  flags.severalEmails ? (<Suspense fallback={null}><AccountSwapGate /></Suspense>) : null;
+
 // Global query defaults: 60s staleTime, single retry, refetch on window focus.
 // Per-query staleTimes (2--5 min) still override where set.
 //
@@ -147,7 +150,7 @@ export const AppProviders = ({ children, client }: { children: ReactNode; client
 export const AppShell = () => (
   <>
     <ScrollToTop />
-    {flags.severalEmails && (<Suspense fallback={null}><AccountSwapGate /></Suspense>)}
+    <SeveralEmailsGate />
     <CityProvider>
       <SearchProvider>
         {flags.nearMe ? (

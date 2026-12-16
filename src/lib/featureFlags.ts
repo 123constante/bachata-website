@@ -378,6 +378,8 @@ export const flags = {
   yearsLadder:         import.meta.env.VITE_ENABLE_YEARS_LADDER === 'true',
   // Several emails C1a: a sign-in made with a second email is swapped onto the main account (account-signin-swap) and screens 15/16 show. OFF = today exactly: no call, no listener, no screen. Remove by 2026-12-30.
   severalEmails:       import.meta.env.VITE_ENABLE_SEVERAL_EMAILS === 'true',
+  // Dancer sign-up redesign (poster look): email + code first, then 9 steps. OFF = today's sign-up exactly. Turn on with VITE_ENABLE_DANCER_SIGNUP_POSTER=true (Vercel env). Remove by 2026-12-30.
+  dancerSignupPoster:  import.meta.env.VITE_ENABLE_DANCER_SIGNUP_POSTER === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

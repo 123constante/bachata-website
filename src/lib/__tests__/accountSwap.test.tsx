@@ -67,7 +67,8 @@ describe('switch', () => {
   it('switch off makes no call: App mounts the gate only behind flags.severalEmails', async () => {
     const fs = await import('node:fs');
     const app = fs.readFileSync('src/App.tsx', 'utf8');
-    expect(app).toMatch(/\{flags\.severalEmails && \(<Suspense fallback=\{null\}><AccountSwapGate \/><\/Suspense>\)\}/);
+    expect(app).toMatch(/flags\.severalEmails \? \(<Suspense fallback=\{null\}><AccountSwapGate \/><\/Suspense>\) : null/);
+    expect(fs.readFileSync('app/root.tsx', 'utf8')).toContain('<SeveralEmailsGate />');
     // Lazy: OFF never fetches the gate or the Supabase client on first load.
     expect(app).toMatch(/const AccountSwapGate = lazyWithRetry\(\(\) =>\s+import\("@\/components\/AccountSwapGate"\)/);
     expect(app).not.toMatch(/^import[^;]*(AccountSwapGate|accountSwap|supabase\/client)/m);

@@ -4,7 +4,7 @@ Behind `flags.severalEmails` (`VITE_ENABLE_SEVERAL_EMAILS=true`, remove by 2026-
 
 - `src/lib/accountSwap.ts` (new): `settleAccountSwap(session, signOut)` (pass `signOut` from `useAuth`) and a small subscribable `{phase, maskedEmail}` state. One flight per user id; joined:false or swapped-into ids are not asked again. joined:true shows `opening`, then verifyOtp({token_hash,type}). An HTTP error, a failed verifyOtp, or no answer (retried once) on a fresh sign-in leads to the useAuth signOut (the one choke point) and `failed`. No answer on an old session keeps the session. A 404 counts as no answer (function not deployed).
 - `src/components/AccountSwapGate.tsx` (new): onAuthStateChange SIGNED_IN/INITIAL_SESSION, deferred with setTimeout 0. Shows screens 15 and 16 with the brief's px values.
-- `src/App.tsx`: `AccountSwapGate` via `lazyWithRetry`, rendered as `{flags.severalEmails && (<Suspense fallback={null}><AccountSwapGate /></Suspense>)}` in AppShell. **AppShell is dead in production** (live root is `app/root.tsx`), so the gate is not mounted even with the switch ON: the next slice must mount it in `app/root.tsx`.
+- `src/App.tsx`: `AccountSwapGate` via `lazyWithRetry`, rendered as `{flags.severalEmails && (<Suspense fallback={null}><AccountSwapGate /></Suspense>)}` in AppShell. Also mounted in the live root `app/root.tsx` through `SeveralEmailsGate`.
 - `src/lib/featureFlags.ts`, `scripts/flag-expiry.json` (6th file, needed because check:flag-expiry requires every flag to have an expiry date).
 - `src/lib/__tests__/accountSwap.test.tsx`: one test per "what can go wrong" item, 18 tests.
 

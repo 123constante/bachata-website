@@ -16,7 +16,7 @@ import {
 // by links() below to preload it (Inter is otherwise discovered only after the
 // blocking stylesheet parses, guaranteeing a visible font swap on the h1).
 import interLatinWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import { AppProviders, createQueryClient, getBrowserQueryClient } from "@/App";
+import { AppProviders, createQueryClient, getBrowserQueryClient, SeveralEmailsGate } from "@/App";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { CityProvider } from "@/contexts/CityContext";
 import { SearchProvider } from "@/components/search/SearchProvider";
@@ -297,6 +297,7 @@ export default function Root() {
   return (
     <AppProviders client={queryClient}>
       <ScrollToTop />
+      <SeveralEmailsGate />
       {/* Pending-navigation feedback. Must sit INSIDE the router context
           (useNavigation) but outside AppChrome so it overlays the whole
           document, header and bottom nav included. */}

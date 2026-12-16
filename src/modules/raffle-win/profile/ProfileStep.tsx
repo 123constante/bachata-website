@@ -29,9 +29,12 @@ type Props = {
   children: ReactNode;
   /** Opt-in: replaces the "Continue" words (e.g. while a photo is checked). */
   continueLabel?: ReactNode;
+  /** Opt-in (flags.facePhoto2 zoom): the step brings its own heading and buttons, so the
+   * shell's heading is read by screen readers only and its Continue is not shown. */
+  bare?: boolean;
 };
 
-export function ProfileStep({ chrome, heading, canContinue, onContinue, children, continueLabel }: Props) {
+export function ProfileStep({ chrome, heading, canContinue, onContinue, children, continueLabel, bare = false }: Props) {
   const first = chrome.index === 0;
   return (
     <div className="flex min-h-full flex-col bg-[#150a1c] text-[#f7ecd9]">
@@ -67,9 +70,10 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
           </span>
         )}
         {first && chrome.intro && <p className="text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]">{chrome.intro}</p>}
-        <h2 className="text-[26px] font-extrabold leading-[1.05]">{heading}</h2>
+        <h2 className={bare ? 'sr-only' : 'text-[26px] font-extrabold leading-[1.05]'}>{heading}</h2>
         {children}
       </main>
+      {!bare && (
       <footer className="px-[20px] pb-[22px] pt-[12px]">
         <button
           type="button"
@@ -80,6 +84,7 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
           {continueLabel ?? 'Continue'}
         </button>
       </footer>
+      )}
     </div>
   );
 }

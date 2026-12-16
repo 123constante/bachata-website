@@ -1,0 +1,379 @@
+// @vitest-environment jsdom
+/**
+ * Brief face-photo2-s4: with flags.facePhoto2 on, the dancer photo screen FRAMES the crop at Next (never the original
+ * file). ok = today's preview; refused = the refused card (specs 3-6: reason + one button), nothing uploads; zoom = "We zoomed in",
+ * and only the zoomed square is saved, only after "Use this photo". Late answers are ignored. Flag off = main.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { FrameResult } from '@/lib/faceFrame';
+
+const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true } }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return {
+    ...real,
+    flags: new Proxy(real.flags, {
+      get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : k === 'facePhoto2' ? h.flags.facePhoto2 : Reflect.get(t, k)),
+    }),
+  };
+});
+vi.mock('@/hooks/useAuth', async (importOriginal) =>
+  (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
+
+import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { makeProfile, CITY_LONDON } from '@/modules/dancer-app/api/fixtures';
+import { photoScreenDeps } from '../photoScreenDeps';
+import { realPhotoDeps } from '../photoFlow';
+import { decodePhoto } from '../decodeImage';
+import { checkFacePhoto } from '@/lib/facePhoto';
+import { frameFacePhoto } from '@/lib/faceFrame';
+
+const NEW = 'https://img.example/new.jpg';
+const OLD = 'https://img.example/ana.jpg';
+const SQUARE = new Blob(['zoomed square'], { type: 'image/jpeg' });
+const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
+const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
+let uploaded: Blob[] = [];
+/** Run after each test even when it fails, so a held upload or an offline event cannot leak into the next test. */
+let undo: Array<() => void> = [];
+let crops: Blob[] = [];
+let frame: ReturnType<typeof vi.fn>;
+let check: ReturnType<typeof vi.fn>;
+const savedFlow = { ...realPhotoDeps };
+
+beforeEach(() => {
+  h.flags.facePhoto = false;
+  h.flags.facePhoto2 = true;
+  uploaded = [];
+  crops = [];
+  frame = vi.fn(async (): Promise<FrameResult> => ({ kind: 'ok' }));
+  check = vi.fn(async () => 'ok' as const);
+  photoScreenDeps.frame = frame as typeof frameFacePhoto;
+  photoScreenDeps.check = check as typeof checkFacePhoto;
+  photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
+  // Stubbed upload: nothing reaches storage.
+  photoScreenDeps.flow = {
+    upload: async (b) => { uploaded.push(b); return NEW; },
+    save: (url, current) => savedFlow.save(url, current),
+    deleteOld: async () => {},
+    log: () => {},
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctxStub as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb: BlobCallback) {
+    const b = new Blob(['crop'], { type: 'image/jpeg' });
+    crops.push(b);
+    cb(b);
+  });
+  let n = 0;
+  URL.createObjectURL = vi.fn(() => `blob:url-${++n}`);
+  URL.revokeObjectURL = vi.fn();
+});
+afterEach(() => {
+  undo.forEach((f) => f());
+  undo = [];
+  cleanup();
+  resetShell();
+  vi.restoreAllMocks();
+  photoScreenDeps.flow = realPhotoDeps;
+  photoScreenDeps.decode = decodePhoto;
+  photoScreenDeps.check = checkFacePhoto;
+  photoScreenDeps.frame = frameFacePhoto;
+});
+
+const FILE = new File(['original'], 'me.jpg', { type: 'image/jpeg' });
+const HAS_PHOTO = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Leader', avatar_url: OLD });
+const NO_PHOTO = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Leader', avatar_url: null });
+const zoomed = (): FrameResult => ({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 1024, height: 1024, blob: SQUARE });
+const deferred = <T,>() => {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+};
+const open = async (path = '/app/me/photo', profile = HAS_PHOTO) => {
+  const r = renderInShell({ path, backend: { profile } });
+  await screen.findByTestId('photo-input-library');
+  return r;
+};
+const toCrop = async () => {
+  await act(async () => { fireEvent.change(screen.getByTestId('photo-input-library'), { target: { files: [FILE] } }); });
+  await screen.findByTestId('photo-crop');
+};
+const next = async () => { await act(async () => { fireEvent.click(screen.getByTestId('photo-crop-done')); }); };
+const tap = async (name: RegExp) => { await act(async () => { fireEvent.click(screen.getByRole('button', { name })); }); };
+
+describe('before picking (spec 1)', () => {
+  it('no saved photo: v2 rule, the four examples, one "Upload photo" button', async () => {
+    await open('/app/me/photo', NO_PHOTO);
+    expect(screen.getByTestId('face-rule').textContent).toBe('Just you. A close photo of your face.');
+    expect(screen.getByTestId('face-examples')).toBeTruthy();
+    expect(screen.getByLabelText('Upload photo')).toBeTruthy();
+    expect(screen.queryByTestId('photo-input-camera')).toBeNull();
+    expect(screen.queryByText(/Choose from my photos/)).toBeNull();
+    // s4b: the spec title is an 18px h3 inside the card, with the button; no shell h1.
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    const title = screen.getByRole('heading', { level: 3 });
+    expect(title.textContent).toBe('Add your photo');
+    const card = title.parentElement as HTMLElement;
+    expect(card.contains(screen.getByTestId('photo-actions'))).toBe(true);
+    expect(card.contains(screen.getByLabelText('Upload photo'))).toBe(true);
+  });
+  it('a saved photo: the rule without the examples', async () => {
+    await open();
+    await waitFor(() => expect(screen.queryByTestId('face-examples')).toBeNull());
+    expect(screen.getByTestId('face-rule')).toBeTruthy();
+  });
+});
+
+describe('Next frames the crop', () => {
+  it('ok: frames the rendered crop (not the file), then the preview; Use saves it with no second check', async () => {
+    const { backend, location } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-preview');
+    expect(frame).toHaveBeenCalledTimes(1);
+    expect(frame.mock.calls[0][0]).toBe(crops[0]);
+    expect(frame.mock.calls[0][0]).not.toBe(FILE);
+    expect(frame.mock.calls[0][1]).toEqual({ faces: 1 });
+    await act(async () => { fireEvent.click(screen.getByTestId('photo-use')); });
+    await waitFor(() => expect(location()).toBe('/app/me'));
+    expect(uploaded).toEqual([crops[0]]);
+    expect(backend.writes).toBe(1);
+    expect(frame).toHaveBeenCalledTimes(1);
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['far', /You\u2019re too far away\. Choose a closer photo\./],
+    ['many', /more than one person/],
+    ['cut', /Drag to fit your face in, or choose another photo/],
+    ['none', /can\u2019t see a real face/],
+  ] as const)('refused %s: the refused card (specs 3-6), never uploads', async (reason, words) => {
+    frame.mockResolvedValue({ kind: 'refused', reason });
+    const { backend } = await open();
+    await toCrop();
+    await next();
+    const box = await screen.findByTestId('face-refusal');
+    expect(box.textContent).toMatch(words);
+    expect(box.querySelector('img')?.getAttribute('src')).toMatch(/^blob:url-/);
+    expect(URL.createObjectURL).toHaveBeenCalledWith(crops[0]);
+    // s4b: reason plus ONE "Choose another photo"; no crop box, slider, Next or second button.
+    const card = screen.getByTestId('photo-refused');
+    expect(screen.queryByTestId('photo-crop')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-box')).toBeNull();
+    expect(screen.queryByTestId('photo-zoom')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-done')).toBeNull();
+    expect(screen.queryByTestId('photo-crop-another')).toBeNull();
+    expect(screen.queryByTestId('photo-preview')).toBeNull();
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(card.querySelectorAll('button')).toHaveLength(0);
+    const another = screen.getByTestId('photo-refused-another');
+    expect(another.textContent).toBe('Choose another photo');
+    expect(within(card).getByRole('heading', { level: 3 }).textContent).toBe('Add your photo');
+    expect(within(card).getByTestId('face-rule')).toBeTruthy();
+    expect(within(card).getByTestId('photo-actions').contains(another)).toBe(true);
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+  });
+
+  it('the 2nd refusal shows "Think this is wrong? Message us"', async () => {
+    frame.mockResolvedValue({ kind: 'refused', reason: 'none' });
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('face-refusal');
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    // "Choose another photo" opens the picker straight away: the new pick goes to the crop.
+    await act(async () => { fireEvent.change(screen.getByTestId('photo-refused-input'), { target: { files: [FILE] } }); });
+    await screen.findByTestId('photo-crop');
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
+    await next();
+    await screen.findByTestId('face-help');
+    expect(frame).toHaveBeenCalledTimes(2);
+  });
+
+  it('a file the picker cannot use from the refused card: back to picking with the words', async () => {
+    frame.mockResolvedValue({ kind: 'refused', reason: 'far' });
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-refused');
+    const bad = new File(['x'], 'notes.txt', { type: 'text/plain' });
+    await act(async () => { fireEvent.change(screen.getByTestId('photo-refused-input'), { target: { files: [bad] } }); });
+    await screen.findByTestId('photo-pick');
+    expect(screen.getByTestId('photo-refusal')).toBeTruthy();
+  });
+
+  it('while framing: Next reads "Checking your photo" and is off; Choose another is off', async () => {
+    const d = deferred<FrameResult>();
+    frame.mockReturnValueOnce(d.promise);
+    await open();
+    await toCrop();
+    await next();
+    const btn = screen.getByTestId('photo-crop-done') as HTMLButtonElement;
+    expect(btn.textContent).toBe('Checking your photo\u2026');
+    expect(btn.disabled).toBe(true);
+    expect((screen.getByTestId('photo-crop-another') as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { d.resolve({ kind: 'ok' }); });
+    await screen.findByTestId('photo-preview');
+  });
+});
+
+describe('zoom (spec 2)', () => {
+  it('shows the crop beside the square; nothing uploads until "Use this photo", then only the square', async () => {
+    frame.mockResolvedValue(zoomed());
+    const { backend, location } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    expect(screen.getByText('We zoomed in on your face')).toBeTruthy();
+    expect(URL.createObjectURL).toHaveBeenCalledWith(crops[0]);
+    expect(URL.createObjectURL).toHaveBeenCalledWith(SQUARE);
+    expect(screen.queryByTestId('photo-preview')).toBeNull();
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+    await tap(/Use this photo/);
+    await waitFor(() => expect(location()).toBe('/app/me'));
+    expect(uploaded).toEqual([SQUARE]);
+    expect(backend.writes).toBe(1);
+    expect(backend.current()?.avatar_url).toBe(NEW);
+  });
+
+  it('a failed save keeps the zoomed square; "Use this photo" again saves it', async () => {
+    frame.mockResolvedValue(zoomed());
+    let n = 0;
+    photoScreenDeps.flow.upload = async (b) => { uploaded.push(b); if (n++ === 0) throw new Error('boom'); return NEW; };
+    const { backend, location } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    await tap(/Use this photo/);
+    await screen.findByTestId('photo-failure');
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement).disabled).toBe(false);
+    await tap(/Use this photo/);
+    await waitFor(() => expect(location()).toBe('/app/me'));
+    expect(uploaded).toEqual([SQUARE, SQUARE]);
+    expect(backend.writes).toBe(1);
+    expect(frame).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Choose another photo" drops the zoom: back to picking, nothing saved, the old photo stays', async () => {
+    frame.mockResolvedValue(zoomed());
+    const { backend } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    await tap(/Choose another photo/);
+    await screen.findByTestId('photo-pick');
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+    expect(backend.current()?.avatar_url).toBe(OLD);
+  });
+});
+
+describe('zoom: Saving locks the screen (review 3367-r1 B2)', () => {
+  it('no Back while Saving; leaving by a tab during Saving: the save lands, no second redirect', async () => {
+    frame.mockResolvedValue(zoomed());
+    const up = deferred<string>();
+    photoScreenDeps.flow.upload = async (b) => { uploaded.push(b); return up.promise; };
+    undo.push(() => up.resolve(NEW));
+    const { backend, location } = await open('/app/me/photo?return=/app/home');
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    expect(screen.getByTestId('photo-back')).toBeTruthy();
+    await tap(/Use this photo/);
+    expect(screen.getByText(/Saving/)).toBeTruthy();
+    expect(screen.queryByTestId('photo-back')).toBeNull();
+    expect((screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Choose another photo/ }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByTestId('dancer-app-tab-nights')); });
+    const there = location();
+    expect(there).not.toBe('/app/home');
+    await act(async () => { up.resolve(NEW); });
+    await waitFor(() => expect(backend.writes).toBe(1));
+    expect(location()).toBe(there);
+  });
+
+  it('offline: "Use this photo" is disabled and looks it; Choose another still works', async () => {
+    frame.mockResolvedValue(zoomed());
+    const { backend } = await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('zoom-confirm');
+    undo.push(() => window.dispatchEvent(new Event('online')));
+    await act(async () => { window.dispatchEvent(new Event('offline')); });
+    const use = screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement;
+    expect(use.disabled).toBe(true);
+    expect(use.style.opacity).toBe('0.6');
+    await tap(/Use this photo/);
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+    expect((screen.getByRole('button', { name: /Choose another photo/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(use.disabled).toBe(false);
+    expect(use.style.opacity).toBe('1');
+  });
+});
+
+describe('stale answers', () => {
+  it('Back during the frame check: a late zoom shows nothing and uploads nothing', async () => {
+    const d = deferred<FrameResult>();
+    frame.mockReturnValueOnce(d.promise);
+    const { backend, location } = await open('/app/me/photo?return=/app/home');
+    await toCrop();
+    await next();
+    await act(async () => { fireEvent.click(screen.getByTestId('photo-back')); });
+    await waitFor(() => expect(location()).toBe('/app/home'));
+    const created = (URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls.length;
+    await act(async () => { d.resolve(zoomed()); });
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(uploaded).toEqual([]);
+    expect(backend.writes).toBe(0);
+    expect((URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls.length).toBe(created);
+  });
+
+  it('a late refusal after leaving shows no box', async () => {
+    const d = deferred<FrameResult>();
+    frame.mockReturnValueOnce(d.promise);
+    const { location } = await open('/app/me/photo?return=/app/home');
+    await toCrop();
+    await next();
+    await act(async () => { fireEvent.click(screen.getByTestId('dancer-app-tab-me')); });
+    await act(async () => { d.resolve({ kind: 'refused', reason: 'far' }); });
+    expect(location()).toBe('/app/me');
+    expect(screen.queryByTestId('face-refusal')).toBeNull();
+  });
+});
+
+describe('flag off', () => {
+  it('facePhoto2 off: no frame check, the pick words and buttons are main', async () => {
+    h.flags.facePhoto2 = false;
+    const { location } = await open();
+    expect(screen.queryByTestId('face-rule')).toBeNull();
+    expect(screen.getByText(/Choose from my photos/)).toBeTruthy();
+    expect(screen.getByTestId('photo-input-camera')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your photo');
+    await toCrop();
+    expect(screen.getByTestId('photo-crop-another').textContent).toBe('Choose a different photo');
+    await next();
+    await screen.findByTestId('photo-preview');
+    await act(async () => { fireEvent.click(screen.getByTestId('photo-use')); });
+    await waitFor(() => expect(location()).toBe('/app/me'));
+    expect(frame).not.toHaveBeenCalled();
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it('facePhoto2 wins over facePhoto: only the frame check runs', async () => {
+    h.flags.facePhoto = true;
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-preview');
+    expect(frame).toHaveBeenCalledTimes(1);
+    expect(check).not.toHaveBeenCalled();
+  });
+});
