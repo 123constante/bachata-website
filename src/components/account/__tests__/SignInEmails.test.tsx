@@ -171,10 +171,12 @@ describe('Your emails: states', () => {
     await waitFor(() => expect(screen.queryByLabelText('Your new email')).toBeNull());
   });
 
-  it('fix 5: Change main email starts open when user.new_email is set', async () => {
+  it('a pending main email change stays closed on arrival and shows on tap', async () => {
     h.user = { ...h.user, new_email: 'new@z.co' };
     mount();
-    await screen.findByText('Change main email');
+    const link = await screen.findByText('Change main email');
+    expect(screen.queryByLabelText('Your new email')).toBeNull();
+    fireEvent.click(link);
     expect(await screen.findByTestId('change-main-pending')).toBeTruthy();
   });
 

@@ -90,7 +90,7 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
   const [addFailed, setAddFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [changeOpen, setChangeOpen] = useState(() => !!user?.new_email);
+  const [changeOpen, setChangeOpen] = useState(false);
   const [Change, setChange] = useState(loadChangeMain);
   const inFlight = useRef(false);
 

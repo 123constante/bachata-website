@@ -14,7 +14,7 @@ Coverage: 7 of 7 groups; GAP: none. Browser Back: same as AddEmail (nothing extr
 New ChangeMain + DeleteEmailsNote, wired behind flags.severalEmails. Tests in changeMainDeleteNote.test.tsx; 3 old SignInEmails tests updated to the dialog.
 
 ## Visible differences
-- With user.new_email set, the dialog opens on page load (the old form also started open).
+- With user.new_email set, the dialog stays closed on arrival; the pending text shows when it is opened.
 - Not-plausible/same-address lines are the existing EmailSection wording.
 
 ## Verified / Not verified
