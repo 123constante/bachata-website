@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useAuth } from '@/hooks/useAuth';
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,6 +13,7 @@ import { useFaceRefusal } from './useFaceRefusal';
 import { ZoomConfirm } from './ZoomConfirm';
 import {
   fetchOldPhoto,
+  liveSessionIs,
   markOldPhotoSheetSeen,
   oldPhotoSheetPathAllowed,
   oldPhotoSheetSeen,
@@ -39,9 +39,6 @@ const text: React.CSSProperties = { margin: 0, fontSize: 15, lineHeight: '21px' 
 export default function OldPhotoSheet({ userId }: { userId: string }) {
   const { pathname } = useLocation();
   const qc = useQueryClient();
-  const { user } = useAuth();
-  const currentUserRef = useRef<string | null>(user?.id ?? null);
-  currentUserRef.current = user?.id ?? null;
   const allowed = oldPhotoSheetPathAllowed(pathname);
   const [oldUrl, setOldUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -106,8 +103,12 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
         url = await uploadToR2(p.blob, 'avatars', `${userId}-${Math.random()}.${p.ext}`);
         uploadedRef.current = { blob: p.blob, url };
       }
-      // Another account signed in during the upload: the save would land on them. Save nothing.
-      if (currentUserRef.current !== userId) return;
+      // The save goes to whoever is signed in NOW. Another account or none: save nothing,
+      // and never leave the sheet busy if it is still up.
+      if (!(await liveSessionIs(userId))) {
+        if (mountedRef.current) close();
+        return;
+      }
       await saveNewAvatar(url);
       for (const k of [['my-dancer-edit'], ['profile-completion'], ['wizard-dancer'], [MY_DANCER_SUMMARY_ROOT]]) void qc.invalidateQueries({ queryKey: k });
       if (!mountedRef.current || pickRef.current !== mine) return;

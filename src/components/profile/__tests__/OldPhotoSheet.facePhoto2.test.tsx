@@ -17,7 +17,11 @@ const h = vi.hoisted(() => ({
   frame: vi.fn(),
   upload: vi.fn(),
   toast: vi.fn(),
+  getSession: vi.fn(),
 }));
+// The live session the save guard reads (supabase.auth.getSession), apart from useAuth's user.
+vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: h.getSession } }) }));
+const session = (id: string | null) => h.getSession.mockResolvedValue({ data: { session: id ? { user: { id } } : null }, error: null });
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto2' ? h.flags.facePhoto2 : Reflect.get(t, k)) }) };
@@ -81,6 +85,8 @@ beforeEach(() => {
   h.frame.mockReset();
   h.upload.mockReset().mockResolvedValue(NEW);
   h.toast.mockReset();
+  h.getSession.mockReset();
+  session('u1');
   sessionStorage.clear();
   resetOldPhotoSheetSeenForTests();
   URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -387,18 +393,44 @@ describe('the photo flow', () => {
     expect(btn('Choose another photo').disabled).toBe(true);
   });
 
-  it('s5b: account switch during the upload saves nothing', async () => {
+  // As in the real app: AppChrome mounts the sheet with key={userId}, so a switch or a
+  // sign-out UNMOUNTS the sheet whose upload is still running. Only the live session can tell.
+  it.each([
+    ['another account signs in', { id: 'u2' }, 'u2'],
+    ['signed out', null, null],
+  ] as const)('s5b: %s during the upload (sheet unmounted): saves nothing', async (_n, next, live) => {
     let done!: (u: string) => void;
     h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
-    h.upload.mockReturnValue(new Promise<string>((r) => { done = r; }));
-    const r = await mount();
+    h.upload.mockReturnValueOnce(new Promise<string>((r) => { done = r; }));
+    const r = render(wrap(<AppChrome><div /></AppChrome>));
+    for (let i = 0; i < 6; i++) await flush();
     pick();
     await flush();
-    h.user = { id: 'u2' };
-    r.rerender(wrap(<OldPhotoSheet userId="u1" />));
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    h.user = next ? { ...next } : null;
+    session(live);
+    r.rerender(wrap(<AppChrome><div /></AppChrome>));
+    for (let i = 0; i < 3; i++) await flush();
     await act(async () => { done(NEW); });
+    for (let i = 0; i < 3; i++) await flush();
+    expect(h.getSession).toHaveBeenCalled();
+    expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
+  });
+
+  it.each([
+    ['another account', () => session('u2')],
+    ['no session', () => session(null)],
+    ['session read errors', () => h.getSession.mockResolvedValue({ data: { session: null }, error: { message: 'x' } })],
+    ['session read throws', () => h.getSession.mockRejectedValue(new Error('x'))],
+  ])('s5b: live session is %s at save time: no save, and the sheet closes (never stuck busy)', async (_n, set) => {
+    h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
+    set();
+    await mount();
+    pick();
+    await flush();
     await flush();
     expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
+    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
   });
 
   it('s5b: same account: saves, and refreshes my-dancer-summary', async () => {
