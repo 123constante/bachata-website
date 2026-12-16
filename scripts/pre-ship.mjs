@@ -182,6 +182,8 @@ export const CHECKS = [
   ["check:rpc-typing", "no rpc(x as never) escapes"],
   ["check:flag-expiry:self-test", "the flag-expiry guard still fails its own fixtures"],
   ["check:flag-expiry", "every feature-flag key is in the expiry registry, dated unless grandfathered"],
+  ["check:years-dancing-formatter:self-test", "the years-dancing guard still fails its own fixtures"],
+  ["check:years-dancing-formatter", "only src/lib/yearsDancing.ts formats years dancing"],
   // Canary BEFORE the check: the check alone is a diff against an allowlist, so
   // it would still pass if the DETECTORS silently stopped matching. That pairing
   // was local-tier for this guard only; check-mojibake and

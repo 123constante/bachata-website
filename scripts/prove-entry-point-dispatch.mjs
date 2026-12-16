@@ -190,6 +190,7 @@ const TARGETS = [
   { rel: 'scripts/check-event-snapshot-version.mjs' },
   { rel: 'scripts/check-event-truth-v1.mjs' },
   { rel: 'scripts/check-flag-expiry.mjs' },
+  { rel: 'scripts/check-years-dancing-formatter.mjs' },
   { rel: 'scripts/check-identity-register.mjs' },
   { rel: 'scripts/check-secrets-register.mjs' },
   { rel: 'scripts/check-workflow-log-secrets.mjs' },
