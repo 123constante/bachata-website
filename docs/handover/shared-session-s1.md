@@ -9,10 +9,11 @@ Ticket dt_50babceef153. Brief: `brief/shared-session-s1:docs/briefs/BRIEF-shared
     localStorage / `flags.sharedSession`.
   - `markSignedOut(deps?)`: `bc_out=1` Domain-wide 90d, deletes all `bc_sess*`, removes this host's `sb-*` keys.
   - `clearSignedOutMarker(deps?)`.
-  - helpers for tests: `buildSharedCookie`, `encodeSessionValue`, `decodeSessionValue`, `splitSessionValue`,
-    `SHARED_SESSION_MAX_AGE_S`, `SHARED_SESSION_CHUNK_CHARS`.
+  - exported for tests: `encodeSessionValue`, `splitSessionValue`, `SHARED_SESSION_CHUNK_CHARS`.
+    `buildSharedCookie`, `decodeSessionValue` and the max-age constant are module-private (N7), covered
+    through the adapter.
 - Flag `sharedSession` (`VITE_ENABLE_SHARED_SESSION`), OFF; `scripts/flag-expiry.json` expiry 2026-12-30.
-- `src/lib/__tests__/sharedSessionStorage.test.ts`: 21 tests, all briefed cases plus the review fixes.
+- `src/lib/__tests__/sharedSessionStorage.test.ts`: 25 tests after the review round (26 after slice 2a's N4 test), all briefed cases plus the review fixes.
 - Not imported anywhere: `grep -rn createSharedSessionStorage src` = the module and its test only.
 
 ## Deviations from the brief (review round, one round, all fixed in-PR)
@@ -25,7 +26,7 @@ Ticket dt_50babceef153. Brief: `brief/shared-session-s1:docs/briefs/BRIEF-shared
 - Stale-tab guard: the held refresh token is set by `setItem` and the FIRST `getItem` only (later reads do not
   move it). `removeItem` that deletes the shared cookie goes through `markSignedOut` (leaves `bc_out`), so www
   cannot migrate its old local copy back.
-- Max 4 chunks (~12 KB); larger = localStorage only.
+- Max 2 chunks (~6 KB); larger = localStorage only (slice 2a: one `console.warn` per page, no values).
 
 ## Measured cookie bytes (brief asked: measure, do not guess)
 Shape survey (prod, read-only, counts/lengths only, 2026-12-16): 172 users, user_metadata max 338 chars
@@ -40,9 +41,13 @@ The whole session incl. the 90-day refresh token is in a JS-readable cookie sent
 an XSS on any event subdomain gets a replayable refresh token. Before turning the switch on: confirm no
 subdomain points off-platform; consider Max-Age tied to the session.
 
-## Left / next (slice 2)
-- Wire into `client.ts` `auth.storage` behind the flag; sign-out calls `markSignedOut()`, sign-in path
-  `clearSignedOutMarker()`.
+## Left / next (slice 2, split in two)
+- 2a (wire, ticket dt_16fbd22f6b4c, branch `claude/shared-session-s2a`): `client.ts` `auth.storage` =
+  `createSharedSessionStorage()` behind the `typeof window` guard, `flowType: 'implicit'` pinned (S11), N4
+  size-refusal warn (`warnRefusedOnce`), N8 comment, `tests/ssr/sharedSessionWiring.test.ts` (wiring, node
+  import, switch-off = localStorage, S14 no Cookie-header read). Switch stays OFF.
+- 2b (sign-out): sign-out calls `markSignedOut()`, sign-in path `clearSignedOutMarker()` (useAuth.tsx,
+  personScopedStorage.ts, app/lib/eventSubdomain.ts).
 - Browser test on a real `*.bachatacalendar.co.uk` host (Domain cookies cannot be set on previews by design).
 
 ## Checks
