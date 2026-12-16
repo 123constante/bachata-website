@@ -1,6 +1,6 @@
 /** Reserved subdomain labels (never events). ONE client copy; the server copy is app/lib/eventSubdomain.ts (a test asserts equal). */
 export const EVENT_SUBDOMAIN_RESERVED_LABELS: readonly string[] = [
-  'www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs',
+  'www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs', 'media',
 ];
 
 const EVENT_SUBDOMAIN_DOMAIN = 'bachatacalendar.co.uk';
