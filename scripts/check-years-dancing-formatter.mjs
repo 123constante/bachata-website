@@ -39,7 +39,7 @@ export const PATTERNS = [
   { name: "'Under 1 year' literal", re: /['"`]Under 1 year/ },
   { name: "n === 1 ? 'year'", re: /\w+\s*===\s*1\s*\?\s*['"`]years?\b/ },
   { name: "plural(.., 'year') near dancing", re: /plural\(.*'year'.*dancing|dancing.*plural\(.*'year'/ },
-  { name: 'currentYear - dance_started_year', re: /[\w.()]+\s*-\s*[\w.]*dance_started_year/ },
+  { name: 'currentYear - dance_started_year', re: /[\w.()]+\s+-\s*[\w.]*dance_started_year/ },
   { name: 'getFullYear() - years (display)', re: /getFullYear\(\)\s*-\s*[\w.]*years/ },
   { name: '`N years dancing` template', re: /\}\s*years?\s+dancing/ },
 ];
