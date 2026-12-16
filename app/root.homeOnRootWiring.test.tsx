@@ -32,6 +32,7 @@ vi.mock("@/App", () => ({
   AppProviders: (p: { children?: React.ReactNode }) => p.children ?? null,
   createQueryClient: () => ({}),
   getBrowserQueryClient: () => ({}),
+  SeveralEmailsGate: () => null,
 }));
 vi.mock("@/components/ScrollToTop", () => ({ ScrollToTop: () => null }));
 vi.mock("@/components/search/SearchProvider", () => ({ SearchProvider: (p: { children?: React.ReactNode }) => p.children ?? null }));

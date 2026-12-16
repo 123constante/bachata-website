@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,6 +13,16 @@ import { CityProvider } from "@/contexts/CityContext";
 import { AppChrome } from "@/components/AppChrome";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { reportClientErrorLazy } from "@/lib/reportClientErrorLazy";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+
+// Several emails C1a: lazy so switch OFF never fetches the gate (or the
+// Supabase client it imports) on first load.
+const AccountSwapGate = lazyWithRetry(() =>
+  import("@/components/AccountSwapGate").then((m) => ({ default: m.AccountSwapGate })),
+);
+
+export const SeveralEmailsGate = () =>
+  flags.severalEmails ? (<Suspense fallback={null}><AccountSwapGate /></Suspense>) : null;
 
 // Global query defaults: 60s staleTime, single retry, refetch on window focus.
 // Per-query staleTimes (2--5 min) still override where set.
@@ -140,6 +150,7 @@ export const AppProviders = ({ children, client }: { children: ReactNode; client
 export const AppShell = () => (
   <>
     <ScrollToTop />
+    <SeveralEmailsGate />
     <CityProvider>
       <SearchProvider>
         {flags.nearMe ? (
