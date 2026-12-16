@@ -18,7 +18,7 @@
 /* Roles-once (step 1, flags.dancerSignupPoster): the four role cards and Continue, spec Roles-once. */
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid^="onboarding-role-"] {
   display: block; width: 100%; min-height: 57px; margin: 0 0 2px; padding: 8px 16px; text-align: left; cursor: pointer;
-  border: 2px solid var(--b-ink, #151311); border-radius: 14px; background: #fffaf0; color: var(--b-ink, #151311);
+  border: 2px solid var(--b-ink, #151311); border-radius: 14px; background: #fffaf0; color: var(--b-ink, #151311); box-shadow: 3px 3px 0 #151311;
 }
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid^="onboarding-role-"][aria-checked="true"] { background: #fde3dd; border-color: #e23a24; }
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid^="onboarding-role-"] svg { display: none; }
@@ -27,5 +27,41 @@
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid^="onboarding-role-"] > span > span:last-child:not(:first-child) { display: block; font-size: 13px; font-weight: 400; color: var(--b-mute, #6b645b); opacity: 1; }
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid="onboarding-continue"] {
   display: block; width: 100%; min-height: 54px; margin: 8px 0 0; border: 2px solid var(--b-ink, #151311); border-radius: 999px;
-  background: #e23a24; color: #fff; font-size: 17px; font-weight: 800;
+  background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 #151311;
 }
+
+/* S5a (flags.dancerSignupPoster): name, city, lead and the finished screen, spec cases Name, City, No-city-match, Lead, Done. */
+.dancer-app[data-look="poster"] .poster-signup-n { color: #6b645b; }
+.dancer-app[data-look="poster"] .poster-signup-back { font-family: Arial, sans-serif; font-size: 13.3333px; font-weight: 400; }
+.dancer-app[data-look="poster"] .poster-signup-mid { display: flex; flex-direction: column; padding: 0 4px 4px 0; }
+.dancer-app[data-look="poster"] .poster-signup-f,
+.dancer-app[data-look="poster"] .poster-signup-o {
+  display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: 0 0 10px; padding: 8px 16px; text-align: left;
+  border: 2px solid #151311; border-radius: 14px; background: #fffaf0; color: #151311;
+  font-family: inherit; font-size: 17px; font-weight: 600; line-height: normal; text-decoration: none; box-shadow: 3px 3px 0 #151311;
+}
+.dancer-app[data-look="poster"] .poster-signup-f { outline: none; }
+.dancer-app[data-look="poster"] .poster-signup-f:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
+.dancer-app[data-look="poster"] .poster-signup-o { cursor: pointer; }
+.dancer-app[data-look="poster"] a.poster-signup-o { display: flex; align-items: center; min-height: 62px; }
+.dancer-app[data-look="poster"] .poster-signup-o[aria-checked="true"] { background: #fde3dd; border-color: #e23a24; }
+.dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-q {
+  display: block; align-self: center; min-height: 38px; margin: 0; padding: 1px 6px; border: 0; background: transparent; cursor: pointer;
+  color: #6b645b; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 36px; text-align: center; text-decoration: underline;
+}
+.dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-err { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #b3200f; }
+.dancer-app[data-look="poster"] .poster-signup-foot { margin: auto -4px 0 0; padding-top: 8px; }
+.dancer-app[data-look="poster"] .poster-signup-go {
+  display: block; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 1px 6px; cursor: pointer;
+  border: 2px solid #151311; border-radius: 999px; background: #e23a24; color: #fff; font-family: inherit; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 #151311;
+}
+.dancer-app[data-look="poster"] .poster-signup-go:disabled { box-shadow: none; cursor: not-allowed; border-color: #b9b0a0; background: #d8d0c1; color: #6b645b; }
+.dancer-app[data-look="poster"] .poster-signup-why { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: #6b645b; }
+/* Continue pinned at y=756 at 390x844 (spec): the frame fills the screen less the shell's 12px top and the drawn 6px bottom gap (it eats 10px of the shell's 16px bottom padding, so no scroll); the 4px bottom padding is on .poster-signup-mid. Roles keeps the 24px the why line takes. */
+.dancer-app[data-look="poster"] .poster-signup:has(.poster-signup-mid > .poster-signup-foot),
+.dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup {
+  display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100dvh - 18px); margin-bottom: -10px; padding-bottom: 0;
+}
+.dancer-app[data-look="poster"] .poster-signup:has(.poster-signup-mid > .poster-signup-foot) > .poster-signup-mid,
+.dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup > .poster-signup-mid { flex: 1 0 auto; }
+.dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid="onboarding-continue"] { margin-top: auto; margin-bottom: 24px; }
