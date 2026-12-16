@@ -69,13 +69,14 @@ describe('switch', () => {
     expect(api.people).not.toHaveBeenCalled();
     expect(crumbs.ids).toEqual(['admin.teachersUnclaimed']);
   });
-  it('on: People waiting with its own crumb at the same address; old crumb kept', async () => {
+  it('on: People waiting with its own crumb (no path of its own); old crumb keeps the address', async () => {
     render(wrap());
     expect(await screen.findByRole('heading', { name: 'People waiting' })).toBeTruthy();
     expect(api.teachers).not.toHaveBeenCalled();
     expect(crumbs.ids).toEqual(['admin.peopleWaiting']);
-    expect(SITE_IA['admin.peopleWaiting']).toMatchObject({ label: 'People waiting', path: '/admin/teachers-unclaimed' });
-    expect(SITE_IA['admin.teachersUnclaimed']).toMatchObject({ label: 'Teachers waiting' });
+    expect(SITE_IA['admin.peopleWaiting']).toMatchObject({ label: 'People waiting' });
+    expect(SITE_IA['admin.peopleWaiting']).not.toHaveProperty('path');
+    expect(SITE_IA['admin.teachersUnclaimed']).toMatchObject({ label: 'Teachers waiting', path: '/admin/teachers-unclaimed' });
   });
 });
 
@@ -156,13 +157,40 @@ describe('copy link', () => {
     expect(await screen.findByText('Copied')).toBeTruthy();
     expect(clip).toHaveBeenCalledWith(msg);
   });
-  it('rowerr: share and clipboard both fail shows the row error, never Copied', async () => {
-    share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
-    clip.mockRejectedValue(new Error('denied'));
+  it('rowerr: issue fails says the link could not be made', async () => {
+    api.issue.mockRejectedValue(new Error('network'));
     render(wrap()); await screen.findAllByTestId('people-row');
     copyIn('Jeff');
     expect((await screen.findByRole('alert')).textContent).toBe('We could not make the link. Try again.');
+  });
+  it('made but share and clipboard both fail: link kept, next tap copies the same link, no second issue', async () => {
+    share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
+    clip.mockRejectedValueOnce(new Error('denied'));
+    render(wrap()); await screen.findAllByTestId('people-row');
+    copyIn('Jeff');
+    expect((await screen.findByRole('alert')).textContent).toBe('Link made but not copied. Tap Copy link to copy it.');
     expect(screen.queryByText('Copied')).toBeNull();
+    expect(rowOf('Jeff').textContent).toContain('Link sent \u00b7 re-make');
+    await waitFor(() => expect(rowOf('Jeff').querySelector('button')).toHaveProperty('disabled', false));
+    share = undefined;
+    copyIn('Jeff');
+    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(clip).toHaveBeenLastCalledWith(msg);
+    expect(api.issue).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Delivered: the next tap re-makes (a new link).
+    copyIn('Jeff');
+    await waitFor(() => expect(api.issue).toHaveBeenCalledTimes(2));
+  });
+  it('not_unclaimed_teacher: claimed since the list loaded refetches the list, no "Try again"', async () => {
+    api.issue.mockRejectedValue(new Error('not_unclaimed_teacher'));
+    render(wrap()); await screen.findAllByTestId('people-row');
+    expect(api.people).toHaveBeenCalledTimes(1);
+    api.people.mockResolvedValue({ total: 125, people: LIST.filter((x) => x.profileId !== 'jeff') });
+    copyIn('Jeff');
+    await waitFor(() => expect(api.people).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('Jeff')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
   });
   it('rowerr: server refuses a pair', async () => {
     api.issue.mockRejectedValue(new Error('invalid_payload: pair_profile'));
@@ -179,6 +207,22 @@ describe('copy link', () => {
     await act(async () => { done({ token: 't', displayName: 'Jeff' }); });
     await waitFor(() => expect(rowOf('Jeff').querySelector('button')).toHaveProperty('disabled', false));
   });
+  it('busy is per row: A finishing never frees B while B is still working; no second issue for B', async () => {
+    const done: Record<string, (v: { token: string; displayName: string }) => void> = {};
+    api.issue.mockImplementation((id: string) => new Promise((r) => { done[id] = r; }));
+    render(wrap()); await screen.findAllByTestId('people-row');
+    const btn = (n: string) => rowOf(n).querySelector('button') as HTMLButtonElement;
+    copyIn('Jeff'); copyIn('Kimberly');
+    await waitFor(() => expect(btn('Kimberly').disabled).toBe(true));
+    expect(btn('Jeff').disabled).toBe(true);
+    await act(async () => { done.jeff({ token: 'a', displayName: 'Jeff' }); });
+    await waitFor(() => expect(btn('Jeff').disabled).toBe(false));
+    expect(btn('Kimberly').disabled).toBe(true);
+    copyIn('Kimberly');
+    expect(api.issue.mock.calls.filter(([id]) => id === 'kim')).toHaveLength(1);
+    await act(async () => { done.kim({ token: 'b', displayName: 'Kimberly' }); });
+    await waitFor(() => expect(btn('Kimberly').disabled).toBe(false));
+  });
   it('no first name: no display name greets with plain "Hi" (never the DJ name)', async () => {
     api.people.mockResolvedValue({ total: 1, people: [P({ profileId: 'd', displayName: null, djName: 'Dj Lobo' })] });
     render(wrap()); await screen.findAllByTestId('people-row');
@@ -190,7 +234,10 @@ describe('copy link', () => {
 describe('gate', () => {
   it('noaccess: signed in, not admin', () => {
     gate.admin = false; render(wrap());
-    expect(screen.getByText('Page not found.')).toBeTruthy();
+    const p = screen.getByText('Page not found.');
+    // Spec noaccess: 12px container pad, then 14px margin + 60px pad above the line.
+    expect(p.className).toContain('my-[14px]'); expect(p.className).toContain('pt-[60px]');
+    expect((p.parentElement as HTMLElement).className).toContain('pt-[12px]');
     expect(api.people).not.toHaveBeenCalled();
   });
   it('signed out: sign-in wall', () => {
@@ -199,7 +246,10 @@ describe('gate', () => {
   });
   it('checking', () => {
     Object.assign(gate, { admin: false, pending: true }); render(wrap());
-    expect(screen.getByText('One moment\u2026')).toBeTruthy();
+    const p = screen.getByText('One moment\u2026');
+    // Spec checking: same place as noaccess.
+    expect(p.className).toContain('my-[14px]'); expect(p.className).toContain('pt-[60px]');
+    expect((p.parentElement as HTMLElement).className).toContain('pt-[12px]');
   });
   it('checkerr', () => {
     Object.assign(gate, { admin: false, error: true }); render(wrap());

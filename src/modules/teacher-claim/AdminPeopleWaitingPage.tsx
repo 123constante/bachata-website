@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ const BTN = 'inline-flex h-[44px] shrink-0 items-center justify-center rounded-[
 const SM = 'text-[13px] leading-[18.2px] text-muted-foreground';
 const MSG = 'my-[14px] text-[14px] leading-[19.6px]';
 const COPY_FAILED = 'We could not make the link. Try again.';
+const NOT_COPIED = 'Link made but not copied. Tap Copy link to copy it.';
 const PAIR_FAILED = 'Two people share this profile. Make this link by hand.';
 const ROLE_LABEL: Record<ClaimRole, string> = { teaching: 'Teacher', djing: 'DJ', dancing: 'Dancer' };
 
@@ -34,7 +35,11 @@ export function personFacts(p: UnclaimedPerson): string {
 
 function Body() {
   const [search, setSearch] = useState('');
-  const [busyId, setBusyId] = useState<string | null>(null);
+  // Per row: finishing row A never frees row B. The ref is the synchronous guard, so a fast double tap cannot issue twice.
+  const busy = useRef<Set<string>>(new Set());
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  // Message whose link was made but not shared or copied: the next tap delivers it again, no second issue.
+  const kept = useRef<Map<string, string>>(new Map());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [madeIds, setMadeIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
@@ -42,13 +47,36 @@ function Body() {
   const rows = q.data?.people ?? [];
   const total = q.data?.total ?? 0;
 
+  const setBusy = (id: string, on: boolean) => {
+    if (on) busy.current.add(id); else busy.current.delete(id);
+    setBusyIds(new Set(busy.current));
+  };
+  const setError = (id: string, msg: string | null) => setErrors((e) => {
+    const n = { ...e }; if (msg) n[id] = msg; else delete n[id]; return n;
+  });
+
   const copy = async (p: UnclaimedPerson) => {
-    setBusyId(p.profileId);
-    setErrors((e) => { const n = { ...e }; delete n[p.profileId]; return n; });
+    const id = p.profileId;
+    if (busy.current.has(id)) return;
+    setBusy(id, true);
+    setError(id, null);
+    let text = kept.current.get(id);
+    if (!text) {
+      try {
+        const made = await issueTeacherClaimLink(id);
+        text = claimAnyoneMessage(p.displayName, linkUrl(window.location.origin, made.token));
+        kept.current.set(id, text);
+        setMadeIds((s) => new Set(s).add(id));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        // Claimed, archived or merged since the list loaded: "Try again" can never work, so reload the list.
+        if (msg.includes('not_unclaimed_teacher')) void q.refetch();
+        else setError(id, msg.includes('pair_profile') ? PAIR_FAILED : COPY_FAILED);
+        setBusy(id, false);
+        return;
+      }
+    }
     try {
-      const made = await issueTeacherClaimLink(p.profileId);
-      const url = linkUrl(window.location.origin, made.token);
-      const text = claimAnyoneMessage(p.displayName, url);
       let shared = false;
       if (typeof navigator.share === 'function') {
         try { await navigator.share({ text }); shared = true; } catch { /* cancelled or refused: copy instead */ }
@@ -58,11 +86,10 @@ function Body() {
         setToast('Copied');
         setTimeout(() => setToast(null), 2000);
       }
-      setMadeIds((s) => new Set(s).add(p.profileId));
-    } catch (err) {
-      const pair = err instanceof Error && err.message.includes('pair_profile');
-      setErrors((e) => ({ ...e, [p.profileId]: pair ? PAIR_FAILED : COPY_FAILED }));
-    } finally { setBusyId(null); }
+      kept.current.delete(id);
+    } catch {
+      setError(id, NOT_COPIED);
+    } finally { setBusy(id, false); }
   };
 
   return (
@@ -98,7 +125,7 @@ function Body() {
                 {p.isPair ? (
                   <button type="button" className={BTN} disabled aria-describedby={`pair-${p.profileId}`}>Make by hand</button>
                 ) : (
-                  <button type="button" className={BTN} disabled={busyId === p.profileId} onClick={() => void copy(p)}>Copy link</button>
+                  <button type="button" className={BTN} disabled={busyIds.has(p.profileId)} onClick={() => void copy(p)}>Copy link</button>
                 )}
               </div>
               {p.isPair && <p id={`pair-${p.profileId}`} className={`mt-[8px] ${SM}`}>Two people on one profile. Make this one by hand.</p>}
@@ -119,9 +146,11 @@ export default function AdminPeopleWaitingPage() {
   if (admin.isAdmin) return <GlobalLayout breadcrumbs={buildBreadcrumbs('admin.peopleWaiting')}><Body /></GlobalLayout>;
   return (
     <GlobalLayout>
-      <p className="mx-auto max-w-md px-[16px] pt-[60px] text-center text-[14px]" role={admin.isError ? 'alert' : 'status'}>
-        {admin.isPending ? 'One moment\u2026' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
-      </p>
+      <div className="mx-auto w-full max-w-md px-[16px] pb-[80px] pt-[12px] text-[14px] leading-[19.6px]">
+        <p className="my-[14px] pt-[60px] text-center" role={admin.isError ? 'alert' : 'status'}>
+          {admin.isPending ? 'One moment\u2026' : admin.isError ? 'We could not check your access. Try again.' : 'Page not found.'}
+        </p>
+      </div>
     </GlobalLayout>
   );
 }
