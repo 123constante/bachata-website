@@ -198,7 +198,22 @@ export function usedLabel(lastUsedAt: string | null): string {
 // Joined notice (C3b): module-level so it survives the remount an account swap causes.
 // `survive` is true from the join until the remounted page picks it up.
 let joined: { survive: boolean } | null = null;
-export const setJoinedNotice = (survive: boolean): void => { joined = { survive }; };
+export const setJoinedNotice = (survive: boolean): void => {
+  joined = { survive };
+  if (survive) void armJoinedNoticeSignOut();
+};
+// One listener for the life of the tab: SIGNED_OUT clears the notice even when the page is already unmounted.
+let armed = false;
+async function armJoinedNoticeSignOut(): Promise<void> {
+  if (armed) return;
+  armed = true;
+  try {
+    const supabase = await getSupabase();
+    supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') joined = null; });
+  } catch {
+    armed = false;
+  }
+}
 export const hasJoinedNotice = (): boolean => joined !== null;
 /** Page mount: the notice lives on, and the next unmount may clear it. */
 export const claimJoinedNotice = (): void => { if (joined) joined.survive = false; };

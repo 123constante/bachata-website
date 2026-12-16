@@ -139,14 +139,21 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
   // The signed-in session became the closed account: settle the swap (same helper the sign-in code uses).
   const swapAway = async (signOutIfNone = true): Promise<boolean> => {
     forgetSettledSwaps();
-    const supabase = await getSupabase();
-    const { data } = await supabase.auth.getSession();
-    const res = await settleAccountSwap(data.session, signOut);
-    if (res === "none" && signOutIfNone) {
-      await signOut();
+    try {
+      const supabase = await getSupabase();
+      const { data } = await supabase.auth.getSession();
+      const res = await settleAccountSwap(data.session, signOut);
+      if (res === "none" && signOutIfNone) {
+        await signOut();
+        setSwapPhase("failed");
+      }
+      return res === "swapped";
+    } catch {
+      // The swap step itself broke: never stay on the closed account behind "Joining".
+      try { await signOut(); } catch { /* signed out or not, show the failed screen */ }
       setSwapPhase("failed");
+      return false;
     }
-    return res === "swapped";
   };
 
   const join = async () => {
@@ -161,6 +168,9 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
         // Closed while the join ran: refresh the list when the reply lands; a swap still has to happen.
         if (j.ok) {
           if (t.keptMe) { setJoinedNotice(false); onListChanged?.(); } else { setJoinedNotice(true); await swapAway(); }
+        } else if (!t.keptMe && (j.error === "failed" || j.error === "code_required")) {
+          // Reply lost: the swap shows whether the join landed (it never signs out when it did not).
+          if (await swapAway(false)) setJoinedNotice(true);
         }
         return;
       }
@@ -198,7 +208,13 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
         resume.current = null;
         return setView("code");
       }
-      if (!t.keptMe && j.error === "failed" && (await swapAway(false))) {
+      if (j.error !== "failed") {
+        // A refusal from the join itself: ask again and route like the first preview.
+        const p = await previewSigninJoin(t.other);
+        if (!alive.current) return;
+        return p.ok && !p.preview.canJoin ? show(t.other, p.preview) : setView("failed");
+      }
+      if (!t.keptMe && (await swapAway(false))) {
         // The reply was lost but the swap shows the join landed.
         setJoinedNotice(true);
         return onClose(true);

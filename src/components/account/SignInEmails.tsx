@@ -67,7 +67,7 @@ export default function SignInEmails(props: SignInEmailsProps) {
   useEffect(() => {
     claimJoinedNotice();
     return () => releaseJoinedNotice();
-  }, []);
+  }, [user?.id]);
   useEffect(() => { if (!user) releaseJoinedNotice(true); }, [user]);
   return <SignInEmailsFor key={user?.id ?? "none"} {...props} />;
 }

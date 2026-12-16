@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   swap: vi.fn(),
   signOut: vi.fn(),
   phase: vi.fn(),
+  authCb: null as null | ((e: string) => void),
 }));
 
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -40,7 +41,7 @@ vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { chil
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/hooks/useMyProfileVisibility', () => ({ useMyProfileVisibility: () => ({ status: 'visible', refetch: vi.fn() }) }));
-vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { updateUser: vi.fn(), getSession: async () => ({ data: { session: { user: { id: 'o1' } } } }) }, functions: { invoke: (...a: unknown[]) => h.invoke(...a) } }) }));
+vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { onAuthStateChange: (cb: (e: string) => void) => { h.authCb = cb; return { data: { subscription: { unsubscribe: vi.fn() } } }; }, updateUser: vi.fn(), getSession: async () => ({ data: { session: { user: { id: 'o1' } } } }) }, functions: { invoke: (...a: unknown[]) => h.invoke(...a) } }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string, args?: Record<string, unknown>) => {
     h.calls.push(fn);
@@ -57,6 +58,7 @@ vi.mock('@/lib/lazyWithRetry', async (orig) => {
 
 import SignInEmails, { REMOVE_FAILED } from '../SignInEmails';
 import AccountSettings from '@/pages/AccountSettings';
+import { hasJoinedNotice, releaseJoinedNotice, setJoinedNotice } from '@/lib/signinEmails';
 
 // Distinct first two letters, so no two masks collide (collisions have their own tests).
 const E = (n: number) => ({ user_id: `d${n}`, email: `${['ad', 'be', 'ce'][n - 1]}ded${n}@y.co`, joined_at: '2026-12-16T10:00:00Z' });
@@ -91,6 +93,7 @@ beforeEach(() => {
   h.swap.mockReset().mockResolvedValue('swapped');
   h.signOut.mockReset().mockResolvedValue(undefined);
   h.phase.mockReset();
+  releaseJoinedNotice(true);
 });
 afterEach(cleanup);
 
@@ -648,6 +651,63 @@ describe('Add another email', () => {
       h.swap.mockResolvedValue('swapped');
       tap('Try again');
       await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+    });
+
+    it('fix1 f2: sign-out clears the Joined notice even after the page unmounted', async () => {
+      await toKeep(notKeptMe, () => ({ ok: true }));
+      h.swap.mockResolvedValue('swapped');
+      tap('Join my profiles');
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      expect(hasJoinedNotice()).toBe(true);
+      cleanup();
+      expect(hasJoinedNotice()).toBe(true);
+      await waitFor(() => expect(h.authCb).not.toBeNull());
+      h.authCb!('SIGNED_OUT');
+      expect(hasJoinedNotice()).toBe(false);
+    });
+
+    it('fix1 f2: the notice is claimed when the user id changes, so it does not show on the next visit', async () => {
+      const m = mount();
+      await screen.findByTestId('settings-signin-email-main');
+      act(() => setJoinedNotice(true));
+      h.user = { ...h.user, id: 'o1' };
+      m.again();
+      await screen.findByText('Done. One profile now.');
+      m.unmount();
+      expect(hasJoinedNotice()).toBe(false);
+    });
+
+    it('fix1 f3: dialog closed, reply lost, kept is the other: the swap runs and the notice is set', async () => {
+      const d = deferred<unknown>();
+      await toKeep(notKeptMe, () => d.promise);
+      tap('Join my profiles');
+      fireEvent.keyDown(screen.getByTestId('add-email'), { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByTestId('add-email')).toBeNull());
+      h.swap.mockResolvedValue('swapped');
+      d.resolve(null);
+      await waitFor(() => expect(h.swap).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(hasJoinedNotice()).toBe(true));
+      expect(h.signOut).not.toHaveBeenCalled();
+    });
+
+    it('fix1 f4: a throw in the swap signs out and shows the swap-failed screen', async () => {
+      await toKeep(notKeptMe, () => ({ ok: true }));
+      h.swap.mockRejectedValue(new Error('client'));
+      tap('Join my profiles');
+      await waitFor(() => expect(h.signOut).toHaveBeenCalled());
+      expect(h.phase).toHaveBeenCalledWith('failed');
+    });
+
+    it('fix1 f5: a refusal from the join previews again and routes by the table', async () => {
+      let n = 0;
+      await toKeep(P({}), () => ({ ok: false, error: 'max_emails' }));
+      h.rpc.mockImplementation(async (fn: string) => {
+        if (fn === 'join_preview_signin_email_v1') return n++ === 99 ? P({}) : P({ can_join: false, refusals: ['max_emails'] });
+        if (fn === 'join_signin_email_v1') return { ok: false, error: 'max_emails' };
+        return null;
+      });
+      tap('Join my profiles');
+      await screen.findByText('You already have 3 emails.');
     });
 
     it('code_required after the join was sent shows run out', async () => {
