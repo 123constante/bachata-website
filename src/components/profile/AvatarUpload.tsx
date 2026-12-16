@@ -328,7 +328,11 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             variant="outline" 
             disabled={locked}
             className="relative min-h-[44px] overflow-hidden"
-            style={face ? { height: face2 ? 48 : 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1 } : undefined}
+            style={face ? {
+              height: face2 ? 48 : 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1,
+              // specs 11-22: see-through with a #777 border, not the host theme's outline box
+              ...(face2 ? { background: 'transparent', border: '1px solid #777777', color: tone === 'dark' ? '#f5f5f5' : '#17141a' } : {}),
+            } : undefined}
           >
             {isChecking ? (
               <>Checking your photo&hellip;</>
@@ -378,7 +382,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         ) : (
           <>
             <FaceRule v2 />
-            {!accepted && <FaceExamples v2 />}
+            {/* No saved photo only (specs 11/19/21/22 show them, 12/14 do not); back after Remove. */}
+            {!value && <FaceExamples v2 />}
             {row}
             {frame.refusal && (
               <FaceRefusal

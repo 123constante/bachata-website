@@ -83,7 +83,7 @@ describe('facePhoto2 on', () => {
   it('both switches on: facePhoto2 wins (new rule, four examples, frame not check)', async () => {
     h.flags.facePhoto = true;
     result({ kind: 'ok' });
-    mount();
+    mount({ value: '' });
     expect(screen.getByTestId('face-rule').textContent).toBe('Just you. A close photo of your face.');
     expect(screen.getByTestId('face-examples').textContent).toBe('YesToo farNot a groupNot a drawing');
     pick();
@@ -102,6 +102,32 @@ describe('facePhoto2 on', () => {
     expect(onChange).toHaveBeenCalledWith(NEW);
     expect(onBusy.mock.calls).toEqual([[true], [false]]);
     expect(screen.queryByTestId('face-examples')).toBeNull();
+  });
+
+  it('specs 11/12/14: the four examples only with no saved photo, back after Remove, kept on a refusal with none', async () => {
+    const { onChange, rerender } = mount();
+    expect(screen.queryByTestId('face-examples')).toBeNull(); // returning with a saved photo (spec 12)
+    result({ kind: 'refused', reason: 'far' });
+    pick();
+    await flush();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByTestId('face-examples')).toBeNull(); // refused, old photo stays (spec 14)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+    expect(onChange).toHaveBeenCalledWith('');
+    rerender(<AvatarUpload value="" userId="u1" onChange={onChange} />);
+    expect(screen.getByTestId('face-examples')).toBeTruthy(); // empty again (spec 11)
+    result({ kind: 'refused', reason: 'none' });
+    pick();
+    await flush();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('face-examples')).toBeTruthy(); // refused with no photo (specs 19/21/22)
+  });
+
+  it('specs 11-22: Upload Photo is see-through with a #777 border', () => {
+    mount({ value: '' });
+    const btn = screen.getByRole('button', { name: /Upload Photo/ });
+    expect(btn.style.backgroundColor).toBe('transparent');
+    expect(btn.style.border).toBe('1px solid rgb(119, 119, 119)');
   });
 
   it('checking: the button reads Checking your photo…', async () => {

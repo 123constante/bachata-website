@@ -34,8 +34,11 @@ const rows: Row[] = [
   ['landscape: big face in the centre square is ok', { width: 2000, height: 1000, boxes: [box(700, 100, 600)] }, OK],
   ['portrait: face above the centre square zooms to the top', { width: 1000, height: 2000, boxes: [box(400, 100, 300)] }, zoom(250, 0, 600)],
   // couple
-  ['couple, one person: the one-face rules', { faces: 2, boxes: [box(300, 300, 400)] }, OK],
-  ['couple, one person far', { faces: 2, boxes: [box(450, 450, 99)] }, no('far')],
+  // brief face-photo2-s2c: couple asked, one head seen is always one-small, never ok/zoom/far
+  ['couple, one person big and centred: one-small', { faces: 2, boxes: [box(300, 300, 400)] }, no('one-small')],
+  ['couple, one person that would zoom: one-small, no zoom', { faces: 2, boxes: [box(300, 300, 399)] }, no('one-small')],
+  ['couple, one person far: one-small', { faces: 2, boxes: [box(450, 450, 99)] }, no('one-small')],
+  ['one face mode, same photo still zooms', { faces: 1, boxes: [box(300, 300, 399)] }, zoom(101, 61, 798)],
   ['couple, three meshes: too-many', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)], meshCount: 3 }, no('too-many')],
   ['couple, three boxes: too-many', { faces: 2, boxes: [box(0, 0, 200), box(300, 0, 200), box(600, 0, 200)] }, no('too-many')],
   ['couple, both 0.25 inside the centre: ok', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)] }, OK],
