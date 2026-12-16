@@ -20,7 +20,7 @@ import MenuSheet from '@/modules/home-polish/MenuSheet';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.cookie = 'bc_hint=; Path=/; Max-Age=0'; st.user = null; st.host = 'www.bachatacalendar.co.uk'; st.cookie = false; fl.signinHint = false; });
 
 const SUB = 'bachataluxlounge.bachatacalendar.co.uk';
-const WWW_ACCOUNT = 'https://www.bachatacalendar.co.uk/account';
+const WWW_ACCOUNT = 'https://www.bachatacalendar.co.uk/account/dancer';
 const RETURN = `/auth?mode=signin&returnTo=${encodeURIComponent(`https://${SUB}/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64`)}`;
 
 // flag x hint x session x host -> top row text + href

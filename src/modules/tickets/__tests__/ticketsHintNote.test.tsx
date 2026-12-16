@@ -14,6 +14,7 @@ vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<Record<string, u
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
+import { buildSignInHref } from '@/lib/authRouting';
 import { TicketsBlock } from '../TicketsBlock';
 
 const OLD = 'You are not signed in, so your tickets come by email only. Sign in first to keep them in My tickets.';
@@ -65,6 +66,15 @@ describe('tickets guest note x signinHint', () => {
     fl.signinHint = true;
     vi.stubGlobal('location', { ...window.location, hostname: SUB, protocol: 'https:', pathname: '/', search: '' });
     await mount();
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(encodeURIComponent(`https://${SUB}/`));
+    const href = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    const q = new URLSearchParams(href.split('?')[1]);
+    expect(href.startsWith('/auth?')).toBe(true);
+    expect(q.get('returnTo')).toBe(`https://${SUB}/event/e1`);
+  });
+  it('flag off: sign-in link is today\'s buildSignInHref value', async () => {
+    fl.signinHint = false;
+    vi.stubGlobal('location', { ...window.location, hostname: SUB, protocol: 'https:', pathname: '/', search: '' });
+    await mount();
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(buildSignInHref('/event/e1'));
   });
 });

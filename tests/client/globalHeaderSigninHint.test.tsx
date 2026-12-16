@@ -62,7 +62,7 @@ const seen = (): Want => {
   const acc = screen.queryByTestId('header-account-link');
   const sign = screen.queryByTestId('header-sign-in-link');
   expect(acc && sign, 'both controls at once').toBeFalsy();
-  if (acc) return acc.getAttribute('href') === 'https://www.bachatacalendar.co.uk/account' ? 'Account(www)' : 'Account';
+  if (acc) return acc.getAttribute('href') === 'https://www.bachatacalendar.co.uk/account/dancer' ? 'Account(www)' : 'Account';
   if (sign) return 'Sign in';
   return 'none';
 };

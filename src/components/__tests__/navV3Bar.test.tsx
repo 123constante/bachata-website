@@ -95,7 +95,7 @@ describe('navV3 phone header', () => {
     ['signed out', { user: null, authStatus: 'ready' as AuthStatus }, false, 'header-sign-in-link', '/auth?mode=signin'],
     ['auth resolving', { user: null, authStatus: 'resolving' as AuthStatus }, false, 'nav-v3-profile', '/account'],
     ['auth unavailable', { user: null, authStatus: 'unavailable' as AuthStatus }, false, 'nav-v3-profile', '/account'],
-    ['signinHint on event subdomain', { user: null, authStatus: 'resolving' as AuthStatus }, true, 'header-account-link', 'https://www.bachatacalendar.co.uk/account'],
+    ['signinHint on event subdomain', { user: null, authStatus: 'resolving' as AuthStatus }, true, 'header-account-link', 'https://www.bachatacalendar.co.uk/account/dancer'],
   ])('Profile: %s', (_n, a, hint, testId, hrefStart) => {
     auth.value = { ...a, isLoading: false };
     if (hint) Object.assign(flags, { signinHint: true }), Object.assign(host, { sub: true, hint: true });
