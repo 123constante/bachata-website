@@ -201,8 +201,6 @@ export const TICKET_WHERE = {
   errorTail: 'in a minute.',
   /** Checkout, signed out only. */
   guestNote: 'You are not signed in, so your tickets come by email only. Sign in first to keep them in My tickets.',
-  /** Checkout, signed out here but signed in on www (signinHint, event subdomain). */
-  guestNoteHint: "Tickets bought here come by email and won't show in My tickets yet.",
   guestSignIn: 'Sign in',
 } as const;
 
