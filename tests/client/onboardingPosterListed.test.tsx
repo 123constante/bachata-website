@@ -31,11 +31,13 @@ vi.mock('@/lib/accountDeletion', async (orig) => ({ ...(await orig<object>()), s
 vi.mock('@/lib/termsConsent', () => ({ acceptTerms: async () => true }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
 vi.mock('@/hooks/useProfileCompletion', async (orig) => ({ ...(await orig<object>()), fetchProfileCompletion: async () => ({ status: 'incomplete' }) }));
+// A claim-link return (/claim/teacher-link/<token>) counts only with a claim flag on.
+vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: true }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
-import { ALREADY_LISTED_LINK_LABEL, ALREADY_LISTED_TITLE, ALREADY_LISTED_URL, alreadyListedMarkKey } from '@/lib/auth-otp-routing';
+import { ALREADY_LISTED_LINK_LABEL, ALREADY_LISTED_TITLE, ALREADY_LISTED_URL, alreadyListedMarkKey, posterInFlowMarkKey } from '@/lib/auth-otp-routing';
 import { supabase } from '@/integrations/supabase/client';
 import AuthCallback from '@/pages/AuthCallback';
 
@@ -146,11 +148,18 @@ describe('step 1: the "Already listed?" box', () => {
     expect(box()).not.toBeNull();
   });
 
-  it('flag OFF: no box, even with the mark and Teacher saved', async () => {
+  it('flag OFF: no box on the roles step, even with the mark and Teacher ticked', async () => {
     posterFlag.on = false;
     sessionStorage.setItem(MARK, '1');
-    renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: makeProfile({ buyer_roles: ['teacher'] }) } });
-    await waitFor(() => expect(screen.queryByTestId('poster-frame')).toBeNull());
+    // Name, city and role answered (today's flow asks those first); the photo still missing so it is not finished.
+    // The "You're in" moment already seen in this tab, so today's flow opens straight on its roles step.
+    sessionStorage.setItem('da-onboarding-v8-youre-in', '1');
+    const p = makeProfile({ buyer_roles: [] });
+    renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: ['photo'] } } } });
+    await screen.findByTestId('onboarding-role-teacher');
+    tick('teacher');
+    expect(screen.getByTestId('onboarding-role-teacher').getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByTestId('poster-frame')).toBeNull();
     expect(box()).toBeNull();
     expect(rpc.fn).not.toHaveBeenCalledWith('organiser_home_v1');
   });
@@ -224,6 +233,73 @@ describe('the end: Teacher/DJ landing', () => {
     expect(await leave(r, go)).toBe('/app/home');
     expect(rpc.fn).not.toHaveBeenCalledWith('organiser_home_v1');
   });
+
+  it('an explicit returnTo=/app/home wins too: Home, no seat read', async () => {
+    const { r, go } = await toDone(['teacher'], '/app/welcome?returnTo=%2Fapp%2Fhome');
+    expect(await leave(r, go)).toBe('/app/home');
+    expect(rpc.fn).not.toHaveBeenCalledWith('organiser_home_v1');
+  });
+});
+
+/** Finished apart from the bio, no photo hand-off flag: today this leaves /app/welcome at once. */
+const bioOnlyLeft = (buyer: MyDancerEdit['buyer_roles']) => {
+  const p = makeProfile({ buyer_roles: buyer, favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: null, instagram: null, website_url: null });
+  return renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
+};
+const FLOW = posterInFlowMarkKey(FAKE_USER_ID);
+
+describe('reload or return before leaving the questions', () => {
+  it('(a) a reload on the finished screen shows it again and still lands a Teacher in /account/t', async () => {
+    await toDone(['teacher']);
+    expect(localStorage.getItem(FLOW)).toBe('1');
+    cleanup();
+    resetShell();
+    const r = bioOnlyLeft(['teacher']);
+    const done = await screen.findByTestId('onboarding-done', {}, { timeout: 6000 });
+    const go = within(done).getByRole('button');
+    expect(go.textContent).toBe('Continue');
+    expect(await leave(r, go)).toBe('/account/t');
+    // Leaving clears the mark: the next visit behaves as today.
+    expect(localStorage.getItem(FLOW)).toBeNull();
+  }, 15000);
+
+  it('(b) a new tab with only the bio unanswered: the finished screen, then /account/t', async () => {
+    localStorage.setItem(FLOW, '1');
+    const r = bioOnlyLeft(['teacher']);
+    const done = await screen.findByTestId('onboarding-done', {}, { timeout: 6000 });
+    expect(await leave(r, within(done).getByRole('button'))).toBe('/account/t');
+  }, 10000);
+
+  it('no mark: a finished profile leaves at once, as today', async () => {
+    const r = bioOnlyLeft(['teacher']);
+    await waitFor(() => expect(r.location()).toBe('/app/home'));
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
+  });
+
+  it("another account's mark does not count", async () => {
+    localStorage.setItem(posterInFlowMarkKey('someone-else'), '1');
+    const r = bioOnlyLeft(['teacher']);
+    await waitFor(() => expect(r.location()).toBe('/app/home'));
+  });
+
+  it('blocked storage: leaves at once, nothing breaks', async () => {
+    localStorage.setItem(FLOW, '1');
+    const real = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, k: string) {
+      if (k === FLOW) throw new Error('blocked');
+      return real.call(this, k);
+    });
+    const r = bioOnlyLeft(['teacher']);
+    await waitFor(() => expect(r.location()).toBe('/app/home'));
+  });
+
+  it('flag OFF: the mark changes nothing', async () => {
+    posterFlag.on = false;
+    localStorage.setItem(FLOW, '1');
+    bioOnlyLeft(['teacher']);
+    await waitFor(() => expect(screen.queryByTestId('poster-frame')).toBeNull());
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
+  });
 });
 
 describe('AuthCallback leaves the mark', () => {
@@ -252,6 +328,18 @@ describe('AuthCallback leaves the mark', () => {
 
   it.each(['linked', 'unavailable', 'ambiguous'])('claim %s: no mark', async (status) => {
     claim.status = status;
+    await runCallback();
+    expect(mark()).toBeNull();
+  }, 10000);
+
+  it('a claim-link return with no_match: no mark', async () => {
+    await runCallback('/auth/callback?mode=signup&returnTo=%2Fclaim%2Fteacher-link%2Ftok123');
+    expect(mark()).toBeNull();
+  }, 10000);
+
+  it('a stale mark is removed when this sign-in sets none', async () => {
+    sessionStorage.setItem(alreadyListedMarkKey('u-cb'), '1');
+    claim.status = 'linked';
     await runCallback();
     expect(mark()).toBeNull();
   }, 10000);

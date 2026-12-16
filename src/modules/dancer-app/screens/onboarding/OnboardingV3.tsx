@@ -35,6 +35,7 @@ import {
   holdsSeatFromOrganiserHome,
   landingPathAfterAuth,
   parseRoleIntentResult,
+  posterInFlowMarkKey,
   readSignupRoles,
   signupIntentLanding,
 } from '@/lib/auth-otp-routing';
@@ -162,11 +163,30 @@ const readHoldsSeat = async (): Promise<boolean | null> => {
 };
 
 /**
- * Poster flow end: the Teacher/DJ landing (signupIntentLanding) replaces ONLY a default destination -- no
- * returnTo (the dancer Home) or the plain dancer sign-up default the callback carried. Any explicit returnTo wins.
+ * Poster: this account is in the questions and has not left them (posterInFlowMarkKey, localStorage so a
+ * new tab keeps it). Blocked storage: no mark, today's behaviour.
  */
-const isDefaultEnd = (end: string): boolean =>
-  end === APP_HOME_PATH || end === landingPathAfterAuth({ organiserSelfServe: flags.organiserSelfServe, organiserP3: flags.organiserP3, role: 'dancer', isSignup: true });
+const inFlow = (op: 'get' | 'set' | 'clear', userId: string | undefined): boolean => {
+  if (!userId) return false;
+  try {
+    const key = posterInFlowMarkKey(userId);
+    if (op === 'set') window.localStorage.setItem(key, '1');
+    else if (op === 'clear') window.localStorage.removeItem(key);
+    else return window.localStorage.getItem(key) === '1';
+  } catch {
+    /* blocked storage: no mark */
+  }
+  return false;
+};
+
+/**
+ * Poster flow end: the Teacher/DJ landing (signupIntentLanding) replaces ONLY a default destination -- no
+ * returnTo param at all (the dancer Home) or the plain dancer sign-up default the callback carried. Any
+ * explicit returnTo wins, an explicit /app/home included.
+ */
+const isDefaultEnd = (end: string, rawReturnTo: string | null): boolean =>
+  (rawReturnTo === null && end === APP_HOME_PATH) ||
+  end === landingPathAfterAuth({ organiserSelfServe: flags.organiserSelfServe, organiserP3: flags.organiserP3, role: 'dancer', isSignup: true });
 
 /** Set once the "You're in" moment has shown, so a reload does not repeat it. */
 const SEEN_FLAG = 'da-onboarding-v8-youre-in';
@@ -194,7 +214,8 @@ const OnboardingV3 = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
-  const end = onboardingEnd(params.get(RETURN_TO_PARAM));
+  const rawReturnTo = params.get(RETURN_TO_PARAM);
+  const end = onboardingEnd(rawReturnTo);
   /** ?step=bio (Home's "Add"): only the bio + links screen, even on a complete profile. */
   const bioOnly = params.get('step') === 'bio';
   const { data: profile, isPending, isError, isFetching, error: loadError, save, refetch } = useMyDancerEdit({ refetchOnMount: 'always', retry: false });
@@ -251,7 +272,7 @@ const OnboardingV3 = () => {
   const pre = profile && !poster ? PRE_STAGES.find((s) => s === firstRequiredStage(profile.strength.missing)) ?? null : null;
 
   // Decide the starting screen ONCE, from the first server shape with the sign-up questions answered.
-  if (profile && !pre && step === null && !leaving) {
+  if (profile && !pre && step === null && !leaving && !done) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
     const resumed: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
@@ -272,10 +293,18 @@ const OnboardingV3 = () => {
       setYear(validStartYear(profile.dance_started_year));
       setBio(profile.bio ?? '');
       setLink(linkPrefill(profile));
+    } else if (poster && !bioOnly && inFlow('get', user?.id)) {
+      // Reload or return (even a new tab) before leaving the questions, nothing left to ask: the finished
+      // screen again, with its Teacher/DJ landing, not an instant leave to the default.
+      setDone(true);
     } else {
       setLeaving(true);
     }
   }
+  const userId = user?.id;
+  useEffect(() => {
+    if (poster && !bioOnly && step !== null) inFlow('set', userId);
+  }, [poster, bioOnly, step, userId]);
   useEffect(() => {
     if (phase === 'in') seen(true);
   }, [phase]);
@@ -293,7 +322,7 @@ const OnboardingV3 = () => {
   const savedRoles = profile?.buyer_roles ?? null;
   useEffect(() => {
     if (!poster || !done || landing !== null) return;
-    if (!savedRoles || !choseTeacherOrDj(savedRoles) || !isDefaultEnd(end)) {
+    if (!savedRoles || !choseTeacherOrDj(savedRoles) || !isDefaultEnd(end, rawReturnTo)) {
       setLanding(end);
       return;
     }
@@ -304,11 +333,13 @@ const OnboardingV3 = () => {
     return () => {
       live = false;
     };
-  }, [poster, done, landing, savedRoles, end]);
+  }, [poster, done, landing, savedRoles, end, rawReturnTo]);
   useEffect(() => {
-    if (leaving) flag('clear');
-    if (leaving) leaveFor(qc, navigate, landing ?? end);
-  }, [leaving, qc, navigate, end, landing]);
+    if (!leaving) return;
+    flag('clear');
+    if (poster) inFlow('clear', userId);
+    leaveFor(qc, navigate, landing ?? end);
+  }, [leaving, qc, navigate, end, landing, poster, userId]);
   if (leaving) return null;
 
   if (isError) {
@@ -332,6 +363,18 @@ const OnboardingV3 = () => {
       </Card>
     );
   }
+  // Before the loading check: a reload or return straight to the finished screen has no step.
+  if (poster && done && profile) {
+    // The seat read is capped at ROLE_INTENT_TIMEOUT_MS; the button never names a place it does not go.
+    if (landing === null) return <PosterLoading />;
+    return (
+      <section data-testid="onboarding-done" className={`${WRAP} mx-auto max-w-[520px]`}>
+        <PosterFrame>
+          <PosterDone end={landing} onDone={finishSetup} />
+        </PosterFrame>
+      </section>
+    );
+  }
   if (isPending || !profile || (!pre && step === null)) {
     if (poster) return <PosterLoading />;
     return (
@@ -343,17 +386,6 @@ const OnboardingV3 = () => {
     );
   }
 
-  if (poster && done) {
-    // The seat read is capped at ROLE_INTENT_TIMEOUT_MS; the button never names a place it does not go.
-    if (landing === null) return <PosterLoading />;
-    return (
-      <section data-testid="onboarding-done" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterFrame>
-          <PosterDone end={landing} onDone={finishSetup} />
-        </PosterFrame>
-      </section>
-    );
-  }
 
   // Ticks still loading: no Continue to press (the read is capped at ROLE_INTENT_TIMEOUT_MS).
   if (poster && step === 'roles' && intent === 'loading') return <PosterLoading />;

@@ -484,6 +484,13 @@ export const ALREADY_LISTED_URL = dancerMessageUsUrl(
  */
 export const alreadyListedMarkKey = (userId: string): string => `poster_already_listed_v1:${userId}`;
 
+/**
+ * Sign-up poster: "in the questions, not yet left" for this account (localStorage, so a new tab keeps it).
+ * Set while the questions run, cleared on leaving them. A reload or return with nothing left to ask shows the
+ * finished screen (and its Teacher/DJ landing) instead of leaving at once.
+ */
+export const posterInFlowMarkKey = (userId: string): string => `poster_in_flow_v1:${userId}`;
+
 // ---- Sign-up profile data + the post-login Finish-your-profile prompt --------
 // Shared by both sign-up screens, /auth/callback and /finish-profile. It lives
 // in THIS module (import-free, already its own chunk on /auth/callback) because
