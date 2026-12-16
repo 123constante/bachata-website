@@ -151,6 +151,14 @@ describe('copy link', () => {
     expect(clip).toHaveBeenCalledWith(msg);
     expect(rowOf('Jeff').textContent).toContain('Link sent \u00b7 re-make');
   });
+  it('copied: the toast is a child of document.body, outside the page (pinned to the screen)', async () => {
+    render(wrap()); await screen.findAllByTestId('people-row');
+    copyIn('Jeff');
+    const t = await screen.findByText('Copied');
+    expect(t.parentElement).toBe(document.body);
+    expect(screen.getByTestId('people-waiting-page').contains(t)).toBe(false);
+    expect(t.className).toContain('fixed bottom-[16px]');
+  });
   it('copied: no share sheet copies straight away', async () => {
     render(wrap()); await screen.findAllByTestId('people-row');
     copyIn('Jeff');

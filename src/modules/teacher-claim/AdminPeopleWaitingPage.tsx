@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
@@ -135,7 +136,8 @@ function Body() {
         })}
       </ul>
       <p className={`my-[13px] ${SM}`}>Copy link makes a one-use link, valid 7 days. Making a new link cancels the old one.</p>
-      {toast && <div role="status" className="fixed bottom-[16px] left-1/2 -translate-x-1/2 rounded-[12px] bg-foreground px-[16px] py-[8px] text-[14px] text-background">{toast}</div>}
+      {/* Portalled: inside GlobalLayout's motion.div (a transform) `fixed` would pin to the page, not the screen. */}
+      {toast && createPortal(<div role="status" className="fixed bottom-[16px] left-1/2 -translate-x-1/2 rounded-[12px] bg-foreground px-[16px] py-[8px] text-[14px] text-background">{toast}</div>, document.body)}
     </div>
   );
 }

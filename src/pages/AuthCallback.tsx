@@ -225,7 +225,11 @@ const AuthCallback = () => {
       // then hops once to /finish-profile if profile_complete_v1 is false (and Skip
       // was not pressed). Every later sign-in gets the banner alone. Not on the
       // sign-in that just linked an admin-made profile: it may be complete already.
-      if (shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
+      // Claim anyone: a sign-in heading to a claim link (URL returnTo, else the stored one, read here
+      // before anything removes it) lands on the claim page, so no hop to /app/welcome is armed.
+      const claimReturn = CLAIM_ANYONE_ENABLED
+        && isTeacherClaimReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
+      if (!claimReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
 
       // A deleted (= hidden) account restores BEFORE anything else: before any returnTo is followed
       // and before the profile read (a hidden profile reads as missing). The returnTo rides along
