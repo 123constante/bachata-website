@@ -51,7 +51,7 @@ function parseNights(rest: string): BlockedNight[] | null {
       if (!o || typeof o.date !== 'string') return null;
       const id = o.occurrence_id;
       if (id !== null && typeof id !== 'string') return null;
-      out.push({ date: o.date.slice(0, 10), occurrenceId: id });
+      out.push({ date: o.date.slice(0, 10), occurrenceId: typeof id === 'string' ? id : null });
     }
     return out;
   } catch {
