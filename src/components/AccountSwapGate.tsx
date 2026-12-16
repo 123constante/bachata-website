@@ -29,7 +29,7 @@ export function AccountSwapGate() {
   // Latest signOut: the listener below is set up once, before the session exists.
   const { signOut } = useAuth();
   const signOutRef = useRef(signOut);
-  signOutRef.current = signOut;
+  useEffect(() => { signOutRef.current = signOut; }, [signOut]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
