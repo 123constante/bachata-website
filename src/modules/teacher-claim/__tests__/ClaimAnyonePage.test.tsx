@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import type { ClaimRole } from '../claimAnyoneApi';
 
 const api = vi.hoisted(() => ({ peek: vi.fn(), redeem: vi.fn(), oldPeek: vi.fn() }));
 vi.mock('../claimAnyoneApi', async (orig) => ({
@@ -39,8 +40,8 @@ import { claimCardLines } from '../ClaimAnyonePage';
 const TOKEN = 'a'.repeat(64);
 const RETURN = encodeURIComponent(`/claim/teacher-link/${TOKEN}`);
 const page = () => render(<MemoryRouter><ClaimPage /></MemoryRouter>);
-const LOBO = { status: 'open', displayName: 'Carlos', djName: 'Dj Lobo', city: 'London', roles: ['teaching', 'djing'], photoUrl: 'https://x/p.jpg' };
-const ARIF = { status: 'open', displayName: 'Arif', djName: null, city: null, roles: ['teaching'], photoUrl: null };
+const LOBO = { status: 'open', displayName: 'Carlos', djName: 'Dj Lobo', city: 'London', roles: ['teaching', 'djing'] as ClaimRole[], photoUrl: 'https://x/p.jpg' };
+const ARIF = { status: 'open', displayName: 'Arif', djName: null, city: null, roles: ['teaching'] as ClaimRole[], photoUrl: null };
 const signIn = () => { auth.user = { id: 'u', email: 'a@b.c' }; };
 const press = async () => { signIn(); page(); fireEvent.click(await screen.findByRole('button', { name: 'This is me' })); };
 const dead = async () => (await screen.findByTestId('claim-dead')).textContent;
