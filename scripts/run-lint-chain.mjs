@@ -144,6 +144,8 @@ export const LINKS = [
   "check:rpc-typing",
   "check:flag-expiry:self-test",
   "check:flag-expiry",
+  "check:years-dancing-formatter:self-test",
+  "check:years-dancing-formatter",
   "check:script-conventions:self-test",
   "check:script-conventions",
   "check:wallclock-brand",

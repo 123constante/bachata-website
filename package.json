@@ -15,6 +15,8 @@
     "check:journey-grid:self-test": "node scripts/check-journey-grid.mjs --self-test",
     "check:flag-expiry": "node scripts/check-flag-expiry.mjs",
     "check:flag-expiry:self-test": "node scripts/check-flag-expiry.mjs --self-test",
+    "check:years-dancing-formatter": "node scripts/check-years-dancing-formatter.mjs",
+    "check:years-dancing-formatter:self-test": "node scripts/check-years-dancing-formatter.mjs --self-test",
     "check:script-conventions": "node scripts/check-script-conventions.mjs",
     "check:script-conventions:self-test": "node scripts/check-script-conventions.mjs --self-test",
     "check:guest-list-contract": "node scripts/check-guest-list-contract.mjs",
