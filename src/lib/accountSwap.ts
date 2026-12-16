@@ -14,6 +14,8 @@ export interface SwapState { phase: SwapPhase; maskedEmail: string }
 const FRESH_SECONDS = 600;
 /** verifyOtp gets this long before the swap counts as failed (screen 15 has no button). */
 export const VERIFY_LIMIT_MS = 15_000;
+/** Each ask to account-signin-swap is aborted after this long (functions-js `timeout`). */
+export const ASK_LIMIT_MS = 10_000;
 
 let state: SwapState = { phase: 'idle', maskedEmail: '' };
 const listeners = new Set<(s: SwapState) => void>();
@@ -69,7 +71,8 @@ type Answer =
 
 async function askOnce(): Promise<Answer> {
   try {
-    const { data, error } = await supabase.functions.invoke('account-signin-swap', { method: 'POST' });
+    // An ask that never answers must not hold the screen: the abort lands in no-answer below.
+    const { data, error } = await supabase.functions.invoke('account-signin-swap', { method: 'POST', timeout: ASK_LIMIT_MS });
     if (!error) return { kind: 'answer', data: (data ?? null) as never };
     const ctx = (error as { context?: unknown }).context;
     const status = ctx instanceof Response ? ctx.status : undefined;
@@ -145,7 +148,7 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
       type: (data.type ?? 'email') as 'email',
     }), VERIFY_LIMIT_MS);
     if (error) return fail(signOut);
-    settled.add(userId);
+    // Never cache the doorway (second-email) id: a later sign-in with it must be asked and swapped again.
     const newId = verified?.user?.id ?? verified?.session?.user?.id;
     if (newId) settled.add(newId);
     setSwapPhase('idle');
@@ -155,7 +158,12 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
   }
 }
 
-/** One flight per user id; a user id that answered joined:false (or was swapped into) is never asked again this page load. */
+/** SIGNED_OUT: forget every settled id, so the next sign-in is asked again (no supabase call: safe in the auth callback). */
+export function forgetSettledSwaps(): void {
+  settled.clear();
+}
+
+/** One flight per user id; a user id that answered joined:false (or was swapped into) is not asked again until a sign-out. */
 export function settleAccountSwap(session: Session | null | undefined, signOut: SwapSignOut): Promise<SwapResult> {
   if (!session?.user?.id) return Promise.resolve('none');
   const userId = session.user.id;
@@ -167,8 +175,57 @@ export function settleAccountSwap(session: Session | null | undefined, signOut: 
   return p;
 }
 
+// C1b: sign-in steps (AuthCallback, the typed-code screen) wait for the swap.
+let registeredSignOut: SwapSignOut | null = null;
+const signOutWaiters = new Set<(fn: SwapSignOut) => void>();
+/** How long a sign-in step waits for the gate to register the app signOut. */
+export const SIGN_OUT_WAIT_MS = 5_000;
+
+/** The gate registers the app's signOut (it clears the person's data too). Returns the unregister. */
+export function registerSwapSignOut(fn: SwapSignOut): () => void {
+  registeredSignOut = fn;
+  signOutWaiters.forEach((w) => w(fn));
+  signOutWaiters.clear();
+  return () => { if (registeredSignOut === fn) registeredSignOut = null; };
+}
+
+/** The registered app signOut, waiting at most SIGN_OUT_WAIT_MS; null = none (never a direct supabase signOut). */
+function waitForSignOut(): Promise<SwapSignOut | null> {
+  if (registeredSignOut) return Promise.resolve(registeredSignOut);
+  return new Promise((resolve) => {
+    const waiter = (fn: SwapSignOut) => { clearTimeout(t); resolve(fn); };
+    const t = setTimeout(() => { signOutWaiters.delete(waiter); resolve(null); }, SIGN_OUT_WAIT_MS);
+    signOutWaiters.add(waiter);
+  });
+}
+
+async function readSession(): Promise<Session | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The session sign-in steps may act on: after any swap to the main account.
+ * null means stop: the gate shows the failed screen, or the person was signed out elsewhere.
+ */
+export async function sessionAfterSwap(): Promise<Session | null> {
+  const session = await readSession();
+  if (!session) return null;
+  const signOut = await waitForSignOut();
+  if (!signOut) return null;
+  const result = await settleAccountSwap(session, signOut);
+  if (result === 'failed') return null;
+  return readSession();
+}
+
 /** Test-only reset of module state. */
 export function __resetAccountSwapForTests(): void {
+  registeredSignOut = null;
+  signOutWaiters.clear();
   inFlight.clear();
   settled.clear();
   listeners.clear();
