@@ -11,7 +11,6 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'yearsLadder' ? flag.yearsLadder : (t as never)[k]) }) };
 });
 
-import { buildPublicDancerPage, NO_EXTRAS } from '@/modules/dancer-app/public-page/model';
 import { yearsDancingLine } from '@/modules/person-page/facts';
 import { dancerCard } from '@/modules/person-page/worlds/dancer/model';
 import { factsOf } from '@/modules/person-page/hub/model';
@@ -43,10 +42,8 @@ describe('flag ON: every public printer prints one wording for the same stored y
   it.each(STORED)('stored start year %s', (y) => {
     const want = expected(y);
     const v = asView(y);
-    const page = buildPublicDancerPage(viewOf(y), NO_EXTRAS);
     const world = dancerCard({ name: 'A', yearsDancing: v, contacts: [] } as never);
     const printed = {
-      page: page.facts.dancing,
       factsLine: yearsDancingLine(v),
       world: world.years,
       hubFacts: factsOf(v, null).find((f) => /year/i.test(f)) ?? null,

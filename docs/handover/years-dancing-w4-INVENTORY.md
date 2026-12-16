@@ -5,7 +5,7 @@ All printers receive `dancerView.yearsDancing` = `String(currentYear - dance_sta
 
 | # | Printer | file:line (main) | Today (flag OFF) | W4 (flag ON) | In this PR |
 |---|---|---|---|---|---|
-| 1 | Public page model, `facts.dancing` | dancer-app/public-page/model.ts:363 | `N year(s)`, SHOWS "0" | yearsDancingText | yes |
+| 1 | Public page model, `facts.dancing` | dancer-app/public-page/model.ts:363 | `N year(s)`, SHOWS "0" | yearsDancingText | MOVED OUT to W4b (dancer-app isolation CI) |
 | 2 | `yearsDancingLine` (facts) | person-page/facts/index.ts:76-79 | `N years dancing`, hides 0 | yearsDancingText | yes |
 | 3 | Dancer world card `years` | person-page/worlds/dancer/model.ts:63 | via #2 | via #2 | yes (via #2) |
 | 4 | DancerProfileGrid role tile | components/profile/DancerProfileGrid.tsx:190-196 | flag-split text | yearsDancingText | yes |
@@ -27,4 +27,6 @@ SEO / OG / share cards: grep of src, app, api, public, scripts found NO years-da
 - G3 DancerPageM1 (#8) still prints its own text; the "Years dancing" row label is not applied (W4b).
 - G4 The guard still lists 3 migrated files: their flag-OFF branch keeps the old text; delete entries with the OFF branches when the flag is removed.
 
-Coverage: 11 printers/readers listed; 7 migrated (1-7), 4 left to W4b (8-11). 3 of 3 GAPs-by-design recorded plus 1 guard note.
+G5 Printer #1 reverted to origin/main in this PR (dancer-area-isolation); stays in guard DEBT; its matrix rows removed from the test.
+
+Coverage: 11 printers/readers listed; 6 migrated (2-7), 5 left to W4b (1, 8-11). 4 GAPs-by-design recorded plus 1 guard note.
