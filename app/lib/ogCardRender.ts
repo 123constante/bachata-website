@@ -38,6 +38,8 @@ import { fetchFestivalDetail } from "@/modules/event-page/useFestivalDetailQuery
 import interSemiBoldB64 from "./ogCardFonts/Inter-SemiBold.ttf?bytes";
 import interRegularB64 from "./ogCardFonts/Inter-Regular.ttf?bytes";
 import { truncate } from "../truncate";
+import { ogCardDateLine } from "./ogCardDate";
+import { flags } from "@/lib/featureFlags";
 import { wholeFlyerCanvas, type CanvasSize } from "./ogLayout";
 
 const CARD_W = 1200;
@@ -878,7 +880,12 @@ export async function fetchEventCardData(id: string, occ: string | null): Promis
   const rawStart = firstString(snap.occurrence_effective?.starts_at) ?? firstString(snap.event.date);
   return {
     title: snap.event.name ?? "Bachata Event",
-    dateLine: formatOgDate(rawStart ? asWallClock(rawStart) : null),
+    dateLine: ogCardDateLine(
+      flags.pauseUntil,
+      snap.event.lifecycle_status,
+      snap.event.back_on,
+      formatOgDate(rawStart ? asWallClock(rawStart) : null),
+    ),
     venueLine: venue?.name ? `at ${venue.name}` : null,
     // Same cover-or-first-gallery-picture rule as the event page's imageUrl,
     // so the share card shows the picture og:image is keyed on.
