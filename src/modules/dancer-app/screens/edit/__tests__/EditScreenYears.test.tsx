@@ -18,9 +18,9 @@ afterEach(() => { cleanup(); resetShell(); h.on = true; });
 const NOW = new Date().getFullYear();
 const base = DANCER_SHAPES.fourFieldComplete.profile!;
 const saves = (b: ReturnType<typeof createFakeBackend>) => b.calls.filter((c) => c.fn === 'saveMyDancerProfile');
-const open = async (year: number | null) => {
+const open = async (year: number | null, query = '') => {
   const backend = createFakeBackend({ profile: { ...base, dance_started_year: year } });
-  renderInShell({ path: '/app/me/edit', backend });
+  renderInShell({ path: `/app/me/edit${query}`, backend });
   await screen.findByTestId('edit-save', undefined, { timeout: 5000 });
   return backend;
 };
@@ -60,6 +60,25 @@ describe('Edit screen years', () => {
     fireEvent.click(screen.getByTestId('edit-save'));
     await screen.findByTestId('error-dance_started_year');
     expect(row(7).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('?focus=year focuses the selected row, not row 0', async () => {
+    await open(NOW - 12, '?focus=year');
+    await waitFor(() => expect(document.activeElement).toBe(row(12)));
+  });
+
+  it('one element carries id dance_started_year', async () => {
+    await open(NOW - 4);
+    expect(document.querySelectorAll('#dance_started_year')).toHaveLength(1);
+  });
+
+  it('an unsaved pick survives Back then Keep editing', async () => {
+    await open(NOW - 4);
+    fireEvent.click(row(9));
+    fireEvent.click(screen.getByTestId('edit-header-back'));
+    fireEvent.click(await screen.findByText('Keep editing'));
+    expect(row(9).getAttribute('aria-checked')).toBe('true');
+    expect(row(4).getAttribute('aria-checked')).toBe('false');
   });
 
   it('flag on: stored junk selects nothing and untouched sends nothing', async () => {

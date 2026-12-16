@@ -17,16 +17,18 @@ export type YearsLadderProps = {
   error?: string | null;
   disabled?: boolean;
   id?: string;
+  /** Scroll the selected row to the middle on open. Default off; Edit sets it for ?focus=year. */
+  scrollToSelected?: boolean;
 };
 
-export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, id = 'dance_started_year' }: YearsLadderProps) => {
+export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, id = 'dance_started_year', scrollToSelected = false }: YearsLadderProps) => {
   const rows = ladderRows(now);
   const selected = rowForStartYear(value, now);
   const groupRef = useRef<HTMLDivElement>(null);
 
-  // On open, bring the selected row to the middle of the screen (once).
+  // Only when asked (?focus=year / onboarding): bring the selected row to the middle, once.
   useEffect(() => {
-    if (selected === null) return;
+    if (!scrollToSelected || selected === null) return;
     groupRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView?.({ block: 'center' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

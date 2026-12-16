@@ -342,7 +342,9 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     const id = focusParam ? FOCUS_IDS[focusParam] : null;
     if (!id) return;
     const el = document.getElementById(id);
-    const target = el?.matches('input,textarea,button') ? el : el?.querySelector<HTMLElement>('[role=radio][tabindex="0"],input,textarea,button');
+    const target = el?.matches('input,textarea,button')
+      ? el
+      : (el?.querySelector<HTMLElement>('[role=radio][tabindex="0"]') ?? el?.querySelector<HTMLElement>('input,textarea,button'));
     target?.focus();
     el?.scrollIntoView?.({ block: 'center' });
   }, [focusParam]);
@@ -459,8 +461,9 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         </Field>
 
         {flags.yearsLadder ? (
-          <div id="dance_started_year" data-testid="field-dance_started_year" className="flex flex-col gap-1">
+          <div data-testid="field-dance_started_year" className="flex flex-col gap-1">
             <YearsLadder
+              scrollToSelected={focusParam === 'year'}
               value={draft.dance_started_year}
               onChange={(year) => set('dance_started_year', year)}
               error={shown('dance_started_year')}

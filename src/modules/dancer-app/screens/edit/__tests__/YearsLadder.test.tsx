@@ -67,6 +67,38 @@ describe('YearsLadder states', () => {
     expect(onChange).toHaveBeenLastCalledWith(NOW);
   });
 
+  it('does not scroll on open by default', () => {
+    const spy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = spy;
+    render(<YearsLadder value={NOW - 5} onChange={() => {}} />);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the selected row to centre when scrollToSelected', () => {
+    const spy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = spy;
+    render(<YearsLadder value={NOW - 5} onChange={() => {}} scrollToSelected />);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ block: 'center' });
+  });
+
+  it('January rollover: stored year Y with now=Y+1 selects "1 year ago"', () => {
+    // `now` is clamped to the browser year, so move the browser clock across New Year.
+    const Y = 2026;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(Y, 11, 31, 12));
+      const { rerender } = render(<YearsLadder value={Y} now={Y} onChange={() => {}} />);
+      expect(checked()[0].getAttribute('data-n')).toBe('0');
+      vi.setSystemTime(new Date(Y + 1, 0, 1, 12));
+      rerender(<YearsLadder value={Y} now={Y + 1} onChange={() => {}} />);
+      expect(checked()[0].getAttribute('data-n')).toBe('1');
+      expect(checked()[0].textContent).toBe(`1 year ago${Y}`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('disabled ignores taps', () => {
     const onChange = vi.fn();
     render(<YearsLadder value={null} onChange={onChange} disabled />);
