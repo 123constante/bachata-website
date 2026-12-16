@@ -275,7 +275,7 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
 export const PAUSED_CARD = {
   head: (long: string) => `Paused, back ${long}`,
   /** W5 in-card header under the series name: "Every Wednesday · Paused", or "Paused" with no weekly rule. */
-  every: (weekday: string | null) => (weekday ? `Every ${weekday} · Paused` : 'Paused'),
+  every: (weekday: string | null) => (weekday ? `Every ${weekday} \u00b7 Paused` : 'Paused'),
   auto: 'Goes live by itself at 6am that day.',
   /** Screen G: "Paused since 10 Nov, no date." then the tappable "Add a back-on date". */
   noDate: (since: string | null) => (since ? `Paused since ${since}, no date.` : 'Paused, no date.'),

@@ -79,7 +79,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
     <div className="grp" data-testid="paused-card" ref={ref}>
       <section className="pu-paused">
         <div data-testid="paused-header">
-          <b style={{ display: 'block', fontSize: '17px', lineHeight: '22px' }}>{s.name}</b>
+          <b style={{ display: 'block', fontSize: '17px', lineHeight: '22px' }}>{s.name ?? ''}</b>
           <p className="pp-sub" data-testid="paused-every">{pausedEveryLine(s)}</p>
         </div>
         {long ? (
