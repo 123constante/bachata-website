@@ -298,9 +298,21 @@ export const withClaimRoles = (roles: readonly SignupRole[], claimRoles: readonl
  * The person's own changes to a claim-link sign-up's ticks: roles they ticked, roles they unticked, and
  * whether they pressed Continue on "What do you do?". Kept per link for this tab (sessionStorage), so a
  * reload, Back, or Create account again never re-adds a role they unticked.
+ * `roles` is the set shown when they pressed Continue (kept up to date by later taps): once confirmed,
+ * it IS the ticks, whatever the peek says or however late it answers. Confirmed always means non-empty.
  */
-export type ClaimRoleChoice = { added: SignupRole[]; removed: SignupRole[]; confirmed: boolean };
+export type ClaimRoleChoice = { added: SignupRole[]; removed: SignupRole[]; confirmed: boolean; roles?: SignupRole[] };
 export const EMPTY_CLAIM_CHOICE: ClaimRoleChoice = { added: [], removed: [], confirmed: false };
+
+/** The confirmed role set, or null while none is confirmed (never an empty set). */
+export const confirmedClaimRoles = (choice: ClaimRoleChoice): SignupRole[] | null =>
+  choice.confirmed && choice.roles && choice.roles.length > 0 ? [...choice.roles] : null;
+
+/** Continue on "What do you do?": stores the shown set. An empty set is not a confirmation. */
+export const confirmClaimRoles = (choice: ClaimRoleChoice, shown: readonly SignupRole[]): ClaimRoleChoice => {
+  const roles = SIGNUP_ROLE_ORDER.filter((r) => shown.includes(r));
+  return roles.length > 0 ? { ...choice, confirmed: true, roles } : { ...choice, confirmed: false };
+};
 const CLAIM_CHOICE_KEY = "claim_signup_roles_v1";
 
 const signupRoleList = (value: unknown): SignupRole[] =>
@@ -311,7 +323,10 @@ export const readClaimRoleChoice = (token: string): ClaimRoleChoice => {
   try {
     const raw = JSON.parse(sessionStorage.getItem(CLAIM_CHOICE_KEY) ?? "null") as Record<string, unknown> | null;
     if (!raw || typeof raw !== "object" || raw.token !== token) return EMPTY_CLAIM_CHOICE;
-    return { added: signupRoleList(raw.added), removed: signupRoleList(raw.removed), confirmed: raw.confirmed === true };
+    const base = { added: signupRoleList(raw.added), removed: signupRoleList(raw.removed) };
+    const roles = signupRoleList(raw.roles);
+    // A confirmation without a stored set (older or empty) is not one: "What do you do?" shows again.
+    return raw.confirmed === true && roles.length > 0 ? { ...base, confirmed: true, roles } : { ...base, confirmed: false };
   } catch {
     return EMPTY_CLAIM_CHOICE;
   }
@@ -329,20 +344,25 @@ export const writeClaimRoleChoice = (token: string, choice: ClaimRoleChoice): vo
 export const recordClaimRoleTap = (choice: ClaimRoleChoice, role: SignupRole, wasTicked: boolean): ClaimRoleChoice => {
   const without = (list: readonly SignupRole[]) => list.filter((r) => r !== role);
   const plus = (list: readonly SignupRole[]) => SIGNUP_ROLE_ORDER.filter((r) => r === role || list.includes(r));
-  return wasTicked
+  const next = wasTicked
     ? { ...choice, added: without(choice.added), removed: plus(choice.removed) }
     : { ...choice, added: plus(choice.added), removed: without(choice.removed) };
+  // After Continue the stored set follows the tap; emptied, it is no longer a confirmation.
+  const confirmed = confirmedClaimRoles(choice);
+  return confirmed ? confirmClaimRoles(next, wasTicked ? without(confirmed) : plus(confirmed)) : next;
 };
 
 /**
  * The ticks: what is shown now, plus the profile's own roles (once the peek answers; null = none),
  * plus what the person ticked, minus what they unticked. Safe to apply more than once.
+ * Once a set is confirmed, the ticks are exactly that set: the peek (late, failed or answered) never changes it.
  */
 export const applyClaimRoleChoice = (
   current: readonly SignupRole[],
   claimRoles: readonly string[] | null,
   choice: ClaimRoleChoice,
 ): SignupRole[] =>
+  confirmedClaimRoles(choice) ??
   withClaimRoles([...current, ...choice.added], claimRoles ?? []).filter((r) => !choice.removed.includes(r));
 
 /**

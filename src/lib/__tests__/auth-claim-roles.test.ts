@@ -6,6 +6,8 @@ import {
   EMPTY_CLAIM_CHOICE,
   readClaimRoleChoice,
   recordClaimRoleTap,
+  confirmClaimRoles,
+  confirmedClaimRoles,
   writeClaimRoleChoice,
   type ClaimRoleChoice,
   initialClaimSignupRoles,
@@ -82,7 +84,7 @@ describe("claim link sign-up roles (claim anyone)", () => {
 
   it("the choice survives a reload for the same link only, and junk in storage is ignored", () => {
     sessionStorage.clear();
-    const choice: ClaimRoleChoice = { added: ["organiser"], removed: ["teacher"], confirmed: true };
+    const choice: ClaimRoleChoice = { added: ["organiser"], removed: ["teacher"], confirmed: true, roles: ["dancer", "organiser"] };
     writeClaimRoleChoice("tok123", choice);
     expect(readClaimRoleChoice("tok123")).toEqual(choice);
     expect(readClaimRoleChoice("other")).toEqual(EMPTY_CLAIM_CHOICE);
@@ -90,6 +92,44 @@ describe("claim link sign-up roles (claim anyone)", () => {
     expect(readClaimRoleChoice("tok123")).toEqual({ added: ["dj"], removed: [], confirmed: false });
     sessionStorage.setItem("claim_signup_roles_v1", "{not json");
     expect(readClaimRoleChoice("tok123")).toEqual(EMPTY_CLAIM_CHOICE);
+  });
+
+  it("fix 1: Continue stores the shown set, in screen order; an empty set is no confirmation", () => {
+    expect(confirmClaimRoles(EMPTY_CLAIM_CHOICE, ["dj", "dancer"])).toEqual({ ...EMPTY_CLAIM_CHOICE, confirmed: true, roles: ["dancer", "dj"] });
+    expect(confirmClaimRoles(EMPTY_CLAIM_CHOICE, [])).toEqual(EMPTY_CLAIM_CHOICE);
+    expect(confirmedClaimRoles(EMPTY_CLAIM_CHOICE)).toBeNull();
+  });
+
+  it.each([
+    ["answers with other roles", async () => ({ status: "open", roles: ["teaching", "djing"] })],
+    ["fails", async () => { throw new Error("down"); }],
+    ["says the link is used", async () => ({ status: "used", roles: [] })],
+  ])("fix 2: after a reload the ticks are the confirmed set when the peek %s", async (_l, peek) => {
+    sessionStorage.clear();
+    writeClaimRoleChoice("tok123", confirmClaimRoles(EMPTY_CLAIM_CHOICE, ["dancer", "organiser"]));
+    const reloaded = readClaimRoleChoice("tok123");
+    expect(applyClaimRoleChoice(initialClaimSignupRoles(DANCER, RT, ON), null, reloaded)).toEqual(["dancer", "organiser"]);
+    expect(await afterPeek(peek, reloaded)).toEqual(["dancer", "organiser"]);
+  });
+
+  it("fix 3: a tap after Continue updates the stored set", () => {
+    let choice = confirmClaimRoles(EMPTY_CLAIM_CHOICE, ["dancer", "teacher"]);
+    choice = recordClaimRoleTap(choice, "teacher", true);
+    choice = recordClaimRoleTap(choice, "dj", false);
+    expect(confirmedClaimRoles(choice)).toEqual(["dancer", "dj"]);
+    sessionStorage.clear();
+    writeClaimRoleChoice("tok123", choice);
+    expect(confirmedClaimRoles(readClaimRoleChoice("tok123"))).toEqual(["dancer", "dj"]);
+  });
+
+  it("fix 4: unticking every role, or a stored empty or missing set, is no confirmation", () => {
+    const emptied = recordClaimRoleTap(confirmClaimRoles(EMPTY_CLAIM_CHOICE, ["dancer"]), "dancer", true);
+    expect(emptied.confirmed).toBe(false);
+    expect(confirmedClaimRoles(emptied)).toBeNull();
+    for (const roles of [[], undefined, "dancer"]) {
+      sessionStorage.setItem("claim_signup_roles_v1", JSON.stringify({ token: "tok123", added: [], removed: [], confirmed: true, roles }));
+      expect(readClaimRoleChoice("tok123").confirmed).toBe(false);
+    }
   });
 
   it("switch on: no Teacher before the peek answers", () => {

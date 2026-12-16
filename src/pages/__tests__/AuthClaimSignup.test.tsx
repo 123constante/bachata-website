@@ -100,12 +100,12 @@ describe('claim anyone on: sign-up from a claim link', () => {
     expect(screen.queryByText(/Checking your link/)).toBeNull();
   });
 
-  it('fix 1: Send before the peek answers stores nothing and goes back to the roles', async () => {
+  it('fix 1: a Continue stored without its role set (older tab) shows the roles again, held until the peek answers', async () => {
     storeEarlierSignup();
     sessionStorage.setItem('claim_signup_roles_v1', JSON.stringify({ token: 'tok123', added: [], removed: [], confirmed: true }));
     mount();
-    await sendFromHere();
     expect(await screen.findByText('What do you do?')).toBeTruthy();
+    expect(continueButton().disabled).toBe(true);
     expect(signInWithOtp).not.toHaveBeenCalled();
     expect(localStorage.getItem(PENDING_ROLE_INTENT_KEY)).toBeNull();
     await settle({ status: 'open', roles: ['djing'] });
@@ -149,6 +149,84 @@ describe('claim anyone on: sign-up from a claim link', () => {
     answer({ status: 'used', roles: ['teaching'] });
     await waitFor(() => expect(continueButton().disabled).toBe(false));
     expect(ticks()).toEqual(['Dancer']);
+  });
+});
+
+/** Back from the details step to "What do you do?". */
+const backToRoles = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: /^back$/i }));
+  await screen.findByRole('button', { name: /^Dancer\b/i });
+};
+const stored = () => JSON.parse(sessionStorage.getItem('claim_signup_roles_v1') ?? 'null');
+/** Continue on the roles, then reload on the details step: the peek of the new mount is still pending. */
+const confirmThenReload = async (claimRoles: string[]) => {
+  mount();
+  await settle({ status: 'open', roles: claimRoles });
+  fireEvent.click(continueButton());
+  await screen.findByLabelText(/first name/i);
+  cleanup();
+  mount();
+};
+
+describe('claim anyone on: the confirmed role set survives a reload', () => {
+  it('fix 1: Continue stores the shown role set with the choice', async () => {
+    mount();
+    await settle({ status: 'open', roles: ['teaching', 'djing'] });
+    fireEvent.click(continueButton());
+    expect(stored()).toMatchObject({ token: 'tok123', confirmed: true, roles: ['dancer', 'teacher', 'dj'] });
+  });
+
+  it.each([
+    ['fails', (): void => answer({ status: 'used', roles: [] })],
+    ['times out', (): void => undefined],
+  ])('fix 2: peek %s after a reload: the stored set is sent, nothing held', async (_label, after) => {
+    await confirmThenReload(['teaching', 'djing']);
+    after();
+    await sendFromHere();
+    await waitFor(() => expect(signInWithOtp).toHaveBeenCalledTimes(1));
+    expect(signInWithOtp.mock.calls[0][0].options.data.role_intent).toEqual(['dancer', 'teacher', 'dj']);
+  });
+
+  it('fix 2: a late peek with other roles never changes the stored set', async () => {
+    await confirmThenReload(['teaching']);
+    await backToRoles();
+    expect(ticks()).toEqual(['Dancer', 'Teacher']);
+    answer({ status: 'open', roles: ['djing'] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ticks()).toEqual(['Dancer', 'Teacher']);
+    expect(stored().roles).toEqual(['dancer', 'teacher']);
+  });
+
+  it('fix 3: a tap after Continue updates the stored set, and a reload keeps it', async () => {
+    await confirmThenReload(['teaching']);
+    answer({ status: 'open', roles: ['teaching'] });
+    await backToRoles();
+    fireEvent.click(option('Teacher'));
+    fireEvent.click(option('DJ'));
+    expect(stored().roles).toEqual(['dancer', 'dj']);
+    cleanup();
+    mount();
+    await backToRoles();
+    expect(ticks()).toEqual(['Dancer', 'DJ']);
+  });
+
+  it('fix 4: an empty set is never sent; "What do you do?" shows again', async () => {
+    sessionStorage.setItem('claim_signup_roles_v1', JSON.stringify({ token: 'tok123', added: [], removed: ['dancer'], confirmed: true, roles: [] }));
+    storeEarlierSignup();
+    mount();
+    answer({ status: 'used', roles: [] });
+    expect(await screen.findByText('What do you do?')).toBeTruthy();
+    await sendFromHere().catch(() => undefined);
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it('fix 4: unticking everything after Continue brings "What do you do?" back', async () => {
+    await confirmThenReload([]);
+    answer({ status: 'open', roles: [] });
+    await backToRoles();
+    fireEvent.click(option('Dancer'));
+    expect(stored().confirmed).toBe(false);
+    expect(continueButton().disabled).toBe(true);
   });
 });
 
