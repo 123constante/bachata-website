@@ -80,11 +80,11 @@ export const POSTER_COPY = {
   refunded: 'This ticket was refunded. It will not get you in.',
   cancelled: 'This night was cancelled.',
   used: 'Already used at the door',
-  noCode: 'We couldn’t load your door code. Your ticket email has it.',
+  noCode: 'We couldn\u2019t load your door code. Your ticket email has it.',
   offline: 'You are offline',
   offlineLine: 'Show the code in your ticket email, or try again.',
   slow: 'Still loading. Your ticket email has the code too.',
-  loading: 'Loading your ticket…',
+  loading: 'Loading your ticket\u2026',
   retry: 'Try again',
 } as const;
 
