@@ -281,9 +281,7 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
   const e = mapPauseError(raw.text);
   if (e.kind === 'blocked') return { kind: 'blocked', nights: [...(e.nights ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
   if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
-  if (/\bback_on_too_far\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.tooFar, retry: false };
-  if (/\bback_on_not_after_old\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.notLater, retry: false };
-  if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };
+  if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL[e.why ?? 'badDate'], retry: false };
   if (isVersionConflict({ message: raw.text })) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
   if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };
   return { kind: 'error', line: PAUSE_UNTIL.other, retry: true };

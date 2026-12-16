@@ -3,15 +3,16 @@ import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid
 import { buildDateLabel, type DateLabelParts } from '@/modules/event-page/bento/utils/multiDay';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { publicCancelReason } from '@/lib/cancelLabel';
-import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
+import { keyToUtcNoon } from '@/lib/londonDate';
+import { liveBackOn } from '@/modules/event-page/bento/EventPausedBanner';
 
 /** pause-until W7: the tile parts for a paused series' back-on date ("WEDNESDAY / 20 / JANUARY"),
- *  or null unless backOn is a real YYYY-MM-DD key today or later (London). Same validity rule as
- *  backOnLongLabel in EventPausedBanner, so the banner and the tile never disagree. The key is
+ *  or null unless `liveBackOn`, the banner's rule too, so they never disagree. The key is
  *  anchored at UTC noon and formatted in UTC, so neither BST nor the machine zone can shift the day. */
 export const backOnDateParts = (backOn: string | null | undefined, now: Date = new Date()): DateLabelParts | null => {
-  if (!backOn || !isRealDateKey(backOn) || backOn < londonTodayKey(now)) return null;
-  const d = new Date(keyToUtcNoon(backOn));
+  const key = liveBackOn(backOn, now);
+  if (!key) return null;
+  const d = new Date(keyToUtcNoon(key));
   const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(d);
   return {
     isMultiDay: false,

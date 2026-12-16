@@ -21,12 +21,15 @@ export const backOnLabel = (backOn: string | null | undefined, now: Date = new D
   return `${part({ weekday: 'short' })} ${d.getUTCDate()} ${part({ month: 'short' })}`;
 };
 
+/** backOn when it is a real YYYY-MM-DD key today or later (London), else null. */
+export const liveBackOn = (backOn: string | null | undefined, now: Date = new Date()): string | null =>
+  backOn && isRealDateKey(backOn) && backOn >= londonTodayKey(now) ? backOn : null;
+
 /** pause-until W5 (flag ON): "Wed 20 Jan", or "Wed 20 Jan 2027" by the ONE year rule (organiser longDay);
- *  null unless backOn is a real YYYY-MM-DD key today or later (London). */
+ *  null unless `liveBackOn`. */
 export const backOnLongLabel = (backOn: string | null | undefined, now: Date = new Date()): string | null => {
-  if (!backOn || !isRealDateKey(backOn)) return null;
-  const today = londonTodayKey(now);
-  return backOn < today ? null : longDay(backOn, today);
+  const key = liveBackOn(backOn, now);
+  return key ? longDay(key, londonTodayKey(now)) : null;
 };
 
 /** The date a shared paused page names: "Back on Wed 20 Jan", or none while "Not sure yet". The page's
