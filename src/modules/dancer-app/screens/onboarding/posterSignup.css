@@ -89,3 +89,14 @@
 .dancer-app[data-look="poster"] .poster-signup-smid h2 { margin: 4px 0; font-size: 22px; line-height: 26px; font-weight: 700; color: #151311; }
 .dancer-app[data-look="poster"] .poster-signup-smid h3 { margin: 12px 0 8px; font-size: 14px; line-height: 17px; font-weight: 700; color: #151311; }
 .dancer-app[data-look="poster"] .poster-signup-sheet > .poster-signup-foot { margin: auto 0 0; }
+
+/* S5b2 (flags.dancerSignupPoster): photo and bio, spec cases Photo-compulsory, Photo-added, Bio, Bad-link. */
+.dancer-app[data-look="poster"] .poster-signup-face {
+  display: flex; align-items: center; justify-content: center; box-sizing: content-box; width: 190px; height: 190px; margin: 6px auto 16px; overflow: hidden;
+  border: 2px dashed #151311; border-radius: 50%; background: #fffaf0; color: #151311; font-size: 16px; font-weight: 600; line-height: normal; text-align: center;
+}
+.dancer-app[data-look="poster"] .poster-signup-face.on { border-style: solid; border-color: #e23a24; background: #fde3dd; }
+.dancer-app[data-look="poster"] .poster-signup-face > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dancer-app[data-look="poster"] textarea.poster-signup-f { height: 120px; resize: none; }
+.dancer-app[data-look="poster"] .poster-signup-mid > [data-testid="onboarding-skip"] { text-decoration: none; }
+.dancer-app[data-look="poster"] .poster-signup-mid > [data-testid="onboarding-skip"]:disabled { cursor: not-allowed; }
