@@ -58,3 +58,51 @@ export { ROLE_CHIPS, ROLE_SOON, roleTarget, type RoleId } from './roleChips';
 
 // profileIncomplete lives in ./profileIncomplete (the shell imports it without pulling this module into the dancer-app entry chunk).
 export { profileIncomplete, type ProfileRead } from './profileIncomplete';
+
+/**
+ * Sign-up poster (flags.dancerSignupPoster), unfinished profile only: what the ticket area shows.
+ * `live` = the nearest valid night first, the rest under "+N more tickets". Anything else is a
+ * quiet card (night over, refunded, cancelled, used, no code) and never a QR. The list order from
+ * the card read is kept; a night with no date goes last.
+ */
+export type PosterPlan =
+  | { kind: 'live'; first: CardTicket; others: CardTicket[] }
+  | { kind: 'quiet'; title: string; line: string };
+
+export const POSTER_COPY = {
+  boxTitle: 'Now make your dancer profile',
+  boxBody: 'Add your photo and styles so dancers and organisers know who you are. 9 quick questions.',
+  start: 'Start',
+  tapToShow: 'Tap to show at the door',
+  none: 'No upcoming tickets',
+  noneLine: 'Nights you book show here',
+  over: 'Hope you had a good one',
+  refunded: 'This ticket was refunded. It will not get you in.',
+  cancelled: 'This night was cancelled.',
+  used: 'Already used at the door',
+  noCode: 'We couldn’t load your door code. Your ticket email has it.',
+  offline: 'You are offline',
+  offlineLine: 'Show the code in your ticket email, or try again.',
+  slow: 'Still loading. Your ticket email has the code too.',
+  loading: 'Loading your ticket…',
+  retry: 'Try again',
+} as const;
+
+export const moreTicketsLine = (n: number): string => `+${n} more ticket${n === 1 ? '' : 's'}`;
+
+export function posterPlan(tickets: CardTicket[], statusOf: (t: CardTicket) => string): PosterPlan {
+  const live = tickets.filter((t) => t.qrToken && statusOf(t) === 'valid');
+  const sorted = [...live.filter((t) => t.eventDate), ...live.filter((t) => !t.eventDate)]
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => (a.t.eventDate && b.t.eventDate && a.t.eventDate !== b.t.eventDate ? (a.t.eventDate < b.t.eventDate ? -1 : 1) : a.i - b.i))
+    .map((x) => x.t);
+  if (sorted.length) return { kind: 'live', first: sorted[0], others: sorted.slice(1) };
+  const t = tickets[0];
+  const title = t.eventTitle ?? t.typeName;
+  const s = statusOf(t);
+  if (s === 'valid') return { kind: 'quiet', title, line: POSTER_COPY.noCode };
+  if (s === 'passed') return { kind: 'quiet', title: `${title} has passed`, line: POSTER_COPY.over };
+  if (s === 'refunded') return { kind: 'quiet', title, line: POSTER_COPY.refunded };
+  if (s === 'event_cancelled') return { kind: 'quiet', title, line: POSTER_COPY.cancelled };
+  return { kind: 'quiet', title, line: POSTER_COPY.used };
+}

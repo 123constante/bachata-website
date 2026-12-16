@@ -1,19 +1,20 @@
 import { Suspense } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
-import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useProfileSheet } from '../../shell/profileSheet';
-import { DANCER_HOME } from '../../shell/routes';
+import { DANCER_HOME, DANCER_TICKETS } from '../../shell/routes';
 import { AccountLinkPanel } from './AccountLinkPanel';
-import { CARD_COPY } from './model';
+import { CARD_COPY, POSTER_COPY } from './model';
 import { useTicketCard } from './useTicketCard';
 
 // Lazy: the QR generator must never land on a first load (it rides with the card only).
 const TicketCard = lazyWithRetry(() => import('./TicketCard'));
+const PosterTickets = lazyWithRetry(() => import('./TicketCard').then((m) => ({ default: m.PosterTickets })));
 
 export const FINISH_BAR = 'Finish your profile to unlock the rest';
 const BOOKED_BAR = 'You\u2019re booked';
@@ -43,6 +44,22 @@ function TicketsBody() {
   const sheet = useProfileSheet();
   const { view, retry } = useTicketCard();
   const [params] = useSearchParams();
+  // Sign-up poster: a buyer with an unfinished profile sees a small QR first, then the profile box. Flag OFF = the screen below.
+  if (flags.dancerSignupPoster && sheet.incomplete) {
+    return (
+      <div className="dt-screen dt-poster" data-testid="tickets-screen" data-poster="on">
+        <h1 className="sr-only">Tickets</h1>
+        {POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <BookedBar kind={view.kind} title={view.kind === 'tickets' ? view.tickets[0]?.eventTitle ?? null : null} />}
+        <Suspense fallback={<section className="dt-quiet-load" data-testid="tickets-card" data-state="loading"><div className="dt-skel" aria-hidden="true" /><p className="dt-state-line">{POSTER_COPY.loading}</p></section>}>
+          <PosterTickets view={view} retry={retry} copy={CARD_COPY} />
+        </Suspense>
+        <ProfileBox />
+        <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
+          <span aria-hidden="true">{'\u{1F512}'} Home</span>
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="dt-screen" data-testid="tickets-screen">
       <h1 className="sr-only">Tickets</h1>
@@ -76,6 +93,21 @@ function TicketsBody() {
           <span className="dt-peek-lock" aria-hidden="true"><Lock style={{ width: 16, height: 16 }} /> Home</span>
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * Sign-up poster profile box ("Now make your dancer profile"). Start goes to the welcome flow and
+ * back to the tickets; no question is asked here. Exported so My tickets can reuse it.
+ */
+export function ProfileBox() {
+  const navigate = useNavigate();
+  return (
+    <div className="dt-join" data-testid="tickets-profile-box">
+      <h2 className="dt-join-title">{POSTER_COPY.boxTitle}</h2>
+      <p className="dt-join-body">{POSTER_COPY.boxBody}</p>
+      <button type="button" className="dt-go" onClick={() => navigate(appWelcomeHref(DANCER_TICKETS))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
     </div>
   );
 }
