@@ -1,0 +1,186 @@
+[
+ {
+  "case": "Email-first",
+  "elements": 8
+ },
+ {
+  "case": "Code",
+  "elements": 11
+ },
+ {
+  "case": "Roles-once",
+  "elements": 15
+ },
+ {
+  "case": "Name",
+  "elements": 9
+ },
+ {
+  "case": "City",
+  "elements": 15
+ },
+ {
+  "case": "Lead",
+  "elements": 11
+ },
+ {
+  "case": "Styles",
+  "elements": 16
+ },
+ {
+  "case": "Years",
+  "elements": 85
+ },
+ {
+  "case": "Partner-sheet",
+  "elements": 35
+ },
+ {
+  "case": "Photo-compulsory",
+  "elements": 11
+ },
+ {
+  "case": "Photo-added",
+  "elements": 10
+ },
+ {
+  "case": "Bio",
+  "elements": 11
+ },
+ {
+  "case": "Done",
+  "elements": 7
+ },
+ {
+  "case": "Back-again",
+  "elements": 6
+ },
+ {
+  "case": "Sending",
+  "elements": 8
+ },
+ {
+  "case": "Too-many-sends",
+  "elements": 9
+ },
+ {
+  "case": "Invite-only",
+  "elements": 11
+ },
+ {
+  "case": "Wrong-code",
+  "elements": 12
+ },
+ {
+  "case": "Code-expired",
+  "elements": 9
+ },
+ {
+  "case": "Locked",
+  "elements": 9
+ },
+ {
+  "case": "Crop-photo",
+  "elements": 9
+ },
+ {
+  "case": "Photo-refused",
+  "elements": 10
+ },
+ {
+  "case": "Photo-not-saved",
+  "elements": 9
+ },
+ {
+  "case": "Offline",
+  "elements": 7
+ },
+ {
+  "case": "Loading",
+  "elements": 9
+ },
+ {
+  "case": "Save-failed",
+  "elements": 9
+ },
+ {
+  "case": "No-city-match",
+  "elements": 8
+ },
+ {
+  "case": "Partner-question",
+  "elements": 10
+ },
+ {
+  "case": "Ticket-option-1",
+  "elements": 16
+ },
+ {
+  "case": "Ticket-option-2",
+  "elements": 16
+ },
+ {
+  "case": "Ticket-option-2-Later",
+  "elements": 16
+ },
+ {
+  "case": "Ticket-option-3",
+  "elements": 17
+ },
+ {
+  "case": "Ticket-option-3-big",
+  "elements": 7
+ },
+ {
+  "case": "Ticket-option-3-close",
+  "elements": 17
+ },
+ {
+  "case": "Signed-out",
+  "elements": 8
+ },
+ {
+  "case": "Bad-link",
+  "elements": 9
+ },
+ {
+  "case": "Camera-off",
+  "elements": 8
+ },
+ {
+  "case": "No-tickets",
+  "elements": 13
+ },
+ {
+  "case": "Several-tickets",
+  "elements": 16
+ },
+ {
+  "case": "Night-over",
+  "elements": 13
+ },
+ {
+  "case": "Refunded",
+  "elements": 13
+ },
+ {
+  "case": "Ticket-loading",
+  "elements": 12
+ },
+ {
+  "case": "Ticket-slow",
+  "elements": 12
+ },
+ {
+  "case": "Ticket-offline",
+  "elements": 14
+ },
+ {
+  "case": "Ticket-signed-out",
+  "elements": 8
+ },
+ {
+  "case": "Home-error",
+  "elements": 7
+ }
+]
