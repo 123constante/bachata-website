@@ -15,7 +15,7 @@ import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterCity, PosterDone, PosterLead, PosterName } from './PosterSteps';
+import { PosterCity, PosterDone, PosterLead, PosterName, PosterPartner, PosterPartnerSheet, PosterStyles, PosterYears } from './PosterSteps';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -338,6 +338,7 @@ const OnboardingV3 = () => {
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
   const goBack = () => {
     setError(null);
+    setSheet(false);
     if (prev) setStep(prev);
   };
   const shell = (kids: ReactNode) =>
@@ -455,10 +456,30 @@ const OnboardingV3 = () => {
                 }
               />
             ) : null}
-            {step === 'styles' ? (
+            {step === 'styles' && poster ? (
+              <PosterStyles {...card} picked={styles} onToggle={toggleStyle} onContinue={() => void run(() => saveDelta({ favorite_styles: styles }), 'styles', nextAfter('styles'))} />
+            ) : null}
+            {step === 'years' && poster ? (
+              <PosterYears
+                {...card}
+                year={year}
+                onPick={setYear}
+                // The stored start year (as the ladder): an untouched or unchanged answer sends nothing.
+                onContinue={() => void run(() => (year === null || year === profile.dance_started_year ? Promise.resolve(profile) : saveDelta({ dance_started_year: year })), 'years', nextAfter('years'))}
+              />
+            ) : null}
+            {step === 'partner' && poster ? (
+              <PosterPartner
+                {...card}
+                answer={partner.answer}
+                onAnswer={(a) => setPartner((d) => ({ ...d, answer: a }))}
+                onContinue={() => (partner.answer === 'yes' ? setSheet(true) : void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner')))}
+              />
+            ) : null}
+            {step === 'styles' && !poster ? (
               <Styles {...card} picked={styles} onToggle={toggleStyle} onContinue={() => void run(() => saveDelta({ favorite_styles: styles }), 'styles', nextAfter('styles'))} />
             ) : null}
-            {step === 'years' ? (
+            {step === 'years' && !poster ? (
               <Years
                 {...card}
                 band={band}
@@ -491,7 +512,7 @@ const OnboardingV3 = () => {
                 onContinue={() => void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'))}
               />
             ) : null}
-            {step === 'partner' && !neonStep ? (
+            {step === 'partner' && !neonStep && !poster ? (
               <PartnerCardV3
                 {...card}
                 draft={partner}
@@ -520,8 +541,21 @@ const OnboardingV3 = () => {
                 <BioLinksCardV3 {...bioProps} />
               )
             ) : null}
+            {step === 'partner' && sheet && poster ? (
+              <PosterPartnerSheet
+                draft={partner}
+                busy={busy}
+                onChange={setPartner}
+                onClose={() => setSheet(false)}
+                onSave={() => {
+                  // A failed save shows on the partner screen with the draft kept; Continue reopens the sheet filled in.
+                  setSheet(false);
+                  void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'));
+                }}
+              />
+            ) : null}
           </>)}
-          {step === 'partner' && sheet && !neonStep ? <PartnerSheetV3 draft={partner} onChange={setPartner} onClose={() => setSheet(false)} /> : null}
+          {step === 'partner' && sheet && !neonStep && !poster ? <PartnerSheetV3 draft={partner} onChange={setPartner} onClose={() => setSheet(false)} /> : null}
         </>
       )}
     </section>

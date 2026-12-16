@@ -1,31 +1,34 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { APP_HOME_PATH, onboardingEndLabel } from '@/lib/accountRouting';
+import { ladderRows } from '@/lib/yearsDancing';
 import type { DanceRole, DancerDelta } from '../../api/types';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import { ROLE_CHOICES } from './model';
+import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
+import { useLazy } from './useLazy';
 import type { CardProps } from './steps';
 
 /*
- * Sign-up poster steps 2-4 and the finished screen (flags.dancerSignupPoster), spec cases Name, City,
- * No-city-match, Lead and Done. Each saves exactly the key today's card saves for it.
+ * Sign-up poster steps 2-7 and the finished screen (flags.dancerSignupPoster), spec cases Name, City,
+ * No-city-match, Lead, Styles, Years, Partner-question, Partner-sheet and Done. Each saves exactly the key today's card saves for it.
  */
 
 type PosterCardProps = Omit<CardProps, 'tag'>;
 
 /** Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why). */
-const Foot = ({ error, busy, disabled, why, label = 'Continue', onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; onGo: () => void }) => (
+const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; onGo: () => void }) => (
   <>
     {error ? (
-      <p className="poster-signup-err" role="alert" data-testid="onboarding-error">
+      <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
         {error}
       </p>
     ) : null}
     <div className="poster-signup-foot">
-      <button type="button" className="poster-signup-go" data-testid="onboarding-continue" disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
+      <button type="button" className="poster-signup-go" data-testid={`${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
         {busy ? 'Saving\u2026' : label}
       </button>
-      <div className="poster-signup-why" data-testid="onboarding-why">
+      <div className="poster-signup-why" data-testid={`${id}-why`}>
         {disabled ? why : null}
       </div>
     </div>
@@ -101,7 +104,7 @@ export const PosterCity = ({ profile, busy, error, onSubmit }: PosterCardProps) 
   return (
     <>
       <Head title="Where do you dance?" line="Every city is open. Type to search." />
-      <input className="poster-signup-f" aria-label="Search for your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+      <input className="poster-signup-f" aria-label="Search for your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
@@ -165,3 +168,101 @@ export const PosterDone = ({ end, onDone }: { end: string; onDone: () => void })
     <Foot label={end === APP_HOME_PATH ? 'Go to my Home' : onboardingEndLabel(end)} onGo={onDone} />
   </>
 );
+
+type StepProps = { busy?: boolean; error?: string | null; onContinue: () => void };
+
+/** Step 5: pill chips from the live FAVORITE_STYLE_OPTIONS (lazy, as today's card), saved as favorite_styles. A stored style off the list stays shown. */
+export const PosterStyles = ({ picked, onToggle, busy, error, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
+  const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'))?.FAVORITE_STYLE_OPTIONS ?? [];
+  const shown = list.length ? [...list, ...picked.filter((s) => !list.includes(s))] : [];
+  return (
+    <>
+      <Head title="Which styles do you dance?" line="Pick at least one." />
+      <div className="poster-signup-chips" role="group" aria-label="Styles you dance">
+        {shown.map((s) => (
+          <button key={s} type="button" aria-pressed={picked.includes(s)} className="poster-signup-o" data-testid="poster-style" onClick={() => onToggle(s)}>
+            {s}
+          </button>
+        ))}
+      </div>
+      <Foot error={error} busy={busy} disabled={picked.length === 0} why="Pick at least one style to continue." onGo={onContinue} />
+    </>
+  );
+};
+
+/** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
+export const PosterYears = ({ year, onPick, busy, error, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
+  const rows = useMemo(() => ladderRows(), []);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = box.current;
+    const on = list?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (list && on) list.scrollTop = Math.max(0, on.offsetTop - (list.clientHeight - on.offsetHeight) / 2);
+    // Once, on arrival: a tap never scrolls the list.
+  }, []);
+  return (
+    <>
+      <Head title="How long have you danced?" line="Required. We store the year you started." />
+      <div ref={box} className="poster-signup-rows" role="radiogroup" aria-label="When you started dancing">
+        {rows.map((r) => (
+          <button key={r.year} type="button" role="radio" aria-checked={year === r.year} className="poster-signup-o" data-testid="poster-year" onClick={() => onPick(r.year)}>
+            {r.label}
+          </button>
+        ))}
+      </div>
+      <Foot error={error} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
+    </>
+  );
+};
+
+/** Step 7: Yes only selects; the caller opens the sheet on Continue. */
+export const PosterPartner = ({ answer, onAnswer, busy, error, onContinue }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
+  <>
+    <Head title="Looking for a dance partner?" line="Say yes and we show you to dancers who want a partner." />
+    <div role="radiogroup" aria-label="Looking for a dance partner">
+      <button type="button" role="radio" aria-checked={answer === 'yes'} className="poster-signup-o" data-testid="poster-partner-yes" onClick={() => onAnswer('yes')}>
+        Yes, I am
+      </button>
+      <button type="button" role="radio" aria-checked={answer === 'no'} className="poster-signup-o" data-testid="poster-partner-no" onClick={() => onAnswer('no')}>
+        No, just social dancing
+      </button>
+    </div>
+    <Foot error={error} busy={busy} disabled={answer === null} why="Pick one to continue." onGo={onContinue} />
+  </>
+);
+
+const Pills = ({ label, opts, on, pick, multi }: { label: string; opts: readonly { label: string; value: string }[]; on: (v: string) => boolean; pick: (v: string) => void; multi?: boolean }) => (
+  <>
+    <h3>{label}</h3>
+    <div className="poster-signup-chips" role={multi ? 'group' : 'radiogroup'} aria-label={label}>
+      {opts.map((o) => (
+        <button key={o.value} type="button" role={multi ? undefined : 'radio'} aria-pressed={multi ? on(o.value) : undefined} aria-checked={multi ? undefined : on(o.value)} className="poster-signup-o" data-testid={`partner-pill-${o.label}`} onClick={() => pick(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  </>
+);
+
+const YEAR_PILLS = PARTNER_YEARS_V3.map((y) => ({ label: y.label, value: y.id }));
+
+/** The partner sheet (spec Partner-sheet). Close keeps the draft and saves nothing; Save is the only save. */
+export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: { draft: PartnerDraftV3; busy?: boolean; onChange: (d: PartnerDraftV3) => void; onClose: () => void; onSave: () => void }) => {
+  const ready = draft.kinds.length > 0 && draft.role !== null && draft.years !== null;
+  return (
+    <div className="poster-signup-sheet" role="dialog" aria-modal="true" aria-label="Your ideal partner" data-testid="partner-sheet" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <button type="button" className="poster-signup-close" data-testid="partner-sheet-close" onClick={onClose}>
+        Close {'\u2715'}
+      </button>
+      <div className="poster-signup-smid">
+        <h2>Your ideal partner</h2>
+        <Pills label="What kind" multi opts={PARTNER_KINDS_V3} on={(v) => draft.kinds.includes(v)} pick={(v) => onChange({ ...draft, kinds: draft.kinds.includes(v) ? draft.kinds.filter((x) => x !== v) : [...draft.kinds, v] })} />
+        <Pills label="Their role" opts={PARTNER_ROLES_V3} on={(v) => draft.role === v} pick={(v) => onChange({ ...draft, role: v })} />
+        <Pills label="Years dancing" opts={YEAR_PILLS} on={(v) => draft.years === v} pick={(v) => onChange({ ...draft, years: v as PartnerDraftV3['years'] })} />
+        <h3>Message</h3>
+        <input className="poster-signup-f" aria-label="A line to potential partners" placeholder="A line to potential partners" data-testid="partner-details" maxLength={PARTNER_DETAILS_MAX} value={draft.details} onChange={(e) => onChange({ ...draft, details: e.target.value })} />
+      </div>
+      <Foot id="partner-sheet" label="Save" busy={busy} disabled={!ready} why="Pick a kind, their role and years dancing to save." onGo={onSave} />
+    </div>
+  );
+};
