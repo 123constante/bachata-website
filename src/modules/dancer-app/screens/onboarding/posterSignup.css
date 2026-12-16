@@ -106,3 +106,8 @@
 .dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-err { line-height: normal; }
 /* Spec .why is centred on every screen (it was left-aligned since S5a). */
 .dancer-app[data-look="poster"] .poster-signup-why { text-align: center; }
+
+/* S4c: step 1's "Already listed?" box (Teacher or DJ ticked, the callback found no dancer match). */
+.dancer-app[data-look="poster"] .poster-signup-listed { margin: 12px 0 0; padding: 10px 12px; border: 2px solid var(--b-ink, #151311); border-radius: 14px; background: #fffaf0; }
+.dancer-app[data-look="poster"] .poster-signup-mid .poster-signup-listed p { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--b-ink, #151311); }
+.dancer-app[data-look="poster"] .poster-signup-listed a { display: flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; color: #e23a24; text-decoration: underline; }

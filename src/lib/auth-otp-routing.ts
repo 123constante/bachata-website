@@ -477,6 +477,13 @@ export const ALREADY_LISTED_URL = dancerMessageUsUrl(
   "Hi! I've just made a Bachata Calendar account and I think I'm already listed. Please can you link my profile?",
 );
 
+/**
+ * Sign-up poster (flags.dancerSignupPoster): the callback cannot show "Already listed?" (the roles are
+ * picked later, on step 1), so it leaves this per-account sessionStorage mark when the dancer claim
+ * found no person for the email. Step 1 offers the link while the mark is set and Teacher or DJ is ticked.
+ */
+export const alreadyListedMarkKey = (userId: string): string => `poster_already_listed_v1:${userId}`;
+
 // ---- Sign-up profile data + the post-login Finish-your-profile prompt --------
 // Shared by both sign-up screens, /auth/callback and /finish-profile. It lives
 // in THIS module (import-free, already its own chunk on /auth/callback) because

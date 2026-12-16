@@ -27,6 +27,7 @@ import {
   ALREADY_LISTED_LINK_LABEL,
   ALREADY_LISTED_TITLE,
   ALREADY_LISTED_URL,
+  alreadyListedMarkKey,
   PENDING_ROLE_INTENT_KEY,
   ROLE_INTENT_META_KEY,
   SET_MY_ROLE_INTENT_RPC,
@@ -287,6 +288,14 @@ const AuthCallback = () => {
         // The questions carry the destination themselves: an armed finish-profile hop would
         // replace to /finish-profile and drop it (onwardReturnTo drops /app/welcome paths).
         if (posterWelcome.current) clearPostLoginPrompt();
+        // The questions' step 1 offers "Already listed?" (C13) once Teacher or DJ is ticked there: mark a
+        // claim that found no person, never on a claim-link return. Blocked storage: no offer, nothing breaks.
+        const claimLinkReturn = claimReturn || ((TEACHER_CLAIM_SIGNUP_ENABLED || CLAIM_ANYONE_ENABLED) && isTeacherClaimReturnTo(safeReturnTo));
+        if (posterWelcome.current && claim.status === "no_match" && !claimLinkReturn) {
+          try {
+            sessionStorage.setItem(alreadyListedMarkKey(user.id), "1");
+          } catch { /* blocked storage: no offer */ }
+        }
       }
 
       try {
