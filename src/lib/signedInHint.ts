@@ -13,7 +13,7 @@ import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
 import { DANCER_HOME_PATH } from '@/lib/accountRouting';
 
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
-const SITE_DOMAIN = 'bachatacalendar.co.uk';
+export const SITE_DOMAIN = 'bachatacalendar.co.uk';
 const MAX_AGE_S = 90 * 24 * 60 * 60;
 
 const currentHost = (): string => {

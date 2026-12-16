@@ -16,7 +16,7 @@ import { DANCER_HOME_PATH, MY_TICKETS_ACCOUNT_PATH, ORGANISER_AREA_HOME_PATH } f
 import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
-import { menuRows, type MenuRole, type MenuRow } from './menuModel';
+import { withHintAccount, menuRows, type MenuRole, type MenuRow } from './menuModel';
 
 const CSS = `
 .msv2-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);border:0;padding:0;z-index:80;cursor:pointer}
@@ -108,7 +108,7 @@ export default function MenuSheetV2({ onClose }: { onClose: () => void }) {
   });
   // signinHint: a subdomain never has the session, so the cookie note swaps Sign in for Account (www, same tab).
   const account = !signedIn && hint.hintAccount
-    ? baseAccount.map((r) => (r.id === 'signin' ? { ...r, id: 'account', label: 'Account', emoji: '\u{1F464}', href: hint.accountHref } : r))
+    ? withHintAccount(baseAccount, hint.accountHref)
     : baseAccount;
   // Auth still resolving: no Sign in row yet.
   const accountRows = authStatus === 'ready' || signedIn ? account : [];

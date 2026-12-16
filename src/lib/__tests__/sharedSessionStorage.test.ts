@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createSharedSessionStorage, markSignedOut, clearSignedOutMarker, splitSessionValue,
+  createSharedSessionStorage, markSignedOut, splitSessionValue,
   SHARED_SESSION_CHUNK_CHARS, encodeSessionValue, type SharedSessionDeps,
 } from '@/lib/sharedSessionStorage';
 
@@ -159,15 +159,12 @@ describe('sharedSessionStorage', () => {
     expect([...local.m.keys()]).toEqual(['keep']);
   });
 
-  it('setItem clears bc_out; clearSignedOutMarker clears it too', () => {
+  it('setItem clears bc_out', () => {
     const { s, jar, deps } = setup('www.bachatacalendar.co.uk');
     markSignedOut(deps);
     s.setItem(KEY, session('r1'));
     expect(jar.store.has('bc_out')).toBe(false);
     expect(s.getItem(KEY)).toBe(session('r1'));
-    markSignedOut(deps);
-    clearSignedOutMarker(deps);
-    expect(jar.store.has('bc_out')).toBe(false);
   });
 
   it('a stale tab removeItem does not delete a newer shared cookie; the current tab does', () => {
