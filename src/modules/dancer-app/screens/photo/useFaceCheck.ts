@@ -81,9 +81,10 @@ export function useFaceCheck(on: boolean, v2 = false) {
     [needsCheck, clear, refuse],
   );
 
-  /** v2: make the crop, then frame THAT blob (never the original file). Throws only what make() throws. */
+  /** v2: make the crop, then frame THAT blob (never the original file). scale = crop pixels per pixel of the
+   * person's own picture, so "far" is judged on their own pixels (brief face-photo2-far). Throws only what make() throws. */
   const frame = useCallback(
-    async (make: () => Promise<Blob>): Promise<FrameOutcome> => {
+    async (make: () => Promise<Blob>, scale = 1): Promise<FrameOutcome> => {
       if (busy.current) return null; // a double tap: one check only
       busy.current = true;
       const mine = ++gen.current;
@@ -92,7 +93,7 @@ export function useFaceCheck(on: boolean, v2 = false) {
       try {
         const blob = await make();
         if (gen.current !== mine) return null;
-        const r = await photoScreenDeps.frame(blob, { faces: 1 });
+        const r = await photoScreenDeps.frame(blob, { faces: 1, scale });
         if (gen.current !== mine) return null;
         if (r.kind === 'refused') {
           refuseFramed(r.reason, blob);

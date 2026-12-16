@@ -22,7 +22,7 @@ const FILL = 0.5; // one face fills half the zoom square
 const LIFT = 0.05; // zoom centre moves up by this x side (room for hair, less chest)
 const PAIR_WIDTH = 0.25; // couple: each box width / square side
 const PAIR_PAD = 0.4; // couple: union box grows by this x the larger face width, each side
-const MIN_SIDE = 200; // a zoom square smaller than this is too blurry: far
+const MIN_SIDE = 200; // a zoom square under this many pixels of the person's own picture is too blurry: far
 const SQUARE_MAX = 1000;
 const WHOLE_MAX = 1600;
 const OUT_MAX = 1024;
@@ -42,9 +42,13 @@ function place(cx: number, cy: number, side: number, W: number, H: number): Squa
   return { x: Math.round(clamp(cx - s / 2, 0, W - s)), y: Math.round(clamp(cy - s / 2, 0, H - s)), side: s };
 }
 
-/** The pure decision. Boxes are in pixels of the upright original; outside is a fraction of its short side. */
-export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2 }): FrameJudgement {
+/** The pure decision. Boxes are in pixels of the judged picture; outside is a fraction of its short side.
+ * scale: pixels of the judged picture per pixel of the person's own picture (default 1), so "far"
+ * is measured on their own pixels even when the judged picture was resized first. */
+export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number }): FrameJudgement {
   const { width: W, height: H, boxes, meshCount, outside, faces } = input;
+  // never under 1: the zoom square is saved as cut, so it is never under MIN_SIDE of the judged picture
+  const minSide = MIN_SIDE * Math.max(1, input.scale ?? 1);
   if (boxes.length === 0) return refuse('none');
   const people = Math.max(boxes.length, meshCount);
   if (faces === 1 && people >= 2) return refuse('many');
@@ -62,7 +66,7 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
     if (b.width / s >= OK_WIDTH && inCentre(b)) return { kind: 'ok' };
     const want = Math.min(b.width / FILL, s);
     const sq = place(b.originX + b.width / 2, b.originY + b.height / 2 - LIFT * want, want, W, H);
-    if (sq.side < MIN_SIDE) return refuse('far');
+    if (sq.side < minSide) return refuse('far');
     if (!within(b, sq.x, sq.y, sq.side, FIT_PX)) return refuse('cut');
     return { kind: 'zoom', square: sq };
   }
@@ -79,7 +83,7 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   const sq = place((x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0), W, H);
   const small = (f: Box) => f.width / sq.side < PAIR_WIDTH || !within(f, sq.x, sq.y, sq.side, FIT_PX);
   if (small(a) || small(b)) return refuse('one-small');
-  if (sq.side < MIN_SIDE) return refuse('far');
+  if (sq.side < minSide) return refuse('far');
   return { kind: 'zoom', square: sq };
 }
 
@@ -123,7 +127,7 @@ const meshes = cached(async () => {
   });
 });
 
-async function frameFile(file: Blob, faces: 1 | 2): Promise<FrameResult> {
+async function frameFile(file: Blob, faces: 1 | 2, scale: number): Promise<FrameResult> {
   const face = await detector.get();
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
@@ -156,7 +160,7 @@ async function frameFile(file: Blob, faces: 1 | 2): Promise<FrameResult> {
         if (o !== null) outside = Math.max(outside ?? 0, o);
       }
     }
-    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces });
+    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces, scale });
     if (v.kind !== 'zoom') return v;
     const out = Math.min(v.square.side, OUT_MAX);
     const c = draw(bmp, v.square.x, v.square.y, v.square.side, v.square.side, out, out);
@@ -168,10 +172,10 @@ async function frameFile(file: Blob, faces: 1 | 2): Promise<FrameResult> {
   }
 }
 
-async function measure(file: Blob, faces: 1 | 2): Promise<FrameResult> {
+async function measure(file: Blob, faces: 1 | 2, scale: number): Promise<FrameResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const run = frameFile(file, faces).catch((): FrameResult => ({ kind: 'unchecked' }));
+    const run = frameFile(file, faces, scale).catch((): FrameResult => ({ kind: 'unchecked' }));
     const timeout = new Promise<FrameResult>((res) => {
       timer = setTimeout(() => {
         // a hung loader must not block the next pick
@@ -189,9 +193,10 @@ async function measure(file: Blob, faces: 1 | 2): Promise<FrameResult> {
   }
 }
 
-/** Never throws. faces: 2 for a couple act. */
-export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2 }): Promise<FrameResult> {
-  const r = await measure(file, opts?.faces ?? 1);
+/** Never throws. faces: 2 for a couple act. scale: pixels of `file` per pixel of the person's own
+ * picture, when `file` is a resized crop of it (default 1: `file` is their own picture). */
+export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2; scale?: number }): Promise<FrameResult> {
+  const r = await measure(file, opts?.faces ?? 1, opts?.scale ?? 1);
   // Fixed tag only: never a file name, user id, message or photo.
   if (r.kind === 'refused') reportClientErrorLazy(new Error(`face_photo2:${r.reason}`), 'error');
   if (r.kind === 'unchecked') reportClientErrorLazy(new Error('face_photo2:unchecked'), 'error');
