@@ -212,8 +212,8 @@ const AuthContent = () => {
   // rides to /auth/callback beside it and only changes where the account lands.
   // Teacher claim link (switch on): a sign-up returning to /claim/teacher-link/<token> starts with Teacher ticked too.
   // Claim anyone (switch on): it starts with the profile's own roles instead, once the peek answers.
-  // Claim anyone: the person's own ticks and unticks on this link, kept for the tab (reload, Back,
-  // Create account again), so the peek's roles never re-add a role they unticked.
+  // The person's own ticks and unticks on this link are kept for the tab (reload, Back, Create account
+  // again), so the peek's roles never re-add a role they unticked.
   const claimToken = CLAIM_ANYONE_ENABLED ? claimLinkToken(explicitReturnTo) : null;
   const [claimChoice, setClaimChoice] = useState<ClaimRoleChoice>(() =>
     claimToken ? readClaimRoleChoice(claimToken) : EMPTY_CLAIM_CHOICE,
@@ -229,7 +229,7 @@ const AuthContent = () => {
       claimAnyone: CLAIM_ANYONE_ENABLED,
       teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
     });
-    return claimToken ? applyClaimRoleChoice(start, null, claimRolesTouched.current) : start;
+    return claimToken ? applyClaimRoleChoice(start, null, claimChoice) : start;
   });
   // While the peek loads, Continue (and Send) wait, so no role set is stored before it answers; a tick
   // made meanwhile is kept and merged. A peek that fails or takes over 6 s leaves the ticks as they are.
@@ -237,9 +237,6 @@ const AuthContent = () => {
   const [settledClaimToken, setSettledClaimToken] = useState<string | null>(null);
   useEffect(() => {
     if (!claimToken) return;
-    const stored = readClaimRoleChoice(claimToken);
-    claimRolesTouched.current = stored;
-    setClaimChoice(stored);
     let settled = false;
     const giveUp = window.setTimeout(() => { settled = true; setSettledClaimToken(claimToken); }, 6000);
     void loadClaimSignupRoles(explicitReturnTo, peekClaimLink).then((claimRoles) => {
