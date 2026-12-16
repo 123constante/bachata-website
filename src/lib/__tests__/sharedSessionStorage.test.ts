@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createSharedSessionStorage, markSignedOut, clearSignedOutMarker, splitSessionValue,
   SHARED_SESSION_CHUNK_CHARS, encodeSessionValue, type SharedSessionDeps,
@@ -293,5 +293,27 @@ describe('sharedSessionStorage', () => {
     const { s, jar } = setup('www.bachatacalendar.co.uk');
     s.setItem(KEY, REAL_SHAPE);
     expect(setup('night.bachatacalendar.co.uk', { jar }).s.getItem(KEY)).toBe(REAL_SHAPE);
+  });
+
+  // N4: a size refusal logs ONE warning per page (fresh module = fresh page), sizes only, never a value.
+  it('warns once per page when a session is refused for size, without printing any value', async () => {
+    vi.resetModules();
+    const fresh = await import('@/lib/sharedSessionStorage');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const deps = { host: 'www.bachatacalendar.co.uk', isSecure: true, cookieJar: fakeJar(), local: fakeLocal(), enabled: true };
+      const s = fresh.createSharedSessionStorage(deps);
+      const big = session('secret-refresh-xyz', 5000);
+      s.setItem(KEY, big);
+      s.setItem(KEY, session('secret-refresh-xyz', 6000));
+      fresh.createSharedSessionStorage(deps).setItem(KEY, big);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const msg = warn.mock.calls.flat().map(String).join(' ');
+      expect(msg).toMatch(/too large/);
+      expect(msg).not.toMatch(/secret-refresh|fake\.|bc_sess\.\d=|aaaa/);
+      expect(deps.local.getItem(KEY)).toBe(big);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

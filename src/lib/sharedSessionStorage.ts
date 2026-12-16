@@ -7,6 +7,7 @@
 // count cookie bc_sess.n) so every subdomain reads the same session.
 //
 // Slice 1: NOT imported by client.ts or anything else yet (slice 2 wires it).
+// Slice 2a: client.ts now uses it as the Supabase auth.storage (switch still off).
 // Switch off, a non-site host (preview, localhost, vercel.app) or blocked
 // cookies = plain localStorage exactly as today; no Domain cookie is written.
 // No method ever throws: every failure falls back to localStorage behaviour.
@@ -112,7 +113,7 @@ function readJar(d: SharedSessionDeps): Map<string, string> {
   return out;
 }
 
-/** The Set-Cookie style string for a Domain-wide cookie. Exported for tests. */
+/** The Set-Cookie style string for a Domain-wide cookie. Module-private, covered through the adapter. */
 function buildSharedCookie(name: string, value: string, maxAge: number, secure: boolean): string {
   const parts = [`${name}=${value}`, `Domain=.${SITE_DOMAIN}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
   if (secure) parts.push('Secure');
@@ -221,10 +222,23 @@ function readSharedSession(d: SharedSessionDeps, jar = readJar(d)): string | nul
 
 const newGen = (): string => Math.random().toString(36).slice(2, 8) || 'g';
 
+let refusedWarned = false;
+/** N4: one console.warn per page when a session is too big to share. Sizes only, never a cookie or token value. */
+function warnRefusedOnce(chunkCount: number): void {
+  if (refusedWarned) return;
+  refusedWarned = true;
+  try {
+    console.warn(`[shared-session] session too large to share (${chunkCount} chunks > ${MAX_CHUNKS}); kept in localStorage only`);
+  } catch {
+    /* no console: nothing to do */
+  }
+}
+
 /** Writes the chunks + count, deletes surplus old chunks, reads back. false = refused (cleaned up). */
 function writeSharedSession(d: SharedSessionDeps, value: string): boolean {
   const chunks = splitSessionValue(value);
   if (chunks.length > MAX_CHUNKS) {
+    warnRefusedOnce(chunks.length);
     deleteSessionCookies(d);
     return false;
   }
