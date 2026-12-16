@@ -246,7 +246,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
 
   // flags.facePhoto2 (specs 7-10): 48px see-through buttons with a 1px #777 border, radius 8, 15px regular.
   const btn = face2
-    ? 'h-[48px] flex-1 rounded-[8px] border border-[#777777] bg-transparent px-[6px] text-[15px] font-normal leading-normal disabled:opacity-50'
+    ? 'h-[48px] flex-1 rounded-[8px] border border-[#777777] bg-transparent px-[6px] text-[15px] font-normal leading-[normal] disabled:opacity-50'
     : 'min-h-[52px] flex-1 rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] text-[15px] font-bold disabled:opacity-50';
   const accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
   const onPick = face2 ? pickFrame : face ? pickFace : pick;

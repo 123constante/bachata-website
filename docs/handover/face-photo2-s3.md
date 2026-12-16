@@ -5,7 +5,7 @@ Brief: `brief/face-photo2-s3:docs/briefs/BRIEF-face-photo2-s3.md` (blob a0cf71a)
 
 ## PR status
 
-**No PR is open yet.** The run's instructions forbid `gh api`, and the GitHub MCP
+PR #3366 is open (s3). Earlier note: **No PR was open after s3.** The run's instructions forbid `gh api`, and the GitHub MCP
 server failed to connect, so there was no permitted way to open one. Open it from
 https://github.com/123constante/bachata-website/pull/new/claude/face-photo2-s3 and use
 the body below.
@@ -80,26 +80,79 @@ Differences:
 - `npm run check:integrity`: ok.
 - NOT run: e2e smoke, pre-ship, build or bundle budgets.
 
+## s3b (ticket dt_a42427a31a29, brief blob c302426): specs 7-10 and 15-18
+
+PR #3366 is open; this run pushed to it and did not open another.
+
+What changed (flags.facePhoto2 only; flags off render the same markup):
+- Organiser `PersonFlow.tsx` PhotoStep: a centred 120px disc (rgba(136,136,136,.267) when
+  empty), then "Take a photo" and "Choose a photo" side by side (48px, 1px #777 border,
+  radius 8, 15px regular, see-through). Text ink rgb(23,20,26) on light, #f5f5f5 on dark.
+- Raffle `PhotoStep.tsx`: 150px avatar, no oval guide, photo block text rgb(245,245,245),
+  48px see-through buttons with line-height normal.
+- Zoom (specs 9, 17): the step heading is screen-reader only, the organiser helper is hidden
+  and Continue is not rendered, so the screen shows only the zoom card. `ProfileStep.tsx`
+  gains an opt-in `bare` prop for this; other steps never pass it.
+- Organiser footer: no "Add a photo to continue." while a photo is checked or zoomed
+  (flags.facePhoto2 only; with facePhoto alone the old reason still shows, and a test pins it).
+- Review notes N1, N2, N3 and handover differences 2 and 4 are addressed.
+- Tests: 8 new or changed tests fail on the s3 code (31 in the two files, 8 failed / 23 passed),
+  all pass now. Button text ("Take a photo", "Choose a photo") and the hidden footer are pinned.
+
+Walk at 390x844 (local Vite harness under an excluded `.walk/`; frameFacePhoto, uploadToR2,
+supabase and flags stubbed; the upload stub returns a data URL, so nothing reached storage;
+upload count 0 on zoom, refused and checking):
+
+Matches: organiser disc 120x120 centred (x 135), buttons 174x48 side by side with a 10px gap,
+15px/normal w400 ink rgb(23,20,26); raffle avatar 150x150, buttons 170x48 15px/normal; captions
+12px/17px in both tones; rule 15/21 w700; zoom h3 18/21 w700 with no step heading and no Continue;
+footer reason gone while checking and on zoom.
+
+Remaining differences per spec:
+- 7-10, 15-18: no 342px card (border, radius 22, 20/16 padding); content is 350 (raffle) or
+  358 (organiser) wide, so buttons are 170-174 wide, not 149. Unchanged on purpose (review: none).
+- 7, 8, 10, 15, 16, 18: the spec's card heading (h3 18px, "Add a photo of you" / "Your photo")
+  is the screen heading instead: raffle h2 26px w800 white, organiser h1 24px w800 orange.
+- 15, 18: the organiser helper paragraph ("Add a photo to continue. Dancers like to see...")
+  shows above the rule; the spec has none.
+- 7, 10 (raffle): the empty avatar is PersonAvatar's grey disc with the initial "A", not the
+  spec's plain translucent disc.
+- 7-10 (raffle) and 15-18 (organiser): Continue keeps each app's own button (raffle 56px pink
+  radius 18; organiser 52px) and sits at the page foot, not 48px #f5f5f5 / #17141a under the
+  buttons.
+- 18 and 10: after a refusal the organiser footer shows "Add a photo to continue." again (the
+  brief scopes the hide to checking and zoom only); the spec shows no line.
+- 9 (raffle): the zoom buttons inherit line-height 22.5px against "normal"; height is 48 either
+  way. ZoomConfirm is shared, so it was left alone.
+- With raffleCutout on, the cut-out preview (not spec 9) is still the zoom confirm; not walked.
+
+Checks: tsc 0 errors in touched files; vitest raffle-win + organiser onboarding + components/profile
+(59 files, 1768 passed); eslint on touched files: 2 errors, both the pre-existing `react-hooks/refs` lines in
+raffle PhotoStep, unchanged by this run; check:integrity ok.
+
 ## PR body
 
 feat(face-photo2): raffle winner and organiser photo steps frame the photo (flags.facePhoto2)
 
-Brief face-photo2-s3. Raffle PhotoStep and organiser PersonFlow PhotoStep run
+Brief face-photo2-s3 and s3b. Raffle PhotoStep and organiser PersonFlow PhotoStep run
 frameFacePhoto (faces 1) before the cut-out and the upload. Refused never uploads. Zoom
 uploads the square only after "Use this photo". With raffleCutout on, the cut-out of the
-square is the one confirm (if there is no cut-out, ZoomConfirm shows). Continue waits
-until the zoom is used or dropped. With flags off, nothing changes.
+square is the one confirm. s3b: the screens match specs 7-10 and 15-18 (organiser 120px disc
+with "Take a photo" / "Choose a photo" side by side; raffle 150px avatar, rgb(245,245,245)
+text, 12px captions); the zoom screens show only the zoom card (no step heading, no Continue);
+no "Add a photo to continue." footer while a photo is checked or zoomed. With flags off,
+nothing changes.
 
 ## Verified on real data
-- Shapes surveyed: prod `dancer_profiles` (read-only counts) had 338 rows: 146 with no photo and 192 with a photo (82 jpg, 20 png). The tests mount both shapes: an existing photo URL (old photo stays on refusal) and an empty one (raffle).
-- Checks run: tsc (0 errors in touched files); vitest on raffle-win, organiser onboarding and profile (1760 passed); new tests fail on unfixed code (14/20); eslint on touched files (pre-existing errors only); `npm run lint` (6 red links, all also red on main); check:integrity ok; one code-review round (2 findings fixed with tests).
-- NOT verified: the real frameFacePhoto and cut-out models in a browser (stubbed); the raffle cut-out-after-zoom preview in a browser (covered by unit tests only); e2e smoke and pre-ship; PR checks (no PR opened from this run).
+- Shapes surveyed: prod `dancer_profiles` (read-only counts, s3 run) had 338 rows: 146 with no photo and 192 with a photo. Tests and the walk mount both shapes: an existing photo URL (old photo stays on refusal) and an empty one.
+- Checks run: tsc (0 errors in touched files); vitest on raffle-win, organiser onboarding and components/profile (59 files, 1768 tests passed); new s3b tests fail on the s3 code (8 of 31 in the two files); eslint on touched files (2 pre-existing errors only); check:integrity ok; s3 had one code-review round (2 findings fixed).
+- NOT verified: real frameFacePhoto and cut-out models in a browser (stubbed); the raffle cut-out preview path; e2e smoke, pre-ship and bundle budgets; PR checks for this push; no code-review round for s3b (layout only, no upload logic changed).
 
 ## Phone QA
 - Sizes checked: 390x844
-- Walked: raffle (dark) before picking, checking, zoom, failed upload on zoom, zoom used, refused; organiser "Your photo" (light) the same states. Stubs were used, with no upload to production storage.
-- Not verified: a real phone, real photos through the detector, the raffle cut-out preview, and the organiser dark theme.
+- Walked: raffle (dark) before picking, saved, zoom, refused; organiser "Your photo" (light) before picking, saved, zoom, refused, checking. Stubbed upload, nothing sent to storage; remaining differences per spec are listed in docs/handover/face-photo2-s3.md.
+- Not verified: a real phone, real photos through the detector, the raffle cut-out preview, the organiser dark theme.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WoGkiDvscA7Psuc3rvrgMQ
+https://claude.ai/code/session_01WoGkiC1MBYsD4mKz9Nw3op
