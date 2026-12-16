@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
@@ -12,6 +13,7 @@ import { useFaceRefusal } from './useFaceRefusal';
 import { ZoomConfirm } from './ZoomConfirm';
 import {
   fetchOldPhoto,
+  liveSessionIs,
   markOldPhotoSheetSeen,
   oldPhotoSheetPathAllowed,
   oldPhotoSheetSeen,
@@ -101,8 +103,14 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
         url = await uploadToR2(p.blob, 'avatars', `${userId}-${Math.random()}.${p.ext}`);
         uploadedRef.current = { blob: p.blob, url };
       }
+      // The save goes to whoever is signed in NOW. Another account or none: save nothing,
+      // and never leave the sheet busy if it is still up.
+      if (!(await liveSessionIs(userId))) {
+        if (mountedRef.current) close();
+        return;
+      }
       await saveNewAvatar(url);
-      for (const k of [['my-dancer-edit'], ['profile-completion'], ['wizard-dancer']]) void qc.invalidateQueries({ queryKey: k });
+      for (const k of [['my-dancer-edit'], ['profile-completion'], ['wizard-dancer'], [MY_DANCER_SUMMARY_ROOT]]) void qc.invalidateQueries({ queryKey: k });
       if (!mountedRef.current || pickRef.current !== mine) return;
       close(); // saved: closes, and the flag no longer matches the photo up
     } catch {
@@ -184,7 +192,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
     );
   } else if (phase === 'saving' && picked?.zoomed) {
     body = (
-      <ZoomConfirm original={picked.original} zoomed={picked.blob} faces={picked.faces} tone="dark" busy onUse={() => undefined} onChooseAnother={() => undefined} />
+      <ZoomConfirm original={picked.original} zoomed={picked.blob} faces={picked.faces} tone="dark" busy busyLabel={<>Saving your photo&hellip;</>} onUse={() => undefined} onChooseAnother={() => undefined} />
     );
   } else if (phase === 'refused' && refused.refusal) {
     body = (

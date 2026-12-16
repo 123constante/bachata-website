@@ -177,9 +177,11 @@ export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp, words 
           target="_blank"
           rel="noopener noreferrer"
           data-testid="face-help"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 15, lineHeight: '21px', textDecoration: 'underline', color: 'inherit', textAlign: 'center' }}
+          style={words !== undefined
+            ? { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 13, lineHeight: '21px', color: 'inherit', textAlign: 'center', textDecoration: 'none' }
+            : { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 15, lineHeight: '21px', textDecoration: 'underline', color: 'inherit', textAlign: 'center' }}
         >
-          Think this is wrong? Message us
+          {words !== undefined ? <>Think this is wrong?&nbsp;<span style={{ textDecoration: 'underline' }}>Message us</span></> : 'Think this is wrong? Message us'}
         </a>
       )}
     </>

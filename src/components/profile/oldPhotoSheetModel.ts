@@ -1,4 +1,20 @@
+import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+
+/**
+ * True only when the auth client's live session belongs to `userId` right now. Read at
+ * save time, never from a ref, prop or hook value: AppChrome remounts the sheet per user
+ * (key={userId}), so an unmounted sheet would hold the old id. No session or an error
+ * reading it: false (save nothing).
+ */
+export async function liveSessionIs(userId: string): Promise<boolean> {
+  try {
+    const { data, error } = await (await getSupabase()).auth.getSession();
+    return !error && data.session?.user.id === userId;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The old-photo sheet's rules and server calls (flag facePhoto2, brief face-photo2-s5;
@@ -20,7 +36,7 @@ const NO_SHEET = [
   /^\/invite(\/|$)/,
   /^\/raffle\/(win|door)\//,
   /^\/start-organiser\/?$/,
-  /^\/door\/join(\/|$)/,
+  /^\/door(\/|$)/,
   /^\/account\/(t|dj)\/?$/,
   /\/you\/details\/?$/,
   /^\/account\/p3\/start(\/|$)/,
