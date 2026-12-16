@@ -119,6 +119,14 @@ for (const size of SIZES) {
       await page.goto('/app/welcome?step=bio');
       await reach(page, page.getByTestId('onboarding-finish'));
       await reach(page, page.getByTestId('onboarding-skip'));
+
+      // Back to the partner pop-up with the app tab bar showing: Save must not sit under it.
+      await page.getByTestId('onboarding-back').click();
+      await step('onboarding-photo');
+      await page.getByTestId('onboarding-back').click();
+      await step('onboarding-partner');
+      await page.getByTestId('onboarding-partner-yes').click();
+      await reach(page, save, sheet);
     });
 
     test('raffle winner: email and code screens', async ({ page }) => {
@@ -131,6 +139,7 @@ for (const size of SIZES) {
       await send.click();
       const code = page.getByTestId('neon-auth-code');
       await expect(code).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await reach(page, code.locator('button').last());
       // The form starts 215px down, as before the fix.
       expect(await code.locator('.neon-body').evaluate((n) => (n as HTMLElement).offsetTop)).toBe(215);
