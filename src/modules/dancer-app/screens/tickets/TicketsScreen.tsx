@@ -99,9 +99,9 @@ function TicketsBody() {
 
 /**
  * Sign-up poster profile box ("Now make your dancer profile"). Start goes to the welcome flow and
- * back to the tickets; no question is asked here. The next slice exports it for My tickets (knip fails an export nothing imports yet).
+ * back to the tickets; no question is asked here. Also used by the My tickets page.
  */
-function ProfileBox() {
+export function ProfileBox() {
   const navigate = useNavigate();
   return (
     <div className="dt-join" data-testid="tickets-profile-box">
