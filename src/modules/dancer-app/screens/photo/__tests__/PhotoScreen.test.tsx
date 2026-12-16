@@ -286,6 +286,30 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     await waitFor(() => expect(backend.writes).toBe(1));
   });
 
+  it('crop (spec Crop-photo): 194px circle, empty 44px top row, Choose a different photo inline, only Next in the bar', async () => {
+    signupFlag.on = true;
+    const { container } = renderInShell({ path: SIGNUP });
+    await ready();
+    await pick(jpeg());
+    const crop = await screen.findByTestId('photo-crop');
+    expect((screen.getByTestId('photo-crop-box') as HTMLElement).style.width).toBe('194px');
+    expect(container.querySelector('.photo-signup-top')).not.toBeNull();
+    const another = screen.getByTestId('photo-crop-another');
+    expect(another.textContent).toBe('Choose a different photo');
+    expect(crop.querySelector('[data-sticky-actions]')?.contains(another)).toBe(false);
+    expect(crop.querySelector('[data-sticky-actions]')?.contains(screen.getByTestId('photo-crop-done'))).toBe(true);
+  });
+
+  it('refused file: line under the title, no "Pick another photo" tail', async () => {
+    signupFlag.on = true;
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
+    const err = await screen.findByTestId('photo-refusal');
+    expect(err.textContent).not.toMatch(/Pick another photo/);
+    expect(screen.getByText('Head and shoulders, facing the camera. This is how people find you.')).toBeTruthy();
+  });
+
   it('offline: Use this photo is off and says why', async () => {
     signupFlag.on = true;
     renderInShell({ path: SIGNUP });

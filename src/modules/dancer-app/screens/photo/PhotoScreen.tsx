@@ -32,6 +32,7 @@ import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks'
 import './posterPhoto.css';
 
 const BOX = 300; // CSS px of the square crop box
+const SIGNUP_BOX = 194; // sign-up poster look: spec Crop-photo circle
 const NUDGE = 12; // box px per arrow key press
 
 type Phase = 'pick' | 'crop' | 'preview' | 'saving' | 'zoom';
@@ -91,6 +92,7 @@ const PhotoScreen = () => {
   // flags.dancerSignupPoster: only the sign-up walk (return starts with /app/welcome) gets the poster look. Off = main.
   const signup = flags.dancerSignupPoster && returnTo.startsWith(APP_WELCOME_PATH);
   const FACE_TONE = signup ? 'light' : FACE_TONE_BASE;
+  const boxPx = signup ? SIGNUP_BOX : BOX; // displayed crop size; framing maths must follow it
 
   const [phase, setPhase] = useState<Phase>('pick');
   const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
@@ -192,8 +194,8 @@ const PhotoScreen = () => {
     }
   };
 
-  const nudge = (dx: number, dy: number) => !frozen && decoded && setView((v) => panView(decoded.w, decoded.h, v, dx, dy, BOX));
-  const zoomTo = (zoom: number, px?: number, py?: number) => !frozen && decoded && setView((v) => zoomView(decoded.w, decoded.h, v, zoom, BOX, px, py));
+  const nudge = (dx: number, dy: number) => !frozen && decoded && setView((v) => panView(decoded.w, decoded.h, v, dx, dy, boxPx));
+  const zoomTo = (zoom: number, px?: number, py?: number) => !frozen && decoded && setView((v) => zoomView(decoded.w, decoded.h, v, zoom, boxPx, px, py));
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (frozen) return;
@@ -385,9 +387,11 @@ const PhotoScreen = () => {
       <PrimaryButton disabled={frozen} onClick={() => void makePreview()} testId="photo-crop-done" style={spec ? SPEC_PRIMARY : undefined}>
         {frozen ? <>Checking your photo&hellip;</> : 'Next'}
       </PrimaryButton>
-      <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another" style={spec ? SPEC_SECOND : undefined}>
-        {face.v2 ? 'Choose another photo' : 'Choose a different photo'}
-      </GhostButton>
+      {!signup && (
+        <GhostButton disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another" style={spec ? SPEC_SECOND : undefined}>
+          {face.v2 ? 'Choose another photo' : 'Choose a different photo'}
+        </GhostButton>
+      )}
       {backLink}
     </>
   );
@@ -419,6 +423,7 @@ const PhotoScreen = () => {
       aria-label={spec ? 'Add your photo' : undefined}
       className={`photo-poster grid gap-[12px]${signup ? ' photo-signup' : ''}`}
     >
+      {signup && phase === 'crop' && <div className="photo-signup-top" />}
       {signup && (phase === 'pick' || phase === 'preview' || phase === 'saving') && (
         <div className="photo-signup-top">
           <Link to={returnTo} replace className="photo-signup-back" aria-label={backLabel} data-testid="photo-back">&lsaquo;</Link>
@@ -454,10 +459,10 @@ const PhotoScreen = () => {
         /* Sign-up poster look (spec Photo-compulsory / Photo-refused / Camera-off): the photo is compulsory, so there is
            no skip and "Use this photo" stays off until a photo is cropped. Same inputs and handlers as below. */
         <div data-testid="photo-pick" className="grid gap-[12px]">
-          <p>A photo is required. Partners and organisers need to know who you are.</p>
+          <p>{refusal ? 'Head and shoulders, facing the camera. This is how people find you.' : 'A photo is required. Partners and organisers need to know who you are.'}</p>
           {refusal && (
             <p role="alert" data-testid="photo-refusal" className="photo-signup-err">
-              {refusal} Pick another photo to carry on.
+              {refusal}
             </p>
           )}
           {!refusal && <div className="photo-signup-face" aria-hidden="true">Your face, looking at the camera</div>}
@@ -564,7 +569,7 @@ const PhotoScreen = () => {
               onPointerCancel={onPointerUp}
               onWheel={onWheel}
               onKeyDown={onKey}
-              style={{ position: 'relative', width: BOX, maxWidth: '100%', aspectRatio: '1 / 1', margin: '12px auto 0', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: PHOTO_WELL }}
+              style={{ position: 'relative', width: boxPx, maxWidth: '100%', aspectRatio: '1 / 1', margin: '12px auto 0', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: PHOTO_WELL }}
             >
               <canvas ref={canvasRef} width={600} height={600} style={{ width: '100%', height: '100%', display: 'block' }} />
               <GuideOverlay />
@@ -583,6 +588,11 @@ const PhotoScreen = () => {
                 data-testid="photo-zoom"
               />
             </label>
+            {signup && (
+              <GhostButton className="photo-signup-o" disabled={frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-crop-another">
+                Choose a different photo
+              </GhostButton>
+            )}
             {face.refusal && (
               <div ref={refusalRef} className="mt-[8px]">
                 <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={FACE_TONE} showHelp={face.showHelp} />
