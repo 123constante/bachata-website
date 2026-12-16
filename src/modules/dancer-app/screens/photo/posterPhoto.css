@@ -64,3 +64,66 @@
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
 /* Face rule line: spec 14px/19.6px. The shared FaceRule sets 15px/21px inline, so !important is needed. */
 .dancer-app[data-look="poster"] .photo-poster [data-testid="face-rule"] { font-size: 14px !important; line-height: 19.6px !important; }
+
+/*
+ * Sign-up poster look (flags.dancerSignupPoster, return starts with /app/welcome). LOOK ONLY. Spec cases Photo-compulsory,
+ * Photo-added, Crop-photo, Photo-refused, Photo-not-saved, Camera-off at 390x844. Every rule sits under .photo-signup.
+ */
+.dancer-app[data-look="poster"] .photo-signup { padding: 0 4px 80px 0; }
+.dancer-app[data-look="poster"] .photo-signup-top { display: flex; align-items: center; gap: 10px; height: 44px; }
+.dancer-app[data-look="poster"] .photo-signup-back {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-left: -10px;
+  color: var(--b-ink); font-size: 26px; font-weight: 600; line-height: 1; text-decoration: none;
+}
+.dancer-app[data-look="poster"] .photo-signup-n { font-size: 13px; color: var(--b-mute); }
+.dancer-app[data-look="poster"] .photo-signup h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; }
+.dancer-app[data-look="poster"] .photo-signup p:not([role="alert"]) { margin: 0; font-size: 16px; color: var(--b-mute); }
+.dancer-app[data-look="poster"] .photo-signup [role="alert"] p { color: var(--b-red-text); }
+.dancer-app[data-look="poster"] .photo-signup .photo-signup-err,
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-failure"],
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-offline"] { font-size: 14px; font-weight: 600; color: var(--b-red-text); }
+.dancer-app[data-look="poster"] .photo-signup .photo-signup-tc { font-size: 13px; }
+/* the circle: empty = dashed, with a photo = red ring */
+.dancer-app[data-look="poster"] .photo-signup-face,
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-child {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  width: 194px !important; height: 194px; aspect-ratio: auto !important; margin: 0 auto; padding: 12px;
+  border: 2px dashed var(--b-ink); border-radius: 50% !important; background: #fffaf0;
+  color: var(--b-ink); font-size: 16px; font-weight: 600; overflow: hidden; box-sizing: border-box;
+}
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-child {
+  border: 2px solid #e23a24; background: #fde3dd; padding: 0;
+}
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card {
+  border: 0; box-shadow: none; background: transparent; padding: 0;
+}
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > p:not([role="alert"]) { border: 0; padding: 0; text-align: start; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-poster-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-crop-box"] {
+  width: 194px; border: 2px solid #e23a24; border-radius: 50% !important; background: #fde3dd;
+}
+/* buttons: outline "o" 56px / filled "go" 54px pill */
+.dancer-app[data-look="poster"] .photo-signup-o,
+.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > button:not(:first-child),
+.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > a:not(:first-child) {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: 56px; min-height: 56px; border: 2px solid var(--b-ink); border-radius: 14px;
+  background: #fffaf0; color: var(--b-ink); font-size: 17px; font-weight: 600; box-shadow: 3px 3px 0 var(--b-ink);
+}
+.dancer-app[data-look="poster"] .photo-signup-foot {
+  display: grid; gap: 6px; position: sticky; bottom: 0; z-index: 30;
+  background: var(--b-bg); padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+}
+.dancer-app[data-look="poster"] .photo-signup-go,
+.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child {
+  height: 54px; min-height: 54px; border: 2px solid var(--b-ink); border-radius: 999px;
+  background: #e23a24; color: #ffffff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 var(--b-ink);
+}
+.dancer-app[data-look="poster"] .photo-signup-go:disabled,
+.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child:disabled {
+  background: #d8d0c1; border-color: #b9b0a0; color: var(--b-mute); box-shadow: none;
+}
+.dancer-app[data-look="poster"] .photo-signup-why { font-size: 13px; color: var(--b-mute); min-height: 18px; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-back"],
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] > a { display: none; }
