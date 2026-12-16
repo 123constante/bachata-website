@@ -11,8 +11,6 @@ import { Camera, Mail, MessageCircle, X } from 'lucide-react';
 import { supportLinks } from '@/modules/organiser/shared/support';
 import { REQUIRED_HINT } from '@/modules/organiser/shared/goLiveKeys';
 import type { WizardStepProps } from '@/modules/areas/wizardStep';
-import { YearsLadder } from '@/modules/dancer-app/screens/edit/YearsLadder';
-import { validStartYear } from '@/lib/yearsDancing';
 import { Chip, FIELD_CLASS, PrimaryButton, useDebounced } from '../ui';
 import { needsTeamHelp } from './dancerApi';
 import { useWizardEnv, type WizardEnv } from './wizardEnv';
@@ -183,26 +181,6 @@ export function makeChoiceStep(key: string, c: { label: string; help?: ReactNode
   }
   ChoiceStep.displayName = `choice:${key}`;
   return ChoiceStep;
-}
-
-// ---- years dancing ladder (years-dancing W3, behind flags.yearsLadder at the registry) -------
-
-/** The shared ladder as a wizard step: a pick is held, Continue sends the START YEAR (same field, same save as the typed step). */
-export function makeYearsLadderStep(key: string) {
-  function YearsLadderStep({ value, required, saving, error, onAnswer, onSkip }: WizardStepProps) {
-    const id = useId();
-    const [year, setYear] = useState<number | null>(() => validStartYear(value));
-    return (
-      <Frame testId={`step-${key}`}>
-        <YearsLadder value={year} onChange={setYear} disabled={saving} scrollToSelected />
-        <Hint id={`${id}-hint`} required={required} />
-        <StepError error={error} />
-        <StepFooter blank={year === null} required={required} saving={saving} hintId={`${id}-hint`} onContinue={() => year !== null && onAnswer(year)} onSkip={onSkip} />
-      </Frame>
-    );
-  }
-  YearsLadderStep.displayName = `years-ladder:${key}`;
-  return YearsLadderStep;
 }
 
 // ---- a list (D27) -----------------------------------------------------------------------------

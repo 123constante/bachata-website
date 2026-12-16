@@ -61,4 +61,34 @@ describe('onboarding years step, ladder on', () => {
     expect(stepIsSatisfied('years', d)).toBe(false);
     expect(stepIsSatisfied('years', { ...(d as object), year: NOW - 3 } as never)).toBe(true);
   });
+
+  it('a failed save keeps the picked year and Continue stays usable', async () => {
+    const { backend } = open({ dance_started_year: null });
+    await screen.findByTestId('years-ladder');
+    fireEvent.click(row(7));
+    backend.failNextWith('unknown');
+    fireEvent.click(cont());
+    await screen.findByTestId('onboarding-error');
+    expect(screen.getByTestId('years-ladder')).toBeTruthy();
+    expect(row(7).getAttribute('aria-checked')).toBe('true');
+    expect(cont().disabled).toBe(false);
+  });
+
+  it.each([0, 1949, 2027])('junk stored year %s on resume: no crash, nothing selected, Continue disabled', async (junk) => {
+    // A stored year (even junk) counts as answered, so resume skips ahead; Back from the photo step reopens it.
+    open({ dance_started_year: junk, avatar_url: null });
+    fireEvent.click(await screen.findByTestId('onboarding-back'));
+    await screen.findByTestId('years-ladder');
+    expect(document.querySelectorAll('[role=radio][aria-checked="true"]').length).toBe(0);
+    expect(cont().disabled).toBe(true);
+  });
+
+  it('the Neon ladder is in its own scroll box, with no printed label or hint', async () => {
+    open({ dance_started_year: null });
+    await screen.findByTestId('years-ladder');
+    expect(screen.getByTestId('years-ladder-scroll').contains(screen.getByTestId('years-ladder'))).toBe(true);
+    expect(document.querySelector('.yl-lbl')).toBeNull();
+    expect(document.querySelector('.yl-hint')).toBeNull();
+    expect(document.querySelectorAll('h2').length).toBe(1);
+  });
 });

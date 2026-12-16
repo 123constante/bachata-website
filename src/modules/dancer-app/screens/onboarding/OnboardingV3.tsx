@@ -234,6 +234,7 @@ const OnboardingV3 = () => {
         pos={position}
         total={list.length}
         top={step === 'years' ? 215 : step === 'photo' || step === 'bio' ? 130 : 300}
+        bottom={step === 'years' && flags.yearsLadder ? 100 : undefined}
         onBack={
           prev
             ? () => {

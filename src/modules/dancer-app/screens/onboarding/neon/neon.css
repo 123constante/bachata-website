@@ -38,3 +38,6 @@
 .neon .citylist .opt{padding:10px 14px;margin-bottom:6px}
 .neon .citylist .opt .ic{font-size:18px}
 .neon .lnk{text-align:center}
+
+/* years ladder (flags.yearsLadder): own scroll box so Head + Foot (Continue) stay on screen in the 844px frame */
+.neon .yl-scroll{flex:1 1 auto;min-height:120px;max-height:270px;margin-bottom:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
