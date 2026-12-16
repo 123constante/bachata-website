@@ -50,6 +50,7 @@ describe('card lines', () => {
     [{ displayName: 'Ana', djName: null, city: 'Leeds', roles: ['dancing'] }, 'Ana', null, 'Dancer · Leeds'],
     [{ displayName: null, djName: null, city: null, roles: ['djing', 'dancing'] }, 'This person', null, 'DJ · Dancer'],
     [{ displayName: 'Lobo', djName: 'Lobo', city: null, roles: ['djing'] }, 'Lobo', null, 'DJ'],
+    [{ displayName: 'lobo', djName: 'Lobo', city: null, roles: ['djing'] }, 'Lobo', null, 'DJ'],
   ] as const)('%#', (p, name, sub, meta) => {
     expect(claimCardLines({ ...p, roles: [...p.roles] })).toEqual({ name, sub, meta });
   });

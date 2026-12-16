@@ -31,7 +31,7 @@ const ROLE_LABEL: Record<ClaimRole, string> = { teaching: 'Teacher', djing: 'DJ'
 /** Card lines: big name (DJ name if set), display name under it, then roles and city. */
 export function claimCardLines(p: Pick<ClaimPeek, 'displayName' | 'djName' | 'roles' | 'city'>): { name: string; sub: string | null; meta: string } {
   const name = p.djName ?? p.displayName ?? 'This person';
-  const sub = p.djName && p.displayName && p.displayName !== p.djName ? p.displayName : null;
+  const sub = p.djName && p.displayName && p.displayName.toLowerCase() !== p.djName.toLowerCase() ? p.displayName : null;
   const meta = [...p.roles.map((r) => ROLE_LABEL[r]), ...(p.city ? [p.city] : [])].join(' · ');
   return { name, sub, meta };
 }
@@ -113,7 +113,7 @@ function ClaimScreen({ token }: { token: string }) {
         {peek.photoUrl
           ? <img src={peek.photoUrl} alt="" className="mx-auto mb-[10px] block h-[112px] w-[112px] rounded-full object-cover" data-testid="claim-photo" />
           : <span aria-hidden="true" className="mx-auto mb-[10px] block h-[112px] w-[112px] rounded-full border-2 border-dashed border-[#777]" data-testid="claim-nophoto" />}
-        <p className="text-[22px] font-bold leading-[30.8px] text-white" data-testid="claim-name">{name}</p>
+        <p className="break-words text-[22px] font-bold leading-[30.8px] text-white" data-testid="claim-name">{name}</p>
         {sub && <p className={CARD_LINE} data-testid="claim-sub">{sub}</p>}
         {meta && <p className={CARD_LINE} data-testid="claim-role">{meta}</p>}
       </div>
