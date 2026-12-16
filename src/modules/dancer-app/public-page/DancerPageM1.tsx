@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
+import { flags } from '@/lib/featureFlags';
 import type { PublicDancerPageModel } from './model';
 
 /**
@@ -133,9 +134,9 @@ export function DancerPageM1({ model, back = true, slots }: DancerPageM1Props) {
         {model.city && <Row label="City" testId="m1-city">{model.city}</Row>}
         {model.nationality && <Row label="From" testId="m1-from">{model.nationality}</Row>}
         {model.languages.length > 0 && <Row label="Languages" testId="m1-languages">{model.languages.join(', ')}</Row>}
-        {exp && (
+        {exp && (!flags.yearsLadder || model.facts.dancing) && (
           <Row label="Dancing" testId="m1-dancing">
-            {exp.years} {exp.years === 1 ? 'year' : 'years'}{since !== null && since > 1900 && exp.years > 0 ? ` \u00b7 since ${since}` : ''}
+            {flags.yearsLadder ? model.facts.dancing : `${exp.years} ${exp.years === 1 ? 'year' : 'years'}`}{since !== null && since > 1900 && exp.years > 0 ? ` \u00b7 since ${since}` : ''}
           </Row>
         )}
         {model.styles.length > 0 && (
