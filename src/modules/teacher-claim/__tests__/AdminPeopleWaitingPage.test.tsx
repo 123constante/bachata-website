@@ -276,6 +276,7 @@ describe('name and facts', () => {
   it('one class is singular; dancer only has no classes', () => {
     expect(personFacts(P({ profileId: 'x', roles: ['teaching'], upcomingClasses: 1 }))).toBe('Teacher \u00b7 London \u00b7 photo \u00b7 1 upcoming class');
     expect(personFacts(P({ profileId: 'y', roles: ['dancing'], upcomingClasses: 4 }))).toBe('Dancer \u00b7 London \u00b7 photo');
+    expect(personFacts(P({ profileId: 't0', roles: ['teaching', 'djing', 'dancing'], upcomingClasses: 0 }))).toBe('Teacher, DJ, Dancer \u00b7 London \u00b7 photo');
     // Prod has 2 unclaimed people with no role at all: no leading separator.
     expect(personFacts(P({ profileId: 'z', roles: [], cityName: null, hasPhoto: false }))).toBe('no photo');
   });

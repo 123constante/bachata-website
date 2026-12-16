@@ -162,6 +162,7 @@ describe('EmailCodeProof look (claim screen only)', () => {
     fireEvent.click(screen.getByTestId('email-code-send'));
     const input = await screen.findByTestId('email-code-input');
     expect(input.className).toContain('w-full');
+    expect(input.className).not.toContain('tracking-widest');
     expect(screen.getByText('Code from your email').className).toContain('text-[13px]');
     const resend = screen.getByTestId('email-code-resend');
     expect(resend.className).toContain('border-[#333]');
