@@ -10,10 +10,12 @@ export interface NeonFrameProps {
   onBack?: () => void;
   /** Body top offset in px: 300 default, 215 for years. */
   top?: number;
+  /** Body bottom offset in px (default 30). Years ladder raises it so Continue clears the app header. */
+  bottom?: number;
   children: ReactNode;
 }
 
-export function NeonFrame({ pos, total, onBack, top = 300, children }: NeonFrameProps) {
+export function NeonFrame({ pos, total, onBack, top = 300, bottom, children }: NeonFrameProps) {
   return (
     <div className="neon" data-testid="neon-frame">
       <NeonPhoto />
@@ -27,7 +29,7 @@ export function NeonFrame({ pos, total, onBack, top = 300, children }: NeonFrame
           &lsaquo; Back
         </button>
       ) : null}
-      <div className="neon-body" style={{ top }}>
+      <div className="neon-body" style={bottom === undefined ? { top } : { top, bottom }}>
         {children}
       </div>
     </div>

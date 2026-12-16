@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { BUYER_ROLES, type BuyerRole } from '../../../api/types';
+import { flags } from '@/lib/featureFlags';
+import { YearsLadder } from '../../edit/YearsLadder';
 import { YEAR_BANDS_V3, type YearBandV3 } from '../modelV3';
 import { useLazy } from '../useLazy';
 
@@ -93,7 +95,15 @@ export const StylesNeon = ({ picked, onToggle, ...foot }: NeonStep & { picked: r
   );
 };
 
-export const YearsNeon = ({ band, onPick, ...foot }: NeonStep & { band: YearBandV3 | null; onPick: (b: YearBandV3) => void }) => (
+export const YearsNeon = ({ band, onPick, year, onPickYear, ...foot }: NeonStep & { band: YearBandV3 | null; onPick: (b: YearBandV3) => void; year?: number | null; onPickYear?: (y: number) => void }) => flags.yearsLadder ? (
+  <>
+    <Head title="How long have you danced?" sub="Required. We store the year you started." />
+    <div className="yl-scroll" data-testid="years-ladder-scroll">
+      <YearsLadder hideLabel value={year ?? null} onChange={(y) => onPickYear?.(y)} scrollToSelected />
+    </div>
+    <Foot {...foot} disabled={year == null} reason="Pick one to continue." />
+  </>
+) : (
   <>
     <Head title="How long have you danced?" sub="Required. We store the year you started." />
     <div role="radiogroup" aria-label="How long you have danced">

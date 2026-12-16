@@ -19,9 +19,11 @@ export type YearsLadderProps = {
   id?: string;
   /** Scroll the selected row to the middle on open. Default off; Edit sets it for ?focus=year. */
   scrollToSelected?: boolean;
+  /** Omit the question + hint paragraphs (dark screens that print their own title). Default false. */
+  hideLabel?: boolean;
 };
 
-export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, id = 'dance_started_year', scrollToSelected = false }: YearsLadderProps) => {
+export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, id = 'dance_started_year', scrollToSelected = false, hideLabel = false }: YearsLadderProps) => {
   const rows = ladderRows(now);
   const selected = rowForStartYear(value, now);
   const groupRef = useRef<HTMLDivElement>(null);
@@ -58,13 +60,18 @@ export const YearsLadder = ({ value, onChange, now, error = null, disabled = fal
 
   return (
     <div id={id} data-testid="years-ladder">
-      <p id={`${id}-lbl`} className="yl-lbl">How long have you been dancing?</p>
-      <p id={`${id}-hint`} className="yl-hint">Right side is the year you started.</p>
+      {hideLabel ? null : (
+        <>
+          <p id={`${id}-lbl`} className="yl-lbl">How long have you been dancing?</p>
+          <p id={`${id}-hint`} className="yl-hint">Right side is the year you started.</p>
+        </>
+      )}
       <div
         ref={groupRef}
         role="radiogroup"
-        aria-labelledby={`${id}-lbl`}
-        aria-describedby={`${id}-hint`}
+        aria-labelledby={hideLabel ? undefined : `${id}-lbl`}
+        aria-label={hideLabel ? 'How long you have been dancing' : undefined}
+        aria-describedby={hideLabel ? undefined : `${id}-hint`}
         aria-invalid={error ? true : undefined}
         aria-disabled={disabled || undefined}
         className="yl-list"
