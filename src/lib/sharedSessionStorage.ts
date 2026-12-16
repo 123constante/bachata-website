@@ -23,8 +23,11 @@ const SIGNED_OUT_COOKIE = 'bc_out';
 export const SHARED_SESSION_MAX_AGE_S = 7776000;
 /** Longest value of one chunk cookie, in characters (base64url is cookie-safe). */
 export const SHARED_SESSION_CHUNK_CHARS = 3000;
-/** A session larger than this many chunks (~12 KB of headers) is refused (kept in localStorage only). */
-const MAX_CHUNKS = 4;
+/**
+ * A session larger than this many chunks (~6 KB of Cookie header on every request to every host) is refused
+ * (kept in localStorage only). The measured real-shape maximum is 3824 bytes, 2 chunks.
+ */
+const MAX_CHUNKS = 2;
 /** Only the Supabase session key is shared; every other key is plain localStorage. */
 const AUTH_KEY = /^sb-.+-auth-token$/;
 /** Every key of this host's Supabase auth state (session, code verifier, user). */
@@ -202,7 +205,13 @@ function readSharedSession(d: SharedSessionDeps, jar = readJar(d)): string | nul
   }
   try {
     const value = decodeSessionValue(enc);
-    JSON.parse(value);
+    const parsed = JSON.parse(value) as { refresh_token?: unknown } | null;
+    // Valid JSON that is not a session (planted junk) is garbage too, so www migrates its own copy back.
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+      || typeof parsed.refresh_token !== 'string' || parsed.refresh_token === '') {
+      deleteSessionCookies(d, jar);
+      return null;
+    }
     return value;
   } catch {
     deleteSessionCookies(d, jar);
@@ -227,7 +236,9 @@ function writeSharedSession(d: SharedSessionDeps, value: string): boolean {
     const m = new RegExp(`^${SESSION_COOKIE}\\.(\\d+)$`).exec(name);
     if (m && Number(m[1]) >= chunks.length) deleteCookie(d, name);
   }
-  if (readSharedSession(d) === value) return true;
+  const back = readSharedSession(d);
+  if (back === value) return true;
+  if (back === TORN) return false; // another writer is mid-write: its cookies are not ours to delete
   deleteSessionCookies(d);
   return false;
 }
@@ -278,8 +289,12 @@ export function createSharedSessionStorage(deps?: Partial<SharedSessionDeps>): S
         if (!shared(key)) return lsGet(d, key);
         const jar = readJar(d);
         if (jar.get(SIGNED_OUT_COOKIE) === '1') {
+          // Signed out elsewhere: this tab no longer holds a session, so its next setItem is a new
+          // sign-in (writes the cookie, clears bc_out), not a background refresh.
           lsRemove(d, key);
-          return hold(null);
+          heldRefreshToken = null;
+          initialised = true;
+          return null;
         }
         const fromCookie = readSharedSession(d, jar);
         const fromLocal = lsGet(d, key);

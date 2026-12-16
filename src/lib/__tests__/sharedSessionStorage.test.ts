@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createSharedSessionStorage, markSignedOut, clearSignedOutMarker, splitSessionValue,
-  SHARED_SESSION_CHUNK_CHARS, type SharedSessionDeps,
+  SHARED_SESSION_CHUNK_CHARS, encodeSessionValue, type SharedSessionDeps,
 } from '@/lib/sharedSessionStorage';
 
 const KEY = 'sb-stsdtacfauprzrdebmzg-auth-token';
@@ -88,11 +88,11 @@ describe('sharedSessionStorage', () => {
     expect(jar.sets).toEqual([]);
   });
 
-  it('chunk roundtrip with a 7 KB value, attributes as briefed, readable from a subdomain', () => {
+  it('chunk roundtrip with a 3 KB value, attributes as briefed, readable from a subdomain', () => {
     const { s, jar } = setup('www.bachatacalendar.co.uk');
-    const v = session('r1', 7000);
+    const v = session('r1', 3000);
     s.setItem(KEY, v);
-    expect(Number(jar.store.get('bc_sess.n')!.split('.')[0])).toBeGreaterThan(2);
+    expect(Number(jar.store.get('bc_sess.n')!.split('.')[0])).toBe(2);
     for (const [k, val] of jar.store) if (k.startsWith('bc_sess.') && k !== 'bc_sess.n') expect(val.length).toBeLessThanOrEqual(SHARED_SESSION_CHUNK_CHARS + 8);
     const set0 = jar.sets.find((c) => c.startsWith('bc_sess.0='))!;
     expect(set0).toContain('Domain=.bachatacalendar.co.uk; Path=/; Max-Age=7776000; SameSite=Lax; Secure');
@@ -105,7 +105,7 @@ describe('sharedSessionStorage', () => {
 
   it('a missing chunk = signed out, all chunks cleaned, no throw', () => {
     const { s, jar } = setup('night.bachatacalendar.co.uk');
-    s.setItem(KEY, session('r1', 7000));
+    s.setItem(KEY, session('r1', 3000));
     jar.store.delete('bc_sess.1');
     const other = setup('night.bachatacalendar.co.uk', { jar });
     expect(other.s.getItem(KEY)).toBeNull();
@@ -193,7 +193,7 @@ describe('sharedSessionStorage', () => {
   it('a read between another tab\'s chunk writes (mixed generations) is not a sign-out', () => {
     const jar = fakeJar();
     const writer = setup('www.bachatacalendar.co.uk', { jar });
-    writer.s.setItem(KEY, session('r1', 7000));
+    writer.s.setItem(KEY, session('r1', 3000));
     jar.store.set('bc_sess.0', 'zzzzzz.' + jar.store.get('bc_sess.0')!.split('.')[1]);
     const reader = setup('night.bachatacalendar.co.uk', { jar });
     reader.local.setItem(KEY, session('own'));
@@ -201,11 +201,63 @@ describe('sharedSessionStorage', () => {
     expect(jar.store.has('bc_sess.n')).toBe(true);
   });
 
-  it('a session over 4 chunks stays in localStorage only', () => {
+  it('a 3-chunk session (over the 2-chunk ceiling) stays in localStorage only', () => {
     const { s, jar, local } = setup('www.bachatacalendar.co.uk');
-    s.setItem(KEY, session('r1', 12000));
-    expect(local.getItem(KEY)).toBe(session('r1', 12000));
-    expect(jar.store.has('bc_sess.n')).toBe(false);
+    const v = session('r1', 5000);
+    expect(splitSessionValue(v).length).toBe(3);
+    s.setItem(KEY, v);
+    expect(local.getItem(KEY)).toBe(v);
+    expect([...jar.store.keys()].filter((k) => k.startsWith('bc_sess'))).toEqual([]);
+  });
+
+  // B1 (review 3326-r1): a tab left open across a sign-out elsewhere can sign in again.
+  it('signed out in tab A, tab B reads signed out, then a sign-in in tab B sticks', () => {
+    const jar = fakeJar();
+    const a = setup('www.bachatacalendar.co.uk', { jar });
+    const b = setup('www.bachatacalendar.co.uk', { jar });
+    a.s.setItem(KEY, session('r1'));
+    expect(b.s.getItem(KEY)).toBe(session('r1'));
+    a.s.removeItem(KEY);
+    expect(jar.store.get('bc_out')).toBe('1');
+    expect(b.s.getItem(KEY)).toBeNull();
+    b.s.setItem(KEY, session('r2'));
+    expect(b.s.getItem(KEY)).toBe(session('r2'));
+    expect(jar.store.has('bc_out')).toBe(false);
+    expect(jar.store.get('bc_sess.n')).toMatch(/^1\./);
+  });
+
+  // S2 (review 3326-r1): valid JSON that is not a session is garbage, never a reason to drop www's copy.
+  it.each(['123', '{}'])('a planted cookie %s is deleted and www migrates its own session back', (junk) => {
+    const jar = fakeJar();
+    jar.store.set('bc_sess.n', '1.gg');
+    jar.store.set('bc_sess.0', 'gg.' + encodeSessionValue(junk));
+    const www = setup('www.bachatacalendar.co.uk', { jar });
+    www.local.setItem(KEY, session('good'));
+    expect(setup('night.bachatacalendar.co.uk', { jar }).s.getItem(KEY)).toBeNull();
+    jar.store.set('bc_sess.n', '1.gg');
+    jar.store.set('bc_sess.0', 'gg.' + encodeSessionValue(junk));
+    expect(www.s.getItem(KEY)).toBe(session('good'));
+    expect(www.local.getItem(KEY)).toBe(session('good'));
+    expect(setup('night.bachatacalendar.co.uk', { jar }).s.getItem(KEY)).toBe(session('good'));
+  });
+
+  // S3 (review 3326-r1): a write whose read-back is torn by another writer deletes nothing.
+  it('a torn read-back after a write returns without deleting the other writer\'s cookies', () => {
+    const jar = fakeJar();
+    const set = jar.set;
+    const other = splitSessionValue(session('theirs', 3000));
+    jar.set = (c: string) => {
+      set(c);
+      // Another origin writes its chunk 0 just after this tab writes its count cookie.
+      if (c.startsWith('bc_sess.n=') && !/Max-Age=0(;|$)/.test(c)) set(`bc_sess.0=other.${other[0]}; Max-Age=60`);
+    };
+    const { s, local } = setup('www.bachatacalendar.co.uk', { jar });
+    s.setItem(KEY, session('mine', 3000));
+    expect(local.getItem(KEY)).toBe(session('mine', 3000));
+    expect(jar.store.get('bc_sess.0')).toBe(`other.${other[0]}`);
+    expect(jar.store.has('bc_sess.n')).toBe(true);
+    expect(jar.store.has('bc_sess.1')).toBe(true);
+    expect(jar.sets.filter((c) => /^bc_sess\.(n|\d+)=/.test(c) && /Max-Age=0(;|$)/.test(c))).toEqual([]);
   });
 
   it('cookies blocked: localStorage behaviour, no throw', () => {
