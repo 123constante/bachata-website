@@ -3,7 +3,7 @@ import { useLazy } from './useLazy';
 import { EXPERIENCE_BANDS, startedYearForBand, type ExperienceBandId } from './model';
 import type { CardProps } from './steps';
 import { flags } from '@/lib/featureFlags';
-import { YearsLadder } from '../edit/YearsLadder';
+import { YearsLadder } from '@/components/years/YearsLadder';
 import { Chip, ErrorLine, GhostButton, PrimaryButton, Question, Reason, Tag } from './ui';
 
 // The style list is the public page's own (dancerConstants), loaded on demand: see useLazy.

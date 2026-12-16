@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { YearsLadder } from '../YearsLadder';
+import { YearsLadder } from '@/components/years/YearsLadder';
 
 afterEach(cleanup);
 const NOW = new Date().getFullYear();
