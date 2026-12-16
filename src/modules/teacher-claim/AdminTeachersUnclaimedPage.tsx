@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { CLAIM_ANYONE_ENABLED } from './claimAnyoneFlag';
+import AdminPeopleWaitingPage from './AdminPeopleWaitingPage';
 import {
   claimMessage, fetchUnclaimedTeachers, isPairName, issueTeacherClaimLink, linkUrl, type UnclaimedTeacher,
 } from './teacherAdminClaimApi';
@@ -100,8 +102,8 @@ function Gate() {
   );
 }
 
-/** /admin/teachers-unclaimed (flag teacherAdminClaim). Admin only. */
+/** /admin/teachers-unclaimed (flag teacherAdminClaim). Admin only. Switch CLAIM_ANYONE_ENABLED shows People waiting. */
 export default function AdminTeachersUnclaimedPage() {
   useNoindexMeta(true);
-  return <AuthGuard><Gate /></AuthGuard>;
+  return <AuthGuard>{CLAIM_ANYONE_ENABLED ? <AdminPeopleWaitingPage /> : <Gate />}</AuthGuard>;
 }
