@@ -122,6 +122,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     return () => clearInterval(id);
   }, [countdown]);
 
+  // The raffle neon screen follows a scrolled email screen; start it at the top.
+  useEffect(() => { if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) window.scrollTo(0, 0); }, [raffleClaim]);
+
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
     verifying.current = true;
@@ -235,7 +238,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     return (
       <div className="neon" data-testid="neon-auth-code">
         <NeonPhoto />
-        <div className="neon-body" style={{ top: 215 }}>
+        <div className="neon-body" style={{ marginTop: 215 }}>
           <h2 className="q">Check your email</h2>
           <p className="sub">Type the 8 digit code we sent.</p>
           <div className="nauth-code">
