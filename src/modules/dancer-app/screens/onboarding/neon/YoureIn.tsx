@@ -4,6 +4,7 @@ import './neon.css';
 
 /** The 2-second "You're in" moment. No buttons: it advances itself via onDone. */
 export const YoureIn = ({ firstName, onDone }: { firstName: string; onDone: () => void }) => {
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
     const t = setTimeout(onDone, YOURE_IN_MS);
     return () => clearTimeout(t);
