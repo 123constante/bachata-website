@@ -1,0 +1,69 @@
+# Spec: page/rowerr (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1130.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; display block; align start
+- p.crumb "Home : People waiting" @ 16,12,358,16.8: font 12px/16.8px w400 ls normal; color rgb(171, 171, 171); margin 0px 0px 10px; display block; align start
+- h1 "People waiting" @ 16,38.8,358,30.8: font 22px/30.8px w700 ls normal; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- p.mut "126 people waiting to claim their profile" @ 16,83.6,358,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- input @ 16,123.2,358,44: font 16px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; margin 6px 0px 10px; display inline-block; align start
+- div.row @ 16,177.2,358,109.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,190.2,332,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "J" @ 29,198.9,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,190.2,185,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Jeff" @ 79,190.2,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher, DJ, Dancer � London � photo � 106 upcoming classes" @ 79,211.2,185,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,196.9,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.sm.bad "We could not make the link. Try again." @ 29,255.6,332,18.2: font 13px/18.2px w400 ls normal; color rgb(248, 113, 113); margin 8px 0px 0px; display block; align start
+- div.row @ 16,294.8,358,127.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,307.8,332,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "M" @ 29,325.5,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,307.8,185,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Melita Somos" @ 79,307.8,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher, DJ, Dancer � London � photo � 100 upcoming classes" @ 79,328.8,185,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.sm.mut "Link sent � re-make" @ 79,365.1,185,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,323.5,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.sm.bad "Two people share this profile. Make this link by hand." @ 29,391.3,332,18.2: font 13px/18.2px w400 ls normal; color rgb(248, 113, 113); margin 8px 0px 0px; display block; align start
+- div.row @ 16,430.5,358,101.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,443.5,332,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "K" @ 29,461.3,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,443.5,185,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Kimberly" @ 79,443.5,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher, Dancer � London � photo � 52 upcoming classes" @ 79,464.5,185,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.sm.mut "Link expired" @ 79,500.9,185,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,459.3,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- div.row @ 16,540.1,358,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,553.1,332,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "B" @ 29,561.8,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,553.1,185,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Bisket" @ 79,553.1,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher, DJ, Dancer � London � photo � 19 upcoming classes" @ 79,574.1,185,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,559.8,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- div.row @ 16,631.4,358,109.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,644.4,332,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "M" @ 29,653.1,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,644.4,155.4,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Marchant & Davina" @ 79,644.4,155.4,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher � no photo � 17 upcoming classes" @ 79,665.4,155.4,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Make by hand" @ 244.4,651.1,116.6,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center; opacity 0.5
+- p.sm.mut "Two people on one profile. Make this one by hand." @ 29,709.8,332,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 8px 0px 0px; display block; align start
+- div.row @ 16,749,358,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,762,332,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "P" @ 29,770.7,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,762,185,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Paola" @ 79,762,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "Teacher � London � no photo � 17 upcoming classes" @ 79,783,185,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,768.7,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- div.row @ 16,840.4,358,70: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,853.4,332,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "J" @ 29,855.4,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,855.8,185,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Joey Brooks" @ 79,855.8,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "DJ, Dancer � London � photo" @ 79,876.8,185,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,853.4,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- div.row @ 16,918.4,358,70: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display block; align start
+- div.top @ 29,931.4,332,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.av "B" @ 29,933.4,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 50%; display flex; align start
+- div.grow @ 79,933.8,185,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.nm "Bobby Blanco" @ 79,933.8,185,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.sm.mut "DJ � no photo" @ 79,954.8,185,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.btn "Copy link" @ 274,931.4,87,44: font 14px/normal w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.sm.mut "Copy link makes a one-use link, valid 7 days. Making a new l" @ 16,1001.4,358,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 13px 0px; display block; align start
