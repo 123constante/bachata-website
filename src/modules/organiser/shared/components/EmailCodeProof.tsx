@@ -26,10 +26,25 @@ export const EMAIL_CODE_MAX_LENGTH = 10;
 export const RESEND_COOLDOWN_SECONDS = 30;
 
 /**
+ * Opt-in look for the claim screen (plans/spec-claim code, proof, sendfail, badcode): px sizes, full-width code box,
+ * bordered Resend, no mail icon. Without `look` every other caller renders exactly the markup it always had.
+ */
+export const codeProofPlain = {
+  box: 'mt-[8px] rounded-[8px] border border-[#664300] bg-[#140d00] p-[12px] text-[14px] leading-[19.6px] text-white',
+  text: 'my-[14px] text-[14px] leading-[19.6px] text-white',
+  label: 'my-[13px] block text-[13px] leading-[18.2px] text-white',
+  input: 'mb-[10px] mt-[6px] block h-[44px] w-full rounded-[12px] border border-[#333] bg-black px-[12px] text-[16px] tracking-widest text-white',
+  main: 'flex h-[44px] items-center gap-[6px] rounded-full bg-[#ffa600] px-[12px] text-[14px] font-semibold text-black disabled:opacity-50',
+  resend: 'flex h-[44px] items-center rounded-[12px] border border-[#333] px-[12px] text-[14px] font-semibold text-white disabled:opacity-50',
+  bad: 'my-[14px] text-[14px] leading-[19.6px] text-[#f87171]',
+};
+export type CodeProofLook = typeof codeProofPlain;
+
+/**
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean }) {
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,6 +104,46 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     }
     onProven();
   };
+
+  const spin = busy && <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />;
+  const onCodeKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!busy) void verify();
+  };
+  const codeProps = {
+    id: codeId, ref: codeRef, inputMode: 'numeric' as const, autoComplete: 'one-time-code', enterKeyHint: 'done' as const,
+    maxLength: EMAIL_CODE_MAX_LENGTH, value: code, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value.replace(/\D/g, '')),
+    onKeyDown: onCodeKey, 'aria-label': 'The code from your email', 'data-testid': 'email-code-input',
+  };
+  const resendText = cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend';
+
+  if (look) {
+    return (
+      <div className={look.box} data-testid="email-code-proof">
+        <p className={look.text} role="status" data-testid="email-code-status">
+          {sent ? (
+            <>We&rsquo;ve emailed a code to <b className="break-all">{email}</b>. It can take a minute; check your spam folder too.</>
+          ) : (
+            <>To prove <b className="break-all">{email}</b> is yours, we&rsquo;ll email you a code.</>
+          )}
+        </p>
+        {sent ? (
+          <>
+            <label htmlFor={codeId} className={look.label}>Code from your email</label>
+            <input {...codeProps} className={look.input} />
+            <div className="flex flex-wrap gap-[8px]">
+              <button type="button" className={look.main} onClick={() => void verify()} disabled={busy} data-testid="email-code-verify">{spin}Confirm</button>
+              <button type="button" className={look.resend} onClick={() => void send()} disabled={busy || cooldown > 0} data-testid="email-code-resend">{resendText}</button>
+            </div>
+          </>
+        ) : (
+          <button type="button" className={look.main} onClick={() => void send()} disabled={busy} data-testid="email-code-send">{spin}Email me a code</button>
+        )}
+        {error && <p className={look.bad} role="alert">{error}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2" data-testid="email-code-proof">

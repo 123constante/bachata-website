@@ -23,10 +23,15 @@ vi.mock('@/lib/seo/useSeo', () => ({ useSeo: seo }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => {} }));
 const auth = vi.hoisted(() => ({ user: null as null | { id: string; email: string } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: 'ready' }) }));
-const proof = vi.hoisted(() => ({ onProven: null as null | (() => void) }));
+const proof = vi.hoisted(() => ({ onProven: null as null | (() => void), look: undefined as unknown }));
 vi.mock('@/modules/organiser/shared/components/EmailCodeProof', () => ({
-  EmailCodeProof: ({ onProven }: { onProven: () => void }) => { proof.onProven = onProven; return <div>code-proof</div>; },
+  codeProofPlain: { box: 'plain' },
+  EmailCodeProof: ({ onProven, look }: { onProven: () => void; look?: unknown }) => { proof.onProven = onProven; proof.look = look; return <div>code-proof</div>; },
 }));
+const invalidate = vi.hoisted(() => vi.fn());
+const qc = vi.hoisted(() => ({ invalidateQueries: invalidate }));
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<typeof import('@tanstack/react-query')>()), useQueryClient: () => qc }));
+const REPLACE = { replace: true };
 
 import ClaimPage from '../TeacherLinkClaimPage';
 import { claimCardLines } from '../ClaimAnyonePage';
@@ -102,12 +107,13 @@ describe('screens', () => {
   ])('redeemed with %j goes to %s', async (roles, to) => {
     api.redeem.mockResolvedValue({ status: 'redeemed', ok: true, roles });
     await press();
-    await waitFor(() => expect(nav).toHaveBeenCalledWith(to));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith(to, REPLACE));
+    expect(invalidate).toHaveBeenCalled();
   });
   it('already_linked ok goes to the area', async () => {
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: true, roles: ['djing'] });
     await press();
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
   });
 });
 
@@ -127,7 +133,7 @@ describe('failures', () => {
     await waitFor(() => expect(btn.disabled).toBe(false));
     api.redeem.mockResolvedValueOnce({ status: 'redeemed', ok: true, roles: ['dancing'] });
     fireEvent.click(btn);
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dancer'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dancer', REPLACE));
   });
   it.each([
     ['taken', false, 'Already claimed', 'This profile already has an owner.'],
@@ -153,26 +159,38 @@ describe('failures', () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: true, roles: ['djing'] });
     signIn(); page();
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
     expect(screen.getByRole('status').textContent).toMatch(/One moment/);
   });
-  it.each([
-    ['not mine', () => api.redeem.mockResolvedValue({ status: 'used', ok: false, roles: [] })],
-    ['throws', () => api.redeem.mockRejectedValue(new Error('net'))],
-  ])('used link signed in, redeem %s: Link not working', async (_n, set) => {
+  it('used link signed in, redeem refused (not mine): Link not working', async () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
-    set(); signIn(); page();
+    api.redeem.mockResolvedValue({ status: 'used', ok: false, roles: [] });
+    signIn(); page();
     expect(await screen.findByRole('heading', { name: 'Link not working' })).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
+  });
+  it('used link signed in, redeem throws: retryable error, never Link not working, retry reaches the area', async () => {
+    api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
+    api.redeem.mockRejectedValueOnce(new Error('net'));
+    signIn(); page();
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
+    expect(screen.getByTestId('claim-mine-error').textContent).toBe('Check your connection and try again.');
+    expect(screen.queryByText('Link not working')).toBeNull();
+    expect(nav).not.toHaveBeenCalled();
+    api.redeem.mockResolvedValueOnce({ status: 'already_linked', ok: true, roles: ['djing'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
+    expect(api.redeem).toHaveBeenCalledTimes(2);
   });
   it('email_unproven: code screen, then proven redeems again', async () => {
     api.redeem.mockResolvedValueOnce({ status: 'email_unproven', ok: false, roles: [] });
     await press();
     expect((await screen.findByTestId('claim-unproven')).textContent).toBe('Please sign in with the email code first, so we know it is you.');
     expect(screen.getByRole('heading', { name: 'Check your email' })).toBeTruthy();
+    expect(proof.look).toEqual({ box: 'plain' });
     api.redeem.mockResolvedValueOnce({ status: 'redeemed', ok: true, roles: ['teaching'] });
     act(() => proof.onProven?.());
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', REPLACE));
     expect(api.redeem).toHaveBeenCalledTimes(2);
   });
   it('token changes while loading: the late answer for the old token never shows', async () => {

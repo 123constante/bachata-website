@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
-import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
+import { EmailCodeProof, codeProofPlain } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { teacherLinkReturnTo, type RedeemStatus } from './teacherAdminClaimApi';
 import { areaForRoles, peekClaimLink, redeemClaimLink, type ClaimPeek, type ClaimRole } from './claimAnyoneApi';
 
@@ -39,12 +40,20 @@ export function claimCardLines(p: Pick<ClaimPeek, 'displayName' | 'djName' | 'ro
 function ClaimScreen({ token }: { token: string }) {
   const { user, authStatus } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // After a claim: clear cached reads (the claim can merge profiles), and replace so Back does not redeem again.
+  const goArea = useCallback((roles: ClaimRole[]) => {
+    void queryClient.invalidateQueries();
+    navigate(areaForRoles(roles), { replace: true });
+  }, [queryClient, navigate]);
   const [peek, setPeek] = useState<ClaimPeek | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mineFailed, setMineFailed] = useState(false);
+  // Own used link: 'refused' is a real refusal answer, 'error' a thrown call (retryable, never "Link not working").
+  const [mine, setMine] = useState<'wait' | 'refused' | 'error'>('wait');
+  const [mineTry, setMineTry] = useState(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -57,23 +66,23 @@ function ClaimScreen({ token }: { token: string }) {
   useEffect(() => {
     if (!usedByMe) return;
     redeemClaimLink(token)
-      .then((r) => { if (!alive.current) return; if (r.status === 'already_linked' && r.ok) navigate(areaForRoles(r.roles)); else setMineFailed(true); })
-      .catch(() => { if (alive.current) setMineFailed(true); });
-  }, [usedByMe, token, navigate]);
+      .then((r) => { if (!alive.current) return; if (r.status === 'already_linked' && r.ok) goArea(r.roles); else setMine('refused'); })
+      .catch(() => { if (alive.current) setMine('error'); });
+  }, [usedByMe, token, goArea, mineTry]);
 
   const redeem = useCallback(async () => {
     setBusy(true); setError(null);
     try {
       const r = await redeemClaimLink(token);
       if (!alive.current) return;
-      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) navigate(areaForRoles(r.roles));
+      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) goArea(r.roles);
       else setOutcome(r.status);
     } catch {
       if (alive.current) setError('Something went wrong. Try again.');
     } finally {
       if (alive.current) setBusy(false);
     }
-  }, [token, navigate]);
+  }, [token, goArea]);
 
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
   const wait = <p className={MUT} role="status">One moment&hellip;</p>;
@@ -89,14 +98,23 @@ function ClaimScreen({ token }: { token: string }) {
     return <><h1 className={H1}>Something went wrong</h1><p className={MUT}>Check your connection and open the link again.</p></>;
   }
   if (!peek || authStatus === 'resolving') return wait;
-  if (usedByMe) return mineFailed ? dead(DEAD_LINK) : wait;
+  if (usedByMe && mine === 'error') {
+    return (
+      <>
+        <h1 className={H1}>Something went wrong</h1>
+        <p className={MUT} data-testid="claim-mine-error">Check your connection and try again.</p>
+        <button type="button" className={BTN} onClick={() => { setMine('wait'); setMineTry((n) => n + 1); }}>Try again</button>
+      </>
+    );
+  }
+  if (usedByMe) return mine === 'refused' ? dead(DEAD_LINK) : wait;
   if (peek.status !== 'open') return dead(DEAD_LINK);
   if (outcome === 'email_unproven') {
     return (
       <>
         <h1 className={H1}>Check your email</h1>
         <p className={MUT} data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>
-        <EmailCodeProof email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={() => { setOutcome(null); void redeem(); }} />
+        <EmailCodeProof look={codeProofPlain} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={() => { setOutcome(null); void redeem(); }} />
       </>
     );
   }
