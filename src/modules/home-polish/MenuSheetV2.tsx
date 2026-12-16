@@ -61,7 +61,7 @@ function Row({ row, amber, onNavigate }: { row: MenuRow; amber?: boolean; onNavi
       <span>{row.label}</span>
     </>
   );
-  if (row.id === 'account' && /^https?:/.test(row.href)) {
+  if (row.id === 'account') {
     return (
       <a href={row.href} onClick={onNavigate} className={cls} data-testid="menu-row-account">
         {inner}

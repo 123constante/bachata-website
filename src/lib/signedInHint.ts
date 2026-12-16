@@ -14,9 +14,10 @@ import { DANCER_HOME_PATH } from '@/lib/accountRouting';
 
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
 export const SITE_DOMAIN = 'bachatacalendar.co.uk';
-const MAX_AGE_S = 90 * 24 * 60 * 60;
+/** 90 days: the life of every site-wide sign-in cookie. */
+export const MAX_AGE_S = 90 * 24 * 60 * 60;
 
-const currentHost = (): string => {
+export const currentHost = (): string => {
   try {
     return typeof location === 'undefined' ? '' : location.hostname.toLowerCase();
   } catch {
@@ -36,19 +37,31 @@ export function isEventSubdomain(host: string): boolean {
   return h.endsWith(`.${SITE_DOMAIN}`) && h !== `www.${SITE_DOMAIN}`;
 }
 
-/** The cookie string for a value and max-age on a host. Exported for tests. */
-export function buildHintCookie(host: string, maxAge: number, secure: boolean): string {
-  const parts = [`${SIGNED_IN_HINT_COOKIE}=${maxAge > 0 ? '1' : ''}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
-  if (isSiteHost(host)) parts.push(`Domain=.${SITE_DOMAIN}`);
+export const isHttps = (): boolean => {
+  try {
+    return typeof location !== 'undefined' && location.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/** One Set-Cookie style string; `siteWide` adds the Domain that every subdomain reads. */
+export function buildCookie(name: string, value: string, maxAge: number, secure: boolean, siteWide: boolean): string {
+  const parts = [`${name}=${value}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
+  if (siteWide) parts.push(`Domain=.${SITE_DOMAIN}`);
   if (secure) parts.push('Secure');
   return parts.join('; ');
+}
+
+/** The cookie string for a value and max-age on a host. Exported for tests. */
+export function buildHintCookie(host: string, maxAge: number, secure: boolean): string {
+  return buildCookie(SIGNED_IN_HINT_COOKIE, maxAge > 0 ? '1' : '', maxAge, secure, isSiteHost(host));
 }
 
 const write = (maxAge: number) => {
   try {
     if (typeof document === 'undefined') return;
-    const secure = typeof location !== 'undefined' && location.protocol === 'https:';
-    document.cookie = buildHintCookie(currentHost(), maxAge, secure);
+    document.cookie = buildHintCookie(currentHost(), maxAge, isHttps());
   } catch {
     // Cookies blocked: the header falls back to today's behaviour.
   }
