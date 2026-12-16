@@ -37,10 +37,11 @@ export const DEBT = [
 
 export const PATTERNS = [
   { name: "'Under 1 year' literal", re: /['"`]Under 1 year/ },
-  { name: "years === 1 ? 'year'", re: /years\s*===\s*1\s*\?\s*'year'/ },
+  { name: "n === 1 ? 'year'", re: /\w+\s*===\s*1\s*\?\s*['"`]years?\b/ },
   { name: "plural(.., 'year') near dancing", re: /plural\(.*'year'.*dancing|dancing.*plural\(.*'year'/ },
-  { name: 'currentYear - dance_started_year', re: /currentYear\s*-\s*.*dance_started_year/ },
-  { name: 'getFullYear() - years (display)', re: /getFullYear\(\)\s*-\s*.*years/ },
+  { name: 'currentYear - dance_started_year', re: /[\w.()]+\s*-\s*[\w.]*dance_started_year/ },
+  { name: 'getFullYear() - years (display)', re: /getFullYear\(\)\s*-\s*[\w.]*years/ },
+  { name: '`N years dancing` template', re: /\}\s*years?\s+dancing/ },
 ];
 
 export class CannotRun extends Error {}
@@ -90,7 +91,7 @@ function readTree(root) {
 
 /** Owns the exit code: 0 pass, 1 violated, 2 could not run. */
 export async function main(argv = [], deps = {}) {
-  const { out = console.log, err = console.error, canary = selfTest, readFiles = () => readTree(ROOT) } = deps ?? {};
+  const { out = console.log, err = console.error, canary = selfTest, readFiles = () => readTree(ROOT), debt = DEBT } = deps ?? {};
   for (const a of argv) {
     if (a !== '--self-test') {
       err('Unknown argument: ' + a + '. Known: --self-test');
@@ -123,14 +124,14 @@ export async function main(argv = [], deps = {}) {
     err('Years-dancing guard COULD NOT RUN: ' + OWNER + ' not found (measured nothing).');
     return 2;
   }
-  const { offenders, stale } = scan(files);
+  const { offenders, stale } = scan(files, debt);
   if (offenders.length > 0 || stale.length > 0) {
     err('Years-dancing guard FAILED. Use src/lib/yearsDancing.ts instead of formatting years yourself:');
     for (const o of offenders) err('  - ' + o);
     for (const s of stale) err('  - stale DEBT entry (no longer prints years itself), delete it: ' + s);
     return 1;
   }
-  out('Years-dancing guard passed (' + files.length + ' files, ' + DEBT.length + ' debt files).');
+  out('Years-dancing guard passed (' + files.length + ' files, ' + debt.length + ' debt files).');
   return 0;
 }
 
@@ -156,15 +157,18 @@ async function selfTest() {
   add('a DEBT file that stopped printing is stale', () => scan([owner, f('src/old.ts', 'ok')], debt).stale.join(), 'src/old.ts');
 
   const silent = { out: () => {}, err: () => {} };
-  const tree = (extra) => () => [owner, f('src/old.ts', "'Under 1 year'"), ...extra];
   add('exit: unknown argument is 2', () => main(['--nope'], silent), 2);
   add('exit: unreadable tree is 2', () => main([], { ...silent, readFiles: () => { throw new CannotRun('boom'); } }), 2);
   add('exit: tree without the owner module is 2', () => main([], { ...silent, readFiles: () => [f('src/a.ts', '')] }), 2);
   add('exit: the live tree passes with 0', () => main([], silent), 0);
-  add('exit: planted violation in a new file is 1', () => main([], { ...silent, readFiles: () => {
-    const t = tree([f('src/planted.tsx', "const t = 'Under 1 year';")])();
-    return t.map((x) => (x.path === 'src/old.ts' ? f(x.path, x.text) : x));
-  } }), 1);
+  const dbt = ['src/old.ts'];
+  const tree = (extra) => () => [owner, f('src/old.ts', "'Under 1 year'"), ...extra];
+  add('exit: clean tree with its debt file is 0', () => main([], { ...silent, debt: dbt, readFiles: tree([]) }), 0);
+  add('exit: planted violation in a new file is 1', () => main([], { ...silent, debt: dbt, readFiles: tree([f('src/planted.tsx', "const t = 'Under 1 year';")]) }), 1);
+  add('thisYear - row.dance_started_year FAILS', () => bad('thisYear - row.dance_started_year'), 1);
+  add('Date().getFullYear() - p.dance_started_year FAILS', () => bad('new Date().getFullYear() - p.dance_started_year'), 1);
+  add("n === 1 ? \"year\" FAILS", () => bad('n === 1 ? "year" : "years"'), 1);
+  add('${n} years dancing FAILS', () => bad('`${n} years dancing`'), 1);
 
   let failed = 0;
   for (const c of cases) {
