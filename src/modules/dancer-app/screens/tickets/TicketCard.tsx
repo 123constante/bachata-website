@@ -9,6 +9,7 @@ import { doorDate, stepTicket, ticketCountLine } from './cardKit';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { partRefundLine, ticketGreyed, ticketQrShown, ticketStatusAt, ticketStatusLines, ticketStatusTag } from '@/modules/tickets/ticketCardStatus';
+import { POSTER_COPY, moreTicketsLine, posterPlan } from './model';
 import type { CARD_COPY as CardCopy, CardTicket, CardView } from './model';
 
 // The copy arrives as a prop (type-only import above): importing the value would pull ./model into this lazy chunk.
@@ -120,5 +121,99 @@ function DoorView({ ticket, token, code, onClose }: { ticket: CardTicket; token:
       <div className="dt-door-qr"><QrCode token={token} /></div>
       {code && <DoorCodeLine code={code} checkedIn={ticket.checkedIn} testId="tickets-door-code" />}
     </div>
+  );
+}
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-19" -> "Sat 19 Dec"; null (no date) or any other text -> as given / null. */
+function shortDate(date: string | null): string | null {
+  if (!date) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return date;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return `${SHORT_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}`;
+}
+
+/** The small QR card (sign-up poster): one tap opens the existing full-screen DoorView, nothing to answer first. */
+function MiniTicket({ ticket, testId }: { ticket: CardTicket; testId: string }) {
+  const [door, setDoor] = useState(false);
+  const token = ticket.qrToken;
+  if (!token) return null;
+  const date = shortDate(ticket.eventDate);
+  const code = doorCodeText(ticket.shortCode, ticketDoorCode);
+  return (
+    <>
+      <button type="button" className="dt-mini" onClick={() => setDoor(true)} data-testid={testId}>
+        <span className="dt-mini-qr" aria-hidden="true"><QrCode token={token} /></span>
+        <span className="dt-mini-text">
+          {date && <span data-testid={`${testId}-date`}>{date}</span>}
+          <b>{ticket.eventTitle ?? ticket.typeName}</b>
+          <u>{POSTER_COPY.tapToShow}</u>
+        </span>
+      </button>
+      {door && <DoorView ticket={ticket} token={token} code={code} onClose={() => setDoor(false)} />}
+    </>
+  );
+}
+
+function QuietCard({ title, line, testId, retry }: { title: string; line: string; testId: string; retry?: () => void }) {
+  return (
+    <>
+      <section className="dt-quiet" data-testid="tickets-card" data-state={testId}>
+        <b>{title}</b>
+        {line && <small role="status">{line}</small>}
+      </section>
+      {retry && <button type="button" className="dt-quiet-btn" onClick={retry} data-testid="tickets-card-retry">{POSTER_COPY.retry}</button>}
+    </>
+  );
+}
+
+function SlowLoading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <section className="dt-quiet-load" data-testid="tickets-card" data-state={slow ? 'slow' : 'loading'} aria-busy="true">
+      <div className="dt-skel" aria-hidden="true" />
+      <p className="dt-state-line" role="status">{slow ? POSTER_COPY.slow : POSTER_COPY.loading}</p>
+    </section>
+  );
+}
+
+function MoreTickets({ others }: { others: CardTicket[] }) {
+  const [open, setOpen] = useState(false);
+  if (others.length === 0) return null;
+  return (
+    <>
+      {!open && <button type="button" className="dt-more" onClick={() => setOpen(true)} data-testid="tickets-more">{moreTicketsLine(others.length)}</button>}
+      {open && others.map((t) => <MiniTicket key={t.ticketId} ticket={t} testId={`tickets-mini-${t.ticketId}`} />)}
+    </>
+  );
+}
+
+/**
+ * Sign-up poster, profile unfinished: the ticket area ABOVE the profile box. A buyer reaches the
+ * QR in one tap. Order states that are not tickets (confirming, paid by email, failed) keep their
+ * existing card.
+ */
+export function PosterTickets({ view, retry, copy }: { view: CardView; retry: () => void; copy: Copy }) {
+  if (view.kind === 'loading') return <SlowLoading />;
+  if (view.kind === 'none') return <QuietCard title={POSTER_COPY.none} line={POSTER_COPY.noneLine} testId="none" />;
+  if (view.kind === 'qr_error') {
+    const off = typeof navigator !== 'undefined' && navigator.onLine === false;
+    return <QuietCard title={off ? POSTER_COPY.offline : copy.qrError} line={off ? POSTER_COPY.offlineLine : ''} testId="qr_error" retry={retry} />;
+  }
+  if (view.kind !== 'tickets') return <CardState view={view} retry={retry} copy={copy} />;
+  const plan = posterPlan(view.tickets, (t) => ticketStatusAt({ date: t.eventDate, eventCancelled: t.eventCancelled, refunded: t.refunded, checkedIn: t.checkedIn }));
+  if (plan.kind === 'quiet') return <QuietCard title={plan.title} line={plan.line} testId="quiet" />;
+  return (
+    <>
+      <MiniTicket ticket={plan.first} testId="tickets-mini" />
+      <MoreTickets others={plan.others} />
+    </>
   );
 }
