@@ -13,7 +13,7 @@ import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
 import { DANCER_HOME_PATH } from '@/lib/accountRouting';
 
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
-export const SITE_DOMAIN = 'bachatacalendar.co.uk';
+const SITE_DOMAIN = 'bachatacalendar.co.uk';
 /** 90 days: the life of every site-wide sign-in cookie. */
 export const MAX_AGE_S = 90 * 24 * 60 * 60;
 
