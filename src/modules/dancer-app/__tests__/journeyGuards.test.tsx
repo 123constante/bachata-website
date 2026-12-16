@@ -40,6 +40,8 @@ const JOURNEY = [
 const IMG_ALLOWED = new Set([
   'src/components/account/profiles/PersonAvatar.tsx',
   'src/modules/dancer-app/screens/photo/PhotoScreen.tsx',
+  // Sign-up poster Photo screen: its <img> is the preview of the NEW photo, same as PhotoScreen.
+  'src/modules/dancer-app/screens/onboarding/PosterSteps.tsx',
   'src/modules/dancer-app/public-page/PublicDancerPageV2.tsx',
   // Home raffle cards added in #2328 (git log -S: file-creating commit). RaffleDoorView draws the winner's photo with its
   // own gradient initial and testid (swapping to PersonAvatar would change visible UI: left for a product call);
