@@ -18,6 +18,8 @@ import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
 import { PrimaryButton, WRAP } from './ui';
+import { flags } from '@/lib/featureFlags';
+import { validStartYear } from '@/lib/yearsDancing';
 import { LockedHome } from '../home/lockedMode';
 import { DANCER_RATE_ENABLED } from '../nights/heldRatings';
 import { DANCER_ONBOARDING_V3_ENABLED } from './onboardingV3Flag';
@@ -90,6 +92,8 @@ const OnboardingV3 = () => {
   const [roles, setRoles] = useState<BuyerRole[]>([]);
   const [styles, setStyles] = useState<string[]>([]);
   const [band, setBand] = useState<YearBandV3 | null>(null);
+  // Years ladder (flags.yearsLadder): the state is the START YEAR, never a band.
+  const [year, setYear] = useState<number | null>(null);
   const [partner, setPartner] = useState<PartnerDraftV3>({ answer: null, kinds: [], role: null, years: null, details: '' });
   const [bio, setBio] = useState('');
   const [link, setLink] = useState('');
@@ -129,6 +133,7 @@ const OnboardingV3 = () => {
       setRoles(profile.buyer_roles.length > 0 ? profile.buyer_roles : ['dancer']);
       setStyles(profile.favorite_styles);
       setBand(bandForYearV3(profile.dance_started_year));
+      setYear(validStartYear(profile.dance_started_year));
       setBio(profile.bio ?? '');
       setLink(linkPrefill(profile));
     } else {
@@ -329,9 +334,13 @@ const OnboardingV3 = () => {
                 {...card}
                 band={band}
                 onPick={setBand}
+                year={year}
+                onPickYear={setYear}
                 onContinue={() =>
                   // The saved band re-sent would replace a real year with the band's: an untouched answer sends nothing.
-                  void run(() => (band === bandForYearV3(profile.dance_started_year) ? Promise.resolve(profile) : saveDelta({ dance_started_year: yearForBandV3(band as YearBandV3) })), 'years', nextAfter('years'))
+                  void run(() => (flags.yearsLadder
+                    ? (year === null || year === profile.dance_started_year ? Promise.resolve(profile) : saveDelta({ dance_started_year: year }))
+                    : band === bandForYearV3(profile.dance_started_year) ? Promise.resolve(profile) : saveDelta({ dance_started_year: yearForBandV3(band as YearBandV3) })), 'years', nextAfter('years'))
                 }
               />
             ) : null}

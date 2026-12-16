@@ -1,6 +1,8 @@
 import { type LucideIcon, Camera, CalendarDays, Check, GraduationCap, Handshake, Headphones, PartyPopper, Smile, Ticket } from 'lucide-react';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { BUYER_ROLES, type BuyerRole } from '../../api/types';
+import { flags } from '@/lib/featureFlags';
+import { YearsLadder } from '../edit/YearsLadder';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, YEAR_BANDS_V3, type PartnerDraftV3, type YearBandV3 } from './modelV3';
 import { useLazy } from './useLazy';
 import { Chip, ErrorLine, PrimaryButton, Question, Reason, WRAP } from './ui';
@@ -97,7 +99,16 @@ export const StylesCardV3 = ({ picked, onToggle, busy, error, onContinue }: Card
   );
 };
 
-export const YearsCardV3 = ({ band, onPick, busy, error, onContinue }: CardV3 & { band: YearBandV3 | null; onPick: (b: YearBandV3) => void }) => (
+export const YearsCardV3 = ({ band, onPick, year, onPickYear, busy, error, onContinue }: CardV3 & { band: YearBandV3 | null; onPick: (b: YearBandV3) => void; year?: number | null; onPickYear?: (y: number) => void }) => flags.yearsLadder ? (
+  <>
+    <YearsLadder value={year ?? null} onChange={(y) => onPickYear?.(y)} scrollToSelected />
+    <ErrorLine message={error} />
+    <PrimaryButton busy={busy} disabled={year == null} onClick={onContinue}>
+      Continue
+    </PrimaryButton>
+    {year == null ? <Reason>Pick one to continue.</Reason> : null}
+  </>
+) : (
   <>
     <Question>How long have you danced?</Question>
     <Sub>Required. We store the year you started.</Sub>
