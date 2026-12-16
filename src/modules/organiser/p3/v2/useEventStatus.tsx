@@ -15,7 +15,7 @@ import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, canOpenDayOrders } from './EventStatusSheets';
-import { pauseNights, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
+import { pauseNights, pausedToast, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
 /** What a status command reports back. `ended` (weekly End only): true = the run ended, false = only the end date was set. */
@@ -114,8 +114,9 @@ export function EventStatus(p: Props) {
     setPauseFail(null);
     setWorking(true);
     try {
-      const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], 'Paused', { noUndo: true, ranNothing: pauseRanNothing });
-      if (r.ok) done(P3_PATHS.events);
+      // W10: the editor's own toast unmounts with the page; the words ride to the events list (p3Toast), shown there once.
+      const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], 'Paused', { noUndo: true, quiet: true, ranNothing: pauseRanNothing });
+      if (r.ok) done(P3_PATHS.events, { p3Toast: pausedToast(backOn) });
       else setPauseFail(r.raw ?? { text: '', network: false });
     } finally { setWorking(false); }
   };

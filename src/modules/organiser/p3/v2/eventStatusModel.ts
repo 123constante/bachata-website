@@ -230,6 +230,9 @@ export const pausedEveryLine = (series: { format: string | null; recurrence_rule
 /** "Wed 20 Jan" -> "20 Jan" (the spec words the button and the blocked line without the weekday). */
 export const dayMonth = (key: string): string => shortDay(key).slice(4);
 
+/** W10: the words carried to the events list after a pause: "Paused until 23 Dec" (the sheet button's day format), or "Paused" for Not sure yet. */
+export const pausedToast = (backOn: string | null): string => (backOn ? `Paused until ${dayMonth(backOn)}` : 'Paused');
+
 /** Dates the picker may offer: tomorrow..today+365 (Europe/London keys). */
 export const inPauseWindow = (d: string, today: string): boolean => d >= addDaysToKey(today, 1) && d <= addDaysToKey(today, 365);
 
@@ -249,13 +252,19 @@ export function pauseNights(dates: readonly { occurrence_date: string; lifecycle
   return [...new Set(dates.filter((d) => d.lifecycle_status !== 'cancelled' && !gone.has(d.occurrence_date) && d.occurrence_date >= tomorrow).map((d) => d.occurrence_date))].sort();
 }
 
-/** Quick picks: 1 week, 2 weeks, 1 month, each landing on the next real night on/after the count (never today or earlier). */
-export function pausePicks(nights: readonly string[], today: string): { label: string; date: string }[] {
-  const tomorrow = addDaysToKey(today, 1);
+/**
+ * Quick picks: 1 week, 2 weeks, 1 month, each landing on the next real night on/after the count (never today or earlier).
+ * `from` (W10, Push back): count from the current back-on date instead of today, never landing on or before it. The upper
+ * limit stays today+365 (the server's window), so a far back-on date yields fewer picks.
+ */
+export function pausePicks(nights: readonly string[], today: string, from?: string | null): { label: string; date: string }[] {
+  const base = from && from > today ? from : today;
+  const floor = addDaysToKey(base, 1);
   const last = addDaysToKey(today, 365);
   const out: { label: string; date: string }[] = [];
   for (const [label, days] of [['1 week', 7], ['2 weeks', 14], ['1 month', 30]] as const) {
-    const d = nightOnOrAfter(nights, addDaysToKey(today, days) < tomorrow ? tomorrow : addDaysToKey(today, days));
+    const count = addDaysToKey(base, days);
+    const d = nightOnOrAfter(nights, count < floor ? floor : count);
     if (d && d <= last && !out.some((o) => o.date === d)) out.push({ label, date: d });
   }
   return out;

@@ -100,7 +100,7 @@ export function PausedCard({ ws, saveNow, onResume, resuming, onSeeDates, keep =
         <button type="button" className="pp-btn" data-testid="paused-change" onClick={() => openIt(false)}>{P.change}</button>
       </section>
       {open && (
-        <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
+        <PauseUntilSheet change name={s.name ?? ''} nights={nights} today={today} pickFrom={push ? ws.backOn : null} busy={busy} failure={fail} onClose={() => { setOpen(false); setFail(null); }}
           onConfirm={(b) => void change(b)} onClearFailure={() => setFail(null)} onSeeDates={() => { setOpen(false); onSeeDates?.(); }}
           onSeeTickets={canOpenDayOrders() ? () => { setOpen(false); setDayOrders(true); } : undefined} />
       )}

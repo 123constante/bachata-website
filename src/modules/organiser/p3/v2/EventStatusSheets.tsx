@@ -135,6 +135,8 @@ export interface PauseUntilSheetProps extends EventStatusCommon {
   onSeeDates?: () => void;
   /** W8b: a blocked row with no night (day tickets only) opens the series' tickets screen. Absent = the row is plain text. */
   onSeeTickets?: () => void;
+  /** W10 Push back: the current back-on date; the quick picks count from it (1 week after it, ...). Absent = from today. */
+  pickFrom?: string | null;
   /** Paused card > Change the date: same picker, words say Change, not Pause. */
   change?: boolean;
 }
@@ -154,7 +156,7 @@ export function PauseUntilSheet(p: PauseUntilSheetProps) {
   const [noDate, setNoDate] = useState(false);
   /** The back_on of the last confirm (undefined = nothing sent yet): a refusal shows and resends THIS date. */
   const [sent, setSent] = useState<string | null | undefined>(undefined);
-  const picks = pausePicks(p.nights ?? [], p.today);
+  const picks = pausePicks(p.nights ?? [], p.today, p.pickFrom);
   const fail = p.failure ? pauseFailure(p.failure) : null;
   /** "Pick a date" looks chosen only when a calendar day is the pick, never merely because the calendar is open. */
   const customPick = !!pick && !picks.some((o) => o.date === pick);
