@@ -98,8 +98,23 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
     if (!rememberedStop || !user || recheckStarted.current) return;
     recheckStarted.current = true;
     setLinking(true);
-    void claimAtSignIn(queryClient)
+    // Flag severalEmails: the claim waits for the account swap; no session to act on = stop.
+    const claimNow = async (): Promise<ClaimOutcome | null> => {
+      if (flags.severalEmails) {
+        let after = null;
+        try {
+          const { sessionAfterSwap } = await import('@/lib/accountSwap');
+          after = await sessionAfterSwap();
+        } catch {
+          after = null;
+        }
+        if (!after) return null;
+      }
+      return claimAtSignIn(queryClient);
+    };
+    void claimNow()
       .then((claim) => {
+        if (!claim) return;
         if (claim.status !== 'linked' && claim.status !== 'already_linked') return;
         claimRef.current = claim;
         forgetUnmatched();
@@ -311,13 +326,26 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       return fail('verify', { kind: 'network', from: 'verify' });
     }
     try {
+      // Flag severalEmails: wait for the account swap and act as the MAIN account. null = stop.
+      let who = data?.user;
+      if (flags.severalEmails) {
+        let after = null;
+        try {
+          const { sessionAfterSwap } = await import('@/lib/accountSwap');
+          after = await sessionAfterSwap();
+        } catch {
+          after = null;
+        }
+        if (!after) return;
+        who = after.user;
+      }
       // The claim has run on this page: the reload re-check (above) is for a LATER page load only.
       recheckStarted.current = true;
       const claim = await claimAtSignIn(queryClient);
       claimRef.current = claim;
       if (claim.status === 'linked') setLinkedHere(true);
-      await recordJoinRoles(data?.user);
-      void queryClient.invalidateQueries({ queryKey: profileCompletionQueryKey(data?.user?.id) });
+      await recordJoinRoles(who);
+      void queryClient.invalidateQueries({ queryKey: profileCompletionQueryKey(who?.id) });
       clearStep();
       // Find before create (claimNextStep, the ONE mapping): only the invite's own proof decides, never a name search.
       const next = claimNextStep(claim.status, inviteKind(info));
@@ -327,7 +355,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       // The claim could not tell which existing profile is theirs: nothing is created, chosen or redeemed.
       else if (next === 'unmatched') {
         const why = claim.status === 'ambiguous' ? 'ambiguous' : 'email_unproven';
-        if (data?.user?.id) rememberUnmatched(token, data.user.id, why);
+        if (who?.id) rememberUnmatched(token, who.id, why);
         fail('claim', { kind: 'unmatched', claim: why });
       }
     } finally {
