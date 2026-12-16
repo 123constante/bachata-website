@@ -11,6 +11,7 @@ import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInSh
 import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { FakeDancerBackend } from '@/modules/dancer-app/api/fakeBackend';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
+import { stepIsSatisfied } from '../modelV3';
 
 afterEach(async () => { await new Promise((r) => setTimeout(r, 150)); cleanup(); resetShell(); });
 const NOW = new Date().getFullYear();
@@ -53,6 +54,12 @@ describe('onboarding years step, ladder on', () => {
     fireEvent.click(cont());
     await waitFor(() => expect(screen.queryByTestId('years-ladder')).toBeNull());
     expect(saves(backend)).toHaveLength(1);
+  });
+
+  it('draft rule: years satisfied by a year, not a band', () => {
+    const d = { roles: ['dancer'], styles: ['x'], band: 'under-1', year: null, lookingForPartner: null, partnerRole: null, hasPhoto: false } as never;
+    expect(stepIsSatisfied('years', d)).toBe(false);
+    expect(stepIsSatisfied('years', { ...(d as object), year: NOW - 3 } as never)).toBe(true);
   });
 
   it('a failed save keeps the picked year and Continue stays usable', async () => {
