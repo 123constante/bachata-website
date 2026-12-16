@@ -1,0 +1,27 @@
+# Spec: face-photo2/18-refused (390 wide; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph.light @ 0,0,342,565: font 15px/21px w400 ls normal; color rgb(23, 20, 26); bg rgb(255, 255, 255); border 1px solid rgb(221, 221, 221); radius 22px; pad 20px 16px; gap 14px; display flex; align start
+- h3 "Your photo" @ 17,21,308,21: font 18px/21px w700 ls normal; color rgb(23, 20, 26); display block; align start
+- p.rule "Just you. A close photo of your face." @ 17,56,308,21: font 15px/21px w700 ls normal; color rgb(23, 20, 26); display block; align start
+- div.ex @ 17,91,308,79: font 15px/21px w400 ls normal; color rgb(23, 20, 26); gap 6px; display flex; align start
+- figure.g @ 17,91,62,79: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- svg @ 17,91,62,62: font 12px/17px w400 ls normal; color rgb(23, 20, 26); border 3px solid rgb(47, 163, 92); radius 10px; display block; align center
+- figcaption "Yes" @ 17,153,62,17: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- figure.r @ 94,91,62,79: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- svg @ 94,91,62,62: font 12px/17px w400 ls normal; color rgb(23, 20, 26); border 3px solid rgb(224, 69, 58); radius 10px; display block; align center
+- figcaption "Too far" @ 94,153,62,17: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- figure.r @ 170,91,65,79: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- svg @ 171,91,62,62: font 12px/17px w400 ls normal; color rgb(23, 20, 26); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 1.4375px; display block; align center
+- figcaption "Not a group" @ 170,153,65,17: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- figure.r @ 249,91,76,79: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- svg @ 256,91,62,62: font 12px/17px w400 ls normal; color rgb(23, 20, 26); border 3px solid rgb(224, 69, 58); radius 10px; margin 0px 6.78125px 0px 6.76562px; display block; align center
+- figcaption "Not a drawing" @ 249,153,76,17: font 12px/17px w400 ls normal; color rgb(23, 20, 26); display block; align center
+- div.c @ 17,184,308,120: font 15px/21px w400 ls normal; color rgb(23, 20, 26); display flex; align start
+- div.disc @ 111,184,120,120: font 15px/21px w400 ls normal; color rgb(23, 20, 26); bg rgba(136, 136, 136, 0.267); radius 50%; display block; align start
+- div.two @ 17,318,308,48: font 15px/21px w400 ls normal; color rgb(23, 20, 26); gap 10px; display flex; align start
+- button.s "Take a photo" @ 17,318,149,48: font 15px/normal w400 ls normal; color rgb(23, 20, 26); border 1px solid rgb(119, 119, 119); radius 8px; pad 0px 6px; display block; align center
+- button.s "Choose a photo" @ 176,318,149,48: font 15px/normal w400 ls normal; color rgb(23, 20, 26); border 1px solid rgb(119, 119, 119); radius 8px; pad 0px 6px; display block; align center
+- div.bad @ 17,380,308,102: font 15px/21px w400 ls normal; color rgb(23, 20, 26); gap 12px; display flex; align start
+- svg @ 17,380,102,102: font 15px/21px w400 ls normal; color rgb(23, 20, 26); border 3px solid rgb(224, 69, 58); radius 10px; display block; align start
+- p "We cant see a real face. Choose a clear photo of you." @ 131,410,194,42: font 15px/21px w400 ls normal; color rgb(23, 20, 26); display block; align start
+- button.off "Continue" @ 17,496,308,48: font 15px/normal w700 ls normal; color rgb(255, 255, 255); bg rgb(23, 20, 26); radius 8px; pad 1px 6px; display block; align center; opacity 0.45
