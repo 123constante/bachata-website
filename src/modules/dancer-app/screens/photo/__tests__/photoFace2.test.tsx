@@ -230,7 +230,7 @@ describe('far is judged on the photo\u2019s own pixels', () => {
   };
   it.each([
     ['a 300px photo: the square is 120 own px, refused as far', 300, 'photo-refused'],
-    ['a 4000px photo: the square is 1600 own px, zoomed', 4000, 'zoom-confirm'],
+    ['a 4000px photo: the square is 410 of the 1024 output, zoomed', 4000, 'zoom-confirm'],
   ])('%s', async (_n, side, shown) => {
     photoScreenDeps.decode = vi.fn(async () => ({ ...fakeDecoded, rawW: side, rawH: side, w: side, h: side }));
     frame.mockImplementation(real);
@@ -238,7 +238,26 @@ describe('far is judged on the photo\u2019s own pixels', () => {
     await toCrop();
     await next();
     await screen.findByTestId(shown);
-    expect(frame.mock.calls[0][1]).toEqual({ faces: 1, scale: OUTPUT_SIZE / side });
+    // never under 1 (brief face-photo2-far-fix): a large photo keeps main's rule on the 1024 output
+    expect(frame.mock.calls[0][1]).toEqual({ faces: 1, scale: Math.max(1, OUTPUT_SIZE / side) });
+    expect(uploaded).toEqual([]);
+  });
+
+  // brief face-photo2-far-fix: the zoom square is cut from the 1024 output and saved as is, so it is never under 200px.
+  it('a 4000px photo with a tiny face (square 52 of the 1024 output) is refused as far; no saved square is under 200px', async () => {
+    const sides: number[] = [];
+    frame.mockImplementation((_b: Blob, o?: { faces?: 1 | 2; scale?: number }): Promise<FrameResult> => {
+      const v = judgeFrame({ width: OUTPUT_SIZE, height: OUTPUT_SIZE, boxes: [{ originX: 487, originY: 487, width: 26, height: 26 }], meshCount: 1, outside: null, faces: 1, scale: o?.scale });
+      if (v.kind === 'zoom') sides.push(v.square.side);
+      return Promise.resolve(v.kind === 'zoom' ? { ...zoomed(), square: v.square } : v);
+    });
+    photoScreenDeps.decode = vi.fn(async () => ({ ...fakeDecoded, rawW: 4000, rawH: 4000, w: 4000, h: 4000 }));
+    await open();
+    await toCrop();
+    await next();
+    await screen.findByTestId('photo-refused');
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(sides.every((s) => s >= 200)).toBe(true);
     expect(uploaded).toEqual([]);
   });
 });

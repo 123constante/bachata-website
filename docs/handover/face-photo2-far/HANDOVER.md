@@ -32,3 +32,23 @@ Brief: brief/face-photo2-far, docs/briefs/BRIEF-face-photo2-far.md (sha dcb4879)
 
 ## Next
 - Open the PR from claude/face-photo2-far with docs/handover/face-photo2-far/PR_BODY.md as the body.
+
+# Review fix (dt_598ab8e0e422, brief/face-photo2-far-fix, review BLOCK docs/review/3408-r1.md)
+
+## Done
+- PhotoScreen.tsx: scale = Math.max(1, OUTPUT_SIZE / cropRect(...).side). Large photos keep main's rule (the zoom
+  square, cut from the 1024 output and saved as is, is at least 200px); small photos still get "far" on own pixels.
+- faceFrame.ts (shared cause, outside the brief's 3 files): judgeFrame clamps scale to at least 1 too, so no caller can
+  lower the 200px floor.
+- Tests: faceFrame.test.ts large-source rows now refuse far (side 120, side 52) and zoom at side 200;
+  photoFace2.test.tsx 4000px expects scale 1; new test: 4000px photo, tiny face (52px square) is refused far and no
+  zoom square under 200 is produced. 4 tests fail on the unfixed head 23a2c09, all pass on the fix.
+
+## Checks
+- vitest: faceFrame + dancer photo + profile + onboarding (23 files, 567 tests) pass.
+- tsc -p tsconfig.app.json --noEmit: 0 errors in branch files. check:mojibake clean.
+
+## Not verified
+- No browser re-walk for this fix (a one-number change, no UI change); no real face photo in the sandbox.
+- PR #3408 body not edited (gh is refused here); the updated body is docs/handover/face-photo2-far/PR_BODY.md.
+- CI checks per job: not read (gh api forbidden by the routine).

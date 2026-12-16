@@ -28,8 +28,10 @@ const rows: Row[] = [
   ['scale 1 is the same as no scale (AvatarUpload): side 198 is far', { boxes: [box(450, 450, 99)], scale: 1 }, no('far')],
   ['small source stretched to 1024 (scale 2.56): side 400 is 156 own px: far', { width: 1024, height: 1024, boxes: [box(412, 412, 200)], scale: 2.56 }, no('far')],
   ['small source stretched to 1024 (scale 2.56): side 512 is 200 own px: zoom', { width: 1024, height: 1024, boxes: [box(384, 384, 256)], scale: 2.56 }, zoom(256, 230, 512)],
-  ['large source shrunk to 1024 (scale 0.256): side 120 is 469 own px: zoom', { width: 1024, height: 1024, boxes: [box(482, 482, 60)], scale: 0.256 }, zoom(452, 446, 120)],
-  ['large source shrunk to 1024 (scale 0.256): side 51 is 199 own px: far', { width: 1024, height: 1024, boxes: [box(487, 487, 25.5)], scale: 0.256 }, no('far')],
+  // brief face-photo2-far-fix: scale never counts under 1, the square is saved as cut from the judged picture
+  ['large source shrunk to 1024 (scale 0.256) counts as 1: side 120 is far', { width: 1024, height: 1024, boxes: [box(482, 482, 60)], scale: 0.256 }, no('far')],
+  ['large source shrunk to 1024 (scale 0.256) counts as 1: side 52 is far', { width: 1024, height: 1024, boxes: [box(487, 487, 26)], scale: 0.256 }, no('far')],
+  ['large source shrunk to 1024 (scale 0.256) counts as 1: side 200 zooms', { width: 1024, height: 1024, boxes: [box(450, 450, 100)], scale: 0.256 }, zoom(400, 390, 200)],
   ['couple, small source (scale 2.56): both heads framed but under 200 own px: far', { width: 1024, height: 1024, faces: 2, boxes: [box(400, 450, 100), box(520, 450, 100)], scale: 2.56 }, no('far')],
   ['width 100 gives side 200: zoom', { boxes: [box(450, 450, 100)] }, zoom(400, 390, 200)],
   ['width 99 gives side 198: far', { boxes: [box(450, 450, 99)] }, no('far')],

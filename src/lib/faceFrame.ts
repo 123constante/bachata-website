@@ -47,7 +47,8 @@ function place(cx: number, cy: number, side: number, W: number, H: number): Squa
  * is measured on their own pixels even when the judged picture was resized first. */
 export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number }): FrameJudgement {
   const { width: W, height: H, boxes, meshCount, outside, faces } = input;
-  const minSide = MIN_SIDE * (input.scale ?? 1);
+  // never under 1: the zoom square is saved as cut, so it is never under MIN_SIDE of the judged picture
+  const minSide = MIN_SIDE * Math.max(1, input.scale ?? 1);
   if (boxes.length === 0) return refuse('none');
   const people = Math.max(boxes.length, meshCount);
   if (faces === 1 && people >= 2) return refuse('many');
