@@ -34,7 +34,7 @@ export const sanitizeReturnTo = (value: string | null, opts: { exclude?: string 
 // asserted equal in tests/client/signinHintReturnUrl.test.tsx): importing that
 // module would pull londonDate into the header's first-load graph. Same label rule
 // as the server's parseEventHost, so only a host that can serve an event passes.
-export const EVENT_RESERVED_LABELS: readonly string[] = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs"];
+export const EVENT_RESERVED_LABELS: readonly string[] = ["www", "api", "admin", "app", "mail", "cdn", "static", "assets", "status", "blog", "docs", "media"];
 const EVENT_HOST_RE = /^([a-z0-9]+)\.bachatacalendar\.co\.uk$/;
 
 /**

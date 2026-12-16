@@ -343,7 +343,7 @@ const PAUSED_MARKER = /\bdata-testid=["']event-paused-banner["']/;
 // Labels that are infrastructure, never events. Restated from
 // app/lib/eventSubdomain.ts RESERVED_LABELS (a .ts module this .mjs cannot
 // import); the self-test asserts the two lists are equal.
-const RESERVED_LABELS = ['www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs'];
+const RESERVED_LABELS = ['www', 'api', 'admin', 'app', 'mail', 'cdn', 'static', 'assets', 'status', 'blog', 'docs', 'media'];
 
 // The bare per-event short address: https://<label>.bachatacalendar.co.uk,
 // emitted without a trailing slash. Label rule as the server's parseEventHost.
