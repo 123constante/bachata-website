@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { NeonPhoto } from './NeonPhoto';
 import './neon.css';
 
@@ -16,6 +16,8 @@ export interface NeonFrameProps {
 }
 
 export function NeonFrame({ pos, total, onBack, top = 300, bottom, children }: NeonFrameProps) {
+  // The page scrolls on short screens, so each new step starts at its top.
+  useEffect(() => { window.scrollTo(0, 0); }, [pos]);
   return (
     <div className="neon" data-testid="neon-frame">
       <NeonPhoto />
@@ -29,7 +31,7 @@ export function NeonFrame({ pos, total, onBack, top = 300, bottom, children }: N
           &lsaquo; Back
         </button>
       ) : null}
-      <div className="neon-body" style={bottom === undefined ? { top } : { top, bottom }}>
+      <div className="neon-body" style={bottom === undefined ? { marginTop: top } : { marginTop: top, marginBottom: bottom }}>
         {children}
       </div>
     </div>

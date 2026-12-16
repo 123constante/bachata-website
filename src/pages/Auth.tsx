@@ -637,7 +637,7 @@ const AuthContent = () => {
     return (
       <div className="neon" data-testid="neon-auth-email">
         <NeonPhoto />
-        <div className="neon-body" style={{ top: 215 }}>
+        <div className="neon-body" style={{ marginTop: 215 }}>
           <h2 className="q">Enter your email</h2>
           <p className="sub">No password. We email you 8 digits code.</p>
           <input
