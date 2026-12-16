@@ -55,6 +55,8 @@ function ClaimScreen({ token }: { token: string }) {
   // 'unproven' a session without an email code (Google or password): prove the email, then redeem again.
   const [mine, setMine] = useState<'wait' | 'refused' | 'error' | 'unproven'>('wait');
   const [mineTry, setMineTry] = useState(0);
+  // First code send failed: the "sign in with the email code first" line stays hidden until a send works.
+  const [sendFailed, setSendFailed] = useState(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -103,8 +105,8 @@ function ClaimScreen({ token }: { token: string }) {
   const checkEmail = (onProven: () => void) => (
     <>
       <h1 className={H1}>Check your email</h1>
-      <p className={MUT} data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>
-      <EmailCodeProof look={codeProofPlain} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
+      {!sendFailed && <p className={MUT} data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>}
+      <EmailCodeProof look={codeProofPlain} onSendFailed={setSendFailed} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
     </>
   );
 
@@ -130,7 +132,7 @@ function ClaimScreen({ token }: { token: string }) {
   const { name, sub, meta } = claimCardLines(peek);
   const line = user ? 'This link works once.'
     : peek.photoUrl ? 'Create an account to take over this page. This link works once.'
-    : 'Create an account to take over this page. You can add your photo next.';
+    : 'Create an account to take over this page. You can add your photo next. This link works once.';
   return (
     <>
       <h1 className={H1}>Is this you?</h1>

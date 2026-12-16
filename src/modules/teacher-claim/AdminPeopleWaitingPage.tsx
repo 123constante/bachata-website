@@ -103,7 +103,7 @@ function Body() {
       )}
       <Input
         type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search by name or DJ name" aria-label="Search people"
+        placeholder="Search by name" aria-label="Search people"
         className="mb-[10px] mt-[6px] h-[44px] rounded-[12px] px-[12px] text-[16px]"
       />
       {q.isPending && <p className={`${MSG} text-muted-foreground`} role="status">Loading&hellip;</p>}
