@@ -10,7 +10,7 @@ export const YoureIn = ({ firstName, onDone }: { firstName: string; onDone: () =
   }, [onDone]);
   return (
     <div className="neon" data-testid="youre-in">
-      <div className="neon-body" style={{ top: 52 }}>
+      <div className="neon-body" style={{ marginTop: 52 }}>
         <h1 className="fh1" style={{ font: '30px Anton,sans-serif', margin: '6px 0 0' }}>
           You&rsquo;re in, {firstName}! &#127881;
         </h1>

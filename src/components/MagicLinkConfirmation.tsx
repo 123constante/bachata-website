@@ -235,7 +235,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     return (
       <div className="neon" data-testid="neon-auth-code">
         <NeonPhoto />
-        <div className="neon-body" style={{ top: 215 }}>
+        <div className="neon-body" style={{ marginTop: 215 }}>
           <h2 className="q">Check your email</h2>
           <p className="sub">Type the 8 digit code we sent.</p>
           <div className="nauth-code">
