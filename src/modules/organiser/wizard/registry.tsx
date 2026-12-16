@@ -23,7 +23,9 @@ import { PHOTO_ACCEPT } from '../edit-in-place/organiserPhotoModel';
 import { countryNameFor, matchCountries, wizardCountries } from './wizardCountries';
 import { DANCE_ROLE_VALUES, type WizardDancer } from './dancerApi';
 import { makeInstagramStep, makePhoneStep } from './contactSteps';
-import { makeChoiceStep, makeElsewhereStep, makeListStep, makePickStep, makeTextStep, makeUploadStep, textOf, type PickResult } from './stepKinds';
+import { flags } from '@/lib/featureFlags';
+import type { WizardStepProps } from '@/modules/areas/wizardStep';
+import { makeChoiceStep, makeYearsLadderStep, makeElsewhereStep, makeListStep, makePickStep, makeTextStep, makeUploadStep, textOf, type PickResult } from './stepKinds';
 
 export interface WizardSources {
   dancer: WizardDancer | null;
@@ -118,6 +120,13 @@ function roleEntry(def: WizardStepDef): WizardEntry {
 const ROLE_OPTIONS = DANCE_ROLE_VALUES.map((r) => ({ value: r, label: r }));
 const CATEGORY = CATEGORY_OPTIONS.map((c) => ({ value: c, label: c }));
 
+// years-dancing W3c-1: the flag is read when the step renders; OFF is the typed step, unchanged.
+const YearsLadderStep = makeYearsLadderStep('dance_started_year');
+const YearsTextStep = makeTextStep('dance_started_year', {
+  label: 'Year you started', inputMode: 'numeric', placeholder: '2018', maxLength: 4, check: checkYear, toValue: (raw) => Number(raw.trim()),
+});
+const YEAR_STEP = (props: WizardStepProps) => (flags.yearsLadder ? <YearsLadderStep {...props} /> : <YearsTextStep {...props} />);
+
 const ENTRIES: WizardEntry[] = [
   // ---- dancer -------------------------------------------------------------------------------
   dancer('first_name', 'What is your first name?', 'first_name', makeTextStep('first_name', { label: 'First name', autoComplete: 'given-name', maxLength: 60 })),
@@ -133,9 +142,7 @@ const ENTRIES: WizardEntry[] = [
   dancer('languages', 'Which languages do you speak?', 'languages', makeListStep('languages', { label: 'Languages', placeholder: 'English' })),
   dancer('instagram', 'What is your Instagram?', 'instagram', makeInstagramStep('instagram', { label: 'Instagram' })),
   dancer('phone_or_whatsapp', 'What is your WhatsApp number?', 'whatsapp', makePhoneStep('phone_or_whatsapp', { label: 'WhatsApp', help: 'It stays private unless you choose to show it.' })),
-  dancer('dance_started_year', 'What year did you start dancing?', 'dance_started_year', makeTextStep('dance_started_year', {
-    label: 'Year you started', inputMode: 'numeric', placeholder: '2018', maxLength: 4, check: checkYear, toValue: (raw) => Number(raw.trim()),
-  })),
+  dancer('dance_started_year', 'What year did you start dancing?', 'dance_started_year', YEAR_STEP),
   dancer('surname', 'What is your surname?', 'surname', makeTextStep('surname', { label: 'Surname', autoComplete: 'family-name', maxLength: 60 })),
   dancer('bio', 'Tell dancers about you', 'bio', makeTextStep('bio', { label: 'About you', multiline: true, maxLength: 1000 })),
   dancer('website', 'Do you have a website?', 'website_url', makeTextStep('website', { label: 'Website', inputMode: 'url', placeholder: 'example.com', maxLength: 300 })),
