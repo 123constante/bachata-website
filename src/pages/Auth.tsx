@@ -1,5 +1,5 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
@@ -15,8 +15,10 @@ import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { checkAccountExistsByEmail, getEmailLookupTransition } from "@/lib/auth-intent";
 import {
-  isTeacherClaimReturnTo,
-  withTeacherRole,
+  claimLinkToken,
+  initialClaimSignupRoles,
+  loadClaimSignupRoles,
+  claimPreselect,
   DANCE_ROLE_REQUIRED_ERROR,
   OTP_NO_ACCOUNT_NOTICE,
   SIGNUP_INVITE_ONLY_DESCRIPTION,
@@ -62,6 +64,8 @@ import "@/modules/dancer-app/screens/onboarding/neon/neonAuth.css";
 import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupStep } from "@/lib/auth-signup-resolver";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
+import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
+import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
 import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
@@ -202,11 +206,35 @@ const AuthContent = () => {
   // `user_type` (organiser when Organiser is ticked, else dancer); the full list
   // rides to /auth/callback beside it and only changes where the account lands.
   // Teacher claim link (switch on): a sign-up returning to /claim/teacher-link/<token> starts with Teacher ticked too.
+  // Claim anyone (switch on): it starts with the profile's own roles instead, once the peek answers.
   const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() =>
-    TEACHER_CLAIM_SIGNUP_ENABLED && isTeacherClaimReturnTo(explicitReturnTo)
-      ? withTeacherRole(initialSignupRoles(selectedRoleValue ?? validRole))
-      : initialSignupRoles(selectedRoleValue ?? validRole),
+    initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
+      claimAnyone: CLAIM_ANYONE_ENABLED,
+      teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
+    }),
   );
+  // While the peek loads, Continue waits (unless the person has already changed a tick: their choice
+  // stands and the peek never overwrites it). A peek that fails or is slow leaves the default.
+  const [rolesTouched, setRolesTouched] = useState(false);
+  const rolesTouchedRef = useRef(false);
+  // Pending is worked out from the current returnTo: held only while THIS link's peek has not settled.
+  const claimToken = CLAIM_ANYONE_ENABLED ? claimLinkToken(explicitReturnTo) : null;
+  const [settledClaimToken, setSettledClaimToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (!claimToken) return;
+    let settled = false;
+    const giveUp = window.setTimeout(() => { settled = true; setSettledClaimToken(claimToken); }, 6000);
+    void loadClaimSignupRoles(explicitReturnTo, peekClaimLink).then((claimRoles) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(giveUp);
+      setRolesDraft((current) => claimPreselect(current, claimRoles, rolesTouchedRef.current));
+      setSettledClaimToken(claimToken);
+    });
+    return () => { settled = true; window.clearTimeout(giveUp); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- claimToken is derived from explicitReturnTo
+  }, [claimToken]);
+  const rolesHeld = claimToken !== null && settledClaimToken !== claimToken && !rolesTouched;
 
   useEffect(() => {
     if (validRole && validRole !== selectedRole) {
@@ -275,7 +303,7 @@ const AuthContent = () => {
   };
 
   const handleRoleContinue = () => {
-    if (rolesDraft.length === 0) return;
+    if (rolesDraft.length === 0 || rolesHeld) return;
     const role = signupUserType(rolesDraft);
     setRole(role);
     persistRoleSelection(role);
@@ -823,6 +851,8 @@ const AuthContent = () => {
                             }`}
                             aria-pressed={isActive}
                             onClick={() => {
+                              rolesTouchedRef.current = true;
+                              setRolesTouched(true);
                               setRolesDraft((current) => toggleSignupRole(current, role.value));
                               setFieldErrors((prev) => ({ ...prev, role: undefined }));
                             }}
@@ -849,11 +879,15 @@ const AuthContent = () => {
                       <PrimaryButton
                         className="h-[48px] rounded-full bg-[#ffa600] text-black"
                         onClick={handleRoleContinue}
-                        disabled={rolesDraft.length === 0}
-                        aria-describedby={rolesDraft.length === 0 ? "auth-roles-required" : undefined}
+                        disabled={rolesDraft.length === 0 || rolesHeld}
+                        aria-busy={rolesHeld || undefined}
+                        aria-describedby={rolesDraft.length === 0 ? "auth-roles-required" : rolesHeld ? "auth-roles-loading" : undefined}
                       >
                         Continue
                       </PrimaryButton>
+                      {rolesHeld && rolesDraft.length > 0 && (
+                        <p id="auth-roles-loading" className="text-center text-[13px] text-[var(--mut)]">Checking your link&hellip;</p>
+                      )}
                       {rolesDraft.length === 0 && (
                         <p id="auth-roles-required" className="text-center text-[13px] text-[var(--mut)]">{SIGNUP_ROLES_REQUIRED_ERROR}</p>
                       )}

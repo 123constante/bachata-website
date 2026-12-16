@@ -275,6 +275,63 @@ export const isTeacherClaimReturnTo = (returnTo: string | null | undefined): boo
 export const withTeacherRole = (roles: readonly SignupRole[]): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => v === "teacher" || roles.includes(v));
 
+/** The token of a claim-link returnTo (/claim/teacher-link/<token>), else null. */
+export const claimLinkToken = (returnTo: string | null | undefined): string | null => {
+  if (!isTeacherClaimReturnTo(returnTo)) return null;
+  const token = (returnTo as string).split(/[?#]/, 1)[0].split("/")[3];
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return token;
+  }
+};
+
+const CLAIM_ROLE_TO_SIGNUP: Record<string, SignupRole> = { teaching: "teacher", djing: "dj", dancing: "dancer" };
+
+/** The same roles plus the claimed profile's own (teaching, djing, dancing), in the on-screen order. */
+export const withClaimRoles = (roles: readonly SignupRole[], claimRoles: readonly string[]): SignupRole[] => {
+  const extra = claimRoles.map((r) => CLAIM_ROLE_TO_SIGNUP[r]).filter(Boolean);
+  return SIGNUP_ROLE_ORDER.filter((v) => roles.includes(v) || extra.includes(v));
+};
+
+/** The ticks once the peek answers: the person's own changes win; no roles (failed or not open) = unchanged. */
+export const claimPreselect = (
+  current: readonly SignupRole[],
+  claimRoles: readonly string[] | null,
+  touched: boolean,
+): SignupRole[] => (touched || !claimRoles ? [...current] : withClaimRoles(current, claimRoles));
+
+/**
+ * The roles a claim-link sign-up starts with before any peek. Claim-anyone on: the plain default
+ * (the profile's own roles are added once the peek answers). Off: exactly the older behaviour.
+ */
+export const initialClaimSignupRoles = (
+  base: readonly SignupRole[],
+  returnTo: string | null | undefined,
+  switches: { claimAnyone: boolean; teacherClaimSignup: boolean },
+): SignupRole[] => {
+  if (!isTeacherClaimReturnTo(returnTo) || switches.claimAnyone) return [...base];
+  return switches.teacherClaimSignup ? withTeacherRole(base) : [...base];
+};
+
+/**
+ * The claimed profile's roles for a claim-link sign-up: null when the returnTo is not a claim link
+ * (no peek is made), the link is not open, or the peek fails. Never throws.
+ */
+export const loadClaimSignupRoles = async (
+  returnTo: string | null | undefined,
+  peek: (token: string) => Promise<{ status: string; roles: readonly string[] }>,
+): Promise<string[] | null> => {
+  const token = claimLinkToken(returnTo);
+  if (!token) return null;
+  try {
+    const answer = await peek(token);
+    return answer.status === "open" ? [...answer.roles] : null;
+  } catch {
+    return null;
+  }
+};
+
 export const toggleSignupRole = (roles: readonly SignupRole[], role: SignupRole): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => (v === role ? !roles.includes(v) : roles.includes(v)));
 
