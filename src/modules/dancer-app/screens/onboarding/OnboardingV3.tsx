@@ -15,6 +15,7 @@ import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
+import { PosterCity, PosterDone, PosterLead, PosterName } from './PosterSteps';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -179,6 +180,9 @@ const OnboardingV3 = () => {
     }
     setLeaving(true);
   };
+  // Poster: the bio step ending the flow (saved or skipped) shows the finished screen first; its button runs finishSetup.
+  const [done, setDone] = useState(false);
+  const endFlow = () => (poster && !bioOnly ? setDone(true) : finishSetup());
   /** ?step=peek: the locked real Home. B3 owns the trigger; the screen itself only shows while photo, years and styles are all missing. */
   const [peekDone, setPeekDone] = useState(false);
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */
@@ -264,6 +268,16 @@ const OnboardingV3 = () => {
     );
   }
 
+  if (poster && done) {
+    return (
+      <section data-testid="onboarding-done" className={`${WRAP} mx-auto max-w-[520px]`}>
+        <PosterFrame>
+          <PosterDone end={end} onDone={finishSetup} />
+        </PosterFrame>
+      </section>
+    );
+  }
+
   // Ticks still loading: no Continue to press (the read is capped at ROLE_INTENT_TIMEOUT_MS).
   if (poster && step === 'roles' && intent === 'loading') return <PosterLoading />;
 
@@ -286,11 +300,12 @@ const OnboardingV3 = () => {
     setError(null);
     try {
       await work();
-      if (from && celebratesOnLeave(from, filled)) {
+      // flags.dancerSignupPoster: no confetti on any step.
+      if (from && !poster && celebratesOnLeave(from, filled)) {
         if (DANCER_ONBOARDING_V3_ENABLED) setTimeout(() => boom(false), CONFETTI_DELAY_MS);
         else daConfetti();
       }
-      if (to === 'end') finishSetup();
+      if (to === 'end') endFlow();
       else if (to) setStep(to);
     } catch (err) {
       setError(toDancerError(err).message);
@@ -353,7 +368,7 @@ const OnboardingV3 = () => {
     link,
     onBio: setBio,
     onLink: setLink,
-    onSkip: finishSetup,
+    onSkip: endFlow,
     onContinue: () => {
       const r = bioLinkResult(profile, bio, link);
       if (r.error) return setError(r.error);
@@ -406,9 +421,9 @@ const OnboardingV3 = () => {
             </button>
           ) : null}
           {shell(<>
-            {step === 'name' ? <NameCard {...posterProps('name')} /> : null}
-            {step === 'city' ? <CityCard {...posterProps('city')} /> : null}
-            {step === 'lead' ? <RoleCard {...posterProps('lead')} /> : null}
+            {step === 'name' ? poster ? <PosterName {...posterProps('name')} /> : <NameCard {...posterProps('name')} /> : null}
+            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} /> : <CityCard {...posterProps('city')} /> : null}
+            {step === 'lead' ? poster ? <PosterLead {...posterProps('lead')} /> : <RoleCard {...posterProps('lead')} /> : null}
             {step === 'roles' ? (
               <Roles
                 {...card}
