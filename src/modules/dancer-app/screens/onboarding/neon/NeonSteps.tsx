@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BUYER_ROLES, type BuyerRole } from '../../../api/types';
 import { flags } from '@/lib/featureFlags';
-import { YearsLadder } from '../../edit/YearsLadder';
+import { YearsLadder } from '@/components/years/YearsLadder';
 import { YEAR_BANDS_V3, type YearBandV3 } from '../modelV3';
 import { useLazy } from '../useLazy';
 

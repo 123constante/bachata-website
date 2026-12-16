@@ -55,7 +55,7 @@ import { Avatar, QueryGate } from '../me/ui';
 import { ChipChoice, ChipListInput, Field, INPUT_CLASS, TextInput } from './fields';
 import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, nationalityCodeForPick, styleChipOptions } from './editModel';
 import { achievementYearsFlag } from './achievementYearsFlag';
-import { YearsLadder } from './YearsLadder';
+import { YearsLadder } from '@/components/years/YearsLadder';
 import { flags } from '@/lib/featureFlags';
 import { editFinishFlag } from './editFinishFlag';
 import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';

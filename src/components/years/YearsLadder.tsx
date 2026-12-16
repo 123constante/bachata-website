@@ -1,31 +1,31 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ladderRows, rowForStartYear, startYearForRow, yearsDancingText } from '@/lib/yearsDancing';
+import { ladderRows, startYearForRow, yearsAgo, yearsDancingText } from '@/lib/yearsDancing';
 import './YearsLadder.css';
 
 /**
  * Years dancing ladder (years-dancing W2, behind flags.yearsLadder at the call site).
- * Spec: docs/briefs/years-dancing/spec/ladder.md. COPY of the dancer-app edit-screen ladder (organiser code may not import the dancer-app module). Controlled: `value` is the stored START YEAR.
+ * Spec: docs/briefs/years-dancing/spec/ladder.md. Shared by the dancer edit screen, onboarding and the organiser wizard. Controlled: `value` is the stored START YEAR.
  * S10 re-tapping the selected row does not clear; S11 the list scrolls with the page;
  * S12 radiogroup, roving tabindex, arrow keys move + select. A stored value outside 1950..now
  * selects nothing (and is kept by the caller until another row is picked).
  */
-export type YearsLadderProps = {
+type YearsLadderProps = {
   value: number | null;
   onChange: (year: number) => void;
   now?: number;
   error?: string | null;
   disabled?: boolean;
-  id?: string;
   /** Scroll the selected row to the middle on open. Default off; Edit sets it for ?focus=year. */
   scrollToSelected?: boolean;
   /** Omit the question + hint paragraphs (dark screens that print their own title). Default false. */
   hideLabel?: boolean;
 };
 
-export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, id = 'dance_started_year', scrollToSelected = false, hideLabel = false }: YearsLadderProps) => {
+export const YearsLadder = ({ value, onChange, now, error = null, disabled = false, scrollToSelected = false, hideLabel = false }: YearsLadderProps) => {
+  const id = 'dance_started_year';
   const rows = ladderRows(now);
-  const selected = rowForStartYear(value, now);
+  const selected = yearsAgo(value, now);
   const groupRef = useRef<HTMLDivElement>(null);
 
   // Only when asked (?focus=year / onboarding): bring the selected row to the middle, once.

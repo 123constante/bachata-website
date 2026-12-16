@@ -8,7 +8,7 @@
 
 const MIN_START_YEAR = 1950;
 
-export type LadderRow = { n: number; label: string; year: number };
+type LadderRow = { n: number; label: string; year: number };
 
 const browserYear = (): number => new Date().getFullYear();
 
@@ -61,5 +61,3 @@ export function ladderRows(now?: number): LadderRow[] {
 /** The start year a ladder row stands for. */
 export const startYearForRow = (n: number, now?: number): number => clampNow(now) - n;
 
-/** The ladder row for a stored year, or null when the year is not valid. */
-export const rowForStartYear = (y: unknown, now?: number): number | null => yearsAgo(y, now);

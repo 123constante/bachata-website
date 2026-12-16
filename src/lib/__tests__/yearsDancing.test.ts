@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ladderRows, rowForStartYear, startYearForRow, validStartYear, yearsAgo, yearsDancingText } from '../yearsDancing';
+import { ladderRows, startYearForRow, validStartYear, yearsAgo, yearsDancingText } from '../yearsDancing';
 
 const NOW = new Date().getFullYear();
 
@@ -58,12 +58,12 @@ describe('with now = 2026', () => {
     expect(rows[76]).toEqual({ n: 76, label: '76 years ago', year: 1950 });
   });
   it('old stored 4 and 8 years ago map to rows 4 and 8', () => {
-    expect(rowForStartYear(2022, 2026)).toBe(4);
-    expect(rowForStartYear(2018, 2026)).toBe(8);
+    expect(yearsAgo(2022, 2026)).toBe(4);
+    expect(yearsAgo(2018, 2026)).toBe(8);
     expect(startYearForRow(4, 2026)).toBe(2022);
     expect(startYearForRow(12, 2026)).toBe(2014);
   });
   it('invalid stored values have no row', () => {
-    for (const y of [1949, 2027, 2026.5, '2020', null, NaN]) expect(rowForStartYear(y, 2026)).toBeNull();
+    for (const y of [1949, 2027, 2026.5, '2020', null, NaN]) expect(yearsAgo(y, 2026)).toBeNull();
   });
 });
