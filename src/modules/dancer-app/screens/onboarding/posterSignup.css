@@ -68,7 +68,7 @@
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup-mid [data-testid="onboarding-continue"]:disabled { box-shadow: none; }
 
 /* S5b1 (flags.dancerSignupPoster): styles, years, partner and the partner sheet, spec cases Styles, Years, Partner-question, Partner-sheet. */
-.dancer-app[data-look="poster"] .poster-signup-chips { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 4px 4px 0; margin-right: -4px; }
+.dancer-app[data-look="poster"] .poster-signup-chips { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 4px 0 0; margin-right: -4px; }
 .dancer-app[data-look="poster"] .poster-signup-chips > .poster-signup-o { width: auto; min-height: 46px; margin: 0; border-radius: 999px; }
 .dancer-app[data-look="poster"] .poster-signup-o[aria-pressed="true"] { background: #fde3dd; border-color: #e23a24; }
 /* Years: the frame is exactly one screen tall, and only the rows scroll above Continue (y=756). */
