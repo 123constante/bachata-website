@@ -47,8 +47,9 @@ export const isHttps = (): boolean => {
 
 /** One Set-Cookie style string; `siteWide` adds the Domain that every subdomain reads. */
 export function buildCookie(name: string, value: string, maxAge: number, secure: boolean, siteWide: boolean): string {
-  const parts = [`${name}=${value}`, 'Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax'];
+  const parts = [`${name}=${value}`];
   if (siteWide) parts.push(`Domain=.${SITE_DOMAIN}`);
+  parts.push('Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax');
   if (secure) parts.push('Secure');
   return parts.join('; ');
 }
