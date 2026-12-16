@@ -203,6 +203,7 @@ export const PAUSE_UNTIL = {
   conflict: 'Someone changed this event a moment ago. Your date is kept.',
   denied: 'You cannot change this event',
   badDate: 'Pick a day after today',
+  notLater: 'Pick a day after the current one',
   retry: 'Try again, we could not check bookings',
   tooFar: 'Pick a day within a year',
   noDateLine: 'Paused with no date. We remind you after 30 days.',
@@ -272,6 +273,7 @@ export function pauseFailure(raw: { text: string; network: boolean } | null | un
   if (e.kind === 'blocked') return { kind: 'blocked', nights: [...(e.nights ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
   if (e.kind === 'retry') return { kind: 'error', line: PAUSE_UNTIL.retry, retry: true };
   if (/\bback_on_too_far\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.tooFar, retry: false };
+  if (/\bback_on_not_after_old\b/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.notLater, retry: false };
   if (e.kind === 'date') return { kind: 'error', line: PAUSE_UNTIL.badDate, retry: false };
   if (isVersionConflict({ message: raw.text })) return { kind: 'error', line: PAUSE_UNTIL.conflict, retry: true };
   if (/^permission_denied/.test(raw.text)) return { kind: 'error', line: PAUSE_UNTIL.denied, retry: false };

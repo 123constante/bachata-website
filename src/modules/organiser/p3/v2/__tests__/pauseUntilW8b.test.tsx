@@ -73,8 +73,8 @@ describe('W8b blocked sheet: a date with day tickets only (occurrence_id null)',
     expect(screen.queryByTestId('evs-blocked-nights')).toBeNull();
     expect(screen.getByTestId('evs-error')).toBeTruthy();
   });
-  it('back_on_not_after_old shows the existing date wording', () => {
-    expect(pauseFailure({ text: 'invalid_payload: back_on_not_after_old', network: false })).toEqual({ kind: 'error', line: 'Pick a day after today', retry: false });
+  it('back_on_not_after_old asks for a day after the current one', () => {
+    expect(pauseFailure({ text: 'invalid_payload: back_on_not_after_old', network: false })).toEqual({ kind: 'error', line: 'Pick a day after the current one', retry: false });
   });
 });
 
@@ -129,7 +129,7 @@ describe('W8b set_back_on payload: Push back vs Change the date', () => {
     card(true, vi.fn(async () => ({ ok: false, error: 'x', raw: { text: 'invalid_payload: back_on_not_after_old', network: false } })) as never);
     fireEvent.click(screen.getAllByTestId('evs-quick')[0]);
     fireEvent.click(screen.getByTestId('evs-confirm'));
-    await waitFor(() => expect(screen.getByTestId('evs-error').textContent).toBe('Pick a day after today'));
+    await waitFor(() => expect(screen.getByTestId('evs-error').textContent).toBe('Pick a day after the current one'));
     expect(document.body.textContent).not.toContain('back_on_not_after_old');
   });
   it('switch off: no paused card, and the command with no opts is exactly {back_on} as before', () => {
