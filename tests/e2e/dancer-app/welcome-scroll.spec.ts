@@ -58,6 +58,10 @@ async function open(page: Page) {
     return json(r, ['dancer']);
   });
   await page.goto('/app/welcome');
+  // The app tab bar shows once a photo is saved (the last required step).
+  return () => {
+    profile = withDerived({ ...profile, avatar_url: 'https://example.test/me.jpg' });
+  };
 }
 
 for (const size of SIZES) {
@@ -66,7 +70,7 @@ for (const size of SIZES) {
     test.use({ viewport: size });
 
     test('name to bio: every main button can be reached', async ({ page }) => {
-      await open(page);
+      const addPhoto = await open(page);
       const next = page.getByTestId('onboarding-continue');
       const step = async (testId: string) => {
         await expect(page.getByTestId(testId)).toBeVisible();
@@ -121,11 +125,14 @@ for (const size of SIZES) {
       await reach(page, page.getByTestId('onboarding-skip'));
 
       // Back to the partner pop-up with the app tab bar showing: Save must not sit under it.
+      addPhoto();
       await page.goto('/app/welcome');
+      await step('onboarding-bio');
+      await page.getByTestId('onboarding-back').click();
       await step('onboarding-photo');
       await page.getByTestId('onboarding-back').click();
       await step('onboarding-partner');
-      await expect(page.locator('.da-tabs')).toBeVisible();
+      await expect(page.getByTestId('dancer-app-tabs')).toBeVisible();
       await page.getByTestId('onboarding-partner-yes').click();
       await reach(page, save, sheet);
     });
