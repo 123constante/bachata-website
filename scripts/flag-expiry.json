@@ -121,6 +121,7 @@
     "weekendPoster"
   ],
   "expires": {
+    "dancerSignupPoster": "2026-12-30",
     "facePhoto2": "2026-12-30",
     "pauseUntil": "2027-01-12",
     "sharedSession": "2026-12-30",
