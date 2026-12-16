@@ -7,11 +7,16 @@
 // the header can show the Account icon instead. It holds NO token, id or email:
 // the value is always the literal "1". It is not a session (owner pick, Fix 1 A).
 
+import { useEffect, useState } from 'react';
+import { flags } from '@/lib/featureFlags';
+import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { DANCER_HOME_PATH } from '@/lib/accountRouting';
+
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
 const SITE_DOMAIN = 'bachatacalendar.co.uk';
 const MAX_AGE_S = 90 * 24 * 60 * 60;
 
-export const currentHost = (): string => {
+const currentHost = (): string => {
   try {
     return typeof location === 'undefined' ? '' : location.hostname.toLowerCase();
   } catch {
@@ -80,4 +85,29 @@ export function syncSignedInHint(session: SessionLike, host: string = currentHos
     return;
   }
   if (!isEventSubdomain(host)) clearSignedInHint();
+}
+
+/** www owns the session, so the Account target on a subdomain is always this absolute URL (dancer home: /account would send organisers to their dashboard). */
+const WWW_DANCER_HOME_URL = `https://www.${SITE_DOMAIN}${DANCER_HOME_PATH}`;
+
+/**
+ * One reading of the hint for every surface (header, both menus). Flag `signinHint`
+ * off, no cookie, or www = hintAccount false and today's sign-in href. Read after
+ * mount so the server HTML and hydration agree.
+ */
+export function useSignedInHint(here: string): { hintAccount: boolean; signInHref: string; accountHref: string } {
+  const [hintAccount, setHintAccount] = useState(false);
+  useEffect(() => {
+    if (!flags.signinHint) return;
+    setHintAccount(isEventSubdomain(currentHost()) && hasSignedInHint());
+  }, []);
+  // The full event URL rides along so a sign-in on a subdomain returns to the event
+  // (a host sanitizeEventReturnUrl refuses keeps today's href). Off / www: unchanged.
+  const eventHere = flags.signinHint && isEventSubdomain(currentHost())
+    ? sanitizeEventReturnUrl(`https://${currentHost()}${here}`)
+    : null;
+  const signInHref = eventHere
+    ? `/auth?mode=signin&returnTo=${encodeURIComponent(eventHere)}`
+    : buildSignInHref(here);
+  return { hintAccount, signInHref, accountHref: WWW_DANCER_HOME_URL };
 }

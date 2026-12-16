@@ -17,12 +17,17 @@ const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, home
 vi.mock('@/lib/featureFlags', () => ({ flags }));
 const city = vi.hoisted(() => ({ slug: 'london-gb' as string | null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: city.slug }) }));
-const host = vi.hoisted(() => ({ sub: false, hint: false }));
-vi.mock('@/lib/signedInHint', () => ({
-  currentHost: () => (host.sub ? 'party.bachatacalendar.co.uk' : 'www.bachatacalendar.co.uk'),
-  isEventSubdomain: () => host.sub,
-  hasSignedInHint: () => host.hint,
-}));
+const host = vi.hoisted(() => {
+  const st = { sub: false, hint: false };
+  const apply = () => {
+    vi.stubGlobal('location', { hostname: st.sub ? 'party.bachatacalendar.co.uk' : 'www.bachatacalendar.co.uk', protocol: 'https:' });
+    document.cookie = `bc_hint=${st.hint ? '1' : ''}; Path=/; Max-Age=${st.hint ? 1000 : 0}`;
+  };
+  return {
+    get sub() { return st.sub; }, set sub(v: boolean) { st.sub = v; apply(); },
+    get hint() { return st.hint; }, set hint(v: boolean) { st.hint = v; apply(); },
+  };
+});
 vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
 vi.mock('@/components/search/SearchTrigger', () => ({ SearchTrigger: () => <div data-testid="search-trigger" /> }));
 const openSearch = vi.hoisted(() => vi.fn());
@@ -90,7 +95,7 @@ describe('navV3 phone header', () => {
     ['signed out', { user: null, authStatus: 'ready' as AuthStatus }, false, 'header-sign-in-link', '/auth?mode=signin'],
     ['auth resolving', { user: null, authStatus: 'resolving' as AuthStatus }, false, 'nav-v3-profile', '/account'],
     ['auth unavailable', { user: null, authStatus: 'unavailable' as AuthStatus }, false, 'nav-v3-profile', '/account'],
-    ['signinHint on event subdomain', { user: null, authStatus: 'resolving' as AuthStatus }, true, 'header-account-link', 'https://www.bachatacalendar.co.uk/account'],
+    ['signinHint on event subdomain', { user: null, authStatus: 'resolving' as AuthStatus }, true, 'header-account-link', 'https://www.bachatacalendar.co.uk/account/dancer'],
   ])('Profile: %s', (_n, a, hint, testId, hrefStart) => {
     auth.value = { ...a, isLoading: false };
     if (hint) Object.assign(flags, { signinHint: true }), Object.assign(host, { sub: true, hint: true });
