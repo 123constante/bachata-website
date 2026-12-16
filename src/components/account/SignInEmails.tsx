@@ -1,0 +1,192 @@
+// Several emails C2: "Your emails" on Account settings (mockup v4 screens 1 to 5).
+// Loaded with lazy() from AccountSettings only when flags.severalEmails is ON; OFF
+// the page renders today's EmailSection and this file is never fetched.
+import { useRef, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SheetView } from "@/modules/organiser/ui";
+import { useAuth } from "@/hooks/useAuth";
+import { maskEmail } from "@/lib/accountSwap";
+import { addedLabel, fetchSigninEmails, removeSigninEmail, signinEmailsKey, type SigninEmail } from "@/lib/signinEmails";
+
+// The page's own classes (AccountSettings.tsx CARD / NOTE / ERR / OUTLINE / DANGER),
+// copied because a lazy chunk must not import the page module that loads it.
+const CARD = "space-y-[8px] rounded-[var(--r-card)] border border-[var(--line)] bg-[var(--card)] p-[16px]";
+const NOTE = "text-[13px] text-[var(--mut)]";
+const ERR = "text-[13px] text-[var(--danger)]";
+const OUTLINE =
+  "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] border border-[var(--line)] px-[16px] text-[14px] font-semibold text-[var(--fg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
+const DANGER =
+  "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] bg-[var(--danger)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
+const ROW = "flex min-h-[44px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
+const REMOVE_BTN =
+  "inline-flex min-h-[44px] shrink-0 items-center rounded-[12px] border border-[var(--line-strong)] bg-transparent px-[12px] text-[13px] font-semibold text-[var(--fg)] disabled:text-[var(--mut)]";
+// The two greens the brief allows (mockup v4): the Main chip and the success line.
+const OK_FG = "#8fe0b0";
+const OK_BG = "#1f3a2a";
+
+export const REMOVE_FAILED = "That didn’t work. Check your connection and try again.";
+
+export type SignInEmailsProps = {
+  /** Today's EmailSection: shown when the server switch is off, and under "Change main email". */
+  fallback: ReactNode;
+  /** The add flow (next slice). No prop = no add button. */
+  onAdd?: () => void;
+};
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <section className={CARD} data-testid="settings-signin-emails">
+      <h2 className="text-[15px] font-semibold text-[var(--fg)]">Your emails</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function SignInEmails({ fallback, onAdd }: SignInEmailsProps) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const queryClient = useQueryClient();
+  const q = useQuery({
+    queryKey: signinEmailsKey(userId),
+    queryFn: fetchSigninEmails,
+    enabled: !!userId,
+    retry: false,
+  });
+  const [removed, setRemoved] = useState<string | null>(null);
+  const [target, setTarget] = useState<SigninEmail | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const inFlight = useRef(false);
+
+  if (q.data?.kind === "disabled") return <>{fallback}</>;
+
+  if (q.isError) {
+    return (
+      <Shell>
+        <p role="alert" className={ERR} data-testid="settings-signin-emails-error">
+          We couldn&rsquo;t load your emails. Check your connection.
+        </p>
+        <button type="button" className={OUTLINE} onClick={() => void q.refetch()} disabled={q.isFetching} data-testid="settings-signin-emails-retry">
+          Try again
+        </button>
+      </Shell>
+    );
+  }
+
+  if (!q.data) {
+    return (
+      <Shell>
+        <div className="space-y-[8px]" data-testid="settings-signin-emails-loading" aria-busy="true">
+          <Skeleton className="h-[14px] w-[70%] rounded-[12px]" />
+          <Skeleton className="h-[14px] w-[45%] rounded-[12px]" />
+          <Skeleton className="h-[44px] w-full rounded-[12px]" />
+        </div>
+      </Shell>
+    );
+  }
+
+  const { emails, maxEmails } = q.data;
+  const total = 1 + emails.length;
+  const showAdd = !!onAdd && total < maxEmails;
+
+  const openRemove = (e: SigninEmail) => {
+    setFailed(false);
+    setTarget(e);
+  };
+
+  const confirmRemove = async () => {
+    if (!target || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setFailed(false);
+    const outcome = await removeSigninEmail(target.user_id);
+    if (outcome === "failed") {
+      setFailed(true);
+    } else {
+      setRemoved(maskEmail(target.email));
+      setTarget(null);
+      await queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
+    }
+    setBusy(false);
+    inFlight.current = false;
+  };
+
+  return (
+    <>
+      <Shell>
+        <p className={NOTE}>Sign in with any of these. They all open this account.</p>
+        {removed && (
+          <p role="status" className="text-[13px]" style={{ color: OK_FG }} data-testid="settings-signin-emails-removed">
+            Removed. {removed} no longer opens this account.
+          </p>
+        )}
+        <div className={ROW} data-testid="settings-signin-email-main">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] text-[var(--fg)]">{maskEmail(user?.email)}</p>
+            <p className={NOTE}>Main email &middot; our emails go here</p>
+          </div>
+          <span
+            className="shrink-0 rounded-[8px] px-[8px] py-[2px] text-[11px] font-semibold"
+            style={{ backgroundColor: OK_BG, color: OK_FG }}
+          >
+            Main
+          </span>
+        </div>
+        {emails.map((e) => (
+          <div key={e.user_id} className={ROW} data-testid="settings-signin-email-row">
+            <div className="min-w-0">
+              <p className="truncate text-[15px] text-[var(--fg)]">{maskEmail(e.email)}</p>
+              <p className={NOTE}>{addedLabel(e.joined_at)}</p>
+            </div>
+            <button type="button" className={REMOVE_BTN} onClick={() => openRemove(e)} data-testid="settings-signin-email-remove">
+              Remove
+            </button>
+          </div>
+        ))}
+        {showAdd && (
+          <button type="button" className={OUTLINE} onClick={onAdd} data-testid="settings-signin-email-add">
+            Add another email
+          </button>
+        )}
+        <button
+          type="button"
+          className="flex min-h-[44px] items-center text-[13px] text-[var(--mut)] underline underline-offset-2"
+          aria-expanded={changeOpen}
+          onClick={() => setChangeOpen((o) => !o)}
+          data-testid="settings-signin-email-change-main"
+        >
+          Change main email
+        </button>
+        {total >= 2 ? (
+          <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails. At {maxEmails} the add button goes away.</p>
+        ) : showAdd ? (
+          <p className={NOTE} data-testid="settings-signin-emails-hint">Have tickets under another email? Add it here.</p>
+        ) : null}
+        <SheetView
+          open={target !== null}
+          onOpenChange={(o) => { if (!o && !busy) setTarget(null); }}
+          title="Remove this email?"
+          testId="settings-signin-email-remove-sheet"
+          footer={
+            <div className="space-y-[8px]">
+              <button type="button" className={DANGER} disabled={busy} onClick={() => void confirmRemove()} data-testid="settings-signin-email-remove-confirm">
+                Remove email
+              </button>
+              <button type="button" className={OUTLINE} disabled={busy} onClick={() => setTarget(null)} data-testid="settings-signin-email-remove-keep">
+                Keep it
+              </button>
+            </div>
+          }
+        >
+          <p className="text-[15px] text-[var(--fg)]">
+            {target ? maskEmail(target.email) : ""} will stop opening this account. Your tickets and profile stay here.
+          </p>
+          {failed && <p role="alert" className={ERR} data-testid="settings-signin-email-remove-error">{REMOVE_FAILED}</p>}
+        </SheetView>
+      </Shell>
+      {changeOpen && fallback}
+    </>
+  );
+}

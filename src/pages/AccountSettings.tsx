@@ -34,6 +34,7 @@ import { ACCOUNT_CONTACT_EMAIL, OTHER_DEVICES_NOT_SIGNED_OUT, deleteRefusalMessa
 import { toast } from "@/hooks/use-toast";
 import { SIGN_OUT_FAILED, useSignOutToHome } from "@/components/account/profiles/signOutToHome";
 import { flags } from "@/lib/featureFlags";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { DANCER_LAYOUT_C_ENABLED } from "@/modules/dancer-app/screens/home/layoutCFlag";
 import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from "@/lib/accountRouting";
 
@@ -396,7 +397,7 @@ function Home() {
   const fromApp = useFromApp();
   return (
     <div className="space-y-[12px]">
-      <EmailSection />
+      {flags.severalEmails ? <Suspense fallback={null}><SignInEmails fallback={<EmailSection />} /></Suspense> : <EmailSection />}
       <VisibilitySection />
       <Section title="Your data">
         <p className={NOTE}>Saves a file with what we hold about you: your profile, ratings and attendance.</p>
@@ -569,6 +570,8 @@ const CRUMBS = { home: "accountSettings", ownership: "accountSettings.delete", d
 const CRUMB_TAP_CSS =
   'nav[aria-label="breadcrumb"] a{min-height:44px}nav[aria-label="breadcrumb"] a:not(.flex){display:inline-block;line-height:44px}';
 
+// Several emails C2: loaded only when flags.severalEmails is ON (OFF = today's EmailSection, no new request).
+const SignInEmails = lazyWithRetry(() => import("@/components/account/SignInEmails"));
 const UnlessBackToMe = lazy(() => import("@/components/account/BackToMe").then((m) => ({ default: m.UnlessBackToMe })));
 
 export const AccountSettingsScreen = ({ view = "home" }: { view?: View }) => {
