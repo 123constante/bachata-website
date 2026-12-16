@@ -2,7 +2,8 @@
 // MediaPipe bundle, wasm and both models are self-hosted under /mediapipe/: prod CSP
 // blocks off-origin hosts. Everything loads lazily, so none of it touches the app bundle.
 // The vision loader below is also used by cutout.ts; hasFace there keeps its own loader.
-// Thresholds were measured on 178 real photos: do not change them.
+// checkFacePhoto's thresholds were measured on 178 real photos: do not change them for
+// that rule. faceFrame.ts (flag facePhoto2) reuses the loaders here with its own rules.
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 
@@ -15,7 +16,7 @@ type Mark = { x: number; y: number };
 
 const MP_BASE = '/mediapipe/0.10.14';
 export const DETECTOR_MODEL = '/mediapipe/models/blaze_face_short_range.tflite';
-const LANDMARKER_MODEL = '/mediapipe/models/face_landmarker.task';
+export const LANDMARKER_MODEL = '/mediapipe/models/face_landmarker.task';
 const SLACK = 0.02; // a face may leave the square by this fraction of its side
 const MIN_WIDTH = 0.15; // face box width / square side
 const SQUARE_MAX = 1000;
@@ -63,7 +64,7 @@ type Mp = {
 };
 
 // A cached loader that forgets a failed load, and (on timeout) one still pending.
-function cached<T>(make: () => Promise<T>) {
+export function cached<T>(make: () => Promise<T>) {
   let p: Promise<T> | null = null;
   let done = false;
   return {
@@ -86,8 +87,8 @@ export async function loadVisionBundle<T extends { FilesetResolver: Mp['FilesetR
   const fs = await mp.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
   return { mp, fs };
 }
-const vision = cached(() => loadVisionBundle());
-const detector = cached(async () => {
+export const vision = cached(() => loadVisionBundle());
+export const detector = cached(async () => {
   const { mp, fs } = await vision.get();
   return mp.FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: DETECTOR_MODEL } });
 });
@@ -96,7 +97,7 @@ const landmarker = cached(async () => {
   return mp.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: LANDMARKER_MODEL }, numFaces: 1 });
 });
 
-function draw(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: number, w: number, h: number) {
+export function draw(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: number, w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
