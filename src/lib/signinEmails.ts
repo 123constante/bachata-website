@@ -5,6 +5,7 @@
 // Behind flags.severalEmails: this module is only loaded (lazy) when the switch is ON.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { maskEmail } from '@/lib/accountSwap';
+import { getSupabase } from '@/integrations/supabase/getSupabase';
 
 export type SigninEmail = { user_id: string; email: string; joined_at: string };
 
@@ -87,5 +88,89 @@ export function distinctMasks(emails: ReadonlyArray<string | null | undefined>):
       }
     }
     if (!grew) return masks;
+  }
+}
+
+// ---- Several emails C3a: the add-another-email calls (server live, switch off in prod). ----
+// Every call returns a plain result and never throws: a throw or a bad reply is 'failed'.
+
+type AddCallFail = { ok: false; error: string };
+export type RequestResult = { ok: true; error?: undefined } | AddCallFail;
+export type ConfirmResult = { ok: true; error?: undefined; needsLogin: boolean; otherUserId: string | null } | AddCallFail;
+export type LoginResult = { ok: true; error?: undefined; otherUserId: string } | AddCallFail;
+export type JoinPreview = { keptUserId: string; canJoin: boolean; refusals: unknown; accounts: unknown };
+export type PreviewResult = { ok: true; error?: undefined; preview: JoinPreview } | AddCallFail;
+export type JoinResult = { ok: true; error?: undefined } | AddCallFail;
+
+const FAILED: AddCallFail = { ok: false, error: 'failed' };
+const asObj = (v: unknown) => ((v && typeof v === 'object' ? v : {}) as Record<string, unknown>);
+const errOf = (d: Record<string, unknown>): AddCallFail => ({ ok: false, error: typeof d.error === 'string' ? d.error : 'failed' });
+
+/** Step 1: email the 6-digit code. */
+export async function requestSigninEmail(email: string): Promise<RequestResult> {
+  try {
+    const { data, error } = await rpcLoose('request_signin_email_v1', { p_email: email });
+    if (error) return FAILED;
+    const d = asObj(data);
+    return d.ok === true ? { ok: true } : errOf(d);
+  } catch {
+    return FAILED;
+  }
+}
+
+/** Step 2: the code works once. needs_login = that email has no login yet. */
+export async function confirmSigninEmail(code: string): Promise<ConfirmResult> {
+  try {
+    const { data, error } = await rpcLoose('confirm_signin_email_v1', { p_code: code });
+    if (error) return FAILED;
+    const d = asObj(data);
+    if (d.ok !== true) return errOf(d);
+    if (d.needs_login === true) return { ok: true, needsLogin: true, otherUserId: null };
+    if (typeof d.other_user_id === 'string') return { ok: true, needsLogin: false, otherUserId: d.other_user_id };
+    return FAILED;
+  } catch {
+    return FAILED;
+  }
+}
+
+/** Step 3: give a login-less email its account. Non-2xx = failed. */
+export async function createSigninLogin(email: string): Promise<LoginResult> {
+  try {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.functions.invoke('account-signin-add', { body: { email } });
+    if (error) return FAILED;
+    const d = asObj(data);
+    if (d.ok === true && typeof d.other_user_id === 'string') return { ok: true, otherUserId: d.other_user_id };
+    return d.ok === false ? errOf(d) : FAILED;
+  } catch {
+    return FAILED;
+  }
+}
+
+/** Step 4: who would be kept, and can the two accounts join. */
+export async function previewSigninJoin(otherUserId: string): Promise<PreviewResult> {
+  try {
+    const { data, error } = await rpcLoose('join_preview_signin_email_v1', { p_other_user_id: otherUserId });
+    if (error) return FAILED;
+    const d = asObj(data);
+    if (d.ok !== true) return errOf(d);
+    return {
+      ok: true,
+      preview: { keptUserId: String(d.kept_user_id ?? ''), canJoin: d.can_join === true, refusals: d.refusals ?? null, accounts: d.accounts ?? null },
+    };
+  } catch {
+    return FAILED;
+  }
+}
+
+/** Step 5: the join. Always both arguments. */
+export async function joinSigninEmail(otherUserId: string, keptUserId: string): Promise<JoinResult> {
+  try {
+    const { data, error } = await rpcLoose('join_signin_email_v1', { p_other_user_id: otherUserId, p_kept_user_id: keptUserId });
+    if (error) return FAILED;
+    const d = asObj(data);
+    return d.ok === true ? { ok: true } : errOf(d);
+  } catch {
+    return FAILED;
   }
 }

@@ -1,8 +1,9 @@
 // Several emails C2: "Your emails" on Account settings (mockup v4 screens 1 to 5).
 // Loaded with lazy() from AccountSettings only when flags.severalEmails is ON; OFF
 // the page renders today's EmailSection and this file is never fetched.
-import { useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SheetView } from "@/modules/organiser/ui";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,13 +26,29 @@ const REMOVE_BTN =
 const OK_FG = "#8fe0b0";
 const OK_BG = "#1f3a2a";
 
+// Only fetched when "Add another email" is tapped.
+const loadAddEmail = () => lazyWithRetry(() => import("@/components/account/AddEmail"));
+const ADD_LOAD_FAILED = "We couldn\u2019t open that. Check your connection and try again.";
+
+/** Local boundary: a lazy chunk that fails to load must not take the whole settings page down. */
+class AddBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export const REMOVE_FAILED = "That didn\u2019t work. Check your connection and try again.";
 
 export type SignInEmailsProps = {
   /** Today's EmailSection: shown when the server switch is off, and under "Change main email". */
   fallback: ReactNode;
-  /** The add flow (next slice). No prop = no add button. */
-  onAdd?: () => void;
 };
 
 function Shell({ children }: { children: ReactNode }) {
@@ -49,7 +66,7 @@ export default function SignInEmails(props: SignInEmailsProps) {
   return <SignInEmailsFor key={user?.id ?? "none"} {...props} />;
 }
 
-function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
+function SignInEmailsFor({ fallback }: SignInEmailsProps) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const queryClient = useQueryClient();
@@ -61,6 +78,9 @@ function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
   });
   const [removed, setRemoved] = useState<string | null>(null);
   const [target, setTarget] = useState<SigninEmail | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [Add, setAdd] = useState(loadAddEmail);
+  const [addFailed, setAddFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [changeOpen, setChangeOpen] = useState(() => !!user?.new_email);
@@ -96,7 +116,7 @@ function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
 
   const { emails, maxEmails } = q.data;
   const total = 1 + emails.length;
-  const showAdd = !!onAdd && total < maxEmails;
+  const showAdd = total < maxEmails;
   const [mainLabel, ...rowLabels] = distinctMasks([user?.email, ...emails.map((e) => e.email)]);
   const labelOf = (e: SigninEmail) => rowLabels[emails.findIndex((x) => x.user_id === e.user_id)] ?? maskEmail(e.email);
 
@@ -159,9 +179,12 @@ function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
           </div>
         ))}
         {showAdd && (
-          <button type="button" className={OUTLINE} onClick={onAdd} data-testid="settings-signin-email-add">
+          <button type="button" className={OUTLINE} onClick={() => { setRemoved(null); setAddFailed(false); setAdding(true); }} data-testid="settings-signin-email-add">
             Add another email
           </button>
+        )}
+        {addFailed && (
+          <p role="alert" className={ERR} data-testid="settings-signin-email-add-error">{ADD_LOAD_FAILED}</p>
         )}
         <button
           type="button"
@@ -173,7 +196,7 @@ function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
           Change main email
         </button>
         {total >= 2 ? (
-          <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails.{onAdd ? ` At ${maxEmails} the add button goes away.` : ""}</p>
+          <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails. At {maxEmails} the add button goes away.</p>
         ) : showAdd ? (
           <p className={NOTE} data-testid="settings-signin-emails-hint">Have tickets under another email? Add it here.</p>
         ) : null}
@@ -200,6 +223,19 @@ function SignInEmailsFor({ fallback, onAdd }: SignInEmailsProps) {
         </SheetView>
       </Shell>
       {changeOpen && fallback}
+      {adding && (
+        <AddBoundary onError={() => { setAdding(false); setAddFailed(true); setAdd(loadAddEmail); }}>
+          <Suspense fallback={null}>
+            <Add
+              onListChanged={() => void queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) })}
+              onClose={(refetch) => {
+                setAdding(false);
+                if (refetch) void queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
+              }}
+            />
+          </Suspense>
+        </AddBoundary>
+      )}
     </>
   );
 }
