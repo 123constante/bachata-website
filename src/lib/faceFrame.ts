@@ -50,6 +50,8 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   if (faces === 1 && people >= 2) return refuse('many');
   if (faces === 2 && people >= 3) return refuse('too-many');
   if (outside !== null && outside > SLACK) return refuse('cut');
+  // Couple asked, one head seen: never pass or zoom that one face under "your faces".
+  if (faces === 2 && boxes.length < 2) return refuse('one-small');
   const s = Math.min(W, H);
   const cx0 = (W - s) / 2;
   const cy0 = (H - s) / 2;

@@ -47,7 +47,7 @@ export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, onUse
       </h3>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center' }}>
         <figure style={{ width: 90, margin: 0, flexShrink: 0 }}>
-          <img ref={originalRef} data-testid="zoom-original" alt="" style={{ display: 'block', width: 90, height: 90, borderRadius: 10, objectFit: 'contain' }} />
+          <img ref={originalRef} data-testid="zoom-original" alt="" style={{ display: 'block', width: 90, height: 90, borderRadius: 10, objectFit: 'cover' }} />
           <figcaption style={caption}>Your photo</figcaption>
         </figure>
         <span aria-hidden="true" style={{ fontSize: 15, lineHeight: '21px' }}>&rarr;</span>

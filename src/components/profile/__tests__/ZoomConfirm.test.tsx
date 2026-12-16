@@ -47,7 +47,8 @@ describe('ZoomConfirm', () => {
     const z = screen.getByTestId('zoom-zoomed') as HTMLImageElement;
     expect(o.getAttribute('src')).toBe('blob:u1');
     expect(z.getAttribute('src')).toBe('blob:u2');
-    expect(o.style).toMatchObject({ width: '90px', height: '90px', borderRadius: '10px', objectFit: 'contain' });
+    // specs 13/20: a 90x90 rounded square, filled; a portrait original never shows as a narrow strip
+    expect(o.style).toMatchObject({ width: '90px', height: '90px', borderRadius: '10px', objectFit: 'cover' });
     expect(z.style).toMatchObject({ height: '150px', borderRadius: '50%', objectFit: 'cover' });
     expect(screen.getByText('→')).toBeTruthy();
   });
