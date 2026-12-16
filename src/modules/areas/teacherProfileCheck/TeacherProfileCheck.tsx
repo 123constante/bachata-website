@@ -57,6 +57,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const [a, setA] = useState<Answers>(EMPTY);
   const [cityName, setCityName] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [zoomWait, setZoomWait] = useState(false);
   const [photoError, setPhotoError] = useState(false);
   // The photo block already shows its own red refusal (face check): then ours is not shown twice.
   const [photoRefused, setPhotoRefused] = useState(false);
@@ -142,7 +143,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       ) : tick('dance_role')}
       {need('avatar_url') ? (
         <div className="space-y-2" ref={photoRef}>
-          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
+          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} onZoomWaitChange={setZoomWait} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
           {!a.avatar_url && !photoBusy && <p className="text-sm text-muted-foreground">+ Add a photo of your face</p>}
           {photoError && (
             <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="teacher-check-photo-error">
@@ -153,7 +154,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
         </div>
       ) : tick('avatar_url')}
       <Button type="submit" className={PILL} disabled={!ready || saving || photoBusy} aria-disabled={!ready || saving || photoBusy}>
-        {photoBusy ? 'Uploading...' : 'Save and open my teacher area'}
+        {photoBusy && !zoomWait ? 'Uploading...' : 'Save and open my teacher area'}
       </Button>
       {saveError && <p role="alert" className="text-sm text-destructive" data-testid="teacher-check-save-error">{SAVE_ERROR}</p>}
       {recheck && <p role="status" className="text-sm text-foreground" data-testid="teacher-check-recheck">{recheck}</p>}
