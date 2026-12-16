@@ -25,7 +25,7 @@ import { isEntryPoint } from './lib/entry-point.mjs';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OWNER = 'src/lib/yearsDancing.ts';
 
-/** debt: W4 migrated the dancerPublicProfile printer behind flags.yearsLadder (flag-OFF branch still prints old text); public-page/model.ts is NOT migrated yet (dancer-app-only slice W4b); delete each entry with its OFF branch when the flag is removed. */
+/** debt: W4 migrated the dancerPublicProfile printer behind flags.yearsLadder (flag-OFF branch still prints old text); W4b migrated public-page/model.ts and DancerPageM1.tsx behind the flag too, but their OFF branches still offend, so entries stay; delete each entry with its OFF branch when the flag is removed. W4d (DancerCards) added no entry: it prints through the lib. */
 export const DEBT = [
   'src/modules/profile/dancerPublicProfile.ts', // :231
   'src/modules/dancer-app/public-page/model.ts', // :363

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { flags } from '@/lib/featureFlags';
+import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { nationalityLabel } from '@/components/people/nationality';
 import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfile';
 import { NO_EXTRAS, buildPublicDancerPage, type ContactLink, type PublicPageExtras } from '@/modules/dancer-app/public-page/model';
@@ -114,7 +116,7 @@ export function DancerCards({ view, extras }: { view: DancerPublicViewModel; ext
   const partner = practice && (practice.lookingFor || list(practice.levels).length || practice.years || list(practice.goals).length || practice.details?.trim()) ? practice : null;
   const roots = nationalityLabel(view.nationality)?.name ?? null;
   const contacts = CONTACT_ORDER.map((kind) => page.contacts.find((c) => c.kind === kind)).filter((c): c is ContactLink => !!c);
-  const years = page.experience ? String(page.experience.years) : null;
+  const years = page.experience ? (flags.yearsLadder ? yearsDancingTextFromYears(page.experience.years) : String(page.experience.years)) : null;
   const dancing = !!(years || page.role || songs.length || families.length || awards.length || page.bio || partner);
 
   return (
