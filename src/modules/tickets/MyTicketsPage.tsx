@@ -215,7 +215,7 @@ function MyTicketsView({ result, authReady, onRetry, today }: {
 }
 
 /** Sign-up poster: the dancer-profile box under the list. Same read and same "unfinished" rule as the dancer app shell; pending / failed read = no box. */
-export function PosterProfileBox() {
+function PosterProfileBox() {
   const { user } = useAuth();
   const viewOnly = useViewOnly();
   const profile = useQuery({ queryKey: myDancerEditKey(user?.id), queryFn: fetchMyDancerEdit, enabled: Boolean(user?.id) && !viewOnly, retry: false });

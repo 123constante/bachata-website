@@ -18,7 +18,7 @@ vi.mock('@/modules/dancer-app/api/rpc', () => ({ fetchMyDancerEdit: (...a: unkno
 vi.mock('@/modules/dancer-app/gate/viewOnly', () => ({ useViewOnly: () => h.viewOnly }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-11-04' }));
 
-import MyTicketsPage from '../MyTicketsPage';
+import MyTicketsPage from '@/modules/tickets/MyTicketsPage';
 
 const row = {
   order_id: 'ord11111-0000-0000-0000-000000000001', event_series_id: 'ser1', event_title: 'Friday Social', occurrence_date: '2026-11-07',
