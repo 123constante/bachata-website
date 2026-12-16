@@ -7,6 +7,7 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import { OTP_CODE_LENGTH, OTP_LIFETIME_SECONDS, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { readRaw, write, readCodeStep, rememberCodeStep, forgetCodeStep } from '@/lib/codeStep';
 import { trackAuthStep } from '@/lib/trackAuthStep';
+import { flags } from '@/lib/featureFlags';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
@@ -166,6 +167,11 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
       trackAuthStep({ step: 'code_ok', outcome: 'ok' });
       // The code is spent now: whatever the hand-over does must never reach the wrong-code path below.
       try {
+        // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
+        if (flags.severalEmails) {
+          const { sessionAfterSwap } = await import('@/lib/accountSwap');
+          if (!(await sessionAfterSwap())) return;
+        }
         await onVerified();
       } catch {
         /* the parent owns its own failures */

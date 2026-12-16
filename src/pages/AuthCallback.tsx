@@ -217,7 +217,17 @@ const AuthCallback = () => {
       clearTimeout(timeout);
       recordCallback("ok");
 
-      const user = session.user;
+      // Several emails C1b: a sign-in with a second email is moved to the main account first, so
+      // nothing below acts on the second one. null = stop (screen 16 shows, or signed out elsewhere).
+      // The dynamic import also keeps every supabase call out of the onAuthStateChange callback's tick.
+      let current = session;
+      if (flags.severalEmails) {
+        const { sessionAfterSwap } = await import("@/lib/accountSwap");
+        current = await sessionAfterSwap();
+        if (!current?.user) return;
+      }
+
+      const user = current.user;
       // Self-claim FIRST (every sign-in; never throws, never holds the sign-in
       // past its timeout), so the persona read below is the linked profile.
       const claim = await claimAtSignIn(queryClient);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { getSwapState, setSwapPhase, settleAccountSwap, subscribeSwapState, type SwapState } from '@/lib/accountSwap';
+import { getSwapState, registerSwapSignOut, setSwapPhase, settleAccountSwap, subscribeSwapState, type SwapState } from '@/lib/accountSwap';
 
 const shell: CSSProperties = {
   position: 'fixed', inset: 0, zIndex: 2147483000,
@@ -30,6 +30,8 @@ export function AccountSwapGate() {
   const { signOut } = useAuth();
   const signOutRef = useRef(signOut);
   useEffect(() => { signOutRef.current = signOut; }, [signOut]);
+  // Sign-in steps that wait for the swap (sessionAfterSwap) sign out the same way.
+  useEffect(() => registerSwapSignOut(() => signOutRef.current()), []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {

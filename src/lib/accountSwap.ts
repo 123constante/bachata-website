@@ -14,6 +14,8 @@ export interface SwapState { phase: SwapPhase; maskedEmail: string }
 const FRESH_SECONDS = 600;
 /** verifyOtp gets this long before the swap counts as failed (screen 15 has no button). */
 export const VERIFY_LIMIT_MS = 15_000;
+/** Each ask to account-signin-swap is aborted after this long (functions-js `timeout`). */
+export const ASK_LIMIT_MS = 10_000;
 
 let state: SwapState = { phase: 'idle', maskedEmail: '' };
 const listeners = new Set<(s: SwapState) => void>();
@@ -69,7 +71,8 @@ type Answer =
 
 async function askOnce(): Promise<Answer> {
   try {
-    const { data, error } = await supabase.functions.invoke('account-signin-swap', { method: 'POST' });
+    // An ask that never answers must not hold the screen: the abort lands in no-answer below.
+    const { data, error } = await supabase.functions.invoke('account-signin-swap', { method: 'POST', timeout: ASK_LIMIT_MS });
     if (!error) return { kind: 'answer', data: (data ?? null) as never };
     const ctx = (error as { context?: unknown }).context;
     const status = ctx instanceof Response ? ctx.status : undefined;
@@ -167,8 +170,39 @@ export function settleAccountSwap(session: Session | null | undefined, signOut: 
   return p;
 }
 
+// C1b: sign-in steps (AuthCallback, the typed-code screen) wait for the swap.
+let registeredSignOut: SwapSignOut | null = null;
+
+/** The gate registers the app's signOut (it clears the person's data too). */
+export function registerSwapSignOut(fn: SwapSignOut): void {
+  registeredSignOut = fn;
+}
+
+async function readSession(): Promise<Session | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The session sign-in steps may act on: after any swap to the main account.
+ * null means stop: the gate shows the failed screen, or the person was signed out elsewhere.
+ */
+export async function sessionAfterSwap(): Promise<Session | null> {
+  const session = await readSession();
+  if (!session) return null;
+  const signOut: SwapSignOut = registeredSignOut ?? (() => supabase.auth.signOut({ scope: 'local' }));
+  const result = await settleAccountSwap(session, signOut);
+  if (result === 'failed') return null;
+  return readSession();
+}
+
 /** Test-only reset of module state. */
 export function __resetAccountSwapForTests(): void {
+  registeredSignOut = null;
   inFlight.clear();
   settled.clear();
   listeners.clear();
