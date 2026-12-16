@@ -11,6 +11,8 @@ import { motion } from "framer-motion";
 import { calculateDuration } from "@/components/profile/ExperiencePicker";
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { NationalityFlag, TILE_FLAG_SIZE } from '@/components/people/NationalityFlag';
+import { flags } from '@/lib/featureFlags';
+import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { LEVEL_RETIRED_ENABLED } from '@/lib/levelRetiredFlag';
 import { partnerYearsLabel } from '@/modules/profile/dancerPublicProfile';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
@@ -20,6 +22,7 @@ interface DancerProfileGridProps {
 }
 
 const yearsDancingText = (years: string): string => {
+  if (flags.yearsLadder) return yearsDancingTextFromYears(years) ?? '';
   const n = Number(years);
   if (n < 1) return 'Under 1 year dancing';
   return n === 1 ? '1 year dancing' : `${n} years dancing`;
@@ -97,10 +100,10 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
     (LEVEL_RETIRED_ENABLED ? partnerYearsLabel(dancer.partnerYearsMin, dancer.partnerYearsMax) !== null : dancer.partnerSearchLevel.length > 0) ||
     !!dancer.partnerDetailsText;
 
-  const experienceDuration = calculateDuration(dancer.dancingStartDate);
+  const experienceDuration = flags.yearsLadder ? null : calculateDuration(dancer.dancingStartDate);
   const experienceYears = experienceDuration?.years ?? (dancer.yearsDancing ? Number(dancer.yearsDancing) : null);
   const experienceMonths = experienceDuration?.months ?? null;
-  const hasExperience = typeof experienceYears === 'number' && Number.isFinite(experienceYears) && experienceYears >= 0;
+  const hasExperience = typeof experienceYears === 'number' && Number.isFinite(experienceYears) && experienceYears >= 0 && (!flags.yearsLadder || yearsDancingText(String(experienceYears)) !== '');
 
   const getExperienceLevel = (years: number) => {
     if (years >= 8) return { label: 'Veteran', color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/30' };
@@ -187,10 +190,10 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
                   {dancer.partnerRole}
                 </div>
               )}
-              {dancer.yearsDancing && (
+              {(flags.yearsLadder ? yearsDancingText(dancer.yearsDancing ?? '') !== '' : dancer.yearsDancing) && (
                 <div className="text-sm text-muted-foreground flex items-center gap-1">
-                  {LEVEL_RETIRED_ENABLED ? (
-                    <span className="font-semibold text-primary">{yearsDancingText(dancer.yearsDancing)}</span>
+                  {LEVEL_RETIRED_ENABLED || flags.yearsLadder ? (
+                    <span className="font-semibold text-primary">{yearsDancingText(dancer.yearsDancing ?? '')}</span>
                   ) : (
                     <><span className="font-semibold text-primary">{dancer.yearsDancing}</span> years dancing</>
                   )}
@@ -337,7 +340,7 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
               </div>
               <div className="mt-auto">
                 <div className="flex items-baseline gap-1">
-                  {LEVEL_RETIRED_ENABLED ? (
+                  {LEVEL_RETIRED_ENABLED || flags.yearsLadder ? (
                     <span className="text-lg font-black text-primary">{yearsDancingText(String(experienceYears))}</span>
                   ) : (
                     <>
@@ -345,7 +348,7 @@ export const DancerProfileGrid = ({ dancer }: DancerProfileGridProps) => {
                       <span className="text-sm font-medium text-muted-foreground">{experienceYears === 1 ? 'Year' : 'Years'}</span>
                     </>
                   )}
-                  {!LEVEL_RETIRED_ENABLED && experienceMonths !== null && experienceMonths > 0 && (
+                  {!LEVEL_RETIRED_ENABLED && !flags.yearsLadder && experienceMonths !== null && experienceMonths > 0 && (
                     <>
                       <span className={`text-lg font-bold ${level.color} ml-1`}>{experienceMonths}</span>
                       <span className="text-xs text-muted-foreground">{experienceMonths === 1 ? 'Mo' : 'Mo'}</span>

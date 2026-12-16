@@ -25,7 +25,7 @@ import { isEntryPoint } from './lib/entry-point.mjs';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OWNER = 'src/lib/yearsDancing.ts';
 
-/** debt, remove in W4 (file:line as of 2026-12-16). */
+/** debt: W4 migrated the dancerPublicProfile printer behind flags.yearsLadder (flag-OFF branch still prints old text); public-page/model.ts is NOT migrated yet (dancer-app-only slice W4b); delete each entry with its OFF branch when the flag is removed. */
 export const DEBT = [
   'src/modules/profile/dancerPublicProfile.ts', // :231
   'src/modules/dancer-app/public-page/model.ts', // :363

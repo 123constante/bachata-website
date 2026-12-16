@@ -38,6 +38,16 @@ export function yearsDancingText(startYear: unknown, now?: number): string | nul
   return n === 1 ? '1 year' : `${n} years`;
 }
 
+/**
+ * The public text from the legacy view-model string ("4" = now - stored start year),
+ * for printers that are handed dancerView.yearsDancing. Maps back to the start year
+ * and goes through yearsDancingText, so junk/blank/negative/pre-1950 -> null.
+ */
+export function yearsDancingTextFromYears(raw: unknown, now?: number): string | null {
+  const n = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : typeof raw === 'number' ? raw : NaN;
+  return Number.isInteger(n) ? yearsDancingText(clampNow(now) - n, now) : null;
+}
+
 /** Rows N = 0..now-1950 for the ladder. */
 export function ladderRows(now?: number): LadderRow[] {
   const cur = clampNow(now);
