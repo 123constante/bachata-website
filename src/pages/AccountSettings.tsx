@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -488,6 +488,7 @@ export function Delete() {
 
   return (
     <div className="space-y-[12px]">
+      {flags.severalEmails && <NoteBoundary><Suspense fallback={null}><DeleteEmailsNote /></Suspense></NoteBoundary>}
       <Section title="What happens" testId="delete-lost">
         <ul className="list-disc space-y-[4px] pl-[20px] text-[14px] text-[var(--fg)]">
           <li>Your profile is hidden from everyone straight away, and you are signed out on every device.</li>
@@ -572,6 +573,18 @@ const CRUMB_TAP_CSS =
 
 // Several emails C2: loaded only when flags.severalEmails is ON (OFF = today's EmailSection, no new request).
 const SignInEmails = lazyWithRetry(() => import("@/components/account/SignInEmails"));
+const DeleteEmailsNote = lazyWithRetry(() => import("@/components/account/DeleteEmailsNote"));
+
+/** A failed chunk shows nothing: the delete page keeps working without the note. */
+class NoteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 const UnlessBackToMe = lazy(() => import("@/components/account/BackToMe").then((m) => ({ default: m.UnlessBackToMe })));
 
 export const AccountSettingsScreen = ({ view = "home" }: { view?: View }) => {
