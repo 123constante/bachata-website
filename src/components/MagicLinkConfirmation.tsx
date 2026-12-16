@@ -122,6 +122,9 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     return () => clearInterval(id);
   }, [countdown]);
 
+  // The raffle neon screen follows a scrolled email screen; start it at the top.
+  useEffect(() => { if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) window.scrollTo(0, 0); }, [raffleClaim]);
+
   const verify = async (token: string) => {
     if (verifying.current || locked) return;
     verifying.current = true;
