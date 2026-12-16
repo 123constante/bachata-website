@@ -26,6 +26,7 @@ const MIN_SIDE = 200; // a zoom square smaller than this is too blurry: far
 const SQUARE_MAX = 1000;
 const WHOLE_MAX = 1600;
 const OUT_MAX = 1024;
+const FIT_PX = 1; // a face may pass the zoom square edge by this many pixels (rounding)
 const LIMIT_MS = 8000;
 
 const refuse = (reason: FrameRefusal): FrameJudgement => ({ kind: 'refused', reason });
@@ -60,7 +61,7 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
     const want = Math.min(b.width / FILL, s);
     const sq = place(b.originX + b.width / 2, b.originY + b.height / 2 - LIFT * want, want, W, H);
     if (sq.side < MIN_SIDE) return refuse('far');
-    if (!within(b, sq.x, sq.y, sq.side, 0)) return refuse('cut');
+    if (!within(b, sq.x, sq.y, sq.side, FIT_PX)) return refuse('cut');
     return { kind: 'zoom', square: sq };
   }
 
@@ -74,10 +75,25 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   const x1 = Math.max(a.originX + a.width, b.originX + b.width) + pad;
   const y1 = Math.max(a.originY + a.height, b.originY + b.height) + pad;
   const sq = place((x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0), W, H);
-  const small = (f: Box) => f.width / sq.side < PAIR_WIDTH || !within(f, sq.x, sq.y, sq.side, 0);
+  const small = (f: Box) => f.width / sq.side < PAIR_WIDTH || !within(f, sq.x, sq.y, sq.side, FIT_PX);
   if (small(a) || small(b)) return refuse('one-small');
   if (sq.side < MIN_SIDE) return refuse('far');
   return { kind: 'zoom', square: sq };
+}
+
+/** Adds the boxes of `more` that are not the same head as one already in `boxes`
+ * (centres closer than half the smaller box width). */
+export function mergeBoxes(boxes: Box[], more: Box[]): Box[] {
+  const out = [...boxes];
+  for (const m of more) {
+    const same = out.some((b) => {
+      const dx = b.originX + b.width / 2 - (m.originX + m.width / 2);
+      const dy = b.originY + b.height / 2 - (m.originY + m.height / 2);
+      return Math.hypot(dx, dy) < Math.min(b.width, m.width) / 2;
+    });
+    if (!same) out.push(m);
+  }
+  return out;
 }
 
 /** How far the face oval leaves the whole picture, as a fraction of its short side. */
@@ -121,7 +137,11 @@ async function frameFile(file: Blob, faces: 1 | 2): Promise<FrameResult> {
           : [],
       );
     let boxes = look((W - s) / 2, (H - s) / 2);
-    if (boxes.length === 0 && H > W) boxes = look(0, 0);
+    // An off-centre face, or a partner outside the centre square: look at both end squares too.
+    if (W !== H && (boxes.length === 0 || (faces === 2 && boxes.length < 2))) {
+      boxes = mergeBoxes(boxes, look(0, 0));
+      boxes = mergeBoxes(boxes, W > H ? look(W - s, 0) : look(0, H - s));
+    }
     let meshCount = 0;
     let outside: number | null = null;
     if (boxes.length > 0) {

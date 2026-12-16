@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { judgeFrame, ovalOffPicture } from '../faceFrame';
+import { judgeFrame, mergeBoxes, ovalOffPicture } from '../faceFrame';
 import { OVAL, type Box } from '../facePhoto';
 
 const URL_ = '/mediapipe/0.10.14/vision_bundle.mjs';
@@ -46,6 +46,11 @@ const rows: Row[] = [
   ['couple, both tiny: far', { faces: 2, boxes: [box(400, 400, 40), box(460, 400, 40)] }, no('far')],
   ['couple, two meshes but one box: one-small', { faces: 2, boxes: [box(300, 300, 400)], meshCount: 2 }, no('one-small')],
   ['couple, an oval off the picture: cut', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)], outside: 0.03 }, no('cut')],
+  // 1px of slack on the zoom fit (s1)
+  ['one face 1px past the zoom square: zoom', { boxes: [box(-1, 450, 100)] }, zoom(0, 390, 200)],
+  ['one face 2px past the zoom square: cut', { boxes: [box(-2, 450, 100)] }, no('cut')],
+  ['couple, a face 1px past the zoom square: zoom', { width: 2000, height: 1000, faces: 2, boxes: [box(1500, 400, 200), box(1801, 400, 200)] }, zoom(1339, 170, 661)],
+  ['couple, a face 2px past the zoom square: one-small', { width: 2000, height: 1000, faces: 2, boxes: [box(1500, 400, 200), box(1802, 400, 200)] }, no('one-small')],
   ['couple at the landscape edge: square clamped inside', { width: 2000, height: 1000, faces: 2, boxes: [box(1500, 400, 200), box(1750, 400, 200)] }, zoom(1390, 195, 610)],
 ];
 
@@ -60,6 +65,20 @@ describe('judgeFrame', () => {
       expect(x + side).toBeLessThanOrEqual(i.width ?? 1000);
       expect(y + side).toBeLessThanOrEqual(i.height ?? 1000);
     }
+  });
+});
+
+describe('mergeBoxes drops a second sighting of the same head', () => {
+  it('centres closer than half the smaller width are one head', () => {
+    const a = box(100, 100, 200); // centre 200,200
+    expect(mergeBoxes([a], [box(140, 100, 180)])).toEqual([a]); // centre 230,190: 31.6 < 90
+    expect(mergeBoxes([a], [box(195, 100, 200)])).toEqual([a]); // 95 apart, under 100: one head
+  });
+  it('exactly half the smaller width apart is two heads; nothing found adds nothing', () => {
+    const a = box(100, 100, 200);
+    expect(mergeBoxes([a], [box(200, 100, 200)])).toEqual([a, box(200, 100, 200)]);
+    expect(mergeBoxes([a], [])).toEqual([a]);
+    expect(mergeBoxes([], [a])).toEqual([a]);
   });
 });
 
@@ -144,14 +163,43 @@ describe('frameFacePhoto', () => {
     expect(canvases.at(-1)!.draws[0]).toEqual([1100, 480, 400, 400, 0, 0, 400, 400]);
     expect(report).not.toHaveBeenCalled();
   });
-  it('portrait with no face in the centre looks once more at the top square', async () => {
+  it('portrait with no face in the centre looks at the top and bottom squares', async () => {
     bmp = { width: 1000, height: 2000, close: vi.fn() };
-    const b = bundle([[], [box(400, 100, 300)]]);
+    const b = bundle([[], [box(400, 100, 300)], []]);
     vi.doMock(URL_, () => b.mod);
     const { frameFacePhoto } = await import('../faceFrame');
     expect(await run(frameFacePhoto(new Blob(['x'])))).toMatchObject({ kind: 'zoom', square: { x: 250, y: 0, side: 600 } });
-    expect(b.detect).toHaveBeenCalledTimes(2);
+    expect(b.detect).toHaveBeenCalledTimes(3);
     expect(canvases[1].draws[0]).toEqual([0, 0, 1000, 1000, 0, 0, 1000, 1000]);
+    expect(canvases[2].draws[0]).toEqual([0, 1000, 1000, 1000, 0, 0, 1000, 1000]);
+  });
+  it('landscape: a face off the centre square, found in the left square, zooms', async () => {
+    bmp = { width: 4000, height: 2000, close: vi.fn() };
+    // centre x 1000..3000: nothing. Left 0..2000 at k = 2: (100,300,100) -> (200,600,200).
+    const b = bundle([[], [box(100, 300, 100)], []]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toMatchObject({ kind: 'zoom', square: { x: 100, y: 480, side: 400 } });
+    expect(b.detect).toHaveBeenCalledTimes(3);
+    expect(canvases[1].draws[0]).toEqual([0, 0, 2000, 2000, 0, 0, 1000, 1000]);
+    expect(canvases[2].draws[0]).toEqual([2000, 0, 2000, 2000, 0, 0, 1000, 1000]);
+  });
+  it('couple split across the halves: the partner outside the centre is found, the repeat sighting dropped', async () => {
+    bmp = { width: 4000, height: 2000, close: vi.fn() };
+    // A at (1600,600,400): centre local (300,300,200), left local (800,300,200). B at (2200,600,400): right local (100,300,200).
+    const b = bundle([[box(300, 300, 200)], [box(800, 300, 200)], [box(100, 300, 200)]], [mesh([[0.5, 0.5]]), mesh([[0.5, 0.5]])]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    expect(await run(frameFacePhoto(new Blob(['x']), { faces: 2 }))).toMatchObject({ kind: 'zoom', square: { x: 1440, y: 140, side: 1320 } });
+    expect(b.detect).toHaveBeenCalledTimes(3);
+  });
+  it('one face found in the centre: the end squares are not searched', async () => {
+    bmp = { width: 4000, height: 2000, close: vi.fn() };
+    const b = bundle([[box(100, 300, 100)]]);
+    vi.doMock(URL_, () => b.mod);
+    const { frameFacePhoto } = await import('../faceFrame');
+    await run(frameFacePhoto(new Blob(['x'])));
+    expect(b.detect).toHaveBeenCalledTimes(1);
   });
   it('a refusal is reported with the fixed tag; the mesh is never loaded with no box', async () => {
     const b = bundle([[]]);
