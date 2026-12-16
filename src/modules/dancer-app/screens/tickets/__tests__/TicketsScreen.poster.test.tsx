@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-describe('flag OFF: today’s screen exactly', () => {
+describe('flag OFF: today\u2019s screen exactly', () => {
   it('shows the amber bar and the old card, no poster box', async () => {
     h.poster = false;
     own([row('1')]);
