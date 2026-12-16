@@ -198,8 +198,9 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     expect(sha('shared/sessionProof.ts')).toBe('a5b3134170b5890e6915789351a06b07999c2f62b165d8d7cc5ae8cef00737d5');
     // The one change since main: its spinners stop under reduced motion (F-INT B-N6); P464 added the opt-in createUser prop for the claim link;
     // claim anyone W1 (PR #3352) added the opt-in `look` prop (codeProofPlain) for the claim screen. Without `look` the old render is untouched.
+    // the onSendFailed prop (claim anyone screen fixes) hides the claim page line after a failed first send
     const proof = createHash('sha256').update(read('shared/components/EmailCodeProof.tsx').replace(/ motion-reduce:animate-none/g, '')).digest('hex');
-    expect(proof).toBe('4aaf38f602c3ab10bb1ebf7bdbfb6b02a71df2d5a306f80749f3b9c3fae7e64f');
+    expect(proof).toBe('2c62f5cc6f7242e8e16a3a015cba02ffd4b8361bbacf538e3f5c60986b805646');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {

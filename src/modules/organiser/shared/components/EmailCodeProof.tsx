@@ -44,7 +44,7 @@ export type CodeProofLook = typeof codeProofPlain;
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook }) {
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,6 +72,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     });
     setBusy(false);
     if (sendError) {
+      onSendFailed?.(!sent);
       if (isSignupAllowlistRefusal(sendError, createUser)) {
         setError(`${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`);
         return;
@@ -79,6 +80,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
       setError('We could not send the code. Please try again in a moment.');
       return;
     }
+    onSendFailed?.(false);
     setSent(true);
     setCooldown(RESEND_COOLDOWN_SECONDS);
   };

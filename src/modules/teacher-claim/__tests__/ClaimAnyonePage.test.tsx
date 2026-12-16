@@ -24,10 +24,10 @@ vi.mock('@/lib/seo/useSeo', () => ({ useSeo: seo }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => {} }));
 const auth = vi.hoisted(() => ({ user: null as null | { id: string; email: string } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: 'ready' }) }));
-const proof = vi.hoisted(() => ({ onProven: null as null | (() => void), look: undefined as unknown }));
+const proof = vi.hoisted(() => ({ onProven: null as null | (() => void), look: undefined as unknown, onSendFailed: undefined as undefined | ((f: boolean) => void) }));
 vi.mock('@/modules/organiser/shared/components/EmailCodeProof', () => ({
   codeProofPlain: { box: 'plain' },
-  EmailCodeProof: ({ onProven, look }: { onProven: () => void; look?: unknown }) => { proof.onProven = onProven; proof.look = look; return <div>code-proof</div>; },
+  EmailCodeProof: ({ onProven, look, onSendFailed }: { onProven: () => void; look?: unknown; onSendFailed?: (f: boolean) => void }) => { proof.onProven = onProven; proof.look = look; proof.onSendFailed = onSendFailed; return <div>code-proof</div>; },
 }));
 const invalidate = vi.hoisted(() => vi.fn());
 const qc = vi.hoisted(() => ({ invalidateQueries: invalidate }));
@@ -85,7 +85,7 @@ describe('screens', () => {
     page();
     expect(await screen.findByTestId('claim-nophoto')).toBeTruthy();
     expect(screen.queryByTestId('claim-photo')).toBeNull();
-    expect(screen.getByText('Create an account to take over this page. You can add your photo next.')).toBeTruthy();
+    expect(screen.getByText('Create an account to take over this page. You can add your photo next. This link works once.')).toBeTruthy();
   });
   it('wait: one moment while the peek loads', () => {
     api.peek.mockReturnValue(new Promise(() => {}));
@@ -196,6 +196,17 @@ describe('failures', () => {
     act(() => proof.onProven?.());
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
     expect(api.redeem).toHaveBeenCalledTimes(2);
+  });
+  it('failed first send hides the sign-in line, a later successful send shows it again', async () => {
+    api.redeem.mockResolvedValueOnce({ status: 'email_unproven', ok: false, roles: [] });
+    await press();
+    await screen.findByTestId('claim-unproven');
+    act(() => proof.onSendFailed?.(true));
+    expect(screen.queryByTestId('claim-unproven')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeTruthy();
+    expect(screen.getByText('code-proof')).toBeTruthy();
+    act(() => proof.onSendFailed?.(false));
+    expect(screen.getByTestId('claim-unproven')).toBeTruthy();
   });
   it('email_unproven: code screen, then proven redeems again', async () => {
     api.redeem.mockResolvedValueOnce({ status: 'email_unproven', ok: false, roles: [] });

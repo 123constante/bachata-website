@@ -20,7 +20,27 @@ beforeEach(() => {
   auth.signInWithOtp.mockReset().mockResolvedValue({ error: null });
   auth.verifyOtp.mockReset().mockResolvedValue({ error: null });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+describe('EmailCodeProof onSendFailed', () => {
+  it('reports a failed first send, a success, and a failed resend', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onSendFailed = vi.fn();
+    render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} onSendFailed={onSendFailed} />);
+    auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'boom' } });
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    await waitFor(() => expect(onSendFailed).toHaveBeenLastCalledWith(true));
+    fireEvent.click(screen.getByTestId('email-code-send'));
+    await screen.findByTestId('email-code-input');
+    expect(onSendFailed).toHaveBeenLastCalledWith(false);
+    // Resend (after the cooldown) that fails: reported as not-a-first-send failure.
+    for (let i = 0; i < 31; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'boom' } });
+    fireEvent.click(screen.getByTestId('email-code-resend'));
+    await waitFor(() => expect(onSendFailed).toHaveBeenCalledTimes(3));
+    expect(onSendFailed).toHaveBeenLastCalledWith(false);
+  });
+});
 
 describe('EmailCodeProof code length (S7)', () => {
   it('does not promise or cap 6 digits', async () => {
