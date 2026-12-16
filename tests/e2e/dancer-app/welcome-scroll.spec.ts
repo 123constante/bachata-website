@@ -121,10 +121,11 @@ for (const size of SIZES) {
       await reach(page, page.getByTestId('onboarding-skip'));
 
       // Back to the partner pop-up with the app tab bar showing: Save must not sit under it.
-      await page.getByTestId('onboarding-back').click();
+      await page.goto('/app/welcome');
       await step('onboarding-photo');
       await page.getByTestId('onboarding-back').click();
       await step('onboarding-partner');
+      await expect(page.locator('.da-tabs')).toBeVisible();
       await page.getByTestId('onboarding-partner-yes').click();
       await reach(page, save, sheet);
     });
