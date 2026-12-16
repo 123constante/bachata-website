@@ -5,8 +5,10 @@ import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { flags as featureFlags } from '@/lib/featureFlags';
 import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
+import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
 import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
+import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
 import { ProfileStep, type StepProps } from './ProfileStep';
 import { cutOutPerson, hasFace } from './cutout';
 import { CutoutPreview, FaceGuide } from './PhotoCutoutPreview';
@@ -24,7 +26,13 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
   const has = value !== '';
   const [cut, setCut] = useState<{ blob: Blob; url: string } | null>(null);
   // flags.facePhoto only (face-photo s7): one-face check on the ORIGINAL file, before cut-out and upload.
-  const face = featureFlags.facePhoto;
+  // flags.facePhoto2 (brief face-photo2-s3) wins over flags.facePhoto: the photo is framed before cut-out and upload.
+  const face2 = featureFlags.facePhoto2;
+  const face = featureFlags.facePhoto || face2;
+  const frame = useFaceRefusal<FrameRefusal>();
+  // The zoomed square waiting for "Use this photo" (nothing uploads without the tap).
+  const [zoom, setZoom] = useState<{ original: File; blob: Blob } | null>(null);
+  const pickRef = useRef(0);
   const [checking, setChecking] = useState(false);
   const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const [accepted, setAccepted] = useState(false);
@@ -153,22 +161,108 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
     }
   };
 
+  // flags.facePhoto2: frame BEFORE cut-out and upload (faces 1). ok = the facePhoto path; refused =
+  // no cut-out, no upload, old photo stays; zoom = only the zoomed square, and only after a tap.
+  // With raffleCutout the cut-out of the zoomed square is the one confirm; no cut-out = ZoomConfirm.
+  // Continue waits from the pick until the zoom is used or dropped; leaving ignores the answer.
+  const pickFrame = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || lockRef.current) return;
+    const mine = ++pickRef.current;
+    const live = () => mountedRef.current && pickRef.current === mine;
+    lockRef.current = true;
+    setBusy(true);
+    setChecking(true);
+    setError(null);
+    frame.clear();
+    clearCut(); // a new pick replaces an earlier cut-out preview whatever its answer
+    let stage: 'validate' | 'upload' = 'validate';
+    try {
+      const check = validateImageFile(file);
+      if (check.ok === false) throw new Error(check.message);
+      const r = await frameFacePhoto(file, { faces: 1 });
+      if (!live()) return;
+      setChecking(false);
+      if (r.kind === 'refused') {
+        frame.refuse(r.reason, file);
+        return;
+      }
+      stage = 'upload';
+      const zoomed = r.kind === 'zoom' ? r.blob : null;
+      if (featureFlags.raffleCutout) {
+        const png = await cutOutPerson(zoomed ? new File([zoomed], 'zoom.jpg', { type: zoomed.type || 'image/jpeg' }) : file);
+        if (!live()) return;
+        if (png) {
+          clearCut();
+          setCut({ blob: png, url: URL.createObjectURL(png) });
+          return;
+        }
+      }
+      if (zoomed) {
+        clearCut();
+        setZoom({ original: file, blob: zoomed });
+        return;
+      }
+      const ext = file.name.split('.').pop();
+      await upload(file, ext ?? 'jpg');
+      if (live()) setAccepted(true);
+    } catch (err: unknown) {
+      if (live()) fail(stage, err);
+    } finally {
+      lockRef.current = false;
+      if (mountedRef.current) {
+        setChecking(false);
+        setBusy(false);
+      }
+    }
+  };
+  const sendZoom = async () => {
+    if (!zoom || lockRef.current) return;
+    lockRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await upload(zoom.blob, 'jpg');
+      if (!mountedRef.current) return;
+      setZoom(null);
+      setAccepted(true);
+    } catch (err: unknown) {
+      // Stays on the zoom step so "Use this photo" can be tapped again.
+      if (mountedRef.current) fail('upload', err);
+    } finally {
+      lockRef.current = false;
+      if (mountedRef.current) setBusy(false);
+    }
+  };
+  const dropZoom = () => {
+    if (lockRef.current) return;
+    setError(null);
+    setZoom(null);
+    library.current?.click();
+  };
+  // The face2 cut-out preview stands in for the zoom confirm: Continue waits on it too.
+  const waiting = !!zoom || (face2 && !!cut);
+
   const btn = 'min-h-[52px] flex-1 rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] text-[15px] font-bold disabled:opacity-50';
   const accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
-  const onPick = face ? pickFace : pick;
+  const onPick = face2 ? pickFrame : face ? pickFace : pick;
   return (
     <ProfileStep
       chrome={chrome}
       heading="Add a photo of you"
-      canContinue={has && !busy}
+      canContinue={has && !busy && !waiting}
       onContinue={onContinue}
       continueLabel={face && checking ? <>Checking your photo&hellip;</> : undefined}
     >
-      {face && <FaceRule />}
-      {face && !accepted && <FaceExamples />}
+      {face2 && zoom && (
+        <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone="dark" busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
+      )}
+      {face && !zoom && <FaceRule v2={face2} />}
+      {face && !zoom && (face2 ? !has : !accepted) && <FaceExamples v2={face2} />}
       {featureFlags.raffleCutout && cut && <CutoutPreview url={cut.url} busy={busy} onUse={useCut} onRetry={clearCut} />}
-      {featureFlags.raffleCutout && !cut && !has && <FaceGuide />}
-      {!(featureFlags.raffleCutout && cut) && (
+      {featureFlags.raffleCutout && !cut && !has && !zoom && <FaceGuide />}
+      {!(featureFlags.raffleCutout && cut) && !zoom && (
       <div className="flex justify-center">
         <PersonAvatar photoUrl={value || null} name={name} size={190} loading="eager" />
       </div>
@@ -177,6 +271,7 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
         <p role="alert" className="text-center text-[14px] font-semibold leading-[1.3] text-[#ff8a9d]">We could not see your face. Add a clear photo of your face.</p>
       )}
 
+      {!zoom && (
       <div className="flex gap-[10px]">
         <button type="button" className={btn} disabled={busy} onClick={() => camera.current?.click()}>
           {has ? 'Retake photo' : 'Take a photo'}
@@ -185,9 +280,13 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
           {has ? 'Choose another' : 'Choose from library'}
         </button>
       </div>
+      )}
       <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={onPick} />
       <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={onPick} />
-      {face && refusal && (
+      {face2 && frame.refusal && (
+        <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone="dark" showHelp={frame.refusals >= 2} />
+      )}
+      {face && !face2 && refusal && (
         <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone="dark" showHelp={refusals >= 2} />
       )}
       {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}

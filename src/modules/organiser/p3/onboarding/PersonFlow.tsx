@@ -7,8 +7,10 @@ import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { flags } from '@/lib/featureFlags';
 import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule } from '@/components/profile/FacePhotoParts';
+import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
+import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
 import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
+import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
 import { wizardCountries, type WizardCountry as Country } from '../../wizard/wizardCountries';
 import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS } from '../shell/paths';
@@ -368,7 +370,8 @@ function Tile({ role, on, onClick, label, help, testId }: { role: 'radio' | 'che
   );
 }
 
-type PhotoBusy = 'checking' | 'uploading' | null;
+// 'zoom' (flags.facePhoto2): the zoomed square waits for "Use this photo"; Continue waits too.
+type PhotoBusy = 'checking' | 'zoom' | 'uploading' | null;
 
 function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string>; theme: 'light' | 'dark'; onBusy: (b: PhotoBusy) => void }) {
   const camera = useRef<HTMLInputElement>(null);
@@ -376,9 +379,14 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // flags.facePhoto (brief face-photo-s6): the one-face check runs before the upload; a refused photo is never uploaded.
-  const face = flags.facePhoto;
+  // flags.facePhoto2 (brief face-photo2-s3) wins over it: the photo is framed first (faces 1).
+  const face2 = flags.facePhoto2;
+  const face = flags.facePhoto || face2;
   const [checking, setChecking] = useState(false);
   const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
+  const frame = useFaceRefusal<FrameRefusal>();
+  const [zoom, setZoom] = useState<{ original: File; blob: Blob } | null>(null);
+  const zoomRef = useRef(false);
   const [accepted, setAccepted] = useState(false);
   const liveRef = useRef(true);
   const runningRef = useRef(false);
@@ -389,7 +397,7 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
     return () => {
       // Back / Escape mid-check or mid-upload: the answer is ignored, the parent is released now.
       liveRef.current = false;
-      if (runningRef.current) busyCb.current(null);
+      if (runningRef.current || zoomRef.current) busyCb.current(null);
     };
   }, []);
   const onFaceFile = async (file: File) => {
@@ -430,10 +438,91 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       }
     }
   };
+  const send = (file: File) => {
+    const ext = file.name.split('.').pop() ?? 'jpg';
+    return upload ? upload(file) : uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${ext}`);
+  };
+  // flags.facePhoto2: ok uploads as picked; refused never uploads (the old photo stays); zoom holds
+  // the parent until "Use this photo" uploads the zoomed square, or "Choose another photo" drops it.
+  const onFrameFile = async (file: File) => {
+    if (runningRef.current) return;
+    const check = validateImageFile(file);
+    if (check.ok === false) {
+      setErr(check.message);
+      return;
+    }
+    runningRef.current = true;
+    frame.clear();
+    setErr(null);
+    setChecking(true);
+    onBusy('checking');
+    try {
+      const r = await frameFacePhoto(file, { faces: 1 });
+      if (!liveRef.current) return;
+      if (r.kind === 'refused') {
+        frame.refuse(r.reason, file);
+        return;
+      }
+      if (r.kind === 'zoom') {
+        zoomRef.current = true;
+        setZoom({ original: file, blob: r.blob });
+        return;
+      }
+      setChecking(false);
+      setBusy(true);
+      onBusy('uploading');
+      const u = await send(file);
+      if (!liveRef.current) return;
+      onUrl(u);
+      setAccepted(true);
+    } catch (x) {
+      if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
+    } finally {
+      if (liveRef.current) {
+        runningRef.current = false;
+        setChecking(false);
+        setBusy(false);
+        onBusy(zoomRef.current ? 'zoom' : null);
+      }
+    }
+  };
+  const sendZoom = async () => {
+    if (!zoom || runningRef.current) return;
+    runningRef.current = true;
+    setBusy(true);
+    setErr(null);
+    onBusy('uploading');
+    try {
+      const u = await send(new File([zoom.blob], 'photo.jpg', { type: zoom.blob.type || 'image/jpeg' }));
+      if (!liveRef.current) return;
+      onUrl(u);
+      zoomRef.current = false;
+      setZoom(null);
+      setAccepted(true);
+    } catch (x) {
+      // Stays on the zoom step so "Use this photo" can be tapped again.
+      if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
+    } finally {
+      if (liveRef.current) {
+        runningRef.current = false;
+        setBusy(false);
+        onBusy(zoomRef.current ? 'zoom' : null);
+      }
+    }
+  };
+  const dropZoom = () => {
+    if (runningRef.current) return;
+    zoomRef.current = false;
+    setErr(null);
+    setZoom(null);
+    onBusy(null);
+    gallery.current?.click();
+  };
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (face2) return onFrameFile(file);
     if (face) return onFaceFile(file);
     const check = validateImageFile(file);
     if (check.ok === false) {
@@ -454,8 +543,12 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   const locked = busy || checking;
   return (
     <>
-      {face && <FaceRule />}
-      {face && !accepted && <FaceExamples />}
+      {face2 && zoom && (
+        <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone={theme} busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
+      )}
+      {face && !zoom && <FaceRule v2={face2} />}
+      {face && !zoom && (face2 ? !url : !accepted) && <FaceExamples v2={face2} />}
+      {!zoom && (
       <div className="p3-ob-ava-row">
         <div className="p3-ob-ava" data-has={url ? 'true' : undefined} data-testid="p3-ob-ava">
           {url ? <img src={url} alt="Your photo" loading="lazy" decoding="async" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" /></svg>}
@@ -471,9 +564,11 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
           </button>
         </div>
       </div>
+      )}
       <input ref={camera} className="p3-ob-sr" type="file" accept="image/*" capture="user" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} />
       <input ref={gallery} className="p3-ob-sr" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} data-testid="p3-ob-photo-file" />
-      {face && refusal && <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={theme} showHelp={refusals >= 2} />}
+      {face2 && frame.refusal && <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone={theme} showHelp={frame.refusals >= 2} />}
+      {face && !face2 && refusal && <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={theme} showHelp={refusals >= 2} />}
       {err && <p className="p3-ob-err" role="alert" data-testid="p3-ob-photo-err">{err}</p>}
     </>
   );
