@@ -101,7 +101,7 @@ function TicketCarousel({ tickets }: { tickets: CardTicket[] }) {
   );
 }
 
-export function DoorView({ ticket, token, code, onClose }: { ticket: CardTicket; token: string; code: string | null; onClose: () => void }) {
+function DoorView({ ticket, token, code, onClose }: { ticket: CardTicket; token: string; code: string | null; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -128,7 +128,7 @@ const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "2026-12-19" -> "Sat 19 Dec"; null (no date) or any other text -> as given / null. */
-export function shortDate(date: string | null): string | null {
+function shortDate(date: string | null): string | null {
   if (!date) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return date;
@@ -137,7 +137,7 @@ export function shortDate(date: string | null): string | null {
 }
 
 /** The small QR card (sign-up poster): one tap opens the existing full-screen DoorView, nothing to answer first. */
-export function MiniTicket({ ticket, testId }: { ticket: CardTicket; testId: string }) {
+function MiniTicket({ ticket, testId }: { ticket: CardTicket; testId: string }) {
   const [door, setDoor] = useState(false);
   const token = ticket.qrToken;
   if (!token) return null;
