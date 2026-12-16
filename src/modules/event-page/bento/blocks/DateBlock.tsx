@@ -1,20 +1,51 @@
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid';
-import { buildDateLabel } from '@/modules/event-page/bento/utils/multiDay';
+import { buildDateLabel, type DateLabelParts } from '@/modules/event-page/bento/utils/multiDay';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { publicCancelReason } from '@/lib/cancelLabel';
+import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
+
+/** pause-until W7: the tile parts for a paused series' back-on date ("WEDNESDAY / 20 / JANUARY"),
+ *  or null unless backOn is a real YYYY-MM-DD key today or later (London). Same validity rule as
+ *  backOnLongLabel in EventPausedBanner, so the banner and the tile never disagree. The key is
+ *  anchored at UTC noon and formatted in UTC, so neither BST nor the machine zone can shift the day. */
+export const backOnDateParts = (backOn: string | null | undefined, now: Date = new Date()): DateLabelParts | null => {
+  if (!backOn || !isRealDateKey(backOn) || backOn < londonTodayKey(now)) return null;
+  const d = new Date(keyToUtcNoon(backOn));
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(d);
+  return {
+    isMultiDay: false,
+    startWeekday: fmt({ weekday: 'long' }).toUpperCase(),
+    startDay: fmt({ day: 'numeric' }),
+    startMonth: fmt({ month: 'long' }).toUpperCase(),
+    endWeekday: null,
+    endDay: null,
+    endMonth: null,
+  };
+};
+
+/** pause-until W7 gate, the one place it lives: the back-on date reaches the tile only with
+ *  flags.pauseUntil on AND the page paused. Anything else = null = today's tile, byte for byte. */
+export const tileBackOn = (pauseUntil: boolean, isPaused: boolean, backOn: string | null | undefined): string | null =>
+  pauseUntil && isPaused ? backOn ?? null : null;
 
 type DateBlockProps = {
   occurrence: EventPageSnapshotOccurrence | null;
   /** Series-termination arc P4: the SERIES has stopped for good. Distinct from
    *  a past date on a series that still runs, which gets no treatment here. */
   isEnded?: boolean;
+  /** pause-until W7: the paused series' back-on date (YYYY-MM-DD). The caller passes it only when
+   *  flags.pauseUntil is on AND the page is paused; absent, past or invalid = today's tile. */
+  backOn?: string | null;
   onClick?: () => void;
 };
 
-export const DateBlock = ({ occurrence, isEnded = false, onClick }: DateBlockProps) => {
-  const label = buildDateLabel(occurrence);
+export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick }: DateBlockProps) => {
   const isCancelled = !!occurrence?.isCancelled;
+  // The ended and cancelled paths keep their own night: the back-on date only
+  // replaces the plain "last past night" tile.
+  const backOnParts = isCancelled || isEnded ? null : backOnDateParts(backOn);
+  const label = backOnParts ?? buildDateLabel(occurrence);
   const cancelReason = isCancelled ? publicCancelReason(occurrence?.cancellationReasonLabel) : null;
   // Both states dim the date; only a cancellation strikes it through. An ended
   // series' final night DID happen -- striking it out would say it did not.
