@@ -255,8 +255,8 @@ const OnboardingV3 = () => {
   };
   // Poster: the bio step ending the flow (saved or skipped) shows the finished screen first; its button runs finishSetup.
   const [done, setDone] = useState(false);
-  // Poster finished screen: where its button goes once the Teacher/DJ landing is decided (null = still deciding).
-  const [landing, setLanding] = useState<string | null>(null);
+  // Poster finished screen: the Teacher/DJ landing once the organiser-seat read answers (null = still reading).
+  const [seatLanding, setSeatLanding] = useState<string | null>(null);
   const endFlow = () => {
     if (poster && !bioOnly) {
       // A reload on the finished screen must not reopen the photo step.
@@ -320,20 +320,20 @@ const OnboardingV3 = () => {
     });
   }, [poster, startTicks]);
   const savedRoles = profile?.buyer_roles ?? null;
+  // Only a Teacher/DJ heading to a default destination needs the seat read; everyone else keeps `end`.
+  const readsSeat = poster && done && !!savedRoles && choseTeacherOrDj(savedRoles) && isDefaultEnd(end, rawReturnTo);
+  // Poster finished screen: where its button goes (null = still deciding).
+  const landing = !poster || !done ? null : readsSeat ? seatLanding : end;
   useEffect(() => {
-    if (!poster || !done || landing !== null) return;
-    if (!savedRoles || !choseTeacherOrDj(savedRoles) || !isDefaultEnd(end, rawReturnTo)) {
-      setLanding(end);
-      return;
-    }
+    if (!readsSeat || !savedRoles || seatLanding !== null) return;
     let live = true;
     void readHoldsSeat().then((seat) => {
-      if (live) setLanding(signupIntentLanding({ roles: savedRoles, holdsOrganiserSeat: seat, todays: end }));
+      if (live) setSeatLanding(signupIntentLanding({ roles: savedRoles, holdsOrganiserSeat: seat, todays: end }));
     });
     return () => {
       live = false;
     };
-  }, [poster, done, landing, savedRoles, end, rawReturnTo]);
+  }, [readsSeat, seatLanding, savedRoles, end]);
   useEffect(() => {
     if (!leaving) return;
     flag('clear');
