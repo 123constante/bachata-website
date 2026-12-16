@@ -48,7 +48,8 @@
 .ap[data-look="poster"] .ap-f:disabled { opacity: 0.7; }
 .ap[data-look="poster"] .ap-err { color: #b3200f; font-weight: 600; font-size: 14px; margin: 6px 0 12px; }
 .ap[data-look="poster"] .ap-err:empty { display: none; }
-.ap[data-look="poster"] .ap-tc { font-size: 13px; margin: 6px 0 18px; color: var(--ap-mute); }
+.ap[data-look="poster"] .ap-tc { font-size: 13px; margin: 6px 0; color: var(--ap-mute); }
+.ap[data-look="poster"] .ap-f + .ap-tc { margin-bottom: 18px; } /* the email screen's consent line only; the code screen's lines stay 6px 0 */
 .ap[data-look="poster"] .ap-tc a { color: var(--ap-ink); text-decoration: underline; }
 .ap[data-look="poster"] .ap-go {
   display: block;
@@ -72,6 +73,6 @@
   color: var(--ap-mute);
   font: 400 14px "Bricolage Grotesque", system-ui, sans-serif;
   min-height: 38px;
-  padding: 6px 12px;
+  padding: 1px 6px;
 }
 .ap[data-look="poster"] .ap-q:disabled { opacity: 0.6; }
