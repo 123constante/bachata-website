@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { FaceTone } from '@/components/profile/FacePhotoParts';
 
 /**
@@ -17,22 +17,24 @@ interface ZoomConfirmProps {
   onChooseAnother(): void;
 }
 
-/** An object URL for the blob, revoked when the blob changes or on unmount. */
-function useBlobUrl(blob: Blob): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+/** Shows the blob in the img through an object URL, revoked when the blob changes or on
+ * unmount. Set on the element, not in state: no render per URL, and StrictMode's extra
+ * effect run makes a fresh URL after revoking the first. */
+function useBlobSrc(blob: Blob) {
+  const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const u = URL.createObjectURL(blob);
-    setUrl(u);
+    if (ref.current) ref.current.src = u;
     return () => URL.revokeObjectURL(u);
   }, [blob]);
-  return url;
+  return ref;
 }
 
 const caption: React.CSSProperties = { margin: 0, fontSize: 12, lineHeight: '17px', textAlign: 'center' };
 
 export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, onUse, onChooseAnother }: ZoomConfirmProps) {
-  const originalUrl = useBlobUrl(original);
-  const zoomedUrl = useBlobUrl(zoomed);
+  const originalRef = useBlobSrc(original);
+  const zoomedRef = useBlobSrc(zoomed);
   const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
   const button: React.CSSProperties = {
     display: 'block', width: '100%', height: 48, borderRadius: 8, fontSize: 15, boxSizing: 'border-box',
@@ -40,21 +42,17 @@ export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, onUse
   };
   return (
     <div data-testid="zoom-confirm" style={{ display: 'flex', flexDirection: 'column', gap: 14, color: ink }}>
-      <h3 style={{ margin: 0, fontSize: 18, lineHeight: '21px', fontWeight: 700 }}>
+      <h3 style={{ margin: 0, fontSize: 18, lineHeight: '21px', fontWeight: 700, letterSpacing: 'normal' }}>
         {faces === 2 ? 'We zoomed in on your faces' : 'We zoomed in on your face'}
       </h3>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center' }}>
         <figure style={{ width: 90, margin: 0, flexShrink: 0 }}>
-          {originalUrl && (
-            <img data-testid="zoom-original" src={originalUrl} alt="" style={{ display: 'block', width: 90, height: 90, borderRadius: 10, objectFit: 'contain' }} />
-          )}
+          <img ref={originalRef} data-testid="zoom-original" alt="" style={{ display: 'block', width: 90, height: 90, borderRadius: 10, objectFit: 'contain' }} />
           <figcaption style={caption}>Your photo</figcaption>
         </figure>
         <span aria-hidden="true" style={{ fontSize: 15, lineHeight: '21px' }}>&rarr;</span>
         <figure style={{ width: 150, minWidth: 0, margin: 0 }}>
-          {zoomedUrl && (
-            <img data-testid="zoom-zoomed" src={zoomedUrl} alt="" style={{ display: 'block', width: '100%', height: 150, borderRadius: '50%', objectFit: 'cover' }} />
-          )}
+          <img ref={zoomedRef} data-testid="zoom-zoomed" alt="" style={{ display: 'block', width: '100%', height: 150, borderRadius: '50%', objectFit: 'cover' }} />
           <figcaption style={caption}>Your profile</figcaption>
         </figure>
       </div>

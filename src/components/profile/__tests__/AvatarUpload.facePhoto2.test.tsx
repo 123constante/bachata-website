@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+/**
+ * Brief face-photo2-s2: AvatarUpload frames the photo (frameFacePhoto) before the upload
+ * when flags.facePhoto2 is on. ok/unchecked upload the file; zoom waits for "Use this
+ * photo"; refused keeps the value; the couple tick after a "many" refusal with allowCouple.
+ */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FrameResult } from '@/lib/faceFrame';
+
+const h = vi.hoisted(() => ({
+  flags: { facePhoto: false, facePhoto2: false },
+  check: vi.fn(),
+  frame: vi.fn(),
+  upload: vi.fn(),
+  toast: vi.fn(),
+}));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return {
+    ...real,
+    flags: new Proxy(real.flags, {
+      get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? h.flags[k] : Reflect.get(t, k)),
+    }),
+  };
+});
+vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
+vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }));
+
+import { AvatarUpload } from '../AvatarUpload';
+
+const OLD = 'https://cdn.example/old.jpg';
+const NEW = 'https://cdn.example/new.jpg';
+const file = () => new File(['x'], 'me.png', { type: 'image/png' });
+const zoomed = new Blob(['z'], { type: 'image/jpeg' });
+const pick = (f: File = file()) => {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [f] } });
+};
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+const result = (r: FrameResult) => h.frame.mockResolvedValue(r);
+const useBtn = () => screen.getByRole('button', { name: 'Use this photo' });
+const otherBtn = () => screen.getByRole('button', { name: 'Choose another photo' });
+
+function mount(p: Partial<React.ComponentProps<typeof AvatarUpload>> = {}) {
+  const onChange = vi.fn();
+  const onBusy = vi.fn();
+  const r = render(<AvatarUpload value={OLD} userId="u1" onChange={onChange} onBusyChange={onBusy} {...p} />);
+  return { ...r, onChange, onBusy };
+}
+
+beforeEach(() => {
+  h.flags.facePhoto = false;
+  h.flags.facePhoto2 = true;
+  h.check.mockReset();
+  h.frame.mockReset();
+  h.upload.mockReset().mockResolvedValue(NEW);
+  h.toast.mockReset();
+  URL.createObjectURL = vi.fn(() => 'blob:refused');
+  URL.revokeObjectURL = vi.fn();
+});
+afterEach(cleanup);
+
+describe('switch off', () => {
+  it.each([false, true])('facePhoto2 off (facePhoto %s): never frames, today\'s block', async (one) => {
+    h.flags.facePhoto2 = false;
+    h.flags.facePhoto = one;
+    h.check.mockResolvedValue('ok');
+    const { onChange } = mount({ allowCouple: true });
+    if (one) expect(screen.getByTestId('face-rule').textContent).toBe('Just you. Your whole face, looking at the camera.');
+    else expect(screen.queryByTestId('face-rule')).toBeNull();
+    pick();
+    await flush();
+    expect(h.frame).not.toHaveBeenCalled();
+    expect(h.check).toHaveBeenCalledTimes(one ? 1 : 0);
+    expect(onChange).toHaveBeenCalledWith(NEW);
+  });
+});
+
+describe('facePhoto2 on', () => {
+  it('both switches on: facePhoto2 wins (new rule, four examples, frame not check)', async () => {
+    h.flags.facePhoto = true;
+    result({ kind: 'ok' });
+    mount();
+    expect(screen.getByTestId('face-rule').textContent).toBe('Just you. A close photo of your face.');
+    expect(screen.getByTestId('face-examples').textContent).toBe('YesToo farNot a groupNot a drawing');
+    pick();
+    await flush();
+    expect(h.check).not.toHaveBeenCalled();
+    expect(h.frame).toHaveBeenCalledWith(expect.any(File), { faces: 1 });
+  });
+
+  it.each([{ kind: 'ok' }, { kind: 'unchecked' }] as const)('$kind uploads the file as picked', async (r) => {
+    result(r);
+    const { onChange, onBusy } = mount();
+    const f = file();
+    pick(f);
+    await flush();
+    expect(h.upload).toHaveBeenCalledWith(f, 'avatars', expect.stringMatching(/^u1-.*\.png$/));
+    expect(onChange).toHaveBeenCalledWith(NEW);
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+    expect(screen.queryByTestId('face-examples')).toBeNull();
+  });
+
+  it('checking: the button reads Checking your photo…', async () => {
+    h.frame.mockReturnValue(new Promise(() => {}));
+    mount();
+    pick();
+    await flush();
+    expect(screen.getAllByRole('button').find((b) => b.textContent === 'Checking your photo…')).toBeTruthy();
+  });
+
+  it('zoom: nothing uploads before "Use this photo", then the zoomed blob as .jpg; busy holds throughout', async () => {
+    result({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 800, height: 600, blob: zoomed });
+    const { onChange, onBusy } = mount();
+    pick();
+    await flush();
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect(screen.queryByTestId('face-rule')).toBeNull();
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('We zoomed in on your face');
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(onBusy.mock.calls).toEqual([[true]]);
+    fireEvent.click(useBtn());
+    await flush();
+    expect(h.upload).toHaveBeenCalledWith(zoomed, 'avatars', expect.stringMatching(/^u1-.*\.jpg$/));
+    expect(onChange).toHaveBeenCalledWith(NEW);
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(screen.queryByTestId('face-examples')).toBeNull();
+  });
+
+  it('"Choose another photo" uploads nothing, releases busy and opens the picker', async () => {
+    result({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 800, height: 600, blob: zoomed });
+    const { onChange, onBusy } = mount();
+    pick();
+    await flush();
+    const clicked = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(otherBtn());
+    expect(clicked).toHaveBeenCalledTimes(1);
+    clicked.mockRestore();
+    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
+    expect(screen.getByTestId('face-rule')).toBeTruthy();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('an upload error keeps the zoom screen; "Use this photo" works on retry', async () => {
+    result({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 800, height: 600, blob: zoomed });
+    h.upload.mockRejectedValueOnce(new Error('network'));
+    const { onChange, onBusy } = mount();
+    pick();
+    await flush();
+    fireEvent.click(useBtn());
+    await flush();
+    expect(h.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Upload failed' }));
+    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
+    expect((useBtn() as HTMLButtonElement).disabled).toBe(false);
+    expect(onBusy.mock.calls).toEqual([[true]]);
+    fireEvent.click(useBtn());
+    await flush();
+    expect(h.upload).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenCalledWith(NEW);
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('unmount on the zoom screen releases busy and uploads nothing', async () => {
+    result({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 800, height: 600, blob: zoomed });
+    const { onBusy, unmount } = mount();
+    pick();
+    await flush();
+    unmount();
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+    expect(h.upload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['none', 'We can’t see a real face. Choose a clear photo of you.'],
+    ['far', 'You’re too far away. Choose a closer photo.'],
+    ['cut', 'Your whole face isn’t in the picture. Choose another photo.'],
+    ['many', 'We found more than one person. Choose a photo of just you.'],
+  ] as const)('refused %s: keeps the value, shows the words, no upload', async (reason, words) => {
+    result({ kind: 'refused', reason });
+    const { onChange, onBusy } = mount();
+    pick();
+    await flush();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('avatar-upload-photo').getAttribute('src')).toBe(OLD);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe(words);
+    expect(alert.querySelector('img')?.getAttribute('src')).toBe('blob:refused');
+    expect(alert.style.border).toBe('');
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+    expect(screen.queryByTestId('couple-tick')).toBeNull();
+  });
+
+  it('second refusal shows the help link', async () => {
+    result({ kind: 'refused', reason: 'far' });
+    mount();
+    pick(); await flush();
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    pick(); await flush();
+    expect(screen.getByTestId('face-help')).toBeTruthy();
+  });
+
+  it('the couple tick: only with allowCouple, only after "many"; ticking re-checks the same file with faces 2', async () => {
+    result({ kind: 'refused', reason: 'many' });
+    const f = file();
+    mount({ allowCouple: true });
+    expect(screen.queryByTestId('couple-tick')).toBeNull();
+    pick(f);
+    await flush();
+    const box = screen.getByRole('checkbox', { name: 'We are a couple act' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    result({ kind: 'refused', reason: 'too-many' });
+    fireEvent.click(box);
+    await flush();
+    expect(h.frame).toHaveBeenLastCalledWith(f, { faces: 2 });
+    expect(screen.getByRole('alert').textContent).toBe('Only the two of you, please. Choose another photo.');
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true); // it stays
+    result({ kind: 'refused', reason: 'many' });
+    fireEvent.click(screen.getByRole('checkbox'));
+    await flush();
+    expect(h.frame).toHaveBeenLastCalledWith(f, { faces: 1 });
+    // a fresh pick while ticked frames for two
+    fireEvent.click(screen.getByRole('checkbox'));
+    await flush();
+    result({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 800, height: 600, blob: zoomed });
+    pick();
+    await flush();
+    expect(h.frame).toHaveBeenLastCalledWith(expect.any(File), { faces: 2 });
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('We zoomed in on your faces');
+  });
+
+  it('after Remove, ticking never re-checks the refused photo', async () => {
+    result({ kind: 'refused', reason: 'many' });
+    mount({ allowCouple: true });
+    pick();
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+    fireEvent.click(screen.getByRole('checkbox'));
+    await flush();
+    expect(h.frame).toHaveBeenCalledTimes(1);
+    expect(h.upload).not.toHaveBeenCalled();
+  });
+
+  it('no tick without allowCouple, even after "many"', async () => {
+    result({ kind: 'refused', reason: 'many' });
+    mount();
+    pick();
+    await flush();
+    expect(screen.queryByTestId('couple-tick')).toBeNull();
+  });
+});

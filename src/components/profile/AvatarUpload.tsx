@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Upload, X, Loader2 } from 'lucide-react';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
@@ -7,8 +8,10 @@ import { useToast } from '@/hooks/use-toast';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { flags } from '@/lib/featureFlags';
 import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
-import { FaceExamples, FaceRefusal, FaceRule, type FaceTone } from './FacePhotoParts';
+import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
+import { CoupleTick, FaceExamples, FaceRefusal, FaceRule, frameWords, type FaceTone } from './FacePhotoParts';
 import { useFaceRefusal } from './useFaceRefusal';
+import { ZoomConfirm } from './ZoomConfirm';
 
 interface AvatarUploadProps {
   value?: string | null;
@@ -20,6 +23,8 @@ interface AvatarUploadProps {
   onBusyChange?: (busy: boolean) => void;
   /** Optional: no new photo can be picked (the caller is saving and will leave). */
   disabled?: boolean;
+  /** flags.facePhoto2: after a "more than one person" refusal, offer "We are a couple act". */
+  allowCouple?: boolean;
 }
 
 /** Dark when the text colour the block inherits is light (its callers do not say). */
@@ -36,21 +41,32 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   userId,
   name = null,
   onBusyChange,
-  disabled = false
+  disabled = false,
+  allowCouple = false,
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
-  const face = flags.facePhoto;
+  // flags.facePhoto2 wins over flags.facePhoto; both share the block, the busy rules and the tone.
+  const face2 = flags.facePhoto2;
+  const face = flags.facePhoto || face2;
   const [isChecking, setIsChecking] = useState(false);
   const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const [accepted, setAccepted] = useState(false);
   const [tone, setTone] = useState<FaceTone>('light');
   const rootRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
-  const phaseRef = useRef<'checking' | 'uploading' | null>(null);
+  const phaseRef = useRef<'checking' | 'zoom' | 'uploading' | null>(null);
   const mountedRef = useRef(true);
   const busyCbRef = useRef(onBusyChange);
-  busyCbRef.current = onBusyChange;
+  useLayoutEffect(() => { busyCbRef.current = onBusyChange; });
+  // flags.facePhoto2 only.
+  const frame = useFaceRefusal<FrameRefusal>();
+  const [zoom, setZoom] = useState<{ original: File; blob: Blob; faces: 1 | 2 } | null>(null);
+  const [coupleShown, setCoupleShown] = useState(false);
+  const [couple, setCouple] = useState(false);
+  const refusedRef = useRef<File | null>(null);
+  const pickRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => { if (face) setTone(toneOf(rootRef.current)); }, [face]);
 
@@ -60,7 +76,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       mountedRef.current = false;
       // A check still running: nothing will follow, so release the caller now. An upload
       // still running releases it itself, after onChange (the caller must not save without the photo).
-      if (busyRef.current && phaseRef.current === 'checking') busyCbRef.current?.(false);
+      // The zoom-confirm step (facePhoto2) is the same: nothing uploads without a tap.
+      if (busyRef.current && phaseRef.current !== 'uploading') busyCbRef.current?.(false);
     };
   }, []);
 
@@ -151,8 +168,113 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     }
   };
 
+  /** Ends a check or upload: busy off (an unmounted block releases only after an upload). */
+  const settle = () => {
+    const wasUploading = phaseRef.current === 'uploading';
+    busyRef.current = false;
+    phaseRef.current = null;
+    if (mountedRef.current) {
+      setIsChecking(false);
+      setIsUploading(false);
+      busyCbRef.current?.(false);
+    } else if (wasUploading) {
+      busyCbRef.current?.(false);
+    }
+  };
+
+  /** Uploads after the frame check passed; the photo reaches the caller even if unmounted. */
+  const sendPhoto = async (photo: Blob, ext: string) => {
+    phaseRef.current = 'uploading';
+    setIsChecking(false);
+    setIsUploading(true);
+    const publicUrl = await uploadToR2(photo, 'avatars', `${userId}-${Math.random()}.${ext}`);
+    onChange(publicUrl);
+    if (!mountedRef.current) return;
+    refusedRef.current = null;
+    setZoom(null);
+    setAccepted(true);
+    toast({ title: "Photo uploaded!", description: "Looking good." });
+  };
+
+  // flags.facePhoto2: frame the photo BEFORE the upload; ok goes up as picked, zoom waits for
+  // "Use this photo", refused never uploads. Busy holds from the pick through the zoom step.
+  const checkFrame = async (file: File | null, faces: 1 | 2) => {
+    if (busyRef.current) return;
+    const mine = ++pickRef.current;
+    const live = () => mountedRef.current && pickRef.current === mine;
+    busyRef.current = true;
+    phaseRef.current = 'checking';
+    frame.clear();
+    setIsChecking(true);
+    busyCbRef.current?.(true);
+    try {
+      if (!file) throw new Error('You must select an image to upload.');
+      const check = validateImageFile(file);
+      if (check.ok === false) throw new Error(check.message);
+      const r = await frameFacePhoto(file, { faces });
+      if (!live()) return;
+      if (r.kind === 'refused') {
+        refusedRef.current = file;
+        frame.refuse(r.reason, file);
+        if (allowCouple && r.reason === 'many') setCoupleShown(true);
+        return;
+      }
+      refusedRef.current = null;
+      if (r.kind === 'zoom') {
+        phaseRef.current = 'zoom';
+        setIsChecking(false);
+        setZoom({ original: file, blob: r.blob, faces });
+        return;
+      }
+      await sendPhoto(file, file.name.split('.').pop() ?? 'jpg');
+    } catch (error: unknown) {
+      if (!live()) return;
+      toast({ title: "Upload failed", description: uploadErrorMessage(error), variant: "destructive" });
+    } finally {
+      if (phaseRef.current !== 'zoom') settle();
+    }
+  };
+
+  const handleFramePick = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = ''; // picking the same file again re-checks it
+    void checkFrame(file, couple ? 2 : 1);
+  };
+
+  const sendZoomed = async () => {
+    if (!zoom || phaseRef.current !== 'zoom') return;
+    const mine = pickRef.current;
+    try {
+      await sendPhoto(zoom.blob, 'jpg');
+    } catch (error: unknown) {
+      if (!mountedRef.current || pickRef.current !== mine) return settle();
+      // Stay on the zoom step (still busy) so "Use this photo" can be tried again.
+      phaseRef.current = 'zoom';
+      setIsUploading(false);
+      toast({ title: "Upload failed", description: uploadErrorMessage(error), variant: "destructive" });
+      return;
+    }
+    settle();
+  };
+
+  const chooseAnother = () => {
+    if (phaseRef.current !== 'zoom') return;
+    flushSync(() => setZoom(null)); // the picker input is back in the DOM before the click
+    settle();
+    inputRef.current?.click();
+  };
+
+  const tickCouple = (checked: boolean) => {
+    setCouple(checked);
+    if (refusedRef.current) void checkFrame(refusedRef.current, checked ? 2 : 1);
+  };
+
   const handleRemove = () => {
-    if (face) clearRefusal();
+    if (face) {
+      clearRefusal();
+      frame.clear();
+      refusedRef.current = null; // the tick must never re-check a photo no longer shown
+    }
     onChange('');
   };
 
@@ -223,7 +345,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               type="file" 
               className="absolute inset-0 opacity-0 cursor-pointer" 
               accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-              onChange={face ? handleFaceUpload : handleUpload}
+              ref={inputRef}
+              onChange={face2 ? handleFramePick : face ? handleFaceUpload : handleUpload}
               disabled={locked}
             />
           </Button>
@@ -236,6 +359,41 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   );
 
   if (!face) return row;
+
+  if (face2) {
+    return (
+      <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {zoom ? (
+          <ZoomConfirm
+            original={zoom.original}
+            zoomed={zoom.blob}
+            faces={zoom.faces}
+            tone={tone}
+            busy={isUploading || disabled}
+            onUse={() => void sendZoomed()}
+            onChooseAnother={chooseAnother}
+          />
+        ) : (
+          <>
+            <FaceRule v2 />
+            {!accepted && <FaceExamples v2 />}
+            {row}
+            {frame.refusal && (
+              <FaceRefusal
+                verdict="none" /* unused: words given */
+                words={frameWords(frame.refusal.verdict, false)}
+                photoUrl={frame.refusal.url}
+                canZoom={false}
+                tone={tone}
+                showHelp={frame.refusals >= 2}
+              />
+            )}
+            {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
