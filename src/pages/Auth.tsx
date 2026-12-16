@@ -55,7 +55,7 @@ import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
 import { forgetCodeStep, readCodeStep, rememberCodeStep } from "@/lib/codeStep";
-import MagicLinkConfirmation, { sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import MagicLinkConfirmation, { PosterFrame, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
@@ -153,6 +153,8 @@ const AuthContent = () => {
   // winAuthHref, returnTo=/raffle/win/<token>). Everyone else gets the normal
   // logo + Sign in / Create account tabs, even with the v3 flag on.
   const raffleClaim = DANCER_ONBOARDING_V3_ENABLED && !!explicitReturnTo?.startsWith("/raffle/win/");
+  // Sign-up poster (flag): email first, then the code, for sign-in and sign-up alike. The raffle neon screens keep their own look.
+  const poster = flags.dancerSignupPoster && !raffleClaim;
   const userType = searchParams.get("userType");
   // L1: only an explicit mode=signup opens sign-up; a bare /auth (or any other
   // value) is a returning person following a link, so it opens sign-in.
@@ -161,6 +163,13 @@ const AuthContent = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // A send pending over 3s says so instead of a silent "Sending...".
   const stillSending = useStillSending(isSubmitting);
+  // Poster: a "too many emails" answer turns the button off until the email changes or a minute passes.
+  const [rateLimited, setRateLimited] = useState(false);
+  useEffect(() => {
+    if (!rateLimited) return;
+    const id = window.setTimeout(() => setRateLimited(false), 60000);
+    return () => window.clearTimeout(id);
+  }, [rateLimited]);
   // D7: a reload within 10 minutes of the send reopens the code box for the same
   // e-mail and the same step (this /auth mode), instead of the e-mail form.
   const [restoredStep] = useState(() => readCodeStep(mode));
@@ -349,7 +358,8 @@ const AuthContent = () => {
   };
 
   const clearEmailFeedback = () => {
-    setFieldErrors((prev) => ({ ...prev, email: undefined, send: undefined }));
+    setFieldErrors((prev) => ({ ...prev, email: undefined, send: undefined, sendInviteOnly: undefined }));
+    setRateLimited(false);
   };
 
   // Resolves with what happened, so the code box can say it (H7) instead of resetting silently.
@@ -362,16 +372,16 @@ const AuthContent = () => {
       return "failed";
     }
     // Claim anyone: never store a role set the person has not seen, or before the peek has answered.
-    if (!resend && mode === "signup" && (claimRoleStepDue || rolesHeld)) {
+    if (!poster && !resend && mode === "signup" && (claimRoleStepDue || rolesHeld)) {
       setManualStep("role");
       return "failed";
     }
-    if (!resend && mode === "signup" && !selectedRole) {
+    if (!poster && !resend && mode === "signup" && !selectedRole) {
       setFieldErrors({ role: "Choose a role to continue." });
       setManualStep("role");
       return "failed";
     }
-    if (!resend && mode === "signup" && (!firstName.trim() || !cityId || !danceRole)) {
+    if (!poster && !resend && mode === "signup" && (!firstName.trim() || !cityId || !danceRole)) {
       setStep2Touched(true);
       setFieldErrors({});
       setManualStep("details");
@@ -383,7 +393,8 @@ const AuthContent = () => {
       setMagicLinkSent(false);
       setAuthNotice(null);
     }
-    if (mode === "signin") {
+    // Poster: one send for everyone (an unknown email creates the account), so no account lookup and no switch to Create account.
+    if (mode === "signin" && !poster) {
       const lookup = await checkAccountExistsByEmail(normalizedEmail);
       const transition = getEmailLookupTransition({
         lookup,
@@ -398,11 +409,12 @@ const AuthContent = () => {
       }
     }
     const isCreateAccount = mode === "signup";
+    const createsUser = poster || isCreateAccount;
     // A resend keeps what the first send stored: after a reload the form is empty and would overwrite the ticks.
     if (resend) {
       /* leave pending_profile_role and PENDING_ROLE_INTENT_KEY as they are */
     } else if (isCreateAccount) {
-      localStorage.setItem("pending_profile_role", selectedRole as EntryRole);
+      localStorage.setItem("pending_profile_role", (selectedRole ?? signupUserType(rolesDraft)) as EntryRole);
       localStorage.setItem(PENDING_ROLE_INTENT_KEY, JSON.stringify(rolesDraft));
     } else {
       localStorage.removeItem("pending_profile_role");
@@ -420,10 +432,10 @@ const AuthContent = () => {
       const { error } = await supabase.auth.signInWithOtp({
         email: normalizedEmail,
         options: {
-          shouldCreateUser: isCreateAccount,
+          shouldCreateUser: createsUser,
           emailRedirectTo: callbackUrl.toString(),
           // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
-          data: isCreateAccount && !resend ? {
+          data: isCreateAccount && !poster && !resend ? {
             user_type: selectedRole,
             first_name: firstName.trim(),
             city_id: cityId,
@@ -449,25 +461,26 @@ const AuthContent = () => {
       // A sign-in for an email with no account is not a refusal (it moves on to "Create account"): "fallback".
       trackAuthStep({
         step: "code_sent",
-        outcome: isSignupDisabled && !isCreateAccount ? "fallback" : isSignupDisabled || isSignupAllowlistRefusal(error, isCreateAccount) ? "refused" : "error",
+        outcome: isSignupDisabled && !createsUser ? "fallback" : isSignupDisabled || isSignupAllowlistRefusal(error, createsUser) ? "refused" : "error",
       });
       // Sign-in for an email with no account. The pre-lookup above can't catch
       // it (account_exists_by_email is not anon-callable, so it answers
       // "unknown"), and this 422 is the first time we learn it. Move to
       // "Create account" with the email kept instead of a dead-end toast.
-      if (isSignupDisabled && !isCreateAccount) {
+      if (isSignupDisabled && !createsUser) {
         trackAnalyticsEvent("auth_auto_switched_to_signup", { source: "auth_page", reason: "email_not_found" });
         switchToSignup(OTP_NO_ACCOUNT_NOTICE);
         return "failed";
       }
       // Production answers an unlisted sign-up with 403 "Sign-up is limited to
       // approved organisers." -- say so instead of "try again".
-      if (isSignupAllowlistRefusal(error, isCreateAccount)) {
+      if (isSignupAllowlistRefusal(error, createsUser)) {
         setFieldErrors({ send: `${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`, sendInviteOnly: true });
         return "failed";
       }
       if (isOtpRateLimitedError(error)) {
         setFieldErrors({ send: OTP_RATE_LIMITED_MESSAGE });
+        setRateLimited(true);
         return "wait";
       }
       setFieldErrors({
@@ -501,7 +514,9 @@ const AuthContent = () => {
   const [needsAccept, setNeedsAccept] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const handleCodeVerified = async () => {
-    if (mode === "signup") {
+    // Poster: the line at the send button is the consent for everyone, recorded once now that a session exists.
+    // acceptTerms never throws; a failed record is retried by /auth/callback (it sees no marker). No card, no wall.
+    if (poster || mode === "signup") {
       // Tell /auth/callback (which records for the e-mailed-link path) that this record already landed.
       if (await acceptTerms()) {
         try { sessionStorage.setItem("terms_recorded_this_signup", "1"); } catch { /* callback records again: harmless */ }
@@ -574,6 +589,25 @@ const AuthContent = () => {
     );
   }
 
+  if (magicLinkSent && poster) {
+    return (
+      <MagicLinkConfirmation
+        poster
+        email={codeEmail || email}
+        onResend={() => handleSendMagicLink({ resend: true })}
+        resendError={fieldErrors.send}
+        onChangeEmail={() => {
+          forgetCodeStep();
+          clearEmailFeedback();
+          setMagicLinkSent(false);
+        }}
+        onVerified={handleCodeVerified}
+        showConsent
+        extraAction={mode === "signin" ? { label: "Continue browsing", onClick: browse } : undefined}
+      />
+    );
+  }
+
   if (magicLinkSent) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-background">
@@ -634,6 +668,68 @@ const AuthContent = () => {
         {children}
       </div>
     ) : null;
+
+  // Poster (flag on): the email screen of the frozen mockup. Email only; the send creates the account when there is none.
+  if (poster) {
+    const emailOk = isValidEmail(normalizeEmail(email));
+    const inviteOnly = Boolean(fieldErrors.sendInviteOnly);
+    const posterError = inviteOnly
+      ? "Sign-up is by invite for this email."
+      : rateLimited
+        ? "Too many emails just now. Wait a few minutes, then try again."
+        : fieldErrors.send || fieldErrors.email;
+    const blocked = isSubmitting || !emailOk || rateLimited;
+    const send = () => { if (!blocked) void handleSendMagicLink(); };
+    return (
+      <PosterFrame
+        why={isSubmitting ? "" : rateLimited ? "Wait a little, then send again." : !emailOk ? "Enter your email to continue." : ""}
+        action={
+          <button type="button" className="ap-go" disabled={blocked} onClick={send}>
+            {isSubmitting ? sendingText : "Send my code"}
+          </button>
+        }
+      >
+        <h1>Enter your email</h1>
+        <p>No password. We email you an 8-digit code and a sign-in link.</p>
+        <input
+          id={mode === "signin" ? "signin-email" : "signup-email"}
+          type="email"
+          autoComplete="email"
+          enterKeyHint="send"
+          placeholder="you@email.com"
+          aria-label="Email"
+          className="ap-f"
+          value={email}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              send();
+            }
+          }}
+          {...invalidProps(emailErrorId, posterError)}
+          onChange={(e) => {
+            const update = updateEmail(e.target.value);
+            clearEmailFeedback();
+            if (update.changed) {
+              setMagicLinkSent(false);
+              setAuthNotice(null);
+            }
+          }}
+        />
+        <p className="ap-tc" data-testid="auth-consent">
+          By continuing you accept our <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer">Terms</a> and{" "}
+          <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">Privacy</a>.
+        </p>
+        <p id={emailErrorId} role="alert" className="ap-err">{posterError}</p>
+        {inviteOnly && (
+          <>
+            <a href={SIGNUP_HELP_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="ap-o">Message us on WhatsApp</a>
+            <RequestAccess initialEmail={email} />
+          </>
+        )}
+      </PosterFrame>
+    );
+  }
 
   // v8 (flag on): the neon email screen. Same handlers, validation and consent; look and copy only.
   if (raffleClaim && (mode === "signin" || activeStep === "email")) {
