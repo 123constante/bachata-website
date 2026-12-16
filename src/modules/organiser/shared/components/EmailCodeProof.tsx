@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { flags } from '@/lib/featureFlags';
 import { ORG_PATHS } from '../../shell/paths';
 import { ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
 import { Button } from '@/components/ui/button';
@@ -99,11 +100,23 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     setBusy(true);
     setError(null);
     const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-    setBusy(false);
     if (verifyError) {
+      setBusy(false);
       setError('That code did not work. Check it against the latest email, or send a new code.');
       return;
     }
+    if (flags.severalEmails) {
+      // Wait for the account swap; stop (no onProven) when there is no session to act on.
+      let after = null;
+      try {
+        const { sessionAfterSwap } = await import('@/lib/accountSwap');
+        after = await sessionAfterSwap();
+      } catch {
+        after = null;
+      }
+      if (!after) { setBusy(false); return; }
+    }
+    setBusy(false);
     onProven();
   };
 

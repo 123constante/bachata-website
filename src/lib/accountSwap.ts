@@ -21,6 +21,8 @@ let state: SwapState = { phase: 'idle', maskedEmail: '' };
 const listeners = new Set<(s: SwapState) => void>();
 const inFlight = new Map<string, Promise<SwapResult>>();
 const settled = new Set<string>();
+/** Address of the last session swapped away (memory only, never stored or logged). */
+let swappedFrom = '';
 
 export function getSwapState(): SwapState {
   return state;
@@ -151,6 +153,7 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
     // Never cache the doorway (second-email) id: a later sign-in with it must be asked and swapped again.
     const newId = verified?.user?.id ?? verified?.session?.user?.id;
     if (newId) settled.add(newId);
+    swappedFrom = (session.user.email ?? '').trim().toLowerCase();
     setSwapPhase('idle');
     return 'swapped';
   } catch {
@@ -161,6 +164,13 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
 /** SIGNED_OUT: forget every settled id, so the next sign-in is asked again (no supabase call: safe in the auth callback). */
 export function forgetSettledSwaps(): void {
   settled.clear();
+  swappedFrom = '';
+}
+
+/** C1c: true when the session swapped away last was this address (a lost-reply check). Memory only. */
+export function wasSwappedFrom(email: string): boolean {
+  const e = (email ?? '').trim().toLowerCase();
+  return e !== '' && e === swappedFrom;
 }
 
 /** One flight per user id; a user id that answered joined:false (or was swapped into) is not asked again until a sign-out. */
@@ -228,6 +238,7 @@ export function __resetAccountSwapForTests(): void {
   signOutWaiters.clear();
   inFlight.clear();
   settled.clear();
+  swappedFrom = '';
   listeners.clear();
   state = { phase: 'idle', maskedEmail: '' };
 }

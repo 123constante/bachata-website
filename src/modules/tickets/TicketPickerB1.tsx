@@ -392,11 +392,30 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setCodeErr(''); setCodeKind(''); setVerifiedEmail(v); void startPayment(v);
   }
 
+  // Flag severalEmails: wait for the sign-in swap; the buyer is the MAIN account's email. null = stop (no payment).
+  async function buyerAfterSwap(typed: string): Promise<string | null> {
+    try {
+      const { sessionAfterSwap } = await import('@/lib/accountSwap');
+      const s = await sessionAfterSwap();
+      if (!s) return null;
+      return s.user?.email ?? typed;
+    } catch {
+      return null;
+    }
+  }
+
   async function checkCode(code: string) {
     if (busy) return;
     setBusy(true);
     if (codeStep) { await checkCodeStep(code); return; }
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' });
+    if (!error && flags.severalEmails) {
+      const buyer = await buyerAfterSwap(email.trim());
+      setBusy(false);
+      if (!buyer) return;
+      setCodeErr(''); setVerifiedEmail(buyer); void startPayment(buyer);
+      return;
+    }
     setBusy(false);
     if (!error) { setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
     setCodeErr(verifyCodeError(error));
@@ -411,12 +430,37 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const v = email.trim();
     const r = await withTimeout(() => supabase.auth.verifyOtp({ email: v, token: code, type: 'email' }), null, CODE_STEP_TIMEOUT_MS);
     if (seq !== verifySeq.current) return;
-    if (r && !r.error) { setBusy(false); codePassed(v); return; }
+    if (r && !r.error) {
+      if (flags.severalEmails) {
+        const buyer = await buyerAfterSwap(v);
+        if (seq !== verifySeq.current) return;
+        setBusy(false);
+        if (buyer) codePassed(buyer);
+        return;
+      }
+      setBusy(false); codePassed(v); return;
+    }
     const s = await withTimeout(() => supabase.auth.getSession(), null, CODE_STEP_TIMEOUT_MS);
     if (seq !== verifySeq.current) return;
-    setBusy(false);
     const sessionEmail = s?.data?.session?.user?.email;
-    if (sessionEmail && sessionEmail.toLowerCase() === v.toLowerCase()) { codePassed(v); return; }
+    const sameEmail = Boolean(sessionEmail) && sessionEmail!.toLowerCase() === v.toLowerCase();
+    if (flags.severalEmails) {
+      // The swap may already have run: the session is then the main account, not the typed address.
+      let swapped = false;
+      if (!sameEmail && sessionEmail) {
+        try { swapped = (await import('@/lib/accountSwap')).wasSwappedFrom(v); } catch { swapped = false; }
+      }
+      if (seq !== verifySeq.current) return;
+      if (sameEmail || swapped) {
+        const buyer = await buyerAfterSwap(v);
+        if (seq !== verifySeq.current) return;
+        setBusy(false);
+        if (buyer) codePassed(buyer);
+        return;
+      }
+    }
+    setBusy(false);
+    if (sameEmail) { codePassed(v); return; }
     const out = codeVerifyLine(r ? r.error : null);
     setCodeErr(out.line); setCodeKind(out.kind);
     if (out.kind !== 'wrong') return;
