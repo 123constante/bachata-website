@@ -29,6 +29,20 @@ export const backOnLongLabel = (backOn: string | null | undefined, now: Date = n
   return backOn < today ? null : longDay(backOn, today);
 };
 
+/** The date a shared paused page names: "Back on Wed 20 Jan", or none while "Not sure yet". The page's
+ *  own night is the last PAST one there, so it is never shared. Flag off or not paused = `dateLabel`. */
+export const shareDateLabel = (
+  pauseUntil: boolean,
+  isPaused: boolean,
+  backOn: string | null | undefined,
+  dateLabel: string | null,
+  now: Date = new Date(),
+): string | null => {
+  if (!pauseUntil || !isPaused) return dateLabel;
+  const label = backOnLongLabel(backOn, now);
+  return label ? `Back on ${label}` : null;
+};
+
 export const EventPausedBanner = ({ backOn = null, pauseUntil = false }: { backOn?: string | null; pauseUntil?: boolean } = {}) => {
   const label = pauseUntil ? backOnLongLabel(backOn) : backOnLabel(backOn);
   return (

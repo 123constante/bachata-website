@@ -48,7 +48,7 @@ import { EventQuickActions } from '@/modules/event-page/bento/EventQuickActions'
 import { keepResolvedKind, type PrimaryKind } from '@/modules/event-page/bento/primaryKind';
 import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
-import { EventPausedBanner } from '@/modules/event-page/bento/EventPausedBanner';
+import { EventPausedBanner, shareDateLabel } from '@/modules/event-page/bento/EventPausedBanner';
 import { EventEndedRecord } from '@/modules/event-page/bento/EventEndedRecord';
 import { selectLifecycleBanners } from '@/modules/event-page/bento/lifecycleBanner';
 import { formatRunRange } from '@/modules/event-page/bento/utils/endedRun';
@@ -308,7 +308,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const over = past || isEnded;
   // One copy for the bar and the quick row.
   const shareSubtitle =
-    [pageModel.schedule.dateLabel, pageModel.location.venueName].filter(Boolean).join(' at ') || null;
+    [shareDateLabel(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn, pageModel.schedule.dateLabel), pageModel.location.venueName]
+      .filter(Boolean)
+      .join(' at ') || null;
 
   // Night notes (brief #2148). Per-night truth: the occurrence on screen, not the series.
   // Whole-series cancelled, paused and ended pages keep today's banners.
@@ -565,7 +567,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             imageUrl={coverImageUrl}
             galleryUrls={pageModel.galleryUrls}
             title={pageModel.identity.title}
-            dateLabel={pageModel.schedule.shortDateLabel}
+            dateLabel={shareDateLabel(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn, pageModel.schedule.shortDateLabel)}
             venueName={pageModel.location.venueName}
             isCancelled={pageModel.page.isCancelled}
           />
