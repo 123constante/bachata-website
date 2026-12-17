@@ -16,6 +16,7 @@
 .spf .who button{font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;color:#151311;text-decoration:underline;background:none;border:0;padding:0;min-height:44px;flex:none;cursor:pointer}
 .spf .who button:disabled{color:#6b645b;cursor:default}
 .spf .why{font-size:13px;line-height:18px;color:#6b645b;text-align:center;margin-top:10px}
+.spf button.why.ask-link{min-height:44px;display:flex;align-items:center;justify-content:center;font-family:inherit;background:none;border:0;padding:0;width:100%;margin:0 0 12px;flex:none;cursor:pointer}
 .spf .err{font-size:14px;line-height:20px;font-weight:600;color:#b3200f;text-align:center;margin-bottom:12px}
 .spf .ring{width:132px;height:132px;border-radius:50%;border:3px solid #151311;background:#e7dcc7;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;margin:28px 0 24px;flex:none;box-shadow:6px 6px 0 #e23a24;transform:rotate(-4deg);overflow:hidden}
 .spf .ring img{width:100%;height:100%;object-fit:cover}

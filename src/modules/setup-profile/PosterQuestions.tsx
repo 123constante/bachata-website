@@ -149,7 +149,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
 
       {field !== 'based_city_id' && <div className="sp" />}
       {field === 'based_city_id' && !city.asking && (
-        <button type="button" className="q" onClick={() => { city.setAsking(true); city.setRequestName(city.query.trim()); }}>Not listed? Message us and we add your city</button>
+        <button type="button" className="why ask-link" onClick={() => { city.setAsking(true); city.setRequestName(city.query.trim()); }}>Not listed? Message us and we add your city</button>
       )}
       {error && <p role="alert" className="err" data-testid="poster-error">{error}</p>}
       <button type="submit" className={off ? 'go off' : 'go'} disabled={off} aria-describedby={shownReason ? 'poster-reason' : undefined}>

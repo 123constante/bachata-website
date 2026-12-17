@@ -27,6 +27,8 @@ interface AvatarUploadProps {
   disabled?: boolean;
   /** flags.facePhoto2: after a "more than one person" refusal, offer "We are a couple act". */
   allowCouple?: boolean;
+  /** Opt-in: render one 190px circle that IS the upload (no button, hint, rule or examples). */
+  circle?: boolean;
 }
 
 /** Dark when the text colour the block inherits is light (its callers do not say). */
@@ -46,6 +48,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   onZoomWaitChange,
   disabled = false,
   allowCouple = false,
+  circle = false,
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -372,6 +375,69 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       </div>
     </div>
   );
+
+  if (circle) {
+    const onPick = face2 ? handleFramePick : face ? handleFaceUpload : handleUpload;
+    const status = isChecking ? <>Checking your photo&hellip;</> : isUploading ? <>Uploading...</> : null;
+    return (
+      <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        {zoom ? (
+          <ZoomConfirm
+            original={zoom.original}
+            zoomed={zoom.blob}
+            faces={zoom.faces}
+            tone={tone}
+            busy={isUploading || disabled}
+            onUse={() => void sendZoomed()}
+            onChooseAnother={chooseAnother}
+          />
+        ) : (
+          <div style={{ position: 'relative', width: 190, height: 190, margin: '18px auto', flex: 'none' }} aria-live="polite">
+            <div
+              className="face"
+              data-testid={value ? 'avatar-upload-photo' : isChecking ? 'avatar-upload-checking' : 'avatar-upload-empty'}
+              style={{ position: 'relative', width: 190, height: 190, margin: 0, borderRadius: '50%', overflow: 'hidden', border: value ? '2px solid #151311' : '2px dashed #151311', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 17, fontWeight: 700 }}
+            >
+              {value && <img src={value} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+              {(status || !value) && (
+                <span style={value ? { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.8)' } : undefined}>
+                  {status ?? 'Tap to add'}
+                </span>
+              )}
+              <input
+                type="file"
+                aria-label={value ? 'Change your photo' : 'Add your photo'}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                ref={inputRef}
+                onChange={onPick}
+                disabled={locked}
+              />
+            </div>
+            {value && (
+              <button
+                type="button"
+                onClick={handleRemove}
+                disabled={face && busy}
+                aria-label="Remove photo"
+                className="absolute flex items-center justify-center rounded-full text-white"
+                style={{ top: 4, right: 4, width: 44, height: 44, padding: 0, background: 'rgb(192, 54, 44)', zIndex: 1 }}
+              >
+                <X style={{ width: 18, height: 18 }} />
+              </button>
+            )}
+          </div>
+        )}
+        {!zoom && face2 && frame.refusal && (
+          <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone={tone} showHelp={frame.refusals >= 2} />
+        )}
+        {!zoom && !face2 && face && refusal && (
+          <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={tone} showHelp={refusals >= 2} />
+        )}
+        {!zoom && face2 && coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
+      </div>
+    );
+  }
 
   if (!face) return row;
 

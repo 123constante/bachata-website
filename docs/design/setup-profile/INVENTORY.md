@@ -39,4 +39,6 @@ Coverage: built 20 / total 20. Not in this slice: question screens, You're in, p
 | Role | "Lead, follow, or both?" / "Helps partners find you." / rows Leader, Follower, Both (`.f`, `.f.sel`) | dance_role branch |
 | Photo | "Add your photo" / "So dancers know it's you." / `.face` "Tap to add" / "Add a photo to continue." | avatar_url branch (`.face` + AvatarUpload) |
 
-Coverage: 4 of 4 screens built; every element above has a row. Deviations: city/role "off" reasons ("Pick your city to continue.", "Pick one to continue.") are not in the SPEC (it shows none); `.face` stays visible only until a photo exists, AvatarUpload's own controls sit below it.
+Coverage: 4 of 4 screens built; every element above has a row. Deviations: city/role "off" reasons ("Pick your city to continue.", "Pick one to continue.") are not in the SPEC (it shows none); the photo circle is the upload (no button, hint, rule or examples).
+| Photo circle | "Tap to add" / "Checking your photo…" / "Uploading..." / chosen photo (cover) + Remove | AvatarUpload `circle` |
+| City | "Not listed? Message us and we add your city" `.why` margin `0 0 12px`, 44px button | PosterQuestions `.why.ask-link` |

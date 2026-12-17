@@ -82,7 +82,9 @@ describe('PosterQuestions', () => {
     fireEvent.click(row);
     expect(row.className).toContain('sel');
     expect(go().disabled).toBe(false);
-    expect(screen.getByRole('button', { name: 'Not listed? Message us and we add your city' })).toBeTruthy();
+    const nl = screen.getByRole('button', { name: 'Not listed? Message us and we add your city' });
+    expect(nl.className).toContain('why');
+    expect(nl.className).not.toContain('q');
   });
 
   it('city request sends and keeps the city required', async () => {
