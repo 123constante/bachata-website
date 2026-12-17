@@ -59,6 +59,13 @@ const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
   navigate(end, { replace: true });
 };
 
+/** Server refusals that say what to fix in the person's own answer (poster: a plain line, not a save failure). */
+const VALIDATION_CODES: ReadonlySet<string> = new Set([
+  'first_name_required', 'city_required', 'photo_required', 'invalid_display_name', 'invalid_text', 'invalid_role', 'invalid_year',
+  'bio_too_long', 'bio_has_link', 'invalid_handle', 'invalid_url', 'invalid_whatsapp', 'invalid_phone', 'invalid_instagram',
+  'instagram_taken', 'invalid_list', 'invalid_achievement_year', 'invalid_roles', 'too_many_roles', 'unknown_role', 'whatsapp_not_allowed',
+]);
+
 /** The sign-up questions asked before the code: the existing cards, unchanged. */
 const PRE_STAGES: readonly RequiredStage[] = ['name', 'city', 'role'];
 
@@ -249,6 +256,8 @@ const OnboardingV3 = () => {
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Poster: the shown error is a validation refusal (plain line, no WhatsApp help, no "Try again"), not a save failure.
+  const [plainError, setPlainError] = useState(false);
   // Poster bio step: the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
   const [badLink, setBadLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -429,6 +438,7 @@ const OnboardingV3 = () => {
   const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }, kept: PosterStep | null = from) => {
     setBusy(true);
     setError(null);
+    setPlainError(false);
     setBadLink(false);
     try {
       await work();
@@ -443,6 +453,7 @@ const OnboardingV3 = () => {
     } catch (err) {
       const failure = toDancerError(err);
       setError(failure.message);
+      setPlainError(VALIDATION_CODES.has(failure.code));
       if (poster && from === 'bio' && (failure.code === 'invalid_handle' || failure.code === 'invalid_instagram' || (failure.code === 'invalid_url' && failure.field === 'website_url'))) setBadLink(true);
     } finally {
       setBusy(false);
@@ -470,7 +481,7 @@ const OnboardingV3 = () => {
     setPartner(d);
     writePosterDraft(draftUser, 'partner', d, poster ? partnerPosterBase(profile) : partnerDraftFrom(profile));
   };
-  const card = { busy, error };
+  const card = { busy, error, plain: plainError };
   // Poster step 1 (C13): the callback marked "no dancer match" and Teacher or DJ is ticked now.
   const listedBox = poster && step === 'roles' && choseTeacherOrDj(roles) && listedMark(user?.id);
   // v8 Neon Night look for roles, styles, years only: same state and handlers, different shell and rows.
@@ -516,6 +527,7 @@ const OnboardingV3 = () => {
     if (!badLink) return;
     setBadLink(false);
     setError(null);
+    setPlainError(false);
   };
   const pickPhoto = () => {
     flag('set');
@@ -533,13 +545,16 @@ const OnboardingV3 = () => {
       const r = bioLinkResult(profile, bio, link);
       // Poster: an error that goes away with the link box left out is the link's (bio errors win, as today).
       if (r.error && poster && bioLinkResult(profile, bio, '').error === null) setBadLink(true);
-      if (r.error) return setError(r.error);
+      if (r.error) {
+        setPlainError(true);
+        return setError(r.error);
+      }
       void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);
     },
   };
   const preProps = { profile, busy, error, tag: null, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, null) };
   /** Poster flow: the same card and the same save, then the next step in order (no server-shape hop). */
-  const posterProps = (s: PosterStep) => ({ ...preProps, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
+  const posterProps = (s: PosterStep) => ({ ...preProps, plain: plainError, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
 
   return (
     <section data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>

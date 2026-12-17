@@ -282,7 +282,7 @@ describe('flag ON: the code screen', () => {
 
 describe('flag ON: S2 fix round 1', () => {
   it('the poster CSS is scoped to the /auth root, so the dancer app (data-look) is not restyled', () => {
-    const css = readFileSync(resolve(__dirname, '../authPoster.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = readFileSync(resolve(__dirname, '../authPoster.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import [^;]*;/g, ''); // the font @import is not a selector
     const selectors = css.split('{').slice(0, -1).map((chunk) => chunk.split('}').pop() ?? '');
     for (const group of selectors) {
       for (const sel of group.split(',')) {

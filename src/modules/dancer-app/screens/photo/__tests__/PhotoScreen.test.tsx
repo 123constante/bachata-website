@@ -345,6 +345,37 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     await toPreview();
     await act(async () => { window.dispatchEvent(new Event('offline')); });
     expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('photo-offline')).toBeTruthy();
+    expect(screen.getByTestId('photo-offline').textContent).toBe('You are offline. You can still pick and crop a photo; saving needs a connection.');
+    expect(screen.getAllByTestId('photo-offline')).toHaveLength(1);
+    // G3: the offline line replaces the preview line and "Take another" goes; both come back online.
+    expect(screen.queryByText('This is how people will see you.')).toBeNull();
+    expect(screen.queryByTestId('photo-another')).toBeNull();
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(screen.queryByTestId('photo-offline')).toBeNull();
+    expect(screen.getByText('This is how people will see you.').className).toContain('photo-signup-hint');
+    // G4: the preview line sits above the photo circle, same slot as the offline line.
+    const line = screen.getByText('This is how people will see you.');
+    const circle = screen.getByAltText('Your new photo');
+    expect(line.compareDocumentPosition(circle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('photo-another')).toBeTruthy();
+    expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(false);
+  });
+  it('preview line order: signup puts it before the photo, not-signup after (as main)', async () => {
+    signupFlag.on = true;
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await toPreview();
+    let line = screen.getByText('This is how people will see you.');
+    let circle = screen.getByAltText('Your new photo');
+    expect(line.compareDocumentPosition(circle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    signupFlag.on = false;
+    renderInShell({ path: '/app/me/photo' });
+    await ready();
+    await toPreview();
+    line = screen.getByText('This is how people will see you.');
+    circle = screen.getByAltText('Your new photo');
+    expect(circle.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.className).not.toContain('photo-signup-hint');
   });
 });

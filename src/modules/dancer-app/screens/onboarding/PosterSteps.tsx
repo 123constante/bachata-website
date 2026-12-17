@@ -16,19 +16,33 @@ import type { CardProps } from './steps';
  */
 
 /** draftUser: the signed-in account whose unsaved answer is kept per step (posterDraft); absent = no draft. */
-type PosterCardProps = Omit<CardProps, 'tag'> & { draftUser?: string | null };
+type PosterCardProps = Omit<CardProps, 'tag'> & { draftUser?: string | null; plain?: boolean };
 
-/** Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why). */
-const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
+const SAVE_FAILED_MESSAGE = 'Hi! My Bachata Calendar sign-up would not save. Please can you help?';
+
+/** Spec Save-failed: the quiet "Message us on WhatsApp" button under a save error line. */
+export const SaveFailedHelp = () => (
+  <a className="poster-signup-q" data-testid="poster-save-help" href={dancerMessageUsUrl(SAVE_FAILED_MESSAGE)} target="_blank" rel="noopener noreferrer">
+    Message us on WhatsApp
+  </a>
+);
+
+/**
+ * Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why).
+ * A shown error is a SAVE error (spec Save-failed): WhatsApp button under it and the main button reads "Try again".
+ * plain = a validation or bad-link line: its own look, no WhatsApp button, the label unchanged.
+ */
+const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
   <>
     {error ? (
       <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
         {error}
       </p>
     ) : null}
+    {error && !plain ? <SaveFailedHelp /> : null}
     <div className="poster-signup-foot">
       <button type="button" className="poster-signup-go" data-testid={goId ?? `${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
-        {busy ? 'Saving\u2026' : label}
+        {busy ? 'Saving\u2026' : error && !plain ? 'Try again' : label}
       </button>
       <div className="poster-signup-why" data-testid={`${id}-why`}>
         {disabled ? why : null}
@@ -45,7 +59,7 @@ const Head = ({ title, line }: { title: ReactNode; line: ReactNode }) => (
 );
 
 /** Step 2: first name only. A stored display_name is never sent, so never cleared. */
-export const PosterName = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }: PosterCardProps) => {
   const [first, setFirstState] = useState(() => readPosterDraft(draftUser, 'name', profile.first_name)?.first ?? profile.first_name ?? '');
   const setFirst = (v: string) => {
     setFirstState(v);
@@ -64,7 +78,7 @@ export const PosterName = ({ profile, busy, error, onSubmit, draftUser }: Poster
     <>
       <Head title="What do we call you?" line="Your first name is enough." />
       <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
-      <Foot error={error} busy={busy} disabled={!ready} why="Enter your first name to continue." onGo={submit} />
+      <Foot error={error} plain={plain} busy={busy} disabled={!ready} why="Enter your first name to continue." onGo={submit} />
     </>
   );
 };
@@ -82,7 +96,7 @@ const toCities = (data: unknown): City[] =>
 const addCityUrl = dancerMessageUsUrl(ADD_CITY_MESSAGE);
 
 /** Step 3: inline search, rows as drawn. Typing never clears the pick; a failed search is not "no match". */
-export const PosterCity = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }: PosterCardProps) => {
   // A kept draft (typed search and pick) wins over the saved city.
   const [draft] = useState(() => readPosterDraft(draftUser, 'city', profile.based_city_id));
   const [query, setQueryState] = useState(draft?.query ?? '');
@@ -150,13 +164,13 @@ export const PosterCity = ({ profile, busy, error, onSubmit, draftUser }: Poster
           Not listed? Message us and we add your city
         </a>
       ) : null}
-      <Foot error={error} busy={busy} disabled={!pick} why="Pick your city from the list to continue." onGo={submit} />
+      <Foot error={error} plain={plain} busy={busy} disabled={!pick} why="Pick your city from the list to continue." onGo={submit} />
     </>
   );
 };
 
 /** Step 4: the three drawn options, saved as today's ROLE_CHOICES values. */
-export const PosterLead = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+export const PosterLead = ({ profile, busy, error, plain, onSubmit, draftUser }: PosterCardProps) => {
   const [role, setRoleState] = useState<DanceRole | null>(() => readPosterDraft(draftUser, 'lead', profile.dance_role) ?? profile.dance_role);
   const setRole = (r: DanceRole) => {
     setRoleState(r);
@@ -175,7 +189,7 @@ export const PosterLead = ({ profile, busy, error, onSubmit, draftUser }: Poster
           </button>
         ))}
       </div>
-      <Foot error={error} busy={busy} disabled={!role} why="Pick Leader, Follower or Both to continue." onGo={submit} />
+      <Foot error={error} plain={plain} busy={busy} disabled={!role} why="Pick Leader, Follower or Both to continue." onGo={submit} />
     </>
   );
 };
@@ -189,10 +203,10 @@ export const PosterDone = ({ end, onDone }: { end: string; onDone: () => void })
   </>
 );
 
-type StepProps = { busy?: boolean; error?: string | null; onContinue: () => void };
+type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onContinue: () => void };
 
 /** Step 5: pill chips from the live FAVORITE_STYLE_OPTIONS (lazy, as today's card), saved as favorite_styles. A stored style off the list stays shown. */
-export const PosterStyles = ({ picked, onToggle, busy, error, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
+export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
   const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'))?.FAVORITE_STYLE_OPTIONS ?? [];
   const shown = list.length ? [...list, ...picked.filter((s) => !list.includes(s))] : [];
   return (
@@ -205,13 +219,13 @@ export const PosterStyles = ({ picked, onToggle, busy, error, onContinue }: Step
           </button>
         ))}
       </div>
-      <Foot error={error} busy={busy} disabled={picked.length === 0} why="Pick at least one style to continue." onGo={onContinue} />
+      <Foot error={error} plain={plain} busy={busy} disabled={picked.length === 0} why="Pick at least one style to continue." onGo={onContinue} />
     </>
   );
 };
 
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
-export const PosterYears = ({ year, onPick, busy, error, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
+export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
   const rows = useMemo(() => ladderRows(), []);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -230,13 +244,13 @@ export const PosterYears = ({ year, onPick, busy, error, onContinue }: StepProps
           </button>
         ))}
       </div>
-      <Foot error={error} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
+      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
     </>
   );
 };
 
 /** Step 7: Yes only selects; the caller opens the sheet on Continue. */
-export const PosterPartner = ({ answer, onAnswer, busy, error, onContinue }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
+export const PosterPartner = ({ answer, onAnswer, busy, error, plain, onContinue }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
   <>
     <Head title="Looking for a dance partner?" line="Say yes and we show you to dancers who want a partner." />
     <div role="radiogroup" aria-label="Looking for a dance partner">
@@ -247,7 +261,7 @@ export const PosterPartner = ({ answer, onAnswer, busy, error, onContinue }: Ste
         No, just social dancing
       </button>
     </div>
-    <Foot error={error} busy={busy} disabled={answer === null} why="Pick one to continue." onGo={onContinue} />
+    <Foot error={error} plain={plain} busy={busy} disabled={answer === null} why="Pick one to continue." onGo={onContinue} />
   </>
 );
 
@@ -296,7 +310,8 @@ export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: {
 };
 
 /** Step 8 (spec Photo-compulsory / Photo-added): every photo button is today's photo hand-off; "Use this photo" is today's Continue. */
-export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => (
+export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => {
+  return (
   <>
     <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
     <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
@@ -324,9 +339,11 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: 
         </button>
       </>
     )}
-    <Foot error={error} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
+    <Foot error={error} plain={plain} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
   </>
-);
+  );
+};
+
 
 const BIO_LABEL = 'A short bio (optional)';
 const LINK_LABEL = 'Instagram or other link (optional)';
@@ -334,7 +351,7 @@ const LINK_LABEL = 'Instagram or other link (optional)';
 const BAD_LINK_MESSAGE = 'That link does not look right. Paste the full address, starting with https://';
 
 /** Step 9 (spec Bio / Bad-link): today's two boxes and save; a refused link shows the drawn line and hides Skip. */
-export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, onContinue, onSkip }: StepProps & { bio: string; link: string; onBio: (v: string) => void; onLink: (v: string) => void; badLink: boolean; onSkip: () => void }) => (
+export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, plain, onContinue, onSkip }: StepProps & { bio: string; link: string; onBio: (v: string) => void; onLink: (v: string) => void; badLink: boolean; onSkip: () => void }) => (
   <>
     <Head title="Tell us about you" line="Optional. Skip any time." />
     <textarea className="poster-signup-f" aria-label={BIO_LABEL} placeholder={BIO_LABEL} value={bio} onChange={(e) => onBio(e.target.value)} data-testid="onboarding-bio-input" />
@@ -351,7 +368,7 @@ export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, onCo
       onChange={(e) => onLink(e.target.value)}
       data-testid="onboarding-link-input"
     />
-    <Foot error={badLink ? BAD_LINK_MESSAGE : error} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
+    <Foot error={badLink ? BAD_LINK_MESSAGE : error} plain={badLink || plain} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
     {badLink ? null : (
       <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
         Skip for now
