@@ -19,6 +19,7 @@ node scripts/screen-check.mjs --self-test
   case in `--out` (default `screen-check-out/`). Exit 0 = no difference, 1 = differs, 2 = cannot run.
   A case that never shows its `reach` text is 2, never a pass.
 - Text is compared per element's own text (its direct text nodes, trimmed, joined with one space, first 120 characters), the way the spec records it.
+- A built wrapper with no own text and exactly one text-bearing descendant stands for that label (box, background, margin from the wrapper; text and font from the descendant) when its box is closer to the spec box than the descendant's; it and the descendant are then both consumed, never extras.
 - Compared: x, y, width, height (2px), font size and line height (0.5px), weight, text colour,
   background colour, margin. Missing spec text and extra buttons or lines are differences.
 - All Supabase calls are answered in the browser from the case's `rpc` map; nothing reaches a project.
