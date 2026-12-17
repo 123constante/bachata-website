@@ -298,6 +298,12 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(another.textContent).toBe('Choose a different photo');
     expect(crop.querySelector('[data-sticky-actions]')?.contains(another)).toBe(false);
     expect(crop.querySelector('[data-sticky-actions]')?.contains(screen.getByTestId('photo-crop-done'))).toBe(true);
+    // walk fixes B: no rule line, no Zoom label text (slider keeps its aria-label), no Back to setup, no dashed guide
+    expect(screen.queryByTestId('face-rule')).toBeNull();
+    expect(screen.queryByText('Zoom')).toBeNull();
+    expect(screen.getByTestId('photo-zoom').getAttribute('aria-label')).toBe('Zoom');
+    expect(screen.queryByText('Back to setup')).toBeNull();
+    expect(screen.queryByTestId('photo-guide')).toBeNull();
   });
 
   it('refused file: line under the title, no "Pick another photo" tail', async () => {

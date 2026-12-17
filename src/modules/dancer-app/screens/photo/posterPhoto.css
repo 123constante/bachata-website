@@ -101,8 +101,13 @@
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > p:not([role="alert"]) { border: 0; padding: 0; text-align: start; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-poster-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-crop-box"] {
-  width: 194px; border: 2px solid #e23a24; border-radius: 50% !important; background: #fde3dd;
+  width: 194px; margin: 6px auto 16px !important; border: 2px solid #e23a24; border-radius: 50% !important; background: #fde3dd;
 }
+/* Crop-photo: Next pinned to the bottom edge like the spec (no tab strip on the sign-up walk). */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-sticky-actions] { bottom: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+/* No dotted paper on the sign-up photo screens (the spec page is plain). Only while .photo-signup is on the page. */
+.dancer-app[data-look="poster"]:has(.photo-signup),
+.dancer-app[data-look="poster"]:has(.photo-signup) .da-header { background-image: none; }
 /* buttons: outline "o" 56px / filled "go" 54px pill */
 .dancer-app[data-look="poster"] .photo-signup-o,
 .dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > button:not(:first-child),
