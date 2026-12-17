@@ -74,6 +74,7 @@ import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
+import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
 import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
@@ -384,7 +385,7 @@ const AuthContent = () => {
       setManualStep("role");
       return "failed";
     }
-    if (!poster && !resend && mode === "signup" && (!firstName.trim() || !cityId || !danceRole)) {
+    if (!poster && !resend && mode === "signup" && (firstNameProblem(firstName, "x") || !cityId || !danceRole)) {
       setStep2Touched(true);
       setFieldErrors({});
       setManualStep("details");
@@ -1053,14 +1054,14 @@ const AuthContent = () => {
                           placeholder="Your first name"
                           className="h-[48px] min-h-[48px] rounded-[10px] pl-10 text-[16px] md:text-[16px] focus-visible:ring-[#ffa600]"
                           value={firstName}
-                          {...invalidProps("signup-firstname-error", step2Touched && !firstName.trim() ? "x" : undefined)}
+                          {...invalidProps("signup-firstname-error", step2Touched && firstNameProblem(firstName, "First name is required.") ? "x" : undefined)}
                           onChange={(e) => {
                             setFirstName(e.target.value);
                             if (step2Touched) setStep2Touched(false);
                           }}
                         />
                       </div>
-                      <FieldError id="signup-firstname-error" message={step2Touched && !firstName.trim() ? "First name is required." : undefined} />
+                      <FieldError id="signup-firstname-error" message={step2Touched ? firstNameProblem(firstName, "First name is required.") ?? undefined : undefined} />
                     </div>
 
                     <div className="space-y-2">
@@ -1114,7 +1115,7 @@ const AuthContent = () => {
                         className="flex-1 min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90"
                         onClick={() => {
                           setStep2Touched(true);
-                          if (firstName.trim() && cityId && danceRole) {
+                          if (!firstNameProblem(firstName, "x") && cityId && danceRole) {
                             setDetailsDone(true);
                             setManualStep(null);
                           }
