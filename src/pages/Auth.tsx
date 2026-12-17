@@ -55,6 +55,7 @@ import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
 import { forgetCodeStep, readCodeStep, rememberCodeStep } from "@/lib/codeStep";
+import { posterSigninIntro } from "@/lib/posterSigninIntro";
 import MagicLinkConfirmation, { PosterFrame, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
@@ -159,6 +160,8 @@ const AuthContent = () => {
   // L1: only an explicit mode=signup opens sign-up; a bare /auth (or any other
   // value) is a returning person following a link, so it opens sign-in.
   const mode = authModeFromSearch(searchParams);
+  // Poster: a signed-out visit to Tickets or the sign-up steps gets its own heading (mockups Ticket-signed-out, Signed-out).
+  const posterIntro = posterSigninIntro(explicitReturnTo, mode);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   // A send pending over 3s says so instead of a silent "Sending...".
@@ -695,8 +698,8 @@ const AuthContent = () => {
           </button>
         }
       >
-        <h1>Enter your email</h1>
-        <p>No password. We email you an 8-digit code and a sign-in link.</p>
+        <h1>{posterIntro.title}</h1>
+        <p>{posterIntro.sub}</p>
         {callbackNotice && <p role="alert" className="ap-err" data-testid="auth-callback-notice">{callbackNotice}</p>}
         <input
           id={mode === "signin" ? "signin-email" : "signup-email"}
