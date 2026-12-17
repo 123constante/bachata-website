@@ -236,7 +236,13 @@
 
 /* account-link panel (tickets.css dark colours) readable on paper: idle, linked list, failed */
 .dancer-app[data-look="poster"] [data-testid="account-link-panel"],
-.dancer-app[data-look="poster"] [data-testid="account-link-failed"] { margin-top: 14px; }
+.dancer-app[data-look="poster"] [data-testid="account-link-failed"],
+.dancer-app[data-look="poster"] [data-testid="tickets-email-entry"],
+.dancer-app[data-look="poster"] [data-testid="tickets-email-error"] { margin-top: 14px; }
+.dancer-app[data-look="poster"] [data-testid="tickets-email-entry"] > .dt-quiet-link,
+.dancer-app[data-look="poster"] [data-testid="tickets-email-error"] > .dt-quiet-link { color: var(--b-ink); }
+.dancer-app[data-look="poster"] [data-testid="tickets-email-entry"] > .dt-sheet-sub,
+.dancer-app[data-look="poster"] [data-testid="tickets-email-error"] > .dt-sheet-sub { color: var(--b-mute); }
 .dancer-app[data-look="poster"] [data-testid="account-link-panel"] > .dt-quiet-link,
 .dancer-app[data-look="poster"] [data-testid="account-link-list"] .dt-quiet-link,
 .dancer-app[data-look="poster"] [data-testid="account-link-failed"] .dt-quiet-link { color: var(--b-ink); }

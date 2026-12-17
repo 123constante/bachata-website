@@ -9,6 +9,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useProfileSheet } from '../../shell/profileSheet';
 import { DANCER_HOME, DANCER_TICKETS } from '../../shell/routes';
 import { AccountLinkPanel } from './AccountLinkPanel';
+const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
 import { CARD_COPY, POSTER_COPY } from './model';
 import { useTicketCard } from './useTicketCard';
 
@@ -74,7 +75,7 @@ function TicketsBody() {
         </Link>
       )}
       {/* Duplicate-account linking: build flag first (no RPC at all when off), then the DB flag inside. */}
-      {BUYER_ONBOARDING_ENABLED && !POSTPAY_TICKETS_TAB_ENABLED && <AccountLinkPanel onLinked={retry} orderInView={params.has('o')} />}
+      {BUYER_ONBOARDING_ENABLED && !POSTPAY_TICKETS_TAB_ENABLED && (flags.severalEmails ? <Suspense fallback={null}><TicketsEmailEntry onLinked={retry} orderInView={params.has('o')} /></Suspense> : <AccountLinkPanel onLinked={retry} orderInView={params.has('o')} />)}
       {sheet.incomplete && (
         <div className="dt-bar" data-testid="tickets-finish-bar">
           <span className="dt-bar-text">{FINISH_BAR}</span>
