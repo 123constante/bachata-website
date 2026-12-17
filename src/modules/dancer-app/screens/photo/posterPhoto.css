@@ -86,13 +86,13 @@
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-tc { font-size: 13px; }
 /* the circle: empty = dashed, with a photo = red ring */
 .dancer-app[data-look="poster"] .photo-signup-face,
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-child {
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type {
   display: flex; align-items: center; justify-content: center; text-align: center;
   width: 194px !important; height: 194px; aspect-ratio: auto !important; margin: 0 auto; padding: 12px;
   border: 2px dashed var(--b-ink); border-radius: 50% !important; background: #fffaf0;
   color: var(--b-ink); font-size: 16px; font-weight: 600; overflow: hidden; box-sizing: border-box;
 }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-child {
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type {
   border: 2px solid #e23a24; background: #fde3dd; padding: 0;
 }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card {
@@ -144,6 +144,10 @@
   margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
 }
 
-/* Walk fixes G2 (Offline): the offline line on the preview is the spec's 16px muted paragraph; Use this photo is the spec's greyed pill. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { margin: 0; font-size: 16px; font-weight: 400; color: #6b645b; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] > :first-child:disabled { background: #d8d0c1; color: #6b645b; }
+/* Walk fixes G2 (Offline): the offline line on the preview is the spec's 16px muted paragraph;  */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { font-size: 16px; font-weight: 400; color: rgb(107, 100, 91); }
+
+/* Walk fixes G3 (Crop-photo, Photo-not-saved): the crop hint and the preview line are 16px muted, 18px under. Not the failure, refusal or offline lines. */
+.dancer-app[data-look="poster"] .photo-signup .photo-signup-hint { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
+/* Offline preview: the line sits under the title in place of the preview line, above the circle. */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { margin: 0 0 18px; }

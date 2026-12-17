@@ -560,7 +560,7 @@ const PhotoScreen = () => {
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}
             {face.v2 && !signup && <FaceRule v2 />}
-            <p className={NOTE_MUTED}>
+            <p className={`${NOTE_MUTED}${signup ? ' photo-signup-hint' : ''}`}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
             </p>
             <div
@@ -645,20 +645,22 @@ const PhotoScreen = () => {
       {(phase === 'preview' || phase === 'saving') && previewUrl && (
         <div data-testid="photo-preview" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
+            {signup && !online && (
+              <p role="status" data-testid="photo-offline" className="photo-signup-offline">
+                You are offline. You can still pick and crop a photo; saving needs a connection.
+              </p>
+            )}
             <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
               <img src={previewUrl} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             </div>
-            <p className={`${NOTE} rounded-[12px] border border-[var(--line)] px-[12px] py-[10px] text-center text-[var(--fg)]`}>
-              This is how people will see you.
-            </p>
+            {!(signup && !online) && (
+              <p className={`${NOTE} rounded-[12px] border border-[var(--line)] px-[12px] py-[10px] text-center text-[var(--fg)]${signup ? ' photo-signup-hint' : ''}`}>
+                This is how people will see you.
+              </p>
+            )}
             {failure && (
               <p role="alert" data-testid="photo-failure" className={NOTE_DANGER}>
                 {failure}
-              </p>
-            )}
-            {!online && signup && (
-              <p role="status" data-testid="photo-offline" className="photo-signup-offline">
-                You are offline. You can still pick and crop a photo; saving needs a connection.
               </p>
             )}
             {!online && !signup && (
@@ -676,9 +678,11 @@ const PhotoScreen = () => {
             <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
               {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
             </PrimaryButton>
-            <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
-              Take another
-            </GhostButton>
+            {!(signup && !online) && (
+              <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
+                Take another
+              </GhostButton>
+            )}
           </StickyActions>
         </div>
       )}

@@ -10,7 +10,7 @@ import { Chip, ErrorLine, PrimaryButton, Question, Reason, WRAP } from './ui';
 
 /** Dancer onboarding v3 cards (prototype v8 screens i==1, i==11, i==10). State lives in the shell so Back keeps what was typed. */
 
-type CardV3 = { busy: boolean; error: string | null; onContinue: () => void };
+type CardV3 = { busy: boolean; error: string | null; plain?: boolean; onContinue: () => void };
 
 const Sub = ({ children }: { children: string }) => (
   <p data-testid="onboarding-sub" className={`${WRAP} mx-0 mb-[12px] mt-0 text-[14px] text-[var(--mut)]`}>
@@ -62,7 +62,7 @@ const ROLE_ROWS: Record<BuyerRole, { icon: LucideIcon; title: string; sub: strin
   dj: { icon: Headphones, title: 'DJ', sub: 'Play at nights' },
 };
 
-export const RolesCardV3 = ({ picked, onToggle, busy, error, onContinue }: CardV3 & { picked: readonly BuyerRole[]; onToggle: (r: BuyerRole) => void }) => (
+export const RolesCardV3 = ({ picked, onToggle, busy, error, plain, onContinue }: CardV3 & { picked: readonly BuyerRole[]; onToggle: (r: BuyerRole) => void }) => (
   <>
     <Question>Who&rsquo;s hitting the floor?</Question>
     <Sub>Pick all that fit. Change anytime.</Sub>
@@ -72,9 +72,9 @@ export const RolesCardV3 = ({ picked, onToggle, busy, error, onContinue }: CardV
       ))}
     </div>
     <ErrorLine message={error} />
-    {flags.dancerSignupPoster && error ? <SaveFailedHelp /> : null}
+    {flags.dancerSignupPoster && error && !plain ? <SaveFailedHelp /> : null}
     <PrimaryButton busy={busy} disabled={picked.length === 0} onClick={onContinue}>
-      {flags.dancerSignupPoster && error ? 'Try again' : 'Continue'}
+      {flags.dancerSignupPoster && error && !plain ? 'Try again' : 'Continue'}
     </PrimaryButton>
     {picked.length === 0 ? <Reason>Pick at least one to continue.</Reason> : null}
   </>
