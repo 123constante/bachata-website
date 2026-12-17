@@ -7,13 +7,13 @@ import { usedLabel, type JoinAccount } from "@/lib/signinEmails";
 const OK_FG = "#8fe0b0";
 const OK_BG = "#1f3a2a";
 const CARD = "flex flex-col gap-[8px] rounded-[16px] border border-[var(--line)] bg-[var(--card)] p-[16px]";
-const H2 = "text-[15px] font-semibold text-[var(--fg)]";
+const H2 = "text-[15px] font-semibold leading-[1.4] tracking-normal text-[var(--fg)]";
 const NOTE = "text-[13px] leading-[1.4] text-[var(--mut)]";
 const SOLID =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border-0 bg-[var(--btn)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 const OUTLINE =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-[var(--line)] bg-transparent px-[16px] text-[14px] font-semibold text-[var(--fg)]";
-const ROW = "flex min-h-[44px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
+const ROW = "flex min-h-[53px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
 
 export type JoinScreenKind = "keep" | "joining" | "failed" | "refused";
 

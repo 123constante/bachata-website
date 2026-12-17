@@ -17,7 +17,7 @@ const NOTE = "text-[13px] leading-[1.4] text-[var(--mut)]";
 const ERR = "text-[13px] leading-[1.4] text-[var(--danger)]";
 const OUTLINE =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] border border-[var(--line)] px-[16px] text-[14px] font-semibold text-[var(--fg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
-const ROW = "flex min-h-[44px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
+const ROW = "flex min-h-[53px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
 const REMOVE_BTN =
   "inline-flex min-h-[44px] shrink-0 items-center rounded-[12px] border border-[var(--line-strong)] bg-transparent px-[12px] text-[13px] font-semibold text-[var(--fg)] disabled:text-[var(--mut)]";
 // The two greens the brief allows (mockup v4): the Main chip and the success line.
