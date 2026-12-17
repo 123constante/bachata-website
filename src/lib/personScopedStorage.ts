@@ -56,6 +56,7 @@ const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
 
 export const PERSON_SCOPED_SESSION_PREFIXES: readonly string[] = [
   'finish_profile_', // lib/auth-otp-routing POST_LOGIN_PROMPT_KEY, SKIP_FINISH_PROFILE_KEY
+  'da-poster-draft:', // dancer-app onboarding/posterDraft: unsaved poster sign-up answers, per user id
 ];
 
 const clearFrom = (get: () => Storage, keys: readonly string[], prefixes: readonly string[], patterns: readonly RegExp[] = []) => {

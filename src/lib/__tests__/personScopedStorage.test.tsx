@@ -56,6 +56,7 @@ const seedPersonA = () => {
   sessionStorage.setItem('finish_profile_skipped', '1');
   sessionStorage.setItem('dancer_app_entered', '1');
   sessionStorage.setItem('auth_code_step_v1', '{"email":"a@example.com"}');
+  sessionStorage.setItem('da-poster-draft:u-a:name', '{"v":{"first":"Ana"},"base":"null"}');
   // #789: the Supabase session carries A's e-mail; it goes too.
   localStorage.setItem(SUPABASE_TOKEN, '{"access_token":"t","user":{"email":"a@example.com"}}');
   localStorage.setItem(`${SUPABASE_TOKEN}-user`, '{"email":"a@example.com"}');
@@ -72,7 +73,7 @@ const PERSON_KEYS_LOCAL = [
   'bc:organiser-edit-draft:v1:org-1', 'vendor_dashboard_draft_u-a', 'dancer_app_linked_notice_dismissed:u-a',
   SUPABASE_TOKEN, `${SUPABASE_TOKEN}-user`,
 ];
-const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1'];
+const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1', 'da-poster-draft:u-a:name'];
 const KEPT = ['activeCitySlug', 'bachata-calendar-view', 'theme', 'cookie-consent'];
 
 const expectAClean = () => {

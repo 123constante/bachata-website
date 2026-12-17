@@ -51,6 +51,7 @@ import { YoureIn } from './neon/YoureIn';
 import { CityNeon, NameNeon, RoleNeon } from './neon/NeonAuthSteps';
 import { boom } from './neon/neonConfetti';
 import { CONFETTI_DELAY_MS } from './neonMotion';
+import { clearPosterDraft, readPosterDraft, writePosterDraft } from './posterDraft';
 
 /** Same 3 lines as OnboardingScreen's leaveFor (copied, not exported: the old file stays untouched). */
 const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
@@ -76,6 +77,9 @@ const flag = (op: 'get' | 'set' | 'clear'): boolean => {
   }
   return false;
 };
+
+/** The saved bio-step values a bio draft was typed over (posterDraft drops it once they change). */
+const bioBase = (p: MyDancerEdit) => [p.bio, linkPrefill(p)];
 
 /** Neither role-intent call holds the step longer than the sign-up's own read timeout. */
 const ROLE_INTENT_TIMEOUT_MS = 4000;
@@ -224,11 +228,15 @@ const OnboardingV3 = () => {
   const [step, setStep] = useState<PosterStep | null>(null);
   // flags.dancerSignupPoster: nine questions in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
   const poster = flags.dancerSignupPoster;
+  // Poster only: whose unsaved answers are kept per step (posterDraft). Flag OFF = null = storage never touched.
+  const draftUser = poster ? user?.id ?? null : null;
   const [roles, setRoles] = useState<BuyerRole[]>([]);
   // Poster step 1: the stored intent is read once; the ticks wait for it. 'failed' = never write the intent back.
   const [intent, setIntent] = useState<'loading' | 'ok' | 'failed'>('loading');
   const [startTicks, setStartTicks] = useState<{ buyer: readonly BuyerRole[]; pending: readonly BuyerRole[] } | null>(null);
   const intentStarted = useRef(false);
+  // Poster step 1: a kept roles draft wins; the late stored-intent read must not overwrite it.
+  const rolesKept = useRef(false);
   const [styles, setStyles] = useState<string[]>([]);
   const [band, setBand] = useState<YearBandV3 | null>(null);
   // Years ladder (flags.yearsLadder): the state is the START YEAR, never a band.
@@ -275,24 +283,34 @@ const OnboardingV3 = () => {
   if (profile && !pre && step === null && !leaving && !done) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
-    const resumed: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
+    const first: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
+    // Poster, reload mid-flow: an unsaved bio draft under the in-flow mark resumes on the bio step, not photo or Done.
+    const bioResume = poster && !bioOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
+    const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
     const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {
       setStep(start);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
-      setPartner(partnerDraftFrom(profile));
+      setPartner(readPosterDraft(draftUser, 'partner', partnerDraftFrom(profile)) ?? partnerDraftFrom(profile));
       // Poster: saved buyer roles plus the stored intent (read in an effect); the sign-up's pending roles only when both are empty.
       if (poster) {
+        const keptRoles = readPosterDraft(draftUser, 'roles', profile.buyer_roles);
+        if (keptRoles) {
+          rolesKept.current = true;
+          setRoles(keptRoles);
+        }
         setStartTicks({ buyer: profile.buyer_roles, pending: pendingSignupRoles((user as { user_metadata?: Record<string, unknown> } | null)?.user_metadata?.[ROLE_INTENT_META_KEY]) });
       } else {
         setRoles(profile.buyer_roles.length > 0 ? profile.buyer_roles : ['dancer']);
       }
-      setStyles(profile.favorite_styles);
+      // Poster: a kept draft wins over the saved value (first visit, reload, return from another screen).
+      setStyles(readPosterDraft(draftUser, 'styles', profile.favorite_styles) ?? profile.favorite_styles);
       setBand(bandForYearV3(profile.dance_started_year));
-      setYear(validStartYear(profile.dance_started_year));
-      setBio(profile.bio ?? '');
-      setLink(linkPrefill(profile));
+      setYear(readPosterDraft(draftUser, 'years', profile.dance_started_year) ?? validStartYear(profile.dance_started_year));
+      const keptBio = readPosterDraft(draftUser, 'bio', bioBase(profile));
+      setBio(keptBio ? keptBio.bio : profile.bio ?? '');
+      setLink(keptBio ? keptBio.link : linkPrefill(profile));
     } else if (poster && !bioOnly && inFlow('get', user?.id)) {
       // Reload or return (even a new tab) before leaving the questions, nothing left to ask: the finished
       // screen again, with its Teacher/DJ landing, not an instant leave to the default.
@@ -315,7 +333,7 @@ const OnboardingV3 = () => {
     void readStoredIntent().then((stored) => {
       const merged = BUYER_ROLES.filter((r) => start.buyer.includes(r) || (stored ?? []).includes(r));
       const ticks = merged.length > 0 ? merged : start.pending;
-      setRoles(ticks.length > 0 ? [...ticks] : ['dancer']);
+      if (!rolesKept.current) setRoles(ticks.length > 0 ? [...ticks] : ['dancer']);
       setIntent(stored === null ? 'failed' : 'ok');
     });
   }, [poster, startTicks]);
@@ -404,12 +422,14 @@ const OnboardingV3 = () => {
     );
   }
 
-  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }) => {
+  /** kept: the poster step whose draft a successful save clears (a failed save keeps it). */
+  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }, kept: PosterStep | null = from) => {
     setBusy(true);
     setError(null);
     setBadLink(false);
     try {
       await work();
+      if (kept && kept !== 'photo') clearPosterDraft(draftUser, kept);
       // flags.dancerSignupPoster: no confetti on any step.
       if (from && !poster && celebratesOnLeave(from, filled)) {
         if (DANCER_ONBOARDING_V3_ENABLED) setTimeout(() => boom(false), CONFETTI_DELAY_MS);
@@ -433,8 +453,20 @@ const OnboardingV3 = () => {
     const n = list[list.indexOf(s) + 1];
     return n ?? 'end';
   };
-  const toggleRole = (r: BuyerRole) => setRoles((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
-  const toggleStyle = (s: string) => setStyles((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
+  const toggleRole = (r: BuyerRole) => {
+    const next = roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
+    setRoles(next);
+    writePosterDraft(draftUser, 'roles', next, profile.buyer_roles);
+  };
+  const toggleStyle = (s: string) => {
+    const next = styles.includes(s) ? styles.filter((x) => x !== s) : [...styles, s];
+    setStyles(next);
+    writePosterDraft(draftUser, 'styles', next, profile.favorite_styles);
+  };
+  const keepPartner = (d: PartnerDraftV3) => {
+    setPartner(d);
+    writePosterDraft(draftUser, 'partner', d, partnerDraftFrom(profile));
+  };
   const card = { busy, error };
   // Poster step 1 (C13): the callback marked "no dancer match" and Teacher or DJ is ticked now.
   const listedBox = poster && step === 'roles' && choseTeacherOrDj(roles) && listedMark(user?.id);
@@ -504,7 +536,7 @@ const OnboardingV3 = () => {
   };
   const preProps = { profile, busy, error, tag: null, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, null) };
   /** Poster flow: the same card and the same save, then the next step in order (no server-shape hop). */
-  const posterProps = (s: PosterStep) => ({ ...preProps, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s)) });
+  const posterProps = (s: PosterStep) => ({ ...preProps, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
 
   return (
     <section data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>
@@ -591,7 +623,10 @@ const OnboardingV3 = () => {
               <PosterYears
                 {...card}
                 year={year}
-                onPick={setYear}
+                onPick={(y) => {
+                  setYear(y);
+                  writePosterDraft(draftUser, 'years', y, profile.dance_started_year);
+                }}
                 // The stored start year (as the ladder): an untouched or unchanged answer sends nothing.
                 onContinue={() => void run(() => (year === null || year === profile.dance_started_year ? Promise.resolve(profile) : saveDelta({ dance_started_year: year })), 'years', nextAfter('years'))}
               />
@@ -600,7 +635,7 @@ const OnboardingV3 = () => {
               <PosterPartner
                 {...card}
                 answer={partner.answer}
-                onAnswer={(a) => setPartner((d) => ({ ...d, answer: a }))}
+                onAnswer={(a) => keepPartner({ ...partner, answer: a })}
                 onContinue={() => (partner.answer === 'yes' ? setSheet(true) : void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner')))}
               />
             ) : null}
@@ -673,10 +708,12 @@ const OnboardingV3 = () => {
                 badLink={badLink}
                 onBio={(v) => {
                   setBio(v);
+                  writePosterDraft(draftUser, 'bio', { bio: v, link }, bioBase(profile));
                   clearBadLink();
                 }}
                 onLink={(v) => {
                   setLink(v);
+                  writePosterDraft(draftUser, 'bio', { bio, link: v }, bioBase(profile));
                   clearBadLink();
                 }}
               />
@@ -692,7 +729,7 @@ const OnboardingV3 = () => {
               <PosterPartnerSheet
                 draft={partner}
                 busy={busy}
-                onChange={setPartner}
+                onChange={keepPartner}
                 onClose={() => setSheet(false)}
                 onSave={() => {
                   // A failed save shows on the partner screen with the draft kept; Continue reopens the sheet filled in.
