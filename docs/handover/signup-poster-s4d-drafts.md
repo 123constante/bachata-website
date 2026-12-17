@@ -7,6 +7,11 @@
 - Code review (one round, saves screen): 2 findings. (1) Bio Skip keeps the draft: not changed, because the brief requires it (items 4 and 6). (2) A stale draft could overwrite newer saved data: fixed with a saved-value fingerprint per draft, with a test.
 - Inventory: 14/14 fields hold a draft (photo excluded). Not committed, as the brief says. GAP: admin repo editors not inspected; covered by the stale rule.
 
+## Fix round (dt_9cb9c99df40c)
+- Sign-out now removes every `da-poster-draft:` key (personScopedStorage session prefix; test seeds one and fails without it).
+- Reload mid-flow with an unsaved bio draft plus the in-flow mark resumes on the bio step, not photo or Done (test fails without it; no mark = unchanged; flag OFF unchanged).
+- Checks: both test files green (32), tsc clean, dancer-area-isolation OK, knip 565/565, eslint on touched files same 13 errors as before the fix. Not run: full `npm run lint` chain and the /code-review round (tiny fix); no browser walk.
+
 ## PR body
 Sign-up redesign S4d: in the poster sign-up (`flags.dancerSignupPoster`), an answer that has been typed or picked but not saved now survives a failed save, offline, a reload, Back, and a trip to another screen in the same tab. With the flag OFF nothing changes, and a test proves no draft key is read or written.
 
