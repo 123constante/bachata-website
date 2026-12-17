@@ -1,0 +1,69 @@
+// Screen-check cases: the Tickets tab and Home on the poster path (flags.dancerSignupPoster).
+// Same export shape as screen-check.cases.mjs; how-to in docs/screen-check.md. Fake data only.
+import base from './screen-check.cases.mjs';
+
+const ORDER = 'a1000000-0000-4000-8000-000000000001';
+const TOKEN = 'a'.repeat(64);
+const NIGHT = 'Example night';
+const ME = {
+  profile_id: 'b1000000-0000-4000-8000-000000000001', user_id: '11111111-1111-4111-8111-111111111111', first_name: null, surname: null, display_name: null,
+  hide_surname_publicly: false, based_city_id: null, city_name: null, dance_role: null, nationality: null, languages: [], bio: null, instagram: null,
+  facebook: null, website_url: null, whatsapp: null, show_whatsapp_publicly: true, show_going_photo: false, avatar_url: null, dance_started_year: null,
+  favorite_styles: [], favorite_songs: [], achievements: [], other_roles: [], buyer_roles: ['dancer'], is_active: true, erase_requested_at: null,
+  linked_from_admin: false, looking_for_partner: null, complete: false, strength: { pct: 16, next_step: 'first_name', missing: ['first_name', 'city', 'role', 'photo', 'started_year', 'styles', 'bio_social'] },
+};
+const row = (n, extra = {}) => ({
+  ticket_id: `d1000000-0000-4000-8000-00000000000${n}`, order_id: ORDER, event_title: NIGHT, occurrence_date: '2026-12-19', start_time: '20:00',
+  ticket_type_name: 'Entry', qr_token: TOKEN, short_code: 'K7M2QX', checked_in: false, night_cancelled: false, refunded: false, ...extra,
+});
+const mine = (...rows) => ({ tickets: rows, truncated: false, total_count: rows.length });
+const paid = { status: 'paid', ticket_count: 1, event_title: NIGHT, event_date: '2026-12-19', event_id: 'e1000000-0000-4000-8000-000000000001' };
+const rpc = (o = {}) => ({
+  dancer_area_gate_v1: { open: false, allowed: true }, my_dancer_edit_v1: ME, ticket_order_public_status_v1: paid,
+  my_ticket_order_qr_v1: { tickets: [{ ticket_id: row(1).ticket_id, ticket_type_name: 'Entry', qr_token: TOKEN, checked_in: false, short_code: 'K7M2QX', occurrence_id: null }] },
+  my_tickets_v1: mine(row(1)), ...o,
+});
+const TICKETS = '/app/tickets';
+const WITH_ORDER = `${TICKETS}?o=${ORDER}`;
+
+export default {
+  env: { ...base.env, VITE_ENABLE_PUBLIC_TICKETING: 'true', VITE_ENABLE_POSTPAY_TICKETS_TAB: 'true' },
+  cases: [
+    { key: 'Ticket-option-3', steps: [{ goto: WITH_ORDER }], reach: 'Tap to show at the door', rpc: rpc(), anchors: {} },
+    // The big QR: tap the small one. Same data as Ticket-option-3.
+    { key: 'Ticket-option-3-big', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }], reach: 'Show this at the door', rpc: rpc(), anchors: { go: '[data-testid="tickets-big-close"]' } },
+    // Closed again after the big QR: the screen is the small-QR screen.
+    { key: 'Ticket-option-3-close', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }, { waitText: 'Show this at the door' }, { clickRole: ['button', 'Close'] }], reach: 'Tap to show at the door', rpc: rpc(), anchors: {} },
+    { key: 'No-tickets', steps: [{ goto: TICKETS }], reach: 'Nights you book show here', rpc: rpc({ my_tickets_v1: mine() }), anchors: {} },
+    {
+      key: 'Several-tickets', steps: [{ goto: TICKETS }], reach: '+2 more tickets', anchors: {},
+      rpc: rpc({ my_tickets_v1: mine(row(1), row(2), row(3)) }),
+    },
+    // Owner has not decided: the app shows "No upcoming tickets" instead of the mockup card (see exceptions).
+    { key: 'Night-over', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { occurrence_date: '2026-12-10' })) }), anchors: {} },
+    { key: 'Refunded', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { refunded: true, qr_token: null, short_code: null, order_refunded_pence: 1000 })) }), anchors: {} },
+    // The order read never answers (the case holds it open): the skeleton, then the slow line.
+    { key: 'Ticket-loading', steps: [{ goto: WITH_ORDER }], reach: 'Loading your ticket\u2026', rpc: rpc({ ticket_order_public_status_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
+    { key: 'Ticket-slow', steps: [{ goto: WITH_ORDER }, { wait: 9000 }], reach: 'Still loading. Your ticket email has the code too.', rpc: rpc({ ticket_order_public_status_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
+    {
+      key: 'Ticket-offline', steps: [{ goto: TICKETS }, { waitText: 'Tap to show at the door' }, { offline: true }, { clickRole: ['button', 'Try again'] }],
+      reach: 'You are offline', rpc: rpc({ my_tickets_v1: () => ({ abort: true }) }), anchors: {},
+    },
+    // Needs a signed-out browser: screen-check.mjs always installs a signed-in session, and that file is outside this brief.
+    { key: 'Ticket-signed-out', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Sign in with the email you bought with.', rpc: {}, anchors: {} },
+    { key: 'Home-error', steps: [{ goto: '/app' }], reach: 'We could not load your Home.', rpc: rpc({ my_dancer_edit_v1: () => ({ status: 500, body: { message: 'boom' } }) }), anchors: {} },
+    { key: 'Locked', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Too many tries. Send a new code to carry on.', rpc: {}, anchors: {} },
+  ],
+  // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }.
+  exceptions: [
+    { case: 'Night-over', element: 'Example night has passed', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Night-over', element: 'Hope you had a good one', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Night-over', element: 'No upcoming tickets', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Night-over', element: 'Nights you book show here', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Refunded', element: 'Example night', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Refunded', element: 'This ticket was refunded', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Refunded', element: 'b "Example night"', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Refunded', element: 'No upcoming tickets', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Refunded', element: 'Nights you book show here', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+  ],
+};
