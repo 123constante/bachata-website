@@ -45,5 +45,7 @@ export default {
   exceptions: [
     // The resend button counts down while the page is open; the mockup froze it at 30s. Only the number moves.
     { case: 'Wrong-code', element: 'Resend code', property: '*', reason: 'live countdown (30s in the mockup, a moving number in the browser)' },
+    // The first wrong code says "2 tries left" (MAX_WRONG_CODES = 3); the mockup line is fake data. Matches the spec's and the built line.
+    { case: 'Wrong-code', element: 'That code is not right.', property: '*', reason: 'live limit is 3 tries, mockup text is fake data' },
   ],
 };
