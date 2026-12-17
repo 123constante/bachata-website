@@ -14,12 +14,11 @@
   background: var(--ap-bg);
   color: var(--ap-ink);
   font-family: "Bricolage Grotesque", system-ui, sans-serif;
-  line-height: normal;
 }
 .ap[data-look="poster"] *, .ap[data-look="poster"] *::before, .ap[data-look="poster"] *::after { box-sizing: border-box; }
 .ap[data-look="poster"] .ap-top { min-height: 44px; }
 .ap[data-look="poster"] .ap-mid { flex: 1; min-height: 0; overflow-y: auto; padding: 0 4px 4px 0; }
-.ap[data-look="poster"] h1 { font-size: 30px; font-weight: 800; line-height: 33px; letter-spacing: normal; margin: 18px 0 8px; text-wrap: balance; }
+.ap[data-look="poster"] h1 { font-size: 30px; font-weight: 800; line-height: 1.1; margin: 18px 0 8px; text-wrap: balance; }
 .ap[data-look="poster"] p { margin: 0 0 18px; color: var(--ap-mute); font-size: 16px; }
 .ap[data-look="poster"] .ap-f,
 .ap[data-look="poster"] .ap-o,
@@ -41,7 +40,7 @@
   text-decoration: none;
 }
 .ap[data-look="poster"] .ap-f { display: block; }
-.ap[data-look="poster"] .ap-f:focus-visible { outline: 2px solid var(--ap-ink); outline-offset: 2px; } /* ink, not red: the autofocused code box must not arrive with a red ring */
+.ap[data-look="poster"] .ap-f:focus-visible,
 .ap[data-look="poster"] .ap-go:focus-visible,
 .ap[data-look="poster"] .ap-q:focus-visible { outline: 3px solid var(--ap-red); outline-offset: 2px; }
 .ap[data-look="poster"] .ap-code { letter-spacing: 0.5em; text-align: center; font-size: 24px; }
@@ -51,7 +50,7 @@
 .ap[data-look="poster"] .ap-err:empty { display: none; }
 .ap[data-look="poster"] .ap-tc { font-size: 13px; margin: 6px 0; color: var(--ap-mute); }
 .ap[data-look="poster"] .ap-f + .ap-tc { margin-bottom: 18px; } /* the email screen's consent line only; the code screen's lines stay 6px 0 */
-.ap[data-look="poster"] .ap-tc a { color: inherit; text-decoration: none; }
+.ap[data-look="poster"] .ap-tc a { color: var(--ap-ink); text-decoration: underline; }
 .ap[data-look="poster"] .ap-go {
   display: block;
   width: 100%;
