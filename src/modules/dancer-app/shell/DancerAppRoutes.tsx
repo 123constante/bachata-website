@@ -11,7 +11,11 @@ import { useViewOnly } from '../gate/viewOnly';
 import { DancerAppShell } from './DancerAppShell';
 import { DANCER_HOME, DANCER_ROUTES, DANCER_TICKETS, LAYOUT_C_REDIRECTS, type DancerRouteId } from './routes';
 import { DANCER_LAYOUT_C_ENABLED } from '../screens/home/layoutCFlag';
-import { useMyDancerEdit } from '../api/useMyDancerEdit';
+import { useQuery } from '@tanstack/react-query';
+import { useMyDancerEdit, myDancerEditKey } from '../api/useMyDancerEdit';
+import { fetchMyDancerEdit } from '../api/rpc';
+import { flags } from '@/lib/featureFlags';
+import { useProfileSheet } from './profileSheet';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import NightsScreen from '../screens/nights/NightsScreen';
@@ -71,12 +75,19 @@ const TEASER_SCREENS: Partial<Record<DancerRouteId, ComponentType>> = DANCER_LAY
 const ScreenOrTeaser = ({ id, Screen }: { id: DancerRouteId; Screen: ComponentType }) => {
   const teaser = useTeaserState();
   const viewOnly = useViewOnly();
+  const { user } = useAuth();
   const Twin = TEASER_SCREENS[id];
   const { search } = useLocation();
+  const sheet = useProfileSheet();
+  // Sign-up poster (flags.dancerSignupPoster): an admitted buyer with an unfinished profile stays on /app/tickets (the
+  // small-QR screen), and so does one whose profile read is still out (no redirect, no flash). Flag OFF = as before.
+  const posterTickets = id === 'tickets' && flags.dancerSignupPoster && flags.publicTicketing && !viewOnly;
+  const posterRead = useQuery({ queryKey: myDancerEditKey(user?.id), queryFn: fetchMyDancerEdit, enabled: posterTickets && Boolean(user?.id) });
+  const posterStay = posterTickets && (sheet.incomplete || posterRead.isLoading);
   // Layout C: Options and Tickets are not tabs; their URLs send the visit on (query kept), before any twin.
   // A view-only buyer stays on /app/tickets: it is the only /app screen the gate lets them see
   // (Home would bounce them to /account), so their door QRs never disappear.
-  const to = DANCER_LAYOUT_C_ENABLED && !(viewOnly && id === 'tickets') ? LAYOUT_C_REDIRECTS[id] : undefined;
+  const to = DANCER_LAYOUT_C_ENABLED && !(viewOnly && id === 'tickets') && !posterStay ? LAYOUT_C_REDIRECTS[id] : undefined;
   if (to) return <Navigate to={`${to}${search}`} replace />;
   if (Twin && teaser === 'pending') return null;
   // Checkout return (buyer onboarding ON) lands on Home with ?o=. Only the teaser Home draws the
