@@ -136,6 +136,43 @@ describe('screen-check: no false pass (review 3463-r1)', () => {
   });
 });
 
+describe('screen-check: wrapper stand-in', () => {
+  const textStyle = { fontSize: '14px', fontWeight: '600', lineHeight: '20px', color: 'rgb(255, 255, 255)' };
+  const lines = (spec: El[], built: El[]) => diffCase('C', spec, built).map(formatDiff);
+  const btnSpec = el({ tag: 'button', cls: 'b', text: 'Crop', x: 18, y: 600, w: 354, h: 54, backgroundColor: 'rgb(0, 0, 0)', ...textStyle });
+  const wrapper = (over: El = {}) => el({ id: 1, tag: 'button', kind: 'button', text: '', x: 18, y: 600, w: 354, h: 54, backgroundColor: 'rgb(0, 0, 0)', ...over });
+  const inner = (over: El = {}) => el({ id: 2, tag: 'span', kind: 'line', text: 'Crop', x: 180, y: 617, w: 40, h: 21, ancestors: [1], ...textStyle, ...over });
+
+  it('button > span matches a button spec; wrapper and span are not extras', () => {
+    expect(lines([btnSpec], [wrapper(), inner()])).toEqual([]);
+  });
+
+  it('a mockup that really has div > span still pairs each with its own box', () => {
+    const spec = [el({ tag: 'div', cls: 'box', text: '', x: 18, y: 600, w: 354, h: 54 }), el({ tag: 'span', text: 'Crop', x: 180, y: 617, w: 40, h: 21, ...textStyle })];
+    const built = [wrapper({ tag: 'div', kind: 'box' }), inner()];
+    expect(lines(spec, built)).toEqual([]);
+  });
+
+  it('two text-bearing descendants: the wrapper never stands in', () => {
+    const second = inner({ id: 3, text: 'More', x: 230 });
+    expect(lines([btnSpec], [wrapper(), inner(), second])).toContain('C, button.b "Crop", width, 354, 40');
+  });
+
+  it('wrong colour on the inner span is a difference', () => {
+    expect(lines([btnSpec], [wrapper(), inner({ color: 'rgb(255, 0, 0)' })])).toEqual(['C, button.b "Crop", color, rgb(255, 255, 255), rgb(255, 0, 0)']);
+  });
+
+  it('wrong wrapper height is a difference', () => {
+    expect(lines([btnSpec], [wrapper({ h: 40 }), inner()])).toEqual(['C, button.b "Crop", height, 54, 40']);
+  });
+
+  it('a > svg + span matches a tab spec (svg is not collected, so one text descendant)', () => {
+    const spec = el({ tag: 'a', cls: 'tab', text: 'Home', x: 0, y: 780, w: 97, h: 64, ...textStyle });
+    const built = [wrapper({ tag: 'a', x: 0, y: 780, w: 97, h: 64, backgroundColor: 'rgba(0, 0, 0, 0)' }), inner({ text: 'Home', x: 30, y: 820, w: 36, h: 14 })];
+    expect(lines([spec], built)).toEqual([]);
+  });
+});
+
 describe('screen-check collect (in-page)', () => {
   afterEach(() => vi.unstubAllGlobals());
 

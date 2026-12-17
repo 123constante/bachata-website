@@ -51,6 +51,7 @@ export function compareProps(spec, built) {
 }
 
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const boxDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h);
 const closest = (list, s) => list.reduce((best, e) => (best === null || dist(e, s) < dist(best, s) ? e : best), null);
 // Textless divs (and the like) are layout containers: their content is checked element by element.
 const CONTAINER = new Set(['div', 'section', 'main', 'header', 'footer', 'nav', 'form', 'ul', 'ol', 'li', 'article', 'aside']);
@@ -72,6 +73,18 @@ export function matchElements(specEls, builtEls, anchors = {}) {
   const pairs = [];
   const missing = [];
   const layout = [];
+  const standIn = (d, s) => {
+    let best = null;
+    for (const w of builtEls) {
+      if (!free(w) || norm(w.text) !== '' || !d.ancestors.includes(w.id)) continue;
+      if (builtEls.filter((e) => norm(e.text) !== '' && (e.ancestors ?? []).includes(w.id)).length !== 1) continue;
+      if (boxDist(w, s) >= boxDist(d, s)) continue;
+      if (!best || boxDist(w, s) < boxDist(best, s)) best = w;
+    }
+    if (!best) return null;
+    const { x, y, w, h, backgroundColor, margin, id, tag, cls, kind, anchor } = best;
+    return { wrapperId: best.id, merged: { ...d, id, tag, cls, kind, anchor, x, y, w, h, backgroundColor, margin } };
+  };
   const take = (s, b) => { used.add(b.id); pairs.push({ spec: s, built: b }); };
   // An anchor whose selector found nothing on the page falls back to text matching.
   const present = new Set(builtEls.map((e) => e.anchor).filter(Boolean));
@@ -98,7 +111,11 @@ export function matchElements(specEls, builtEls, anchors = {}) {
     const sameTag = same.filter((e) => e.tag === s.tag);
     // Nearest of the same tag first: a button and its inner span share a text; the tag rule picks the button.
     const b = closest(sameTag.length ? sameTag : same, s);
-    if (b) take(s, b); else missing.push(s);
+    // standIn: a free wrapper with no own text and exactly one text-bearing descendant (this one) stands
+    // for the label when its box is closer to the spec box than the descendant's own box.
+    const stand = b && b.ancestors?.length ? standIn(b, s) : null;
+    if (stand) { used.add(stand.wrapperId); take(s, stand.merged); used.add(b.id); }
+    else if (b) take(s, b); else missing.push(s);
   }
   // Text is own text, so a paired parent says nothing about its children: only an empty-text button inside one is exempt.
   const inside = (e, ids) => (e.ancestors ?? []).some((a) => ids.has(a));
