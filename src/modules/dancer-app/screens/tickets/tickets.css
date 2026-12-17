@@ -95,3 +95,6 @@
 [data-profile="dancer"] .dt-join-body { font-size: 16px; margin: 0 0 18px; }
 [data-profile="dancer"] .dt-go { display: block; width: 100%; min-height: 54px; border-radius: 999px; border: 2px solid #151311; background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; }
 [data-profile="dancer"] .dt-peek-poster { display: flex; align-items: center; justify-content: center; min-height: 110px; border: 2px dashed #b9b0a0; border-radius: 14px; background: #e2dacb; color: #6b645b; font-size: 15px; font-weight: 600; }
+/* My tickets page (flags.dancerSignupPoster): the profile box sits on dark page chrome, so name its own ink and a normal gap above. */
+.mt-poster-box { margin-top: 16px; }
+[data-profile="dancer"] .dt-join .dt-join-title { color: #151311; }

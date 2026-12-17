@@ -696,6 +696,7 @@ const AuthContent = () => {
       >
         <h1>Enter your email</h1>
         <p>No password. We email you an 8-digit code and a sign-in link.</p>
+        {callbackNotice && <p role="alert" className="ap-err" data-testid="auth-callback-notice">{callbackNotice}</p>}
         <input
           id={mode === "signin" ? "signin-email" : "signup-email"}
           type="email"

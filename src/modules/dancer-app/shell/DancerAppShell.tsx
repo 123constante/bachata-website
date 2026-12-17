@@ -97,8 +97,9 @@ export const DancerAppShell = () => {
   const teaserNow = teaserState({ teaserFlag: TICKET_TEASER_ENABLED, ticketingFlag: ticketsOn, viewOnly, read });
   const teaser = teaserNow === 'on';
   // Layout C drops the Tickets tab, but a view-only buyer still lives on /app/tickets (their QRs), so they keep it.
-  const keepTicketsTab = DANCER_LAYOUT_C_ENABLED && viewOnly && activeTabFor(pathname) === 'tickets';
-  const tabsLocked = ticketsOn && !teaser && (viewOnly || noProfile);
+  const posterHold = flags.dancerSignupPoster && DANCER_LAYOUT_C_ENABLED && incomplete && !viewOnly;
+  const keepTicketsTab = DANCER_LAYOUT_C_ENABLED && ((viewOnly && activeTabFor(pathname) === 'tickets') || posterHold);
+  const tabsLocked = ticketsOn && ((!teaser && (viewOnly || noProfile)) || posterHold);
   const { focus, notNowTo, bare } = shellChrome(pathname, search, candidate ? profile.data : null, flags.dancerSignupPoster);
   const active = activeTabFor(pathname);
   // dancerSignupPoster: no shell header on focus screens, nor on /app/tickets while the profile is unfinished (tabs stay).
@@ -194,7 +195,7 @@ export const DancerAppShell = () => {
           data-testid="dancer-app-tabs"
         >
           {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => (
-            <ShellTab key={tab.id} tab={tab} isActive={active === tab.id} locked={tabsLocked && tab.id !== 'tickets'} marked={teaser && tab.id === 'me'} guardRef={guardRef} />
+            <ShellTab key={tab.id} tab={tab} isActive={active === tab.id} locked={tabsLocked && tab.id !== 'tickets'} marked={teaser && !posterHold && tab.id === 'me'} guardRef={guardRef} />
           ))}
         </nav>
         </PosterStrip>

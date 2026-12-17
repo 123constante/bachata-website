@@ -226,7 +226,7 @@ function PosterProfileBox() {
   } as const;
   if (viewOnly || !profileIncomplete(false, read)) return null;
   return (
-    <div data-profile="dancer" data-testid="my-tickets-profile-box">
+    <div data-profile="dancer" data-testid="my-tickets-profile-box" className="mt-poster-box">
       <ProfileBox />
     </div>
   );
