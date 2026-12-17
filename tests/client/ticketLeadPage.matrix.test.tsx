@@ -227,7 +227,8 @@ describe('event page x ticket shape: bar primary, her link, JSON-LD offer URL', 
       await waitFor(() => {
         const k = barKinds().filter((x) => x !== 'directions');
         expect(k).toEqual(want);
-        expect(document.querySelector('[data-sticky-action-bar]')).not.toBeNull();
+        // Block variant: no ticket, no directions (or a dead night) = no block at all.
+        if (want.length) expect(document.querySelector('[data-sticky-action-bar]')).not.toBeNull();
       }, { timeout: 3000});
       // Settle: the probe answered (or was never asked) and nothing is pending.
       await waitFor(() => expect(barKinds()).not.toContain('placeholder'));

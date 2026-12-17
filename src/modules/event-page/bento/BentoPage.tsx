@@ -829,8 +829,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       )}
 
       <div
-        className="mx-auto w-full max-w-[430px] px-2 pb-32 pt-4"
+        className="mx-auto w-full max-w-[430px] px-2 pt-4"
         style={{
+          paddingBottom: 'calc(160px + env(safe-area-inset-bottom))',
           color: 'hsl(var(--bento-fg))',
           filter: pageModel.page.isCancelled ? 'saturate(0.78)' : undefined,
           opacity: pageModel.page.isCancelled ? 0.92 : undefined,
@@ -955,7 +956,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           <GroupChatBlock
             url={pageModel.actions.whatsappLink}
             eventId={eventId}
-            weekday={formatWallClockLocalIntl(occurrence?.startsAt, { weekday: 'long' }) ?? null}
           />
         )}
 
@@ -1040,6 +1040,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         canAddToCalendar={!over && !!occurrence?.startsAt}
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}
+        variant="block"
       />
       )}
 

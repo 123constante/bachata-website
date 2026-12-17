@@ -36,7 +36,7 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 for (const shape of ['several', 'single', 'full'] as const) {
   test(`tickets page: ${shape}`, async ({ page }) => {
     await open(page, shape);
-    const bar = page.getByRole('button', { name: /Buy tickets/i }).first();
+    const bar = page.getByRole('button', { name: /^tickets$/i }).first();
     await expect(bar).toBeVisible();
     await bar.click();
     const root = page.getByTestId('event-tickets-page').first();
@@ -74,7 +74,7 @@ test('event page: cold sold out shows quiet disabled bar', async ({ page }) => {
 test('tickets page: soldout (quiet green bar)', async ({ page }) => {
   await page.clock.install();
   await open(page, 'several');
-  await page.getByRole('button', { name: /Buy tickets/i }).first().click();
+  await page.getByRole('button', { name: /^tickets$/i }).first().click();
   const root = page.getByTestId('event-tickets-page').first();
   await expect(root).toBeVisible();
   await fetch(`${MOCK}/__shape?v=soldout`);

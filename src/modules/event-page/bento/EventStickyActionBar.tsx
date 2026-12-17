@@ -43,6 +43,8 @@ type EventStickyActionBarProps = {
   doorToo?: boolean;
   /** Called when the big button's kind changes (flag eventSheetBar: the page hides its small Directions). */
   onPrimaryKind?: (k: PrimaryKind) => void;
+  /** 'block' = one edge-to-edge one-word block stuck to the bottom (event page only). Default = the classic pill bar (FestivalDetail). */
+  variant?: 'default' | 'block';
 };
 
 const SOURCE = 'bento_action_bar';
@@ -123,6 +125,7 @@ export const EventStickyActionBar = ({
   onTicketingPending,
   doorToo = false,
   onPrimaryKind,
+  variant = 'default',
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -223,6 +226,105 @@ export const EventStickyActionBar = ({
   const handleShare = () => {
     void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, source: SOURCE });
   };
+
+  if (variant === 'block') {
+    const probe = inSiteTicketing && eventId ? (
+      <Suspense fallback={null}>
+        <InSiteTicketProbe seriesId={eventId} occurrenceId={occurrenceId} onResult={onProbe} />
+      </Suspense>
+    ) : null;
+    // Ended, cancelled, paused (nothing to offer): no block at all.
+    if (kind === 'none') return createPortal(<>{probe}</>, document.body);
+    const BLOCK_BASE: React.CSSProperties = {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: '100%',
+      height: 'calc(58px + env(safe-area-inset-bottom))',
+      paddingBottom: 'env(safe-area-inset-bottom)',
+      paddingLeft: 8,
+      paddingRight: 8,
+      border: 0,
+      borderRadius: 0,
+      fontFamily: 'Roboto, system-ui, sans-serif',
+      fontWeight: 800,
+      fontSize: 15,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      textDecoration: 'none',
+      whiteSpace: 'nowrap',
+    };
+    const GO: React.CSSProperties = { ...BLOCK_BASE, background: '#ffc21f', color: '#2c1d02', cursor: 'pointer' };
+    const QUIET: React.CSSProperties = { ...BLOCK_BASE, background: '#243b36', color: '#d8ccb0', cursor: 'default' };
+    // Long words ("Sold out online. Pay at the door.") must stay on one line at 390 wide.
+    const longWords = quietLabel.length > 16;
+    const QUIET_FIT: React.CSSProperties = longWords ? { ...QUIET, fontSize: 13, letterSpacing: '0.02em' } : QUIET;
+    return createPortal(
+      <>
+        {probe}
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40"
+          data-sticky-action-bar="always"
+          data-variant="block"
+        >
+          <div className="mx-auto w-full max-w-[430px]">
+            {quiet && ticketUrl && (
+              <div className="pointer-events-auto flex min-h-[44px] items-center justify-center" style={{ background: 'hsl(var(--bento-surface))' }}>
+                <a
+                  href={ticketUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleTicket}
+                  data-testid="tickets-elsewhere"
+                  className="underline"
+                  style={{ color: 'hsl(var(--bento-fg-muted))', fontSize: 13 }}
+                >
+                  Tickets elsewhere
+                </a>
+              </div>
+            )}
+            <div className="pointer-events-auto">
+              {kind === 'buy' && (
+                <button type="button" onClick={handleBuyInSite} data-testid="buy-in-site" data-primary="true" style={GO}>
+                  TICKETS
+                </button>
+              )}
+              {kind === 'ticket-link' && ticketUrl && (
+                <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={handleTicket} data-primary="true" style={GO}>
+                  TICKETS
+                </a>
+              )}
+              {kind === 'directions' && directionsUrl && (
+                <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={handleDirections} data-primary="true" style={GO}>
+                  DIRECTIONS
+                </a>
+              )}
+              {kind === 'choose-night' && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTickets?.()}
+                  disabled={!onOpenTickets}
+                  data-testid="buy-choose-night"
+                  style={QUIET_FIT}
+                >
+                  {quietLabel}
+                </button>
+              )}
+              {kind === 'quiet' && (
+                <button type="button" disabled data-testid="buy-quiet" style={QUIET_FIT}>
+                  {quietLabel}
+                </button>
+              )}
+              {kind === 'pending' && (
+                <div aria-hidden="true" data-testid="buy-pending" style={{ ...BLOCK_BASE, background: '#243b36', opacity: 0.6 }} />
+              )}
+            </div>
+          </div>
+        </div>
+      </>,
+      document.body,
+    );
+  }
 
   if (oneButton && kind === 'none') {
     return createPortal(
