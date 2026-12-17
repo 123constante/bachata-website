@@ -6,6 +6,8 @@
  *  M12 one vocabulary on every surface (Sign in / Create account), from one mapping;
  *      the RSVP prompt's copy matches /privacy ("Your nights are private to you").
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: true })); // these specs exercise the check-in surfaces
 import { cleanup, render, screen } from '@testing-library/react';
@@ -67,11 +69,13 @@ describe.each(SURFACES)('%s', (_name, mount) => {
 describe('the going button', () => {
   // Going P2: one "I'm going" button, 48px in explicit px (at least 44).
   const atLeast44 = (el: Element) => /(^|\s)(min-)?h-\[(4[4-9]|[5-9]\d)px\]/.test(el.getAttribute('class') ?? '');
+  // Owner mockup v11: the box's one button is 52px in explicit px; the placeholder holds no button.
   it('is at least 44px tall in px', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/modules/event-page/bento/blocks/RsvpBlock.tsx'), 'utf8');
+    const goClass = src.match(/const GO_CLASS = '([^']+)'/)?.[1] ?? '';
+    expect(atLeast44({ getAttribute: () => goClass } as unknown as Element)).toBe(true);
     render(<RsvpBlockPlaceholder />);
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBe(1);
-    for (const b of buttons) expect(atLeast44(b)).toBe(true);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
 

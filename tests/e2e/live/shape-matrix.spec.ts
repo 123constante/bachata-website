@@ -98,14 +98,14 @@ test.describe('event page x shape', () => {
         if (s.next_live_date) {
           expect.soft(dayMonthPattern(s.next_live_date).test(body), `${label}: shows its next date ${s.next_live_date}`).toBe(true);
         }
-        const tickets = page.getByRole('link', { name: /get tickets/i }).filter({ visible: true });
+        const tickets = page.getByRole('link', { name: /^tickets$/i }).filter({ visible: true });
         if (s.has_ticket) {
-          expect.soft(await tickets.count(), `${label}: has a ticket link, so "Get Tickets" is on screen`).toBeGreaterThan(0);
+          expect.soft(await tickets.count(), `${label}: has a ticket link, so "TICKETS" is on screen`).toBeGreaterThan(0);
           for (const href of await tickets.evaluateAll((n) => n.map((a) => a.getAttribute('href')))) {
-            expect.soft(href, `${label}: every "Get Tickets" goes somewhere`).toMatch(/^https?:\/\//);
+            expect.soft(href, `${label}: every "TICKETS" goes somewhere`).toMatch(/^https?:\/\//);
           }
         } else {
-          await expect.soft(tickets, `${label}: no ticket link, so no "Get Tickets" control`).toHaveCount(0);
+          await expect.soft(tickets, `${label}: no ticket link, so no "TICKETS" control`).toHaveCount(0);
         }
       });
     }
@@ -119,7 +119,7 @@ test.describe('event page x shape', () => {
         const label = `/event/${s.slug} (${s.shape_key})`;
         const body = await page.locator('body').innerText();
         expect.soft(ENDED_COPY.test(body), `${label}: every date is past, so the page says so`).toBe(true);
-        await expect.soft(page.getByRole('link', { name: /get tickets/i }).filter({ visible: true }), `${label}: no tickets for a past date`).toHaveCount(0);
+        await expect.soft(page.getByRole('link', { name: /^tickets$/i }).filter({ visible: true }), `${label}: no tickets for a past date`).toHaveCount(0);
         // Empty state: no upcoming date -> something the person can do next.
         const next = page.locator('main a[href*="/event/"], main a[href^="/organisers/"], main a[href^="/city/"], main a[href="/"]').filter({ visible: true });
         expect.soft(await next.count(), `${label}: no upcoming dates, so the page links somewhere to go next`).toBeGreaterThan(0);

@@ -1515,6 +1515,7 @@
    by route patterns, so a new page that mounts a bar is covered automatically.
    "mobile" bars are md:hidden, so they only need clearance below md. */
 body:has([data-sticky-action-bar="always"]) .site-footer { padding-bottom: 6rem; }
+body:has([data-sticky-action-bar="always"][data-variant="block"]) .site-footer { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 /* Scoped below md instead of reset above it: a reset would have to restate the
    footer's own responsive padding (pb-6 lg:pb-10) and silently drift from it. */
 @media (max-width: 767.98px) {

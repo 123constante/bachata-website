@@ -98,11 +98,11 @@ describe('C5 copy', () => {
 });
 
 describe('C6 no layout shift: placeholder and tile both hold a two-line message', () => {
-  it('placeholder reserves two message lines', () => {
-    render(<RsvpBlockPlaceholder />);
-    const line = screen.getByTestId('rsvp-placeholder-message');
-    expect(line.className).toContain('min-h-[33px]');
-    expect(line.className).toContain('mt-1.5');
+  // Owner mockup v11: the placeholder is the box's loading look (three blank blocks, button-high last).
+  it('placeholder holds the box\u2019s three loading blocks', () => {
+    const { container } = render(<RsvpBlockPlaceholder />);
+    const blocks = [...container.querySelectorAll('[aria-hidden] > div')] as HTMLElement[];
+    expect(blocks.map((b) => b.style.height)).toEqual(['100px', '46px', '52px']);
   });
   // Placeholder -> loading ("Checking...") -> loaded keep one height: the line under the
   // button holds two lines in every state, worded or not.
