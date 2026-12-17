@@ -73,9 +73,14 @@
 .dancer-app[data-look="poster"] .photo-signup-top { display: flex; align-items: center; gap: 10px; height: 44px; }
 .dancer-app[data-look="poster"] .photo-signup-back {
   display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; margin-left: -10px;
-  color: var(--b-ink); font-size: 26px; font-weight: 600; line-height: 1; text-decoration: none;
+  width: 44px; height: 44px; flex: none;
+  border: 2px solid #151311; border-radius: 999px; background: #fffaf0; box-shadow: 3px 3px 0 #151311;
+  color: var(--b-ink); text-decoration: none;
 }
+.dancer-app[data-look="poster"] .photo-signup-back svg { width: 22px; height: 22px; }
+.dancer-app[data-look="poster"] .photo-signup-back:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
+/* Pick state buttons left-aligned at the spec's weight, like the crop's outline button. */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-o { justify-content: flex-start; text-align: left; padding: 8px 16px; }
 .dancer-app[data-look="poster"] .photo-signup-n { font-size: 13px; color: var(--b-mute); }
 .dancer-app[data-look="poster"] .photo-signup h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; }
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-lead { margin: 0; font-size: 16px; color: var(--b-mute); }
