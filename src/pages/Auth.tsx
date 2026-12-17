@@ -683,11 +683,12 @@ const AuthContent = () => {
       : rateLimited
         ? "Too many emails just now. Wait a few minutes, then try again."
         : fieldErrors.send || fieldErrors.email;
-    const blocked = isSubmitting || !emailOk || rateLimited || rolesHeld;
+    // The mockup keeps "Send my code" live after the too-many-emails line (it only names the wait); a send inside the wait just gets the same answer.
+    const blocked = isSubmitting || !emailOk || rolesHeld;
     const send = () => { if (!blocked) void handleSendMagicLink(); };
     return (
       <PosterFrame
-        why={isSubmitting ? "" : rateLimited ? "Wait a little, then send again." : !emailOk ? "Enter your email to continue." : ""}
+        why={isSubmitting ? "" : !emailOk ? "Enter your email to continue." : ""}
         action={
           <button type="button" className="ap-go" disabled={blocked} onClick={send}>
             {isSubmitting ? sendingText : "Send my code"}
