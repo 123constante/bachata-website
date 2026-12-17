@@ -64,5 +64,10 @@ export default {
     },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }. Printed on every run.
-  exceptions: [],
+  exceptions: [
+    { case: '*', element: 'button.back', property: 'lineHeight', reason: 'browser default: a <button> reports line-height normal as 13.3333px' },
+    { case: '*', element: 'button.back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
+    { case: '*', element: 'poster-signup-back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
+    { case: '*', element: 'span.n', property: 'x', reason: 'follows the owner-chosen round back arrow, which is wider than the spec chevron' },
+  ],
 };

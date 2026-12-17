@@ -4,7 +4,7 @@
  * Every rule sits under .poster-signup inside the poster shell; the step bodies are today's cards.
  * Sizes are explicit px (the public site shrinks rem on phones).
  */
-.dancer-app[data-look="poster"] .poster-signup { padding: 0 4px 80px 0; color: var(--b-ink); font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
+.dancer-app[data-look="poster"] .poster-signup { padding: 0 0 80px 0; color: var(--b-ink); font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
 .dancer-app[data-look="poster"] .poster-signup-top { display: flex; align-items: center; gap: 10px; height: 44px; }
 .dancer-app[data-look="poster"] .poster-signup-back {
   display: flex; align-items: center; justify-content: center;
@@ -16,7 +16,7 @@
 .dancer-app[data-look="poster"] .poster-signup-back:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
 .dancer-app[data-look="poster"] .poster-signup-n { font-size: 13px; color: var(--b-mute); }
 .dancer-app[data-look="poster"] .poster-signup-mid h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; color: var(--b-ink); }
-.dancer-app[data-look="poster"] .poster-signup-mid > p { margin: 0 0 18px; font-size: 16px; color: var(--b-mute); }
+.dancer-app[data-look="poster"] .poster-signup-mid > p { margin: 0 0 18px; font-size: 16px; color: #6b645b; }
 .dancer-app[data-look="poster"] .poster-signup-sk { width: 100%; height: 56px; border-radius: 14px; background: #e2dacb; }
 
 /* Roles-once (step 1, flags.dancerSignupPoster): the four role cards and Continue, spec Roles-once. */
@@ -49,17 +49,17 @@
 .dancer-app[data-look="poster"] a.poster-signup-o { display: flex; align-items: center; min-height: 62px; }
 .dancer-app[data-look="poster"] .poster-signup-o[aria-checked="true"] { background: #fde3dd; border-color: #e23a24; }
 .dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-q {
-  display: block; align-self: center; min-height: 38px; margin: 0; padding: 1px 6px; border: 0; background: transparent; cursor: pointer;
-  color: #6b645b; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 36px; text-align: center; text-decoration: underline;
+  display: block; align-self: auto; width: fit-content; min-height: 38px; margin: 0 auto; padding: 1px 6px; border: 0; background: transparent; cursor: pointer;
+  color: #6b645b; font-family: inherit; font-size: 14px; font-weight: 400; line-height: normal; text-align: center; text-decoration: underline;
 }
 .dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-err { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #b3200f; }
-.dancer-app[data-look="poster"] .poster-signup-foot { margin: auto -4px 0 0; padding-top: 8px; }
+.dancer-app[data-look="poster"] .poster-signup-foot { margin: auto -4px 0 0; padding-top: 0; }
 .dancer-app[data-look="poster"] .poster-signup-go {
-  display: block; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 1px 6px; cursor: pointer;
+  display: block; box-sizing: border-box; width: 100%; min-height: 54px; margin: 8px 0 0; padding: 1px 6px; cursor: pointer;
   border: 2px solid #151311; border-radius: 999px; background: #e23a24; color: #fff; font-family: inherit; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 #151311;
 }
 .dancer-app[data-look="poster"] .poster-signup-go:disabled { box-shadow: none; cursor: not-allowed; border-color: #b9b0a0; background: #d8d0c1; color: #6b645b; }
-.dancer-app[data-look="poster"] .poster-signup-why { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: #6b645b; }
+.dancer-app[data-look="poster"] .poster-signup-why { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: normal; color: #6b645b; }
 /* Continue pinned at y=756 at 390x844 (spec): the frame fills the screen less the shell's 12px top and the drawn 6px bottom gap (it eats 10px of the shell's 16px bottom padding, so no scroll); the 4px bottom padding is on .poster-signup-mid. Roles keeps the 24px the why line takes. */
 .dancer-app[data-look="poster"] .poster-signup:has(.poster-signup-mid > .poster-signup-foot),
 .dancer-app[data-look="poster"] [data-testid="onboarding-roles"] .poster-signup {
