@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * TODAY's event-page "Who's going" tile (RsvpBlock, Going P2 design A) and level
+ * TODAY's event-page "Who's going" box (RsvpBlock, owner mockup v11) and level
  * vote (LevelRatingPrompt) states for signed-out / anonymous / incomplete /
  * complete, and for every closed-night reason, as the accessible tree at 390x844
  * and desktop. Since Going P2 BOTH are profile-gated (the database refuses
@@ -82,7 +82,8 @@ const settled = async () => {
   await screen.findByTestId('rsvp-block');
   await waitFor(() => {
     expect(screen.getByTestId('rsvp-block').getAttribute('data-state')).not.toBe('loading');
-    expect(screen.getByTestId('going-people')).toBeTruthy();
+    // Owner mockup v11 box: settled = the loading blocks are gone.
+    expect(screen.queryByTestId('rsvp-skeleton')).toBeNull();
   });
   await new Promise((r) => setTimeout(r, 40));
 };
