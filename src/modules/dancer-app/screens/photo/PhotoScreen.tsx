@@ -31,6 +31,7 @@ import { useFaceCheck } from './useFaceCheck';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
 import './posterPhoto.css';
+import '../onboarding/posterFonts.css'; // 'Bricolage Poster' face for the outline buttons' weight 600
 
 const BOX = 300; // CSS px of the square crop box
 const SIGNUP_BOX = 194; // sign-up poster look: spec Crop-photo circle

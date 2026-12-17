@@ -1,4 +1,3 @@
-@import "../onboarding/posterFonts.css";
 /*
  * Gig Poster live fix C: Your photo in the paper poster look. LOOK ONLY.
  * EVERY rule is scoped under .dancer-app[data-look="poster"], so flag OFF changes nothing. Sizes are
