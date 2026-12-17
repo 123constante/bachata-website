@@ -1,10 +1,10 @@
 // Pure comparer for scripts/screen-check.mjs: spec elements (mockup JSON) vs built elements
 // (collected from the page). No browser, no I/O, so tests/screenCheckCompare.test.ts drives it.
 
-export const TOL_BOX = 2; // x, y, width, height, margin sides (px)
-export const TOL_FONT = 0.5; // font size, line height (px)
+const TOL_BOX = 2; // x, y, width, height, margin sides (px)
+const TOL_FONT = 0.5; // font size, line height (px)
 
-export const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const px = (v) => (/^-?[\d.]+px$/.test(String(v)) ? parseFloat(v) : null);
 const colour = (v) => String(v ?? '').replace(/\s+/g, '');
 
@@ -19,7 +19,7 @@ export const sides = (v) => {
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 /** Short element label used in every difference line. */
-export const label = (e) => {
+const label = (e) => {
   const cls = norm(e.cls).split(' ')[0];
   const t = norm(e.text);
   return `${e.tag}${cls ? `.${cls}` : ''}${t ? ` "${t.length > 40 ? `${t.slice(0, 40)}...` : t}"` : ''}`;
