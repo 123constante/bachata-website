@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { APP_HOME_PATH, onboardingEndLabel } from '@/lib/accountRouting';
 import { ladderRows } from '@/lib/yearsDancing';
-import type { DanceRole, DancerDelta } from '../../api/types';
+import { BUYER_ROLES, type BuyerRole, type DanceRole, type DancerDelta } from '../../api/types';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import { ROLE_CHOICES } from './model';
-import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
+import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, POSTER_STEPS, ROLE_ROW_TEXT, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
 import { useLazy } from './useLazy';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
@@ -32,7 +32,7 @@ export const SaveFailedHelp = () => (
  * A shown error is a SAVE error (spec Save-failed): WhatsApp button under it and the main button reads "Try again".
  * plain = a validation or bad-link line: its own look, no WhatsApp button, the label unchanged.
  */
-const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
+const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo, after }: { after?: ReactNode; error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
   <>
     {error ? (
       <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
@@ -47,6 +47,7 @@ const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onb
       <div className="poster-signup-why" data-testid={`${id}-why`}>
         {disabled ? why : null}
       </div>
+      {after}
     </div>
   </>
 );
@@ -195,9 +196,9 @@ export const PosterLead = ({ profile, busy, error, plain, onSubmit, draftUser }:
 };
 
 /** Finished screen (spec Done, any city). No timer: the button leaves; it says Home only when it goes Home. */
-export const PosterDone = ({ end, onDone }: { end: string; onDone: () => void }) => (
+export const PosterDone = ({ end, city, onDone }: { end: string; city?: string | null; onDone: () => void }) => (
   <>
-    <Head title={'You\u2019re in! \u{1F389}'} line="Welcome to the bachata scene." />
+    <Head title={'You\u2019re in! \u{1F389}'} line={city ? `Welcome to the ${city} bachata scene.` : 'Welcome to the bachata scene.'} />
     <p>Next: make your profile shine.</p>
     <Foot label={end === APP_HOME_PATH ? 'Go to my Home' : onboardingEndLabel(end)} onGo={onDone} />
   </>
@@ -248,6 +249,30 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: St
     </>
   );
 };
+
+/** Spec Back-again: a reload or return mid-flow says where the person was before the question shows again. */
+export const PosterBackAgain = ({ n, onGo }: { n: number; onGo: () => void }) => (
+  <>
+    <Head title="Welcome back" line={`Your answers are saved. You were on question ${n} of ${POSTER_STEPS.length}.`} />
+    <Foot label="Carry on where I was" goId="poster-back-again-go" onGo={onGo} />
+  </>
+);
+
+/** Step 1 (spec Roles-once): one tall row per role, pick all that fit; saved as buyer_roles. */
+export const PosterRoles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly BuyerRole[]; onToggle: (r: BuyerRole) => void }) => (
+  <>
+    <Head title={'Who\u2019s hitting the floor?'} line="Pick all that fit. Change anytime." />
+    <div role="group" aria-label="Who you are">
+      {BUYER_ROLES.map((r) => (
+        <button key={r} type="button" aria-pressed={picked.includes(r)} className="poster-signup-o poster-signup-role" data-testid={`onboarding-role-${r}`} onClick={() => onToggle(r)}>
+          {ROLE_ROW_TEXT[r].title}
+          <small>{ROLE_ROW_TEXT[r].sub}</small>
+        </button>
+      ))}
+    </div>
+    <Foot error={error} plain={plain} busy={busy} disabled={picked.length === 0} why="Pick at least one to continue." onGo={onContinue} />
+  </>
+);
 
 /** Step 7: Yes only selects; the caller opens the sheet on Continue. */
 export const PosterPartner = ({ answer, onAnswer, busy, error, plain, onContinue }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
@@ -318,11 +343,11 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onConti
       {photoUrl ? (
         <img src={photoUrl} alt="Your photo" />
       ) : (
-        <span>
+        <>
           Your face,
           <br />
           looking at the camera
-        </span>
+        </>
       )}
     </div>
     {photoUrl ? (
@@ -368,11 +393,21 @@ export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, plai
       onChange={(e) => onLink(e.target.value)}
       data-testid="onboarding-link-input"
     />
-    <Foot error={badLink ? BAD_LINK_MESSAGE : error} plain={badLink || plain} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
-    {badLink ? null : (
-      <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
-        Skip for now
-      </button>
-    )}
+    {/* Skip sits in the foot: centred on the pinned button's 354px width, as drawn (spec Bio). */}
+    <Foot
+      error={badLink ? BAD_LINK_MESSAGE : error}
+      plain={badLink || plain}
+      busy={busy}
+      label="Finish"
+      goId="onboarding-finish"
+      onGo={onContinue}
+      after={
+        badLink ? null : (
+          <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
+            Skip for now
+          </button>
+        )
+      }
+    />
   </>
 );

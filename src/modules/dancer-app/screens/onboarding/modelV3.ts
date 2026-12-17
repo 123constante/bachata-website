@@ -108,6 +108,14 @@ export const resumeStep = (p: ResumeProfile): StepV3 | 'done' => {
 };
 
 /** Sign-up poster flow (flags.dancerSignupPoster): the nine questions, in order. `lead` = how you dance (Leader/Follower). */
+/** Step 1 rows: one copy for the card and the poster step. */
+export const ROLE_ROW_TEXT = {
+  dancer: { title: 'Dancer', sub: 'Find nights and partners' },
+  organiser: { title: 'Organiser', sub: 'Run events and classes' },
+  teacher: { title: 'Teacher', sub: 'Share your classes' },
+  dj: { title: 'DJ', sub: 'Play at nights' },
+} as const;
+
 export const POSTER_STEPS = ['roles', 'name', 'city', 'lead', 'styles', 'years', 'partner', 'photo', 'bio'] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
 
