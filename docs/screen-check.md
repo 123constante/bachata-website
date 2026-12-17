@@ -2,7 +2,9 @@
 
 `scripts/screen-check.mjs` opens each case at 390x844 in Playwright chromium and compares the
 screen with its spec JSON (`docs/design/<flow>/spec/<Case>.json`). Run it, and get exit 0, before
-reporting a screen done.
+reporting a screen done. Exit 0 means no difference in what is compared (not border, radius,
+padding, font family, spacing, alignment, opacity or added inputs/images); it does not replace a
+side-by-side look.
 
 ```bash
 # specs live on a brief branch: copy them out first

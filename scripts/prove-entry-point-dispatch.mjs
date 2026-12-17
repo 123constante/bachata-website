@@ -254,6 +254,7 @@ const TARGETS = [
   { rel: 'scripts/defect-escape.mjs' },
   { rel: 'scripts/rework-share.mjs' },
   { rel: 'scripts/run-lint-chain.mjs' },
+  { rel: 'scripts/screen-check.mjs' },
   { rel: 'scripts/ship-gate.mjs' },
   { rel: 'scripts/sweep-stale-bot-prs.mjs' },
   { rel: 'scripts/unit-stamp.mjs' },
