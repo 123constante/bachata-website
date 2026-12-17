@@ -309,6 +309,17 @@ describe('Your emails: remove', () => {
     expect(h.remove).toHaveBeenCalledTimes(1);
   });
 
+  it('X closes with no call; sheet follows the mockup', async () => {
+    mount();
+    await openSheet();
+    const sheet = screen.getByTestId('settings-signin-email-remove-sheet');
+    expect(sheet.getAttribute('role')).toBe('dialog');
+    expect(sheet.style.background).toContain('rgb(29, 26, 21)');
+    fireEvent.click(screen.getByLabelText('Close'));
+    await waitFor(() => expect(screen.queryByText('Remove this email?')).toBeNull());
+    expect(h.remove).not.toHaveBeenCalled();
+  });
+
   it('Keep it closes with no call', async () => {
     mount();
     await openSheet();
