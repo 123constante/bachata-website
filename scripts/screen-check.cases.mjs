@@ -64,5 +64,11 @@ export default {
     },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }. Printed on every run.
-  exceptions: [],
+  exceptions: [
+    { case: '*', element: 'button.back', property: 'lineHeight', reason: 'browser default: a <button> reports line-height normal as 13.3333px' },
+    { case: '*', element: 'button.back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
+    { case: '*', element: 'poster-signup-back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
+    { case: 'Photo-compulsory', element: 'p "A photo is required', property: 'margin', reason: 'the spec lead 18px and face 6px margins collapse to 18px; this flex column adds them, so the lead gives 6px back. The face margin (6px) and every y match the spec' },
+    { case: '*', element: 'span.n', property: 'x', reason: 'follows the owner-chosen round back arrow, which is wider than the spec chevron' },
+  ],
 };
