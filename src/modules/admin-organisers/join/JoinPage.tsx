@@ -180,6 +180,25 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
   }, [cooldownUntil, now]);
   const cooldown = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
 
+  // Flag severalEmails (S6): an invite sent to ANY of the person's joined emails is theirs. Read only for an
+  // open link with an email hint; a failed or switched-off read falls back to the signed-in email alone.
+  const wantEmails = flags.severalEmails && Boolean(user) && authStatus === 'ready' && open && Boolean(info?.emailHint);
+  const signinList = useQuery({
+    queryKey: ['join-signin-emails', user?.id ?? null],
+    queryFn: async () => {
+      const { fetchSigninEmails } = await import('@/lib/signinEmails');
+      const r = await fetchSigninEmails();
+      return r.kind === 'ok' ? r.emails.map((e) => e.email) : [];
+    },
+    enabled: wantEmails,
+    retry: false,
+    networkMode: 'always',
+    staleTime: 60_000,
+  });
+  const signinEmails: 'loading' | readonly string[] | undefined = !wantEmails ? undefined
+    : signinList.isPending ? 'loading'
+    : [user?.email ?? null, ...(signinList.isSuccess ? signinList.data : [])].filter((e): e is string => Boolean(e));
+
   const derived = deriveJoinStep({
     preview,
     authStatus: authStatus === 'resolving' ? 'resolving' : 'ready',
@@ -189,6 +208,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
     member,
     redeemed,
     usedCheckPending: !usedResolved,
+    signinEmails,
   });
   const step = derived.step;
 
@@ -326,6 +346,9 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       if (why === 'rate_limited') return setCodeError(JOIN_COPY.code.rateLimited);
       return fail('verify', { kind: 'network', from: 'verify' });
     }
+    // The claim runs on this page: the reload re-check (above) is for a LATER page load only. Set BEFORE the
+    // swap wait, so a re-render during it cannot start that re-check alongside this claim.
+    recheckStarted.current = true;
     try {
       // Flag severalEmails: wait for the account swap and act as the MAIN account. null = stop.
       let who = data?.user;
@@ -337,11 +360,13 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
         } catch {
           after = null;
         }
-        if (!after) return;
+        // No swap = no claim here: a later re-check may still run.
+        if (!after) {
+          recheckStarted.current = false;
+          return;
+        }
         who = after.user;
       }
-      // The claim has run on this page: the reload re-check (above) is for a LATER page load only.
-      recheckStarted.current = true;
       const claim = await claimAtSignIn(queryClient);
       claimRef.current = claim;
       if (claim.status === 'linked') setLinkedHere(true);
