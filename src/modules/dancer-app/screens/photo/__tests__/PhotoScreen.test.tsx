@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
 
 const signupFlag = vi.hoisted(() => ({ on: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -304,6 +307,25 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(screen.getByTestId('photo-zoom').getAttribute('aria-label')).toBe('Zoom');
     expect(screen.queryByText('Back to setup')).toBeNull();
     expect(screen.queryByTestId('photo-guide')).toBeNull();
+  });
+
+  it('walk fixes F: crop CSS has line-height normal, left-aligned outline button, Next pinned', () => {
+    const css = readFileSync(resolve(__dirname, '../posterPhoto.css'), 'utf8');
+    expect(css).toMatch(/photo-crop"\] p \{ line-height: normal/);
+    expect(css).toMatch(/photo-signup-o \{ justify-content: flex-start; text-align: left/);
+    expect(css).toMatch(/align-content: space-between;\s+min-height: calc\(100dvh/);
+  });
+
+  it('walk fixes F: ZoomConfirm gets poster colours only when poster is set', () => {
+    const props = { original: new Blob(['a']), zoomed: new Blob(['b']), faces: 1 as const, tone: 'dark' as const, onUse: () => {}, onChooseAnother: () => {} };
+    const off = render(<ZoomConfirm {...props} />);
+    const use0 = off.getByText('Use this photo');
+    expect(use0.style.background).not.toMatch(/226, 58, 36/);
+    off.unmount();
+    const on = render(<ZoomConfirm {...props} poster />);
+    expect(on.getByText('Use this photo').style.background).toMatch(/226, 58, 36/);
+    expect(on.getByText('Choose another photo').style.background).toMatch(/255, 250, 240/);
+    expect(on.getByTestId('zoom-confirm').style.color).toBe('rgb(21, 19, 17)');
   });
 
   it('refused file: line under the title, no "Pick another photo" tail', async () => {

@@ -132,3 +132,14 @@
 .dancer-app[data-look="poster"] .photo-signup-why { font-size: 13px; color: var(--b-mute); min-height: 18px; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-back"],
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] > a { display: none; }
+
+/* Walk fixes F (Crop-photo): paragraph line-height normal + 18px under it, 10px between slider and the outline button,
+   the outline button left-aligned like the spec, Next pinned at the bottom edge (the grid fills the screen so the sticky bar sits at the bottom). */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] p { line-height: normal; margin-bottom: 18px; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] label { margin-bottom: 10px; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o { justify-content: flex-start; text-align: left; padding: 8px 16px; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] {
+  align-content: space-between;
+  min-height: calc(100dvh - var(--da-header-h, 52px) - 70px);
+  margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
+}
