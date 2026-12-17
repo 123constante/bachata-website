@@ -1,6 +1,6 @@
 import type { Database, Json } from "@/integrations/supabase/types";
 
-export type VendorPromoDiscountType = "percent" | "fixed";
+type VendorPromoDiscountType = "percent" | "fixed";
 
 type VendorContractFields = {
   promo_discount_type: VendorPromoDiscountType | null;

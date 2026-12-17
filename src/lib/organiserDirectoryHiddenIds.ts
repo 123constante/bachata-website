@@ -33,14 +33,6 @@ export async function fetchOrganiserDirectoryHiddenIds(
   return data as string[];
 }
 
-/**
- * `.not(...)` arguments that exclude the hidden ids from a query, or null when
- * there are none (an empty list adds no filter at all).
- */
-export function hiddenIdsNotFilter(hiddenIds: readonly string[]): ['id', 'in', string] | null {
-  return hiddenIds.length === 0 ? null : ['id', 'in', `(${hiddenIds.join(',')})`];
-}
-
 export function withoutHiddenOrganisers<T extends { id: string }>(rows: T[], hiddenIds: readonly string[]): T[] {
   if (hiddenIds.length === 0) return rows;
   const hidden = new Set(hiddenIds);
