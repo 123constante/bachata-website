@@ -662,9 +662,9 @@ const PhotoScreen = () => {
             {!online && <p className={NOTE_MUTED}>Use this photo is off until you are back online.</p>}
             {profileQuery.isError && <p className={NOTE_MUTED}>Use this photo is off until your profile has loaded. Press Try again above.</p>}
             {/* Review 3367-r1 B2: no Back while Saving (the save would still land and redirect again). */}
-            {spec && backLink && !sending && <div className="grid">{backLink}</div>}
+            {spec && !signup && backLink && !sending && <div className="grid">{backLink}</div>}
           </Card>
-          {!spec && backLink && !sending && <div className="grid">{backLink}</div>}
+          {!spec && !signup && backLink && !sending && <div className="grid">{backLink}</div>}
         </div>
       )}
 
