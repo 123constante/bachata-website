@@ -395,7 +395,7 @@ const PhotoScreen = () => {
           {face.v2 ? 'Choose another photo' : 'Choose a different photo'}
         </GhostButton>
       )}
-      {backLink}
+      {!signup && backLink}
     </>
   );
   const refusedActions = (
@@ -557,7 +557,7 @@ const PhotoScreen = () => {
         <div data-testid="photo-crop" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}
-            {face.v2 && <FaceRule v2 />}
+            {face.v2 && !signup && <FaceRule v2 />}
             <p className={NOTE_MUTED}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
             </p>
@@ -575,11 +575,12 @@ const PhotoScreen = () => {
               style={{ position: 'relative', width: boxPx, maxWidth: '100%', aspectRatio: '1 / 1', margin: '12px auto 0', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: PHOTO_WELL }}
             >
               <canvas ref={canvasRef} width={600} height={600} style={{ width: '100%', height: '100%', display: 'block' }} />
-              <GuideOverlay />
+              {!signup && <GuideOverlay />}
             </div>
             <label style={{ display: 'block', marginTop: 12, fontSize: 14 }}>
-              Zoom
+              {!signup && 'Zoom'}
               <input
+                aria-label={signup ? 'Zoom' : undefined}
                 type="range"
                 min={1}
                 max={MAX_ZOOM}

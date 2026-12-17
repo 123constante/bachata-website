@@ -331,7 +331,6 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           </button>
         )}
         <button type="button" className="ap-q" onClick={onChangeEmail}>Use a different email</button>
-        {extraAction && <button type="button" className="ap-q" onClick={extraAction.onClick}>{extraAction.label}</button>}
       </PosterFrame>
     );
   }
