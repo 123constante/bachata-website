@@ -18,17 +18,31 @@ import type { CardProps } from './steps';
 /** draftUser: the signed-in account whose unsaved answer is kept per step (posterDraft); absent = no draft. */
 type PosterCardProps = Omit<CardProps, 'tag'> & { draftUser?: string | null };
 
-/** Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why). */
-const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
+const SAVE_FAILED_MESSAGE = 'Hi! My Bachata Calendar sign-up would not save. Please can you help?';
+
+/** Spec Save-failed: the quiet "Message us on WhatsApp" button under a save error line. */
+export const SaveFailedHelp = () => (
+  <a className="poster-signup-q" data-testid="poster-save-help" href={dancerMessageUsUrl(SAVE_FAILED_MESSAGE)} target="_blank" rel="noopener noreferrer">
+    Message us on WhatsApp
+  </a>
+);
+
+/**
+ * Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why).
+ * A shown error is a SAVE error (spec Save-failed): WhatsApp button under it and the main button reads "Try again".
+ * plain = a validation or bad-link line: its own look, no WhatsApp button, the label unchanged.
+ */
+const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
   <>
     {error ? (
       <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
         {error}
       </p>
     ) : null}
+    {error && !plain ? <SaveFailedHelp /> : null}
     <div className="poster-signup-foot">
       <button type="button" className="poster-signup-go" data-testid={goId ?? `${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
-        {busy ? 'Saving\u2026' : label}
+        {busy ? 'Saving\u2026' : error && !plain ? 'Try again' : label}
       </button>
       <div className="poster-signup-why" data-testid={`${id}-why`}>
         {disabled ? why : null}
@@ -296,9 +310,11 @@ export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: {
 };
 
 /** Step 8 (spec Photo-compulsory / Photo-added): every photo button is today's photo hand-off; "Use this photo" is today's Continue. */
-export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => (
+export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => {
+  const online = useOnline();
+  return (
   <>
-    <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
+    <Head title="Show us your face" line={online ? 'A photo is required. Partners and organisers need to know who you are.' : OFFLINE_LINE} />
     <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
       {photoUrl ? (
         <img src={photoUrl} alt="Your photo" />
@@ -324,9 +340,28 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, onContinue }: 
         </button>
       </>
     )}
-    <Foot error={error} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
+    <Foot error={error} busy={busy} disabled={!photoUrl || !online} why={online ? 'Add a photo to continue.' : null} label="Use this photo" onGo={onContinue} />
   </>
-);
+  );
+};
+
+const OFFLINE_LINE = 'You are offline. You can still pick and crop a photo; saving needs a connection.';
+
+/** navigator.onLine, live. Nothing typed or picked is touched when it flips; only the line and the button follow it. */
+const useOnline = () => {
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+};
 
 const BIO_LABEL = 'A short bio (optional)';
 const LINK_LABEL = 'Instagram or other link (optional)';
@@ -351,7 +386,7 @@ export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, onCo
       onChange={(e) => onLink(e.target.value)}
       data-testid="onboarding-link-input"
     />
-    <Foot error={badLink ? BAD_LINK_MESSAGE : error} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
+    <Foot error={badLink ? BAD_LINK_MESSAGE : error} plain={badLink} busy={busy} label="Finish" goId="onboarding-finish" onGo={onContinue} />
     {badLink ? null : (
       <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
         Skip for now

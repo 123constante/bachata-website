@@ -5,6 +5,7 @@ import { flags } from '@/lib/featureFlags';
 import { YearsLadder } from '@/components/years/YearsLadder';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, YEAR_BANDS_V3, type PartnerDraftV3, type YearBandV3 } from './modelV3';
 import { useLazy } from './useLazy';
+import { SaveFailedHelp } from './PosterSteps';
 import { Chip, ErrorLine, PrimaryButton, Question, Reason, WRAP } from './ui';
 
 /** Dancer onboarding v3 cards (prototype v8 screens i==1, i==11, i==10). State lives in the shell so Back keeps what was typed. */
@@ -71,8 +72,9 @@ export const RolesCardV3 = ({ picked, onToggle, busy, error, onContinue }: CardV
       ))}
     </div>
     <ErrorLine message={error} />
+    {flags.dancerSignupPoster && error ? <SaveFailedHelp /> : null}
     <PrimaryButton busy={busy} disabled={picked.length === 0} onClick={onContinue}>
-      Continue
+      {flags.dancerSignupPoster && error ? 'Try again' : 'Continue'}
     </PrimaryButton>
     {picked.length === 0 ? <Reason>Pick at least one to continue.</Reason> : null}
   </>

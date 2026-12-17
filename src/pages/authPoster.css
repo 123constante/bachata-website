@@ -1,3 +1,4 @@
+@import "../modules/dancer-app/screens/onboarding/posterFonts.css";
 /* Sign-up poster look for /auth (flags.dancerSignupPoster). Everything is under .ap[data-look="poster"] (the dancer app also uses data-look): no global rules. */
 .ap[data-look="poster"] {
   --ap-bg: #f2eadb;
@@ -13,14 +14,14 @@
   padding: 14px 18px 10px;
   background: var(--ap-bg);
   color: var(--ap-ink);
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif;
   line-height: normal;
 }
 .ap[data-look="poster"] *, .ap[data-look="poster"] *::before, .ap[data-look="poster"] *::after { box-sizing: border-box; }
 .ap[data-look="poster"] .ap-top { min-height: 44px; }
 .ap[data-look="poster"] .ap-mid { flex: 1; min-height: 0; overflow-y: auto; padding: 0 4px 4px 0; }
 .ap[data-look="poster"] h1 { font-size: 30px; font-weight: 800; line-height: 33px; letter-spacing: normal; margin: 18px 0 8px; text-wrap: balance; }
-.ap[data-look="poster"] p { margin: 0 0 18px; color: var(--ap-mute); font-size: 16px; }
+.ap[data-look="poster"] p { margin: 0 0 18px; color: var(--ap-mute); font-size: 16px; line-height: normal; } /* the global p rule (26px) beats .ap */
 .ap[data-look="poster"] .ap-f,
 .ap[data-look="poster"] .ap-o,
 .ap[data-look="poster"] [data-testid="request-access-open"] {
@@ -34,14 +35,16 @@
   border-radius: 14px;
   box-shadow: 3px 3px 0 var(--ap-ink);
   color: var(--ap-ink);
-  font: 600 17px "Bricolage Grotesque", system-ui, sans-serif;
+  font: 600 17px "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif;
   padding: 8px 16px;
   margin-bottom: 10px;
   text-align: left;
   text-decoration: none;
 }
 .ap[data-look="poster"] .ap-f { display: block; }
-.ap[data-look="poster"] .ap-f:focus-visible { outline: 2px solid var(--ap-ink); outline-offset: 2px; } /* ink, not red: the autofocused code box must not arrive with a red ring */
+.ap[data-look="poster"] .ap-f::placeholder { color: var(--ap-mute); opacity: 1; } /* warm grey as drawn, not the browser blue-grey */
+.ap[data-look="poster"] .ap-f:focus,
+.ap[data-look="poster"] .ap-f:focus-visible { outline: 2px solid var(--ap-ink); outline-offset: 2px; box-shadow: 3px 3px 0 var(--ap-ink); border-color: var(--ap-ink); } /* ONE ring: the global focus ring is flattened to the resting shadow */ /* ink, not red: the autofocused code box must not arrive with a red ring */
 .ap[data-look="poster"] .ap-go:focus-visible,
 .ap[data-look="poster"] .ap-q:focus-visible { outline: 3px solid var(--ap-red); outline-offset: 2px; }
 .ap[data-look="poster"] .ap-code { letter-spacing: 0.5em; text-align: center; font-size: 24px; }
@@ -60,7 +63,7 @@
   border: 2px solid var(--ap-ink);
   background: var(--ap-red);
   color: #fff;
-  font: 800 17px "Bricolage Grotesque", system-ui, sans-serif;
+  font: 800 17px "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif;
   box-shadow: 3px 3px 0 var(--ap-ink);
   margin-top: 8px;
 }
@@ -72,7 +75,7 @@
   background: none;
   border: 0;
   color: var(--ap-mute);
-  font: 400 14px "Bricolage Grotesque", system-ui, sans-serif;
+  font: 400 14px "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif;
   min-height: 38px;
   padding: 1px 6px;
 }
