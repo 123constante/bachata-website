@@ -13,7 +13,7 @@ import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
-import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
+import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
 import { PosterBio, PosterCity, PosterDone, PosterLead, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterStyles, PosterYears } from './PosterSteps';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
@@ -218,7 +218,9 @@ const OnboardingV3 = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
-  const rawReturnTo = params.get(RETURN_TO_PARAM);
+  // Poster only: a bare "/" is the app Home, like no returnTo at all (its finished screen says "Go to my Home").
+  const rawParam = params.get(RETURN_TO_PARAM);
+  const rawReturnTo = flags.dancerSignupPoster ? posterReturnTo(rawParam) : rawParam;
   const end = onboardingEnd(rawReturnTo);
   /** ?step=bio (Home's "Add"): only the bio + links screen, even on a complete profile. */
   const bioOnly = params.get('step') === 'bio';
@@ -292,7 +294,8 @@ const OnboardingV3 = () => {
     if (start !== 'done') {
       setStep(start);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
-      setPartner(readPosterDraft(draftUser, 'partner', partnerDraftFrom(profile)) ?? partnerDraftFrom(profile));
+      const partnerBase = poster ? partnerPosterBase(profile) : partnerDraftFrom(profile);
+      setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
       // Poster: saved buyer roles plus the stored intent (read in an effect); the sign-up's pending roles only when both are empty.
       if (poster) {
         const keptRoles = readPosterDraft(draftUser, 'roles', profile.buyer_roles);
@@ -465,7 +468,7 @@ const OnboardingV3 = () => {
   };
   const keepPartner = (d: PartnerDraftV3) => {
     setPartner(d);
-    writePosterDraft(draftUser, 'partner', d, partnerDraftFrom(profile));
+    writePosterDraft(draftUser, 'partner', d, poster ? partnerPosterBase(profile) : partnerDraftFrom(profile));
   };
   const card = { busy, error };
   // Poster step 1 (C13): the callback marked "no dancer match" and Teacher or DJ is ticked now.

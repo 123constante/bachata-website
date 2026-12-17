@@ -63,7 +63,7 @@ export const PosterName = ({ profile, busy, error, onSubmit, draftUser }: Poster
   return (
     <>
       <Head title="What do we call you?" line="Your first name is enough." />
-      <input id="ob-first" className="poster-signup-f" aria-label="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
+      <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
       <Foot error={error} busy={busy} disabled={!ready} why="Enter your first name to continue." onGo={submit} />
     </>
   );
@@ -120,7 +120,7 @@ export const PosterCity = ({ profile, busy, error, onSubmit, draftUser }: Poster
   return (
     <>
       <Head title="Where do you dance?" line="Every city is open. Type to search." />
-      <input className="poster-signup-f" aria-label="Search for your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
+      <input className="poster-signup-f" aria-label="Search for your city" placeholder="Search your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>

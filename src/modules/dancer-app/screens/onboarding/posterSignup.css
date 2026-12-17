@@ -111,3 +111,20 @@
 .dancer-app[data-look="poster"] .poster-signup-listed { margin: 12px 0 0; padding: 10px 12px; border: 2px solid var(--b-ink, #151311); border-radius: 14px; background: #fffaf0; }
 .dancer-app[data-look="poster"] .poster-signup-mid .poster-signup-listed p { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--b-ink, #151311); }
 .dancer-app[data-look="poster"] .poster-signup-listed a { display: flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; color: #e23a24; text-decoration: underline; }
+
+/* Walk fixes A (flags.dancerSignupPoster), spec cases Name, City, Lead, Styles, Years, Partner-question, Done. */
+/* 1: the spec is line-height: normal everywhere; the shell's 1.625 was inherited by subtitles, option rows and the step label. */
+.dancer-app[data-look="poster"] .poster-signup { line-height: normal; }
+/* 2: the mockup page is flat paper; the dots (gigPoster.css) go only while a poster sign-up screen is on the page. */
+.dancer-app[data-look="poster"]:has(.poster-signup),
+.dancer-app[data-look="poster"]:has(.poster-signup) .da-header { background-image: none; }
+/* 3: option rows and chips are 600 in the spec (roles already are, on their inner spans). */
+.dancer-app[data-look="poster"] .poster-signup .poster-signup-o,
+.dancer-app[data-look="poster"] .poster-signup .poster-signup-o * { font-weight: 600; }
+/* 4: every placeholder is the spec's warm grey, fully opaque (the browser default was blue-grey and faint). */
+.dancer-app[data-look="poster"] .poster-signup .poster-signup-f::placeholder { color: #6b645b; opacity: 1; }
+/* 5: the spec h1 balances its lines at 350px ("Which styles / do you dance?"). */
+.dancer-app[data-look="poster"] .poster-signup-mid h1 { text-wrap: balance; }
+/* 8: the small grey link under the options (e.g. "Not listed?") is plain, as drawn. */
+.dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-q,
+.dancer-app[data-look="poster"] .poster-signup-mid > a.poster-signup-q { color: #6b645b; text-decoration: none; }
