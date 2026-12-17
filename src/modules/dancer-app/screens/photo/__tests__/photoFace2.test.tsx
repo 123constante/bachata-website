@@ -8,13 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FrameResult } from '@/lib/faceFrame';
 
-const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true } }));
+const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true, signupPoster: false } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return {
     ...real,
     flags: new Proxy(real.flags, {
-      get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : k === 'facePhoto2' ? h.flags.facePhoto2 : Reflect.get(t, k)),
+      get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : k === 'facePhoto2' ? h.flags.facePhoto2 : k === 'dancerSignupPoster' ? h.flags.signupPoster : Reflect.get(t, k)),
     }),
   };
 });
@@ -46,6 +46,7 @@ const savedFlow = { ...realPhotoDeps };
 beforeEach(() => {
   h.flags.facePhoto = false;
   h.flags.facePhoto2 = true;
+  h.flags.signupPoster = false;
   uploaded = [];
   crops = [];
   frame = vi.fn(async (): Promise<FrameResult> => ({ kind: 'ok' }));
@@ -263,6 +264,20 @@ describe('far is judged on the photo\u2019s own pixels', () => {
 });
 
 describe('zoom (spec 2)', () => {
+  it('sign-up poster: the zoom card has no "Back to setup" (owner 2026-12-17); off = it stays', async () => {
+    for (const poster of [false, true]) {
+      h.flags.signupPoster = poster;
+      frame.mockResolvedValue(zoomed());
+      await open('/app/me/photo?return=/app/welcome');
+      await toCrop();
+      await next();
+      await screen.findByTestId('zoom-confirm');
+      expect(screen.queryByText('Back to setup') === null).toBe(poster);
+      cleanup();
+      resetShell();
+    }
+  });
+
   it('shows the crop beside the square; nothing uploads until "Use this photo", then only the square', async () => {
     frame.mockResolvedValue(zoomed());
     const { backend, location } = await open();
