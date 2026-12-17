@@ -246,6 +246,11 @@ export interface DeriveInput {
   redeemed: boolean;
   /** A used link, signed in: the one redeem call that tells "used by me" from "used by someone else" is in flight. */
   usedCheckPending: boolean;
+  /**
+   * Flag severalEmails only (S6: an invite to any joined email counts): every email the person signs in with,
+   * main first; 'loading' while that list is read. Absent (flag off) = the signed-in email alone.
+   */
+  signinEmails?: 'loading' | readonly string[];
 }
 
 export type Derived = { step: Exclude<JoinStep, 'dead'> } | { step: 'dead'; reason: DeadReason };
@@ -272,7 +277,12 @@ export function deriveJoinStep(i: DeriveInput): Derived {
     const email = i.url.email?.trim() ?? '';
     return i.url.step === 'code' && EMAIL_SHAPE.test(email) ? { step: 'code' } : { step: 'email' };
   }
-  if (i.preview.emailHint && !hintMatchesEmail(i.preview.emailHint, i.user.email)) return { step: 'wrong_account' };
+  if (i.preview.emailHint) {
+    if (i.signinEmails === 'loading') return { step: 'checking' };
+    const hint = i.preview.emailHint;
+    const emails = i.signinEmails ?? [i.user.email];
+    if (!emails.some((e) => hintMatchesEmail(hint, e))) return { step: 'wrong_account' };
+  }
   if (i.member === true) return { step: 'done' };
   if (i.completion === 'loading' || i.completion === 'signed_out') return { step: 'checking' };
   if (i.completion === 'error') return { step: 'unreachable' };
