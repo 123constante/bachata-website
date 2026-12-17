@@ -6,7 +6,8 @@ import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd } from '@/lib/accountRout
 import { Card } from '@/modules/organiser/ui';
 import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
-import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import { PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { saveMyBuyerRoles } from '../../api/rpc';
 import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from '../../api/types';
 import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
@@ -374,12 +375,13 @@ const OnboardingV3 = () => {
 
   if (isError) {
     const failure = toDancerError(loadError);
-    const needsUs = failure.code === 'no_profile' || failure.code === 'profile_mismatch';
+    const noProfile = failure.code === 'no_profile';
+    const needsUs = failure.code === 'profile_mismatch';
     return (
       <Card variant="padded" role="alert" testId="onboarding-load-error" className="grid gap-[8px]">
-        <p className={`${WRAP} m-0`}>{failure.message}</p>
-        {needsUs ? (
-          <a href={dancerMessageUsUrl(failure.code === 'no_profile' ? NO_PROFILE_MESSAGE : PROFILE_HELP_MESSAGE)} target="_blank" rel="noopener noreferrer" className={LINK_PRIMARY}>
+        {noProfile ? <SetupPromptCard /> : <p className={`${WRAP} m-0`}>{failure.message}</p>}
+        {noProfile ? null : needsUs ? (
+          <a href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)} target="_blank" rel="noopener noreferrer" className={LINK_PRIMARY}>
             Message us on WhatsApp
           </a>
         ) : (

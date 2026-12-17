@@ -398,7 +398,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               data-testid={value ? 'avatar-upload-photo' : isChecking ? 'avatar-upload-checking' : 'avatar-upload-empty'}
               style={{ position: 'relative', width: 190, height: 190, margin: 0, borderRadius: '50%', overflow: 'hidden', border: value ? '2px solid #151311' : '2px dashed #151311', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 17, fontWeight: 700 }}
             >
-              {value && <img src={value} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+              {value && <PersonAvatar photoUrl={value} name={null} size={186} loading="eager" />}
               {(status || !value) && (
                 <span style={value ? { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.8)' } : undefined}>
                   {status ?? 'Tap to add'}
