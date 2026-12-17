@@ -228,7 +228,7 @@ describe('flag ON + unfinished profile', () => {
     expect(screen.queryByTestId('tickets-mini-date')).toBeNull();
   });
 
-  it('door view from the small card is a light card with Close, returns focus; flag-off door view keeps the dark dialog', async () => {
+  it('door view from the small card is a light card with Close, moves focus to Close on open, returns focus on close', async () => {
     own([row('1', { date: '2026-12-19', title: 'Example night' })]);
     mount();
     const mini = await screen.findByTestId('tickets-mini');
@@ -239,6 +239,7 @@ describe('flag ON + unfinished profile', () => {
     expect(door.className).toContain('dt-door-poster');
     expect(door.textContent).toContain('Show this at the door');
     expect(screen.getByTestId('tickets-big-close').textContent).toBe('Close');
+    expect(document.activeElement).toBe(screen.getByTestId('tickets-big-close'));
     fireEvent.click(screen.getByTestId('tickets-big-close'));
     expect(screen.queryByTestId('tickets-door-view')).toBeNull();
     expect(document.activeElement).toBe(mini);

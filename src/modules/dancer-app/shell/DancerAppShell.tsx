@@ -103,7 +103,7 @@ export const DancerAppShell = () => {
   const { focus, notNowTo, bare } = shellChrome(pathname, search, candidate ? profile.data : null, flags.dancerSignupPoster);
   const active = activeTabFor(pathname);
   // dancerSignupPoster: no shell header on focus screens, nor on /app/tickets while the profile is unfinished (tabs stay).
-  // The Home load-error screen (poster look) is a full page of its own: no header, no tabs, like a focus screen.
+  // The Home load-error screen (poster look) has no header but keeps the bottom tabs (owner 2026-12-17: no Back button in the installed app).
   const homeError = flags.dancerSignupPoster && active === 'home' && profile.isError && !noProfile;
   const hideHeader = bare || homeError || (flags.dancerSignupPoster && incomplete && active === 'tickets');
   // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
@@ -181,18 +181,18 @@ export const DancerAppShell = () => {
       <div
         className="da-content"
         data-testid="dancer-app-content"
-        style={focus || homeError ? { paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' } : undefined}
+        style={focus ? { paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' } : undefined}
       >
         <TeaserContext.Provider value={teaserNow}>
           <Outlet />
         </TeaserContext.Provider>
       </div>
-      {!focus && !chatFocus && !homeError && posterHold && active === 'tickets' && (
+      {!focus && !chatFocus && posterHold && active === 'tickets' && (
         <nav className="dt-ptabs" aria-label="Dancer app" data-testid="dancer-app-tabs">
           {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => <PosterTab key={tab.id} tab={tab} isActive={active === tab.id} />)}
         </nav>
       )}
-      {!focus && !chatFocus && !homeError && !(posterHold && active === 'tickets') && (
+      {!focus && !chatFocus && !(posterHold && active === 'tickets') && (
         <PosterStrip>
         <nav
           className={GIG_POSTER_ENABLED ? 'gp-bb' : ticketsOn && !teaser && !DANCER_LAYOUT_C_ENABLED ? 'da-tabs dt-tabs-5' : 'da-tabs'}

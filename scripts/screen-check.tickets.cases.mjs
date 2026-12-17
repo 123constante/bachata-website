@@ -31,9 +31,9 @@ export default {
   cases: [
     { key: 'Ticket-option-3', steps: [{ goto: WITH_ORDER }], reach: 'Tap to show at the door', rpc: rpc(), anchors: { mini: '[data-testid="tickets-mini"]' } },
     // The big QR: tap the small one. Same data as Ticket-option-3.
-    { key: 'Ticket-option-3-big', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }], reach: 'Entry', rpc: rpc(), anchors: { go: '[data-testid="tickets-big-close"]' } },
+    { key: 'Ticket-option-3-big', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }], reach: 'Show this at the door', rpc: rpc(), anchors: { go: '[data-testid="tickets-big-close"]' } },
     // Closed again after the big QR: the screen is the small-QR screen.
-    { key: 'Ticket-option-3-close', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }, { waitText: 'Entry' }, { clickRole: ['button', 'Close the door view'] }], reach: 'Tap to show at the door', rpc: rpc(), anchors: { mini: '[data-testid="tickets-mini"]' } },
+    { key: 'Ticket-option-3-close', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }, { waitText: 'Show this at the door' }, { clickRole: ['button', 'Close the door view'] }], reach: 'Tap to show at the door', rpc: rpc(), anchors: { mini: '[data-testid="tickets-mini"]' } },
     { key: 'No-tickets', steps: [{ goto: TICKETS }], reach: 'Nights you book show here', rpc: rpc({ my_tickets_v1: mine() }), anchors: { mini: '[data-testid="tickets-mini"]' } },
     {
       key: 'Several-tickets', steps: [{ goto: TICKETS }], reach: '+2 more tickets', anchors: { mini: '[data-testid="tickets-mini"]' },
@@ -67,5 +67,7 @@ export default {
     { case: 'Refunded', element: 'b "Example night"', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Refunded', element: 'No upcoming tickets', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Refunded', element: 'Nights you book show here', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
+    { case: 'Ticket-option-3-big', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
+    { case: 'Ticket-option-3-close', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
   ],
 };
