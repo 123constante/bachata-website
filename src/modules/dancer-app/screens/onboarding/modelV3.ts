@@ -167,6 +167,18 @@ export const partnerDraftFrom = (p: PartnerProfile): PartnerDraftV3 => ({
   details: p.partner_details ?? '',
 });
 
+/**
+ * Poster step 7 start: a stored false is the column default for a new account, not an answer, so it preselects
+ * nothing (stored true still preselects Yes). What is saved is unchanged. Draft base too, so a tapped No survives Back.
+ */
+export const partnerPosterBase = (p: PartnerProfile): PartnerDraftV3 => {
+  const d = partnerDraftFrom(p);
+  return p.looking_for_partner === false ? { ...d, answer: null } : d;
+};
+
+/** Poster finished screen: a bare "/" is the app Home, the same as no returnTo. Any other value is untouched. */
+export const posterReturnTo = (raw: string | null): string | null => (raw === "/" ? null : raw);
+
 /** Keys to send: "No" sends only looking_for_partner:false. The caller diffs against the server shape. */
 export const partnerDelta = (d: PartnerDraftV3): Pick<MyDancerEdit, 'looking_for_partner'> & Partial<PartnerProfile> => {
   if (d.answer !== 'yes') return { looking_for_partner: false };
