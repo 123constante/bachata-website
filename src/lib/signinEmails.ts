@@ -52,10 +52,14 @@ export async function removeSigninEmail(doorwayUserId: string): Promise<RemoveOu
 
 const ADDED_FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short' });
 
-/** "Added 16 Dec" (Europe/London). An unreadable date drops the date, never shows "Invalid". */
-export function addedLabel(joinedAt: string): string {
+const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** "Added 16 Dec", or "Added today" on the same Europe/London day. An unreadable date drops the date, never shows "Invalid". */
+export function addedLabel(joinedAt: string, now: Date = new Date()): string {
   const d = new Date(joinedAt);
-  return Number.isNaN(d.getTime()) ? 'Added' : `Added ${ADDED_FMT.format(d)}`;
+  if (Number.isNaN(d.getTime())) return 'Added';
+  if (DAY_FMT.format(d) === DAY_FMT.format(now)) return 'Added today';
+  return `Added ${ADDED_FMT.format(d)}`;
 }
 
 const DOTS = '\u2022\u2022\u2022\u2022';
