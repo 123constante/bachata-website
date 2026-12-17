@@ -3,6 +3,7 @@
 // font-size is about 13.5px, so rem sizes render small). Words come from joinCopy only.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { OTP_CODE_LENGTH, getPaidStartPath } from '@/lib/auth-otp-routing';
@@ -238,10 +239,10 @@ export function DeadScreen({ reason, preview, newLink, usedViewer = null, signIn
 export function NoProfileScreen() {
   return (
     <div className="flex flex-col gap-2">
+      <p className="text-[12px] font-bold uppercase tracking-widest text-[var(--mut)]" data-testid="invite-stamp">{JOIN_COPY.noProfile.stamp}</p>
       <Heading>{JOIN_COPY.noProfile.heading}</Heading>
-      <Lead>{JOIN_COPY.noProfile.body}</Lead>
-      <a href={JOIN_COPY.noProfile.helpUrl} target="_blank" rel="noopener noreferrer" className={BTN}>{JOIN_COPY.noProfile.help}</a>
-      <Link to="/" className={GHOST} data-testid="invite-home">{JOIN_COPY.home}</Link>
+      <SetupPromptCard kicker={JOIN_COPY.noProfile.kicker} title={JOIN_COPY.noProfile.title} />
+      <Link to="/" className={GHOST} data-testid="invite-home">{JOIN_COPY.noProfile.home}</Link>
     </div>
   );
 }

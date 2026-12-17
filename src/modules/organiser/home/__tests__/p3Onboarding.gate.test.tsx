@@ -19,7 +19,7 @@ vi.mock('@/modules/organiser/shared/selfServeApi', async () => ({
 }));
 
 import { ProfileGateContext, type ProfileGateValue } from '@/hooks/useAuth';
-import { NO_PROFILE_TEXT, profileGateValue, type ProfileCompletion } from '@/lib/profileCompletion';
+import { profileGateValue, type ProfileCompletion } from '@/lib/profileCompletion';
 import { DANCER_GATE_REASON } from '@/lib/accountRouting';
 import type { ClaimHint } from '@/modules/organiser/shared/claimHint';
 import { OnboardingView } from '../onboarding/OnboardingView';
@@ -127,9 +127,9 @@ describe.each(SHAPES)('P3 Welcome, shape: $name', (shape) => {
       fireEvent.click(screen.getByTestId('onboarding-gate-finish'));
       expect(screen.getByTestId('where').textContent).toBe(`/finish-profile?returnTo=${encodeURIComponent('/account/p3/you/add')}`);
     } else {
-      expect(sheet.textContent).toContain(NO_PROFILE_TEXT);
+      expect(sheet.textContent).toContain('Your dancer profile, then your organiser page');
       expect(screen.queryByTestId('onboarding-gate-finish')).toBeNull();
-      expect(screen.getByTestId('onboarding-gate-contact').getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+      expect(screen.getByTestId('setup-prompt-go').getAttribute('href')).toBe(`/finish-profile?returnTo=${encodeURIComponent('/account/p3/you/add')}`);
     }
     expect(api.claim).not.toHaveBeenCalled();
     expect(api.request).not.toHaveBeenCalled();

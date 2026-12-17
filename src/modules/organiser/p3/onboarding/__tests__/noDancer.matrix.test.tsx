@@ -20,7 +20,6 @@ import OnboardingFlow from '../OnboardingFlow';
 import PersonFlow from '../PersonFlow';
 import { GO_LIVE_NOT_DEPLOYED, type PageReads, type PageWrites } from '../pageApi';
 import type { PersonReads, PersonWrites } from '../personApi';
-import { NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT } from '@/lib/profileCompletion';
 
 type OwnerShape = 'hasRow' | 'stubRow' | 'noRow' | 'readError';
 const DANCER: Record<OwnerShape, () => Promise<Record<string, unknown>>> = {
@@ -110,9 +109,11 @@ describe('owner shape x screen: no dancer row is never a dead end', () => {
       return;
     }
     if (want === 'nodancer') {
-      await waitFor(() => expect(screen.getByTestId('p3-ob-nodancer').textContent).toBe(NO_PROFILE_TEXT));
-      // The one action is real (the team's contact link); no Retry that cannot succeed; no generic error.
-      expect(screen.getByTestId('p3-ob-nodancer-contact').getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+      await waitFor(() => expect(screen.getByTestId('setup-prompt-card').textContent).toContain('Your dancer profile, then your organiser page'));
+      // The card goes to Finish profile and comes back here; the way out is the calendar; no Retry that cannot succeed.
+      expect(screen.getByTestId('setup-prompt-go').getAttribute('href')).toMatch(/^\/finish-profile\?returnTo=/);
+      expect(screen.getByTestId('p3-ob-nodancer-contact').getAttribute('href')).toBe('/');
+      expect(screen.getByTestId('p3-ob-nodancer-contact').textContent).toBe('Back to the calendar');
       expect(screen.queryByTestId('p3-ob-retry')).toBeNull();
       expect(screen.queryByTestId('p3-ob-readfail')).toBeNull();
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

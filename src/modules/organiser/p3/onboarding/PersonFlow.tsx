@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT } from '@/lib/profileCompletion';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { flags } from '@/lib/featureFlags';
@@ -127,15 +127,17 @@ export function NoDancerBody() {
   return (
     <>
       <h1 className="p3-ob-t" tabIndex={-1} data-testid="p3-ob-title">Your details</h1>
-      <p className="p3-ob-m" data-testid="p3-ob-nodancer">{NO_PROFILE_TEXT}</p>
+      <div data-testid="p3-ob-nodancer">
+        <SetupPromptCard kicker="First things first" title="Your dancer profile, then your organiser page" />
+      </div>
     </>
   );
 }
 export function NoDancerFoot() {
   return (
-    <a className="p3-ob-btn" href={NO_PROFILE_CONTACT_URL} target="_blank" rel="noopener noreferrer" data-testid="p3-ob-nodancer-contact">
-      {NO_PROFILE_CONTACT_LABEL}
-    </a>
+    <Link className="p3-ob-btn" to="/" data-testid="p3-ob-nodancer-contact">
+      Back to the calendar
+    </Link>
   );
 }
 
