@@ -281,7 +281,7 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     const { backend } = renderInShell({ path: SIGNUP });
     await ready();
     await toPreview();
-    expect(screen.getByText('8 of 9')).toBeTruthy();
+    expect(screen.queryByText('8 of 9')).toBeNull(); // spec Offline / Photo-not-saved: no step label on the preview
     fireEvent.click(screen.getByTestId('photo-use'));
     expect((await screen.findByTestId('photo-failure')).textContent).toMatch(/could not upload/i);
     expect(screen.getByTestId('photo-another')).toBeTruthy();

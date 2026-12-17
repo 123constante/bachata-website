@@ -94,9 +94,9 @@
 .dancer-app[data-look="poster"] .poster-signup-sheet > .poster-signup-foot { margin: auto 0 0; }
 
 /* S5b2 (flags.dancerSignupPoster): photo and bio, spec cases Photo-compulsory, Photo-added, Bio, Bad-link. */
-/* margin-top 0: the drawn 6px collapses into the lead line's 18px there; this column is flex, so it would add (face at y=173 as drawn). */
+/* margin-top 6 as drawn; the spec's 6px collapses into the lead line's 18px, this flex column does not, so the lead gives 6px back (face stays at y=173). */
 .dancer-app[data-look="poster"] .poster-signup-face {
-  display: flex; align-items: center; justify-content: center; box-sizing: content-box; width: 190px; height: 190px; margin: 0 auto 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; box-sizing: content-box; width: 190px; height: 190px; margin: 6px auto 16px; overflow: hidden;
   border: 2px dashed #151311; border-radius: 50%; background: #fffaf0; color: #151311; font-size: 16px; font-weight: 600; line-height: normal; text-align: center;
 }
 .dancer-app[data-look="poster"] .poster-signup-face.on { border-style: solid; border-color: #e23a24; background: #fde3dd; }
@@ -139,3 +139,6 @@
 .dancer-app[data-look="poster"] .poster-signup-mid > [data-testid="onboarding-error"] { margin: 0 0 12px; font-size: 14px; line-height: normal; font-weight: 600; color: #b3200f; }
 /* 4: the quiet WhatsApp button (a link) sits under the error line and above the pinned main button; roles has no pinned foot, so it spaces itself. */
 .dancer-app[data-look="poster"] .poster-signup-mid > a.poster-signup-q[data-testid="poster-save-help"] { text-decoration: none; margin-bottom: 8px; }
+.dancer-app[data-look="poster"] .poster-signup-mid > p:has(+ .poster-signup-face) { margin-bottom: 12px; }
+/* The spec link is "Bricolage Grotesque", system-ui; the frame's "Bricolage Poster" face made it 7px wider. */
+.dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-q { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
