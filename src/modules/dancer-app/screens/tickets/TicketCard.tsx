@@ -101,7 +101,14 @@ function TicketCarousel({ tickets }: { tickets: CardTicket[] }) {
   );
 }
 
-function DoorView({ ticket, token, code, onClose }: { ticket: CardTicket; token: string; code: string | null; onClose: () => void }) {
+function DoorView({ ticket, token, code, onClose, poster = false }: { ticket: CardTicket; token: string; code: string | null; onClose: () => void; poster?: boolean }) {
+  useEffect(() => {
+    if (!poster) return;
+    // Poster door view: focus moves to Close, and back to the small card when it closes.
+    const back = document.activeElement as HTMLElement | null;
+    document.querySelector<HTMLElement>('[data-testid="tickets-big-close"]')?.focus();
+    return () => back?.focus();
+  }, [poster]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -109,6 +116,23 @@ function DoorView({ ticket, token, code, onClose }: { ticket: CardTicket; token:
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  if (poster) {
+    const short = shortDate(ticket.eventDate);
+    return (
+      <div className="dt-door-poster" role="dialog" aria-modal="true" aria-label="Door view" data-testid="tickets-door-view">
+        <div className="dt-door-mid">
+          <div className="dt-door-tk">
+            <b>{ticket.eventTitle ?? ticket.typeName}</b>
+            {short && <small data-testid="tickets-door-date">{short}</small>}
+            <div className="dt-door-pqr"><QrCode token={token} /></div>
+            <small>Show this at the door</small>
+            {code && <DoorCodeLine code={code} checkedIn={ticket.checkedIn} testId="tickets-door-code" />}
+          </div>
+        </div>
+        <button type="button" className="dt-door-go" onClick={onClose} aria-label="Close the door view" data-testid="tickets-big-close">Close</button>
+      </div>
+    );
+  }
   const date = doorDate(ticket.eventDate);
   return (
     <div className="dt-door" role="dialog" aria-modal="true" aria-label="Door view" data-testid="tickets-door-view">
@@ -148,12 +172,12 @@ function MiniTicket({ ticket, testId }: { ticket: CardTicket; testId: string }) 
       <button type="button" className="dt-mini" onClick={() => setDoor(true)} data-testid={testId}>
         <span className="dt-mini-qr" aria-hidden="true"><QrCode token={token} /></span>
         <span className="dt-mini-text">
-          {date && <span data-testid={`${testId}-date`}>{date}</span>}
           <b>{ticket.eventTitle ?? ticket.typeName}</b>
+          {date}
           <u>{POSTER_COPY.tapToShow}</u>
         </span>
       </button>
-      {door && <DoorView ticket={ticket} token={token} code={code} onClose={() => setDoor(false)} />}
+      {door && <DoorView ticket={ticket} token={token} code={code} onClose={() => setDoor(false)} poster />}
     </>
   );
 }
