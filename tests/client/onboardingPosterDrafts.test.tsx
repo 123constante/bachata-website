@@ -54,6 +54,12 @@ const reload = (backend: FakeDancerBackend, path = '/app/welcome') => {
   cleanup();
   return renderInShell({ path, backend });
 };
+/** Reload mid-flow (in-flow mark set): "Welcome back" shows first (spec Back-again); press "Carry on where I was". */
+const reloadMidFlow = async (backend: FakeDancerBackend, path = '/app/welcome') => {
+  const r = reload(backend, path);
+  fireEvent.click(await screen.findByTestId('poster-back-again-go'));
+  return r;
+};
 const saves = (r: { backend: FakeDancerBackend }) => r.backend.calls.filter((c) => c.fn === 'saveMyDancerProfile').map((c) => c.args);
 /** The kept draft value for this step (whatever saved value it was typed over). */
 const kept = (step: string) => (JSON.parse(sessionStorage.getItem(KEY(step)) ?? 'null') as { v?: { bio?: string } } | null)?.v;
@@ -126,7 +132,7 @@ describe('name: typed text survives a failed save, offline, reload and Back', ()
     fireEvent.click(go());
     await screen.findByTestId('onboarding-error');
     expect(readPosterDraft(FAKE_USER_ID, 'name', null)).toEqual({ first: 'Ana' });
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-name');
     expect(nameBox().value).toBe('Ana');
   });
@@ -176,7 +182,7 @@ describe('every answer step survives a reload', () => {
     await screen.findByTestId('onboarding-city');
     fireEvent.change(screen.getByTestId('poster-city-search'), { target: { value: 'Mad' } });
     fireEvent.click(await screen.findByText('Madrid'));
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-city');
     expect((screen.getByTestId('poster-city-search') as HTMLInputElement).value).toBe('Mad');
     expect(screen.getByRole('radio', { name: 'Madrid' }).getAttribute('aria-checked')).toBe('true');
@@ -186,7 +192,7 @@ describe('every answer step survives a reload', () => {
     const r = open(at('lead', { dance_role: null }));
     await screen.findByTestId('onboarding-lead');
     fireEvent.click(screen.getByTestId('poster-lead-follower'));
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-lead');
     expect(screen.getByTestId('poster-lead-follower').getAttribute('aria-checked')).toBe('true');
   });
@@ -195,7 +201,7 @@ describe('every answer step survives a reload', () => {
     const r = open(at('later'));
     await screen.findByTestId('onboarding-styles');
     fireEvent.click((await screen.findAllByTestId('poster-style')).find((b) => b.textContent === 'Zouk') as HTMLElement);
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-styles');
     await waitFor(() => expect(screen.getAllByTestId('poster-style').find((b) => b.textContent === 'Zouk')?.getAttribute('aria-pressed')).toBe('true'));
     fireEvent.click(go());
@@ -207,7 +213,7 @@ describe('every answer step survives a reload', () => {
     const r = open(at('later', { favorite_styles: ['Zouk'] }));
     await screen.findByTestId('onboarding-years');
     fireEvent.click(screen.getAllByTestId('poster-year').find((b) => b.textContent === '3 years ago') as HTMLElement);
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-years');
     expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('3 years ago');
   });
@@ -219,7 +225,7 @@ describe('every answer step survives a reload', () => {
     fireEvent.click(go());
     fireEvent.click(screen.getByTestId('partner-pill-Classes'));
     fireEvent.change(screen.getByTestId('partner-details'), { target: { value: 'Saturdays' } });
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-partner');
     expect(screen.getByTestId('poster-partner-yes').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(go());
@@ -247,7 +253,7 @@ describe('roles (step 1)', () => {
     const r = open(at('name', { buyer_roles: [] }));
     await screen.findByTestId('onboarding-roles');
     fireEvent.click(screen.getByTestId('onboarding-role-teacher'));
-    reload(r.backend);
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-roles');
     expect(screen.getByTestId('onboarding-role-teacher').getAttribute('aria-checked')).toBe('true');
   });
@@ -275,7 +281,7 @@ describe('bio (step 9)', () => {
     await screen.findByTestId('onboarding-bio');
     fireEvent.change(screen.getByTestId('onboarding-bio-input'), { target: { value: 'Typed' } });
     localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
-    reload(r.backend, '/app/welcome');
+    await reloadMidFlow(r.backend, '/app/welcome');
     await screen.findByTestId('onboarding-bio');
     expect((screen.getByTestId('onboarding-bio-input') as HTMLTextAreaElement).value).toBe('Typed');
   });
@@ -300,6 +306,47 @@ describe('bio (step 9)', () => {
     fireEvent.click(screen.getByTestId('onboarding-finish'));
     await waitFor(() => expect(saves(r)).toEqual([{ bio: 'New' }]));
     expect(sessionStorage.getItem(KEY('bio'))).toBeNull();
+  });
+});
+
+describe('"Welcome back" (spec Back-again) shows only after a reload mid-flow', () => {
+  const MARK = `poster_in_flow_v1:${FAKE_USER_ID}`;
+  const finished = () => {
+    const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio' });
+    return { ...p, strength: { ...p.strength, missing: [] } };
+  };
+  it('a mid-flow reload names the question; "Carry on where I was" opens it', async () => {
+    const r = open(at('city', { based_city_id: null, city_name: null }));
+    await screen.findByTestId('onboarding-city');
+    reload(r.backend);
+    await screen.findByText('Your answers are saved. You were on question 3 of 9.');
+    expect(screen.queryByTestId('onboarding-city')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Carry on where I was' }));
+    await screen.findByTestId('onboarding-city');
+  });
+  it('a first visit (no in-flow mark) opens the question straight away', async () => {
+    open(at('city', { based_city_id: null, city_name: null }));
+    await screen.findByTestId('onboarding-city');
+    expect(screen.queryByTestId('onboarding-back-again')).toBeNull();
+  });
+  it('Home\u2019s ?step=bio, with the mark: the bio step, no Welcome back', async () => {
+    localStorage.setItem(MARK, '1');
+    open(finished(), '/app/welcome?step=bio');
+    await screen.findByTestId('onboarding-bio');
+    expect(screen.queryByTestId('onboarding-back-again')).toBeNull();
+  });
+  it('back from the photo screen, with the mark: the photo step, no Welcome back', async () => {
+    localStorage.setItem(MARK, '1');
+    sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    open(finished());
+    await screen.findByTestId('onboarding-photo');
+    expect(screen.queryByTestId('onboarding-back-again')).toBeNull();
+  });
+  it('a finished profile, with the mark: the finished screen, no Welcome back', async () => {
+    localStorage.setItem(MARK, '1');
+    open(finished());
+    await screen.findByTestId('onboarding-done');
+    expect(screen.queryByTestId('onboarding-back-again')).toBeNull();
   });
 });
 

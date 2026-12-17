@@ -22,6 +22,9 @@ afterEach(() => {
   cleanup();
   resetShell();
   posterFlag.on = true;
+  // Each test is a new account: no in-flow mark (a leftover one says "Welcome back") or draft from the last test.
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 const open = (over: Partial<MyDancerEdit> = {}) => renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: makeProfile(over) } });

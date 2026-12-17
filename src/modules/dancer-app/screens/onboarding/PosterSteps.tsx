@@ -264,7 +264,7 @@ export const PosterRoles = ({ picked, onToggle, busy, error, plain, onContinue }
     <Head title={'Who\u2019s hitting the floor?'} line="Pick all that fit. Change anytime." />
     <div role="group" aria-label="Who you are">
       {BUYER_ROLES.map((r) => (
-        <button key={r} type="button" aria-pressed={picked.includes(r)} className="poster-signup-o poster-signup-role" data-testid={`onboarding-role-${r}`} onClick={() => onToggle(r)}>
+        <button key={r} type="button" role="checkbox" aria-checked={picked.includes(r)} className="poster-signup-o poster-signup-role" data-testid={`onboarding-role-${r}`} onClick={() => onToggle(r)}>
           {ROLE_ROW_TEXT[r].title}
           <small>{ROLE_ROW_TEXT[r].sub}</small>
         </button>
