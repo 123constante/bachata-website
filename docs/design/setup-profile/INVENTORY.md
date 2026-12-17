@@ -26,3 +26,17 @@ Built in `src/modules/setup-profile/SetupProfileScreens.tsx` (S) + `setupProfile
 | 20 | All | CSS tokens (.ph without radius/shadow/fixed height) | C `.spf` |
 
 Coverage: built 20 / total 20. Not in this slice: question screens, You're in, prompt cards (W3 to W5).
+
+## W3: question screens (Name, City, Role, Photo) — built in `src/modules/setup-profile/PosterQuestions.tsx`, styles `setupProfile.css` `.spf`
+
+| Screen | Element / text | Where built |
+|---|---|---|
+| all | Round bordered Back arrow `.bk` `{ARROW}`, aria-label "Back" | PosterQuestions `.bk` button |
+| all | Counter `.n` "N of M" | `poster-count` span |
+| all | Heading `h3` -> `h1`, lead `.lead`, spacer `.sp`, button `.go` / `.go.off` "Continue", `.why` reason | POSTER_COPY + form |
+| Name | "What do we call you?" / "Your first name is enough." / `.f.ghost` "First name" / "Enter your first name to continue." | first_name branch (input `.f`) |
+| City | "Where do you dance?" / "Every city is open. Type to search." / "Search your city" / rows `.f`, `.f.sel` (London, Manchester, Birmingham = chip cities) / "Not listed? Message us and we add your city" / `.go` Continue | based_city_id branch, `.scroll` list, `.q` link |
+| Role | "Lead, follow, or both?" / "Helps partners find you." / rows Leader, Follower, Both (`.f`, `.f.sel`) | dance_role branch |
+| Photo | "Add your photo" / "So dancers know it's you." / `.face` "Tap to add" / "Add a photo to continue." | avatar_url branch (`.face` + AvatarUpload) |
+
+Coverage: 4 of 4 screens built; every element above has a row. Deviations: city/role "off" reasons ("Pick your city to continue.", "Pick one to continue.") are not in the SPEC (it shows none); `.face` stays visible only until a photo exists, AvatarUpload's own controls sit below it.
