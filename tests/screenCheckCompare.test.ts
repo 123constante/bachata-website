@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error -- plain .mjs script library, no types
+import { applyExceptions, compareProps, diffCase, formatDiff, matchElements, sides } from '../scripts/lib/screenCheckCompare.mjs';
+// @ts-expect-error -- plain .mjs script, no types
+import { collect } from '../scripts/screen-check.mjs';
+
+type El = Record<string, unknown>;
+const el = (over: El = {}): El => ({
+  id: 0, tag: 'p', cls: '', text: 'Hello', kind: 'line', anchor: null, x: 18, y: 76, w: 350, h: 33,
+  fontSize: '16px', fontWeight: '400', lineHeight: 'normal', color: 'rgb(21, 19, 17)', backgroundColor: 'rgba(0, 0, 0, 0)', margin: '0px',
+  ...over,
+});
+
+describe('screen-check comparer', () => {
+  it('expands margin shorthand', () => {
+    expect(sides('6px 78px 16px')).toEqual([6, 78, 16, 78]);
+    expect(sides('auto')).toBeNull();
+  });
+
+  it('a matching element has no difference; 2px box and 0.5px font are tolerated', () => {
+    expect(compareProps(el(), el({ x: 20, h: 31, fontSize: '16.4px', margin: '1px' }))).toEqual([]);
+  });
+
+  it('reports each property out of tolerance with spec and built value', () => {
+    const d = compareProps(el(), el({ y: 80, fontWeight: '600', color: 'rgb(0, 0, 0)', margin: '0px 0px 18px', lineHeight: '20px' }));
+    expect(d.map((x: El) => x.property)).toEqual(['y', 'lineHeight', 'fontWeight', 'color', 'margin']);
+    expect(d[0]).toEqual({ property: 'y', spec: '76', built: '80' });
+  });
+
+  it('matches by text, same tag first (button over its inner span), anchors for textless boxes', () => {
+    const spec = [el({ tag: 'button', text: 'Go', cls: 'o' }), el({ tag: 'div', cls: 'face on', text: '' })];
+    const built = [el({ id: 1, tag: 'span', text: 'Go', ancestors: [2] }), el({ id: 2, tag: 'button', text: 'Go', kind: 'button' }), el({ id: 3, tag: 'div', text: '', kind: 'box', anchor: 'face' })];
+    const { pairs, missing, extras } = matchElements(spec, built, { face: '.x' });
+    expect(pairs.map((p: { built: El }) => p.built.id)).toEqual([3, 2]);
+    expect(missing).toEqual([]);
+    expect(extras).toEqual([]);
+  });
+
+  it('missing spec text and extra buttons or lines are differences', () => {
+    const spec = [el({ tag: 'h1', text: 'Your photo' }), el({ text: 'Gone line' })];
+    const built = [el({ id: 1, tag: 'h1', text: 'Your photo' }), el({ id: 2, tag: 'button', text: 'Skip', kind: 'button' }), el({ id: 3, text: 'New line' })];
+    const lines = diffCase('Case', spec, built).map(formatDiff);
+    expect(lines).toEqual([
+      'Case, p "Gone line", present, yes, missing',
+      'Case, button "Skip", present, absent, extra button',
+      'Case, p "New line", present, absent, extra line',
+    ]);
+  });
+
+  it('exceptions move a difference out of the kept list', () => {
+    const diffs = diffCase('Case', [el({ text: 'A' })], [el({ text: 'A', color: 'red' })]);
+    const { kept, excepted } = applyExceptions(diffs, [{ case: '*', element: '"A"', property: 'color', reason: 'r' }]);
+    expect(kept).toEqual([]);
+    expect(excepted).toHaveLength(1);
+  });
+});
+
+describe('screen-check: no false pass (review 3463-r1)', () => {
+  const anchors = { go: '[data-testid="go"]' };
+  const lines = (spec: El[], built: El[]) => diffCase('C', spec, built, anchors).map(formatDiff);
+
+  it('B1: an anchored main button with other text is a difference', () => {
+    const spec = [el({ tag: 'button', cls: 'go', text: 'Next' })];
+    const built = [el({ id: 1, tag: 'button', kind: 'button', anchor: 'go', text: 'Delete account' })];
+    expect(lines(spec, built)).toEqual(['C, button.go "Next", text, Next, Delete account']);
+  });
+
+  it('B2: a blank built button is missing text, and its font and colour are still checked', () => {
+    const spec = [el({ tag: 'button', cls: 'go', text: 'Next' })];
+    const built = [el({ id: 1, tag: 'button', kind: 'button', anchor: 'go', text: '', fontWeight: '700', color: 'rgb(255, 0, 0)' })];
+    expect(lines(spec, built)).toEqual([
+      'C, button.go "Next", text, Next, (none)',
+      'C, button.go "Next", fontWeight, 400, 700',
+      'C, button.go "Next", color, rgb(21, 19, 17), rgb(255, 0, 0)',
+    ]);
+  });
+
+  it('B3: an extra line containing spec text is a difference (exact, not substring)', () => {
+    const spec = [el({ tag: 'h1', text: 'Your photo' })];
+    const built = [el({ id: 1, tag: 'h1', text: 'Your photo' }), el({ id: 2, text: 'Your photo could not be saved', y: 120 }), el({ id: 3, text: 'photo', y: 160 })];
+    expect(lines(spec, built)).toEqual([
+      'C, p "Your photo could not be saved", present, absent, extra line',
+      'C, p "photo", present, absent, extra line',
+    ]);
+  });
+
+  it('B4: a duplicated button or line is a difference (one to one)', () => {
+    const spec = [el({ tag: 'button', text: 'Next' }), el({ text: 'Hi', y: 10 })];
+    const built = [
+      el({ id: 1, tag: 'button', kind: 'button', text: 'Next' }), el({ id: 2, tag: 'button', kind: 'button', text: 'Next', y: 200 }),
+      el({ id: 3, text: 'Hi', y: 10 }), el({ id: 4, text: 'Hi', y: 300 }),
+    ];
+    expect(lines(spec, built)).toEqual([
+      'C, button "Next", present, absent, extra button',
+      'C, p "Hi", present, absent, extra line',
+    ]);
+  });
+
+  it('B4: the inner label of a matched button is not an extra', () => {
+    const spec = [el({ tag: 'button', text: 'Next' })];
+    const built = [el({ id: 1, tag: 'button', kind: 'button', text: 'Next' }), el({ id: 2, tag: 'span', text: 'Next', ancestors: [1] })];
+    expect(lines(spec, built)).toEqual([]);
+  });
+
+  it('S1: a textless textarea, mini button or qr box is compared by box, or reported missing', () => {
+    const spec = [
+      el({ tag: 'textarea', cls: 'f', text: '', y: 200, h: 120 }),
+      el({ tag: 'button', cls: 'mini', text: '', y: 400, h: 108 }),
+      el({ tag: 'span', cls: 'qr', text: '', y: 520, w: 80, h: 80 }),
+      el({ tag: 'div', cls: 'mid', text: '' }),
+    ];
+    const built = [el({ id: 1, tag: 'textarea', text: '', kind: 'box', y: 200, h: 60 }), el({ id: 2, tag: 'button', text: '', kind: 'button', y: 400, h: 108 })];
+    expect(lines(spec, built)).toEqual([
+      'C, span.qr, present, yes, missing',
+      'C, textarea.f, height, 120, 60',
+    ]);
+    expect(matchElements(spec, built, anchors).layout).toHaveLength(1);
+  });
+});
+
+describe('screen-check collect (in-page)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('S2: content under an opacity:0 ancestor is not visible', () => {
+    type Fake = { tagName: string; parentElement: Fake | null; style: Record<string, string>; text: string };
+    const body: Fake = { tagName: 'BODY', parentElement: null, style: { opacity: '1' }, text: '' };
+    const mk = (tagName: string, parent: Fake, opacity: string, text: string): Fake => ({ tagName, parentElement: parent, style: { opacity }, text });
+    const wrap = mk('DIV', body, '0', '');
+    const hidden = mk('P', wrap, '1', 'Your photo could not be saved');
+    const shown = mk('P', body, '1', 'Hello');
+    const els = [wrap, hidden, shown].map((f) => Object.assign(f, {
+      className: '', type: '', innerText: f.text, getAttribute: () => null,
+      childNodes: f.text ? [{ nodeType: 3, textContent: f.text }] : [],
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 20 }),
+    }));
+    vi.stubGlobal('document', { body: { ...body, querySelectorAll: () => els }, documentElement: null });
+    vi.stubGlobal('getComputedStyle', (e: Fake) => ({ visibility: 'visible', display: 'block', ...e.style }));
+    vi.stubGlobal('scrollX', 0);
+    vi.stubGlobal('scrollY', 0);
+    expect(collect().map((e: El) => e.text)).toEqual(['Hello']);
+  });
+});
