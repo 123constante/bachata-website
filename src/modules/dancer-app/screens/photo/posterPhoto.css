@@ -151,7 +151,8 @@
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-hint { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
 
 /* Screen-check fixes A2 (Crop-photo, Offline, Photo-not-saved): the spec content column is 4px narrower than the pinned button (the mid pads 4px right); the bar takes it back. */
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"], [data-testid="photo-preview"]) { padding-right: 4px; }
+.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"]),
+.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-preview"]) { padding-right: 4px; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-sticky-actions], .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] { margin-right: -4px; bottom: 0; align-self: end; padding: 0 0 calc(10px + env(safe-area-inset-bottom)); gap: 0; }
 .dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child { margin: 8px 0 0; line-height: normal; }
 .dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; border: 0; border-radius: 0; background: transparent; color: #6b645b; font-weight: 400; line-height: normal; }
@@ -173,5 +174,6 @@
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-testid="photo-failure"] { margin: 6px 0 12px; line-height: normal; color: #b3200f; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="poster-photo-face"] { background: #fde3dd !important; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type { line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"], [data-testid="photo-preview"]) { row-gap: 0; padding-top: 2px; }
+.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"]),
+.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-preview"]) { row-gap: 0; padding-top: 2px; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o, .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-o { line-height: normal; }
