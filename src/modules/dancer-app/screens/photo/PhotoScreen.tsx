@@ -650,14 +650,14 @@ const PhotoScreen = () => {
                 You are offline. You can still pick and crop a photo; saving needs a connection.
               </p>
             )}
-            <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
-              <img src={previewUrl} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            </div>
             {!(signup && !online) && (
               <p className={`${NOTE} rounded-[12px] border border-[var(--line)] px-[12px] py-[10px] text-center text-[var(--fg)]${signup ? ' photo-signup-hint' : ''}`}>
                 This is how people will see you.
               </p>
             )}
+            <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
+              <img src={previewUrl} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            </div>
             {failure && (
               <p role="alert" data-testid="photo-failure" className={NOTE_DANGER}>
                 {failure}

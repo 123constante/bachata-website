@@ -144,10 +144,8 @@
   margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
 }
 
-/* Walk fixes G2 (Offline): the offline line on the preview is the spec's 16px muted paragraph;  */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { font-size: 16px; font-weight: 400; color: rgb(107, 100, 91); }
+/* Walk fixes G2/G4 (Offline): on the preview the offline line is the spec's 16px muted paragraph, under the title and above the circle, 18px under, same slot as the preview line. */
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
 
 /* Walk fixes G3 (Crop-photo, Photo-not-saved): the crop hint and the preview line are 16px muted, 18px under. Not the failure, refusal or offline lines. */
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-hint { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
-/* Offline preview: the line sits under the title in place of the preview line, above the circle. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { margin: 0 0 18px; }

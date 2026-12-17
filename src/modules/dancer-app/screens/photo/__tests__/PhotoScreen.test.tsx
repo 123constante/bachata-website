@@ -353,6 +353,10 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     await act(async () => { window.dispatchEvent(new Event('online')); });
     expect(screen.queryByTestId('photo-offline')).toBeNull();
     expect(screen.getByText('This is how people will see you.').className).toContain('photo-signup-hint');
+    // G4: the preview line sits above the photo circle, same slot as the offline line.
+    const line = screen.getByText('This is how people will see you.');
+    const circle = screen.getByAltText('Your new photo');
+    expect(line.compareDocumentPosition(circle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId('photo-another')).toBeTruthy();
     expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(false);
   });
