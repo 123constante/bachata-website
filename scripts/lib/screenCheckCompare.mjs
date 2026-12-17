@@ -61,8 +61,9 @@ const CONTAINER = new Set(['div', 'section', 'main', 'header', 'footer', 'nav', 
  * photo circle); text elements match by exact visible text (same tag first, then nearest); textless
  * inputs and textareas match the same tag in order; other textless non-container elements (qr box, icon
  * button) match the nearest textless built element of the same tag. Textless containers are returned
- * as `layout` (not compared, counted in the output). A built button or text line that is not paired and
- * not inside a paired element is an extra, so a duplicate or an added line is always a difference.
+ * as `layout` (not compared, counted in the output). Text is each element's OWN text (direct text
+ * nodes), so a built button or text line with own text that is not paired is an extra wherever it sits,
+ * inside a paired element or not. Only a button with empty own text inside a paired element is exempt.
  * Returns { pairs, missing, extras, layout }.
  */
 export function matchElements(specEls, builtEls, anchors = {}) {
@@ -99,9 +100,9 @@ export function matchElements(specEls, builtEls, anchors = {}) {
     const b = closest(sameTag.length ? sameTag : same, s);
     if (b) take(s, b); else missing.push(s);
   }
-  // Inside a paired element its text was already compared whole (exact), so it is not an extra.
+  // Text is own text, so a paired parent says nothing about its children: only an empty-text button inside one is exempt.
   const inside = (e, ids) => (e.ancestors ?? []).some((a) => ids.has(a));
-  const extraOf = (e) => !used.has(e.id) && !inside(e, used) && (e.kind === 'button' || (e.kind === 'line' && norm(e.text) !== ''));
+  const extraOf = (e) => !used.has(e.id) && ((e.kind === 'button' && (norm(e.text) !== '' || !inside(e, used))) || (e.kind === 'line' && norm(e.text) !== ''));
   const extraIds = new Set(builtEls.filter(extraOf).map((e) => e.id));
   // One line per extra: an extra button's inner label is not reported again.
   const extras = builtEls.filter((e) => extraIds.has(e.id) && !inside(e, extraIds));
