@@ -165,7 +165,7 @@ test.describe('several emails shots @390', () => {
 
   test('TwoEmails', async ({ page }) => {
     await open(page, SETTINGS, scenario({ added: [SECOND_ROW] }));
-    await expect(page.getByTestId('settings-signin-email-row')).toContainText('Added 16 Dec');
+    await expect(page.getByTestId('settings-signin-email-row')).toContainText('Added today');
     await shot(page, 'TwoEmails');
   });
 
