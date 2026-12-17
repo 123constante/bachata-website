@@ -61,3 +61,5 @@ Coverage: 11/11 box states, 5/5 return paths, 11/11 brief cases tested. GAPs: 2.
 ## Next
 - Owner/test-organiser walk (brief: risky stored-data release), then merge into `claude/event-going`.
 - Decide GAP-1 (app-start listener) in a follow-up brief.
+
+tsc run on 35b117e: 0 errors in branch files (code unchanged since; this commit is docs only).
