@@ -69,5 +69,9 @@ export default {
     { case: 'Refunded', element: 'Nights you book show here', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Ticket-option-3-big', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
     { case: 'Ticket-option-3-close', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
+    { case: 'Home-error', element: 'a.da-tap "Home"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
+    { case: 'Home-error', element: 'a.da-tap "Nights"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
+    { case: 'Home-error', element: 'a.da-tap "Me"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
+    { case: 'Home-error', element: 'button.go "Try again"', property: 'y', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
   ],
 };

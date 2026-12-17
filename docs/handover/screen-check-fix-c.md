@@ -27,3 +27,17 @@ tsc run on head: 0 errors. `npx vitest run src/modules/dancer-app`: 2520 passed.
 - Items 1-3 already on the branch. tickets tests 126 passed; `npm run typecheck` 0 errors; check:mojibake ok.
 - Screen-check on this head: No-tickets match. Ticket-option-3 and Several-tickets: 2 differences each (comparer own-text model, stopped: needs scripts/screen-check.mjs). Ticket-option-3-big and -close cannot run: cases file waits for "Entry"; needs scripts/screen-check.tickets.cases.mjs changed to "Show this at the door" (outside the 4-file list, stopped per brief).
 - Not verified: knip, prod shapes, Vercel preview.
+
+## Round 5 (dt_3feaa518eea2)
+- Done: Home load-error (poster on) keeps the bottom tabs, header still hidden, no 16px padding override; `.hep` min-height now leaves room for the tabs. Tests in posterTicketsRoute.test.tsx (poster on: tabs, no header; off: unchanged; the on-test fails on the old shell). Door-view test asserts focus on Close and is renamed (no flag-off claim). Cases file: "Show this at the door" for -big/-close, QR placeholder exceptions, Home-error tab exceptions.
+- Screen-check 390x844: Ticket-option-3-big match (1 excepted). No-tickets match. Home-error: only the 3 tab links and Try again y (756 -> 666, moved up by the 90px tabs); Try again ends at 720, fully above the tabs. Ticket-option-3, -close, Several-tickets still 2 comparer own-text differences each (needs scripts/screen-check.mjs, out of scope). Ticket-loading and two cases that cannot run were already so, untouched.
+- tickets+shell vitest 213 passed. tsc: see PR.
+
+## Verified on real data
+- Shapes surveyed: none (no prod reads; fake data in screen-check cases)
+- Checks run: shell + tickets vitest, screen-check 390x844
+- NOT verified: knip, prod data shapes
+## Phone QA
+- Sizes checked: 390x844 via screen-check
+- Walked: Home load error with tabs, door view
+- Not verified: real device
