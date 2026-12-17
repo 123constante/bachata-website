@@ -183,8 +183,8 @@ describe('walk bug 1: a way out (Sign out, Account settings) for every shape', (
       expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
       expect(settingsLink().length).toBeGreaterThan(0);
       if (!s.profile) {
-        // The "message us" text and control stay (owner decision): the way out is added under them.
-        expect(screen.getByTestId('message-us').getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+        // P491 W4a: the setup card replaces "Message us" for no_profile; the way out sits under it.
+        expect(screen.getByTestId('setup-prompt-go').getAttribute('href')).toMatch(/^\/finish-profile\?returnTo=/);
         expect(Boolean(organiserLink()), 'organiser link only for an organiser').toBe(s.organisers > 0);
         if (s.organisers > 0) expect(organiserLink()?.getAttribute('href')).toBe('/account/o');
         // The control works: it opens the same sign-out confirm the full Options uses.

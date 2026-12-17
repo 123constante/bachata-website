@@ -209,10 +209,10 @@ describe('seeds', () => {
 });
 
 describe('journey check b: Options with no dancer profile says what to do', () => {
-  it('shows the server reason and the Message us link, not a Retry that cannot help', async () => {
+  it('shows the Set up my profile card, not a Retry that cannot help', async () => {
     renderInShell({ path: '/app/options', backend: { profile: null } });
-    const link = await screen.findByRole('link', { name: /message us/i });
-    expect(link.getAttribute('href')).toContain(encodeURIComponent('has no dancer profile yet'));
+    const link = await screen.findByRole('link', { name: /set up my profile/i });
+    expect(link.getAttribute('href')).toBe(`/finish-profile?returnTo=${encodeURIComponent('/app/options')}`);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });

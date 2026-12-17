@@ -11,7 +11,8 @@ import { Card, FIELD_CLASS, GhostButton, PrimaryButton } from '@/modules/organis
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, SectionTitle, StickyActions, TEXT_ACTION } from '../blocks';
 import { shareOrCopy } from '../options/optionsModel';
 import NoProfileWayOut from '../options/NoProfileWayOut';
-import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE } from '../../api/messageUs';
+import { PROFILE_HELP_MESSAGE } from '../../api/messageUs';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { MessageUsLink } from '../me/ui';
 import { pageModel } from './pageModel';
 import './posterPage.css';
@@ -37,14 +38,23 @@ const PageScreen = () => {
   if (profile.isLoading) return <Card variant="padded" role="status" testId="dancer-screen-page" className="page-poster-state">Loading your page&hellip;</Card>;
   if (profile.isError || !profile.data) {
     const err = toDancerError(profile.error);
+    if (err.code === 'no_profile') {
+      return (
+        <Card variant="padded" testId="dancer-screen-page" className="page-poster-state">
+          <ScreenTitle>My page</ScreenTitle>
+          <SetupPromptCard />
+          <NoProfileWayOut />
+        </Card>
+      );
+    }
     return (
       <Card variant="padded" testId="dancer-screen-page" className="page-poster-state">
         <ScreenTitle>My page</ScreenTitle>
-        {(err.code === 'no_profile' || err.code === 'profile_mismatch') && <CoupleArt />}
+        {err.code === 'profile_mismatch' && <CoupleArt />}
         <p role="alert" className="my-[8px] text-[14px]">{err.message}</p>
-        {err.code === 'no_profile' || err.code === 'profile_mismatch' ? (
+        {err.code === 'profile_mismatch' ? (
           <>
-            <MessageUsLink message={err.code === 'no_profile' ? NO_PROFILE_MESSAGE : PROFILE_HELP_MESSAGE} className={LINK_GHOST} />
+            <MessageUsLink message={PROFILE_HELP_MESSAGE} className={LINK_GHOST} />
             <NoProfileWayOut />
           </>
         ) : (
