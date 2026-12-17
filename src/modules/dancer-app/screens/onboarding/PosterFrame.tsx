@@ -18,7 +18,7 @@ export const PosterFrame = ({ n, onBack, children }: Props) => (
     <div className="poster-signup-top">
       {onBack ? (
         <button type="button" className="poster-signup-back" data-testid="onboarding-back" aria-label="Back" onClick={onBack}>
-          &lsaquo;
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
       ) : null}
       {n ? (
