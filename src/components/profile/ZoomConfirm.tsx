@@ -17,6 +17,8 @@ interface ZoomConfirmProps {
   busyLabel?: React.ReactNode;
   onUse(): void;
   onChooseAnother(): void;
+  /** Sign-up poster look (flags.dancerSignupPoster): poster ink, red pill and cream buttons. Off = as before. */
+  poster?: boolean;
 }
 
 /** Shows the blob in the img through an object URL, revoked when the blob changes or on
@@ -34,10 +36,10 @@ function useBlobSrc(blob: Blob) {
 
 const caption: React.CSSProperties = { margin: 0, fontSize: 12, lineHeight: '17px', textAlign: 'center' };
 
-export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, busyLabel, onUse, onChooseAnother }: ZoomConfirmProps) {
+export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, busyLabel, onUse, onChooseAnother, poster = false }: ZoomConfirmProps) {
   const originalRef = useBlobSrc(original);
   const zoomedRef = useBlobSrc(zoomed);
-  const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
+  const ink = poster ? '#151311' : tone === 'dark' ? '#f5f5f5' : '#17141a';
   const button: React.CSSProperties = {
     display: 'block', width: '100%', height: 48, borderRadius: 8, fontSize: 15, boxSizing: 'border-box',
     cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1,
@@ -62,7 +64,9 @@ export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, busyL
         type="button"
         disabled={busy}
         onClick={onUse}
-        style={{ ...button, fontWeight: 700, padding: '1px 6px', border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff' }}
+        style={poster
+          ? { ...button, height: 54, borderRadius: 999, fontSize: 17, fontWeight: 800, padding: '1px 6px', border: '2px solid #151311', background: '#e23a24', color: '#ffffff', boxShadow: '3px 3px 0 #151311' }
+          : { ...button, fontWeight: 700, padding: '1px 6px', border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff' }}
       >
         {busy && busyLabel ? busyLabel : 'Use this photo'}
       </button>
@@ -70,7 +74,9 @@ export function ZoomConfirm({ original, zoomed, faces, tone, busy = false, busyL
         type="button"
         disabled={busy}
         onClick={onChooseAnother}
-        style={{ ...button, fontWeight: 400, padding: '0 14px', border: '1px solid #777777', background: 'transparent', color: ink }}
+        style={poster
+          ? { ...button, height: 56, borderRadius: 14, fontSize: 17, fontWeight: 600, padding: '0 14px', border: '2px solid #151311', background: '#fffaf0', color: ink, boxShadow: '3px 3px 0 #151311' }
+          : { ...button, fontWeight: 400, padding: '0 14px', border: '1px solid #777777', background: 'transparent', color: ink }}
       >
         Choose another photo
       </button>

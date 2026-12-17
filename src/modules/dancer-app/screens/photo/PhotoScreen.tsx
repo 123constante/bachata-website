@@ -619,6 +619,7 @@ const PhotoScreen = () => {
               zoomed={zoom.square}
               faces={1}
               tone={FACE_TONE}
+              poster={signup}
               busy={sending}
               onUse={() => void saveZoomed()}
               onChooseAnother={startOver}
