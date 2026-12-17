@@ -283,7 +283,10 @@ const OnboardingV3 = () => {
   if (profile && !pre && step === null && !leaving && !done) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
-    const resumed: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
+    const first: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
+    // Poster, reload mid-flow: an unsaved bio draft under the in-flow mark resumes on the bio step, not photo or Done.
+    const bioResume = poster && !bioOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
+    const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
     const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {

@@ -270,6 +270,24 @@ describe('bio (step 9)', () => {
     expect((screen.getByTestId('onboarding-link-input') as HTMLInputElement).value).toBe('amara.dance');
   });
 
+  it('a reload mid-flow with a bio draft and the in-flow mark resumes on the bio step (no ?step=bio)', async () => {
+    const r = open(done(), '/app/welcome?step=bio');
+    await screen.findByTestId('onboarding-bio');
+    fireEvent.change(screen.getByTestId('onboarding-bio-input'), { target: { value: 'Typed' } });
+    localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
+    reload(r.backend, '/app/welcome');
+    await screen.findByTestId('onboarding-bio');
+    expect((screen.getByTestId('onboarding-bio-input') as HTMLTextAreaElement).value).toBe('Typed');
+  });
+
+  it('the same reload without the in-flow mark does not open the bio step', async () => {
+    const r = open(done(), '/app/welcome?step=bio');
+    await screen.findByTestId('onboarding-bio');
+    fireEvent.change(screen.getByTestId('onboarding-bio-input'), { target: { value: 'Typed' } });
+    reload(r.backend, '/app/welcome');
+    await waitFor(() => expect(screen.queryByTestId('onboarding-bio')).toBeNull());
+  });
+
   it('a failed save keeps the draft; a good one clears it', async () => {
     const r = open(done(), '/app/welcome?step=bio');
     await screen.findByTestId('onboarding-bio');
