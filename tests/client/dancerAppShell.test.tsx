@@ -18,7 +18,8 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
-import { FAKE_USER_ID, renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { FAKE_USER_ID } from '@/modules/dancer-app/api/fixtures';
 import { clearSetupMarker, writeSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DANCER_ROUTES, DANCER_TABS, activeTabFor } from '@/modules/dancer-app/shell/routes';
