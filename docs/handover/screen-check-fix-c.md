@@ -21,3 +21,9 @@ tsc run on head: 0 errors. `npx vitest run src/modules/dancer-app`: 2520 passed.
 - Sizes checked: 390x844 via screen-check
 - Walked: small card, door view open and close
 - Not verified: real device
+
+## Round 4 (dt_f6e02c2bdffc)
+- Merged origin/main; item 4 (cases file as isolation seam) is already in scripts/dancer-area-isolation-allowlist.json from main, `check-dancer-area-isolation.mjs` OK.
+- Items 1-3 already on the branch. tickets tests 126 passed; `npm run typecheck` 0 errors; check:mojibake ok.
+- Screen-check on this head: No-tickets match. Ticket-option-3 and Several-tickets: 2 differences each (comparer own-text model, stopped: needs scripts/screen-check.mjs). Ticket-option-3-big and -close cannot run: cases file waits for "Entry"; needs scripts/screen-check.tickets.cases.mjs changed to "Show this at the door" (outside the 4-file list, stopped per brief).
+- Not verified: knip, prod shapes, Vercel preview.
