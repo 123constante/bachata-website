@@ -58,7 +58,7 @@ export default function TicketsEmailEntry({ onLinked, orderInView = false }: { o
     <>
       {room && (
         <div className="dt-link-panel" data-testid="tickets-email-entry">
-          <button type="button" className="dt-quiet-link" onClick={() => { setAddFailed(false); setAdding(true); }} data-testid="tickets-email-open">{ENTRY_OPEN}</button>
+          <button type="button" className="dt-quiet-link inline-flex min-h-[44px] w-full items-center justify-center text-center text-[13px] text-[var(--mut)] underline" onClick={() => { setAddFailed(false); setAdding(true); }} data-testid="tickets-email-open">{ENTRY_OPEN}</button>
           {addFailed && <p className="dt-sheet-sub" data-testid="tickets-email-load-failed">{ENTRY_LOAD_FAILED}</p>}
         </div>
       )}
