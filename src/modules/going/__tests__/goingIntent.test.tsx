@@ -103,7 +103,7 @@ describe('going intent (brief job C)', () => {
     expect(localStorage.getItem(GOING_INTENT_KEY)).toBeNull();
   });
 
-  it('2. expires after 30 minutes; cleared on sign-out and on "Continue browsing"', async () => {
+  it('2. expires after 30 minutes; cleared on sign-out, "Continue browsing" and closing the pop-up', async () => {
     const now = Date.now();
     writeGoingIntent({ eventId: 'e', occurrenceId: A }, localStorage, now - GOING_INTENT_TTL_MS - 1);
     openPage({ occ: A });
@@ -117,10 +117,16 @@ describe('going intent (brief job C)', () => {
     expect(readGoingIntent()).toBeNull();
 
     writeGoingIntent({ eventId: 'e', occurrenceId: A });
-    const onBrowse = vi.fn();
-    const { getByText } = render(<MemoryRouter><AuthPromptModal open onOpenChange={() => undefined} onBrowse={onBrowse} /></MemoryRouter>);
+    const onDismiss = vi.fn();
+    const { getByText, unmount } = render(<MemoryRouter><AuthPromptModal open onOpenChange={() => undefined} onDismiss={onDismiss} /></MemoryRouter>);
     fireEvent.click(getByText('Continue browsing'));
-    expect(onBrowse).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    unmount();
+    // Other callers pass no callback: unchanged.
+    const other = render(<MemoryRouter><AuthPromptModal open onOpenChange={() => undefined} /></MemoryRouter>);
+    fireEvent.click(other.getByText('Continue browsing'));
   });
 
   it('3. saves only the night that was tapped: another night page never saves or changes it', async () => {
@@ -149,22 +155,23 @@ describe('going intent (brief job C)', () => {
   it('5. no profile after sign-in: kept (2 hours, first account only), saved once the profile is complete', async () => {
     h.completion.mockResolvedValue(NO_PROFILE);
     const t0 = Date.now();
-    writeGoingIntent({ eventId: 'e', occurrenceId: A });
+    // Tapped 45 minutes ago: sign-up took longer than 30 minutes.
+    writeGoingIntent({ eventId: 'e', occurrenceId: A }, localStorage, t0 - 45 * 60_000);
     const first = openPage({ occ: A, viewer: { kind: 'no_profile' } });
     await settle();
     expect(sets()).toHaveLength(0);
     expect(first.result.current.view.state).toBe('profile_unfinished');
-    expect(readGoingIntent()).toMatchObject({ userId: 'u1', newAccount: true });
-    expect(readGoingIntent(localStorage, t0 + GOING_INTENT_TTL_MS + 60_000)).not.toBeNull();
+    expect(readGoingIntent()).toMatchObject({ userId: 'u1', profile: 'unfinished' });
+    expect(readGoingIntent(localStorage, t0 + 60 * 60_000)).not.toBeNull();
     first.unmount();
 
     h.completion.mockResolvedValue(COMPLETE);
     openPage({ occ: A });
     await waitFor(() => expect(sets()).toHaveLength(1));
+    expect(readGoingIntent()).toBeNull();
 
     // Past the 2 hours: gone.
     writeGoingIntent({ eventId: 'e', occurrenceId: A }, localStorage, t0);
-    localStorage.setItem(GOING_INTENT_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(GOING_INTENT_KEY)!), newAccount: true }));
     expect(readGoingIntent(localStorage, t0 + GOING_INTENT_NEW_ACCOUNT_TTL_MS + 1)).toBeNull();
 
     // Tied to the first account: another account on the phone never saves it.

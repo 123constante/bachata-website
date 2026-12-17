@@ -11,8 +11,10 @@ import type { GoingNightStatus, GoingStateKind, GoingView, GoingViewer } from '.
  * night's page, signed in, with a complete profile (asked fresh), the existing
  * save (useNightGoing -> set_my_going_v1) runs once. Never read from a URL.
  *
- * Rules (brief job C): 30 minutes, or 2 hours once the first account to sign in
- * turns out to need a profile; tied to that first account; cleared on sign-out,
+ * Rules (brief job C): 2 hours (time to make an account and a profile) until a
+ * fresh check finds the signed-in account complete, then 30 minutes from the tap
+ * (a new account cannot be told apart before its profile exists, and AuthCallback
+ * may send it through the questions first); tied to the first account; cleared on sign-out,
  * "Continue browsing", success or a refusal the box shows. Storage blocked = no intent.
  */
 export const GOING_INTENT_KEY = 'going_intent_v1';
@@ -26,8 +28,11 @@ export type GoingIntent = {
   at: number;
   /** The first account that signed in after the tap. */
   userId: string | null;
-  /** That account had no complete profile: the 2-hour window applies. */
-  newAccount: boolean;
+  /**
+   * The first fresh check: 'complete' = the 30-minute window; 'unfinished' (a new
+   * account) keeps 2 hours for good, also once the profile is finished.
+   */
+  profile: 'complete' | 'unfinished' | null;
 };
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -59,7 +64,7 @@ export const clearGoingIntent = (s: Store | null = local()): void => {
 
 /** The ONE writer: the tap on the signed-out Going button. */
 export const writeGoingIntent = (night: { eventId: string | null; occurrenceId: string }, s: Store | null = local(), now = Date.now()): boolean =>
-  save({ eventId: night.eventId, occurrenceId: night.occurrenceId, at: now, userId: null, newAccount: false }, s);
+  save({ eventId: night.eventId, occurrenceId: night.occurrenceId, at: now, userId: null, profile: null }, s);
 
 /** The stored intent, or null; a malformed or expired one is removed. */
 export const readGoingIntent = (s: Store | null = local(), now = Date.now()): GoingIntent | null => {
@@ -79,8 +84,8 @@ export const readGoingIntent = (s: Store | null = local(), now = Date.now()): Go
   const ok =
     p && typeof p.occurrenceId === 'string' && p.occurrenceId && typeof p.at === 'number' &&
     (p.eventId === null || typeof p.eventId === 'string') && (p.userId === null || typeof p.userId === 'string') &&
-    typeof p.newAccount === 'boolean';
-  const ttl = p?.newAccount ? GOING_INTENT_NEW_ACCOUNT_TTL_MS : GOING_INTENT_TTL_MS;
+    (p.profile === null || p.profile === 'complete' || p.profile === 'unfinished');
+  const ttl = p?.profile === 'complete' ? GOING_INTENT_TTL_MS : GOING_INTENT_NEW_ACCOUNT_TTL_MS;
   if (!ok || now - (p!.at as number) > ttl || now < (p!.at as number)) {
     clearGoingIntent(s);
     return null;
@@ -100,10 +105,12 @@ const bindGoingIntent = (userId: string, s: Store | null = local(), now = Date.n
   return { ...i, userId };
 };
 
-/** The bound account needs a profile first: the 2-hour window. */
-const markGoingIntentNewAccount = (s: Store | null = local(), now = Date.now()): void => {
+/** What the fresh check found; complete = the 30-minute window (may expire it at once). */
+const setGoingIntentProfile = (complete: boolean, s: Store | null = local(), now = Date.now()): GoingIntent | null => {
   const i = readGoingIntent(s, now);
-  if (i && !i.newAccount) save({ ...i, newAccount: true }, s);
+  if (!i) return null;
+  if (i.profile === null || (!complete && i.profile === 'complete')) save({ ...i, profile: complete ? 'complete' : 'unfinished' }, s);
+  return readGoingIntent(s, now);
 };
 
 // Its own auth listener: sign-out clears, sign-in binds the first account.
@@ -206,8 +213,8 @@ export const useGoingIntentAutoSave = (a: {
       clearGoingIntent();
       end('done');
     } else if (step === 'refused_keep') {
-      markGoingIntentNewAccount();
-      end('done');
+      setGoingIntentProfile(false);
+      end('incomplete');
     } else if (step === 'save') {
       setPhase('sent');
       tap();
@@ -218,9 +225,9 @@ export const useGoingIntentAutoSave = (a: {
       // FRESH: never the cached gate.
       qc.fetchQuery({ queryKey: profileCompletionQueryKey(userId), queryFn: () => fetchProfileCompletion(), staleTime: 0 })
         .then((c) => {
-          if (c.status === 'complete') return end('complete');
-          markGoingIntentNewAccount();
-          end('incomplete');
+          const complete = c.status === 'complete';
+          if (!setGoingIntentProfile(complete)) return end('done');
+          end(complete ? 'complete' : 'incomplete');
         })
         .catch(() => end('done'));
     }

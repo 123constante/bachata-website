@@ -328,7 +328,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       )}
       {authMounted && (
         <Suspense fallback={null}>
-          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBrowse={() => clearGoingIntent()} />
+          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onDismiss={() => clearGoingIntent()} />
         </Suspense>
       )}
     </section>

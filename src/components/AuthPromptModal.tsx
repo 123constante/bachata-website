@@ -16,8 +16,8 @@ interface AuthPromptModalProps {
   title?: string;
   description?: string;
   returnTo?: string | null;
-  /** "Continue browsing" was tapped (e.g. the Going box forgets its remembered tap). */
-  onBrowse?: () => void;
+  /** Closed without going to sign in: "Continue browsing", X, Escape or a tap outside (the Going box forgets its remembered tap). */
+  onDismiss?: () => void;
 }
 
 const AuthPromptModal = ({
@@ -26,7 +26,7 @@ const AuthPromptModal = ({
   title = "Join the Community",
   description = "To connect with other dancers, you need to be logged in.",
   returnTo = null,
-  onBrowse,
+  onDismiss,
 }: AuthPromptModalProps) => {
   const navigate = useNavigate();
 
@@ -42,7 +42,13 @@ const AuthPromptModal = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onDismiss?.();
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className={`sm:max-w-md p-6 ${DIALOG_CLOSE_44}`}>
         <DialogHeader className="text-center space-y-2">
           <DialogTitle className="text-2xl font-bold text-foreground">
@@ -73,7 +79,7 @@ const AuthPromptModal = ({
           >
             {AUTH_ACTION_LABELS.signup}
           </Button>
-          <Button variant="ghost" className="w-full h-auto min-h-[44px]" onClick={() => { onBrowse?.(); onOpenChange(false); }}>
+          <Button variant="ghost" className="w-full h-auto min-h-[44px]" onClick={() => { onDismiss?.(); onOpenChange(false); }}>
             Continue browsing
           </Button>
         </div>
