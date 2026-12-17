@@ -18,6 +18,8 @@ interface AuthPromptModalProps {
   returnTo?: string | null;
   /** Closed without going to sign in: "Continue browsing", X, Escape or a tap outside (the Going box forgets its remembered tap). */
   onDismiss?: () => void;
+  /** Runs just before the Sign in / Create account tap leaves for /auth (never on a close). */
+  onBeforeNavigate?: () => void;
 }
 
 const AuthPromptModal = ({
@@ -27,6 +29,7 @@ const AuthPromptModal = ({
   description = "To connect with other dancers, you need to be logged in.",
   returnTo = null,
   onDismiss,
+  onBeforeNavigate,
 }: AuthPromptModalProps) => {
   const navigate = useNavigate();
 
@@ -36,6 +39,7 @@ const AuthPromptModal = ({
       return;
     }
 
+    onBeforeNavigate?.();
     stashPendingReturnTo(returnTo);
     navigate(`/auth?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`);
     onOpenChange(false);

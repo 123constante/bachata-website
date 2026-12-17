@@ -60,10 +60,10 @@ export const BOX_COPY = {
   nobodyWent: 'No one said they were going',
   first: '1st',
   willItBeYou: 'will it be you?',
-  firstHint: 'Your first name shows here when you tap.',
   signIn: 'Sign in to say you\u2019re going',
   setUp: 'Set up my profile',
   noProfile: 'Your account has no dancer profile yet. Set it up to say you\u2019re going.',
+  unfinished: 'Add your city and photo to say you\u2019re going.',
   youreGoing: '\u2713 You\u2019re going',
   youWent: '\u2713 You went',
   saving: 'Saving\u2026',
@@ -72,8 +72,9 @@ export const BOX_COPY = {
 
 type BoxAction =
   | { kind: 'go'; label: string; enabled: boolean }
-  | { kind: 'sign_in'; label: string }
-  | { kind: 'link'; label: string; to: string };
+  // A plain "I'm going" button that opens a pop-up; the reason lives in the pop-up only.
+  | { kind: 'ask'; label: string; popup: 'auth' }
+  | { kind: 'ask'; label: string; popup: 'profile'; words: string; button: string; to: string };
 type BoxLine = { text: string; bad: boolean; retry?: 'people' | 'mine' };
 
 export type WhosGoingBox = {
@@ -138,13 +139,12 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
   }
   switch (view.state) {
     case 'signed_out':
-      return { ...b, action: { kind: 'sign_in', label: BOX_COPY.signIn }, line: { text: GOING_COPY.signedOut, bad: false } };
     case 'anonymous':
-      return { ...b, action: { kind: 'sign_in', label: BOX_COPY.signIn }, line: { text: GOING_COPY.anonymous, bad: false } };
+      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'auth' } };
     case 'profile_unfinished':
       return f.viewerKind === 'no_profile'
-        ? { ...b, action: { kind: 'link', label: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) }, line: { text: BOX_COPY.noProfile, bad: false } }
-        : { ...b, action: { kind: 'link', label: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) }, line: { text: view.words ?? GOING_COPY.unfinishedGeneral, bad: false } };
+        ? { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } }
+        : { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.unfinished, button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
     case 'error':
     case 'rate_limited':
       return { ...b, action: { kind: 'go', label: GOING_COPY.go, enabled: true }, line: { text: view.words ?? GOING_COPY.error, bad: true } };
@@ -152,7 +152,6 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
       return {
         ...b,
         action: { kind: 'go', label: GOING_COPY.go, enabled: view.control.enabled && view.control.action === 'go' },
-        line: total || f.peopleError ? null : { text: BOX_COPY.firstHint, bad: false },
       };
   }
 };
@@ -185,6 +184,9 @@ export const namesLine = (faces: readonly FacePerson[], total: number): string =
 
 const EveryoneGrid = lazyWithRetry(() => import('./EveryoneGrid'));
 // Lazy: the dialog stack only matters after a signed-out tap.
+const GoingProfilePrompt = lazyWithRetry(() =>
+  import('@/modules/event-page/bento/blocks/GoingProfilePrompt').then((m) => ({ default: m.GoingProfilePrompt })),
+);
 const AuthPromptModal = lazyWithRetry(() =>
   import('@/components/AuthPromptModal').then((m) => ({ default: m.AuthPromptModal })),
 );
@@ -303,18 +305,13 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
                 {box.action.label}
               </button>
             )}
-            {box.action?.kind === 'sign_in' && (
+            {box.action?.kind === 'ask' && (
               <button type="button" className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going" onClick={() => {
-                  // The ONE place the intent is written (never from a URL).
-                  writeGoingIntent({ eventId: publicEventId, occurrenceId });
                   setAuthMounted(true);
                   setAuthOpen(true);
                 }}>
                 {box.action.label}
               </button>
-            )}
-            {box.action?.kind === 'link' && (
-              <Link to={box.action.to} className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going">{box.action.label}</Link>
             )}
             {box.flat && <div role="status" className={GO_CLASS} style={DONE_STYLE} data-testid="rsvp-done">{box.flat}</div>}
             {box.line && <Line line={box.line} onRetry={going.retryMine} />}
@@ -326,9 +323,15 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
           <EveryoneGrid occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} faces={sheet.faces} own={sheet.own} onClose={() => setSheet(null)} />
         </Suspense>
       )}
-      {authMounted && (
+      {authMounted && box.action?.kind === 'ask' && box.action.popup === 'auth' && (
         <Suspense fallback={null}>
-          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onDismiss={() => clearGoingIntent()} />
+          {/* The intent is written only when the person taps Sign in / Create account; any close stores nothing. */}
+          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBeforeNavigate={() => writeGoingIntent({ eventId: publicEventId, occurrenceId })} onDismiss={() => clearGoingIntent()} />
+        </Suspense>
+      )}
+      {authMounted && box.action?.kind === 'ask' && box.action.popup === 'profile' && (
+        <Suspense fallback={null}>
+          <GoingProfilePrompt open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} words={box.action.words} button={box.action.button} to={box.action.to} />
         </Suspense>
       )}
     </section>

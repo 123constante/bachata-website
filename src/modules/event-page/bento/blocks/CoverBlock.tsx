@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Images, Maximize2 } from 'lucide-react';
-import { ShareButton } from '@/components/ShareButton';
 import { GalleryLightbox } from '@/modules/event-page/bento/modals/GalleryLightbox';
 import { PinkFallback } from '@/modules/event-page/bento/blocks/PinkFallback';
 import { optimizedImageUrl } from '@/lib/imageCdn';
@@ -13,8 +12,6 @@ type CoverBlockProps = {
   imageUrl: string | null;
   galleryUrls: string[];
   title: string;
-  dateLabel: string | null;
-  venueName: string | null;
   // Whole-event cancellation -- when true, image is desaturated and a
   // horizontal red "CANCELLED" strip overlays the centre of the cover so
   // the tile reads dead at a glance and screenshots/shares are unambiguous.
@@ -62,8 +59,6 @@ export const CoverBlock = ({
   imageUrl,
   galleryUrls,
   title,
-  dateLabel,
-  venueName,
   isCancelled = false,
 }: CoverBlockProps) => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -200,15 +195,6 @@ export const CoverBlock = ({
               <span className="text-[10px] font-semibold">Gallery</span>
             </button>
           )}
-          <div onClick={(e) => e.stopPropagation()}>
-            <ShareButton
-              eventName={title}
-              dateLabel={dateLabel}
-              venueName={venueName}
-              variant="icon"
-              fallback="copy"
-            />
-          </div>
         </div>
 
         {/* Stories-style progress segments at the bottom. One segment per

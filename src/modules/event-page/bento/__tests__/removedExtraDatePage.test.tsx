@@ -27,7 +27,7 @@ vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
 vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStylesRow: h.Null }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
-vi.mock('@/modules/event-page/bento/TapHintSticker', () => ({ TapHintSticker: h.Null }));
+vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventTopBoxes: h.Null }));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
@@ -67,7 +67,7 @@ h.snapshot = {
     location: null, status: 'published', lifecycleStatus: 'live', isPublished: true, createdBy: null, imageUrl: null,
     posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: null, keyTimes: null, metaDataPublic: {},
     tickets: [], promoCodes: [],
-    actions: { ticketUrl: null, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: 'https://chat.whatsapp.com/abc', tiktokUrl: null, livestreamUrl: null, pricing: null },
+    actions: { ticketUrl: 'https://tickets.example/x', websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: 'https://chat.whatsapp.com/abc', tiktokUrl: null, livestreamUrl: null, pricing: null },
   },
   organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: [occ], occurrenceEffective: occ,
   locationDefault: { city: null, venue: null, timezone: 'Europe/London' },

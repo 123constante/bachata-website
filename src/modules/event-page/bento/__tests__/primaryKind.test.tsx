@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Brief A (flag eventSheetBar): primaryKind picks the one big button; the bar renders exactly
- * that button when the flag is on and is unchanged when off; EventQuickActions hides pills per props.
+ * that button when the flag is on and is unchanged when off.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -20,7 +20,6 @@ vi.mock('@/modules/tickets/ticketCheckoutApi', async (orig) => ({
 
 import { keepResolvedKind, primaryKind, type PrimaryKind } from '../primaryKind';
 import { EventStickyActionBar } from '../EventStickyActionBar';
-import { EventQuickActions } from '../EventQuickActions';
 import type { PublicTicketType } from '@/modules/tickets/ticketCheckoutModel';
 
 const base = { inSite: false, quiet: false, quietLabel: 'Sold out', pending: false, ticketUrl: null, directionsUrl: null };
@@ -149,21 +148,5 @@ describe('bar, flag ON: pending while the probe has not answered', () => {
     expect(seen).not.toContain('directions');
     release([mk()]);
     await waitFor(() => expect(seen[seen.length - 1]).toBe('buy'));
-  });
-});
-
-describe('EventQuickActions', () => {
-  const props = { eventId: 'e1', directionsUrl: U, showDirections: true, canAddToCalendar: true, onAddToCalendar: () => {}, shareTitle: 't', shareSubtitle: null };
-  it.each([
-    ['all three', {}, ['Directions', 'Calendar', 'Share']],
-    ['directions hidden by prop', { showDirections: false }, ['Calendar', 'Share']],
-    ['no directions url', { directionsUrl: null }, ['Calendar', 'Share']],
-    ['no calendar', { canAddToCalendar: false }, ['Directions', 'Share']],
-    ['share only', { showDirections: false, canAddToCalendar: false }, ['Share']],
-  ])('%s', (_n, patch, want) => {
-    render(<EventQuickActions {...props} {...patch} />);
-    for (const l of ['Directions', 'Calendar', 'Share']) {
-      expect(!!screen.queryByText(l)).toBe(want.includes(l));
-    }
   });
 });

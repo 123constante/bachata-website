@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * P260 (flag eventSheetBar): the bar's big-button kind is stored WITH the night it is about, so the
- * quick row never shows a previous night's kind on a new night. Same-night pending keeps the kind.
+ * Event page round 2: the Get directions box shows on an upcoming night whatever the bar's big-button
+ * kind is (and whichever night it switches to); it no longer depends on the bar at all.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -25,7 +25,15 @@ vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
 vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStylesRow: h.Null }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
-vi.mock('@/modules/event-page/bento/TapHintSticker', () => ({ TapHintSticker: h.Null }));
+vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({
+  EventTopBoxes: ({ directionsUrl }: { directionsUrl: string | null }) => (
+    <div data-testid="qa">{directionsUrl ? 'directions-pill' : 'no-pill'}</div>
+  ),
+}));
+vi.mock('@/modules/event-page/bento/utils/eventActions', async (orig) => ({
+  ...(await orig<typeof import('@/modules/event-page/bento/utils/eventActions')>()),
+  buildDirectionsUrl: () => 'https://maps.example/x',
+}));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
@@ -40,7 +48,7 @@ vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({
     useEffect(() => {
       onPrimaryKind?.(kind);
     }, [onPrimaryKind, kind]);
-    return null;
+    return <div data-testid="bar" />;
   },
 }));
 vi.mock('@/modules/event-page/bento/EventQuickActions', () => ({
@@ -83,7 +91,7 @@ h.snapshot = {
 
 const pill = () => screen.getByTestId('qa').textContent;
 const VIS = 'directions-pill';
-const HID = 'no-pill';
+const HID = VIS; // the Get directions box shows whatever the bar's big button is (brief item 6)
 afterEach(() => {
   cleanup();
   h.kinds = {};
@@ -139,5 +147,19 @@ describe('BentoPage primary kind is keyed by night', () => {
     h.kinds.A = 'pending';
     rerender(at('e2', 'A'));
     expect(pill()).toBe(HID);
+  });
+
+  it.each([true, false])('no ticket link = no bar (eventSheetBar %s); a ticket link brings it back', (on) => {
+    h.flag.eventSheetBar = on;
+    h.kinds = { A: 'ticket-link' };
+    const ev = (h.snapshot as { event: { actions: { ticketUrl: string | null } } }).event;
+    ev.actions.ticketUrl = null;
+    const { unmount } = render(at('e1', 'A'));
+    expect(screen.queryByTestId('bar')).toBeNull();
+    unmount();
+    ev.actions.ticketUrl = 'https://tickets.example/x';
+    render(at('e1', 'A'));
+    expect(screen.queryByTestId('bar')).not.toBeNull();
+    ev.actions.ticketUrl = null;
   });
 });

@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react';
+import { recordEventLinkClick } from '@/lib/eventLinkClicks';
+import { shareEvent } from '@/modules/event-page/bento/utils/eventActions';
+
+type EventTopBoxesProps = {
+  eventId: string | null;
+  loading: boolean;
+  cover: ReactNode;
+  date: ReactNode;
+  /** City tile, or the promo box when the night has promo codes. */
+  cityOrPromo: ReactNode;
+  venue: ReactNode;
+  /** Null hides the Get directions box (past, ended, cancelled, paused, or no address). */
+  directionsUrl: string | null;
+  /** False hides the Add to calendar box. */
+  canAddToCalendar: boolean;
+  onAddToCalendar: () => void;
+  showShare: boolean;
+  shareTitle: string;
+  shareSubtitle: string | null;
+};
+
+// Explicit px sizes: the site's html font is about 13.5px on phones, so rem sizes render small.
+const BOX_CLASS =
+  'flex h-[88px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-2 rounded-[18px] border border-[#2b3f3a] bg-[#1a2e2a] px-1.5 text-center text-[9px] font-bold uppercase tracking-[0.08em] text-[#a59474]';
+const EMOJI_CLASS = 'text-[22px] leading-none';
+
+/** Top of the event page as separate boxes: flyer left, date + city then venue on the right,
+ *  then the Get directions and Add to calendar boxes. */
+export const EventTopBoxes = ({
+  eventId,
+  loading,
+  cover,
+  date,
+  cityOrPromo,
+  venue,
+  directionsUrl,
+  canAddToCalendar,
+  onAddToCalendar,
+  showShare,
+  shareTitle,
+  shareSubtitle,
+}: EventTopBoxesProps) => (
+  <div data-testid="event-top-boxes">
+    {showShare && (
+      <div className="relative h-0">
+        <button
+          type="button"
+          aria-label="Share"
+          onClick={() => void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, source: 'bento_quick_row' })}
+          className="absolute -top-[44px] right-0 z-20 grid h-[44px] w-[44px] place-items-center text-[#e8d5ab]"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+          </svg>
+        </button>
+      </div>
+    )}
+    <div className="grid grid-cols-2 gap-2">
+      <div className="h-[362px] min-w-0 overflow-hidden rounded-[18px]" data-testid="top-flyer">
+        {loading ? <div className="h-full w-full animate-pulse rounded-[18px] bg-white/20" /> : cover}
+      </div>
+      <div className="flex h-[362px] min-w-0 flex-col gap-2">
+        <div className="grid h-[88px] flex-none grid-cols-2 gap-2">
+          <div className="min-w-0 [&>div]:h-full">{date}</div>
+          <div className="min-w-0 [&>div]:h-full">{cityOrPromo}</div>
+        </div>
+        <div className="min-h-0 min-w-0 flex-1 [&>div]:h-full">{venue}</div>
+      </div>
+    </div>
+    {!loading && (directionsUrl || canAddToCalendar) && (
+      <div className="mt-2 flex gap-2" data-testid="top-action-boxes">
+        {directionsUrl && (
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              recordEventLinkClick({ eventId, linkType: 'other', targetUrl: directionsUrl, source: 'bento_quick_row:directions' })
+            }
+            className={BOX_CLASS}
+          >
+            <span className={EMOJI_CLASS} aria-hidden="true">&#128204;</span>
+            Get directions
+          </a>
+        )}
+        {canAddToCalendar && (
+          <button type="button" onClick={onAddToCalendar} className={BOX_CLASS}>
+            <span className={EMOJI_CLASS} aria-hidden="true">&#128198;</span>
+            Add to calendar
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+);

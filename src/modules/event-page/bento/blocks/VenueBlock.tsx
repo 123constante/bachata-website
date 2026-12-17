@@ -4,7 +4,6 @@ import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid
 import type { EventPageModel } from '@/modules/event-page/types';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
-import { VenueFeedbackSheet } from './VenueFeedbackSheet';
 
 type VenueBlockProps = {
   location: EventPageModel['location'];
@@ -110,13 +109,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
     </BentoTile>
   );
 
-  // Flag off: the tile alone, DOM identical to before. Flag on: the feedback
-  // control sits BESIDE the tile link, never inside it.
-  if (!venueAdd || !location.venueId) return tile;
-  return (
-    <div className="flex h-full w-full flex-col">
-      <div className="min-h-0 flex-1">{tile}</div>
-      <VenueFeedbackSheet venueId={location.venueId} />
-    </div>
-  );
+  // The whole box opens the venue page. "Something wrong?" is not shown here
+  // (the bottom-of-page link stays).
+  return tile;
 };

@@ -44,7 +44,7 @@ import { SignupRuleBlock } from '@/modules/event-page/bento/blocks/SignupRuleBlo
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
-import { EventQuickActions } from '@/modules/event-page/bento/EventQuickActions';
+import { EventTopBoxes } from '@/modules/event-page/bento/EventTopBoxes';
 import { keepResolvedKind, type PrimaryKind } from '@/modules/event-page/bento/primaryKind';
 import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
@@ -54,7 +54,6 @@ import { selectLifecycleBanners } from '@/modules/event-page/bento/lifecycleBann
 import { formatRunRange } from '@/modules/event-page/bento/utils/endedRun';
 import { buildEventShareDescription } from '@/modules/event-page/endedShareDescription';
 import { formatWallClockLocalIntl, instantToDate, type Instant, type WallClock, wallClockDateKey, wallClockTimeKey, wallClockToInstant } from '@/lib/time/wallClock';
-import { TapHintSticker } from '@/modules/event-page/bento/TapHintSticker';
 import type { CalendarEventInput } from '@/modules/event-page/bento/utils/ics';
 import { isPast } from '@/modules/event-page/bento/utils/pastEvent';
 import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
@@ -232,7 +231,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       setPrimaryState((prev) => ({ key: nightKey, kind: keepResolvedKind(prev?.key === nightKey ? prev.kind : null, k) })),
     [nightKey],
   );
-  const primary = primaryState?.key === nightKey ? primaryState.kind : null;
   // TICKET_LEAD_IN_SITE: false on server + first render (hydration-safe); the sticky bar's probe flips it.
   // The series' ticket types are not in the page snapshot (only the organiser's own offers are), so
   // server HTML keeps her URL: open owner decision, see the design record.
@@ -419,6 +417,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (isLoading || !flags.courseSignupRule || snapshot?.event.format !== 'course' || !snapshot.event.signupRule) {
       hidden.add('signup-rule');
     }
+    // The top of the page (flyer, date, city/promo, venue) is drawn by EventTopBoxes, not the grid.
+    for (const id of ['cover', 'date', 'city', 'venue', 'promo'] as const) hidden.add(id);
     if (isLoading) return hidden;
 
     const hasPromo = pageModel.promoCodes.items.length > 0 && !over;
@@ -541,6 +541,13 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   }
 
   const coverImageUrl = snapshot?.event.imageUrl ?? null;
+  // Directions and calendar boxes: only for a night that can still happen.
+  const nightLive = !over && !occurrence?.isCancelled && !pageModel.page.isCancelled && !pageModel.page.isPaused;
+  // The bottom bar exists to sell: no ticket link and no in-site ticketing = no bar (flag on or off).
+  const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
+  const barInSite = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
+  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite);
+  const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
 
   const renderBlock = (id: GridBlockId) => {
     if (isLoading) {
@@ -567,8 +574,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             imageUrl={coverImageUrl}
             galleryUrls={pageModel.galleryUrls}
             title={pageModel.identity.title}
-            dateLabel={shareDateLabel(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn, pageModel.schedule.shortDateLabel)}
-            venueName={pageModel.location.venueName}
             isCancelled={pageModel.page.isCancelled}
           />
         );
@@ -608,7 +613,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         return (
           <VenueBlock
             location={pageModel.location}
-            showCityLine={hiddenBlocks.has('city')}
+            showCityLine={showPromoInTop}
             eventId={eventId}
             occurrenceId={pageModel.identity.occurrenceId}
           />
@@ -894,22 +899,20 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           />
         )}
 
-        {state === 'ready' && !over && <TapHintSticker />}
-
-        {/* Flag eventSheetBar: small Directions / Calendar / Share row; the bar keeps one big button.
-            Ended or cancelled = Share only. */}
-        {flags.eventSheetBar && state === 'ready' && (
-          <EventQuickActions
-            eventId={eventId}
-            // defensive: page.isCancelled implies occurrence cancelled today
-            directionsUrl={over || occurrence?.isCancelled || pageModel.page.isCancelled ? null : buildDirectionsUrl(pageModel.location)}
-            showDirections={primary !== null && primary !== 'pending' && primary !== 'directions'}
-            canAddToCalendar={!over && !occurrence?.isCancelled && !pageModel.page.isCancelled && !!occurrence?.startsAt}
-            onAddToCalendar={() => setCalendarOpen(true)}
-            shareTitle={pageModel.identity.title}
-            shareSubtitle={shareSubtitle}
-          />
-        )}
+        <EventTopBoxes
+          eventId={eventId}
+          loading={isLoading}
+          cover={renderBlock('cover')}
+          date={renderBlock('date')}
+          cityOrPromo={showPromoInTop ? renderBlock('promo') : renderBlock('city')}
+          venue={renderBlock('venue')}
+          directionsUrl={nightLive ? buildDirectionsUrl(pageModel.location) : null}
+          canAddToCalendar={nightLive && !!occurrence?.startsAt}
+          onAddToCalendar={() => setCalendarOpen(true)}
+          showShare={state === 'ready'}
+          shareTitle={pageModel.identity.title}
+          shareSubtitle={shareSubtitle}
+        />
 
         <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />
 
@@ -1012,26 +1015,18 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           dancers get one consolidated bar. Fixed to the bottom edge; rendered
           via a body portal so it escapes the centred content column and any
           framer-motion transform ancestors. */}
-      {!removed.pending && (
+      {showBar && (
       <EventStickyActionBar
         eventId={eventId}
         occurrenceId={barNight}
-        // Flag eventSheetBar: an ended/cancelled/paused night has no big button (kind 'none').
-        directionsUrl={
-          flags.eventSheetBar && (over || !!occurrence?.isCancelled || pageModel.page.isCancelled || pageModel.page.isPaused)
-            ? null
-            : buildDirectionsUrl(pageModel.location)
-        }
+        // The Get directions box above the grid owns directions; the bar never gets a URL.
+        directionsUrl={null}
         // isEnded is listed even though `past` is true for every ended series
         // today: they are different facts, and relying on the coincidence would
         // make ticket suppression depend on the occurrence clock rather than on
         // the series being over.
-        ticketUrl={
-          over || !!occurrence?.isCancelled || pageModel.page.isPaused
-            ? null
-            : pageModel.actions.ticketUrl
-        }
-        inSiteTicketing={flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused}
+        ticketUrl={barTicketUrl}
+        inSiteTicketing={barInSite}
         onOpenTickets={() => setTicketsOpen(true)}
         onTicketingLive={onTicketingLive}
         doorToo={parsePayment(pageModel.eventInfo.paymentMethods).includes('door')}

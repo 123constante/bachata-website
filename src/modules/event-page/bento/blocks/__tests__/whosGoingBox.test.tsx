@@ -18,7 +18,7 @@ type Case = {
   error?: GoingErrorCode | null;
   count?: number;
   more?: Partial<WhosGoingFacts>;
-  expect: { num?: string | null; sub?: string | null; faces?: boolean; action?: string | null; enabled?: boolean; flat?: string | null; line?: string | null; bad?: boolean; top?: string | null; skeleton?: boolean; past?: boolean };
+  expect: { num?: string | null; sub?: string | null; faces?: boolean; action?: string | null; enabled?: boolean; flat?: string | null; line?: string | null; bad?: boolean; top?: string | null; skeleton?: boolean; past?: boolean; popup?: string; words?: string };
 };
 
 const facts = (c: Case): WhosGoingFacts => {
@@ -32,10 +32,10 @@ const facts = (c: Case): WhosGoingFacts => {
 const CASES: Case[] = [
   { name: 'signed in', expect: { num: '7', sub: 'going', faces: true, action: GOING_COPY.go, enabled: true, flat: null, line: null } },
   { name: 'going', going: true, count: 8, expect: { num: '8', faces: true, action: null, flat: BOX_COPY.youreGoing, line: null } },
-  { name: 'signed out', viewer: { kind: 'signed_out' }, expect: { action: BOX_COPY.signIn, line: GOING_COPY.signedOut, bad: false } },
-  { name: 'guest', viewer: { kind: 'anonymous' }, expect: { action: BOX_COPY.signIn, line: GOING_COPY.anonymous } },
-  { name: 'unfinished profile', viewer: { kind: 'unfinished', missing: ['based_city_id', 'avatar_url'] }, expect: { action: GOING_COPY.finishLink, line: 'Add your city and photo to say you\u2019re going.' } },
-  { name: 'no dancer profile', viewer: { kind: 'no_profile' }, expect: { action: BOX_COPY.setUp, line: BOX_COPY.noProfile } },
+  { name: 'signed out', viewer: { kind: 'signed_out' }, expect: { action: GOING_COPY.go, line: null, popup: 'auth' } },
+  { name: 'guest', viewer: { kind: 'anonymous' }, expect: { action: GOING_COPY.go, line: null, popup: 'auth' } },
+  { name: 'unfinished profile', viewer: { kind: 'unfinished', missing: ['based_city_id', 'avatar_url'] }, expect: { action: GOING_COPY.go, line: null, popup: 'profile', words: 'Add your city and photo to say you\u2019re going.' } },
+  { name: 'no dancer profile', viewer: { kind: 'no_profile' }, expect: { action: GOING_COPY.go, line: null, popup: 'profile', words: BOX_COPY.noProfile } },
   { name: 'saving', going: true, pending: true, expect: { action: null, flat: BOX_COPY.saving } },
   { name: 'save failed (network)', error: 'network', expect: { action: GOING_COPY.go, enabled: true, line: GOING_COPY.network, bad: true } },
   { name: 'rate limited', error: 'rate_limited', expect: { action: GOING_COPY.go, enabled: true, line: GOING_COPY.rateLimited, bad: true } },
@@ -53,7 +53,7 @@ const CASES: Case[] = [
   { name: 'cancelled and going: flat label', night: 'cancelled', going: true, expect: { action: null, flat: BOX_COPY.youreGoing } },
   { name: 'paused (no names now)', night: 'not_live', expect: { action: null, line: GOING_COPY.notLive, bad: false } },
   { name: 'paused and going: flat label', night: 'not_live', going: true, expect: { action: null, flat: BOX_COPY.youreGoing } },
-  { name: 'nobody yet', count: 0, expect: { num: '1st', sub: BOX_COPY.willItBeYou, faces: false, action: GOING_COPY.go, line: BOX_COPY.firstHint } },
+  { name: 'nobody yet', count: 0, expect: { num: '1st', sub: BOX_COPY.willItBeYou, faces: false, action: GOING_COPY.go, line: null } },
   { name: 'refused as ended folds to "Who went"', error: 'night_ended', expect: { past: true, action: null, line: GOING_COPY.ended } },
 ];
 
@@ -70,6 +70,8 @@ describe('whosGoingBox x every state', () => {
     if ('line' in e) expect(b.line?.text ?? null).toBe(e.line);
     if ('bad' in e) expect(b.line?.bad).toBe(e.bad);
     if ('top' in e) expect(b.topLine?.text ?? null).toBe(e.top);
+    if ('popup' in e) expect(b.action?.kind === 'ask' && b.action.popup).toBe(e.popup);
+    if ('words' in e) expect(b.action?.kind === 'ask' && b.action.popup === 'profile' && b.action.words).toBe(e.words);
     if ('skeleton' in e) expect(b.skeleton).toBe(e.skeleton);
     if ('past' in e) expect(b.past).toBe(e.past);
   });
@@ -84,7 +86,7 @@ describe('whosGoingBox x every state', () => {
 
   it('"Set up my profile" goes where the setup card goes (finish-profile with the way back)', () => {
     const b = whosGoingBox(facts({ name: '', viewer: { kind: 'no_profile' }, expect: {} }));
-    expect(b.action).toMatchObject({ kind: 'link' });
+    expect(b.action).toMatchObject({ kind: 'ask', popup: 'profile', button: 'Set up my profile' });
     expect(b.action && 'to' in b.action && b.action.to).toContain(encodeURIComponent('/event/x'));
   });
 });
