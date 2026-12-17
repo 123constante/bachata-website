@@ -94,22 +94,22 @@
 [data-profile="dancer"] .dt-ptabs b { font-weight: 700; color: #e23a24; }
 [data-profile="dancer"] .dt-ptabs span { position: relative; word-spacing: 1px; cursor: pointer; }
 [data-profile="dancer"] .dt-ptabs span::after { content: ""; position: absolute; inset: -12px -14px -10px; }
-[data-profile="dancer"] .dt-mini { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: 16px; border: 2px solid #151311; background: #fffaf0; color: #151311; font-size: 13px; flex-shrink: 0; min-height: 44px; }
+[data-profile="dancer"] .dt-mini { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: 16px; border: 2px solid #151311; background: #fffaf0; color: #151311; font-size: 13px; flex-shrink: 0; min-height: 44px; box-shadow: 3px 3px 0 #151311; }
 [data-profile="dancer"] .dt-mini-qr { display: block; flex: 0 0 80px; width: 80px; height: 80px; border: 2px solid #151311; border-radius: 12px; background: #fff; overflow: hidden; padding: 2px; }
 [data-profile="dancer"] .dt-mini-text { display: block; min-width: 0; }
 [data-profile="dancer"] .dt-mini-text b { display: block; font-size: 18px; font-weight: 700; }
-[data-profile="dancer"] .dt-mini-text u { display: block; font-size: 13px; font-weight: 600; margin-top: 4px; text-decoration: none; }
-[data-profile="dancer"] .dt-more { align-self: center; min-height: 44px; padding: 0 8px; background: transparent; border: 0; color: #6b645b; font-size: 14px; text-decoration: underline; text-underline-offset: 2px; flex-shrink: 0; }
-[data-profile="dancer"] .dt-quiet { text-align: center; padding: 14px; border-radius: 18px; border: 2px solid #151311; background: #fffaf0; color: #151311; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+[data-profile="dancer"] .dt-mini-text u { display: block; font-size: 13px; font-weight: 600; margin-top: 4px; text-decoration: underline; }
+[data-profile="dancer"] .dt-more { align-self: center; min-height: 44px; padding: 0 8px; background: transparent; border: 0; color: #6b645b; font-size: 14px; flex-shrink: 0; }
+[data-profile="dancer"] .dt-quiet { text-align: center; padding: 14px; border-radius: 18px; border: 2px solid #151311; background: #fffaf0; color: #151311; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; box-shadow: 3px 3px 0 #151311; }
 [data-profile="dancer"] .dt-quiet b { font-size: 20px; font-weight: 700; }
 [data-profile="dancer"] .dt-quiet small { font-size: 13px; color: #6b645b; }
-[data-profile="dancer"] .dt-quiet-btn { align-self: center; min-height: 44px; min-width: 72px; padding: 0 12px; background: transparent; border: 0; color: #6b645b; font-size: 14px; text-decoration: underline; flex-shrink: 0; }
+[data-profile="dancer"] .dt-quiet-btn { align-self: center; min-height: 44px; min-width: 72px; padding: 0 12px; background: transparent; border: 0; color: #6b645b; font-size: 14px; flex-shrink: 0; }
 [data-profile="dancer"] .dt-quiet-load { flex-shrink: 0; }
 [data-profile="dancer"] .dt-skel { height: 56px; border-radius: 14px; background: #e2dacb; margin-bottom: 10px; }
 [data-profile="dancer"] .dt-join { background: #fde3dd; border: 2px solid #e23a24; border-radius: 20px; padding: 18px 16px 14px; color: #151311; flex-shrink: 0; }
 [data-profile="dancer"] .dt-join-title { font-size: 30px; line-height: 33px; font-weight: 800; margin: 0 0 8px; }
 [data-profile="dancer"] .dt-join-body { font-size: 16px; margin: 0 0 18px; }
-[data-profile="dancer"] .dt-go { display: block; width: 100%; min-height: 54px; border-radius: 999px; border: 2px solid #151311; background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; }
+[data-profile="dancer"] .dt-go { display: block; width: 100%; min-height: 54px; border-radius: 999px; border: 2px solid #151311; background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 #151311; }
 [data-profile="dancer"] .dt-peek-poster { display: flex; align-items: center; justify-content: center; min-height: 110px; border: 2px dashed #b9b0a0; border-radius: 14px; background: #e2dacb; color: #6b645b; font-size: 15px; font-weight: 600; }
 /* My tickets page (flags.dancerSignupPoster): the profile box sits on dark page chrome, so name its own ink and a normal gap above. */
 .mt-poster-box { margin-top: 16px; }
@@ -117,13 +117,13 @@
 /* Door view opened from the small card (poster): a light card, Close at the foot. Spec Ticket-option-3-big. */
 [data-profile="dancer"] .dt-door-poster { position: fixed; z-index: 60; left: 0; right: 0; top: 0; bottom: 0; background: #f3ecdf; color: #151311; font: 400 16px "Bricolage Grotesque", system-ui, sans-serif; }
 [data-profile="dancer"] .dt-door-mid { position: absolute; left: 18px; top: 14px; width: 354px; max-width: calc(100% - 36px); bottom: 72px; padding: 0 4px 4px 0; box-sizing: border-box; }
-[data-profile="dancer"] .dt-door-tk { margin: 70px 0 12px; padding: 14px; border: 2px solid #151311; border-radius: 18px; background: #fffaf0; text-align: center; }
+[data-profile="dancer"] .dt-door-tk { margin: 70px 0 12px; padding: 14px; border: 2px solid #151311; border-radius: 18px; background: #fffaf0; text-align: center; box-shadow: 3px 3px 0 #151311; }
 [data-profile="dancer"] .dt-door-tk b { display: block; font-size: 20px; font-weight: 700; }
 [data-profile="dancer"] .dt-door-tk small { display: block; font-size: 13px; color: #6b645b; }
 [data-profile="dancer"] .dt-door-pqr { display: flex; align-items: center; justify-content: center; width: 322px; height: 322px; margin: 10px -4px 10px 0; border: 2px solid #151311; border-radius: 12px; background: #fff; box-sizing: border-box; overflow: hidden; padding: 6px; }
 [data-profile="dancer"] .dt-door-pqr svg { max-width: none; width: 100%; height: 100%; }
 [data-profile="dancer"] .dt-door-tk [data-testid="tickets-door-code"] { color: #151311 !important; justify-content: center; }
-[data-profile="dancer"] .dt-door-go { position: absolute; left: 18px; bottom: 10px; width: 354px; max-width: calc(100% - 36px); height: 54px; margin: 8px 0 0; padding: 1px 6px; border-radius: 999px; border: 2px solid #151311; background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; }
+[data-profile="dancer"] .dt-door-go { position: absolute; left: 18px; bottom: 10px; width: 354px; max-width: calc(100% - 36px); height: 54px; margin: 8px 0 0; padding: 1px 6px; border-radius: 999px; border: 2px solid #151311; background: #e23a24; color: #fff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 #151311; }
 /* While the poster door view is open it replaces the screen: the screen and its tab words stay in the page but are not shown. */
 [data-profile="dancer"]:has(.dt-door-poster) .dt-screen, [data-profile="dancer"]:has(.dt-door-poster) .dt-ptabs { visibility: hidden; }
 [data-profile="dancer"] .dt-door-poster { visibility: visible; }
