@@ -1,38 +1,33 @@
-Screen check fixes B: email and code screens
+Screen check fixes b, round 2: email code screens
 
 Brief-version: 2
+Fix-of: #3469
 Branch: claude/screen-check-fix-b
-Size: 5 files, ~400 lines
+Size: 3 files, ~120 lines
 Model: sonnet (screen CSS and test cases; the screen check fails loudly)
-Design: approved screens, spec docs/design/signup-poster/spec/<Case>.json and .../journey.html.md on branch brief/signup-poster (git fetch origin brief/signup-poster, git show; never gh api). Build from the spec, not from a description.
+Design: approved screens, spec docs/design/signup-poster/spec/<Case>.json and journey.html.md on branch brief/signup-poster (git fetch origin brief/signup-poster, git show; never gh api). Build from the spec, not from a description.
 
 ## Why
-Built screens differ from the approved mockup. Sign-up release waits until scripts/screen-check.mjs passes. Switch dancerSignupPoster is off; keep every change behind it (flag-off screens must not change).
+Owner: the built screens must match the approved mockup before sign-up is released, and "3 to 5 fix rounds is too many". Round 1 stopped partial. This round is a SMALL batch: finish every item listed, nothing else. The check that proves it: node scripts/screen-check.mjs <cases file> --spec <dir with spec json> (how-to docs/screen-check.md). Switch dancerSignupPoster is off; flag-off screens must not change.
 
-## Inventory first
-Before building, write INVENTORY.md listing every state and element of your cases (spec file:line cited, current app file:line, GAPs listed), end with a coverage count, put that count in the PR body, keep the file out of the commit.
+Continue the open PR's branch (git merge origin/main first).
 
 ## What main lacks
-- extends: main has no screen-check case for most of these states -- grep: screen-check
+- changes: Wrong-code differs from the spec and the unit test still expects the old 429 behaviour -- grep: MAX_WRONG_CODES
 
 ## What to build
-Cases, in scripts/screen-check.auth.cases.mjs (same export shape as scripts/screen-check.cases.mjs; how-to docs/screen-check.md): Email-first, Code, Wrong-code, Code-expired, Too-many-sends, Sending, Invite-only, Bad-link, Signed-out.
-scripts/screen-check.mjs is yours alone to edit, and only if a signed-out or auth state cannot be staged without it (keep its self-test passing).
-Then fix the app until: node scripts/screen-check.mjs scripts/screen-check.auth.cases.mjs --spec <dir with the spec json> exits 0.
+1. src/pages/__tests__/AuthEmailFirst.test.tsx fails in CI ("429: wait text, button off until the email changes"). The approved mockup keeps "Send my code" live after the too-many-emails line, and the branch now does that. Update the test to the new poster behaviour. Flag-off behaviour must stay tested and unchanged.
+2. Wrong-code: the mockup keeps "Sign me in" red with no hint line. Make the poster path match. The try count stays the live one (MAX_WRONG_CODES = 3; do not change it): record "4 tries left" as an exception with reason "live limit is 3 tries, mockup text is fake data". Locked, verifying and expired behaviour must not change.
+Bad-link and Signed-out are NOT in this batch; leave them as they are.
 
 ## Rules
-- An exception needs a written reason and is only for browser defaults, fake-data text or an owner-pending choice. Never use one to hide something a person can see.
-- A case you cannot stage or make match: leave it failing, say exactly why in the PR body. Never weaken the comparer.
-- No prod reads or writes (all network stubbed). No DB change. No new dependency.
-- Only the files below. If a fix needs another file, list it in the PR body and stop on that item.
-- Push after each batch of cases (early pushes carry [skip preview]).
+- Exception only for browser defaults, fake-data text or an owner choice, with a written reason. Never weaken the comparer.
+- Sign-in code: tests first for any behaviour change. No prod reads or writes. No DB change. No new dependency. Only the files below.
 
 ## Files
-1. scripts/screen-check.auth.cases.mjs
-2. src/pages/Auth.tsx
-3. src/pages/authPoster.css
-4. src/pages/AuthCallback.tsx
-5. scripts/screen-check.mjs
+1. src/pages/__tests__/AuthEmailFirst.test.tsx
+2. src/components/MagicLinkConfirmation.tsx
+3. scripts/screen-check.auth.cases.mjs
 
 ## Checks
-tsc, npm run test:unit for touched areas (tests first for a behaviour fix), npm run lint, knip. PR body: paste the final screen-check output and "Verified on real data".
+npm run typecheck, npx vitest run src/pages src/components, knip. PR body: replace it with the final screen-check output, "Verified on real data" and "Phone QA".
