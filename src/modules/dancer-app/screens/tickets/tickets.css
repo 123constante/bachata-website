@@ -77,7 +77,25 @@
 @media (prefers-reduced-motion: reduce) { [data-profile="dancer"] .dt-spin { animation: none; } }
 
 /* Sign-up poster (flags.dancerSignupPoster), unfinished profile: small QR card, quiet states, the profile box. Spec at 390x844. */
-[data-profile="dancer"] .dt-poster { overflow-y: auto; }
+[data-profile="dancer"] .dt-poster { display: block; height: auto; min-height: 0; margin: 2px 6px 0; padding: 0 4px 4px 0; overflow: visible; line-height: normal; }
+[data-profile="dancer"] .dt-poster .dt-bar { display: block; width: calc(100% + 4px); margin: 0 0 8px; padding: 10px 14px; border: 0; border-radius: 12px; background: #151311; color: #fff; font-size: 14px; font-weight: 600; }
+[data-profile="dancer"] .dt-poster .dt-bar-text { font-size: 14px; font-weight: 600; color: #fff; }
+[data-profile="dancer"] .dt-poster .dt-mini { margin: 0 0 14px; }
+[data-profile="dancer"] .dt-poster .dt-mini-text { gap: 0; }
+[data-profile="dancer"] .dt-poster .dt-mini-text b { order: -1; }
+[data-profile="dancer"] .dt-poster .dt-state-line { margin: 0 0 18px; color: #6b645b; font-size: 16px; line-height: normal; }
+[data-profile="dancer"] .dt-poster .dt-join-body { line-height: normal; }
+[data-profile="dancer"] .dt-poster .dt-more,
+[data-profile="dancer"] .dt-poster .dt-quiet-btn { display: block; margin: 0 auto; height: 38px; min-height: 0; padding: 1px 6px; }
+[data-profile="dancer"] .dt-poster .dt-quiet { gap: 0; margin: 0 0 12px; }
+[data-profile="dancer"] .dt-poster .dt-join { margin: 0 0 12px; }
+[data-profile="dancer"] .dt-poster .dt-go { margin: 8px 0 0; padding: 1px 6px; text-align: center; }
+[data-profile="dancer"] .dt-poster .dt-peek-poster { width: 100%; padding: 1px 6px; margin: 0; }
+/* The four plain tab words under the poster Tickets screen: 354 wide, 10px up, open tab bold. */
+[data-profile="dancer"] .dt-ptabs { position: fixed; left: 18px; right: 18px; bottom: 10px; z-index: 40; display: flex; justify-content: space-around; height: 30px; padding: 10px 0 0; border-top: 2px solid #151311; color: #6b645b; font: 400 13px "Bricolage Grotesque", system-ui, sans-serif; line-height: normal; }
+[data-profile="dancer"] .dt-ptabs b { font-weight: 700; color: #e23a24; }
+[data-profile="dancer"] .dt-ptabs span { position: relative; word-spacing: 1px; cursor: pointer; }
+[data-profile="dancer"] .dt-ptabs span::after { content: ""; position: absolute; inset: -12px -14px -10px; }
 [data-profile="dancer"] .dt-mini { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: 16px; border: 2px solid #151311; background: #fffaf0; color: #151311; font-size: 13px; flex-shrink: 0; min-height: 44px; }
 [data-profile="dancer"] .dt-mini-qr { display: block; flex: 0 0 80px; width: 80px; height: 80px; border: 2px solid #151311; border-radius: 12px; background: #fff; overflow: hidden; padding: 2px; }
 [data-profile="dancer"] .dt-mini-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

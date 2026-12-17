@@ -27,35 +27,37 @@ const TICKETS = '/app/tickets';
 const WITH_ORDER = `${TICKETS}?o=${ORDER}`;
 
 export default {
-  env: { ...base.env, VITE_ENABLE_PUBLIC_TICKETING: 'true', VITE_ENABLE_POSTPAY_TICKETS_TAB: 'true' },
+  env: { ...base.env, VITE_ENABLE_DANCER_LAYOUT_C: 'true', VITE_ENABLE_PUBLIC_TICKETING: 'true', VITE_ENABLE_POSTPAY_TICKETS_TAB: 'true' },
   cases: [
-    { key: 'Ticket-option-3', steps: [{ goto: WITH_ORDER }], reach: 'Tap to show at the door', rpc: rpc(), anchors: {} },
+    { key: 'Ticket-option-3', steps: [{ goto: WITH_ORDER }], reach: 'Tap to show at the door', rpc: rpc(), anchors: { mini: '[data-testid="tickets-mini"]' } },
     // The big QR: tap the small one. Same data as Ticket-option-3.
-    { key: 'Ticket-option-3-big', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }], reach: 'Show this at the door', rpc: rpc(), anchors: { go: '[data-testid="tickets-big-close"]' } },
+    { key: 'Ticket-option-3-big', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }], reach: 'Entry', rpc: rpc(), anchors: { go: '[data-testid="tickets-big-close"]' } },
     // Closed again after the big QR: the screen is the small-QR screen.
-    { key: 'Ticket-option-3-close', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }, { waitText: 'Show this at the door' }, { clickRole: ['button', 'Close'] }], reach: 'Tap to show at the door', rpc: rpc(), anchors: {} },
-    { key: 'No-tickets', steps: [{ goto: TICKETS }], reach: 'Nights you book show here', rpc: rpc({ my_tickets_v1: mine() }), anchors: {} },
+    { key: 'Ticket-option-3-close', steps: [{ goto: WITH_ORDER }, { waitText: 'Tap to show at the door' }, { click: 'Tap to show at the door' }, { waitText: 'Entry' }, { clickRole: ['button', 'Close the door view'] }], reach: 'Tap to show at the door', rpc: rpc(), anchors: { mini: '[data-testid="tickets-mini"]' } },
+    { key: 'No-tickets', steps: [{ goto: TICKETS }], reach: 'Nights you book show here', rpc: rpc({ my_tickets_v1: mine() }), anchors: { mini: '[data-testid="tickets-mini"]' } },
     {
-      key: 'Several-tickets', steps: [{ goto: TICKETS }], reach: '+2 more tickets', anchors: {},
+      key: 'Several-tickets', steps: [{ goto: TICKETS }], reach: '+2 more tickets', anchors: { mini: '[data-testid="tickets-mini"]' },
       rpc: rpc({ my_tickets_v1: mine(row(1), row(2), row(3)) }),
     },
     // Owner has not decided: the app shows "No upcoming tickets" instead of the mockup card (see exceptions).
-    { key: 'Night-over', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { occurrence_date: '2026-12-10' })) }), anchors: {} },
-    { key: 'Refunded', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { refunded: true, qr_token: null, short_code: null, order_refunded_pence: 1000 })) }), anchors: {} },
-    // The order read never answers (the case holds it open): the skeleton, then the slow line.
-    { key: 'Ticket-loading', steps: [{ goto: WITH_ORDER }], reach: 'Loading your ticket\u2026', rpc: rpc({ ticket_order_public_status_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
-    { key: 'Ticket-slow', steps: [{ goto: WITH_ORDER }, { wait: 9000 }], reach: 'Still loading. Your ticket email has the code too.', rpc: rpc({ ticket_order_public_status_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
+    { key: 'Night-over', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { occurrence_date: '2026-12-10' })) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
+    { key: 'Refunded', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { refunded: true, qr_token: null, short_code: null, order_refunded_pence: 1000 })) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
+    // The ticket read never answers (the case holds it open): the skeleton, then (after 8 s) the slow line.
+    { key: 'Ticket-loading', steps: [{ goto: TICKETS }], reach: 'Loading your ticket\u2026', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: { mini: '[data-testid="tickets-mini"]' }, settle: 200 },
+    { key: 'Ticket-slow', steps: [{ goto: TICKETS }], reach: 'Still loading. Your ticket email has the code too.', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: { mini: '[data-testid="tickets-mini"]' }, settle: 200 },
     {
-      key: 'Ticket-offline', steps: [{ goto: TICKETS }, { waitText: 'Tap to show at the door' }, { offline: true }, { clickRole: ['button', 'Try again'] }],
-      reach: 'You are offline', rpc: rpc({ my_tickets_v1: () => ({ abort: true }) }), anchors: {},
+      key: 'Ticket-offline', steps: [{ goto: TICKETS }, { waitText: 'We couldn\u2019t load your door codes just now. Your tickets are in your email.' }, { offline: true }, { clickRole: ['button', 'Try again'] }],
+      reach: 'You are offline', rpc: rpc({ my_tickets_v1: () => ({ abort: true }) }), anchors: { mini: '[data-testid="tickets-mini"]' },
     },
     // Needs a signed-out browser: screen-check.mjs always installs a signed-in session, and that file is outside this brief.
-    { key: 'Ticket-signed-out', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Sign in with the email you bought with.', rpc: {}, anchors: {} },
-    { key: 'Home-error', steps: [{ goto: '/app' }], reach: 'We could not load your Home.', rpc: rpc({ my_dancer_edit_v1: () => ({ status: 500, body: { message: 'boom' } }) }), anchors: {} },
-    { key: 'Locked', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Too many tries. Send a new code to carry on.', rpc: {}, anchors: {} },
+    { key: 'Ticket-signed-out', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Sign in with the email you bought with.', rpc: {}, anchors: { mini: '[data-testid="tickets-mini"]' } },
+    { key: 'Home-error', steps: [{ goto: '/app' }], reach: 'We could not load your Home.', rpc: rpc({ my_dancer_edit_v1: () => ({ status: 500, body: { message: 'boom' } }) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
+    { key: 'Locked', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Too many tries. Send a new code to carry on.', rpc: {}, anchors: { mini: '[data-testid="tickets-mini"]' } },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }.
   exceptions: [
+    { case: 'Ticket-offline', element: 'Add your photo and styles', property: 'height', reason: 'Browser default: with the browser switched offline the page font cannot load, so the fallback font sets this line height. Every online case matches.' },
+    { case: 'Ticket-offline', element: 'Start', property: 'y', reason: 'Follows the line height above (fallback font while offline).' },
     { case: 'Night-over', element: 'Example night has passed', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Night-over', element: 'Hope you had a good one', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Night-over', element: 'No upcoming tickets', property: '*', reason: 'Owner has not decided what a finished night shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
