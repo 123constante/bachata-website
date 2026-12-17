@@ -7,6 +7,7 @@ import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import { ROLE_CHOICES } from './model';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
 import { useLazy } from './useLazy';
+import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
 
 /*
@@ -14,7 +15,8 @@ import type { CardProps } from './steps';
  * No-city-match, Lead, Styles, Years, Partner-question, Partner-sheet and Done. Each saves exactly the key today's card saves for it.
  */
 
-type PosterCardProps = Omit<CardProps, 'tag'>;
+/** draftUser: the signed-in account whose unsaved answer is kept per step (posterDraft); absent = no draft. */
+type PosterCardProps = Omit<CardProps, 'tag'> & { draftUser?: string | null };
 
 /** Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why). */
 const Foot = ({ error, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo }: { error?: string | null; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
@@ -43,8 +45,12 @@ const Head = ({ title, line }: { title: ReactNode; line: ReactNode }) => (
 );
 
 /** Step 2: first name only. A stored display_name is never sent, so never cleared. */
-export const PosterName = ({ profile, busy, error, onSubmit }: PosterCardProps) => {
-  const [first, setFirst] = useState(profile.first_name ?? '');
+export const PosterName = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+  const [first, setFirstState] = useState(() => readPosterDraft(draftUser, 'name', profile.first_name)?.first ?? profile.first_name ?? '');
+  const setFirst = (v: string) => {
+    setFirstState(v);
+    writePosterDraft(draftUser, 'name', { first: v }, profile.first_name);
+  };
   const ready = first.trim() !== '';
   const submit = () => {
     if (ready && !busy) onSubmit({ first_name: first.trim() });
@@ -76,9 +82,19 @@ const toCities = (data: unknown): City[] =>
 const addCityUrl = dancerMessageUsUrl(ADD_CITY_MESSAGE);
 
 /** Step 3: inline search, rows as drawn. Typing never clears the pick; a failed search is not "no match". */
-export const PosterCity = ({ profile, busy, error, onSubmit }: PosterCardProps) => {
-  const [query, setQuery] = useState('');
-  const [pick, setPick] = useState<City | null>(profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null);
+export const PosterCity = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+  // A kept draft (typed search and pick) wins over the saved city.
+  const [draft] = useState(() => readPosterDraft(draftUser, 'city', profile.based_city_id));
+  const [query, setQueryState] = useState(draft?.query ?? '');
+  const [pick, setPickState] = useState<City | null>(draft ? draft.pick : profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null);
+  const setQuery = (q: string) => {
+    setQueryState(q);
+    writePosterDraft(draftUser, 'city', { query: q, pick }, profile.based_city_id);
+  };
+  const setPick = (c: City) => {
+    setPickState(c);
+    writePosterDraft(draftUser, 'city', { query, pick: c }, profile.based_city_id);
+  };
   const [search, setSearch] = useState<Search>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -140,8 +156,12 @@ export const PosterCity = ({ profile, busy, error, onSubmit }: PosterCardProps) 
 };
 
 /** Step 4: the three drawn options, saved as today's ROLE_CHOICES values. */
-export const PosterLead = ({ profile, busy, error, onSubmit }: PosterCardProps) => {
-  const [role, setRole] = useState<DanceRole | null>(profile.dance_role);
+export const PosterLead = ({ profile, busy, error, onSubmit, draftUser }: PosterCardProps) => {
+  const [role, setRoleState] = useState<DanceRole | null>(() => readPosterDraft(draftUser, 'lead', profile.dance_role) ?? profile.dance_role);
+  const setRole = (r: DanceRole) => {
+    setRoleState(r);
+    writePosterDraft(draftUser, 'lead', r, profile.dance_role);
+  };
   const submit = () => {
     if (role && !busy) onSubmit({ dance_role: role } satisfies DancerDelta);
   };
