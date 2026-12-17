@@ -16,6 +16,8 @@ interface AuthPromptModalProps {
   title?: string;
   description?: string;
   returnTo?: string | null;
+  /** "Continue browsing" was tapped (e.g. the Going box forgets its remembered tap). */
+  onBrowse?: () => void;
 }
 
 const AuthPromptModal = ({
@@ -24,6 +26,7 @@ const AuthPromptModal = ({
   title = "Join the Community",
   description = "To connect with other dancers, you need to be logged in.",
   returnTo = null,
+  onBrowse,
 }: AuthPromptModalProps) => {
   const navigate = useNavigate();
 
@@ -70,7 +73,7 @@ const AuthPromptModal = ({
           >
             {AUTH_ACTION_LABELS.signup}
           </Button>
-          <Button variant="ghost" className="w-full h-auto min-h-[44px]" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" className="w-full h-auto min-h-[44px]" onClick={() => { onBrowse?.(); onOpenChange(false); }}>
             Continue browsing
           </Button>
         </div>

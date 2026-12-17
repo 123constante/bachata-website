@@ -17,6 +17,7 @@ import {
   type GoingView,
   type GoingViewer,
 } from '@/modules/going';
+import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/modules/going/goingIntent';
 
 // The box and its loading look are mirrored in RsvpBlockPlaceholder (the
 // Suspense fallback): copied, not shared, because a shared module would split the
@@ -31,7 +32,7 @@ export const BOX_STYLE: CSSProperties = {
   color: '#d8ccb0',
 };
 export const NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase tracking-[0.08em]';
-export const MUTED = '#a59474';
+const MUTED = '#a59474';
 export const SKELETON_COLOR = 'rgba(216,204,176,.12)';
 
 const NUM_STYLE: CSSProperties = {
@@ -163,7 +164,7 @@ export const isOwnRow = (p: GoingPerson, own: OwnFace | null): boolean =>
   Boolean(own && (p.dancer_profile_id ? p.dancer_profile_id === own.id : own.firstName !== null && p.first_name === own.firstName));
 
 export type FacePerson = GoingPerson & { you?: boolean };
-export type GridOpen = { faces: FacePerson[]; own: OwnFace | null };
+type GridOpen = { faces: FacePerson[]; own: OwnFace | null };
 
 /** The viewer's own face first ("You"), their own row removed from the rest. */
 export const facesWithYou = (people: readonly GoingPerson[], own: OwnFace | null, showYou: boolean): FacePerson[] => {
@@ -200,7 +201,7 @@ type RsvpBlockProps = {
 
 const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null);
 
-export const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
+const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
   <span
     className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold"
     style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: FACE_COLORS[i % 7] }}
@@ -242,7 +243,7 @@ const Line = ({ line, onRetry }: { line: BoxLine; onRetry: () => void }) => (
   </p>
 );
 
-export const BoxSkeleton = () => (
+const BoxSkeleton = () => (
   <div aria-hidden data-testid="rsvp-skeleton">
     {[{ width: 120, height: 100, marginTop: 12 }, { width: 200, height: 46, marginTop: 12 }, { height: 52, marginTop: 16 }].map((s, i) => (
       <div key={i} className="mx-auto rounded-[12px]" style={{ ...s, background: SKELETON_COLOR }} />
@@ -266,6 +267,8 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const nightFacts = { startsAtLocal: startsAt, endsAtLocal: raw(occurrence?.endsAt), isCancelled: Boolean(occurrence?.isCancelled), eventLive: seriesLifecycle === 'live' };
   const night = goingNightStatus(nightFacts, now);
   const going = useNightGoing({ occurrenceId, night, enabled: now !== null, viewer });
+  // After sign-in from this box: the remembered tap, saved once through the same hook.
+  useGoingIntentAutoSave({ occurrenceId, night, viewer, view: going.view, mineError: going.mineError, tap: going.tap });
 
   if (!occurrenceId) return null;
 
@@ -301,7 +304,12 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
               </button>
             )}
             {box.action?.kind === 'sign_in' && (
-              <button type="button" className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going" onClick={() => { setAuthMounted(true); setAuthOpen(true); }}>
+              <button type="button" className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going" onClick={() => {
+                  // The ONE place the intent is written (never from a URL).
+                  writeGoingIntent({ eventId: publicEventId, occurrenceId });
+                  setAuthMounted(true);
+                  setAuthOpen(true);
+                }}>
                 {box.action.label}
               </button>
             )}
@@ -320,7 +328,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       )}
       {authMounted && (
         <Suspense fallback={null}>
-          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} />
+          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBrowse={() => clearGoingIntent()} />
         </Suspense>
       )}
     </section>

@@ -1,0 +1,228 @@
+import { useEffect, useReducer, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { fetchProfileCompletion, profileCompletionQueryKey } from '@/hooks/useProfileCompletion';
+import { getSupabase } from '@/integrations/supabase/getSupabase';
+import type { GoingNightStatus, GoingStateKind, GoingView, GoingViewer } from './goingState';
+
+/**
+ * "I'm going" remembered across sign-in (owner clicked 2026-12-17): the tap on
+ * "Sign in to say you're going" stores THIS night on the device; back on that
+ * night's page, signed in, with a complete profile (asked fresh), the existing
+ * save (useNightGoing -> set_my_going_v1) runs once. Never read from a URL.
+ *
+ * Rules (brief job C): 30 minutes, or 2 hours once the first account to sign in
+ * turns out to need a profile; tied to that first account; cleared on sign-out,
+ * "Continue browsing", success or a refusal the box shows. Storage blocked = no intent.
+ */
+export const GOING_INTENT_KEY = 'going_intent_v1';
+export const GOING_INTENT_TTL_MS = 30 * 60 * 1000;
+export const GOING_INTENT_NEW_ACCOUNT_TTL_MS = 2 * 60 * 60 * 1000;
+
+export type GoingIntent = {
+  eventId: string | null;
+  occurrenceId: string;
+  /** When the dancer tapped (ms). */
+  at: number;
+  /** The first account that signed in after the tap. */
+  userId: string | null;
+  /** That account had no complete profile: the 2-hour window applies. */
+  newAccount: boolean;
+};
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+const local = (): Store | null => {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+const save = (i: GoingIntent, s: Store | null): boolean => {
+  try {
+    if (!s) return false;
+    s.setItem(GOING_INTENT_KEY, JSON.stringify(i));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const clearGoingIntent = (s: Store | null = local()): void => {
+  try {
+    s?.removeItem(GOING_INTENT_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+};
+
+/** The ONE writer: the tap on the signed-out Going button. */
+export const writeGoingIntent = (night: { eventId: string | null; occurrenceId: string }, s: Store | null = local(), now = Date.now()): boolean =>
+  save({ eventId: night.eventId, occurrenceId: night.occurrenceId, at: now, userId: null, newAccount: false }, s);
+
+/** The stored intent, or null; a malformed or expired one is removed. */
+export const readGoingIntent = (s: Store | null = local(), now = Date.now()): GoingIntent | null => {
+  let raw: string | null = null;
+  try {
+    raw = s?.getItem(GOING_INTENT_KEY) ?? null;
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  let p: Partial<GoingIntent> | null = null;
+  try {
+    p = JSON.parse(raw) as Partial<GoingIntent> | null;
+  } catch {
+    /* dropped below */
+  }
+  const ok =
+    p && typeof p.occurrenceId === 'string' && p.occurrenceId && typeof p.at === 'number' &&
+    (p.eventId === null || typeof p.eventId === 'string') && (p.userId === null || typeof p.userId === 'string') &&
+    typeof p.newAccount === 'boolean';
+  const ttl = p?.newAccount ? GOING_INTENT_NEW_ACCOUNT_TTL_MS : GOING_INTENT_TTL_MS;
+  if (!ok || now - (p!.at as number) > ttl || now < (p!.at as number)) {
+    clearGoingIntent(s);
+    return null;
+  }
+  return p as GoingIntent;
+};
+
+/** Tie the intent to the first account that signs in; another account drops it. */
+const bindGoingIntent = (userId: string, s: Store | null = local(), now = Date.now()): GoingIntent | null => {
+  const i = readGoingIntent(s, now);
+  if (!i) return null;
+  if (i.userId && i.userId !== userId) {
+    clearGoingIntent(s);
+    return null;
+  }
+  if (!i.userId) save({ ...i, userId }, s);
+  return { ...i, userId };
+};
+
+/** The bound account needs a profile first: the 2-hour window. */
+const markGoingIntentNewAccount = (s: Store | null = local(), now = Date.now()): void => {
+  const i = readGoingIntent(s, now);
+  if (i && !i.newAccount) save({ ...i, newAccount: true }, s);
+};
+
+// Its own auth listener: sign-out clears, sign-in binds the first account.
+let listening = false;
+const listenForGoingIntentAuth = (): void => {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
+  getSupabase()
+    .then((sb) =>
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') clearGoingIntent();
+        else if (session?.user && !session.user.is_anonymous) bindGoingIntent(session.user.id);
+      }),
+    )
+    .catch(() => {
+      listening = false;
+    });
+};
+
+type GoingIntentPhase = 'idle' | 'checking' | 'complete' | 'incomplete' | 'sent' | 'done';
+type GoingIntentStep = 'none' | 'clear' | 'check' | 'save' | 'success' | 'refused' | 'refused_keep';
+
+type GoingIntentFacts = {
+  intent: GoingIntent | null;
+  occurrenceId: string | null;
+  /** A signed-in, non-guest account; null otherwise. */
+  userId: string | null;
+  viewerKind: GoingViewer['kind'];
+  night: GoingNightStatus;
+  state: GoingStateKind;
+  going: boolean;
+  busy: boolean;
+  mineError: boolean;
+  phase: GoingIntentPhase;
+};
+
+/** What to do with the stored intent now. Pure. */
+const goingIntentStep = (f: GoingIntentFacts): GoingIntentStep => {
+  if (!f.intent || !f.occurrenceId || f.intent.occurrenceId !== f.occurrenceId) return 'none';
+  if (!f.userId || f.viewerKind === 'loading' || f.viewerKind === 'signed_out' || f.viewerKind === 'anonymous') return 'none';
+  if (f.intent.userId && f.intent.userId !== f.userId) return 'clear';
+  // A save in flight (optimistic "going"): nothing is decided until it settles.
+  if (f.busy) return 'none';
+  if (f.phase === 'sent') {
+    if (f.going) return 'success';
+    // The server said the profile is unfinished: keep it for when it is.
+    return f.state === 'profile_unfinished' ? 'refused_keep' : 'refused';
+  }
+  if (f.phase === 'checking' || f.phase === 'done') return 'none';
+  if (f.night !== 'live') return 'clear';
+  if (f.mineError || f.state === 'loading') return 'none';
+  if (f.going) return 'clear';
+  if (f.phase === 'idle') return 'check';
+  if (f.phase === 'complete') return f.state === 'can_tap' ? 'save' : 'none';
+  return 'none';
+};
+
+// One check or save in flight per device tab, whatever mounts.
+let inFlight = false;
+
+/** Runs the stored intent through the page's own going hook (one tap, never a second path). */
+export const useGoingIntentAutoSave = (a: {
+  occurrenceId: string | null;
+  night: GoingNightStatus;
+  viewer: GoingViewer;
+  view: GoingView;
+  mineError: boolean;
+  tap: () => void;
+}): void => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const userId = user && !user.is_anonymous ? user.id : null;
+  const [phase, setPhase] = useReducer((_: GoingIntentPhase, next: GoingIntentPhase) => next, 'idle');
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    listenForGoingIntentAuth();
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  // A profile finished while this page stayed open: ask again.
+  useEffect(() => {
+    if (phase === 'incomplete' && a.viewer.kind === 'finished') setPhase('idle');
+  }, [phase, a.viewer.kind]);
+
+  const intent = readGoingIntent();
+  const step = goingIntentStep({
+    intent, occurrenceId: a.occurrenceId, userId, viewerKind: a.viewer.kind, night: a.night,
+    state: a.view.state, going: a.view.going, busy: a.view.control.busy, mineError: a.mineError, phase,
+  });
+  const { tap } = a;
+  useEffect(() => {
+    const end = (p: GoingIntentPhase) => {
+      inFlight = false;
+      if (live.current) setPhase(p);
+    };
+    if (step === 'clear') clearGoingIntent();
+    else if (step === 'success' || step === 'refused') {
+      clearGoingIntent();
+      end('done');
+    } else if (step === 'refused_keep') {
+      markGoingIntentNewAccount();
+      end('done');
+    } else if (step === 'save') {
+      setPhase('sent');
+      tap();
+    } else if (step === 'check' && userId && !inFlight) {
+      inFlight = true;
+      setPhase('checking');
+      if (!bindGoingIntent(userId)) return end('done');
+      // FRESH: never the cached gate.
+      qc.fetchQuery({ queryKey: profileCompletionQueryKey(userId), queryFn: () => fetchProfileCompletion(), staleTime: 0 })
+        .then((c) => {
+          if (c.status === 'complete') return end('complete');
+          markGoingIntentNewAccount();
+          end('incomplete');
+        })
+        .catch(() => end('done'));
+    }
+  }, [step, userId, qc, tap]);
+};

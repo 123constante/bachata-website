@@ -6,7 +6,7 @@ import { personLinkLabel, useNightsGoing, type GoingPerson } from '@/modules/goi
 import { isOwnRow, type FacePerson, type OwnFace } from './RsvpBlock';
 
 /** The most people the sheet asks get_nights_going_v1 for (the RPC's own cap). */
-export const EVERYONE_GRID_LIMIT = 200;
+const EVERYONE_GRID_LIMIT = 200;
 
 // The owner mockup's .sheet / .cm-* CSS, scoped under .eg-sheet. Under 360px the faces shrink to 60px.
 const CSS = `
