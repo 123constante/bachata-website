@@ -1,0 +1,122 @@
+[
+ {
+  "case": "full-page",
+  "elements": 56
+ },
+ {
+  "case": "nobody-yet",
+  "elements": 48
+ },
+ {
+  "case": "tapped-going",
+  "elements": 56
+ },
+ {
+  "case": "everyone-sheet",
+  "elements": 82
+ },
+ {
+  "case": "signed-out",
+  "elements": 56
+ },
+ {
+  "case": "signed-out-tapped",
+  "elements": 65
+ },
+ {
+  "case": "pop-up-closed",
+  "elements": 56
+ },
+ {
+  "case": "guest",
+  "elements": 56
+ },
+ {
+  "case": "guest-tapped",
+  "elements": 65
+ },
+ {
+  "case": "unfinished",
+  "elements": 56
+ },
+ {
+  "case": "unfinished-tapped",
+  "elements": 64
+ },
+ {
+  "case": "no-profile",
+  "elements": 56
+ },
+ {
+  "case": "no-profile-tapped",
+  "elements": 64
+ },
+ {
+  "case": "saving",
+  "elements": 56
+ },
+ {
+  "case": "save-failed",
+  "elements": 57
+ },
+ {
+  "case": "loading",
+  "elements": 48
+ },
+ {
+  "case": "load-failed",
+  "elements": 48
+ },
+ {
+  "case": "one-person",
+  "elements": 52
+ },
+ {
+  "case": "no-ticket-link",
+  "elements": 55
+ },
+ {
+  "case": "sold-out",
+  "elements": 57
+ },
+ {
+  "case": "not-on-sale-yet",
+  "elements": 56
+ },
+ {
+  "case": "choose-a-night",
+  "elements": 56
+ },
+ {
+  "case": "checking-tickets",
+  "elements": 56
+ },
+ {
+  "case": "ended",
+  "elements": 44
+ },
+ {
+  "case": "ended-went",
+  "elements": 44
+ },
+ {
+  "case": "cancelled",
+  "elements": 36
+ },
+ {
+  "case": "no-names-now",
+  "elements": 50
+ },
+ {
+  "case": "other-chat",
+  "elements": 56
+ },
+ {
+  "case": "no-chat-link",
+  "elements": 50
+ },
+ {
+  "case": "everyone-sheet-23",
+  "elements": 130
+ }
+]
