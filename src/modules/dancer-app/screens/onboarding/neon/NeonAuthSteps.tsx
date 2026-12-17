@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../../api/messageUs';
 import type { DancerDelta, MyDancerEdit } from '../../../api/types';
 import { ROLE_CHOICES } from '../model';
-import { firstNameProblem } from '@/lib/firstNameRule';
+import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 
 /** Neon Night (D1) look for the pre stage: name, city, lead/follow. Same state and save payloads as NameCard/CityCard/RoleCard (steps.tsx); look only, no auth logic. */
 

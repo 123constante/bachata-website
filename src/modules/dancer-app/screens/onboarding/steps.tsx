@@ -6,7 +6,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { APP_WELCOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { DISPLAY_NAME_MAX, ROLE_CHOICES } from './model';
 import { LINK_PRIMARY } from '../blocks';
-import { firstNameProblem } from '@/lib/firstNameRule';
+import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { Chip, ErrorLine, Field, PrimaryButton, Question, Reason, Tag, WRAP, textInput } from './ui';
 
 /**

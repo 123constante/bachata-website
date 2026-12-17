@@ -73,7 +73,7 @@ import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
-import { firstNameProblem } from "@/lib/firstNameRule";
+import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
 import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four

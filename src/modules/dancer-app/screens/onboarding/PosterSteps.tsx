@@ -9,7 +9,7 @@ import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_
 import { useLazy } from './useLazy';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
-import { firstNameProblem } from '@/lib/firstNameRule';
+import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 
 /*
  * Sign-up poster steps 2-7 and the finished screen (flags.dancerSignupPoster), spec cases Name, City,

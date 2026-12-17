@@ -2,7 +2,7 @@
 /** P497: a first name needs a letter at every name step (the three cards; Auth.tsx uses the same rule). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { FIRST_NAME_NO_LETTER, firstNameProblem } from '@/lib/firstNameRule';
+import { FIRST_NAME_NO_LETTER, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { NameCard } from '@/modules/dancer-app/screens/onboarding/steps';
 import { PosterName } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { NameNeon } from '@/modules/dancer-app/screens/onboarding/neon/NeonAuthSteps';
