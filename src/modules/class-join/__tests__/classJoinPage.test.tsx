@@ -13,6 +13,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('@/modules/dancer-app/api/rpc', () => ({ fetchMyDancerEdit: edit, saveMyDancerProfile: saveProfile }));
 vi.mock('@/modules/areas/shared/areaApi', () => ({ saveMyRole: saveRole }));
 import ClassJoinPage from '../ClassJoinPage';
+import { DancerApiError } from '@/modules/dancer-app/api/errors';
 import { codeOf, firstName, joinAuthHref, longDay, splitName } from '../classJoinApi';
 
 const OPEN = { valid: true, status: 'open', display_name: 'Ana Lopez', event_name: 'Friday Social', class_title: 'Salsa basics', night_date: '2026-11-26', forward: false };
@@ -124,6 +125,25 @@ describe('ClassJoinPage', () => {
     expect(saveProfile).toHaveBeenCalledWith({ first_name: 'Ana', surname: 'Lopez' });
     expect(saveRole).toHaveBeenCalledWith('teacher', { levels_taught: ['Advanced'] });
     expect(rpc.mock.calls.filter((c) => c[0] === 'redeem_class_invite_v1')).toHaveLength(2);
+  });
+  it('hidden own profile: setup card back to this link, a way out, no form', async () => {
+    auth.user = { id: 'u' };
+    redeemQueue = [{ error: { message: 'permission_denied: no_teacher_profile' } }];
+    edit.mockRejectedValue(new DancerApiError('no_profile', 'no_profile'));
+    mount();
+    fireEvent.click(await screen.findByText('Show me on the class'));
+    const go = await screen.findByTestId('setup-prompt-go');
+    expect(decodeURIComponent(go.getAttribute('href') ?? '')).toBe('/finish-profile?returnTo=/join/class/tok');
+    expect(screen.getByText('Back to the calendar').getAttribute('href')).toBe('/');
+    expect(screen.queryByText('Last step: your teacher details')).toBeNull();
+  });
+  it('another fetch failure keeps the details step', async () => {
+    auth.user = { id: 'u' };
+    redeemQueue = [{ error: { message: 'permission_denied: no_teacher_profile' } }];
+    edit.mockRejectedValue(new Error('network'));
+    mount();
+    fireEvent.click(await screen.findByText('Show me on the class'));
+    expect(await screen.findByText('Last step: your teacher details')).toBeTruthy();
   });
   it('name fields are hidden when the profile already has a first name', async () => {
     auth.user = { id: 'u' };
