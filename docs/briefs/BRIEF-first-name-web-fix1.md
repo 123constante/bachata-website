@@ -1,11 +1,20 @@
 # Fix round 1: red checks on website PR #3477 (P497)
 
 Size: 6 files, 30 lines
+Brief-version: 2
 Design: none (no layout change)
 Model: sonnet
 
 Branch: `claude/first-name-letter-signup` (existing PR #3477; push to it; do not merge).
 Never run `gh api`.
+
+## Files
+- `src/modules/dancer-app/firstNameRule.ts`
+- `src/pages/Auth.tsx`
+- `src/modules/dancer-app/screens/onboarding/steps.tsx`
+- `src/modules/dancer-app/screens/onboarding/PosterSteps.tsx`
+- `src/modules/dancer-app/screens/onboarding/neon/NeonAuthSteps.tsx`
+- `tests/client/firstNameLetter.test.tsx`
 
 ## What main lacks
 - changes: the first-name rule lives in the dancer-app module -- grep: First name needs at least one letter
