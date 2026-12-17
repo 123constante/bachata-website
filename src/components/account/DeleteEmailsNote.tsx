@@ -11,9 +11,10 @@ export default function DeleteEmailsNote() {
   if (!q.data || q.data.kind !== "ok") return null;
   const added = q.data.emails;
   if (added.length === 0) return null;
-  const masks = distinctMasks([user?.email, ...added.map((e) => e.email)]);
+  // No main email (e.g. a phone sign-in): its empty mask is left out, so the line never starts with " and ".
+  const masks = distinctMasks([user?.email, ...added.map((e) => e.email)]).filter((m) => m !== "");
   const two = added.length === 1;
-  const names = two ? `${masks[0]} and ${masks[1]}` : `${masks.slice(0, -1).join(", ")} and ${masks[masks.length - 1]}`;
+  const names = masks.length < 2 ? (masks[0] ?? "") : two ? `${masks[0]} and ${masks[1]}` : `${masks.slice(0, -1).join(", ")} and ${masks[masks.length - 1]}`;
   return (
     <section
       className="space-y-[8px] rounded-[var(--r-card)] border border-[var(--line)] bg-[var(--card)] p-[16px]"

@@ -21,6 +21,8 @@ let state: SwapState = { phase: 'idle', maskedEmail: '' };
 const listeners = new Set<(s: SwapState) => void>();
 const inFlight = new Map<string, Promise<SwapResult>>();
 const settled = new Set<string>();
+/** Bumped by every forgetSettledSwaps: an ask that outlives a sign-out must not settle its id. */
+let signOuts = 0;
 /** Address of the last session swapped away (memory only, never stored or logged). */
 let swappedFrom = '';
 
@@ -122,6 +124,7 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
   // Another tab already swapped (or signed out): never touch the session it stored.
   if (current !== undefined && current !== userId) return 'none';
   if (settled.has(userId)) return 'none';
+  const signOutsAtAsk = signOuts;
   let answer = await askOnce();
   if (answer.kind === 'no-answer') answer = await askOnce();
 
@@ -138,7 +141,8 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
   const data = answer.data;
   if (!data || data.ok !== true) return fail(signOut);
   if (!data.joined) {
-    settled.add(userId);
+    // A sign-out while the ask was out: the next sign-in must be asked again.
+    if (signOuts === signOutsAtAsk) settled.add(userId);
     return 'none';
   }
   if (!data.token_hash) return fail(signOut);
@@ -163,6 +167,7 @@ async function run(session: Session, signOut: SwapSignOut): Promise<SwapResult> 
 
 /** SIGNED_OUT: forget every settled id, so the next sign-in is asked again (no supabase call: safe in the auth callback). */
 export function forgetSettledSwaps(): void {
+  signOuts += 1;
   settled.clear();
   swappedFrom = '';
 }

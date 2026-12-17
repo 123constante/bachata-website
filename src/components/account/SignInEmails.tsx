@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { maskEmail } from "@/lib/accountSwap";
+import { reportClientErrorLazy } from "@/lib/reportClientErrorLazy";
 import { addedLabel, claimJoinedNotice, distinctMasks, fetchSigninEmails, hasJoinedNotice, releaseJoinedNotice, removeSigninEmail, signinEmailsKey, type SigninEmail, type SigninEmailsResult } from "@/lib/signinEmails";
 
 // The page's own classes (AccountSettings.tsx CARD / NOTE / ERR / OUTLINE),
@@ -35,7 +36,8 @@ class AddBoundary extends Component<{ onError: () => void; children: ReactNode }
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  componentDidCatch() {
+  componentDidCatch(error: unknown) {
+    reportClientErrorLazy(error);
     this.props.onError();
   }
   render() {
@@ -46,7 +48,7 @@ class AddBoundary extends Component<{ onError: () => void; children: ReactNode }
 export const REMOVE_FAILED = "That didn\u2019t work. Check your connection and try again.";
 
 export type SignInEmailsProps = {
-  /** Today's EmailSection: shown when the server switch is off, and under "Change main email". */
+  /** Today's EmailSection: shown only when the server switch is off ("Change main email" opens ChangeMain). */
   fallback: ReactNode;
 };
 
@@ -94,17 +96,43 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
 
   if (q.data?.kind === "disabled") return <>{fallback}</>;
 
+  // Shared by the list and the error card: a failed first load must not hide "Change main email".
+  const changeLink = (
+    <button
+      type="button"
+      className="flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"
+      onClick={() => { setAddFailed(false); setChangeOpen(true); }}
+      data-testid="settings-signin-email-change-main"
+    >
+      Change main email
+    </button>
+  );
+  const changeSheet = changeOpen && (
+    <AddBoundary onError={() => { setChangeOpen(false); setAddFailed(true); setChange(loadChangeMain); }}>
+      <Suspense fallback={null}>
+        <Change onClose={() => setChangeOpen(false)} added={q.data?.kind === "ok" ? q.data.emails.map((e) => e.email) : []} />
+      </Suspense>
+    </AddBoundary>
+  );
+
   // Error card only with nothing to show: a failed background refetch keeps the list.
   if (q.isError && !q.data) {
     return (
-      <Shell>
-        <p role="alert" className={ERR} data-testid="settings-signin-emails-error">
-          We couldn&rsquo;t load your emails. Check your connection.
-        </p>
-        <button type="button" className={OUTLINE} onClick={() => void q.refetch()} disabled={q.isFetching} data-testid="settings-signin-emails-retry">
-          Try again
-        </button>
-      </Shell>
+      <>
+        <Shell>
+          <p role="alert" className={ERR} data-testid="settings-signin-emails-error">
+            We couldn&rsquo;t load your emails. Check your connection.
+          </p>
+          <button type="button" className={OUTLINE} onClick={() => void q.refetch()} disabled={q.isFetching} data-testid="settings-signin-emails-retry">
+            Try again
+          </button>
+          {addFailed && (
+            <p role="alert" className={ERR} data-testid="settings-signin-email-add-error">{ADD_LOAD_FAILED}</p>
+          )}
+          {changeLink}
+        </Shell>
+        {changeSheet}
+      </>
     );
   }
 
@@ -146,10 +174,11 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
         old?.kind === "ok" ? { ...old, emails: old.emails.filter((x) => x.user_id !== gone) } : old,
       );
       setTarget(null);
-      await queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
     }
+    // Free the sheet before the refetch: a slow list must not leave the next Remove disabled.
     setBusy(false);
     inFlight.current = false;
+    if (outcome !== "failed") await queryClient.invalidateQueries({ queryKey: signinEmailsKey(userId) });
   };
 
   return (
@@ -198,14 +227,7 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
         {addFailed && (
           <p role="alert" className={ERR} data-testid="settings-signin-email-add-error">{ADD_LOAD_FAILED}</p>
         )}
-        <button
-          type="button"
-          className="flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"
-          onClick={() => setChangeOpen(true)}
-          data-testid="settings-signin-email-change-main"
-        >
-          Change main email
-        </button>
+        {changeLink}
         {total >= 2 ? (
           <p className={NOTE} data-testid="settings-signin-emails-limit">Up to {maxEmails} emails. At {maxEmails} the add button goes away.</p>
         ) : showAdd ? (
@@ -236,7 +258,7 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
                   &#10005;
                 </button>
               </div>
-              <p className="text-[15px] leading-[1.4]">
+              <p className="break-all text-[15px] leading-[1.4]">
                 {target ? labelOf(target) : ""} will stop opening this account. Your tickets and profile stay here.
               </p>
               {failed && <p role="alert" className="text-[13px] leading-[1.4]" style={{ color: "#ff8a7a" }} data-testid="settings-signin-email-remove-error">{REMOVE_FAILED}</p>}
@@ -264,13 +286,7 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
           </Dialog.Portal>
         </Dialog.Root>
       </Shell>
-      {changeOpen && (
-        <AddBoundary onError={() => { setChangeOpen(false); setAddFailed(true); setChange(loadChangeMain); }}>
-          <Suspense fallback={null}>
-            <Change onClose={() => setChangeOpen(false)} added={emails.map((e) => e.email)} />
-          </Suspense>
-        </AddBoundary>
-      )}
+      {changeSheet}
       {adding && (
         <AddBoundary onError={() => { setAdding(false); setAddFailed(true); setAdd(loadAddEmail); }}>
           <Suspense fallback={null}>

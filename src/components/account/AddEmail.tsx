@@ -15,6 +15,7 @@ import {
   joinSigninEmail,
   previewSigninJoin,
   requestSigninEmail,
+  releaseJoinedNotice,
   setJoinedNotice,
   type JoinAccount,
   type JoinPreview,
@@ -156,6 +157,15 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
     }
   };
 
+  // Lost reply: the notice goes up BEFORE the swap (the swap remounts the page, which must
+  // find it), and comes down again when no swap happened.
+  const swapAwayWithNotice = async (): Promise<boolean> => {
+    setJoinedNotice(true);
+    const swapped = await swapAway(false);
+    if (!swapped) releaseJoinedNotice(true);
+    return swapped;
+  };
+
   const join = async () => {
     const t = joinTarget.current;
     if (!t || joinFlight.current) return;
@@ -170,7 +180,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
           if (t.keptMe) { setJoinedNotice(false); onListChanged?.(); } else { setJoinedNotice(true); await swapAway(); }
         } else if (!t.keptMe && (j.error === "failed" || j.error === "code_required")) {
           // Reply lost: the swap shows whether the join landed (it never signs out when it did not).
-          if (await swapAway(false)) setJoinedNotice(true);
+          await swapAwayWithNotice();
         }
         return;
       }
@@ -198,8 +208,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
               return onClose(true);
             }
           } catch { /* fall through */ }
-        } else if (await swapAway(false)) {
-          setJoinedNotice(true);
+        } else if (await swapAwayWithNotice()) {
           return onClose(true);
         }
         if (!alive.current) return;
@@ -214,9 +223,8 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
         if (!alive.current) return;
         return p.ok && !p.preview.canJoin ? show(t.other, p.preview) : setView("failed");
       }
-      if (!t.keptMe && (await swapAway(false))) {
+      if (!t.keptMe && (await swapAwayWithNotice())) {
         // The reply was lost but the swap shows the join landed.
-        setJoinedNotice(true);
         return onClose(true);
       }
       if (t.keptMe && j.error === "failed") {
