@@ -72,9 +72,11 @@ afterEach(() => {
 const box = () => screen.queryByTestId('poster-already-listed');
 const tick = (r: string) => fireEvent.click(screen.getByTestId(`onboarding-role-${r}`));
 /** Step 1 shows while no buyer role is saved; the account's stored intent (my_role_intent_v1) gives the ticks. */
-const openRoles = async (stored: string[] = ['dancer']) => {
+const openRoles = async (stored: string[] = ['dancer'], midFlow = false) => {
   intent.roles = stored;
   const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: makeProfile({ buyer_roles: [] }) } });
+  // A reload mid-flow (in-flow mark set) says "Welcome back" first (spec Back-again): press "Carry on where I was".
+  if (midFlow) fireEvent.click(await screen.findByTestId('poster-back-again-go'));
   await screen.findByTestId('onboarding-roles');
   return r;
 };
@@ -144,7 +146,7 @@ describe('step 1: the "Already listed?" box', () => {
     expect(box()).not.toBeNull();
     cleanup();
     resetShell();
-    await openRoles(['teacher']);
+    await openRoles(['teacher'], true);
     expect(box()).not.toBeNull();
   });
 

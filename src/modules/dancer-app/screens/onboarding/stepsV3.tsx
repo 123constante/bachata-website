@@ -3,7 +3,7 @@ import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { BUYER_ROLES, type BuyerRole } from '../../api/types';
 import { flags } from '@/lib/featureFlags';
 import { YearsLadder } from '@/components/years/YearsLadder';
-import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, YEAR_BANDS_V3, type PartnerDraftV3, type YearBandV3 } from './modelV3';
+import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, ROLE_ROW_TEXT, PARTNER_ROLES_V3, PARTNER_YEARS_V3, YEAR_BANDS_V3, type PartnerDraftV3, type YearBandV3 } from './modelV3';
 import { useLazy } from './useLazy';
 import { SaveFailedHelp } from './PosterSteps';
 import { Chip, ErrorLine, PrimaryButton, Question, Reason, WRAP } from './ui';
@@ -55,12 +55,8 @@ const Row = ({
   </button>
 );
 
-const ROLE_ROWS: Record<BuyerRole, { icon: LucideIcon; title: string; sub: string }> = {
-  dancer: { icon: PartyPopper, title: 'Dancer', sub: 'Find nights and partners' },
-  organiser: { icon: Ticket, title: 'Organiser', sub: 'Run events and classes' },
-  teacher: { icon: GraduationCap, title: 'Teacher', sub: 'Share your classes' },
-  dj: { icon: Headphones, title: 'DJ', sub: 'Play at nights' },
-};
+const ROLE_ICONS: Record<BuyerRole, LucideIcon> = { dancer: PartyPopper, organiser: Ticket, teacher: GraduationCap, dj: Headphones };
+const ROLE_ROWS: Record<BuyerRole, { icon: LucideIcon; title: string; sub: string }> = Object.fromEntries(BUYER_ROLES.map((r) => [r, { icon: ROLE_ICONS[r], ...ROLE_ROW_TEXT[r] }])) as Record<BuyerRole, { icon: LucideIcon; title: string; sub: string }>;
 
 export const RolesCardV3 = ({ picked, onToggle, busy, error, plain, onContinue }: CardV3 & { picked: readonly BuyerRole[]; onToggle: (r: BuyerRole) => void }) => (
   <>

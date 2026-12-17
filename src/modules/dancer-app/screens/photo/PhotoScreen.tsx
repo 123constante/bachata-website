@@ -99,6 +99,21 @@ const PhotoScreen = () => {
   const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
   const [view, setView] = useState<View>({ cx: 0, cy: 0, zoom: 1 });
   const [refusal, setRefusal] = useState<string | null>(null);
+  // Sign-up only (spec Camera-off): the browser says camera access is blocked, so the camera button goes and a line says why.
+  const [cameraOff, setCameraOff] = useState(false);
+  useEffect(() => {
+    if (!signup || typeof navigator === 'undefined' || !navigator.permissions?.query) return;
+    let live = true;
+    navigator.permissions.query({ name: 'camera' as PermissionName }).then(
+      (st) => {
+        if (live) setCameraOff(st.state === 'denied');
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [signup]);
   const [failure, setFailure] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -466,26 +481,35 @@ const PhotoScreen = () => {
            no skip and "Use this photo" stays off until a photo is cropped. Same inputs and handlers as below. */
         <div data-testid="photo-pick" className="grid gap-[12px]">
           <p className="photo-signup-lead">{refusal ? 'Head and shoulders, facing the camera. This is how people find you.' : 'A photo is required. Partners and organisers need to know who you are.'}</p>
-          {refusal && (
+          {refusal ? (
             <p role="alert" data-testid="photo-refusal" className="photo-signup-err">
               {refusal}
             </p>
+          ) : cameraOff ? (
+            <p role="alert" data-testid="photo-camera-off" className="photo-signup-err">
+              Your camera is blocked. Choose a photo from your phone instead.
+            </p>
+          ) : null}
+          {!refusal && !cameraOff && <div className="photo-signup-face" aria-hidden="true">Your face, looking at the camera</div>}
+          {cameraOff ? null : (
+            <label className={`${LINK_GHOST} photo-signup-o cursor-pointer`}>
+              Take photo
+              <input type="file" accept="image/*" capture="user" onChange={onFile} style={inputStyle} data-testid="photo-input-camera" aria-label="Take photo" />
+            </label>
           )}
-          {!refusal && <div className="photo-signup-face" aria-hidden="true">Your face, looking at the camera</div>}
-          <label className={`${LINK_GHOST} photo-signup-o cursor-pointer`}>
-            Take photo
-            <input type="file" accept="image/*" capture="user" onChange={onFile} style={inputStyle} data-testid="photo-input-camera" aria-label="Take photo" />
-          </label>
           <label className={`${LINK_GHOST} photo-signup-o cursor-pointer`}>
             Choose from my photos
             <input type="file" accept="image/*" onChange={onFile} style={inputStyle} data-testid="photo-input-library" aria-label="Choose from my photos" />
           </label>
-          <p className="photo-signup-tc">
-            If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
-          </p>
+          {cameraOff ? null : (
+            <p className="photo-signup-tc">
+              If your camera does not open, allow camera access for this site in your browser settings, or choose from your photos instead.
+            </p>
+          )}
           <div className="photo-signup-foot" data-testid="photo-actions">
             <button type="button" disabled className="photo-signup-go" data-testid="photo-use">Use this photo</button>
-            <div className="photo-signup-why">Add a photo to continue.</div>
+            {/* A shown error line already says what to do (spec Photo-refused, Camera-off): the reason line stays empty. */}
+            <div className="photo-signup-why">{refusal || cameraOff ? null : 'Add a photo to continue.'}</div>
           </div>
         </div>
       )}

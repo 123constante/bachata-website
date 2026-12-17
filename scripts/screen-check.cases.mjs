@@ -37,6 +37,24 @@ const dropped = () => ({ abort: true });
 
 const ON_PHOTO = profile({ first_name: 'Ana', based_city_id: CITY, city_name: 'London', dance_role: 'Follower', dance_started_year: 2020, favorite_styles: ['Sensual'], looking_for_partner: false });
 const PHOTO_URL = '/app/me/photo?return=%2Fapp%2Fwelcome';
+
+// Onboarding steps 1-9 (fake data): each profile stops the resume on the named step.
+const AT_LEAD = profile({ first_name: 'Ana', based_city_id: CITY, city_name: 'London' });
+const AT_STYLES = profile({ ...AT_LEAD, dance_role: 'Follower' });
+const AT_YEARS = profile({ ...AT_STYLES, favorite_styles: ['Bachata Sensual'] });
+const AT_PARTNER = profile({ ...AT_YEARS, dance_started_year: 2020 });
+const WITH_PHOTO = profile({ ...ON_PHOTO, avatar_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' });
+// Back from the photo screen with a photo: the onboarding photo step (session mark), then bio, then Done.
+const PHOTO_BACK = { 'da-onboarding-v3-photo': '1' };
+const saved = (me) => ({ save_my_dancer_profile_v2: () => ({ body: me }) });
+const rateLimited = () => ({ status: 400, body: { code: 'P0001', message: 'rate_limited', details: null, hint: null } });
+// A file the browser cannot decode, handed to the library input (the `file` step only sends a good JPEG).
+const BAD_FILE = `(() => { const i = document.querySelector('[data-testid="photo-input-library"]'); const d = new DataTransfer();
+  d.items.add(new File([new Uint8Array([1, 2, 3, 4])], 'me.jpg', { type: 'image/jpeg' })); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`;
+// Camera permission denied, then an in-app move to the photo screen so it mounts with that answer.
+const CAMERA_OFF = `(() => { const q = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = (d) => (d && d.name === 'camera' ? Promise.resolve({ state: 'denied', onchange: null, addEventListener() {}, removeEventListener() {} }) : q(d));
+  history.pushState({}, '', '${PHOTO_URL}'); dispatchEvent(new PopStateEvent('popstate')); })()`;
 // Main button and photo circle: matched by these selectors, not by their text (a selector that finds
 // nothing falls back to the text). One of each exists per state, so the first hit is the one.
 const ANCHORS = {
@@ -62,6 +80,33 @@ export default {
       steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { file: '[data-testid="photo-input-library"]' }, { waitText: 'Choose a different photo' }, { clickRole: ['button', 'Next'] }, { clickRole: ['button', 'Use this photo'] }],
       reach: 'Try again', rpc: { ...base(ON_PHOTO), save_my_dancer_profile_v2: dropped }, anchors: ANCHORS,
     },
+    { key: 'Roles-once', steps: [{ goto: '/app/welcome' }], reach: 'Who’s hitting the floor?', rpc: base(profile({ buyer_roles: [] })), anchors: ANCHORS },
+    { key: 'Lead', steps: [{ goto: '/app/welcome' }], reach: 'Lead, follow, or both?', rpc: base(AT_LEAD), anchors: ANCHORS },
+    { key: 'Styles', steps: [{ goto: '/app/welcome' }, { waitText: 'Zouk' }, { clickRole: ['button', 'Zouk'] }], reach: 'Which styles do you dance?', rpc: base(AT_STYLES), anchors: ANCHORS },
+    { key: 'Years', steps: [{ goto: '/app/welcome' }], reach: 'How long have you danced?', rpc: base(AT_YEARS), anchors: ANCHORS },
+    { key: 'Partner-question', steps: [{ goto: '/app/welcome' }], reach: 'Looking for a dance partner?', rpc: base(AT_PARTNER), anchors: ANCHORS },
+    { key: 'Partner-sheet', steps: [{ goto: '/app/welcome' }, { clickRole: ['radio', 'Yes, I am'] }, { clickRole: ['button', 'Continue'] }, { waitText: 'Your ideal partner' }], reach: 'Your ideal partner', rpc: base(AT_PARTNER), anchors: { face: ANCHORS.face } /* two main buttons (Continue under the sheet, Save): matched by text */ },
+    { key: 'Photo-added', steps: [{ goto: '/app/welcome' }], reach: 'Take another', sessionStorage: PHOTO_BACK, rpc: base(WITH_PHOTO), anchors: ANCHORS },
+    { key: 'Bio', steps: [{ goto: '/app/welcome' }, { waitText: 'Take another' }, { clickRole: ['button', 'Use this photo'] }], reach: 'Tell us about you', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS },
+    {
+      key: 'Done',
+      steps: [{ goto: '/app/welcome' }, { waitText: 'Take another' }, { clickRole: ['button', 'Use this photo'] }, { waitText: 'Tell us about you' }, { clickRole: ['button', 'Skip for now'] }],
+      reach: 'Go to my Home', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS,
+    },
+    { key: 'Loading', steps: [{ goto: '/app/welcome' }], reach: 'One moment', rpc: { ...base(null), my_dancer_edit_v1: () => new Promise(() => {}) }, anchors: ANCHORS },
+    { key: 'Back-again', steps: [{ goto: '/app/welcome' }, { waitText: 'Lead, follow, or both?' }, { goto: '/app/welcome' }], reach: 'Carry on where I was', rpc: base(AT_LEAD), anchors: ANCHORS },
+    {
+      key: 'No-city-match',
+      steps: [{ goto: '/app/welcome' }, { waitText: 'Where do you dance?' }, { fill: ['Search for your city', 'Atlantis'] }, { wait: 600 }],
+      reach: 'No match. Message us and we add your city', rpc: { ...base(profile({ first_name: 'Ana' })), search_cities_any_v1: [] }, anchors: ANCHORS,
+    },
+    {
+      key: 'Save-failed',
+      steps: [{ goto: '/app/welcome' }, { waitText: 'What do we call you?' }, { fill: ['First name', 'Ana'] }, { clickRole: ['button', 'Continue'] }],
+      reach: 'Try again', rpc: { ...base(profile()), save_my_dancer_profile_v2: rateLimited }, anchors: ANCHORS,
+    },
+    { key: 'Photo-refused', steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { eval: BAD_FILE }], reach: 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.', rpc: base(ON_PHOTO), anchors: ANCHORS },
+    { key: 'Camera-off', steps: [{ goto: '/app/welcome' }, { waitText: 'Show us your face' }, { eval: CAMERA_OFF }], reach: 'Your camera is blocked. Choose a photo from your phone instead.', rpc: base(ON_PHOTO), anchors: ANCHORS },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }. Printed on every run.
   exceptions: [
@@ -69,6 +114,8 @@ export default {
     { case: '*', element: 'button.back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
     { case: '*', element: 'poster-signup-back', property: 'present', reason: 'owner-chosen round bordered back arrow (P491 S3, #3462) replaces the spec text chevron' },
     { case: 'Photo-compulsory', element: 'p "A photo is required', property: 'margin', reason: 'the spec lead 18px and face 6px margins collapse to 18px; this flex column adds them, so the lead gives 6px back. The face margin (6px) and every y match the spec' },
+    { case: 'Photo-added', element: 'p "A photo is required', property: 'margin', reason: 'same as Photo-compulsory: the spec lead 18px and face 6px margins collapse to 18px; this flex column adds them, so the lead gives 6px back' },
+    ...['Photo-added', 'Crop-photo', 'Offline', 'Photo-not-saved'].map((c) => ({ case: c, element: 'div.face', property: 'text', reason: 'fake data: the mockup writes placeholder words in the circle where the person\u2019s photo goes; the built circle shows the photo (its name is screen-reader text in a child)' })),
     { case: '*', element: 'span.n', property: 'x', reason: 'follows the owner-chosen round back arrow, which is wider than the spec chevron' },
   ],
 };

@@ -177,3 +177,19 @@
 .dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"]),
 .dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-preview"]) { row-gap: 0; padding-top: 2px; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o, .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-o { line-height: normal; }
+
+/* Pick state (Photo-refused, Camera-off): the same column as the crop, lines at line-height normal, Use this photo pinned at the bottom. */
+.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-pick"]) { row-gap: 0; padding-top: 2px; padding-right: 4px; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] {
+  display: block; position: relative; /* block, so the lines' margins collapse as drawn; the foot is pinned to its bottom */
+  min-height: calc(100dvh - var(--da-header-h, 52px) - 65px);
+  margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
+}
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-lead { margin: 0 0 18px; line-height: normal; color: #6b645b; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-err { margin: 6px 0 12px; line-height: normal; color: #b3200f; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-o { margin: 0 0 10px; line-height: normal; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-tc { margin: 6px 0; line-height: normal; color: #6b645b; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-foot { position: absolute; left: 0; right: -4px; bottom: 0; margin: 0; padding: 0 0 calc(10px + env(safe-area-inset-bottom)); gap: 0; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go { margin: 8px 0 0; line-height: normal; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go:disabled { color: #6b645b; }
+.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; line-height: normal; text-align: center; color: #6b645b; }

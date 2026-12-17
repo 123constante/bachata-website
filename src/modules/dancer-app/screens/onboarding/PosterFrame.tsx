@@ -31,7 +31,7 @@ export const PosterFrame = ({ n, onBack, children }: Props) => (
   </div>
 );
 
-/** Loading state (spec case Loading): same frame, heading, one line and a skeleton bar. */
+/** Loading state (spec case Loading): same frame, heading, one line, three skeleton rows and Continue pinned, off. */
 export const PosterLoading = () => (
   <div className="poster-signup" data-testid="onboarding-skeleton" aria-busy="true" aria-label="Loading">
     <div className="poster-signup-top" />
@@ -39,6 +39,14 @@ export const PosterLoading = () => (
       <h1>One moment</h1>
       <p>Loading&hellip;</p>
       <div className="poster-signup-sk" />
+      <div className="poster-signup-sk" />
+      <div className="poster-signup-sk" />
+      <div className="poster-signup-foot">
+        <button type="button" className="poster-signup-go" data-testid="poster-loading-continue" disabled>
+          Continue
+        </button>
+        <div className="poster-signup-why" />
+      </div>
     </div>
   </div>
 );

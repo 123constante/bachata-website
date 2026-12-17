@@ -16,7 +16,7 @@ import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterBio, PosterCity, PosterDone, PosterLead, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterStyles, PosterYears } from './PosterSteps';
+import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -275,6 +275,8 @@ const OnboardingV3 = () => {
   };
   // Poster: the bio step ending the flow (saved or skipped) shows the finished screen first; its button runs finishSetup.
   const [done, setDone] = useState(false);
+  // Poster: a reload or return mid-flow (in-flow mark set, not back from the photo screen) says "Welcome back" first (spec Back-again).
+  const [backAgain, setBackAgain] = useState(false);
   // Poster finished screen: the Teacher/DJ landing once the organiser-seat read answers (null = still reading).
   const [seatLanding, setSeatLanding] = useState<string | null>(null);
   const endFlow = () => {
@@ -303,6 +305,7 @@ const OnboardingV3 = () => {
     const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {
       setStep(start);
+      if (poster && !bioOnly && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
       const partnerBase = poster ? partnerPosterBase(profile) : partnerDraftFrom(profile);
       setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
@@ -402,7 +405,7 @@ const OnboardingV3 = () => {
     return (
       <section data-testid="onboarding-done" className={`${WRAP} mx-auto max-w-[520px]`}>
         <PosterFrame>
-          <PosterDone end={landing} onDone={finishSetup} />
+          <PosterDone end={landing} city={profile.city_name} onDone={finishSetup} />
         </PosterFrame>
       </section>
     );
@@ -421,6 +424,15 @@ const OnboardingV3 = () => {
 
   // Ticks still loading: no Continue to press (the read is capped at ROLE_INTENT_TIMEOUT_MS).
   if (poster && step === 'roles' && intent === 'loading') return <PosterLoading />;
+  if (poster && backAgain && step) {
+    return (
+      <section data-testid="onboarding-back-again" className={`${WRAP} mx-auto max-w-[520px]`}>
+        <PosterFrame>
+          <PosterBackAgain n={POSTER_STEPS.indexOf(step) + 1} onGo={() => setBackAgain(false)} />
+        </PosterFrame>
+      </section>
+    );
+  }
 
   if (phase === 'in' && !pre) return <YoureIn firstName={(profile.first_name ?? profile.display_name ?? '').trim() || 'there'} onDone={() => setPhase('peek')} />;
 
@@ -488,7 +500,7 @@ const OnboardingV3 = () => {
   const listedBox = poster && step === 'roles' && choseTeacherOrDj(roles) && listedMark(user?.id);
   // v8 Neon Night look for roles, styles, years only: same state and handlers, different shell and rows.
   const neonStep = !poster && DANCER_ONBOARDING_V3_ENABLED && (step === 'roles' || step === 'styles' || step === 'years' || step === 'partner' || step === 'photo' || step === 'bio');
-  const Roles = neonStep ? RolesNeon : RolesCardV3;
+  const Roles = poster ? PosterRoles : neonStep ? RolesNeon : RolesCardV3;
   const Styles = neonStep ? StylesNeon : StylesCardV3;
   const Years = neonStep ? YearsNeon : YearsCardV3;
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
