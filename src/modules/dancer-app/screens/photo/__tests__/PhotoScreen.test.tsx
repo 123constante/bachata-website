@@ -360,4 +360,22 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(screen.getByTestId('photo-another')).toBeTruthy();
     expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(false);
   });
+  it('preview line order: signup puts it before the photo, not-signup after (as main)', async () => {
+    signupFlag.on = true;
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await toPreview();
+    let line = screen.getByText('This is how people will see you.');
+    let circle = screen.getByAltText('Your new photo');
+    expect(line.compareDocumentPosition(circle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    signupFlag.on = false;
+    renderInShell({ path: '/app/me/photo' });
+    await ready();
+    await toPreview();
+    line = screen.getByText('This is how people will see you.');
+    circle = screen.getByAltText('Your new photo');
+    expect(circle.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.className).not.toContain('photo-signup-hint');
+  });
 });
