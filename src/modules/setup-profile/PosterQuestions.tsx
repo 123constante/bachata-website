@@ -29,7 +29,7 @@ const ARROW = (
 );
 
 /** The words each question puts under its off button (name and photo are the SPEC's; the rest follow the same shape). */
-export const POSTER_COPY: Record<ProfileField, { title: string; lead: string; reason: string }> = {
+const POSTER_COPY: Record<ProfileField, { title: string; lead: string; reason: string }> = {
   first_name: { title: 'What do we call you?', lead: 'Your first name is enough.', reason: 'Enter your first name to continue.' },
   based_city_id: { title: 'Where do you dance?', lead: 'Every city is open. Type to search.', reason: 'Pick your city to continue.' },
   dance_role: { title: 'Lead, follow, or both?', lead: 'Helps partners find you.', reason: 'Pick one to continue.' },
