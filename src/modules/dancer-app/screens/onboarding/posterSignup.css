@@ -8,9 +8,12 @@
 .dancer-app[data-look="poster"] .poster-signup-top { display: flex; align-items: center; gap: 10px; height: 44px; }
 .dancer-app[data-look="poster"] .poster-signup-back {
   display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; margin-left: -10px; padding: 0; border: 0; background: transparent; cursor: pointer;
-  color: var(--b-ink); font-size: 26px; font-weight: 600; line-height: 1;
+  width: 44px; height: 44px; flex: none; padding: 0; margin: 0;
+  border: 2px solid #151311; border-radius: 999px; background: #fffaf0; box-shadow: 3px 3px 0 #151311;
+  color: var(--b-ink); cursor: pointer;
 }
+.dancer-app[data-look="poster"] .poster-signup-back svg { width: 22px; height: 22px; }
+.dancer-app[data-look="poster"] .poster-signup-back:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
 .dancer-app[data-look="poster"] .poster-signup-n { font-size: 13px; color: var(--b-mute); }
 .dancer-app[data-look="poster"] .poster-signup-mid h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; color: var(--b-ink); }
 .dancer-app[data-look="poster"] .poster-signup-mid > p { margin: 0 0 18px; font-size: 16px; color: var(--b-mute); }
@@ -33,7 +36,6 @@
 
 /* S5a (flags.dancerSignupPoster): name, city, lead and the finished screen, spec cases Name, City, No-city-match, Lead, Done. */
 .dancer-app[data-look="poster"] .poster-signup-n { color: #6b645b; }
-.dancer-app[data-look="poster"] .poster-signup-back { font-family: Arial, sans-serif; font-size: 13.3333px; font-weight: 400; }
 .dancer-app[data-look="poster"] .poster-signup-mid { display: flex; flex-direction: column; padding: 0 4px 4px 0; }
 .dancer-app[data-look="poster"] .poster-signup-f,
 .dancer-app[data-look="poster"] .poster-signup-o {
