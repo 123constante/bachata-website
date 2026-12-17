@@ -40,3 +40,9 @@ Brief: `brief/screen-check-onboarding:docs/briefs/screen-check-onboarding.md` (B
 - No PR opened: `gh` porcelain and `gh api` are both off-limits for this worker. Needs owner/orchestrator: open the PR from `claude/screen-check-onboarding`.
 - Back-again changes what a mid-flow reload shows (an extra tap). Approved spec, but a behaviour change: worth the owner's phone test.
 - Minutes spent: ~95. Redos: 2 (chip font tried both ways; shared dev server restarted with the fake Supabase env).
+
+## Final run (code at aa9cade, specs from origin/brief/signup-poster, 390x844)
+- match: Name, City, Photo-compulsory, Crop-photo, Offline, Photo-not-saved, Roles-once, Lead, Years, Partner-question, Photo-added, Bio, Done, Loading, Back-again (15 of 21).
+- Styles 2 (chip width/x, font metrics), Partner-sheet 3 (Classes 102 vs 99.2, Competition 140 vs 136.8, 5+ x 165 vs 162.7; font metrics), No-city-match 1 and Save-failed 1 ("n of 9" counter not drawn), Photo-refused 2 and Camera-off 2 (back arrow and "8 of 9" not drawn). All listed above as NEEDS OWNER.
+- tsc run on aa9cade: 0 errors in branch files (`npx tsc --noEmit -p .`, 0 errors total).
+- Coverage: 15 of 15 briefed cases written and run; 11 of the 15 match; item 3 (face own-text) cleared on all four named cases.
