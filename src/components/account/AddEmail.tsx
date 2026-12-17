@@ -20,8 +20,8 @@ import {
   type JoinPreview,
 } from "@/lib/signinEmails";
 
-const NOTE = "text-[13px] text-[var(--mut)]";
-const ERR = "text-[13px] text-[var(--danger)]";
+const NOTE = "text-[13px] leading-[1.4] text-[var(--mut)]";
+const ERR = "text-[13px] leading-[1.4] text-[var(--danger)]";
 const SOLID =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] border-0 bg-[var(--btn)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 const LINK = "inline-flex min-h-[44px] w-full items-center justify-center border-0 bg-transparent text-[13px] text-[var(--mut)] underline underline-offset-2";
@@ -381,7 +381,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
 
           {view === "type" && (
             <>
-              {problem !== "send_failed" && <p className="text-[15px]">We&rsquo;ll send a 6-digit code to that email.</p>}
+              {!problem && <p className="text-[15px] leading-[1.4]">We&rsquo;ll send a 6-digit code to that email.</p>}
               <input
                 type="email"
                 autoFocus
@@ -446,7 +446,7 @@ export default function AddEmail({ onClose, onListChanged }: { onClose: (refetch
 
           {view === "added" && (
             <>
-              <p className="text-[15px]">You can now sign in with {newLabel} or {mainLabel}.</p>
+              <p className="text-[15px] leading-[1.4]">You can now sign in with {mainLabel} or {newLabel}.</p>
               <p className={NOTE}>We sent a short notice to both.</p>
               <button type="button" className={SOLID} onClick={() => onClose(true)}>Done</button>
             </>

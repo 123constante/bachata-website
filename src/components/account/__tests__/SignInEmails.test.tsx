@@ -510,7 +510,7 @@ describe('Add another email', () => {
     fill();
     tap('Check code');
     await screen.findByText('Email added');
-    expect(screen.getByText('You can now sign in with ot\u2022\u2022\u2022\u2022@z.co or ma\u2022\u2022\u2022\u2022@x.co.')).toBeTruthy();
+    expect(screen.getByText('You can now sign in with ma\u2022\u2022\u2022\u2022@x.co or ot\u2022\u2022\u2022\u2022@z.co.')).toBeTruthy();
     expect(screen.getByText('We sent a short notice to both.')).toBeTruthy();
     expect(h.invoke).toHaveBeenCalledWith('account-signin-add', { body: { email: NEW } });
     expect(h.rpc).toHaveBeenCalledWith('join_signin_email_v1', { p_other_user_id: 'o1', p_kept_user_id: 'u1' });

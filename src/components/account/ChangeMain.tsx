@@ -8,8 +8,8 @@ import { getSupabase } from "@/integrations/supabase/getSupabase";
 import { distinctMasks } from "@/lib/signinEmails";
 import { isPlausibleEmail } from "@/modules/organiser/shared/emailShape";
 
-const NOTE = "text-[13px] text-[var(--mut)]";
-const ERR = "text-[13px] text-[var(--danger)]";
+const NOTE = "text-[13px] leading-[1.4] text-[var(--mut)]";
+const ERR = "text-[13px] leading-[1.4] text-[var(--danger)]";
 const SOLID =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border-0 bg-[var(--btn)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:border-0 disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 
@@ -90,11 +90,11 @@ export default function ChangeMain({ onClose, added }: { onClose: () => void; ad
               &#10005;
             </button>
           </div>
-          <p className="text-[15px]">
+          <p className="text-[15px] leading-[1.4]">
             Your main email is {current ? maskEmail(current) : "hidden"}. Our emails go there.
           </p>
           {pending && (
-            <p role="status" className="text-[14px]" data-testid="change-main-pending">
+            <p role="status" className="text-[14px] leading-[1.4]" data-testid="change-main-pending">
               Almost there: check both inboxes. We sent a link to {current ? mainMask : "your current address"} and to {pendingMask}. Open both
               links to switch to {pendingMask}; until then you still sign in with {current ? mainMask : "your current email"}.
             </p>

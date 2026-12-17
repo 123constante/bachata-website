@@ -7,13 +7,13 @@ import { usedLabel, type JoinAccount } from "@/lib/signinEmails";
 const OK_FG = "#8fe0b0";
 const OK_BG = "#1f3a2a";
 const CARD = "flex flex-col gap-[8px] rounded-[16px] border border-[var(--line)] bg-[var(--card)] p-[16px]";
-const H2 = "text-[15px] font-semibold text-[var(--fg)]";
-const NOTE = "text-[13px] text-[var(--mut)]";
+const H2 = "text-[15px] font-semibold leading-[1.4] tracking-normal text-[var(--fg)]";
+const NOTE = "text-[13px] leading-[1.4] text-[var(--mut)]";
 const SOLID =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border-0 bg-[var(--btn)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 const OUTLINE =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-[var(--line)] bg-transparent px-[16px] text-[14px] font-semibold text-[var(--fg)]";
-const ROW = "flex min-h-[44px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
+const ROW = "flex min-h-[53px] items-center justify-between gap-[8px] border-t border-[var(--line)] pt-[8px]";
 
 export type JoinScreenKind = "keep" | "joining" | "failed" | "refused";
 
@@ -33,7 +33,7 @@ function AccountRow({ a, mask, badge }: { a: JoinAccount | undefined; mask: stri
   return (
     <div className={ROW}>
       <div className="min-w-0">
-        <p className="truncate text-[15px] text-[var(--fg)]">{name}</p>
+        <p className="truncate text-[15px] leading-[1.4] text-[var(--fg)]">{name}</p>
         {sub && <p className={NOTE}>{sub}</p>}
       </div>
       {badge && (
@@ -51,7 +51,7 @@ export default function JoinScreen({ kind, accounts, masks, onJoin, onClose }: P
   const keptMe = me?.kept === true;
   return (
     <>
-      <button type="button" onClick={onClose} className="min-h-[44px] self-start border-0 bg-transparent p-0 text-[13px] text-[var(--mut)]">
+      <button type="button" onClick={onClose} className="-my-[13px] min-h-[44px] self-start border-0 bg-transparent p-0 text-[13px] text-[var(--mut)]">
         &#8249; Bachata Calendar
       </button>
       <Dialog.Title asChild>
@@ -70,9 +70,9 @@ export default function JoinScreen({ kind, accounts, masks, onJoin, onClose }: P
           </section>
           <section className={CARD}>
             <h2 className={H2}>What happens</h2>
-            <p className="text-[15px]">Tickets, follows and bookings move to the one we keep.</p>
-            <p className="text-[15px]">Empty details are filled from the other one.</p>
-            <p className="text-[15px]">Both emails sign in to it.</p>
+            <p className="text-[15px] leading-[1.4]">Tickets, follows and bookings move to the one we keep.</p>
+            <p className="text-[15px] leading-[1.4]">Empty details are filled from the other one.</p>
+            <p className="text-[15px] leading-[1.4]">Both emails sign in to it.</p>
             <p className={NOTE}>Removing an email later doesn&rsquo;t move things back.</p>
           </section>
           <button type="button" className={SOLID} onClick={onJoin}>Join my profiles</button>
@@ -92,7 +92,7 @@ export default function JoinScreen({ kind, accounts, masks, onJoin, onClose }: P
 
       {kind === "failed" && (
         <section className={CARD}>
-          <p role="alert" className="text-[13px] text-[var(--danger)]">
+          <p role="alert" className="text-[13px] leading-[1.4] text-[var(--danger)]">
             We couldn&rsquo;t join them. Nothing changed. Both accounts work as before.
           </p>
           <button type="button" className={SOLID} onClick={onJoin}>Try again</button>
@@ -103,7 +103,7 @@ export default function JoinScreen({ kind, accounts, masks, onJoin, onClose }: P
       {kind === "refused" && (
         <section className={CARD}>
           <h2 className={H2}>We can&rsquo;t join these here</h2>
-          <p className="text-[15px]">Both accounts sell tickets or manage events, so we check them by hand. Nothing changed.</p>
+          <p className="text-[15px] leading-[1.4]">Both accounts sell tickets or manage events, so we check them by hand. Nothing changed.</p>
           <a
             href={dancerMessageUsUrl("Hi! I want to join my two Bachata Calendar accounts.")}
             target="_blank"
