@@ -5,7 +5,7 @@ import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { invalidateMyPersonaCaches } from '@/lib/myPersona';
 import type { ProfileField } from '@/lib/profileCompletion';
 
-export type SetupOutcome = 'ready' | 'restore' | 'create' | 'contact' | 'self_delete';
+type SetupOutcome = 'ready' | 'restore' | 'create' | 'contact' | 'self_delete';
 
 export type SetupProfileAnswer = {
   outcome: SetupOutcome;

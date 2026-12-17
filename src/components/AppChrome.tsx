@@ -9,6 +9,7 @@ import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { readSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { ProfileGateContext, useAuth, type ProfileGateValue } from '@/hooks/useAuth';
 
 // Lazy: only sign-up focus paths fetch it (and authRouting with it), never every route.
@@ -97,7 +98,11 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   // P491 W2: /finish-profile's poster screens (profile gate loading or no_profile) draw their own full-height page:
   // no FocusHeader and no spacer (and no flash of it before the gate answers).
   const posterSetup =
-    isFinishProfilePath(pathname) && signedIn && (gateValue === 'loading' || gateValue?.status === 'no_profile');
+    isFinishProfilePath(pathname) &&
+    signedIn &&
+    (gateValue === 'loading' ||
+      gateValue?.status === 'no_profile' ||
+      (gateValue?.status === 'incomplete' && readSetupMarker(userId) !== null));
 
   return (
     <ProfileGateContext.Provider value={gateValue}>

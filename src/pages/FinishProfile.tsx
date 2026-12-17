@@ -31,6 +31,7 @@ import {
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from "@/lib/saveMyDancerProfile";
 import { Dancer4Flow } from "@/modules/organiser/home/onboarding/dancer4/Dancer4Flow";
 import { useAuth } from "@/hooks/useAuth";
+import { readSetupMarker } from "@/modules/setup-profile/setupMarker";
 
 type Draft = { first_name: string; based_city_id: string; dance_role: DanceRoleValue | ""; avatar_url: string };
 
@@ -52,6 +53,7 @@ const buildFinishProfileSave = (fields: readonly ProfileField[], draft: Draft): 
 
 // Lazy: the poster screens (and their CSS) never join this page's first-load chunk.
 const SetupProfileScreens = lazyWithRetry(() => import("@/modules/setup-profile/SetupProfileScreens"));
+const PosterQuestions = lazyWithRetry(() => import("@/modules/setup-profile/PosterQuestions").then((m) => ({ default: m.PosterQuestions })));
 
 const PILL = "w-full min-h-[44px] rounded-full font-semibold";
 /** The screen itself; exported for tests. The route renders the guarded default export. */
@@ -84,6 +86,9 @@ export const FinishProfileScreen = () => {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // P491 W3b: the person tapped "Set up my profile" (per user). Back on question 1 shows the Welcome again.
+  const marker = readSetupMarker(user?.id);
+  const [welcomeAgain, setWelcomeAgain] = useState(false);
 
   const mode = finishScreenMode(completion);
   const noProfile = mode.kind === "no_profile";
@@ -247,6 +252,38 @@ export const FinishProfileScreen = () => {
           </Button>
         )}
       </form>
+    );
+  }
+
+  // P491 W3b: tapped, profile still incomplete -> the poster questions as a full page (or the Welcome again after Back on Q1).
+  if (marker && mode.kind === "form" && completion.profileId) {
+    const fallback = <div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />;
+    if (welcomeAgain) {
+      return (
+        <Suspense fallback={fallback}>
+          <SetupProfileScreens
+            gated={gated}
+            returnTo={returnTo}
+            onSkip={skip}
+            refetchCompletion={completion.refetch}
+            resume={{ outcome: marker, missing: fields, profileId: completion.profileId, onContinue: () => setWelcomeAgain(false) }}
+          />
+        </Suspense>
+      );
+    }
+    return (
+      <Suspense fallback={fallback}>
+        <PosterQuestions
+          key={prefill ? "prefill" : "none"}
+          missing={fields}
+          profileId={completion.profileId}
+          prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }}
+          refetch={completion.refetch}
+          onDone={goBack}
+          onBackFromFirst={() => setWelcomeAgain(true)}
+          onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined}
+        />
+      </Suspense>
     );
   }
 

@@ -9,10 +9,8 @@ import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import { invalidateMyPersonaCaches } from '@/lib/myPersona';
 import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { checkSetupProfile, runSetupProfile, type SetupProfileAnswer } from './setupProfileApi';
+import { writeSetupMarker, type SetupMarker } from './setupMarker';
 import './setupProfile.css';
-
-/** Read by W3 (the question screens): set once the tap has written. */
-export const SETUP_STARTED_KEY = 'setup-profile:started';
 
 const FIELD_WORDS: Record<ProfileField, string> = {
   first_name: 'name',
@@ -21,20 +19,20 @@ const FIELD_WORDS: Record<ProfileField, string> = {
   avatar_url: 'a photo',
 };
 
-export const questionsLead = (missing: readonly ProfileField[]): string => {
+const questionsLead = (missing: readonly ProfileField[]): string => {
   if (missing.length === 0) return '';
   const words = missing.map((f) => FIELD_WORDS[f]);
   const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
   return `${missing.length} quick ${missing.length === 1 ? 'question' : 'questions'}: ${list}.`;
 };
 
-export const restoreLead = (missing: readonly ProfileField[]): string => {
+const restoreLead = (missing: readonly ProfileField[]): string => {
   const first = 'Your old details are still here.';
   if (missing.length === 0) return first;
   return `${first} ${missing.length} quick ${missing.length === 1 ? 'question' : 'questions'}.`;
 };
 
-export const gatedLead = (returnTo: string): string =>
+const gatedLead = (returnTo: string): string =>
   /^\/account\/o/i.test(returnTo) || /[?&]claim=1(&|$)/.test(returnTo)
     ? 'Set up your profile first, then your organiser page.'
     : 'Set up your profile first, then your account page.';
@@ -45,6 +43,8 @@ type Props = {
   /** Today's "Not now": skipFinishProfileForSession, then go to returnTo. */
   onSkip: () => void;
   refetchCompletion: () => Promise<ProfileCompletion>;
+  /** Back on question 1: the Welcome again, no setup call. Its button runs `onContinue` and writes nothing. */
+  resume?: { outcome: SetupMarker; missing: readonly ProfileField[]; profileId: string | null; onContinue: () => void };
 };
 
 type Shown = { kind: 'answer'; answer: SetupProfileAnswer } | null;
@@ -57,7 +57,7 @@ const metaString = (meta: Record<string, unknown> | undefined, keys: string[]): 
   return null;
 };
 
-export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCompletion }: Props) {
+export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCompletion, resume }: Props) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { signOutToHome, busy: signingOut } = useSignOutToHome();
@@ -71,13 +71,15 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
   const check = useQuery({
     queryKey: ['setup-profile-check', user?.id ?? null],
     queryFn: checkSetupProfile,
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id) && !resume,
     retry: false,
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const answer = fromTap?.answer ?? check.data ?? null;
+  const answer: SetupProfileAnswer | null = resume
+    ? { outcome: resume.outcome, missing: [...resume.missing], done: false, profileId: resume.profileId }
+    : fromTap?.answer ?? check.data ?? null;
 
   // `ready`: the client cache is stale. Invalidate and refetch once; if completion still says no_profile, say so.
   const staleRan = useRef(false);
@@ -112,6 +114,10 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
   const photo = row.data?.avatar_url || metaString(meta, ['avatar_url', 'picture']);
 
   const tap = async () => {
+    if (resume) {
+      resume.onContinue();
+      return;
+    }
     if (tapLock.current) return;
     tapLock.current = true;
     setTapping(true);
@@ -122,11 +128,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
         setFromTap({ kind: 'answer', answer: a });
         return;
       }
-      try {
-        sessionStorage.setItem(SETUP_STARTED_KEY, '1');
-      } catch {
-        /* storage blocked: the flow still continues */
-      }
+      if (user?.id) writeSetupMarker(user.id, a.outcome as SetupMarker);
       await refetchCompletion();
     } catch {
       setTapFailed(true);
@@ -168,9 +170,9 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
     </div>
   );
 
-  if (check.isPending && !fromTap) return checking;
+  if (!resume && check.isPending && !fromTap) return checking;
 
-  if (check.isError || staleFailed) {
+  if (!resume && (check.isError || staleFailed)) {
     return (
       <div className="spf" data-testid="setup-profile-check-failed">
         <div className="top" />
@@ -233,7 +235,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
   }
 
   const restore = answer.outcome === 'restore';
-  const lead = gated ? gatedLead(returnTo) : restore ? restoreLead(answer.missing) : questionsLead(answer.missing) || 'A quick set-up and you are in.';
+  const lead = resume ? (restore ? restoreLead(answer.missing) : questionsLead(answer.missing)) : gated ? gatedLead(returnTo) : restore ? restoreLead(answer.missing) : questionsLead(answer.missing) || 'A quick set-up and you are in.';
   const initial = name ? Array.from(name)[0].toUpperCase() : null;
   return (
     <div className="spf" data-testid={restore ? 'setup-profile-restore' : 'setup-profile-create'}>
@@ -251,7 +253,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
         <p role="alert" className="err">We couldn&rsquo;t set up your profile. Check your connection and try again.</p>
       )}
       <button type="button" className="go" disabled={tapping} onClick={() => void tap()}>
-        {tapping ? <>Setting up&hellip;</> : 'Set up my profile'}
+        {tapping ? <>Setting up&hellip;</> : resume ? 'Continue' : 'Set up my profile'}
       </button>
       {restore && <p className="why">Your profile will show on the site again.</p>}
       {leave}

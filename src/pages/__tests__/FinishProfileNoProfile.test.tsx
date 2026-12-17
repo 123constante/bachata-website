@@ -18,13 +18,31 @@ const h = vi.hoisted(() => ({
   run: vi.fn(),
   refetch: vi.fn(),
   signOut: vi.fn(),
+  listeners: new Set<() => void>(),
 }));
-vi.mock('@/hooks/useProfileCompletion', () => ({
-  useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }),
+vi.mock('@/hooks/useProfileCompletion', async () => {
+  const { useReducer, useEffect } = await import('react');
+  return {
+  useProfileCompletion: () => {
+    const [, bump] = useReducer((n: number) => n + 1, 0);
+    useEffect(() => {
+      h.listeners.add(bump);
+      return () => void h.listeners.delete(bump);
+    }, []);
+    return { ...h.completion, refetch: h.refetch };
+  },
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
-}));
+  };
+});
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'sam@example.com', user_metadata: {} } }),
+}));
+vi.mock('@/modules/setup-profile/PosterQuestions', () => ({
+  PosterQuestions: (p: { missing: string[]; profileId: string; onBackFromFirst: () => void }) => (
+    <div data-testid="poster-questions" data-missing={p.missing.join(',')} data-profile={p.profileId}>
+      <button type="button" onClick={p.onBackFromFirst}>back-q1</button>
+    </div>
+  ),
 }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: vi.fn() }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -42,6 +60,7 @@ vi.mock('@/components/account/profiles/signOutToHome', () => ({
 }));
 
 import { FinishProfileScreen } from '../FinishProfile';
+import { clearSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { NO_PROFILE_CONTACT_URL } from '@/lib/profileCompletion';
 
 let path = '';
@@ -71,6 +90,9 @@ const ans = (o: Partial<SetupProfileAnswer>): SetupProfileAnswer => ({ outcome: 
 beforeEach(() => {
   path = '';
   sessionStorage.clear();
+  localStorage.clear();
+  clearSetupMarker('u1');
+  clearSetupMarker('u2');
   h.completion = { status: 'no_profile', missing: [...ALL], profileId: null };
   h.check.mockReset();
   h.run.mockReset();
@@ -170,7 +192,7 @@ it('tap error: the failed line shows and the button works again', async () => {
   await screen.findByText(/couldn.t set up your profile/);
   expect((screen.getByRole('button', { name: 'Set up my profile' }) as HTMLButtonElement).disabled).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
-  await waitFor(() => expect(sessionStorage.getItem('setup-profile:started')).toBe('1'));
+  await waitFor(() => expect(localStorage.getItem('setup-profile:started:u1')).toBe('create'));
   expect(h.refetch).toHaveBeenCalled();
 });
 
@@ -196,7 +218,7 @@ it('a contact answer from the tap shows the contact screen and sets no marker', 
   await screen.findByTestId('setup-profile-create');
   fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
   await screen.findByTestId('setup-profile-contact');
-  expect(sessionStorage.getItem('setup-profile:started')).toBeNull();
+  expect(localStorage.length).toBe(0);
 });
 
 it('stale ready: refetches completion once; still no_profile shows Check failed (no loop)', async () => {
@@ -213,4 +235,111 @@ it('sign out failure shows the one failure line', async () => {
   await screen.findByTestId('setup-profile-create');
   fireEvent.click(screen.getByRole('button', { name: 'Not you? Sign out' }));
   await screen.findByText('Sign-out did not complete.');
+});
+
+describe('P491 W3b: the marker and the questions', () => {
+  const incomplete = (missing: string[] = ['based_city_id', 'avatar_url']) => {
+    h.completion = { status: 'incomplete', missing, profileId: 'p1' } as unknown as ProfileCompletion;
+    h.refetch.mockResolvedValue(h.completion);
+  };
+
+  it.each([
+    ['restore', 'setup-profile-restore'],
+    ['create', 'setup-profile-create'],
+  ] as const)('tap (%s) writes the marker for this user', async (outcome, testId) => {
+    h.check.mockResolvedValue(ans({ outcome, profileId: 'p1' }));
+    h.run.mockResolvedValue(ans({ outcome, done: true, profileId: 'p1' }));
+    mount(PLAIN);
+    await screen.findByTestId(testId);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+    await waitFor(() => expect(localStorage.getItem('setup-profile:started:u1')).toBe(outcome));
+  });
+
+  it('self_delete from the tap writes no marker', async () => {
+    h.check.mockResolvedValue(ans({}));
+    h.run.mockResolvedValue(ans({ outcome: 'self_delete' }));
+    mount(PLAIN);
+    await screen.findByTestId('setup-profile-create');
+    fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+    await screen.findByTestId('setup-profile-delete');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it.each([['not gated', PLAIN], ['gated', GATED]])('marker + incomplete (%s): poster questions at the first missing field set, no form', async (_n, at) => {
+    localStorage.setItem('setup-profile:started:u1', 'create');
+    incomplete();
+    mount(at);
+    const q = await screen.findByTestId('poster-questions');
+    expect(q.getAttribute('data-missing')).toBe('based_city_id,avatar_url');
+    expect(q.getAttribute('data-profile')).toBe('p1');
+    expect(screen.queryByText('Finish your profile')).toBeNull();
+  });
+
+  it('remount (closed tab) resumes at the questions from the stored marker', async () => {
+    localStorage.setItem('setup-profile:started:u1', 'restore');
+    incomplete(['dance_role']);
+    const first = mount(PLAIN);
+    await screen.findByTestId('poster-questions');
+    first.unmount();
+    mount(PLAIN);
+    expect((await screen.findByTestId('poster-questions')).getAttribute('data-missing')).toBe('dance_role');
+  });
+
+  it('incomplete without a marker keeps today\u2019s form', async () => {
+    incomplete();
+    mount(PLAIN);
+    await screen.findByText('Finish your profile');
+    expect(screen.queryByTestId('poster-questions')).toBeNull();
+  });
+
+  it("another account's marker is ignored", async () => {
+    localStorage.setItem('setup-profile:started:u2', 'create');
+    incomplete();
+    mount(PLAIN);
+    await screen.findByText('Finish your profile');
+    expect(screen.queryByTestId('poster-questions')).toBeNull();
+  });
+
+  it.each([
+    ['restore', 'Your old details are still here. 2 quick questions.'],
+    ['create', '2 quick questions: city and a photo.'],
+  ] as const)('Back on Q1 (%s) shows the Welcome; its button returns, no second RPC', async (outcome, lead) => {
+    localStorage.setItem('setup-profile:started:u1', outcome);
+    incomplete();
+    mount(PLAIN);
+    fireEvent.click(await screen.findByText('back-q1'));
+    await screen.findByTestId(`setup-profile-${outcome}`);
+    expect(screen.getByText(lead)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not you? Sign out' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Account settings' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('poster-questions');
+    expect(h.check).not.toHaveBeenCalled();
+    expect(h.run).not.toHaveBeenCalled();
+    expect(localStorage.getItem('setup-profile:started:u1')).toBe(outcome);
+  });
+
+  it('storage throwing still continues in this tab', async () => {
+    const orig = Storage.prototype.setItem;
+    const get = Storage.prototype.getItem;
+    Storage.prototype.setItem = () => { throw new Error('blocked'); };
+    Storage.prototype.getItem = () => { throw new Error('blocked'); };
+    try {
+      h.check.mockResolvedValue(ans({ profileId: 'p1' }));
+      h.run.mockResolvedValue(ans({ done: true, profileId: 'p1' }));
+      mount(PLAIN);
+      await screen.findByTestId('setup-profile-create');
+      h.refetch.mockImplementation(async () => {
+        incomplete();
+        h.listeners.forEach((f) => f());
+        return h.completion;
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+      await screen.findByTestId('poster-questions');
+    } finally {
+      Storage.prototype.setItem = orig;
+      Storage.prototype.getItem = get;
+    }
+  });
 });
