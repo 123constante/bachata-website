@@ -28,6 +28,7 @@ const OK_BG = "#1f3a2a";
 
 // Only fetched when "Add another email" is tapped.
 const loadAddEmail = () => lazyWithRetry(() => import("@/components/account/AddEmail"));
+const loadChangeMain = () => lazyWithRetry(() => import("@/components/account/ChangeMain"));
 const ADD_LOAD_FAILED = "We couldn\u2019t open that. Check your connection and try again.";
 
 /** Local boundary: a lazy chunk that fails to load must not take the whole settings page down. */
@@ -89,7 +90,8 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
   const [addFailed, setAddFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [changeOpen, setChangeOpen] = useState(() => !!user?.new_email);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [Change, setChange] = useState(loadChangeMain);
   const inFlight = useRef(false);
 
   if (q.data?.kind === "disabled") return <>{fallback}</>;
@@ -201,8 +203,7 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
         <button
           type="button"
           className="flex min-h-[44px] w-full items-center justify-center text-[13px] text-[var(--mut)] underline underline-offset-2"
-          aria-expanded={changeOpen}
-          onClick={() => setChangeOpen((o) => !o)}
+          onClick={() => setChangeOpen(true)}
           data-testid="settings-signin-email-change-main"
         >
           Change main email
@@ -234,7 +235,13 @@ function SignInEmailsFor({ fallback }: SignInEmailsProps) {
           {failed && <p role="alert" className={ERR} data-testid="settings-signin-email-remove-error">{REMOVE_FAILED}</p>}
         </SheetView>
       </Shell>
-      {changeOpen && fallback}
+      {changeOpen && (
+        <AddBoundary onError={() => { setChangeOpen(false); setAddFailed(true); setChange(loadChangeMain); }}>
+          <Suspense fallback={null}>
+            <Change onClose={() => setChangeOpen(false)} added={emails.map((e) => e.email)} />
+          </Suspense>
+        </AddBoundary>
+      )}
       {adding && (
         <AddBoundary onError={() => { setAdding(false); setAddFailed(true); setAdd(loadAddEmail); }}>
           <Suspense fallback={null}>

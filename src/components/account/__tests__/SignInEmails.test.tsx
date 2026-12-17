@@ -162,22 +162,22 @@ describe('Your emails: states', () => {
     expect(await screen.findByTestId('add-email')).toBeTruthy();
   });
 
-  it('Change main email toggles today\u2019s EmailSection below', async () => {
+  it('Change main email opens the full-screen dialog and X closes it', async () => {
     mount();
-    const btn = await screen.findByText('Change main email');
+    fireEvent.click(await screen.findByText('Change main email'));
+    expect(await screen.findByLabelText('Your new email')).toBeTruthy();
     expect(screen.queryByTestId('today-email')).toBeNull();
-    fireEvent.click(btn);
-    expect(screen.getByTestId('today-email')).toBeTruthy();
-    fireEvent.click(btn);
-    expect(screen.queryByTestId('today-email')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByLabelText('Your new email')).toBeNull());
   });
 
-  it('fix 5: Change main email starts open when user.new_email is set', async () => {
+  it('a pending main email change stays closed on arrival and shows on tap', async () => {
     h.user = { ...h.user, new_email: 'new@z.co' };
     mount();
-    const btn = await screen.findByText('Change main email');
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByTestId('today-email')).toBeTruthy();
+    const link = await screen.findByText('Change main email');
+    expect(screen.queryByLabelText('Your new email')).toBeNull();
+    fireEvent.click(link);
+    expect(await screen.findByTestId('change-main-pending')).toBeTruthy();
   });
 
   it('fix 7: Change main email link is centred', async () => {
@@ -219,14 +219,14 @@ describe('Your emails: background refetch and account change', () => {
     fireEvent.click(await screen.findByText('Remove email'));
     await screen.findByRole('status');
     fireEvent.click(screen.getByText('Change main email'));
-    fireEvent.change(screen.getByTestId('today-email'), { target: { value: 'typed@z.co' } });
+    fireEvent.change(await screen.findByLabelText('Your new email'), { target: { value: 'typed@z.co' } });
     h.list.mockRejectedValue(new Error('offline'));
     await act(async () => { await client.invalidateQueries({ queryKey: ['signin-emails', 'u1'] }); });
     await waitFor(() => expect(client.getQueryState(['signin-emails', 'u1'])?.status).toBe('error'));
     expect(screen.queryByTestId('settings-signin-emails-error')).toBeNull();
     expect(screen.getByTestId('settings-signin-email-main')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toContain('Removed.');
-    expect((screen.getByTestId('today-email') as HTMLInputElement).value).toBe('typed@z.co');
+    expect(screen.getAllByRole('status', { hidden: true })[0].textContent).toContain('Removed.');
+    expect((screen.getByLabelText('Your new email') as HTMLInputElement).value).toBe('typed@z.co');
   });
 
   it('fix 3: ok drops the row at once, before the refetch answers', async () => {
