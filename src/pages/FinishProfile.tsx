@@ -31,7 +31,7 @@ import {
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from "@/lib/saveMyDancerProfile";
 import { Dancer4Flow } from "@/modules/organiser/home/onboarding/dancer4/Dancer4Flow";
 import { useAuth } from "@/hooks/useAuth";
-import { readSetupMarker } from "@/modules/setup-profile/setupMarker";
+import { clearSetupMarker, readSetupMarker } from "@/modules/setup-profile/setupMarker";
 
 type Draft = { first_name: string; based_city_id: string; dance_role: DanceRoleValue | ""; avatar_url: string };
 
@@ -53,6 +53,7 @@ const buildFinishProfileSave = (fields: readonly ProfileField[], draft: Draft): 
 
 // Lazy: the poster screens (and their CSS) never join this page's first-load chunk.
 const SetupProfileScreens = lazyWithRetry(() => import("@/modules/setup-profile/SetupProfileScreens"));
+const YoureIn = lazyWithRetry(() => import("@/modules/setup-profile/YoureIn").then((m) => ({ default: m.YoureIn })));
 const PosterQuestions = lazyWithRetry(() => import("@/modules/setup-profile/PosterQuestions").then((m) => ({ default: m.PosterQuestions })));
 
 const PILL = "w-full min-h-[44px] rounded-full font-semibold";
@@ -89,6 +90,8 @@ export const FinishProfileScreen = () => {
   // P491 W3b: the person tapped "Set up my profile" (per user). Back on question 1 shows the Welcome again.
   const marker = readSetupMarker(user?.id);
   const [welcomeAgain, setWelcomeAgain] = useState(false);
+  // P491 W3c: the last question saved (the poster's onDone); "done" below covers a restore with nothing missing.
+  const [finishedSetup, setFinishedSetup] = useState(false);
 
   const mode = finishScreenMode(completion);
   const noProfile = mode.kind === "no_profile";
@@ -255,6 +258,20 @@ export const FinishProfileScreen = () => {
     );
   }
 
+  // P491 W3c: tapped and now COMPLETE (last save, or a restore with nothing missing): "You're in" until Carry on.
+  if (marker && (mode.kind === "done" || (finishedSetup && mode.kind !== "error"))) {
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />}>
+        <YoureIn
+          onCarryOn={() => {
+            if (user?.id) clearSetupMarker(user.id);
+            goBack();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   // P491 W3b: tapped, profile still incomplete -> the poster questions as a full page (or the Welcome again after Back on Q1).
   if (marker && mode.kind === "form" && completion.profileId) {
     const fallback = <div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />;
@@ -279,7 +296,7 @@ export const FinishProfileScreen = () => {
           profileId={completion.profileId}
           prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }}
           refetch={completion.refetch}
-          onDone={goBack}
+          onDone={() => setFinishedSetup(true)}
           onBackFromFirst={() => setWelcomeAgain(true)}
           onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined}
         />

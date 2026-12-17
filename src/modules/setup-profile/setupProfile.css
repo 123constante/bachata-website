@@ -38,3 +38,9 @@
 .spf .face img{width:100%;height:100%;object-fit:cover}
 .spf .photo-up{flex:1;min-height:0;overflow-y:auto}
 .spf .ask{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+/* You're in (P491 W3c): SPEC screen 4. */
+.spf .when{font:italic 700 20px/1.3 Fraunces,serif;overflow-wrap:anywhere}
+.spf .ticket{background:#fffaf0;border:3px solid #151311;box-shadow:6px 6px 0 #151311;border-radius:6px;margin-top:22px;text-align:center;padding:22px 16px 16px;flex:none;min-width:0}
+.spf .ticket .ring{margin:0 auto 14px;box-shadow:none}
+.spf .ticket b{display:block;font-size:36px;line-height:36px;letter-spacing:-.035em;overflow-wrap:anywhere}
+.spf .ticket .tear{border-top:3px dashed #151311;margin:16px -16px 12px}

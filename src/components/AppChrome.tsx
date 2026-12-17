@@ -102,7 +102,7 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
     signedIn &&
     (gateValue === 'loading' ||
       gateValue?.status === 'no_profile' ||
-      (gateValue?.status === 'incomplete' && readSetupMarker(userId) !== null));
+      ((gateValue?.status === 'incomplete' || gateValue?.status === 'complete') && readSetupMarker(userId) !== null));
 
   return (
     <ProfileGateContext.Provider value={gateValue}>

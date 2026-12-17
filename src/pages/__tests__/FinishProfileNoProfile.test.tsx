@@ -19,7 +19,9 @@ const h = vi.hoisted(() => ({
   refetch: vi.fn(),
   signOut: vi.fn(),
   listeners: new Set<() => void>(),
+  summary: { data: { firstName: 'Sam', cityName: 'London', danceRole: 'Follower', avatarUrl: null } } as { data: unknown },
 }));
+vi.mock('@/hooks/useMyDancerSummary', () => ({ useMyDancerSummary: () => h.summary }));
 vi.mock('@/hooks/useProfileCompletion', async () => {
   const { useReducer, useEffect } = await import('react');
   return {
@@ -38,9 +40,10 @@ vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'sam@example.com', user_metadata: {} } }),
 }));
 vi.mock('@/modules/setup-profile/PosterQuestions', () => ({
-  PosterQuestions: (p: { missing: string[]; profileId: string; onBackFromFirst: () => void }) => (
+  PosterQuestions: (p: { missing: string[]; profileId: string; onBackFromFirst: () => void; onDone: () => void }) => (
     <div data-testid="poster-questions" data-missing={p.missing.join(',')} data-profile={p.profileId}>
       <button type="button" onClick={p.onBackFromFirst}>back-q1</button>
+      <button type="button" onClick={p.onDone}>last-saved</button>
     </div>
   ),
 }));
@@ -94,6 +97,7 @@ beforeEach(() => {
   clearSetupMarker('u1');
   clearSetupMarker('u2');
   h.completion = { status: 'no_profile', missing: [...ALL], profileId: null };
+  h.summary = { data: { firstName: 'Sam', cityName: 'London', danceRole: 'Follower', avatarUrl: null } };
   h.check.mockReset();
   h.run.mockReset();
   h.signOut.mockReset();
@@ -341,5 +345,68 @@ describe('P491 W3b: the marker and the questions', () => {
       Storage.prototype.setItem = orig;
       Storage.prototype.getItem = get;
     }
+  });
+});
+
+describe("P491 W3c: You're in", () => {
+  const complete = () => {
+    h.completion = { status: 'complete', missing: [], profileId: 'p1' } as unknown as ProfileCompletion;
+    h.refetch.mockResolvedValue(h.completion);
+  };
+  const MARK = 'setup-profile:started:u1';
+
+  it("last save shows You're in, then Carry on clears the marker and navigates once", async () => {
+    localStorage.setItem(MARK, 'create');
+    h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' } as unknown as ProfileCompletion;
+    mount(PLAIN);
+    fireEvent.click(await screen.findByRole('button', { name: 'last-saved' }));
+    await screen.findByTestId('youre-in');
+    expect(screen.getByText('Sam')).toBeTruthy();
+    expect(screen.getByText('London \u00b7 Follower')).toBeTruthy();
+    expect(path).toBe('/finish-profile?returnTo=%2Fevent%2Fe1');
+    const go = screen.getByRole('button', { name: 'Carry on' });
+    fireEvent.click(go);
+    fireEvent.click(go);
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    expect(localStorage.getItem(MARK)).toBeNull();
+  });
+
+  it("restore with nothing missing shows You're in", async () => {
+    localStorage.setItem(MARK, 'restore');
+    complete();
+    mount(GATED);
+    await screen.findByTestId('youre-in');
+    expect(screen.queryByText('Finish your profile')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Carry on' }));
+    await waitFor(() => expect(path).toBe('/account/o'));
+  });
+
+  it('no marker = today\u2019s done body', async () => {
+    complete();
+    mount(PLAIN);
+    await screen.findByText('Finish your profile');
+    expect(screen.queryByTestId('youre-in')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+  });
+
+  it('after Carry on a reload shows today\u2019s done body', async () => {
+    localStorage.setItem(MARK, 'create');
+    complete();
+    const first = mount(PLAIN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Carry on' }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    first.unmount();
+    mount(PLAIN);
+    await screen.findByText('Finish your profile');
+  });
+
+  it('a failed or empty row read still shows Carry on, with no dangling dot', async () => {
+    localStorage.setItem(MARK, 'create');
+    complete();
+    h.summary = { data: undefined };
+    mount(PLAIN);
+    await screen.findByTestId('youre-in');
+    expect(screen.getByRole('button', { name: 'Carry on' })).toBeTruthy();
+    expect(screen.queryByText(/\u00b7/)).toBeNull();
   });
 });
