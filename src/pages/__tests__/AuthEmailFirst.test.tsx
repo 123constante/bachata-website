@@ -171,17 +171,15 @@ describe('flag ON: send failures keep the email', () => {
     expect(sendButton().disabled).toBe(false);
   });
 
-  it('429: wait text, button off until the email changes', async () => {
+  it('429: wait text, "Send my code" stays live (the mockup keeps it live; a resend gets the same answer)', async () => {
     mocks.signInWithOtp.mockResolvedValueOnce({ error: { status: 429, message: 'email rate limit exceeded' } });
     const user = userEvent.setup();
     renderAuth('/auth?mode=signin');
     await typeEmail(user);
     await user.click(sendButton());
     expect(await screen.findByText('Too many emails just now. Wait a few minutes, then try again.')).toBeTruthy();
-    expect(sendButton().disabled).toBe(true);
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ada@example.com');
-    await user.type(screen.getByLabelText('Email'), 'x');
     expect(sendButton().disabled).toBe(false);
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ada@example.com');
   });
 
   it('403: invite only, with WhatsApp and Request access', async () => {
@@ -241,6 +239,12 @@ describe('flag ON: the code screen', () => {
     await typeWrong(1);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(posterWrongCodeMessage(2)));
     expect(posterWrongCodeMessage(2)).toBe('That code is not right. 2 tries left.');
+    // Mockup: "Sign me in" stays red (live) on the refused code and there is no hint line under it.
+    expect((screen.getByRole('button', { name: 'Sign me in' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText('Enter the code to continue.')).toBeNull();
+    // Pressing it on the same refused code does not send that code again.
+    fireEvent.click(screen.getByRole('button', { name: 'Sign me in' }));
+    expect(mocks.verifyOtp).toHaveBeenCalledTimes(1);
     await typeWrong(2);
     await typeWrong(3);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Too many tries. Send a new code to carry on.'));
@@ -294,12 +298,12 @@ describe('flag ON: S2 fix round 1', () => {
     expect(css).toMatch(/\.ap-q \{[^}]*min-height: 38px;[^}]*padding: 1px 6px/);
   });
 
-  it('a refused code is never sent again: the button stays off until the digits change', async () => {
+  it('a refused code is never sent again: the button stays live (mockup) but does nothing until the digits change', async () => {
     mocks.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
     await reachCode();
     await typeWrong(1);
     const go = () => screen.getByRole('button', { name: 'Sign me in' }) as HTMLButtonElement;
-    await waitFor(() => expect(go().disabled).toBe(true));
+    await waitFor(() => expect(go().disabled).toBe(false));
     fireEvent.click(go());
     expect(mocks.verifyOtp).toHaveBeenCalledTimes(1);
     fireEvent.change(box(), { target: { value: '12345678' } });

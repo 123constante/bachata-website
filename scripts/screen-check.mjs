@@ -64,15 +64,23 @@ async function installFake(page, c) {
   const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user };
   const ref = new URL(FAKE_ORIGIN).host.split('.')[0];
   await page.addInitScript(({ k, v, store }) => {
-    localStorage.setItem(k, JSON.stringify(v));
+    if (v) localStorage.setItem(k, JSON.stringify(v));
     for (const [sk, sv] of Object.entries(store)) sessionStorage.setItem(sk, sv);
-  }, { k: `sb-${ref}-auth-token`, v: session, store: c.sessionStorage ?? {} });
+  }, { k: `sb-${ref}-auth-token`, v: c.signedOut ? null : session, store: c.sessionStorage ?? {} });
   await page.route('**/*.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== FAKE_ORIGIN) return route.abort();
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch { body = {}; /* multipart upload: no JSON body */ }
-    if (url.pathname.startsWith('/auth/v1/user')) return reply(route, user);
+    // A signed-out case answers the auth endpoints itself: rpc['auth-otp'], rpc['auth-verify'] (same shapes as an rpc answer).
+    const authName = url.pathname.match(/^\/auth\/v1\/(\w+)$/)?.[1];
+    const authAnswer = authName ? c.rpc?.[`auth-${authName}`] : undefined;
+    if (authAnswer !== undefined) {
+      const r = typeof authAnswer === 'function' ? await authAnswer(body) : { body: authAnswer };
+      if (r.abort) return route.abort('connectionfailed');
+      return reply(route, r.body, r.status ?? 200);
+    }
+    if (url.pathname.startsWith('/auth/v1/user')) return c.signedOut ? reply(route, { msg: 'no session' }, 401) : reply(route, user);
     if (url.pathname.startsWith('/auth/v1/')) return reply(route, {});
     const name = url.pathname.match(/\/(?:rpc|functions\/v1)\/([\w-]+)$/)?.[1];
     const a = name ? c.rpc?.[name] : undefined;
@@ -105,6 +113,7 @@ async function runStep(page, ctx, s) {
   else if (s.clickRole) await page.getByRole(s.clickRole[0], { name: s.clickRole[1], exact: true }).first().click();
   else if (s.fill) await page.getByLabel(s.fill[0]).fill(s.fill[1]);
   else if (s.file) await page.locator(s.file).first().setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page) });
+  else if (s.eval) await page.evaluate(s.eval); // run a snippet in the page (e.g. move its clock on)
   else if (s.offline !== undefined) await ctx.context.setOffline(Boolean(s.offline));
   else if (s.waitText) await page.getByText(s.waitText, { exact: true }).first().waitFor({ timeout: s.timeout ?? 15000 });
   else if (s.wait) await page.waitForTimeout(s.wait);
