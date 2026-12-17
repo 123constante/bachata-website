@@ -15,10 +15,15 @@ vi.mock('@/modules/organiser/home/onboarding/dancer4/dancer4Api', () => ({
 }));
 vi.mock('@/modules/organiser/home/onboarding/citySearch', () => ({ searchCities: () => Promise.resolve([]) }));
 let busyCb: ((b: boolean) => void) | undefined;
+let lastAvatarProps: Record<string, unknown> = {};
+let useRealAvatar = false;
+const realAvatar = await vi.importActual<typeof import('@/components/profile/AvatarUpload')>('@/components/profile/AvatarUpload');
 vi.mock('@/components/profile/AvatarUpload', () => ({
-  AvatarUpload: ({ onChange, onBusyChange }: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void }) => {
-    busyCb = onBusyChange;
-    return <button type="button" onClick={() => onChange('https://img/me.jpg')}>Choose a picture</button>;
+  AvatarUpload: (props: { onChange: (u: string) => void; onBusyChange?: (b: boolean) => void }) => {
+    if (useRealAvatar) return <realAvatar.AvatarUpload {...(props as React.ComponentProps<typeof realAvatar.AvatarUpload>)} />;
+    lastAvatarProps = props as unknown as Record<string, unknown>;
+    busyCb = props.onBusyChange;
+    return <button type="button" onClick={() => props.onChange('https://img/me.jpg')}>Choose a picture</button>;
   },
 }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flags: { facePhoto: true, facePhoto2: true } }));
@@ -112,7 +117,8 @@ describe('PosterQuestions', () => {
     fireEvent.click(go());
     await waitFor(() => expect(heading()).toBe('Add your photo'));
     expect(save).toHaveBeenLastCalledWith({ dance_role: 'Lead and Follow' });
-    expect(screen.getByText('Tap to add')).toBeTruthy();
+    expect(lastAvatarProps.circle).toBe(true);
+    expect(screen.queryByText('Tap to add')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Choose a picture' }));
     fireEvent.click(go());
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
@@ -178,5 +184,16 @@ describe('PosterQuestions', () => {
     expect(onBackFromFirst).not.toHaveBeenCalled();
     act(() => busyCb?.(false));
     expect(go().disabled).toBe(false);
+  });
+
+  it('the real photo circle has the Add your photo file input', async () => {
+    useRealAvatar = true;
+    try {
+      mount(['avatar_url']);
+      expect(await screen.findByLabelText('Add your photo')).toBeTruthy();
+      expect(screen.getByText('Tap to add')).toBeTruthy();
+    } finally {
+      useRealAvatar = false;
+    }
   });
 });

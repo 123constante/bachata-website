@@ -142,8 +142,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
 
       {field === 'avatar_url' && (
         <div className="photo-up">
-          {!answers.avatar_url && <div className="face">Tap to add</div>}
-          <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={q.profileId} name={firstName} />
+          <AvatarUpload circle value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={q.profileId} name={firstName} />
         </div>
       )}
 

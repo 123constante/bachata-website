@@ -37,7 +37,7 @@ export function YoureIn({ onCarryOn }: YoureInProps) {
       <p className="when">Welcome to the bachata scene.</p>
       <div className="ticket">
         <div className="ring">
-          {photo ? <img src={photo} alt="" onError={() => setImgFailed(true)} /> : (name ?? '').charAt(0).toUpperCase()}
+          {photo ? <img src={photo} alt="" onError={() => setImgFailed(true)} /> : (name ?? '').charAt(0).toUpperCase() || <>&#128075;</>}
         </div>
         {name && <b>{name}</b>}
         {line && <p className="when">{line}</p>}

@@ -128,7 +128,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
         setFromTap({ kind: 'answer', answer: a });
         return;
       }
-      if (user?.id) writeSetupMarker(user.id, a.outcome as SetupMarker);
+      if (user?.id && (a.outcome === 'restore' || a.outcome === 'create')) writeSetupMarker(user.id, a.outcome);
       await refetchCompletion();
     } catch {
       setTapFailed(true);

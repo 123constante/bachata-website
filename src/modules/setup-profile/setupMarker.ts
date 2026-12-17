@@ -17,7 +17,8 @@ export function readSetupMarker(userId: string | null | undefined): SetupMarker 
   } catch {
     /* storage blocked: fall back to memory */
   }
-  return memory.get(userId) ?? null;
+  const m = memory.get(userId);
+  return isMarker(m) ? m : null;
 }
 
 export function writeSetupMarker(userId: string, outcome: SetupMarker): void {
