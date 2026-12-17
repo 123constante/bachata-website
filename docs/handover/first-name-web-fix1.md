@@ -4,4 +4,6 @@ Done: `git mv src/lib/firstNameRule.ts src/modules/dancer-app/firstNameRule.ts`;
 
 Ran: check-dancer-area-isolation (OK), check-knip (565, baseline 565, PASS), firstNameLetter.test.tsx (28 passed), check:mojibake (clean).
 
-Not verified: tsc (see PR/last commit note), browser walk (no UI change), the `gate` check (needs a review label, not this worker's).
+tsc run on e0fe5dd: 0 errors in branch files (25 repo-wide, none in touched files).
+
+Not verified: browser walk (no UI change), the `gate` check (needs a review label, not this worker's).
