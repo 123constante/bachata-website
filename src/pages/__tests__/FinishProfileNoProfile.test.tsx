@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Audit H6: a signed-in account with NO dancer profile. The server cannot make one from the site
- * (my_dancer_edit_v1 and save_my_dancer_profile_v2 raise no_profile; the stub is made only by the
- * auth.users insert trigger), so /app/welcome cannot help either. The page is titled for a new
- * account and gives real next steps; the fact and the contact link are the ONE shared ones
- * (lib/profileCompletion), so their wording is fixed there, not here.
+ * P491 W2: /finish-profile with NO dancer profile shows the "Set up my profile" poster screens.
+ * Table: each dry-run outcome x gated / not gated, plus check error, tap error, double tap,
+ * a contact answer from the tap, restore with no name, and a stale `ready`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
@@ -12,21 +10,39 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
+import type { SetupProfileAnswer } from '@/modules/setup-profile/setupProfileApi';
 
-const h = vi.hoisted(() => ({ completion: null as unknown as ProfileCompletion }));
+const h = vi.hoisted(() => ({
+  completion: null as unknown as ProfileCompletion,
+  check: vi.fn(),
+  run: vi.fn(),
+  refetch: vi.fn(),
+  signOut: vi.fn(),
+}));
 vi.mock('@/hooks/useProfileCompletion', () => ({
-  useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.completion }),
+  useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
 }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: 'u1', email: 'sam@example.com', user_metadata: {} } }),
+}));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: vi.fn() }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock('@/modules/setup-profile/setupProfileApi', () => ({ checkSetupProfile: h.check, runSetupProfile: h.run }));
+vi.mock('@/lib/myPersona', async (orig) => ({ ...(await orig<object>()), invalidateMyPersonaCaches: vi.fn(async () => {}) }));
+vi.mock('@/integrations/supabase/getSupabase', () => ({
+  getSupabase: async () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
+  }),
+}));
+vi.mock('@/components/account/profiles/signOutToHome', () => ({
+  SIGN_OUT_FAILED: 'Sign-out did not complete.',
+  useSignOutToHome: () => ({ signOutToHome: h.signOut, busy: false }),
+}));
 
 import { FinishProfileScreen } from '../FinishProfile';
-import { DANCER_GATE_REASON } from '@/lib/accountRouting';
-import { NO_PROFILE_CONTACT_URL, completenessFact } from '@/lib/profileCompletion';
-import { ACCOUNT_SETTINGS_LABEL } from '@/modules/dancer-app/copy/sharedCopy';
+import { NO_PROFILE_CONTACT_URL } from '@/lib/profileCompletion';
 
 let path = '';
 const Probe = () => {
@@ -49,49 +65,152 @@ const mount = (at: string) =>
     </QueryClientProvider>,
   );
 
+const ALL = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'] as const;
+const ans = (o: Partial<SetupProfileAnswer>): SetupProfileAnswer => ({ outcome: 'create', missing: [...ALL], done: false, profileId: null, ...o });
+
 beforeEach(() => {
   path = '';
-  h.completion = { status: 'no_profile', missing: ['first_name', 'based_city_id', 'dance_role', 'avatar_url'], profileId: null };
+  sessionStorage.clear();
+  h.completion = { status: 'no_profile', missing: [...ALL], profileId: null };
+  h.check.mockReset();
+  h.run.mockReset();
+  h.signOut.mockReset();
+  h.refetch.mockReset().mockResolvedValue(h.completion);
 });
 afterEach(cleanup);
 
-const PLAIN = `/finish-profile?returnTo=${encodeURIComponent('/')}`;
+const PLAIN = `/finish-profile?returnTo=${encodeURIComponent('/event/e1')}`;
 const GATED = `/finish-profile?returnTo=${encodeURIComponent('/account/o')}`;
 
 describe.each([
-  ['after sign-up (plain)', PLAIN],
-  ['from the organiser link (gated)', GATED],
-])('no dancer profile: %s', (_n, at) => {
-  it('is titled for setting up, not finishing, and states the one shared fact', () => {
+  ['not gated', PLAIN, false],
+  ['gated', GATED, true],
+])('dry-run outcomes, %s', (_n, at, gated) => {
+  const leaveCheck = async () => {
+    if (gated) {
+      expect(screen.queryByText('Not now')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Back to the calendar' }).getAttribute('href')).toBe('/');
+    } else {
+      expect(screen.queryByText('Back to the calendar')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+      await waitFor(() => expect(path).toBe('/event/e1'));
+    }
+  };
+
+  it('create: names the questions', async () => {
+    h.check.mockResolvedValue(ans({ outcome: 'create' }));
     mount(at);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Set up your dancer profile');
-    expect(screen.getByTestId('finish-profile-no-profile').textContent).toBe(completenessFact(h.completion).text);
-    expect(screen.queryByRole('button', { name: /^save/i })).toBeNull();
+    await screen.findByTestId('setup-profile-create');
+    expect(screen.getByText(gated ? 'Set up your profile first, then your organiser page.' : '4 quick questions: name, city, dance role and a photo.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Account settings' })).toBeTruthy();
+    await leaveCheck();
   });
 
-  it('Message us is the one shared contact link', () => {
+  it('restore: says how many questions', async () => {
+    h.check.mockResolvedValue(ans({ outcome: 'restore', missing: ['based_city_id', 'dance_role'], profileId: 'p1' }));
     mount(at);
-    expect(screen.getByRole('link', { name: /message us on whatsapp/i }).getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+    await screen.findByTestId('setup-profile-restore');
+    if (!gated) expect(screen.getByText('Your old details are still here. 2 quick questions.')).toBeTruthy();
+    expect(screen.getByText('Your profile will show on the site again.')).toBeTruthy();
+    await leaveCheck();
   });
 
-  it('keeps the account settings way out, under its one name', () => {
+  it('contact: the button opens the shared WhatsApp link in a new tab', async () => {
+    h.check.mockResolvedValue(ans({ outcome: 'contact' }));
     mount(at);
-    expect(screen.getByTestId('finish-profile-settings').textContent?.startsWith(ACCOUNT_SETTINGS_LABEL)).toBe(true);
+    await screen.findByTestId('setup-profile-contact');
+    const a = screen.getByRole('link', { name: /message us on whatsapp/i });
+    expect(a.getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+    expect(a.getAttribute('target')).toBe('_blank');
+    await leaveCheck();
+  });
+
+  it('self_delete: the button goes to Account settings, which is not also listed', async () => {
+    h.check.mockResolvedValue(ans({ outcome: 'self_delete' }));
+    mount(at);
+    await screen.findByTestId('setup-profile-delete');
+    expect(screen.getByRole('link', { name: 'Open Account settings' }).getAttribute('href')).toBe('/account/settings');
+    expect(screen.queryByRole('link', { name: 'Account settings' })).toBeNull();
+    await leaveCheck();
   });
 });
 
-it('plain: says the site still works, and "Not now" goes on to where they were going', async () => {
-  mount(`/finish-profile?returnTo=${encodeURIComponent('/event/e1')}`);
-  expect(screen.getByText('You can still browse events in the meantime.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-  await waitFor(() => expect(path).toBe('/event/e1'));
+it('gated by claim=1 says organiser page; another account page says account page', async () => {
+  h.check.mockResolvedValue(ans({}));
+  mount(`/finish-profile?returnTo=${encodeURIComponent('/account/events?claim=1')}`);
+  await screen.findByText('Set up your profile first, then your organiser page.');
+  cleanup();
+  mount(`/finish-profile?returnTo=${encodeURIComponent('/account/profiles')}`);
+  await screen.findByText('Set up your profile first, then your account page.');
 });
 
-it('gated: says why, and offers the calendar (the organiser page would bounce back)', () => {
-  mount(GATED);
-  expect(screen.getByTestId('finish-profile-gate-reason').textContent).toBe(DANCER_GATE_REASON);
-  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
-  expect(screen.queryByText(/browse events in the meantime/)).toBeNull();
-  expect(screen.getByRole('link', { name: 'Back to the calendar' }).getAttribute('href')).toBe('/');
+it('restore with no name: "Good to see you" and the wave', async () => {
+  h.check.mockResolvedValue(ans({ outcome: 'restore', missing: [], profileId: 'p1' }));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-restore');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Good to see you');
+  expect(screen.getByText('Your old details are still here.')).toBeTruthy();
+});
+
+it('check error: Check failed, and Try again re-runs the check', async () => {
+  h.check.mockRejectedValueOnce(new Error('x')).mockResolvedValue(ans({}));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-check-failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByTestId('setup-profile-create');
+  expect(h.check).toHaveBeenCalledTimes(2);
+});
+
+it('tap error: the failed line shows and the button works again', async () => {
+  h.check.mockResolvedValue(ans({}));
+  h.run.mockRejectedValueOnce(new Error('x')).mockResolvedValue(ans({ outcome: 'create', done: true }));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-create');
+  fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+  await screen.findByText(/couldn.t set up your profile/);
+  expect((screen.getByRole('button', { name: 'Set up my profile' }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+  await waitFor(() => expect(sessionStorage.getItem('setup-profile:started')).toBe('1'));
+  expect(h.refetch).toHaveBeenCalled();
+});
+
+it('double tap sends one command; the button is busy and disabled', async () => {
+  h.check.mockResolvedValue(ans({}));
+  let release: (a: SetupProfileAnswer) => void = () => {};
+  h.run.mockReturnValue(new Promise<SetupProfileAnswer>((r) => (release = r)));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-create');
+  const btn = screen.getByRole('button', { name: 'Set up my profile' });
+  fireEvent.click(btn);
+  fireEvent.click(btn);
+  const busy = (await screen.findByRole('button', { name: /Setting up/ })) as HTMLButtonElement;
+  expect(busy.disabled).toBe(true);
+  expect(h.run).toHaveBeenCalledTimes(1);
+  release(ans({ done: true }));
+});
+
+it('a contact answer from the tap shows the contact screen and sets no marker', async () => {
+  h.check.mockResolvedValue(ans({}));
+  h.run.mockResolvedValue(ans({ outcome: 'contact' }));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-create');
+  fireEvent.click(screen.getByRole('button', { name: 'Set up my profile' }));
+  await screen.findByTestId('setup-profile-contact');
+  expect(sessionStorage.getItem('setup-profile:started')).toBeNull();
+});
+
+it('stale ready: refetches completion once; still no_profile shows Check failed (no loop)', async () => {
+  h.check.mockResolvedValue(ans({ outcome: 'ready' }));
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-check-failed');
+  expect(h.refetch).toHaveBeenCalledTimes(1);
+});
+
+it('sign out failure shows the one failure line', async () => {
+  h.check.mockResolvedValue(ans({}));
+  h.signOut.mockResolvedValue('failed');
+  mount(PLAIN);
+  await screen.findByTestId('setup-profile-create');
+  fireEvent.click(screen.getByRole('button', { name: 'Not you? Sign out' }));
+  await screen.findByText('Sign-out did not complete.');
 });

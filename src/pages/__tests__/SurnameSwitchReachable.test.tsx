@@ -125,7 +125,7 @@ describe.each(['/account', '/account/dancer'])('a signed-in dancer at %s', (url)
 describe('who does not get the switch', () => {
   it('no dancer profile: sent to the Finish screen, no switch', async () => {
     mount(backendWith(null), '/account');
-    await screen.findByTestId('finish-profile-settings');
+    await screen.findByTestId('setup-profile-contact');
     expect(screen.queryByRole('switch', { name: HIDE_SURNAME_LABEL })).toBeNull();
   });
 });

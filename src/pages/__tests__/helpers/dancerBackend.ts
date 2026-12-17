@@ -56,6 +56,9 @@ export function makeBackend(initial: BackendState) {
         return ok(state.row && !state.row.archived_at ? 'persona-1' : null);
       case 'profile_complete_v1':
         return ok(isComplete(state.row));
+      case 'setup_my_dancer_profile_v1':
+        // P491: the no-profile poster screens' dry run. The fake has no restore path: it asks them to message us.
+        return ok({ outcome: 'contact', missing: [], done: false, profile_id: null });
       case 'organiser_home_v1':
         if (state.organiserHomeFails) return fail('statement timeout');
         return ok({

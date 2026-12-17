@@ -1,0 +1,23 @@
+@import "../dancer-app/screens/onboarding/posterFonts.css";
+/* "Set up my profile" poster screens (P491 W2). Everything under .spf; values from docs/design/setup-profile/SPEC.md. Explicit px (site root is ~13.5px on phones). */
+.spf{background:#f2eadb;color:#151311;color-scheme:light;min-height:100dvh;display:flex;flex-direction:column;padding:12px 20px 20px;box-sizing:border-box;font:15px/1.5 "Bricolage Poster","Bricolage Grotesque",system-ui,sans-serif;overflow-x:clip}
+.spf *{box-sizing:border-box}.spf p,.spf h1{margin:0}
+.spf .top{height:44px;flex:none}
+.spf .kick{font:800 12px/1.4 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#e23a24}
+.spf h1{font-size:30px;line-height:33px;font-weight:800;margin:8px 0 8px;text-wrap:balance;letter-spacing:normal}
+.spf h1.big{font-size:44px;line-height:42px;letter-spacing:-.035em}
+.spf .lead{font-size:16px;line-height:24px;color:#6b645b;margin-bottom:18px}
+.spf .sp{flex:1}
+.spf .go{min-height:54px;border:2px solid #151311;border-radius:999px;background:#e23a24;color:#fff;font-family:inherit;font-weight:800;font-size:17px;line-height:1.2;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 #151311;flex:none;width:100%;padding:0 16px;text-decoration:none;cursor:pointer}
+.spf .go:disabled,.spf .go.off{background:#d8d0c1;border-color:#b9b0a0;color:#6b645b;box-shadow:none;cursor:default}
+.spf .q{min-height:44px;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:14px;line-height:1.2;color:#6b645b;text-decoration:underline;flex:none;background:none;border:0;padding:0;width:100%;cursor:pointer}
+.spf .who{font-size:13px;color:#6b645b;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;min-width:0}
+.spf .who .em{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.spf .who button{font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;color:#151311;text-decoration:underline;background:none;border:0;padding:0;min-height:44px;flex:none;cursor:pointer}
+.spf .who button:disabled{color:#6b645b;cursor:default}
+.spf .why{font-size:13px;line-height:18px;color:#6b645b;text-align:center;margin-top:10px}
+.spf .err{font-size:14px;line-height:20px;font-weight:600;color:#b3200f;text-align:center;margin-bottom:12px}
+.spf .ring{width:132px;height:132px;border-radius:50%;border:3px solid #151311;background:#e7dcc7;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;margin:28px 0 24px;flex:none;box-shadow:6px 6px 0 #e23a24;transform:rotate(-4deg);overflow:hidden}
+.spf .ring img{width:100%;height:100%;object-fit:cover}
+.spf .stamp{align-self:flex-start;border:3px solid #e23a24;color:#e23a24;border-radius:10px;padding:4px 12px;font:800 14px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-4deg);margin:28px 0 18px}
+.spf .sk{background:#e2dacb;border-radius:12px;height:56px;margin-bottom:12px}.spf .sk.s{height:30px;width:220px;margin-top:8px}

@@ -1,6 +1,6 @@
 import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,8 @@ import { sanitizeReturnTo } from "@/lib/authRouting";
 import { MY_DANCER_SUMMARY_ROOT } from "@/lib/myPersona";
 import { ACCOUNT_SETTINGS_LABEL, ACCOUNT_SETTINGS_PATH, DANCER_GATE_REASON, isDancerGatedTarget } from "@/lib/accountRouting";
 import type { DanceRoleValue } from "@/lib/auth-otp-routing";
-import { FOCUS_NOT_NOW_LABEL } from "@/lib/focusMode";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import {
-  NO_PROFILE_CONTACT_LABEL,
-  NO_PROFILE_CONTACT_URL,
   FINISH_PROFILE_PATH,
   completenessFact,
   finishScreenNotice,
@@ -51,6 +49,9 @@ const buildFinishProfileSave = (fields: readonly ProfileField[], draft: Draft): 
   }
   return Object.keys(input).length > 0 ? input : null;
 };
+
+// Lazy: the poster screens (and their CSS) never join this page's first-load chunk.
+const SetupProfileScreens = lazyWithRetry(() => import("@/modules/setup-profile/SetupProfileScreens"));
 
 const PILL = "w-full min-h-[44px] rounded-full font-semibold";
 /** The screen itself; exported for tests. The route renders the guarded default export. */
@@ -152,38 +153,6 @@ export const FinishProfileScreen = () => {
         <Button className={PILL} onClick={goBack}>Continue</Button>
       </div>
     );
-  } else if (mode.kind === "no_profile") {
-    // Audit H6. The site cannot create the profile: my_dancer_edit_v1 and save_my_dancer_profile_v2 raise
-    // no_profile, and only the sign-up trigger (trg_handle_new_dancer_profile) makes the stub. So this page is
-    // the real next step, not /app/welcome (that would be the same dead end in another skin). The fact and
-    // the contact link stay the ONE shared ones (completenessFact / NO_PROFILE_CONTACT_URL, the matrix in
-    // DancerFirstGate.matrix.test.tsx): their wording lives in lib/profileCompletion.ts.
-    body = (
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground" data-testid="finish-profile-no-profile">{completenessFact(completion).text}</p>
-        {!gated && (
-          <p className="text-sm text-muted-foreground">You can still browse events in the meantime.</p>
-        )}
-        <a
-          href={NO_PROFILE_CONTACT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex w-full min-h-[44px] items-center justify-center rounded-full bg-primary px-4 text-[14px] font-semibold text-black"
-        >
-          {NO_PROFILE_CONTACT_LABEL}
-        </a>
-        {gated ? (
-          // Continue would go back to the gated page and straight back here.
-          <Link to="/" className="inline-flex w-full min-h-[44px] items-center justify-center rounded-full text-[14px] text-muted-foreground">
-            Back to the calendar
-          </Link>
-        ) : (
-          <Button variant="ghost" className="w-full min-h-[44px] rounded-full text-muted-foreground" onClick={goBack}>
-            {FOCUS_NOT_NOW_LABEL}
-          </Button>
-        )}
-      </div>
-    );
   } else if (gated && completion.profileId) {
     // Arc 1 dancer 4: behind the dancer-first gate the four questions come one per screen.
     body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} />;
@@ -281,6 +250,15 @@ export const FinishProfileScreen = () => {
     );
   }
 
+  // P491 W2: no profile -> the full-height poster screens, no site chrome and no card (AppChrome skips the header too).
+  if (noProfile) {
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />}>
+        <SetupProfileScreens gated={gated} returnTo={returnTo} onSkip={skip} refetchCompletion={completion.refetch} />
+      </Suspense>
+    );
+  }
+
   // No breadcrumb: a sign-in step like Auth / AuthCallback / Onboarding
   // (.claude/rules/breadcrumbs.md), so showSubheader={false}.
   return (
@@ -292,7 +270,7 @@ export const FinishProfileScreen = () => {
           below it as a purple band. */}
       <div className="px-4 pb-24 pt-6">
         <div className="mx-auto w-full max-w-md space-y-3">
-          <h1 className="text-lg font-bold text-foreground">{noProfile ? "Set up your dancer profile" : "Finish your profile"}</h1>
+          <h1 className="text-lg font-bold text-foreground">Finish your profile</h1>
           {gated && (
             <p className="text-sm text-foreground" data-testid="finish-profile-gate-reason">{DANCER_GATE_REASON}</p>
           )}

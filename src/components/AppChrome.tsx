@@ -94,17 +94,22 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   const onGate = useCallback((value: ProfileGateValue | null) => setGate({ userId, value }), [userId]);
   const gateValue = !signedIn ? null : gate && gate.userId === userId ? gate.value : 'loading';
 
+  // P491 W2: /finish-profile's poster screens (profile gate loading or no_profile) draw their own full-height page:
+  // no FocusHeader and no spacer (and no flash of it before the gate answers).
+  const posterSetup =
+    isFinishProfilePath(pathname) && signedIn && (gateValue === 'loading' || gateValue?.status === 'no_profile');
+
   return (
     <ProfileGateContext.Provider value={gateValue}>
       <GlobalBackground />
       {siteChrome && <GlobalHeader />}
-      {focus && (!poster || setupFocus) && (
+      {focus && (!poster || setupFocus) && !posterSetup && (
         <Suspense fallback={null}>
           <FocusHeader />
         </Suspense>
       )}
       {/* Spacer that matches the sticky header height so NO page is blocked behind it. */}
-      {!ownChrome && !(focus && poster && !setupFocus) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
+      {!ownChrome && !posterSetup && !(focus && poster && !setupFocus) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
       {/* Mobile section row: sticky just under the header (md:hidden inside). Not on /app (own chrome). */}
       {siteChrome && !flags.homePolish && <BottomNav />}
       {/* Stays mounted on /app too: it publishes ProfileGateContext (its banner is hidden there by BANNER_HIDDEN_ON). */}
