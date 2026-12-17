@@ -26,6 +26,7 @@ import { ClaimCard } from './claimCard';
 import { MatchAskCard } from './MatchAskCard';
 import { useMyNumbers } from '../../api/useMyNumbers';
 import NoProfileWayOut from '../options/NoProfileWayOut';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from '../../copy/sharedCopy';
 import './homeErrorPoster.css';
 
@@ -266,6 +267,7 @@ const HomeScreen = () => {
     // Walk bug 1: never trapped here -- NoProfileWayOut gives Account settings, Sign out, the organiser area.
     body = (
       <div style={{ display: 'grid', gap: 12 }}>
+        <SetupPromptCard />
         <ClaimCard />
         <NoProfileWayOut />
       </div>

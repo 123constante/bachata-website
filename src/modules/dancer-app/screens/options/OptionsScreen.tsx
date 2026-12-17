@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { ACCOUNT_SETTINGS_LABEL } from '../../copy/sharedCopy';
 import { toDancerError } from '../../api/errors';
-import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE } from '../../api/messageUs';
+import { PROFILE_HELP_MESSAGE } from '../../api/messageUs';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { MessageUsLink } from '../me/ui';
 import {
   ACCOUNT_SETTINGS_PATH,
@@ -36,13 +37,22 @@ const OptionsScreen = () => {
   if (profile.isError) {
     // No profile / wrong profile: Retry cannot help, so say so and offer the one way out (journey matrix, check b).
     const err = toDancerError(profile.error);
-    if (err.code === 'no_profile' || err.code === 'profile_mismatch') {
+    if (err.code === 'no_profile') {
+      return (
+        <Card variant="padded" testId="dancer-screen-options">
+          <ScreenTitle>Options</ScreenTitle>
+          <SetupPromptCard />
+          <NoProfileWayOut />
+        </Card>
+      );
+    }
+    if (err.code === 'profile_mismatch') {
       return (
         <Card variant="padded" testId="dancer-screen-options">
           <ScreenTitle>Options</ScreenTitle>
           <CoupleArt />
           <p role="alert" className="my-[8px] text-[14px]">{err.message}</p>
-          <MessageUsLink message={err.code === 'no_profile' ? NO_PROFILE_MESSAGE : PROFILE_HELP_MESSAGE} className={LINK_GHOST} />
+          <MessageUsLink message={PROFILE_HELP_MESSAGE} className={LINK_GHOST} />
           {/* Walk bug 1: never trapped here -- Account settings, Sign out, and the organiser area for an organiser. */}
           <NoProfileWayOut />
         </Card>

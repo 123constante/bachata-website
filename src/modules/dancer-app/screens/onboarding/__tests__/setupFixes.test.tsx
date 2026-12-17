@@ -5,7 +5,7 @@
  * L17 role error names the chips. Prod-shape seeds: empty stub, half-finished, long name, broken photo URL.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
@@ -102,11 +102,24 @@ describe('M23: the setup load error has Try again and a way back', () => {
     await screen.findByTestId('onboarding-name');
   });
 
-  it('no dancer profile: says so and links to a message, not a dead end', async () => {
+  it('no dancer profile: shows the setup card and the way out, no WhatsApp link', async () => {
     renderInShell({ path: '/app/welcome', backend: { profile: null } });
     const err = await screen.findByTestId('onboarding-load-error');
-    expect(err.textContent).toContain(copyFor('no_profile'));
+    expect(within(err).getByTestId('setup-prompt-card')).toBeTruthy();
+    expect(within(err).getByTestId('setup-prompt-go').getAttribute('href')).toContain('/');
+    expect(err.textContent).not.toContain(copyFor('no_profile'));
+    expect(err.querySelector('a[href^="https://wa.me/"]')).toBeNull();
+    expect(err.querySelector('a[href="/"]')).toBeTruthy();
+  });
+
+  it('profile mismatch: unchanged, message and WhatsApp link', async () => {
+    const backend = createFakeBackend({ profile: makeProfile() });
+    backend.fetchMyDancerEdit = () => Promise.reject(new DancerApiError('profile_mismatch', 'x'));
+    renderInShell({ path: '/app/welcome', backend });
+    const err = await screen.findByTestId('onboarding-load-error');
+    expect(err.textContent).toContain(copyFor('profile_mismatch'));
     expect(err.querySelector('a[href^="https://wa.me/"]')).toBeTruthy();
+    expect(within(err).queryByTestId('setup-prompt-card')).toBeNull();
   });
 });
 

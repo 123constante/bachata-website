@@ -49,7 +49,7 @@ const ROWS: Row[] = [
     completion: { status: 'incomplete', missing, profileId: 'persona-1' } as ProfileCompletion,
     expectForm: true,
   })),
-  { name: 'no profile', completion: { status: 'no_profile', missing: FIELDS, profileId: null }, expectForm: false },
+  // 'no profile' moved to the poster screens (P491 W2): src/pages/__tests__/FinishProfileNoProfile.test.tsx
   { name: 'complete (done)', completion: { status: 'complete', missing: [], profileId: 'persona-1' }, expectForm: false },
   { name: 'error', completion: { status: 'error', missing: [], profileId: null }, expectForm: false },
   { name: 'loading', completion: { status: 'loading', missing: [], profileId: null }, expectForm: false },

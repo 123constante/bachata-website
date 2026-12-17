@@ -39,7 +39,6 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
 
 import { FinishProfileScreen as FinishProfile } from '../FinishProfile';
 import { SKIP_FINISH_PROFILE_KEY } from '@/lib/profileCompletion';
-import { NO_PROFILE_CONTACT_URL } from '@/lib/profileCompletion';
 
 let path = '';
 const Probe = () => {
@@ -161,13 +160,7 @@ it('complete: says so and offers Continue, no form', () => {
   expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
 });
 
-it('no profile row: explains, offers the WhatsApp contact, no form that cannot save', () => {
-  h.completion = { status: 'no_profile', missing: ALL, profileId: null };
-  mount();
-  expect(screen.queryByRole('button', { name: /^save/i })).toBeNull();
-  expect(screen.getByRole('link', { name: /whatsapp/i }).getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
-  expect(NO_PROFILE_CONTACT_URL).toContain(encodeURIComponent('has no dancer profile yet')); // the dancer prefill, not "list my events" (H6)
-});
+// The no-profile screen is the poster screens now: FinishProfileNoProfile.test.tsx
 
 it('a failed save says so and keeps what they typed', async () => {
   h.completion = inc(['first_name']);

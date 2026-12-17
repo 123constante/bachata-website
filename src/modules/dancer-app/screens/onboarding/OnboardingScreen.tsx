@@ -4,7 +4,8 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
 import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
-import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import { PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { HIDDEN_STATE_LINE } from '../../copy/sharedCopy';
 import type { DancerDelta, MyDancerEdit } from '../../api/types';
 import { trackDancerEvent } from '../../analytics/events';
@@ -123,13 +124,14 @@ const OnboardingCards = () => {
     // Audit M23: never a dead end. Try again re-reads; the calendar is always a way out. A profile the
     // server cannot find (or match) is not fixed by retrying, so its copy's "Message us" is a real link.
     const failure = toDancerError(loadError);
-    const needsUs = failure.code === 'no_profile' || failure.code === 'profile_mismatch';
+    const noProfile = failure.code === 'no_profile';
+    const needsUs = failure.code === 'profile_mismatch';
     return (
       <Card variant="padded" role="alert" testId="onboarding-load-error" className="grid gap-[8px]">
-        <p className={`${WRAP} m-0`}>{failure.message}</p>
-        {needsUs ? (
+        {noProfile ? <SetupPromptCard /> : <p className={`${WRAP} m-0`}>{failure.message}</p>}
+        {noProfile ? null : needsUs ? (
           <a
-            href={dancerMessageUsUrl(failure.code === 'no_profile' ? NO_PROFILE_MESSAGE : PROFILE_HELP_MESSAGE)}
+            href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)}
             target="_blank"
             rel="noopener noreferrer"
             className={LINK_PRIMARY}

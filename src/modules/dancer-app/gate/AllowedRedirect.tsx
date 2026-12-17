@@ -9,6 +9,7 @@ import {
   myAccessRequestsQueryKey,
   organiserHomeQueryKey,
 } from '@/modules/organiser/shared/selfServeApi';
+import { readSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { allowedRedirectTarget, oldDancerView, queryFact } from './redirectModel';
 
 /**
@@ -36,6 +37,8 @@ const AllowedRedirect = () => {
     // /finish-profile?returnTo=/account/o (the organiser link, via the gate) carries on into onboarding.
     returnTo: new URLSearchParams(search).get(RETURN_TO_PARAM),
   }, oldDancerView(pathname));
+  // P491: tapped "Set up my profile": /finish-profile draws the questions and "You're in" itself, until Carry on.
+  if (oldDancerView(pathname) === 'finish' && readSetupMarker(user?.id) !== null) return null;
   return target ? <Navigate to={target} replace /> : null;
 };
 

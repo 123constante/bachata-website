@@ -161,9 +161,10 @@ const noDanglingCopy = () => {
 };
 
 /** The gated Finish screen, reached on the way to `target`. */
-const expectGated = async (target: string) => {
+const expectGated = async (target: string, poster = false) => {
   await waitFor(() => expect(location()).toBe(finishProfileHref(target)));
-  expect(await screen.findByText(GATE_REASON)).toBeTruthy();
+  // The poster screens (no profile) carry no gate sentence: they say "Set up your profile first" in their lead.
+  if (!poster) expect(await screen.findByText(GATE_REASON)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Skip for now/ }), 'Skip in gated mode').toBeNull();
   expect(screen.queryByTestId('org-page-home')).toBeNull();
   expect(screen.queryByTestId('dancer-home')).toBeNull();
@@ -215,7 +216,7 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
   it('/account: gated until the dancer profile is complete, then layout D', async () => {
     mount(makeBackend(state()), '/account');
     if (gated) {
-      await expectGated('/account');
+      await expectGated('/account', !fillable);
       return;
     }
     if (organiserSide) {
@@ -240,7 +241,7 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
   it('/account/dancer: gated the same way', async () => {
     mount(makeBackend(state()), '/account/dancer');
     if (gated) {
-      await expectGated('/account/dancer');
+      await expectGated('/account/dancer', !fillable);
       return;
     }
     expect(await screen.findByTestId('dancer-home')).toBeTruthy();
@@ -254,10 +255,10 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
       expect(await screen.findByTestId('dancer-home')).toBeTruthy();
       return;
     }
-    await expectGated('/account/dancer');
+    await expectGated('/account/dancer', !fillable);
     if (!fillable) {
       // No row, or archived: nothing to fill in. The way forward is named and on screen; no Skip, no loop back.
-      expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === NO_PROFILE_CONTACT_URL)).toBe(true);
+      await waitFor(() => expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === NO_PROFILE_CONTACT_URL)).toBe(true));
       expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
       return;
     }
@@ -294,7 +295,8 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
       expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
       expect(await finishTheForm()).toEqual(fact.missing);
     } else {
-      expect(await screen.findByText(fact.text)).toBeTruthy();
+      if (fact.kind === 'no_profile') expect(await screen.findByTestId('setup-profile-contact')).toBeTruthy();
+      else expect(await screen.findByText(fact.text)).toBeTruthy();
       expect(screen.queryByTestId('dancer4')).toBeNull();
     }
     noDanglingCopy();

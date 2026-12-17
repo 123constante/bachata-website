@@ -82,10 +82,12 @@ describe('Me x every shape', () => {
 
   it('no profile: says what the person can do', async () => {
     renderInShell({ path: '/app/me', backend: { shape: 'authUserNoPersona' } });
-    expect((await screen.findByTestId('load-error')).textContent).toBe(copyFor('no_profile'));
-    // The copy says "Message us", so Message us is the control (retrying cannot find a missing profile).
-    expect(screen.getByRole('link', { name: 'Message us on WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(await screen.findByTestId('setup-prompt-card')).toBeTruthy();
+    expect(screen.queryByTestId('load-error')).toBeNull();
+    // The way forward is the setup button, back to /app/me afterwards.
+    const go = screen.getByTestId('setup-prompt-go');
+    expect(go.textContent).toBe('Set up my profile');
+    expect(go.getAttribute('href')).toBe('/finish-profile?returnTo=' + encodeURIComponent('/app/me'));
     expect(screen.getByRole('link', { name: /back to the bachata calendar website/i })).toBeTruthy();
   });
 });

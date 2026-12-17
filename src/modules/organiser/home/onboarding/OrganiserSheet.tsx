@@ -2,7 +2,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { DANCER_GATE_REASON } from '@/lib/accountRouting';
-import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, finishProfileHref, stillToAddText, type ProfileField } from '@/lib/profileCompletion';
+import { finishProfileHref, stillToAddText, type ProfileField } from '@/lib/profileCompletion';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { claimOrganiser, requestOrganiserAccess, type ClaimCandidate } from '@/modules/organiser/shared/selfServeApi';
 import { selfServeErrorCopy, type SelfServeErrorCopy } from '@/modules/organiser/shared/selfServeErrors';
 import { EmailCodeProof } from '../../shared/components/EmailCodeProof';
@@ -185,17 +186,8 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
           </>
         ) : (
           <>
-            {/* No dancer row (2 of 42 prod accounts): Finish profile has no form for it yet. */}
-            <p className="text-[14px] text-[var(--mut)]">{NO_PROFILE_TEXT}</p>
-            <a
-              href={NO_PROFILE_CONTACT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="onboarding-gate-contact"
-              className="flex min-h-[48px] w-full items-center justify-center rounded-[var(--r-ctl,12px)] bg-[var(--btn)] px-[20px] text-[16px] font-bold text-[var(--btnfg)]"
-            >
-              {NO_PROFILE_CONTACT_LABEL}
-            </a>
+            {/* No dancer row (2 of 42 prod accounts): the setup card; the sheet's own close is the way out. */}
+            <SetupPromptCard kicker="First things first" title="Your dancer profile, then your organiser page" />
           </>
         )}
       </div>

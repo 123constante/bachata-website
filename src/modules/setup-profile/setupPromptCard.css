@@ -1,0 +1,7 @@
+@import "../dancer-app/screens/onboarding/posterFonts.css";
+/* SetupPromptCard: values from docs/design/setup-profile/SPEC.md (.card, .kick, .go). Explicit px (site root is ~13.5px on phones). */
+.spc{background:#fffaf0;color:#151311;color-scheme:light;border:3px solid #151311;box-shadow:5px 5px 0 #151311;padding:16px;margin:16px 0 0;box-sizing:border-box;font:15px/1.5 "Bricolage Poster","Bricolage Grotesque",system-ui,sans-serif}
+.spc *{box-sizing:border-box}
+.spc .spc-kick{margin:0;font:800 12px/1.4 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#e23a24}
+.spc b{display:block;font-size:22px;line-height:26px;margin:4px 0 12px}
+.spc .spc-go{min-height:46px;border:2px solid #151311;border-radius:999px;background:#e23a24;color:#fff;font-weight:800;font-size:15px;line-height:1.2;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 #151311;width:100%;padding:0 16px;text-decoration:none}

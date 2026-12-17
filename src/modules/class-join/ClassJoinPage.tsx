@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useSetupScreen } from '@/lib/focusMode';
+import { toDancerError } from '@/modules/dancer-app/api/errors';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { fetchMyDancerEdit, saveMyDancerProfile } from '@/modules/dancer-app/api/rpc';
 import { saveMyRole } from '@/modules/areas/shared/areaApi';
 import { roleErrorMessage } from '@/modules/areas/shared/errorCopy';
@@ -19,7 +21,7 @@ const INPUT = 'min-h-[48px] w-full rounded-xl border border-border bg-background
 
 const INVITE_DEAD: readonly (string | null)[] = ['invite_invalid', 'invite_closed', 'invite_revoked', 'invite_expired'];
 
-type Step = 'loading' | 'retry' | 'claimed' | 'closed' | 'open' | 'details' | 'done';
+type Step = 'loading' | 'retry' | 'claimed' | 'closed' | 'open' | 'details' | 'setup' | 'done';
 
 export default function ClassJoinPage() {
   const { token = '' } = useParams();
@@ -81,7 +83,13 @@ export default function ClassJoinPage() {
       setStep('done');
     } catch (e) {
       if (codeOf(e) === 'no_teacher_profile') {
-        const mine = await fetchMyDancerEdit().catch(() => null);
+        let mine: Awaited<ReturnType<typeof fetchMyDancerEdit>> | null = null;
+        try {
+          mine = await fetchMyDancerEdit();
+        } catch (fe) {
+          // Ensure ran but the account's own row is hidden: only the setup flow can bring it back.
+          if (toDancerError(fe).code === 'no_profile') { setStep('setup'); return; }
+        }
         const empty = !mine?.first_name;
         const s = splitName(peek?.displayName ?? null);
         setNeedName(empty);
@@ -143,6 +151,13 @@ export default function ClassJoinPage() {
         </p>
         <Link to="/account/t" className={PRIMARY}>See my teacher area</Link>
         <Link to="/" className={SECONDARY}>Done</Link>
+      </>
+    );
+  } else if (step === 'setup') {
+    body = (
+      <>
+        <SetupPromptCard />
+        <Link to="/" className={SECONDARY}>Back to the calendar</Link>
       </>
     );
   } else if (step === 'details') {

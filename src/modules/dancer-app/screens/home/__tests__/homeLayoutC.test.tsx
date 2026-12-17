@@ -78,7 +78,7 @@ const ORDER = [
   'home-c-head-ready', 'home-b-focus',
   'home-c-head-go', 'rate-nudge', 'home-c-ticket', 'home-c-go-card', 'home-b-more-plans', 'home-b-attended', 'home-b-first-night',
   'home-c-head-found', 'home-b-share', 'home-b-share-off', 'home-c-preview',
-  'claim-card', 'no-profile-way-out',
+  'setup-prompt-card', 'claim-card', 'no-profile-way-out',
 ];
 const drawn = () =>
   Array.from(document.querySelectorAll('[data-testid]'))
@@ -151,10 +151,10 @@ const ROWS: Row[] = [
     expected: ['home-c-head-ready', 'home-b-focus', 'home-c-head-found', 'home-b-share-off', 'home-c-preview'],
   },
   {
-    name: 'no_profile: Claim card + way out, unchanged',
+    name: 'no_profile: setup card first, then Claim card + way out',
     profile: null,
     setup: () => { h.error = new DancerApiError('no_profile', 'no profile'); },
-    expected: ['claim-card', 'no-profile-way-out'],
+    expected: ['setup-prompt-card', 'claim-card', 'no-profile-way-out'],
   },
 ];
 

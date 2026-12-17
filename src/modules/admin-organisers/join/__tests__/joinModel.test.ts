@@ -203,11 +203,15 @@ describe('the copy rule (PLAN.md section 3): plain English, what to do next, nev
     expect(text).not.toMatch(/[_{}[\]<>]/);
   });
   it('every refusal and failure screen says what the person can do next', () => {
-    for (const key of ['notLinked', 'blockedDomain', 'rateLimited', 'network', 'emailUnproven', 'alreadyBound', 'noProfile'] as const) {
+    for (const key of ['notLinked', 'blockedDomain', 'rateLimited', 'network', 'emailUnproven', 'alreadyBound'] as const) {
       const screen = JOIN_COPY[key] as Record<string, unknown>;
       const text = Object.values(screen).map((v) => (typeof v === 'function' ? String((v as (a: string) => string)('Ricky')) : String(v))).join(' ');
       expect(text, key).toMatch(/\b(try again|use another|ask|message us|sign out|sort it out|wait|check)\b/i);
     }
+  });
+  it('noProfile offers a button for its real next step: set up the profile, then join', () => {
+    expect(JOIN_COPY.noProfile.title).toBe('Set up your profile, then join');
+    expect(JOIN_COPY.noProfile.home).toBe('Back to the calendar');
   });
   it('no raw Unicode punctuation in the source file (CLAUDE.md: entities / escapes only)', async () => {
     const { readFileSync } = await import('node:fs');

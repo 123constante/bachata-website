@@ -243,15 +243,6 @@ button "Skip for now"
 link "Account settings (sign out or delete account)" href=/account/settings"
 `;
 
-exports[`/finish-profile at '390x844' > 'no profile' 1`] = `
-"heading "Set up your dancer profile" level=1
-text "Your account does not have a dancer profile yet. Message us and we’ll set one up for you."
-text "You can still browse events in the meantime."
-link "Message us on WhatsApp" href=https://wa.me/447577576006?text=Hi!%20My%20Bachata%20Calendar%20account%20has%20no%20dancer%20profile%20yet.%20Please%20can%20you%20set%20one%20up%3F
-button "Not now"
-link "Account settings (sign out or delete account)" href=/account/settings"
-`;
-
 exports[`/finish-profile at 'desktop' > 'complete (done)' 1`] = `
 "heading "Finish your profile" level=1
 text "Your profile is complete. You can rate parties now."
@@ -492,14 +483,5 @@ button "Upload photo"
 button "Save" [disabled]
 text "Fill in at least one field above to save."
 button "Skip for now"
-link "Account settings (sign out or delete account)" href=/account/settings"
-`;
-
-exports[`/finish-profile at 'desktop' > 'no profile' 1`] = `
-"heading "Set up your dancer profile" level=1
-text "Your account does not have a dancer profile yet. Message us and we’ll set one up for you."
-text "You can still browse events in the meantime."
-link "Message us on WhatsApp" href=https://wa.me/447577576006?text=Hi!%20My%20Bachata%20Calendar%20account%20has%20no%20dancer%20profile%20yet.%20Please%20can%20you%20set%20one%20up%3F
-button "Not now"
 link "Account settings (sign out or delete account)" href=/account/settings"
 `;

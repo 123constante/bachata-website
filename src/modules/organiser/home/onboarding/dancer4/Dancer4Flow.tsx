@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -64,6 +64,11 @@ type CityPick = { id: string; name: string };
  * asked. Each Next saves what it has, so a refresh keeps the progress.
  */
 export function Dancer4Flow(props: Dancer4FlowProps) {
+  return <Dancer4Gate {...props}>{(p) => <Dancer4Questions {...p} />}</Dancer4Gate>;
+}
+
+/** The shared front half: checks a prefilled city, then hands the trusted props to `children` (today's screen or the poster screens). */
+export function Dancer4Gate({ children, ...props }: Dancer4FlowProps & { children: (trusted: Dancer4FlowProps) => ReactNode }) {
   const { missing, prefill = NO_PREFILL } = props;
   // A prefilled city is only trusted once it is known to exist; unknown or unverifiable -> the question is asked.
   const checkCity = missing.includes('based_city_id') && !!prefill.city_id;
@@ -91,10 +96,11 @@ export function Dancer4Flow(props: Dancer4FlowProps) {
   }, [checkCity, prefill.city_id]);
   if (checkCity && decided === null) return <p className="text-sm text-muted-foreground" role="status" data-testid="dancer4-checking">Loading&hellip;</p>;
   const trusted: DancerPrefill = checkCity ? (decided as DancerPrefill) : prefill;
-  return <Dancer4Questions {...props} prefill={trusted} />;
+  return <>{children({ ...props, prefill: trusted })}</>;
 }
 
-function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, onPhotoBusyChange }: Dancer4FlowProps) {
+/** The shared logic of the question flow: plan, answers, save on every Next, replan, photo busy. Both looks render from it. */
+export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, onPhotoBusyChange }: Dancer4FlowProps) {
   // Planned once, replanned only when a prefilled answer is dropped: the steps must not shift under the person.
   const [plan, setPlan] = useState(() => planDancer4(missing, prefill));
   const [idx, setIdx] = useState(0);
@@ -187,18 +193,23 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
     void finish(-1);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!field) {
+  const copy = field ? STEP_COPY[field] : null;
+  const reason = field ? disabledReason(field, answers, cityRequested !== null) : null;
+  const isLast = idx === plan.steps.length - 1;
+  const retry = () => void finish(-1);
+  return { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, next, retry, profileId };
+}
+
+function Dancer4Questions(props: Dancer4FlowProps) {
+  const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, next, retry, profileId } = useDancer4Questions(props);
+  if (!field || !copy) {
     return (
       <div className="space-y-3" data-testid="dancer4-finalising" role="status">
         <p className="text-sm text-muted-foreground">{error ?? 'Saving\u2026'}</p>
-        {error && <Button className={PILL} onClick={() => void finish(-1)} disabled={saving}>Try again</Button>}
+        {error && <Button className={PILL} onClick={retry} disabled={saving}>Try again</Button>}
       </div>
     );
   }
-
-  const copy = STEP_COPY[field];
-  const reason = disabledReason(field, answers, cityRequested !== null);
-  const isLast = idx === plan.steps.length - 1;
 
   return (
     <form
@@ -269,12 +280,8 @@ function Dancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, o
   );
 }
 
-function CityStep({ picked, requested, onPick, onRequested }: {
-  picked: CityPick | null;
-  requested: string | null;
-  onPick: (c: CityPick) => void;
-  onRequested: (name: string) => void;
-}) {
+/** The shared city logic: chips, search, the request form and its send. */
+export function useCityStep(onRequested: (name: string) => void) {
   const [query, setQuery] = useState('');
   const term = useDebounced(query, 250);
   const searching = term.trim().length >= 2;
@@ -301,8 +308,21 @@ function CityStep({ picked, requested, onPick, onRequested }: {
     }
   };
 
+  const settledNoHits = searching && hits.isSuccess && (hits.data ?? []).length === 0;
+  return { query, setQuery, searching, chips: chips.data ?? [], hits, settledNoHits, asking, setAsking, requestName, setRequestName, sending, requestError, cleanName, sendRequest };
+}
+
+export const toCityPick = (c: CityPick | CityResult): CityPick => ('name' in c ? c : { id: c.id, name: c.label });
+
+function CityStep({ picked, requested, onPick, onRequested }: {
+  picked: CityPick | null;
+  requested: string | null;
+  onPick: (c: CityPick) => void;
+  onRequested: (name: string) => void;
+}) {
+  const { query, setQuery, searching, chips, hits, settledNoHits, asking, setAsking, requestName, setRequestName, sending, requestError, cleanName, sendRequest } = useCityStep(onRequested);
   const chip = (c: CityPick | CityResult) => {
-    const pick: CityPick = 'name' in c ? c : { id: c.id, name: c.label };
+    const pick = toCityPick(c);
     const label = 'name' in c ? c.name : c.label;
     return (
       <button key={pick.id} type="button" aria-pressed={picked?.id === pick.id} className={cn(CHIP, chipTone(picked?.id === pick.id))} onClick={() => onPick(pick)} data-testid="dancer4-city-chip">
@@ -312,10 +332,9 @@ function CityStep({ picked, requested, onPick, onRequested }: {
     );
   };
 
-  const settledNoHits = searching && hits.isSuccess && (hits.data ?? []).length === 0;
   return (
     <div className="space-y-3">
-      {(chips.data ?? []).length > 0 && <div className="flex flex-wrap gap-2" data-testid="dancer4-city-chips">{(chips.data ?? []).map(chip)}</div>}
+      {chips.length > 0 && <div className="flex flex-wrap gap-2" data-testid="dancer4-city-chips">{chips.map(chip)}</div>}
       <Input
         type="search"
         aria-label="Search for your city"

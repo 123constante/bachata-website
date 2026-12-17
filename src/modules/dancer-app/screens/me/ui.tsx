@@ -8,7 +8,8 @@ import { NO_NAME_YET, ownPublicName } from '../../api/publicName';
 import { Card, PrimaryButton } from '@/modules/organiser/ui';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
-import { NO_PROFILE_MESSAGE, PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import { PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 
 /** Shared bits of the Me and Edit screens (sizes in px, never rem: the phone html font-size is ~13.5px). */
 
@@ -66,14 +67,26 @@ export const QueryGate = ({ q, id }: { q: UseQueryResult<MyDancerEdit>; id: stri
     const err = toDancerError(q.error);
     // A profile the server cannot find (or match) is not fixed by retrying: its copy says
     // "Message us", so the control is Message us (as Onboarding's, audit M23).
-    const needsUs = err.code === 'no_profile' || err.code === 'profile_mismatch';
+    const needsUs = err.code === 'profile_mismatch';
+    if (err.code === 'no_profile') {
+      return (
+        <Card variant="padded" testId={`dancer-state-${id}`} role="alert">
+          <SetupPromptCard />
+          <div className="mt-[12px] grid gap-[8px]">
+            <Link to="/" className={LINK_GHOST}>
+              Back to the Bachata Calendar website
+            </Link>
+          </div>
+        </Card>
+      );
+    }
     return (
       <Card variant="padded" testId={`dancer-state-${id}`} role="alert">
         {needsUs && <CoupleArt />}
         <p className="mb-[10px] text-[14px]" data-testid="load-error">{err.message}</p>
         <div className="grid gap-[8px]">
           {needsUs ? (
-            <MessageUsLink message={err.code === 'no_profile' ? NO_PROFILE_MESSAGE : PROFILE_HELP_MESSAGE} />
+            <MessageUsLink message={PROFILE_HELP_MESSAGE} />
           ) : (
             <PrimaryButton onClick={() => void q.refetch()}>Try again</PrimaryButton>
           )}

@@ -108,14 +108,17 @@ test('admin-only opens /app/home: /account, then the Finish screen', async ({ pa
   // Pins today's behaviour (MATRIX M45/M81): no dancer row, the dancer area closed to them.
   await new OrganiserFake({ noOrganiser: true, dancerProfile: 'none' }).install(page);
   await page.route('**/rest/v1/rpc/dancer_area_gate_v1', (r) => json(r, { open: true, allowed: false }));
+  await page.route('**/rest/v1/rpc/setup_my_dancer_profile_v1', (r) =>
+    json(r, { outcome: 'create', missing: ['first_name', 'city', 'role', 'photo'], done: false, profile_id: null }),
+  );
   const trail: string[] = [];
   page.on('framenavigated', (f) => {
     if (f === page.mainFrame()) trail.push(new URL(f.url()).pathname);
   });
   await page.goto('/app/home');
   await expect(page).toHaveURL((u) => u.pathname === '/finish-profile' && u.searchParams.get('returnTo') === '/account', { timeout: 20_000 });
-  // Slice B: with no dancer profile at all, the screen says what it does: set one up.
-  await expect(page.getByRole('heading', { name: 'Set up your dancer profile' })).toBeVisible();
+  // P491 W2: with no dancer profile at all, the poster screen offers "Set up my profile".
+  await expect(page.getByRole('heading', { name: /get you on the floor/ })).toBeVisible();
   expect(trail, 'the dancer area sent them to /account first').toContain('/account');
   await expectNoHorizontalScroll(page);
 });

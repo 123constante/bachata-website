@@ -207,11 +207,13 @@ export const JOIN_COPY = {
     body: (inviter: string | null) => `Someone already used this link with a different email. Ask ${inviterName(inviter)} for a new link.`,
   },
   noProfile: {
-    heading: `Your account has no dancer profile yet`,
-    body: `So it can${APOS}t join a team. Message us on WhatsApp and we${APOS}ll sort it out.`,
-    help: 'Message us on WhatsApp',
-    helpUrl: SIGNUP_HELP_WHATSAPP_URL,
+    stamp: 'Team invite',
+    heading: `You${APOS}re nearly on the team`,
+    kicker: 'One step left',
+    title: 'Set up your profile, then join',
+    home: 'Back to the calendar',
   },
+
 
   signOutFailed: 'You are still signed in. Check your connection and try again.',
   // A link that matches nothing has no sender to ask, so the one way to a new link is the existing help route.

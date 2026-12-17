@@ -1,7 +1,7 @@
 // Raffle winner page /raffle/win/:token: a small orchestrator over src/modules/raffle-win/**.
 // ISOLATION: no import from @/modules/dancer-app (see scripts/dancer-area-isolation-allowlist.json).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchRaffleBoard } from '@/hooks/useRaffleBoard';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
@@ -14,6 +14,7 @@ import { missingProfileFields, type ProfileField } from '@/modules/raffle-win/pr
 import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pickModel';
 import { FALLBACK_TITLE, type PickRefusal, type ShownRefusal } from '@/modules/raffle-win/pick/pickCopy';
 import { PickScreen } from '@/modules/raffle-win/pick/PickScreen';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { ProfileSteps, type ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
@@ -27,7 +28,7 @@ const FROM_AUTH_KEY = 'raffle_win_from_auth';
 // Same value as RAFFLE_FRESH_KEY in dancer-app/screens/home/raffleWinModel.ts (not imported: isolation).
 const FRESH_KEY = 'raffle_win_fresh';
 
-type Step = WinScreen | 'profile';
+type Step = WinScreen | 'profile' | 'setup';
 const ALL_FIELDS: ProfileField[] = ['avatar_url', 'first_name', 'dance_role', 'based_city_id', 'nationality', 'languages'];
 
 const readFromAuth = (): boolean => { try { return sessionStorage.getItem(FROM_AUTH_KEY) === '1'; } catch { return false; } };
@@ -38,16 +39,20 @@ const asRow = (d: unknown): Record<string, unknown> | null =>
   typeof d === 'object' && d !== null && !Array.isArray(d) && typeof (d as Record<string, unknown>).profile_id === 'string'
     ? (d as Record<string, unknown>) : null;
 
-/** Read the signed-in person's profile row; on failure ensure it exists and retry once; else null. */
-async function readProfile(): Promise<Record<string, unknown> | null> {
+/** Read the signed-in person's profile row; on failure ensure it exists and retry once. `hidden`: still no_profile after ensure. */
+async function readProfileState(): Promise<{ row: Record<string, unknown> | null; hidden: boolean }> {
   const attempt = async () => {
-    try { const r = await rpcLoose('my_dancer_edit_v1'); return r.error ? null : asRow(r.data); } catch { return null; }
+    try {
+      const r = await rpcLoose('my_dancer_edit_v1');
+      return { row: r.error ? null : asRow(r.data), hidden: /(^|[^a-z_])no_profile([^a-z_]|$)/.test(String(r.error?.message ?? '')) };
+    } catch { return { row: null, hidden: false }; }
   };
   const first = await attempt();
-  if (first) return first;
+  if (first.row) return first;
   try { await rpcLoose('ensure_my_dancer_profile_v1'); } catch { /* fall through */ }
   return attempt();
 }
+const readProfile = async () => (await readProfileState()).row;
 
 const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues> => {
   const s = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -172,7 +177,8 @@ export default function RaffleWin() {
     setNight(n); setTicked(false); setNudge(false); setBannerText(null); resetBeen();
     if (profileDone.current) { setStep('honest'); return; }
     setStep('loading');
-    const row = await readProfile();
+    const { row, hidden } = await readProfileState();
+    if (hidden) { setStep('setup'); return; }
     const miss = row ? missingProfileFields(row) : ALL_FIELDS;
     setInitial(initialFrom(row)); setMissing(miss); setIsNew(miss.length === ALL_FIELDS.length);
     if (miss.length === 0) { profileDone.current = true; setStep('honest'); } else setStep('profile');
@@ -258,6 +264,13 @@ export default function RaffleWin() {
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;
   else if (step === 'pick') {
     body = <PickScreen daysLeft={daysLeft} nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
+  } else if (step === 'setup') {
+    body = (
+      <div className="flex min-h-[100dvh] flex-col justify-center gap-3 bg-[#150a1c] p-3 text-[#f7ecd9]">
+        <SetupPromptCard />
+        <Link to="/" className="flex min-h-[48px] items-center justify-center rounded-xl border border-[#f7ecd9]/30 px-4 text-sm font-semibold">Back to the calendar</Link>
+      </div>
+    );
   } else if (step === 'profile' && user) {
     body = (
       <ProfileSteps missing={missing} isNewAccount={isNew} userId={user.id} initial={initial}

@@ -130,4 +130,19 @@ describe('RaffleWin orchestrator', () => {
     go(); await pickAndLock(); await confirm();
     expect(await screen.findByText('steps:nationality')).toBeTruthy();
   });
+  it('hidden own profile (no_profile after ensure) shows the setup card and a way out, no form', async () => {
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: null, error: { message: 'no_profile' } },
+      ensure_my_dancer_profile_v1: { data: { profile_id: 'p', created: false }, error: null } });
+    go(); await pickAndLock();
+    const go1 = await screen.findByTestId('setup-prompt-go');
+    expect(decodeURIComponent(go1.getAttribute('href') ?? '')).toContain('returnTo=/');
+    expect(screen.getByRole('link', { name: 'Back to the calendar' }).getAttribute('href')).toBe('/');
+    expect(screen.queryByText(/^steps:/)).toBeNull();
+  });
+  it('another profile read failure keeps the form', async () => {
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: null, error: { message: 'network' } } });
+    go(); await pickAndLock();
+    expect(await screen.findByText(/^steps:/)).toBeTruthy();
+    expect(screen.queryByTestId('setup-prompt-card')).toBeNull();
+  });
 });
