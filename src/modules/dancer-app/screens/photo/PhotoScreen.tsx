@@ -418,7 +418,9 @@ const PhotoScreen = () => {
   // facePhoto2, specs 3-6: a refused crop is its own card: rule, the refused crop with the reason, one button.
   const refused = face.v2 && face.frameRefusal ? face.frameRefusal : null;
 
-  const hasStatus = profileQuery.isError || profileQuery.isLoading || !online;
+  // Sign-up poster: offline on the preview is told on the preview itself (spec Offline), not in the status card above it.
+  const offlineHere = !online && !(signup && (phase === 'preview' || phase === 'saving'));
+  const hasStatus = profileQuery.isError || profileQuery.isLoading || offlineHere;
   return (
     <section
       data-testid="dancer-screen-photo"
@@ -450,7 +452,7 @@ const PhotoScreen = () => {
             </div>
           )}
           {profileQuery.isLoading && <p className={NOTE_MUTED}>Loading&hellip;</p>}
-          {!online && (
+          {offlineHere && (
             <p role="status" data-testid="photo-offline" className={NOTE_DANGER}>
               You are offline. You can still pick and crop a photo; saving needs a connection.
             </p>
@@ -462,7 +464,7 @@ const PhotoScreen = () => {
         /* Sign-up poster look (spec Photo-compulsory / Photo-refused / Camera-off): the photo is compulsory, so there is
            no skip and "Use this photo" stays off until a photo is cropped. Same inputs and handlers as below. */
         <div data-testid="photo-pick" className="grid gap-[12px]">
-          <p>{refusal ? 'Head and shoulders, facing the camera. This is how people find you.' : 'A photo is required. Partners and organisers need to know who you are.'}</p>
+          <p className="photo-signup-lead">{refusal ? 'Head and shoulders, facing the camera. This is how people find you.' : 'A photo is required. Partners and organisers need to know who you are.'}</p>
           {refusal && (
             <p role="alert" data-testid="photo-refusal" className="photo-signup-err">
               {refusal}
@@ -654,7 +656,12 @@ const PhotoScreen = () => {
                 {failure}
               </p>
             )}
-            {!online && (
+            {!online && signup && (
+              <p role="status" data-testid="photo-offline" className="photo-signup-offline">
+                You are offline. You can still pick and crop a photo; saving needs a connection.
+              </p>
+            )}
+            {!online && !signup && (
               <p className={NOTE_MUTED}>
                 Use this photo is off until you are back online.
               </p>

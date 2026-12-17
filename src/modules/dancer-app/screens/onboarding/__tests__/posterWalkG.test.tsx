@@ -24,15 +24,25 @@ describe('walk fixes G', () => {
     expect(screen.queryByText('Message us on WhatsApp')).toBeNull();
     expect(screen.getByTestId('onboarding-finish').textContent).toBe('Finish');
   });
-  it('offline on the photo step: the spec line, button disabled; online restores', () => {
+  it('a validation error (plain) has no WhatsApp button and no Try again', () => {
+    render(<PosterName profile={profile} busy={false} error="Display name must be 1 to 40 characters." plain onSubmit={() => {}} draftUser={null} />);
+    expect(screen.queryByText('Message us on WhatsApp')).toBeNull();
+    expect(screen.getByTestId('onboarding-continue').textContent).toBe('Continue');
+  });
+  it('a bio validation error (too long / has a link) stays plain', () => {
+    render(<PosterBio bio="x" link="" onBio={() => {}} onLink={() => {}} badLink={false} plain error="Your bio can be up to 1200 characters." onSkip={() => {}} onContinue={() => {}} />);
+    expect(screen.queryByText('Message us on WhatsApp')).toBeNull();
+    expect(screen.getByTestId('onboarding-finish').textContent).toBe('Finish');
+  });
+  it('the photo step no longer carries the offline line', () => {
     const set = (v: boolean) => Object.defineProperty(window.navigator, 'onLine', { value: v, configurable: true });
     set(false);
-    const { unmount } = render(<PosterPhoto photoUrl="https://x/y.jpg" onPickPhoto={() => {}} onContinue={() => {}} />);
-    expect(screen.getByText(/You are offline\. You can still pick and crop/)).toBeTruthy();
-    expect((screen.getByTestId('onboarding-continue') as HTMLButtonElement).disabled).toBe(true);
-    unmount();
-    set(true);
-    render(<PosterPhoto photoUrl="https://x/y.jpg" onPickPhoto={() => {}} onContinue={() => {}} />);
-    expect((screen.getByTestId('onboarding-continue') as HTMLButtonElement).disabled).toBe(false);
+    try {
+      render(<PosterPhoto photoUrl="https://x/y.jpg" onPickPhoto={() => {}} onContinue={() => {}} />);
+      expect(screen.queryByText(/You are offline/)).toBeNull();
+      expect((screen.getByTestId('onboarding-continue') as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      set(true);
+    }
   });
 });

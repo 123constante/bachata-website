@@ -345,6 +345,10 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     await toPreview();
     await act(async () => { window.dispatchEvent(new Event('offline')); });
     expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('photo-offline')).toBeTruthy();
+    expect(screen.getByTestId('photo-offline').textContent).toBe('You are offline. You can still pick and crop a photo; saving needs a connection.');
+    expect(screen.getAllByTestId('photo-offline')).toHaveLength(1);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(screen.queryByTestId('photo-offline')).toBeNull();
+    expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(false);
   });
 });
