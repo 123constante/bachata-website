@@ -49,10 +49,17 @@ export default {
       key: 'Ticket-offline', steps: [{ goto: TICKETS }, { waitText: 'We couldn\u2019t load your door codes just now. Your tickets are in your email.' }, { offline: true }, { clickRole: ['button', 'Try again'] }],
       reach: 'You are offline', rpc: rpc({ my_tickets_v1: () => ({ abort: true }) }), anchors: { mini: '[data-testid="tickets-mini"]' },
     },
-    // Needs a signed-out browser: screen-check.mjs always installs a signed-in session, and that file is outside this brief.
-    { key: 'Ticket-signed-out', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Sign in with the email you bought with.', rpc: {}, anchors: { mini: '[data-testid="tickets-mini"]' } },
+    // Signed out: the Tickets tab sends the visitor to /auth with returnTo=/app/tickets (AuthGuard). The mockup shows a typed email (no "Enter your email" line).
+    {
+      key: 'Ticket-signed-out', signedOut: true, steps: [{ goto: TICKETS }, { waitText: 'Your tickets' }, { fill: ['Email', 'ana@screen-check.example'] }],
+      reach: 'Sign in with the email you bought with.', rpc: {}, anchors: { go: '.ap-go' },
+    },
     { key: 'Home-error', steps: [{ goto: '/app' }], reach: 'We could not load your Home.', rpc: rpc({ my_dancer_edit_v1: () => ({ status: 500, body: { message: 'boom' } }) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
-    { key: 'Locked', steps: [{ goto: '/auth?next=%2Fapp%2Ftickets' }], reach: 'Too many tries. Send a new code to carry on.', rpc: {}, anchors: { mini: '[data-testid="tickets-mini"]' } },
+    // Signed out on the code step with the 3 wrong tries already used (MAX_WRONG_CODES): the code step reopens locked.
+    {
+      key: 'Locked', signedOut: true, steps: [{ goto: '/auth' }], reach: 'Too many tries. Send a new code to carry on.', rpc: {}, anchors: { go: '.ap-go' },
+      sessionStorage: { auth_code_step_v1: JSON.stringify({ email: 'ana@screen-check.example', mode: 'signin', at: Date.now() - 5000, wrong: 3 }) },
+    },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }.
   exceptions: [
@@ -69,9 +76,8 @@ export default {
     { case: 'Refunded', element: 'Nights you book show here', property: '*', reason: 'Owner has not decided what a refunded ticket shows; the app shows "No upcoming tickets" instead of the mockup card. Do not change until decided.' },
     { case: 'Ticket-option-3-big', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
     { case: 'Ticket-option-3-close', element: 'div.qr "Your QR code"', property: '*', reason: 'Mockup placeholder, fake-data text: the app draws the real QR.' },
-    { case: 'Home-error', element: 'a.da-tap "Home"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
-    { case: 'Home-error', element: 'a.da-tap "Nights"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
-    { case: 'Home-error', element: 'a.da-tap "Me"', property: '*', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
+    // The three icon-only tabs (label "a.da-tap", no own text) are exactly the extras; nothing else carries that label on this screen.
+    { case: 'Home-error', element: 'a.da-tap', property: 'present', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
     { case: 'Home-error', element: 'button.go "Try again"', property: 'y', reason: 'Owner 2026-12-17: tabs stay on the load-error screen' },
   ],
 };
