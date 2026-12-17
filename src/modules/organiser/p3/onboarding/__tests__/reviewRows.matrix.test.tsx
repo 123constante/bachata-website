@@ -118,7 +118,7 @@ function expected(code: string, state: State): Expect {
   }
   if (code === 'instagram') {
     return state === 'no_profile'
-      ? { path: /^\/app\/me\/edit\?focus=instagram&returnTo=/, testId: 'load-error' }
+      ? { path: /^\/app\/me\/edit\?focus=instagram&returnTo=/, testId: 'setup-prompt-card' }
       : { path: /^\/app\/me\/edit\?focus=instagram&returnTo=/, selector: '#instagram' };
   }
   if (code === 'org_city') return { path: /^\/account\/p3\/you\/page$/ };

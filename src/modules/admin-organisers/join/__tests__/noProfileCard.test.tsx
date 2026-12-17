@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // P491 W5a: the invite's no_profile screen is the setup card; the return path is the invite URL itself.
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
