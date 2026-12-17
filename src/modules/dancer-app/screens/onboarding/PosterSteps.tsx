@@ -165,7 +165,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }:
           Not listed? Message us and we add your city
         </a>
       ) : null}
-      <Foot error={error} plain={plain} busy={busy} disabled={!pick} why="Pick your city from the list to continue." onGo={submit} />
+      <Foot error={error} plain={plain} busy={busy} disabled={!pick} why={search.state === 'ok' && rows.length === 0 ? null : 'Pick your city from the list to continue.'} onGo={submit} />
     </>
   );
 };

@@ -85,7 +85,7 @@ export default {
     { key: 'Styles', steps: [{ goto: '/app/welcome' }, { waitText: 'Zouk' }, { clickRole: ['button', 'Zouk'] }], reach: 'Which styles do you dance?', rpc: base(AT_STYLES), anchors: ANCHORS },
     { key: 'Years', steps: [{ goto: '/app/welcome' }], reach: 'How long have you danced?', rpc: base(AT_YEARS), anchors: ANCHORS },
     { key: 'Partner-question', steps: [{ goto: '/app/welcome' }], reach: 'Looking for a dance partner?', rpc: base(AT_PARTNER), anchors: ANCHORS },
-    { key: 'Partner-sheet', steps: [{ goto: '/app/welcome' }, { clickRole: ['radio', 'Yes, I am'] }, { clickRole: ['button', 'Continue'] }, { waitText: 'Your ideal partner' }], reach: 'Your ideal partner', rpc: base(AT_PARTNER), anchors: ANCHORS },
+    { key: 'Partner-sheet', steps: [{ goto: '/app/welcome' }, { clickRole: ['radio', 'Yes, I am'] }, { clickRole: ['button', 'Continue'] }, { waitText: 'Your ideal partner' }], reach: 'Your ideal partner', rpc: base(AT_PARTNER), anchors: { face: ANCHORS.face } /* two main buttons (Continue under the sheet, Save): matched by text */ },
     { key: 'Photo-added', steps: [{ goto: '/app/welcome' }], reach: 'Take another', sessionStorage: PHOTO_BACK, rpc: base(WITH_PHOTO), anchors: ANCHORS },
     { key: 'Bio', steps: [{ goto: '/app/welcome' }, { waitText: 'Take another' }, { clickRole: ['button', 'Use this photo'] }], reach: 'Tell us about you', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS },
     {

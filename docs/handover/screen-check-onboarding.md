@@ -1,0 +1,42 @@
+# screen-check-onboarding handover [dispatch-ticket:dt_c0e0a97c29d2]
+
+Brief: `brief/screen-check-onboarding:docs/briefs/screen-check-onboarding.md` (Brief-version 1). Branch `claude/screen-check-onboarding`.
+
+## Done
+- 15 cases added to `scripts/screen-check.cases.mjs` (fake data only): Roles-once, Lead, Styles, Years, Partner-question,
+  Partner-sheet, Photo-added, Bio, Done, Loading, Back-again, No-city-match, Save-failed, Photo-refused, Camera-off.
+- App changes (poster switch only; all under `src/modules/dancer-app/`):
+  - Step 1 is now a poster step (`PosterRoles`: tall rows with a quiet line, shared `ROLE_ROW_TEXT` copy in `modelV3.ts`, pinned Continue + reason). The old `[data-testid="onboarding-roles"]` CSS never matched anything and is removed.
+  - New "Welcome back" screen (`PosterBackAgain`): a reload/return mid-flow (in-flow mark set, not back from the photo screen) says which question the person was on; "Carry on where I was" shows it.
+  - Loading: three skeleton rows and a pinned, disabled Continue, as drawn.
+  - Done: "Welcome to the <city> bachata scene." from the profile's city (falls back to the old line with no city).
+  - Bio: "Skip for now" sits in the foot, centred on the 354px button.
+  - No-city-match: the reason line is empty while "No match. Message us…" shows.
+  - Save error line: 6px/12px spacing for the shared error testid; WhatsApp link no 8px bottom gap.
+  - Partner sheet: h2/h3 line-height normal; Close in the spec face.
+  - Photo screen, sign-up pick state: column, spacing and pinned "Use this photo" as drawn (Photo-refused); new Camera-off state — when `navigator.permissions` says camera is `denied`, Take photo and the tip go and a red line says "Your camera is blocked. Choose a photo from your phone instead." The reason line is empty while an error line shows.
+  - Item 3: Photo-compulsory's `span` wrapper removed (circle words are the div's own text). Crop-photo / Offline / Photo-not-saved / Photo-added `div.face` text: exception (fake-data: the mockup's placeholder words where the photo goes).
+- Test: `__tests__/posterScreenCheck.test.tsx` (5 tests; the face test fails on the unfixed code).
+
+## Cases, one line each (final run, see bottom)
+- Name, City, Lead, Years, Partner-question, Roles-once, Photo-added, Bio, Done, Loading, Back-again: match.
+- Photo-compulsory, Crop-photo, Offline, Photo-not-saved: match (face own-text cleared / excepted as above).
+- Styles: chip widths 2-3px over tolerance on the longest labels (`Bachata Tradicional` 200 vs 197.4, `Salsa On1` x). Font metrics: the app's "Bricolage Poster" face draws some glyphs wider than the spec's face; switching the chips to "Bricolage Grotesque" made them 4-7px wider (that face is not what rendered the spec here), and padding cannot fix a per-glyph difference. NEEDS OWNER: accept, or supply the spec's exact font.
+- Partner-sheet: same font-metric chip widths (Classes/Competition/Either/5+), same cause. NEEDS OWNER.
+- No-city-match, Save-failed: the spec draws no "n of 9" counter on these states; the app shows it. NEEDS OWNER (hide the counter on error states, or add an exception).
+- Photo-refused, Camera-off: the spec draws no back arrow and no "8 of 9" on these states. Back arrow could take the existing owner exception; the counter needs an owner call. NEEDS OWNER.
+
+## Verified on real data
+- Shapes surveyed: none in prod (brief: no prod reads). Fake profiles per step (empty roles, name only, name+city, +role, +styles, +year, all + photo), empty city search, rate_limited save, undecodable file, camera permission denied, never-answering profile read.
+- Checks run: every case in `scripts/screen-check.cases.mjs` (21), `npm run typecheck` 0 errors, `npx tsc --noEmit -p .` 0 errors, `npm run check:mojibake` clean, vitest onboarding + photo folders (337 tests) pass, screen-check self-test ok.
+- NOT verified: real prod data shapes; CI on the PR; Vercel preview.
+
+## Phone QA
+- Sizes checked: 390x844 (screen-check viewport, headless chromium).
+- Walked: the 21 cases by script plus screenshots looked at for Partner-sheet.
+- Not verified: side-by-side look of every screenshot; a real phone; camera-denied on a real phone browser.
+
+## Not verified / notes
+- No PR opened: `gh` porcelain and `gh api` are both off-limits for this worker. Needs owner/orchestrator: open the PR from `claude/screen-check-onboarding`.
+- Back-again changes what a mid-flow reload shows (an extra tap). Approved spec, but a behaviour change: worth the owner's phone test.
+- Minutes spent: ~95. Redos: 2 (chip font tried both ways; shared dev server restarted with the fake Supabase env).

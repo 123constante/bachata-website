@@ -75,8 +75,8 @@
   color: #6b645b; font-family: inherit; font-size: 14px; font-weight: 400; text-align: center;
 }
 .dancer-app[data-look="poster"] .poster-signup-smid { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 4px 4px 0; }
-.dancer-app[data-look="poster"] .poster-signup-smid h2 { margin: 4px 0; font-size: 22px; line-height: 26px; font-weight: 700; color: #151311; }
-.dancer-app[data-look="poster"] .poster-signup-smid h3 { margin: 12px 0 8px; font-size: 14px; line-height: 17px; font-weight: 700; color: #151311; }
+.dancer-app[data-look="poster"] .poster-signup-smid h2 { margin: 4px 0; font-size: 22px; line-height: normal; font-weight: 700; color: #151311; }
+.dancer-app[data-look="poster"] .poster-signup-smid h3 { margin: 12px 0 8px; font-size: 14px; line-height: normal; font-weight: 700; color: #151311; }
 .dancer-app[data-look="poster"] .poster-signup-sheet > .poster-signup-foot { margin: auto 0 0; }
 
 /* S5b2 (flags.dancerSignupPoster): photo and bio, spec cases Photo-compulsory, Photo-added, Bio, Bad-link. */
@@ -122,11 +122,14 @@
 /* Walk fixes G (flags.dancerSignupPoster), spec cases Save-failed, Offline. */
 /* 3: the mockup pads 18px at the sides; the app shell's .da-content gives 12px, so the frame takes the other 6px. */
 .dancer-app[data-look="poster"] .poster-signup { margin-left: 6px; margin-right: 6px; }
-/* 4: step 1's error line is the shared ErrorLine (a grey lead-line paragraph here); draw it as the spec .err, red 14px/600. */
-.dancer-app[data-look="poster"] .poster-signup-mid > [data-testid="onboarding-error"] { margin: 0 0 12px; font-size: 14px; line-height: normal; font-weight: 600; color: #b3200f; }
-/* 4: the quiet WhatsApp button (a link) sits under the error line and above the pinned main button; roles has no pinned foot, so it spaces itself. */
+/* 4: the save error line (testid onboarding-error) is the spec .err, red 14px/600, 12px under (spec Save-failed). The spec's 6px top
+   margin collapses into the box above; this flex column adds margins, so 4px keeps the line at the drawn y. */
+.dancer-app[data-look="poster"] .poster-signup-mid > [data-testid="onboarding-error"] { margin: 4px 0 12px; font-size: 14px; line-height: normal; font-weight: 600; color: #b3200f; }
+/* 4: the quiet WhatsApp button (a link) sits under the error line and above the pinned main button. */
 .dancer-app[data-look="poster"] .poster-signup-mid > a.poster-signup-q[data-testid="poster-save-help"] { text-decoration: none; margin-bottom: 0; }
 .dancer-app[data-look="poster"] .poster-signup-mid > p:has(+ .poster-signup-face) { margin-bottom: 12px; }
 /* The spec link is "Bricolage Grotesque", system-ui; the frame's "Bricolage Poster" face made it 7px wider. */
 .dancer-app[data-look="poster"] .poster-signup-mid > .poster-signup-q,
 .dancer-app[data-look="poster"] .poster-signup-foot > .poster-signup-q { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+/* The sheet's Close is "Bricolage Grotesque", system-ui as drawn; the frame's "Bricolage Poster" face made it 2px wider (spec Partner-sheet). */
+.dancer-app[data-look="poster"] .poster-signup-close { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
