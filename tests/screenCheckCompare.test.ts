@@ -29,7 +29,7 @@ describe('screen-check comparer', () => {
 
   it('matches by text, same tag first (button over its inner span), anchors for textless boxes', () => {
     const spec = [el({ tag: 'button', text: 'Go', cls: 'o' }), el({ tag: 'div', cls: 'face on', text: '' })];
-    const built = [el({ id: 1, tag: 'span', text: 'Go', ancestors: [2] }), el({ id: 2, tag: 'button', text: 'Go', kind: 'button' }), el({ id: 3, tag: 'div', text: '', kind: 'box', anchor: 'face' })];
+    const built = [el({ id: 1, tag: 'span', text: '', kind: 'box', ancestors: [2] }), el({ id: 2, tag: 'button', text: 'Go', kind: 'button' }), el({ id: 3, tag: 'div', text: '', kind: 'box', anchor: 'face' })];
     const { pairs, missing, extras } = matchElements(spec, built, { face: '.x' });
     expect(pairs.map((p: { built: El }) => p.built.id)).toEqual([3, 2]);
     expect(missing).toEqual([]);
@@ -96,10 +96,28 @@ describe('screen-check: no false pass (review 3463-r1)', () => {
     ]);
   });
 
-  it('B4: the inner label of a matched button is not an extra', () => {
+  it('B4: an inner element with no own text of a matched button is not an extra', () => {
     const spec = [el({ tag: 'button', text: 'Next' })];
-    const built = [el({ id: 1, tag: 'button', kind: 'button', text: 'Next' }), el({ id: 2, tag: 'span', text: 'Next', ancestors: [1] })];
+    const built = [el({ id: 1, tag: 'button', kind: 'button', text: 'Next' }), el({ id: 2, tag: 'span', text: '', kind: 'box', ancestors: [1] })];
     expect(lines(spec, built)).toEqual([]);
+  });
+
+  it('own text: <span><b>A</b>B<u>C</u></span> matches its spec (own text "B", children their own)', () => {
+    const spec = [el({ tag: 'span', text: 'B' }), el({ tag: 'b', text: 'A' }), el({ tag: 'u', text: 'C' })];
+    const built = [el({ id: 1, tag: 'span', text: 'B' }), el({ id: 2, tag: 'b', text: 'A', ancestors: [1] }), el({ id: 3, tag: 'u', text: 'C', ancestors: [1] })];
+    expect(lines(spec, built)).toEqual([]);
+  });
+
+  it('own text: a child line added inside a paired element is an extra', () => {
+    const spec = [el({ tag: 'div', cls: 'card', text: 'Title' })];
+    const built = [el({ id: 1, tag: 'div', cls: 'card', text: 'Title' }), el({ id: 2, tag: 'p', text: 'Added', ancestors: [1] })];
+    expect(lines(spec, built)).toEqual(['C, p "Added", present, absent, extra line']);
+  });
+
+  it('own text: a child button added inside a paired element is an extra', () => {
+    const spec = [el({ tag: 'div', text: 'Title' })];
+    const built = [el({ id: 1, tag: 'div', text: 'Title' }), el({ id: 2, tag: 'button', kind: 'button', text: 'Extra', ancestors: [1] })];
+    expect(lines(spec, built)).toEqual(['C, button "Extra", present, absent, extra button']);
   });
 
   it('S1: a textless textarea, mini button or qr box is compared by box, or reported missing', () => {
@@ -138,5 +156,21 @@ describe('screen-check collect (in-page)', () => {
     vi.stubGlobal('scrollX', 0);
     vi.stubGlobal('scrollY', 0);
     expect(collect().map((e: El) => e.text)).toEqual(['Hello']);
+  });
+
+  it('own text: only direct text nodes, trimmed, joined by one space, first 120 chars; inputs empty', () => {
+    const body = { tagName: 'BODY', parentElement: null, style: {} };
+    const node = (t: string) => ({ nodeType: 3, textContent: t });
+    const kid = { nodeType: 1, textContent: 'A' };
+    const mk = (tagName: string, childNodes: unknown[], innerText: string) => ({
+      tagName, parentElement: body, style: {}, className: '', type: '', innerText, childNodes, getAttribute: () => null,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 20 }),
+    });
+    const els = [mk('SPAN', [kid, node(' B '), kid, node('C')], 'A B C'), mk('P', [node('x'.repeat(200))], 'x'), mk('INPUT', [], 'v')];
+    vi.stubGlobal('document', { body: { ...body, querySelectorAll: () => els }, documentElement: null });
+    vi.stubGlobal('getComputedStyle', () => ({ visibility: 'visible', display: 'block', opacity: '1' }));
+    vi.stubGlobal('scrollX', 0);
+    vi.stubGlobal('scrollY', 0);
+    expect(collect().map((e: El) => e.text)).toEqual(['B C', 'x'.repeat(120), '']);
   });
 });

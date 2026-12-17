@@ -44,7 +44,7 @@ export function collect() {
     ids.set(el, id);
     out.push({
       id: id++, tag, cls: typeof el.className === 'string' ? el.className : '', ancestors,
-      text: tag === 'input' || tag === 'textarea' ? '' : el.innerText ?? '', kind: isButton ? 'button' : own ? 'line' : 'box',
+      text: tag === 'input' || tag === 'textarea' ? '' : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean).join(' ').slice(0, 120), kind: isButton ? 'button' : own ? 'line' : 'box',
       anchor: el.getAttribute('data-screen-check') || null,
       x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
       fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, color: cs.color,
