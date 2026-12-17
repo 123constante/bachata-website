@@ -19,6 +19,8 @@ vi.mock('@/lib/featureFlags', async (importOriginal) => ({
 }));
 
 import { renderInShell, resetShell } from '../renderInShell';
+import { DancerApiError } from '../../api/errors';
+import { createFakeBackend } from '../../api/fakeBackend';
 
 afterEach(() => { cleanup(); resetShell(); h.poster = true; });
 
@@ -39,5 +41,29 @@ describe('/app/tickets, Layout C on', () => {
     h.poster = false;
     const r = renderInShell({ path: '/app/tickets', backend: { shape: 'nameCityOnly' } });
     await waitFor(() => expect(r.location()).toBe('/app/home'));
+  });
+});
+
+const failProfileRead = (b: ReturnType<typeof createFakeBackend>) => {
+  b.fetchMyDancerEdit = async () => { throw new DancerApiError('unknown', 'network'); };
+};
+
+describe('/app/home load error (poster look)', () => {
+  it('poster ON: bottom tabs show, header hidden', async () => {
+    const backend = createFakeBackend();
+    failProfileRead(backend);
+    renderInShell({ path: '/app/home', backend });
+    await screen.findByTestId('home-error-poster', {}, { timeout: 8000 });
+    expect(screen.getByTestId('dancer-app-tab-home')).toBeTruthy();
+    expect(screen.queryByTestId('dancer-app-header')).toBeNull();
+  });
+  it('poster OFF: the old error screen, header and tabs as today', async () => {
+    h.poster = false;
+    const backend = createFakeBackend();
+    failProfileRead(backend);
+    renderInShell({ path: '/app/home', backend });
+    await screen.findByTestId('dancer-app-header');
+    expect(screen.queryByTestId('home-error-poster')).toBeNull();
+    expect(screen.getByTestId('dancer-app-tab-home')).toBeTruthy();
   });
 });

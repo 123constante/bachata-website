@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const h = vi.hoisted(() => ({ poster: true, onboarding: true }));
+const h = vi.hoisted(() => ({ poster: true, onboarding: true, postpay: true }));
 const fetchMyTickets = vi.hoisted(() => vi.fn());
 const fetchOrderQr = vi.hoisted(() => vi.fn());
 const readOrderStatus = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { publicTicketing: true, get dancerSignupPoster() { return h.poster; } } }));
+vi.mock('@/lib/postpayTicketsTabFlag', () => ({ get POSTPAY_TICKETS_TAB_ENABLED() { return h.postpay; } }));
 vi.mock('@/lib/buyerOnboardingFlag', () => ({ get BUYER_ONBOARDING_ENABLED() { return h.onboarding; } }));
 vi.mock('@/modules/tickets/myTicketsApi', () => ({ fetchMyTickets, fetchOrderQr }));
 vi.mock('@/modules/tickets/ticketCheckoutApi', () => ({ readOrderStatus }));
@@ -34,9 +35,9 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
 const own = (tickets: unknown[]) => fetchMyTickets.mockResolvedValue({ kind: 'ok', reply: { tickets, truncated: false, totalCount: tickets.length } });
 
 const Where = () => { const l = useLocation(); return <div data-testid="where">{`${l.pathname}${l.search}`}</div>; };
-const mount = (incomplete = true) =>
+const mount = (incomplete = true, url = '/app/tickets') =>
   render(
-    <MemoryRouter initialEntries={['/app/tickets']}>
+    <MemoryRouter initialEntries={[url]}>
       <ProfileSheetProvider incomplete={incomplete} viewOnly={false}>
         <Routes>
           <Route path="/app/tickets" element={<TicketsScreen />} />
@@ -50,6 +51,7 @@ const settle = () => act(async () => { await Promise.resolve(); await Promise.re
 beforeEach(() => {
   h.poster = true;
   h.onboarding = true;
+  h.postpay = true;
   sessionStorage.clear();
   fetchMyTickets.mockReset();
   own([]);
@@ -92,7 +94,7 @@ describe('flag ON + unfinished profile', () => {
     fireEvent.click(mini);
     expect(screen.getByTestId('tickets-door-view')).toBeTruthy();
     expect(document.body.textContent).not.toContain(TOKEN);
-    fireEvent.click(screen.getByTestId('tickets-door-close'));
+    fireEvent.click(screen.getByTestId('tickets-big-close'));
     expect(screen.queryByTestId('tickets-door-view')).toBeNull();
   });
 
@@ -159,7 +161,7 @@ describe('flag ON + unfinished profile', () => {
     own([row('1', { date: null })]);
     mount();
     const mini = await screen.findByTestId('tickets-mini');
-    expect(screen.queryByTestId('tickets-mini-date')).toBeNull();
+    expect(mini.textContent).toBe(`Night 1${POSTER_COPY.tapToShow}`);
     fireEvent.click(mini);
     expect(screen.getByTestId('tickets-door-view')).toBeTruthy();
   });
@@ -203,10 +205,47 @@ describe('flag ON + unfinished profile', () => {
     expect(screen.getByTestId('tickets-profile-box')).toBeTruthy();
   });
 
-  it('the locked Home peek opens the existing sheet', async () => {
-    mount();
+  it('the locked Home peek opens the existing sheet (after-payment URL only)', async () => {
+    mount(true, '/app/tickets?o=order-1');
     fireEvent.click(await screen.findByTestId('tickets-home-peek'));
     expect(screen.getByTestId('profile-sheet')).toBeTruthy();
+  });
+
+  it('no after-payment URL: no Home peek', async () => {
+    mount();
+    await screen.findByTestId('tickets-profile-box');
+    expect(screen.queryByTestId('tickets-home-peek')).toBeNull();
+  });
+
+  it('small card: title, bare date text and last line sit in ONE span, no separate date span', async () => {
+    own([row('1', { date: '2026-12-19', title: 'Example night' })]);
+    mount();
+    const mini = await screen.findByTestId('tickets-mini');
+    const spans = mini.querySelectorAll('span:not(.dt-mini-qr)');
+    expect(spans.length).toBe(1);
+    expect(spans[0].querySelector('span')).toBeNull();
+    expect(spans[0].textContent).toBe(`Example nightSat 19 Dec${POSTER_COPY.tapToShow}`);
+    expect(screen.queryByTestId('tickets-mini-date')).toBeNull();
+  });
+
+  it('door view from the small card is a light card with Close, moves focus to Close on open, returns focus on close', async () => {
+    own([row('1', { date: '2026-12-19', title: 'Example night' })]);
+    mount();
+    const mini = await screen.findByTestId('tickets-mini');
+    mini.focus();
+    fireEvent.click(mini);
+    const door = screen.getByTestId('tickets-door-view');
+    expect(door.getAttribute('role')).toBe('dialog');
+    expect(door.className).toContain('dt-door-poster');
+    expect(door.textContent).toContain('Show this at the door');
+    expect(screen.getByTestId('tickets-big-close').textContent).toBe('Close');
+    expect(document.activeElement).toBe(screen.getByTestId('tickets-big-close'));
+    fireEvent.click(screen.getByTestId('tickets-big-close'));
+    expect(screen.queryByTestId('tickets-door-view')).toBeNull();
+    expect(document.activeElement).toBe(mini);
+    fireEvent.click(mini);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('tickets-door-view')).toBeNull();
   });
 });
 

@@ -1,9 +1,9 @@
 /* Sign-up poster look, S8: Home load-error screen. Spec: docs/design/signup-poster/spec/Home-error.json (branch brief/signup-poster). Every rule scoped to .hep. */
-.hep{display:flex;flex-direction:column;min-height:calc(100dvh - 32px);padding:14px 18px 10px;background:#f2eadb;color:#151311;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.hep{display:flex;flex-direction:column;min-height:calc(100dvh - var(--da-tabs-h, 90px) - env(safe-area-inset-bottom));margin:-12px -12px -16px;line-height:normal;padding:14px 18px 10px;box-sizing:border-box;background:#f2eadb;color:#151311;font-family:"Bricolage Grotesque",system-ui,sans-serif}
 .hep .top{display:flex;gap:10px;height:44px}
 .hep .mid{flex:1;padding:0 4px 4px 0}
 .hep h1{font-size:30px;line-height:33px;font-weight:800;margin:18px 0 8px}
-.hep .mid p{margin:0 0 18px;color:#6b645b;font-size:16px}
+.hep .mid p{line-height:normal;margin:0 0 18px;color:#6b645b;font-size:16px}
 .hep .mid p.err{margin:6px 0 12px;color:#b3200f;font-size:14px;font-weight:600}
 .hep .go{display:block;width:100%;height:54px;margin:8px 0 0;padding:1px 6px;background:#e23a24;color:#fff;border:2px solid #151311;border-radius:999px;font:800 17px "Bricolage Grotesque",system-ui,sans-serif;text-align:center}
 .hep .why{margin:6px 0 0;min-height:18px;color:#6b645b;font-size:13px;text-align:center}

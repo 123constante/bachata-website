@@ -103,7 +103,9 @@ export const DancerAppShell = () => {
   const { focus, notNowTo, bare } = shellChrome(pathname, search, candidate ? profile.data : null, flags.dancerSignupPoster);
   const active = activeTabFor(pathname);
   // dancerSignupPoster: no shell header on focus screens, nor on /app/tickets while the profile is unfinished (tabs stay).
-  const hideHeader = bare || (flags.dancerSignupPoster && incomplete && active === 'tickets');
+  // The Home load-error screen (poster look) has no header but keeps the bottom tabs (owner 2026-12-17: no Back button in the installed app).
+  const homeError = flags.dancerSignupPoster && active === 'home' && profile.isError && !noProfile;
+  const hideHeader = bare || homeError || (flags.dancerSignupPoster && incomplete && active === 'tickets');
   // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
   const chatFocus = isPartyChatPath(pathname);
   const guardRef = useRef<LeaveGuard | null>(null);
@@ -185,7 +187,12 @@ export const DancerAppShell = () => {
           <Outlet />
         </TeaserContext.Provider>
       </div>
-      {!focus && !chatFocus && (
+      {!focus && !chatFocus && posterHold && active === 'tickets' && (
+        <nav className="dt-ptabs" aria-label="Dancer app" data-testid="dancer-app-tabs">
+          {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => <PosterTab key={tab.id} tab={tab} isActive={active === tab.id} />)}
+        </nav>
+      )}
+      {!focus && !chatFocus && !(posterHold && active === 'tickets') && (
         <PosterStrip>
         <nav
           className={GIG_POSTER_ENABLED ? 'gp-bb' : ticketsOn && !teaser && !DANCER_LAYOUT_C_ENABLED ? 'da-tabs dt-tabs-5' : 'da-tabs'}
@@ -249,6 +256,29 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
       {marked && !poster && <Lock aria-hidden="true" className="tz-tab-lock" style={{ width: 11, height: 11 }} />}
       <span>{tab.label}</span>
     </Link>
+  );
+};
+
+/**
+ * Sign-up poster, unfinished profile on /app/tickets: the four plain tab words from the approved
+ * screen. The open tab is bold; every other one is locked and opens the same "What are you?" sheet.
+ * Spans with role="link" (not links): the approved screen has words, not buttons.
+ */
+const PosterTab = ({ tab, isActive }: { tab: DancerTab; isActive: boolean }) => {
+  const sheet = useProfileSheet();
+  if (isActive) return <b aria-current="page" data-testid={`dancer-app-tab-${tab.id}`}>{tab.label}</b>;
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      aria-label={`${tab.label}, locked: finish your profile to unlock`}
+      data-testid={`dancer-app-tab-${tab.id}`}
+      data-locked="true"
+      onClick={sheet.open}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet.open(); } }}
+    >
+      {tab.label} {'\u{1F512}'}
+    </span>
   );
 };
 
