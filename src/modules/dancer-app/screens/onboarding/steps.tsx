@@ -6,6 +6,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { APP_WELCOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { DISPLAY_NAME_MAX, ROLE_CHOICES } from './model';
 import { LINK_PRIMARY } from '../blocks';
+import { firstNameProblem } from '@/lib/firstNameRule';
 import { Chip, ErrorLine, Field, PrimaryButton, Question, Reason, Tag, WRAP, textInput } from './ui';
 
 /**
@@ -36,7 +37,8 @@ export type CardProps = {
 export const NameCard = ({ profile, busy, error, onSubmit, tag }: CardProps) => {
   const [first, setFirst] = useState(profile.first_name ?? '');
   const [display, setDisplay] = useState(profile.display_name ?? '');
-  const ready = first.trim() !== '';
+  const problem = firstNameProblem(first, 'Enter your first name to continue.');
+  const ready = problem === null;
   const submit = () => {
     if (ready && !busy) onSubmit({ first_name: first.trim(), display_name: display.trim() });
   };
@@ -61,7 +63,7 @@ export const NameCard = ({ profile, busy, error, onSubmit, tag }: CardProps) => 
       <PrimaryButton busy={busy} disabled={!ready} onClick={submit}>
         Continue
       </PrimaryButton>
-      {!ready ? <Reason>Enter your first name to continue.</Reason> : null}
+      {problem ? <Reason>{problem}</Reason> : null}
     </>
   );
 };

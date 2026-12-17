@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../../api/messageUs';
 import type { DancerDelta, MyDancerEdit } from '../../../api/types';
 import { ROLE_CHOICES } from '../model';
+import { firstNameProblem } from '@/lib/firstNameRule';
 
 /** Neon Night (D1) look for the pre stage: name, city, lead/follow. Same state and save payloads as NameCard/CityCard/RoleCard (steps.tsx); look only, no auth logic. */
 
@@ -38,7 +39,8 @@ const Foot = ({ busy, error, disabled, reason, onContinue }: { busy: boolean; er
 
 export const NameNeon = ({ profile, busy, error, onSubmit }: NeonAuthProps) => {
   const [first, setFirst] = useState(profile.first_name ?? '');
-  const ready = first.trim() !== '';
+  const problem = firstNameProblem(first, 'Enter your first name to continue.');
+  const ready = problem === null;
   // The display name is not asked here: it is sent back unchanged so saving never wipes it.
   const submit = () => {
     if (ready && !busy) onSubmit({ first_name: first.trim(), display_name: (profile.display_name ?? '').trim() });
@@ -52,7 +54,7 @@ export const NameNeon = ({ profile, busy, error, onSubmit }: NeonAuthProps) => {
     <>
       <Head title="What do we call you?" sub="Your first name is enough." />
       <input className="fld" data-testid="onboarding-first-name" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
-      <Foot busy={busy} error={error} disabled={!ready} reason="Enter your first name to continue." onContinue={submit} />
+      <Foot busy={busy} error={error} disabled={!ready} reason={problem ?? ""} onContinue={submit} />
     </>
   );
 };

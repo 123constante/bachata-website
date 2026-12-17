@@ -9,6 +9,7 @@ import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_
 import { useLazy } from './useLazy';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
+import { firstNameProblem } from '@/lib/firstNameRule';
 
 /*
  * Sign-up poster steps 2-7 and the finished screen (flags.dancerSignupPoster), spec cases Name, City,
@@ -65,7 +66,8 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
     setFirstState(v);
     writePosterDraft(draftUser, 'name', { first: v }, profile.first_name);
   };
-  const ready = first.trim() !== '';
+  const problem = firstNameProblem(first, 'Enter your first name to continue.');
+  const ready = problem === null;
   const submit = () => {
     if (ready && !busy) onSubmit({ first_name: first.trim() });
   };
@@ -78,7 +80,7 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
     <>
       <Head title="What do we call you?" line="Your first name is enough." />
       <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
-      <Foot error={error} plain={plain} busy={busy} disabled={!ready} why="Enter your first name to continue." onGo={submit} />
+      <Foot error={error} plain={plain} busy={busy} disabled={!ready} why={problem} onGo={submit} />
     </>
   );
 };
