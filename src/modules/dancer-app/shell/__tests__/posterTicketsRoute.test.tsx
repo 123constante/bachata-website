@@ -45,7 +45,7 @@ describe('/app/tickets, Layout C on', () => {
 });
 
 const failProfileRead = (b: ReturnType<typeof createFakeBackend>) => {
-  b.fetchMyDancerEdit = async () => { throw new DancerApiError('network', 'network'); };
+  b.fetchMyDancerEdit = async () => { throw new DancerApiError('unknown', 'network'); };
 };
 
 describe('/app/home load error (poster look)', () => {
