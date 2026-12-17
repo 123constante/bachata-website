@@ -143,6 +143,12 @@ Photo-not-saved, div.face "Your photo", text, Your photo, (none)
 Photo-not-saved: 1 differences (3 textless layout boxes not compared)
 ```
 
+### Review 3474-r1 fix (dt_53206cfc73a2)
+- standIn now requires the descendant to have a transparent background and zero margin; otherwise pair as before.
+- A used stand-in no longer exempts buttons inside it (`paired` excludes stand-in wrappers), so a textless icon button inside is still an extra.
+- 3 tests added (inner background, inner margin, icon button): all 3 fail on the previous branch code, 26/26 pass now. Self-test ok. `npm run typecheck`: 0 errors.
+- Both case files rerun on this code: the "After" list above is unchanged line for line.
+
 ## Differences left, one line each
 - Ticket-option-3 / -close: gone (were the wrapper artefact).
 - Crop-photo, Offline, Photo-not-saved: wrapper artefact gone; one left each, `div.face "Your photo"` own text is empty in the app (text sits in a child). Not seen on screen: the words are shown. A face-photo own-text artefact (same family, different shape: textless built box vs spec box that holds the text), not covered by this brief.

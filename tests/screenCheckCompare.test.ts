@@ -166,6 +166,19 @@ describe('screen-check: wrapper stand-in', () => {
     expect(lines([btnSpec], [wrapper({ h: 40 }), inner()])).toEqual(['C, button.b "Crop", height, 54, 40']);
   });
 
+  it('inner red background is still a difference (no stand-in)', () => {
+    expect(lines([btnSpec], [wrapper(), inner({ backgroundColor: 'rgb(255, 0, 0)' })]).length).toBeGreaterThan(0);
+  });
+
+  it('inner 20px margin is still a difference (no stand-in)', () => {
+    expect(lines([btnSpec], [wrapper(), inner({ margin: '20px' })]).length).toBeGreaterThan(0);
+  });
+
+  it('a textless icon button inside a stand-in wrapper is still an extra', () => {
+    const icon = el({ id: 4, tag: 'button', kind: 'button', text: '', x: 330, y: 610, w: 30, h: 30, ancestors: [1], backgroundColor: 'rgba(0, 0, 0, 0)' });
+    expect(lines([btnSpec], [wrapper(), inner(), icon]).some((l: string) => l.endsWith('present, absent, extra button'))).toBe(true);
+  });
+
   it('a > svg + span matches a tab spec (svg is not collected, so one text descendant)', () => {
     const spec = el({ tag: 'a', cls: 'tab', text: 'Home', x: 0, y: 780, w: 97, h: 64, ...textStyle });
     const built = [wrapper({ tag: 'a', x: 0, y: 780, w: 97, h: 64, backgroundColor: 'rgba(0, 0, 0, 0)' }), inner({ text: 'Home', x: 30, y: 820, w: 36, h: 14 })];

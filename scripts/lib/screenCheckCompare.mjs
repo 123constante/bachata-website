@@ -73,7 +73,12 @@ export function matchElements(specEls, builtEls, anchors = {}) {
   const pairs = [];
   const missing = [];
   const layout = [];
+  const standIns = new Set();
+  const plain = (e) => (e.backgroundColor === undefined || /^(transparent|rgba\(0, 0, 0, 0\))$/.test(String(e.backgroundColor).trim()))
+    && (sides(e.margin ?? '0px') ?? [1]).every((n) => n === 0);
   const standIn = (d, s) => {
+    // The descendant's own background and margin are dropped by the merge, so only a plain one may stand in.
+    if (!plain(d)) return null;
     let best = null;
     for (const w of builtEls) {
       if (!free(w) || norm(w.text) !== '' || !d.ancestors.includes(w.id)) continue;
@@ -114,12 +119,14 @@ export function matchElements(specEls, builtEls, anchors = {}) {
     // standIn: a free wrapper with no own text and exactly one text-bearing descendant (this one) stands
     // for the label when its box is closer to the spec box than the descendant's own box.
     const stand = b && b.ancestors?.length ? standIn(b, s) : null;
-    if (stand) { used.add(stand.wrapperId); take(s, stand.merged); used.add(b.id); }
+    if (stand) { used.add(stand.wrapperId); standIns.add(stand.wrapperId); take(s, stand.merged); used.add(b.id); }
     else if (b) take(s, b); else missing.push(s);
   }
   // Text is own text, so a paired parent says nothing about its children: only an empty-text button inside one is exempt.
   const inside = (e, ids) => (e.ancestors ?? []).some((a) => ids.has(a));
-  const extraOf = (e) => !used.has(e.id) && ((e.kind === 'button' && (norm(e.text) !== '' || !inside(e, used))) || (e.kind === 'line' && norm(e.text) !== ''));
+  // A stand-in wrapper pairs no element of its own, so it exempts nothing inside it.
+  const paired = new Set([...used].filter((i) => !standIns.has(i)));
+  const extraOf = (e) => !used.has(e.id) && ((e.kind === 'button' && (norm(e.text) !== '' || !inside(e, paired))) || (e.kind === 'line' && norm(e.text) !== ''));
   const extraIds = new Set(builtEls.filter(extraOf).map((e) => e.id));
   // One line per extra: an extra button's inner label is not reported again.
   const extras = builtEls.filter((e) => extraIds.has(e.id) && !inside(e, extraIds));
