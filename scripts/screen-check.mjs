@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isEntryPoint } from './lib/entry-point.mjs';
-import { applyExceptions, diffCase, formatDiff } from './lib/screenCheckCompare.mjs';
+import { applyExceptions, diffCase, formatDiff, matchElements } from './lib/screenCheckCompare.mjs';
 
 export const VIEWPORT = { width: 390, height: 844 };
 export const FAKE_ORIGIN = 'https://screencheckfakenotaproject.supabase.co';
@@ -19,22 +19,32 @@ const USER_ID = '11111111-1111-4111-8111-111111111111';
 
 class CannotRun extends Error {}
 
-/** In the page: every visible element with its box (document coords) and computed style. */
-function collect() {
+/** In the page: every visible element with its box (document coords), computed style and the ids of
+ * its collected ancestors. Self-contained (it runs through page.evaluate). */
+export function collect() {
   const out = [];
+  const ids = new Map();
   let id = 0;
+  // opacity is not inherited: an element under an opacity:0 ancestor is invisible too.
+  const faded = (el) => {
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) if (Number(getComputedStyle(p).opacity) === 0) return true;
+    return false;
+  };
   for (const el of document.body.querySelectorAll('*')) {
     if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'svg', 'path', 'BR'].includes(el.tagName)) continue;
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    if (r.width <= 1 || r.height <= 1 || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+    if (r.width <= 1 || r.height <= 1 || cs.visibility === 'hidden' || cs.display === 'none' || faded(el)) continue;
     const tag = el.tagName.toLowerCase();
     if (tag === 'input' && ['file', 'hidden'].includes(el.type)) continue;
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const isButton = tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button';
+    const ancestors = [];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (ids.has(p)) ancestors.push(ids.get(p));
+    ids.set(el, id);
     out.push({
-      id: id++, tag, cls: typeof el.className === 'string' ? el.className : '',
-      text: tag === 'input' ? '' : el.innerText ?? '', kind: isButton ? 'button' : own ? 'line' : 'box',
+      id: id++, tag, cls: typeof el.className === 'string' ? el.className : '', ancestors,
+      text: tag === 'input' || tag === 'textarea' ? '' : el.innerText ?? '', kind: isButton ? 'button' : own ? 'line' : 'box',
       anchor: el.getAttribute('data-screen-check') || null,
       x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
       fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, color: cs.color,
@@ -126,7 +136,8 @@ export async function runCase(browser, c, spec, opts) {
     if (opts.out) await page.screenshot({ path: join(opts.out, `${c.key}.png`) });
     const built = await page.evaluate(collect);
     const { kept, excepted } = applyExceptions(diffCase(c.key, spec.elements, built, c.anchors ?? {}), opts.exceptions);
-    return { status: kept.length ? 1 : 0, diffs: kept, excepted };
+    const { layout } = matchElements(spec.elements, built, c.anchors ?? {});
+    return { status: kept.length ? 1 : 0, diffs: kept, excepted, layout: layout.length };
   } finally {
     await context.close();
   }
@@ -146,12 +157,20 @@ async function waitForServer(url, ms, gone = () => null) {
 async function startServer(appDir, env, port) {
   // A server already on the port was started with other flags: never reuse it silently.
   if (await fetch(`http://127.0.0.1:${port}/auth`).then(() => true, () => false)) throw new CannotRun(`port ${port} is already in use; stop that server or pass --base-url`);
+  // Windows: npm is npm.cmd (needs the shell) and there are no process groups (taskkill /T).
+  const win = process.platform === 'win32';
   const child = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    cwd: appDir, env: { ...process.env, ...env, VITE_SUPABASE_URL: FAKE_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: FAKE_KEY }, stdio: 'ignore', detached: true,
+    cwd: appDir, env: { ...process.env, ...env, VITE_SUPABASE_URL: FAKE_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: FAKE_KEY }, stdio: 'ignore', detached: !win, shell: win,
   });
   let exited = null;
+  child.on('error', (e) => { exited = `dev server did not start (${e.message})`; });
   child.on('exit', (code) => { exited = `dev server exited early (code ${code})`; });
-  const stop = () => { try { process.kill(-child.pid); } catch { /* already gone */ } };
+  const stop = () => {
+    try {
+      if (win) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }).on('error', () => undefined);
+      else process.kill(-child.pid);
+    } catch { /* already gone */ }
+  };
   await waitForServer(`http://127.0.0.1:${port}/auth`, 180000, () => exited).catch((e) => { stop(); throw e; });
   return stop;
 }
@@ -168,6 +187,8 @@ export async function main(argv, log = console.log) {
   const { default: set } = await import(pathToFileURL(resolve(casesFile)).href);
   const only = arg(argv, '--case');
   const cases = set.cases.filter((c) => !only || c.key === only);
+  // noFake is for --self-test only: a real case without the fake could reach a real project.
+  if (cases.some((c) => c.noFake)) { log('cannot run: noFake is for --self-test only'); return 2; }
   if (cases.length === 0) { log(`cannot run: no case named ${only}`); return 2; }
   const out = resolve(arg(argv, '--out') ?? 'screen-check-out');
   mkdirSync(out, { recursive: true });
@@ -191,7 +212,7 @@ export async function main(argv, log = console.log) {
       const r = await runCase(browser, c, spec, { baseUrl, out, exceptions });
       if (r.status === 2) log(`${c.key}: cannot run: ${r.reason}`);
       for (const d of r.diffs) log(formatDiff(d));
-      log(`${c.key}: ${r.status === 0 ? 'match' : r.status === 1 ? `${r.diffs.length} differences` : 'NOT CHECKED'}${r.excepted.length ? ` (${r.excepted.length} excepted)` : ''}`);
+      log(`${c.key}: ${r.status === 0 ? 'match' : r.status === 1 ? `${r.diffs.length} differences` : 'NOT CHECKED'}${r.excepted.length ? ` (${r.excepted.length} excepted)` : ''}${r.layout ? ` (${r.layout} textless layout boxes not compared)` : ''}`);
       worst = Math.max(worst, r.status);
     }
     log(`screenshots: ${out}`);

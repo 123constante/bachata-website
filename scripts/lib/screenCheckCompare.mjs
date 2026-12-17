@@ -25,21 +25,17 @@ const label = (e) => {
   return `${e.tag}${cls ? `.${cls}` : ''}${t ? ` "${t.length > 40 ? `${t.slice(0, 40)}...` : t}"` : ''}`;
 };
 
-/** One difference per property that is out of tolerance. */
+/** One difference per property that is out of tolerance. Text is compared on every pair, so an
+ * anchored element (matched by selector, not text) or a blank built button cannot pass on its box. */
 export function compareProps(spec, built) {
   const out = [];
   const add = (property, s, b) => out.push({ property, spec: String(s), built: String(b) });
+  if (norm(spec.text) !== norm(built.text)) add('text', norm(spec.text) || '(none)', norm(built.text) || '(none)');
   for (const [k, name] of [['x', 'x'], ['y', 'y'], ['w', 'width'], ['h', 'height']]) {
     if (!near(Number(spec[k]), Number(built[k]), TOL_BOX)) add(name, Math.round(spec[k] * 10) / 10, Math.round(built[k] * 10) / 10);
   }
-  // A textless built box (photo circle holding an image) has no text style to compare.
-  if (!norm(built.text) && norm(spec.text)) {
-    if (colour(spec.backgroundColor) !== colour(built.backgroundColor)) add('backgroundColor', spec.backgroundColor, built.backgroundColor);
-    const a = sides(spec.margin);
-    const b = sides(built.margin);
-    if (a && b ? a.some((v, i) => !near(v, b[i], TOL_BOX)) : String(spec.margin) !== String(built.margin)) add('margin', spec.margin, built.margin);
-    return out;
-  }
+  // A textless pair outside inputs (qr box, icon button, textarea) is compared by position and size only.
+  if (!norm(spec.text) && !norm(built.text) && spec.tag !== 'input') return out;
   for (const k of ['fontSize', 'lineHeight']) {
     const a = px(spec[k]);
     const b = px(built[k]);
@@ -56,55 +52,60 @@ export function compareProps(spec, built) {
 
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const closest = (list, s) => list.reduce((best, e) => (best === null || dist(e, s) < dist(best, s) ? e : best), null);
+// Textless divs (and the like) are layout containers: their content is checked element by element.
+const CONTAINER = new Set(['div', 'section', 'main', 'header', 'footer', 'nav', 'form', 'ul', 'ol', 'li', 'article', 'aside']);
 
 /**
- * Pair each spec element with one built element. Text elements match by visible text (same tag first,
- * then nearest); a spec class named in `anchors` matches the built element carrying that anchor (main
- * button, photo circle); textless inputs match visible inputs in order; other textless boxes are layout
- * containers and are not compared. Returns { pairs, missing, extras }.
+ * Pair each spec element with at most one built element and each built element with at most one spec
+ * element. A spec class named in `anchors` matches the built element carrying that anchor (main button,
+ * photo circle); text elements match by exact visible text (same tag first, then nearest); textless
+ * inputs and textareas match the same tag in order; other textless non-container elements (qr box, icon
+ * button) match the nearest textless built element of the same tag. Textless containers are returned
+ * as `layout` (not compared, counted in the output). A built button or text line that is not paired and
+ * not inside a paired element is an extra, so a duplicate or an added line is always a difference.
+ * Returns { pairs, missing, extras, layout }.
  */
 export function matchElements(specEls, builtEls, anchors = {}) {
   const used = new Set();
   const free = (e) => !used.has(e.id);
   const pairs = [];
   const missing = [];
+  const layout = [];
   const take = (s, b) => { used.add(b.id); pairs.push({ spec: s, built: b }); };
   // An anchor whose selector found nothing on the page falls back to text matching.
   const present = new Set(builtEls.map((e) => e.anchor).filter(Boolean));
   const anchorOf = (s) => norm(s.cls).split(' ').find((c) => anchors[c] && present.has(c));
+  const done = new Set();
   for (const s of specEls) {
     const a = anchorOf(s);
     if (!a) continue;
+    done.add(s);
     const b = builtEls.find((e) => free(e) && e.anchor === a);
     if (b) take(s, b); else missing.push(s);
   }
-  const done = new Set(pairs.map((p) => p.spec));
   for (const s of specEls) {
-    if (done.has(s) || missing.includes(s)) continue;
+    if (done.has(s)) continue;
     const text = norm(s.text);
     if (!text) {
-      if (s.tag !== 'input') continue;
-      const b = builtEls.find((e) => free(e) && e.tag === 'input');
+      if (CONTAINER.has(s.tag)) { layout.push(s); continue; }
+      const sameTag = builtEls.filter((e) => free(e) && e.tag === s.tag && !norm(e.text));
+      const b = s.tag === 'input' || s.tag === 'textarea' ? sameTag[0] : closest(sameTag, s);
       if (b) take(s, b); else missing.push(s);
       continue;
     }
     const same = builtEls.filter((e) => free(e) && norm(e.text) === text);
     const sameTag = same.filter((e) => e.tag === s.tag);
-    const pool = sameTag.length ? sameTag : same;
-    // Deepest of the nearest: a button and its inner span share a text; the tag rule picks the button.
-    const b = closest(pool, s);
+    // Nearest of the same tag first: a button and its inner span share a text; the tag rule picks the button.
+    const b = closest(sameTag.length ? sameTag : same, s);
     if (b) take(s, b); else missing.push(s);
   }
-  const specTexts = specEls.map((s) => norm(s.text)).filter(Boolean);
-  const matchedTexts = new Set(pairs.map((p) => norm(p.built.text)));
-  const known = (t) => matchedTexts.has(t) || specTexts.some((st) => st.includes(t) || t.includes(st));
-  const extras = builtEls.filter((e) => {
-    if (used.has(e.id)) return false;
-    const t = norm(e.text);
-    if (e.kind === 'button') return !specTexts.includes(t);
-    return e.kind === 'line' && t !== '' && !known(t);
-  });
-  return { pairs, missing, extras };
+  // Inside a paired element its text was already compared whole (exact), so it is not an extra.
+  const inside = (e, ids) => (e.ancestors ?? []).some((a) => ids.has(a));
+  const extraOf = (e) => !used.has(e.id) && !inside(e, used) && (e.kind === 'button' || (e.kind === 'line' && norm(e.text) !== ''));
+  const extraIds = new Set(builtEls.filter(extraOf).map((e) => e.id));
+  // One line per extra: an extra button's inner label is not reported again.
+  const extras = builtEls.filter((e) => extraIds.has(e.id) && !inside(e, extraIds));
+  return { pairs, missing, extras, layout };
 }
 
 /** Every difference for one case: missing spec text, extra buttons/lines, property mismatches. */
