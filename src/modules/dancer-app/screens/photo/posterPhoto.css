@@ -198,3 +198,5 @@
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go { margin: 8px 0 0; line-height: normal; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go:disabled { color: #6b645b; }
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; line-height: normal; text-align: center; color: #6b645b; }
+/* The outline buttons are drawn at weight 600; the live poster font link has no 600, so they use the variable face. */
+.dancer-app[data-look="poster"] .photo-signup .photo-signup-o { font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
