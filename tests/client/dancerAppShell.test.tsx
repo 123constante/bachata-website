@@ -18,7 +18,8 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
-import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { FAKE_USER_ID, renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { clearSetupMarker, writeSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DANCER_ROUTES, DANCER_TABS, activeTabFor } from '@/modules/dancer-app/shell/routes';
 import { DANCER_SCREENS } from '@/modules/dancer-app/shell/DancerAppRoutes';
@@ -242,6 +243,31 @@ describe('RedirectIfAllowed on today\'s account pages', () => {
     const { location } = renderInShell({ path: '/account?add=1', backend: { gate: { open: true, allowed: true } } });
     await new Promise((r) => setTimeout(r, 30));
     expect(location()).toBe('/account?add=1');
+  });
+
+  // P491 walk bug: after "Set up my profile" the profile reads incomplete (then complete); the gate must leave
+  // /finish-profile alone so the poster questions and "You're in" can show there.
+  describe('a person who tapped "Set up my profile"', () => {
+    afterEach(() => clearSetupMarker(FAKE_USER_ID));
+
+    it.each([
+      ['incomplete', 'nameCityOnly'],
+      ['complete', 'fourFieldComplete'],
+    ] as const)('%s: stays on /finish-profile', async (_l, shape) => {
+      writeSetupMarker(FAKE_USER_ID, 'create');
+      const backend = createFakeBackend({ gate: { open: true, allowed: true }, shape });
+      const { location } = renderInShell({ path: '/finish-profile', backend });
+      await waitFor(() => expect(gateCalls(backend)).toBe(1));
+      await new Promise((r) => setTimeout(r, 100));
+      expect(location()).toBe('/finish-profile');
+      expect(screen.getByTestId('today-finish-profile')).toBeTruthy();
+    });
+
+    it('/account still sends them into the app', async () => {
+      writeSetupMarker(FAKE_USER_ID, 'create');
+      const { location } = renderInShell({ path: '/account', backend: { gate: { open: true, allowed: true }, shape: 'nameCityOnly' } });
+      await waitFor(() => expect(location()).toBe('/app/welcome'));
+    });
   });
 });
 
