@@ -290,7 +290,8 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">Privacy</a>.
       </>
     );
-    const notReady = code.length < CODE_LENGTH || isVerifying || code === refusedCode;
+    // A refused code keeps "Sign me in" live (mockup); verify() ignores that same code, so nothing is sent again.
+    const notReady = code.length < CODE_LENGTH || isVerifying;
     return (
       <PosterFrame
         why={dead || isResending || isVerifying ? '' : notReady ? 'Enter the code to continue.' : ''}

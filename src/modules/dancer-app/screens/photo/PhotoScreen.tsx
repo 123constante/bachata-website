@@ -325,7 +325,7 @@ const PhotoScreen = () => {
       if (err instanceof PhotoFlowError && err.uploadedUrl) uploadedUrl.current = err.uploadedUrl;
       const cause = err instanceof PhotoFlowError ? err.cause : err;
       setFailure(
-        stage === 'save' && cause instanceof DancerApiError
+        stage === 'save' && cause instanceof DancerApiError && !(signup && cause.code === 'unknown')
           ? cause.message
           : stage === 'save'
             ? 'Your photo uploaded but we could not save it to your profile. Check your connection and try again.'
@@ -396,6 +396,7 @@ const PhotoScreen = () => {
         </GhostButton>
       )}
       {!signup && backLink}
+      {signup && <div className="photo-signup-why" />}
     </>
   );
   const refusedActions = (
@@ -428,8 +429,8 @@ const PhotoScreen = () => {
       aria-label={spec ? 'Add your photo' : undefined}
       className={`photo-poster grid gap-[12px]${signup ? ' photo-signup' : ''}`}
     >
-      {signup && phase === 'crop' && <div className="photo-signup-top" />}
-      {signup && (phase === 'pick' || phase === 'preview' || phase === 'saving') && (
+      {signup && phase !== 'pick' && <div className="photo-signup-top" />}
+      {signup && phase === 'pick' && (
         <div className="photo-signup-top">
           <Link to={returnTo} replace className="photo-signup-back" aria-label={backLabel} data-testid="photo-back">&lsaquo;</Link>
           <span className="photo-signup-n" aria-label="Step 8 of 9">8 of 9</span>
@@ -577,6 +578,7 @@ const PhotoScreen = () => {
               style={{ position: 'relative', width: boxPx, maxWidth: '100%', aspectRatio: '1 / 1', margin: '12px auto 0', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: PHOTO_WELL }}
             >
               <canvas ref={canvasRef} width={600} height={600} style={{ width: '100%', height: '100%', display: 'block' }} />
+              {signup && <span className="photo-signup-sr">Your photo</span>}
               {!signup && <GuideOverlay />}
             </div>
             <label style={{ display: 'block', marginTop: 12, fontSize: 14 }}>
@@ -655,7 +657,8 @@ const PhotoScreen = () => {
                 This is how people will see you.
               </p>
             )}
-            <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
+            <div data-testid={signup ? 'poster-photo-face' : undefined} style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: PHOTO_WELL }}>
+              {signup && <span className="photo-signup-sr">Your photo</span>}
               <img src={previewUrl} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             </div>
             {!signup && (
@@ -667,6 +670,11 @@ const PhotoScreen = () => {
               <p role="alert" data-testid="photo-failure" className={NOTE_DANGER}>
                 {failure}
               </p>
+            )}
+            {signup && online && (
+              <GhostButton className="photo-signup-o" disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
+                Take another
+              </GhostButton>
             )}
             {!online && !signup && (
               <p className={NOTE_MUTED}>
@@ -683,11 +691,12 @@ const PhotoScreen = () => {
             <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
               {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
             </PrimaryButton>
-            {!(signup && !online) && (
+            {!signup && (
               <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
                 Take another
               </GhostButton>
             )}
+            {signup && <div className="photo-signup-why" />}
           </StickyActions>
         </div>
       )}
