@@ -43,8 +43,10 @@ export default {
     { key: 'Night-over', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { occurrence_date: '2026-12-10' })) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
     { key: 'Refunded', steps: [{ goto: TICKETS }], reach: 'No upcoming tickets', rpc: rpc({ my_tickets_v1: mine(row(1, { refunded: true, qr_token: null, short_code: null, order_refunded_pence: 1000 })) }), anchors: { mini: '[data-testid="tickets-mini"]' } },
     // The ticket read never answers (the case holds it open): the skeleton, then (after 8 s) the slow line.
-    { key: 'Ticket-loading', steps: [{ goto: TICKETS }], reach: 'Loading your ticket\u2026', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: { mini: '[data-testid="tickets-mini"]' }, settle: 200 },
-    { key: 'Ticket-slow', steps: [{ goto: TICKETS }], reach: 'Still loading. Your ticket email has the code too.', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: { mini: '[data-testid="tickets-mini"]' }, settle: 200 },
+    // No anchors: neither state has a mini ticket, and an anchor selector that finds nothing waits 30 s, long enough to
+    // turn the loading line into the slow line before the compare.
+    { key: 'Ticket-loading', steps: [{ goto: TICKETS }], reach: 'Loading your ticket\u2026', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
+    { key: 'Ticket-slow', steps: [{ goto: TICKETS }], reach: 'Still loading. Your ticket email has the code too.', rpc: rpc({ my_tickets_v1: () => new Promise(() => undefined) }), anchors: {}, settle: 200 },
     {
       key: 'Ticket-offline', steps: [{ goto: TICKETS }, { waitText: 'We couldn\u2019t load your door codes just now. Your tickets are in your email.' }, { offline: true }, { clickRole: ['button', 'Try again'] }],
       reach: 'You are offline', rpc: rpc({ my_tickets_v1: () => ({ abort: true }) }), anchors: { mini: '[data-testid="tickets-mini"]' },
