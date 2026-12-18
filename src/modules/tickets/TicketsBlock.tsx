@@ -119,7 +119,7 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
   const promoSeq = useRef(0);
 
   const list = typesForNight(types ?? [], occurrenceId);
-  const quiet = quietBar(list, now, { door: flags.waysInV2 && !!doorToo });
+  const quiet = quietBar(list, now, { door: !!doorToo, soldOutDoor: flags.waysInV2 && !!doorToo });
   const buyable = list.filter((t) => maxQuantity(t, now) > 0);
   // A per-night type with no night on screen: not buyable here, the way forward is the dates (S1a).
   const needsNight = list.some((t) => availability(t, now).kind === 'needs_night');
@@ -396,11 +396,11 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
               <button type="button" onClick={chooseNight} data-testid="ticket-bar-quiet-choose" className="h-[48px] shrink-0 rounded-md px-4 text-[14px] font-semibold" style={{ border: '1.5px solid var(--bento-hairline)', color: '#FFFFFF' }}>
                 {quiet.button}
               </button>
-            ) : (
+            ) : quiet.button ? (
               <button type="button" disabled className="h-[48px] shrink-0 rounded-md px-4 text-[14px] opacity-60" style={{ border: '1.5px solid var(--bento-hairline)', color: '#D8CCB0' }}>
                 {quiet.button}
               </button>
-            )}
+            ) : null}
           </div>
         </>
       )}
