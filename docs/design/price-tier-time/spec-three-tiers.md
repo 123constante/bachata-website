@@ -1,0 +1,80 @@
+# Spec: page/three-tiers (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.cap "The most: three. Example prices, main price �15." @ 0,0,390,23: font 13px/normal w400 ls normal; color rgb(95, 82, 72); pad 6px 16px 0px; display block; align start
+- div.sheet @ 0,23,390,1313.9: font 16px/normal w400 ls normal; color rgb(29, 10, 3); pad 14px 16px 28px; gap 14px; display flex; align start
+- p.h "Early bird prices" @ 16,37,358,22: font 17px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- div.tier @ 16,73,358,274.2: font 16px/normal w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); radius 15px; pad 12px; gap 12px; display flex; align start
+- div.th @ 29,86,332,44: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- b "Early bird 1" @ 29,98,80,20: font 15px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- button.rm "Remove" @ 286.6,86,74.4,44: font 15px/normal w600 ls normal; color rgb(180, 35, 24); pad 0px 8px; display block; align center
+- div.grp @ 29,142,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Price" @ 29,142,332,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- div.money @ 29,165,332,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); display block; align start
+- span "�" @ 43,165,9.2,52: font 17px/normal w400 ls normal; color rgb(95, 82, 72); display flex; align start
+- input.fld @ 29,165,332,52: font 17px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 12px 0px 30px; display inline-block; align start
+- div.r2 @ 29,229,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- div.grp @ 29,229,176.7,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Until" @ 29,229,176.7,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 29,252,176.7,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- div.grp @ 213.7,229,147.3,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Time" @ 213.7,229,147.3,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 213.7,252,147.3,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- p.hint "The whole of Sat 6 Mar counts." @ 29,316,332,18.2: font 13px/18.2px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- div.tier @ 16,361.2,358,244: font 16px/normal w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); radius 15px; pad 12px; gap 12px; display flex; align start
+- div.th @ 29,374.2,332,44: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- b "Early bird 2" @ 29,386.2,80,20: font 15px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- button.rm "Remove" @ 286.6,374.2,74.4,44: font 15px/normal w600 ls normal; color rgb(180, 35, 24); pad 0px 8px; display block; align center
+- div.grp @ 29,430.2,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Price" @ 29,430.2,332,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- div.money @ 29,453.2,332,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); display block; align start
+- span "�" @ 43,453.2,9.2,52: font 17px/normal w400 ls normal; color rgb(95, 82, 72); display flex; align start
+- input.fld @ 29,453.2,332,52: font 17px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 12px 0px 30px; display inline-block; align start
+- div.r2 @ 29,517.2,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- div.grp @ 29,517.2,176.7,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Until" @ 29,517.2,176.7,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 29,540.2,176.7,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- div.grp @ 213.7,517.2,147.3,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Time" @ 213.7,517.2,147.3,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 213.7,540.2,147.3,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- div.tier @ 16,619.2,358,274.2: font 16px/normal w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); radius 15px; pad 12px; gap 12px; display flex; align start
+- div.th @ 29,632.2,332,44: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- b "Early bird 3" @ 29,644.2,80,20: font 15px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- button.rm "Remove" @ 286.6,632.2,74.4,44: font 15px/normal w600 ls normal; color rgb(180, 35, 24); pad 0px 8px; display block; align center
+- div.grp @ 29,688.2,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Price" @ 29,688.2,332,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- div.money @ 29,711.2,332,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); display block; align start
+- span "�" @ 43,711.2,9.2,52: font 17px/normal w400 ls normal; color rgb(95, 82, 72); display flex; align start
+- input.fld @ 29,711.2,332,52: font 17px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 12px 0px 30px; display inline-block; align start
+- div.r2 @ 29,775.2,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- div.grp @ 29,775.2,176.7,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Until" @ 29,775.2,176.7,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 29,798.2,176.7,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- div.grp @ 213.7,775.2,147.3,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Time" @ 213.7,775.2,147.3,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld @ 213.7,798.2,147.3,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 8px; display block; align start
+- p.hint "The whole of Sat 20 Mar counts." @ 29,862.2,332,18.2: font 13px/18.2px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- button.btn "Add an early bird price" @ 16,907.4,358,52: font 17px/normal w600 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 1px 6px; display block; align center; opacity 0.5
+- p.hint "3 early bird prices is the most." @ 16,973.4,358,18.2: font 13px/18.2px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- div.lad @ 16,1005.6,358,252.9: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 246, 241); radius 15px; pad 14px; gap 0px; display flex; align start
+- div.t "What buyers pay" @ 30,1019.6,330,17: font 13px/normal w700 ls normal; color rgb(95, 82, 72); margin 0px 0px 10px; display block; align start
+- div.st @ 30,1046.6,330,52.5: font 16px/normal w400 ls normal; color rgb(29, 10, 3); pad 0px 0px 12px; gap 10px; display grid; align start
+- i @ 30,1050.6,12,12: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(29, 10, 3); radius 50%; margin 4px 0px 0px; display block; align start
+- p @ 58,1046.6,302,40.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "�6" @ 58,1046.6,19.6,22: font 17px/22.95px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- small "until Sat 6 Mar, 11:59pm" @ 58,1069.5,302,17.5: font 13px/17.55px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- div.st @ 30,1099,330,52.5: font 16px/normal w400 ls normal; color rgb(29, 10, 3); pad 0px 0px 12px; gap 10px; display grid; align start
+- i @ 30,1103,12,12: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(29, 10, 3); radius 50%; margin 4px 0px 0px; display block; align start
+- p @ 58,1099,302,40.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "�9" @ 58,1099,19.6,22: font 17px/22.95px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- small "until Sat 13 Mar, 6:00pm" @ 58,1122,302,17.5: font 13px/17.55px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- div.st @ 30,1151.5,330,52.5: font 16px/normal w400 ls normal; color rgb(29, 10, 3); pad 0px 0px 12px; gap 10px; display grid; align start
+- i @ 30,1155.5,12,12: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(29, 10, 3); radius 50%; margin 4px 0px 0px; display block; align start
+- p @ 58,1151.5,302,40.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "�12" @ 58,1151.5,29.3,22: font 17px/22.95px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- small "until Sat 20 Mar, 11:59pm" @ 58,1174.5,302,17.5: font 13px/17.55px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- div.st.last @ 30,1204,330,40.5: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 10px; display grid; align start
+- i @ 30,1208,12,12: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 50%; margin 4px 0px 0px; display block; align start
+- p @ 58,1204,302,40.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b "�15" @ 58,1204,29.3,22: font 17px/22.95px w700 ls normal; color rgb(29, 10, 3); display inline; align start
+- small "after that" @ 58,1227,302,17.5: font 13px/17.55px w400 ls normal; color rgb(95, 82, 72); display block; align start
+- p.hint "Early bird prices end at the same date and time for every ni" @ 16,1272.5,358,36.4: font 13px/18.2px w400 ls normal; color rgb(95, 82, 72); display block; align start
