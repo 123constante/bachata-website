@@ -183,6 +183,24 @@ describe('the box x states (owner mockup v11)', () => {
     expect(screen.getByTestId('going-face-you')).toBeTruthy();
   });
 
+  it('saving: the count stays as before the tap and no own face; saved: +1 and the face (owner 2026-12-18)', async () => {
+    nights = { going_count: 2, people: people(2) };
+    let finish: () => void = () => {};
+    const done = setReply;
+    setReply = (args) => new Promise((resolve) => { finish = () => resolve(done(args)); });
+    await mount();
+    await settled();
+    fireEvent.click(btn());
+    await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.saving));
+    expect(screen.getByTestId('going-num').textContent).toBe('2');
+    expect(screen.queryByTestId('going-face-you')).toBeNull();
+    expect(screen.getByTestId('going-names').textContent).toContain('Ana and Leo');
+    finish();
+    await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.youreGoing));
+    await waitFor(() => expect(screen.getByTestId('going-num').textContent).toBe('3'));
+    expect(screen.getByTestId('going-face-you')).toBeTruthy();
+  });
+
   it('already going: no untick is ever sent from the box', async () => {
     myGoing = true;
     nights = { going_count: 1, people: people(1) };

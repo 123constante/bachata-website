@@ -10,7 +10,6 @@ import { mergeGridPeople } from '../EveryoneGrid';
 import { GOING_COPY, goingStateFor, type GoingErrorCode, type GoingNightStatus, type GoingViewer } from '@/modules/going';
 import type { ProfileField } from '@/lib/profileCompletion';
 
-
 type Case = {
   name: string;
   viewer?: GoingViewer;

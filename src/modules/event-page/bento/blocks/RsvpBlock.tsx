@@ -280,11 +280,14 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
 
   if (!occurrenceId) return null;
 
-  const box = whosGoingBox({ view: going.view, night, viewer, count
-: going.count, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
+  // While "I'm going" saves, the count stays as before the tap and no own face is added (owner 2026-12-18,
+  // the mockup); only a saved go moves them. peopleCount is the count read before the optimistic bump.
+  const saving = going.view.control.busy;
+  const shownCount = saving ? going.peopleCount : going.count;
+  const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
-  const counted = going.view.going && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';
+  const counted = going.view.going && !saving && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';
 
   const onGo = () => {
     if (goingNightStatus(nightFacts, new Date()) !== night) {
@@ -294,7 +297,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
     // Only ever a "go": the event page never sends an un-go.
     if (going.view.control.action === 'go') going.tap();
   };
-  const facesProps = { people: going.people, total: going.count, onOpen: setSheet };
+  const facesProps = { people: going.people, total: shownCount, onOpen: setSheet };
 
   return (
     <section aria-label={BOX_COPY.label} data-testid="rsvp-block" data-state={going.view.state}>
