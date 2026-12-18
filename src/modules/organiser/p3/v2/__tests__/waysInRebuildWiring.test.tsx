@@ -43,7 +43,7 @@ const type = (id: string, v: string) => fireEvent.change(screen.getByTestId(id),
 const onlineGuide = (early: boolean) => {
   click('wg-online'); click('wg-next');
   type('wg-price', '10'); type('wg-qty', '50'); click('wg-next');
-  if (early) { click('wg-early-yes'); type('wg-early-price', '8'); type('wg-until', '2026-12-05'); } else click('wg-early-no');
+  if (early) { click('wg-early-yes'); type('wg-early-price', '8'); type('wg-until', '2099-12-05'); } else click('wg-early-no');
   click('wg-finish');
 };
 beforeEach(() => {
@@ -89,7 +89,7 @@ describe('Ways in rebuild wiring (W3)', () => {
     await waitFor(() => expect(h.step).toHaveBeenCalledTimes(1));
     expect(h.log).toEqual(['upsert', 'step', 'status']);
     expect(h.upsert.mock.calls[0][0]).toMatchObject({ pricePence: 800, capacity: 50, seriesId: 's1' });
-    expect(h.step.mock.calls[0][0]).toMatchObject({ p_effective_from: '2026-12-06T00:00:00.000Z', p_price_pence: 1000 });
+    expect(h.step.mock.calls[0][0]).toMatchObject({ p_effective_from: '2099-12-06T00:00:00.000Z', p_price_pence: 1000 });
     expect(h.save).not.toHaveBeenCalled(); // online alone has no stored code
   });
   it('ticket create fails: summary and the error line, no early-bird call', async () => {

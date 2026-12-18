@@ -38,7 +38,8 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   fetchManagedTypes: () => h.manage(),
 }));
 import { TicketsV2 } from '../TicketsV2';
-import { formOfStored, instantToUntil, untilToInstant, wantedOf } from '../EarlyBirds';
+import { EarlyBirds, birdProblem, birdToInstant, formOfStored, instantToBird, instantToUntil, untilToInstant, wantedOf, type Bird } from '../EarlyBirds';
+import { writeTicket } from '../TicketSheetV2';
 
 const mk = (format = 'recurring') => ({
   series: { id: 's1', version: 7, format, lifecycle_status: 'live', name: 'Thursdays', default_ticket_url: null, passes: null },
@@ -111,21 +112,24 @@ describe('102 free switch', () => {
 describe('103 / 104 early birds', () => {
   it('adds and removes rows; label, hint and warning follow', () => {
     mount(); tap('tk-ticket-t1');
-    expect(q('eb-hint')?.textContent).toBe('One fixed price. Sales stay open until the night ends.');
+    expect(q('eb-hint')?.textContent).toBe('One fixed price, \u00a312. Add an early bird price to charge less at first.');
     tap('eb-add');
     expect(screen.getByText('Price after early bird (£)')).toBeTruthy();
     expect((screen.getByTestId('e-price-0') as HTMLInputElement).value).toBe('10');
-    expect(q('eb-hint')?.textContent).toBe('Then £12. Sales stay open until the night ends.');
-    expect(q('eb-warn')).toBeNull();
+    expect(q('eb-hint')).toBeNull();
+    expect(q('eb-warn-0')).toBeNull();
+    expect((screen.getByTestId('e-time-0') as HTMLInputElement).value).toBe('23:59');
+    expect(q('eb-err-0')?.textContent).toBe('Give this price a date.');
+    expect((screen.getByTestId('t-done') as HTMLButtonElement).disabled).toBe(true);
     type('e-price-0', '12');
-    expect(q('eb-warn')?.textContent).toBe('Check the prices: early bird prices usually go up over time and stay below £12.');
-    expect(screen.getByLabelText('Remove this early bird price')).toBeTruthy();
+    expect(q('eb-warn-0')?.textContent).toBe('Check the price: early bird prices usually stay below \u00a312.');
+    expect(screen.getByLabelText('Remove early bird price 1')).toBeTruthy();
     tap('eb-del-0');
-    expect(q('eb-row-0')).toBeNull(); expect(q('eb-warn')).toBeNull();
+    expect(q('eb-row-0')).toBeNull(); expect(q('eb-warn-0')).toBeNull();
   });
   it('weekly shows the same-date hint, one-off does not', () => {
     mount(); tap('tk-ticket-t1');
-    expect(q('eb-same')?.textContent).toBe('Early bird prices end on the same date for every night.');
+    expect(q('eb-same')?.textContent).toBe('Early bird prices end at the same date and time for every night.');
     cleanup(); mount('one_off'); tap('tk-ticket-t1');
     expect(q('eb-same')).toBeNull();
   });
@@ -165,10 +169,10 @@ describe('105 Done', () => {
   });
   it('early birds are written as base + steps (last step = main price)', async () => {
     mount(); tap('tk-ticket-t1');
-    tap('eb-add'); type('e-price-0', '9'); type('e-until-0', '2026-12-01'); tap('t-done');
+    tap('eb-add'); type('e-price-0', '9'); type('e-until-0', '2099-12-01'); tap('t-done');
     await waitFor(() => expect(toast()).toContain('Saved'));
     expect(h.upsert.mock.calls[0][0]).toMatchObject({ id: 't1', pricePence: 900 });
-    expect(h.setStep).toHaveBeenCalledWith({ p_ticket_type_id: 't1', p_step_id: null, p_effective_from: '2026-12-02T00:00:00.000Z', p_price_pence: 1200 });
+    expect(h.setStep).toHaveBeenCalledWith({ p_ticket_type_id: 't1', p_step_id: null, p_effective_from: '2099-12-02T00:00:00.000Z', p_price_pence: 1200 });
   });
   it('a refused write shows the words, no Saved toast, no Undo', async () => {
     h.upsert.mockResolvedValue({ ok: false, reason: 'has_orders' });
@@ -181,7 +185,7 @@ describe('105 Done', () => {
     h.setStep.mockResolvedValue({ ok: false, reason: 'unknown' });
     h.manage.mockResolvedValue({ ok: true, types: [{ id: 't1', basePricePence: 900, steps: [] }] }); // what the server holds after the first write
     mount(); tap('tk-ticket-t1');
-    tap('eb-add'); type('e-price-0', '9'); type('e-until-0', '2026-12-01'); tap('t-done');
+    tap('eb-add'); type('e-price-0', '9'); type('e-until-0', '2099-12-01'); tap('t-done');
     await waitFor(() => expect(q('t-err')).toBeTruthy());
     expect(h.upsert.mock.calls.length).toBe(2); // the change, then the restore
     expect(h.upsert.mock.calls[1][0]).toMatchObject({ id: 't1', pricePence: 1200 });
@@ -196,8 +200,10 @@ describe('105 Done', () => {
     seed(ty(), 0, [{ id: 'st1', effectiveFrom: '2026-11-01T00:00:00.000Z', pricePence: 1200, isLive: true }], 900);
     mount(); tap('tk-ticket-t1');
     expect((screen.getByTestId('t-price') as HTMLInputElement).value).toBe('12.00');
-    tap('eb-del-0'); tap('t-done');
-    await waitFor(() => expect(q('t-err')).toBeTruthy());
+    // a started tier is locked: no Remove, fields off, no card error (it is history)
+    expect(q('eb-del-0')).toBeNull();
+    expect((screen.getByTestId('e-until-0') as HTMLInputElement).disabled).toBe(true);
+    expect(q('eb-err-0')).toBeNull();
     expect(h.delStep).not.toHaveBeenCalled(); expect(h.upsert).not.toHaveBeenCalled();
   });
 });
@@ -223,7 +229,7 @@ describe('early bird mapping', () => {
   it('round trips base + steps', () => {
     const steps = [st('2026-12-02T00:00:00.000Z', 1000), st('2026-12-09T00:00:00.000Z', 1200)];
     const f = formOfStored(800, steps);
-    expect(f).toEqual({ price: '12.00', birds: [{ price: '8.00', until: '2026-12-01' }, { price: '10.00', until: '2026-12-08' }] });
+    expect(f).toEqual({ price: '12.00', birds: [{ price: '8.00', until: '2026-12-01', time: '23:59' }, { price: '10.00', until: '2026-12-08', time: '23:59' }] });
     const w = wantedOf(false, f.price, f.birds);
     expect(w).toEqual({ basePence: 800, steps: [{ at: steps[0].effectiveFrom, pence: 1000 }, { at: steps[1].effectiveFrom, pence: 1200 }] });
   });
@@ -233,11 +239,124 @@ describe('early bird mapping', () => {
   });
   it('refuses a bad price or a bird with no date', () => {
     expect('error' in wantedOf(false, '', [])).toBe(true);
-    expect('error' in wantedOf(false, '12', [{ price: '9', until: '' }])).toBe(true);
+    expect('error' in wantedOf(false, '12', [{ price: '9', until: '', time: '23:59' }])).toBe(true);
   });
   it('the day after the Until date, London midnight (summer and winter)', () => {
     expect(untilToInstant('2026-12-01')).toBe('2026-12-02T00:00:00.000Z');
     expect(untilToInstant('2026-07-01')).toBe('2026-07-01T23:00:00.000Z');
     expect(instantToUntil('2026-07-01T23:00:00.000Z')).toBe('2026-07-01');
+  });
+});
+
+describe('early bird time of day (price-tier-time)', () => {
+  const bird = (until: string, time = '23:59', price = '8'): Bird => ({ price, until, time });
+  it('23:59 = the same instant as the whole day; other times = that London minute', () => {
+    expect(birdToInstant('2027-03-20', '23:59')).toBe(untilToInstant('2027-03-20'));
+    expect(birdToInstant('2027-03-20', '')).toBe(untilToInstant('2027-03-20'));
+    expect(birdToInstant('2027-03-20', '18:00')).toBe('2027-03-20T18:00:00.000Z');
+    expect(birdToInstant('2027-07-20', '18:00')).toBe('2027-07-20T17:00:00.000Z');
+    expect(birdToInstant('2027-07-20', '00:00')).toBe('2027-07-19T23:00:00.000Z');
+    expect(birdToInstant('', '18:00')).toBeNull();
+  });
+  it('stored instants come back as date + time; a legacy London 00:00 is 23:59 the day before', () => {
+    expect(instantToBird('2027-03-21T00:00:00.000Z')).toEqual({ until: '2027-03-20', time: '23:59' });
+    expect(instantToBird('2027-07-20T23:00:00.000Z')).toEqual({ until: '2027-07-20', time: '23:59' });
+    expect(instantToBird('2027-03-20T18:00:00.000Z')).toEqual({ until: '2027-03-20', time: '18:00' });
+    for (const iso of ['2027-03-21T00:00:00.000Z', '2027-07-20T17:00:00.000Z']) {
+      const b = instantToBird(iso);
+      expect(birdToInstant(b.until, b.time)).toBe(iso);
+    }
+  });
+  it('March clock-change gap is refused; October overlap gives one instant', () => {
+    expect(birdToInstant('2027-03-28', '01:30')).toBeNull();
+    expect(birdProblem([bird('2027-03-28', '01:30')], 0, Date.parse('2027-01-01'))).toBe('That time does not exist in the UK, the clocks go forward. Pick another time.');
+    const o = birdToInstant('2027-10-31', '01:30');
+    expect(o).not.toBeNull();
+    expect(instantToBird(o as string)).toEqual({ until: '2027-10-31', time: '01:30' });
+  });
+  it('card problems: no date, passed, same moment; none for a good tier', () => {
+    const now = Date.parse('2027-03-01T12:00:00Z');
+    expect(birdProblem([bird('')], 0, now)).toBe('Give this price a date.');
+    expect(birdProblem([bird('2027-02-20', '18:00')], 0, now)).toBe('That time has already passed.');
+    // 23:59 on the 20th and 00:00 on the 21st are one moment
+    const same = [bird('2027-03-20'), bird('2027-03-21', '00:00')];
+    expect(birdProblem(same, 0, now)).toBe('Two early bird prices end at the same moment. Pick a different time.');
+    expect(birdProblem([bird('2027-03-20'), bird('2027-03-20', '23:00')], 0, now)).toBe('');
+    expect(birdProblem([bird('2027-03-20', '18:00')], 0, now)).toBe('');
+  });
+  it('wantedOf sorts by instant (same day, earlier time first) and refuses two tiers at one moment', () => {
+    const w = wantedOf(false, '15', [bird('2027-03-20', '23:59', '9'), bird('2027-03-20', '18:00', '7')]);
+    expect(w).toEqual({ basePence: 700, steps: [{ at: '2027-03-20T18:00:00.000Z', pence: 900 }, { at: '2027-03-21T00:00:00.000Z', pence: 1500 }] });
+    expect(wantedOf(false, '15', [bird('2027-03-20', '18:00', '7'), bird('2027-03-20', '18:00', '9')])).toEqual({ error: 'Two early bird prices end at the same moment. Pick a different time.' });
+  });
+  it('an empty time defaults to 23:59 and a 4th tier is refused', () => {
+    expect(wantedOf(false, '15', [bird('2027-03-20', '')])).toEqual({ basePence: 800, steps: [{ at: '2027-03-21T00:00:00.000Z', pence: 1500 }] });
+    expect(wantedOf(false, '15', [bird('2027-03-01'), bird('2027-03-02'), bird('2027-03-03'), bird('2027-03-04')])).toEqual({ error: '3 early bird prices is the most.' });
+  });
+});
+
+describe('writeTicket with timed tiers', () => {
+  const type = { id: 't1', name: 'Class', capacity: 40, occurrenceId: null, salesOpenAt: null, salesCloseAt: null, pricePence: 800 };
+  const legacy = { id: 's1', effectiveFrom: '2027-03-21T00:00:00.000Z', pricePence: 1500, isLive: false };
+  const timed = { id: 's2', effectiveFrom: '2027-03-20T18:00:00.000Z', pricePence: 1500, isLive: false };
+  const run = (steps: typeof legacy[], birds: Bird[], sold = 0) => writeTicket({ organiserId: 'o1', seriesId: 'x', seriesLive: true, type, basePence: 800, steps, sold, form: { name: 'Class', free: false, price: '15', qty: 40, birds } });
+  beforeEach(() => { h.setStep.mockReset().mockResolvedValue({ ok: true }); h.upsert.mockReset(); h.delStep.mockReset(); });
+  it('an untouched legacy 00:00 tier and an untouched timed tier send nothing', async () => {
+    for (const st of [legacy, timed]) {
+      const r = await run([st], formOfStored(800, [st]).birds);
+      expect(r).toEqual({ ok: true, id: 't1', changed: false });
+    }
+    expect(h.setStep).not.toHaveBeenCalled();
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it('a time-only edit sends exactly one step change at the new minute', async () => {
+    const r = await run([legacy], [{ price: '8.00', until: '2027-03-20', time: '20:00' }]);
+    expect(r.ok).toBe(true);
+    expect(h.setStep).toHaveBeenCalledTimes(1);
+    expect(h.setStep).toHaveBeenCalledWith({ p_ticket_type_id: 't1', p_step_id: 's1', p_effective_from: '2027-03-20T20:00:00.000Z', p_price_pence: 1500 });
+  });
+  it('a started tier cannot move', async () => {
+    const r = await run([{ ...legacy, effectiveFrom: '2026-01-02T00:00:00.000Z', isLive: true }], [{ price: '8.00', until: '2026-01-01', time: '20:00' }]);
+    expect(r).toEqual({ ok: false, error: 'An early bird price has already started, so it cannot be changed.' });
+    expect(h.setStep).not.toHaveBeenCalled();
+  });
+  it('a moved tier in the past is refused before any write', async () => {
+    const r = await run([], [{ price: '8', until: '2026-01-01', time: '20:00' }]);
+    expect(r).toEqual({ ok: false, error: 'That time has already passed.' });
+    expect(h.setStep).not.toHaveBeenCalled();
+  });
+});
+
+describe('EarlyBirds cards', () => {
+  const show = (birds: Bird[], o: Partial<Parameters<typeof EarlyBirds>[0]> = {}) => render(<EarlyBirds price="15" birds={birds} oneOff={false} onChange={vi.fn()} {...o} />);
+  it('no tiers: the one-fixed-price line and the recurring hint', () => {
+    show([]);
+    expect(screen.getByTestId('eb-hint').textContent).toBe('One fixed price, \u00a315. Add an early bird price to charge less at first.');
+    expect(screen.getByTestId('eb-same').textContent).toBe('Early bird prices end at the same date and time for every night.');
+    expect(screen.queryByTestId('eb-ladder')).toBeNull();
+  });
+  it('one tier at 23:59: whole-day line and the ladder', () => {
+    show([{ price: '8', until: '2027-03-20', time: '23:59' }]);
+    expect(screen.getByTestId('eb-whole-0').textContent).toBe('The whole of Sat 20 Mar counts.');
+    expect(screen.getByTestId('eb-ladder').textContent).toBe('What buyers pay\u00a38until Sat 20 Mar, 11:59pm\u00a315after that');
+  });
+  it('mistakes keep the typed values and show the line under the card; price >= main warns', () => {
+    show([{ price: '16', until: '2027-03-10', time: '20:00' }, { price: '9', until: '', time: '23:59' }]);
+    expect(screen.getByTestId('eb-warn-0').textContent).toBe('Check the price: early bird prices usually stay below \u00a315.');
+    expect(screen.getByTestId('eb-err-1').textContent).toBe('Give this price a date.');
+    expect((screen.getByTestId('e-price-1') as HTMLInputElement).value).toBe('9');
+  });
+  it('a started tier is locked with the Running now tag and no Remove', () => {
+    show([{ price: '6', until: '2026-01-05', time: '23:59' }, { price: '10', until: '2027-03-20', time: '20:00' }], { locked: [true, false], running: [true, false] });
+    expect(screen.getByTestId('eb-tag-0').textContent).toBe('Running now');
+    expect(screen.queryByTestId('eb-del-0')).toBeNull();
+    expect((screen.getByTestId('e-time-0') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByTestId('eb-err-0')).toBeNull();
+    expect(screen.getByTestId('eb-del-1')).toBeTruthy();
+  });
+  it('three tiers: add is off with the most line', () => {
+    show([{ price: '6', until: '2027-03-06', time: '23:59' }, { price: '9', until: '2027-03-13', time: '18:00' }, { price: '12', until: '2027-03-20', time: '23:59' }]);
+    expect((screen.getByTestId('eb-add') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('3 early bird prices is the most.')).toBeTruthy();
   });
 });

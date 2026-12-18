@@ -51,7 +51,7 @@ describe('1 undo of a name-only / places-only edit', () => {
   });
   it('a failed step write rolls a name edit back', async () => {
     h.setStep.mockResolvedValue({ ok: false, reason: 'x' });
-    sheet({ steps: [{ id: 'st1', effectiveFrom: '2026-12-02T00:00:00Z', pricePence: 1500, isLive: false }] });
+    sheet({ steps: [{ id: 'st1', effectiveFrom: '2099-12-02T00:00:00Z', pricePence: 1500, isLive: false }] });
     set('t-name', 'Renamed'); set('t-price', '20');
     fireEvent.click(screen.getByTestId('t-done'));
     await waitFor(() => expect(h.upsert.mock.calls.length).toBe(2));
@@ -71,14 +71,14 @@ describe('2 failed new-ticket save', () => {
 });
 
 describe('4 a stored step at another time of day', () => {
-  const step = { id: 'st1', effectiveFrom: '2026-12-02T10:00:00Z', pricePence: 1500, isLive: false };
+  const step = { id: 'st1', effectiveFrom: '2099-12-02T10:00:00Z', pricePence: 1500, isLive: false };
   it('an unrelated edit sends no step write', async () => {
-    const r = await writeTicket({ ...base, type, steps: [step], form: { name: 'Other', free: false, price: '15', qty: 40, birds: [{ price: '12', until: '2026-12-01' }] } });
+    const r = await writeTicket({ ...base, type, steps: [step], form: { name: 'Other', free: false, price: '15', qty: 40, birds: [{ price: '12', until: '2099-12-02', time: '10:00' }] } });
     expect(r.ok).toBe(true);
     expect(h.setStep).not.toHaveBeenCalled();
   });
   it('a live non-midnight step does not block a rename', async () => {
-    const r = await writeTicket({ ...base, type, steps: [{ ...step, isLive: true }], form: { name: 'Other', free: false, price: '15', qty: 40, birds: [{ price: '12', until: '2026-12-01' }] } });
+    const r = await writeTicket({ ...base, type, steps: [{ ...step, isLive: true }], form: { name: 'Other', free: false, price: '15', qty: 40, birds: [{ price: '12', until: '2099-12-02', time: '10:00' }] } });
     expect(r.ok).toBe(true);
   });
 });
