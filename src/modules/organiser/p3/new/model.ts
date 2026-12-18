@@ -107,7 +107,7 @@ export function blankCreate(kind: CreateKind, seriesId: string = newSeriesId()):
   return {
     v: 1, seriesId, kind, name: '', venue: null, firstDate: '', repeat: repeatFor(k?.freq), extraDates: [],
     sessions: (k?.sessions ?? []).map((t) => ({ ...emptyForm(t), title: titleOf(t) })),
-    pay: [], prices: [], ticketUrl: '', description: '',
+    pay: ['door'], // owner pick 2026-12-18: new events start with door ticked; organiser can untick prices: [], ticketUrl: '', description: '',
   };
 }
 
