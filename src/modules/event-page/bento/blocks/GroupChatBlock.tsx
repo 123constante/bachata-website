@@ -61,7 +61,7 @@ export const GroupChatBlock = ({ url, eventId }: GroupChatBlockProps) => {
   return (
     <section>
       <h2
-        className="m-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4]"
+        className="-mx-2 my-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4]"
         style={{ letterSpacing: '0.04em', color: '#b38a4e' }}
       >
         Group chat

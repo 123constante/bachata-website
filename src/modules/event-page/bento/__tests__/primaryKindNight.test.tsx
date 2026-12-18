@@ -26,6 +26,7 @@ vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStyles
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
 vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({
+  EventShareButton: () => null,
   EventTopBoxes: ({ directionsUrl }: { directionsUrl: string | null }) => (
     <div data-testid="qa">{directionsUrl ? 'directions-pill' : 'no-pill'}</div>
   ),

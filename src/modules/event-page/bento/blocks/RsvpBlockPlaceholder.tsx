@@ -7,7 +7,7 @@ import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 // module) importing anything that lives in the event route chunk -- or this file
 // importing the going module -- splits that chunk and adds a first-load request.
 // rsvpBlock.test.tsx pins these to RsvpBlock's BOX_* / SKELETON_COLOR / BOX_COPY.
-export const PLACEHOLDER_TITLE_CLASS = 'm-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
+export const PLACEHOLDER_TITLE_CLASS = '-mx-2 my-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
 export const PLACEHOLDER_TITLE_COLOR = '#b38a4e';
 export const PLACEHOLDER_BODY_CLASS = 'rounded-[22px] border p-[16px] text-center text-[15px] leading-[1.4]';
 export const PLACEHOLDER_BODY_STYLE: CSSProperties = {

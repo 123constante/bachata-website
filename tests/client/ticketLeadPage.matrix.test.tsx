@@ -368,14 +368,14 @@ describe('JSON-LD offers for a pure in-site event (no organiser rows) -- queue #
 /** Flag eventSheetBar: the Directions / Calendar / Share row above the grid, per prod shape (2026-11-30 survey). */
 describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
   // Round 2: the old quick row is gone; the same three actions are the Get directions / Add to calendar
-  // boxes and the share icon in the top boxes (same labels as before, for the same ticket shapes).
+  // boxes and the share icon (now on the breadcrumb row; same labels as before, for the same ticket shapes).
   const rowLabels = () => {
     const top = document.querySelector('[data-testid="event-top-boxes"]');
     if (!top) return null;
     const names: Record<string, string> = { 'Get directions': 'Directions', 'Add to calendar': 'Calendar' };
     const boxes = Array.from(top.querySelectorAll('[data-testid="top-action-boxes"] a,[data-testid="top-action-boxes"] button'))
       .map((b) => (b.textContent ?? '').replace(/[^A-Za-z ]/g, '').trim()).map((t) => names[t] ?? t);
-    const share = top.querySelector('button[aria-label="Share"]') ? ['Share'] : [];
+    const share = document.querySelectorAll('button[aria-label="Share"]').length === 1 ? ['Share'] : [];
     return [...boxes, ...share];
   };
   const ALL = ['Directions', 'Calendar', 'Share'];

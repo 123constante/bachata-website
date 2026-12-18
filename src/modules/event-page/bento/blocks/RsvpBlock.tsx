@@ -24,7 +24,8 @@ import { unfinishedText } from '@/modules/going/goingState';
 // Suspense fallback): copied, not shared, because a shared module would split the
 // event route chunk. rsvpBlock.test.tsx fails if the two drift apart.
 // Every size and colour is the owner-approved mockup's (docs/design/event-going-mockup.html.md), in px.
-export const BOX_TITLE_CLASS = 'm-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
+// -mx-2 cancels the page wrapper's px-2: the heading runs the full page width as in the mockup; text-center keeps the text where it was.
+export const BOX_TITLE_CLASS = '-mx-2 my-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
 export const BOX_TITLE_COLOR = '#b38a4e';
 export const BOX_CLASS = 'rounded-[22px] border p-[16px] text-center text-[15px] leading-[1.4]';
 export const BOX_STYLE: CSSProperties = {

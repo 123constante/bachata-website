@@ -44,7 +44,7 @@ import { SignupRuleBlock } from '@/modules/event-page/bento/blocks/SignupRuleBlo
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
-import { EventTopBoxes } from '@/modules/event-page/bento/EventTopBoxes';
+import { EventShareButton, EventTopBoxes } from '@/modules/event-page/bento/EventTopBoxes';
 import { keepResolvedKind, type PrimaryKind } from '@/modules/event-page/bento/primaryKind';
 import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
@@ -779,6 +779,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           isLoading: state !== 'ready',
         })}
       canonicalUrl={pageUrl}
+      // The share icon sits on the breadcrumb row, top right (round 2 mockup).
+      headerActions={state === 'ready' ? <EventShareButton eventId={eventId} title={pageModel.identity.title} subtitle={shareSubtitle} /> : undefined}
       // No emoji -- title-only hero (the first GlobalLayout consumer to do
       // this). titleOrange is gated on state === 'ready' so the loading
       // window shows an empty hero rather than the 'Event' fallback that
@@ -862,8 +864,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           // (_p5_series_has_past_public_date_v1), and "This event has ended"
           // under the "On hiatus" banner contradicts it -- the series is
           // resting, not over.
+          // Round 2: the "Who went" box already says the night is over, so the finished card shows only
+          // when it carries the next night's link (the ended mockup has no next night and no such card).
           nightFinished ? (
-            <FinishedNightCard dateLabel={shownNightLabel} next={nextNight} />
+            nextNight && <FinishedNightCard dateLabel={shownNightLabel} next={nextNight} />
           ) : past && !pageModel.page.isPaused && !nightCancelled && (
             <div
               className="mb-3 rounded-md px-3 py-2 text-center text-[11px]"
@@ -909,9 +913,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           directionsUrl={nightLive ? buildDirectionsUrl(pageModel.location) : null}
           canAddToCalendar={nightLive && !!occurrence?.startsAt}
           onAddToCalendar={() => setCalendarOpen(true)}
-          showShare={state === 'ready'}
-          shareTitle={pageModel.identity.title}
-          shareSubtitle={shareSubtitle}
         />
 
         <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />

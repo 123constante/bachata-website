@@ -6,12 +6,11 @@ const h = vi.hoisted(() => ({ share: vi.fn(), click: vi.fn() }));
 vi.mock('@/modules/event-page/bento/utils/eventActions', () => ({ shareEvent: h.share }));
 vi.mock('@/lib/eventLinkClicks', () => ({ recordEventLinkClick: h.click }));
 
-import { EventTopBoxes } from '../EventTopBoxes';
+import { EventShareButton, EventTopBoxes } from '../EventTopBoxes';
 
 const base = {
   eventId: 'e1', loading: false, cover: <i>cover</i>, date: <i>date</i>, cityOrPromo: <i>city</i>, venue: <i>venue</i>,
-  directionsUrl: 'https://maps.example/x', canAddToCalendar: true, onAddToCalendar: () => {}, showShare: true,
-  shareTitle: 't', shareSubtitle: null,
+  directionsUrl: 'https://maps.example/x', canAddToCalendar: true, onAddToCalendar: () => {},
 };
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -45,6 +44,7 @@ describe('EventTopBoxes', () => {
     render(<EventTopBoxes {...base} />);
     fireEvent.click(screen.getByText('Get directions'));
     expect(h.click).toHaveBeenCalledWith(expect.objectContaining({ source: 'bento_quick_row:directions' }));
+    render(<EventShareButton eventId="e1" title="t" subtitle={null} />);
     fireEvent.click(screen.getByLabelText('Share'));
     expect(h.share).toHaveBeenCalledWith(expect.objectContaining({ source: 'bento_quick_row' }));
   });

@@ -15,10 +15,8 @@ type EventTopBoxesProps = {
   /** False hides the Add to calendar box. */
   canAddToCalendar: boolean;
   onAddToCalendar: () => void;
-  showShare: boolean;
-  shareTitle: string;
-  shareSubtitle: string | null;
 };
+
 
 // Explicit px sizes: the site's html font is about 13.5px on phones, so rem sizes render small.
 const BOX_CLASS =
@@ -28,6 +26,21 @@ const BOX_CLASS =
 const TILE_SHELL =
   '[&>div>:last-child]:!rounded-[18px] [&>div>:last-child]:!border-[#2b3f3a] [&>div>:last-child]:!bg-[#1a2e2a] [&>div>:last-child]:!shadow-none';
 const EMOJI_CLASS = 'text-[22px] leading-none';
+
+/** The share icon on the breadcrumb row, top right (mockup button.share: 20px icon, 44px tap target).
+ *  BentoPage passes it as GlobalLayout's headerActions, so it sits on that row whatever the title's length. */
+export const EventShareButton = ({ eventId, title, subtitle }: { eventId: string | null; title: string; subtitle: string | null }) => (
+  <button
+    type="button"
+    aria-label="Share"
+    onClick={() => void shareEvent({ eventId, title, subtitle, source: 'bento_quick_row' })}
+    className="-my-[11px] -mr-[6px] grid h-[44px] w-[44px] place-items-center text-[#e8d5ab]"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+    </svg>
+  </button>
+);
 
 /** Top of the event page as separate boxes: flyer left, date + city then venue on the right,
  *  then the Get directions and Add to calendar boxes. */
@@ -41,26 +54,10 @@ export const EventTopBoxes = ({
   directionsUrl,
   canAddToCalendar,
   onAddToCalendar,
-  showShare,
-  shareTitle,
-  shareSubtitle,
 }: EventTopBoxesProps) => (
   <div data-testid="event-top-boxes">
-    {showShare && (
-      <div className="relative h-0">
-        <button
-          type="button"
-          aria-label="Share"
-          onClick={() => void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, source: 'bento_quick_row' })}
-          className="absolute -top-[44px] right-0 z-20 grid h-[44px] w-[44px] place-items-center text-[#e8d5ab]"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
-          </svg>
-        </button>
-      </div>
-    )}
     <div className="grid grid-cols-2 gap-2">
+
       <div className="h-[362px] min-w-0 overflow-hidden rounded-[18px]" data-testid="top-flyer">
         {loading ? <div className="h-full w-full animate-pulse rounded-[18px] bg-white/20" /> : cover}
       </div>

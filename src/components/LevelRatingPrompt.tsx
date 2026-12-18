@@ -237,7 +237,7 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
 
   return (
     <>
-    <h2 className="m-0 px-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em] text-[#b38a4e]">Dance level at the Social</h2>
+    <h2 className="-mx-2 my-0 px-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em] text-[#b38a4e]">Dance level at the Social</h2>
     <section
       id={LEVEL_RATING_ANCHOR}
       ref={cardRef}
