@@ -205,7 +205,11 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
       musicStyles: asArray(event.music_styles)
         .map((s) => asString(s))
         .filter((s): s is string => s !== null),
-      paymentMethods: asString(event.payment_methods),
+      // The public view sends payment_methods as a jsonb array of codes (_public_payment_methods_v1);
+      // older shapes sent the stored comma text. Accept both, else the pay line and door wording never show.
+      paymentMethods: Array.isArray(event.payment_methods)
+        ? (event.payment_methods.filter((c): c is string => typeof c === 'string' && c.trim() !== '').join(',') || null)
+        : asString(event.payment_methods),
       level: asEventLevel(event.level),
       derivedLevel: asDerivedLevel(event.derived_level),
       levelVoteCount: typeof event.level_vote_count === 'number' ? event.level_vote_count : null,
