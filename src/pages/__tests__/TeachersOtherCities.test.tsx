@@ -92,6 +92,26 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); flags.teacherOtherCities = otherWas; });
 
+describe('Teachers, Other cities order', () => {
+  const withSlug = (p: ReturnType<typeof person>, slug: string) => ({ ...p, city_slug: slug });
+  it('off-city URL: that city\'s teachers first, the rest keep order', async () => {
+    h.other = [
+      withSlug(person('p1', 'Dana', 'Paris'), 'paris-fr'),
+      withSlug(person('m1', 'Carlos', 'Madrid'), 'madrid-es'),
+      withSlug(person('p2', 'Eli', 'Paris'), 'paris-fr'),
+      withSlug(person('m2', 'Fay', 'Madrid'), 'madrid-es'),
+    ];
+    renderAt('/city/madrid-es/teachers');
+    await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X', 'Carlos X', 'Fay X', 'Dana X', 'Eli X']));
+  });
+
+  it('no slug match: order unchanged', async () => {
+    h.other = [withSlug(person('p1', 'Dana', 'Paris'), 'paris-fr'), withSlug(person('l9', 'Gus', 'Leeds'), 'leeds-gb')];
+    renderAt('/city/madrid-es/teachers');
+    await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X', 'Dana X', 'Gus X']));
+  });
+});
+
 describe('Teachers, Other cities', () => {
   it('switch off: no call to the new RPC, London only', async () => {
     flags.teacherOtherCities = false;

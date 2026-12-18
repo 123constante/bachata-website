@@ -57,6 +57,7 @@ export function mapOtherCityRow(row: OtherCitiesRpcRow) {
     nationality_code: row.nationality_code ?? null,
     hide_surname: row.hide_surname,
     city: row.city ? { name: row.city } : null,
+    city_slug: row.city_slug ?? null,
   };
 }
 
