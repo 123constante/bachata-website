@@ -1,11 +1,19 @@
 ## Verified on real data
-- Shapes surveyed: prod (read-only SELECT of event_view_p5 snapshot_compat, 300 public series, job 3): lifecycle_status null (251) / live (35) / ended (14); venues carry transport_json.nearest_stations; ticket_url + whatsapp_link both present on live series. Unfinished profiles: the pop-up names the fields really missing (every 1- and 2-field combination tested). Ticket rows staged on the ticket_types_public_v2 shape (on_sale / sold_out, remaining null = per-night type). The screen-check fixture is built on that shape with fake texts.
-- Checks run: npx tsc --noEmit 0 errors; vitest src/modules/event-page 582 passed; check:mojibake clean; screen-check all 30 cases (15 match, 15 differ, listed below); share icon walk at 320/390/768/1280 incl. a long title.
-- NOT verified: full npm run test:unit, npm run lint chain, knip, pre-ship; 15 screen-check cases still differ; Vercel preview not opened (no token); a real phone.
+- Shapes surveyed: prod (read-only SELECT of event_view_p5 snapshot_compat, 300 public series, job 3): lifecycle_status null (251) / live (35) / ended (14); venues carry transport_json.nearest_stations; ticket_url + whatsapp_link both present on live series. Viewer shapes for the pop-up: no profile, unfinished (every 1- and 2-field gap), finished or not-yet-known refused by the server as profile_incomplete (job 6 blocker, table test). Ticket rows on the ticket_types_public_v2 shape. Job 6 walked /organisers, /venues, /dancers, /tonight at 390 against prod data (anon key, read only) before and after the GlobalLayout z-20 change.
+- Checks run: npm run typecheck 0 errors; vitest src/modules/event-page + src/modules/going + src/components/layout + tests/client/rsvpBlock 985 passed (new blocker test failed on the unfixed code first: 2 failed, then 49 passed); check:mojibake clean; knip: no finding in a file this PR touches; screen-check all 30 cases, 29 match, 1 differs (cancelled date colour, below); share tap target hit test before/after.
+- NOT verified: full npm run test:unit (ran over 10 minutes, stopped; the touched areas pass); npm run lint chain has 6 failing links, none naming a file this PR touches (onboarding-write-doors, no-social-word, lint:architecture, rpc-typing, wallclock-brand, journey-grid: organiser and test files); pre-ship; Vercel preview not opened (needs owner: Vercel token); a real phone.
 ## Phone QA
-- Sizes checked: 390x844 (all 30 screen-check cases, PNGs looked at); 320, 768, 1280 share icon walk.
-- Walked: everyone sheet with 23 people opens at its title; ticket bar sold out / not yet / choose a night / checking; guest (anonymous) pop-up; share icon covers nothing.
-- Not verified: a real phone; bottom ~10px of the share icon's 44px tap target sit under the title box (GlobalLayout z-order, shared, not fixed here).
+- Sizes checked: 390x844 (all 30 screen-check cases); 390 walk of /organisers, /venues, /dancers, /tonight before/after the GlobalLayout change; job 5: 320, 768, 1280 share icon walk.
+- Walked: cancelled night shows the Dance level heading above the badge; no TICKETS bar while the page loads; own face is an empty photo placeholder (tapped-going, ended-went); share button's full 44px target is tappable (bottom edge was under the title); on the 4 other GlobalLayout pages no layout box moved and no breadcrumb-row hit changed (only animated header/hero elements differ between runs).
+- Not verified: a real phone; the cancelled night date "18" is a dimmer colour than the mockup (accepted as is by owner 2026-12-18, not excepted in the runner).
+
+### Visible differences for the release line (kept on purpose)
+- Cancelled and paused nights keep the old CANCELLED / PAUSED banner: information the mockup does not show.
+- Unfinished / no-profile viewers keep the old site-wide "Finish your profile" banner (AppChrome, every live page).
+- The going list loading on a loaded page keeps the TICKETS bar (the bar never waits on the going list; it hides while the page loads).
+
+### Screen check (job 6, 2026-12-18)
+Coverage: 30 of 30 cases staged; 29 match. Left: cancelled `span.big "18"` colour (dimmed date tile, owner accepted). Exceptions added with reasons in scripts/screen-check.event-r2.cases.mjs: *-tapped pop-up y (Inter wrap), Sign in / Create account tone, AppChrome profile banner + share x, unfinished-tapped words follow the missing fields, saving / save-failed / load-failed (Inter, 44px owner), sold-out strip, You're going / You went width (Inter), loading TICKETS, CANCELLED / PAUSED banners.
 
 ### Screen check (job 4, 2026-12-18)
 Coverage: 25 of 30 spec cases staged (target 30). After job 4: full-page exit 0 apart from 3 heading `margin` lines (now excepted: full-bleed by negative margin, x/width match); ended likewise.

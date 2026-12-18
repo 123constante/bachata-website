@@ -1,13 +1,16 @@
-# Handover: event page round 2 (claude/event-going-r2) -- PARTIAL (job 5, finish4.md)
+# Handover: event page round 2 (claude/event-going-r2) -- job 6 (finish5.md), review fixes
 
-## Done (job 5)
-- Fix 1 everyone-sheet-23: real cause was not the sheet height (top 185.7, height 658.3 = spec) but `close.current?.focus()` in EveryoneGrid.tsx scrolling the sheet 139px down to its Close button. Now `focus({ preventScroll: true })`; a person opening a long list sees "23 going" and the first row. Card `line-height:normal` as the mockup's button. everyone-sheet and everyone-sheet-23: match.
-- Fix 2 staged sold-out, not-on-sale-yet, choose-a-night, checking-tickets (env flags + ticket_types_public_v2 rows; checking = probe never answers) and guest-tapped. The old ANON step never worked: the runner's init script re-writes the signed-in session on every navigation. Now the stored user is edited after load and supabase-js is told on its own BroadcastChannel (no reload). guest also uses it now.
-- Fix 3 share icon walk at 320/390/768/1280 (events 1 and 8 = long title): icon 20px, button 44x44, covers nothing visually, no sideways scroll. BUT the bottom ~10px of the 44px target are under the hero title wrapper (GlobalLayout breadcrumb row `absolute z-10`, title `relative z-10` later in the DOM wins). Shared cause in GlobalLayout, outside this brief; `z-10` on the button alone does not help (tried, reverted).
-- Screen check: 30 of 30 cases staged; 15 match. tsc 0 errors; vitest src/modules/event-page 582 passed; check:mojibake clean.
+## Done (job 6)
+1. BLOCKER fixed: RsvpBlock `whosGoingBox` shows the no-profile pop-up only when `viewer.kind === 'no_profile'`; a finished / unknown viewer refused as `profile_incomplete` gets `view.words ?? GOING_COPY.unfinishedGeneral` and "Finish your profile". New table test (whosGoingBox.test.tsx) failed 2/2 on the unfixed code, passes now.
+2. Cancelled night: "Dance level at the Social" heading above the badge (BentoPage LevelSlot; same classes as LevelRatingPrompt, inline so the lazy chunk is not pulled in). derivedBadgeGating guard updated to the new shape.
+3. No TICKETS bar while the page loads (`showBar` + `!isLoading`). The `loading` screen-check case is the GOING LIST loading on a loaded page, so the bar stays there by design (excepted with that reason). If the owner wants the bar hidden while the going list loads, that couples tickets to going: needs an owner click.
+4. Own face "Y": a real difference, not a matcher artifact (spec `face ph` = empty grey rgb(139,143,156) 46px circle; built drew a coloured circle with "Y"). Fixed: viewer's own face with no photo is an empty #8b8f9c placeholder. tapped-going and ended-went now match. (EveryoneGrid's sheet still draws "Y" for the viewer's card; not in this brief's files.)
+5. Exceptions written with reasons (scripts/screen-check.event-r2.cases.mjs), all listed in finish5 item 5, plus ended-went "You went" width (same Inter cause as "You're going").
+6. Share target: GlobalLayout hero sub-header row z-10 -> z-20. Hit test on the event page share button: before, the bottom edge was not hittable (title on top); after, all 5 probe points hit. Walked /organisers, /venues, /dancers, /tonight at 390 against prod data before/after: 0 layout boxes moved on organisers/venues/dancers/tonight from the change (differences between runs are only animated header/hero elements: chrome-bob, animate-ping, bobbing emoji; none in the breadcrumb row).
+7. Screen-check full run: 30 staged, 29 match. typecheck 0 errors; vitest (event-page, going, layout, rsvpBlock) 985 passed; check:mojibake clean; knip: nothing in touched files.
 
-## Left (exact next steps)
-1. 15 cases still differ (none caused by job 5): tapped-going / ended-went own face "Y" is 20px not 46px and "You're going" ~3-6px wider; unfinished / no-profile (+ -tapped) show the old page's "Finish your profile" / "dancer profile is missing" banners (stand-in or remove?) and share x 331.4 vs 340; *-tapped pop-ups (AuthPromptModal.tsx) ~7px higher, Sign in bg rgba .9 vs solid, Create account bg black vs transparent; load-failed line/Try again 44px tall (owner accepted 44px target: write the exception); saving width +3px; loading shows TICKETS link (spec has none while loading); cancelled / no-names-now show the old page's CANCELLED / PAUSED banners and cancelled misses the Dance level heading, date colour; sold-out "Tickets elsewhere" strip colours/line height (EventStickyActionBar.tsx).
-2. Share tap target: raise the breadcrumb row above the title in GlobalLayout (e.g. z-20) -- shared layout, needs its own small brief.
-3. `full-page` PNG: the runner scrolls to 0 before the shot, so the PNG cannot show the Who's going box without a runner change (compare still covers the whole page and matches).
-4. Not run: knip, full `npm run lint`, full `npm run test:unit`, pre-ship; PR #3486 body not edited (no gh here) -- paste docs/handover/event-going-r2-pr-body.md.
+## Left
+- PR #3486 body: paste docs/handover/event-going-r2-pr-body.md (no GitHub API from this worker). Both body checks exit 0 on it.
+- cancelled `span.big "18"` colour 165,148,116 vs 216,204,176 (dimmed cancelled date tile, owner accepted as is in job 4; not excepted in the runner). One exception line closes it.
+- Not run to the end: full `npm run test:unit` (stopped at 10 min); `npm run lint` has 6 failing links, none in touched files; pre-ship.
+- INVENTORY.md coverage extension (brief "Inventory first") NOT done this job; coverage count from screen-check: 29 of 30 cases matched.
