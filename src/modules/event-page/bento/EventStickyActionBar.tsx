@@ -161,6 +161,8 @@ export const EventStickyActionBar = ({
   const quietLabel = baseLabel === 'Closed'
     ? closedWord(!!doorToo)
     : flags.waysInV2 && doorToo && baseLabel === 'Sold out' ? 'Sold out online. Pay at the door.' : baseLabel;
+  // Look 3 (owner pick 2026-12-18): a night that is closed but pays at the door says so in words under the title.
+  const closedSub = baseLabel === 'Closed' && doorToo ? 'Online tickets have closed' : null;
   const live = inSiteTicketing && !!eventId && barState === 'buy';
   useEffect(() => {
     onTicketingLive?.(live, occurrenceId, live ? (current?.offers ?? NO_OFFERS) : NO_OFFERS);
@@ -312,6 +314,11 @@ export const EventStickyActionBar = ({
                 >
                   {quietLabel}
                 </button>
+              )}
+              {kind === 'quiet' && closedSub && (
+                <div data-testid="closed-sub" style={{ background: '#243b36', color: '#d8ccb0', textAlign: 'center', fontSize: 12, paddingTop: 6 }}>
+                  {closedSub}
+                </div>
               )}
               {kind === 'quiet' && (
                 <button type="button" disabled data-testid="buy-quiet" style={QUIET_FIT}>
