@@ -314,6 +314,13 @@ export const RPCS = {
     entity_id: p.id, first_name: p.first_name, surname: p.surname, hide_surname: false, photo_url: p.photo_url, city, nationality: p.nationality,
     nationality_code: p.nationality_code, years_teaching: 5, teaching_styles: ['Bachata'], offers_group: true, offers_private: false, languages: [], instagram: null, website: null,
   })),
+  // Other cities (flag on): off-city teachers with city_slug, city A-Z.
+  get_public_teachers_other_cities_v1: () => [
+    ['Madrid', 'madrid-es', 'Carlos', 'Phone'], ['Madrid', 'madrid-es', 'Lucia', 'Phone'], ['Paris', 'paris-fr', 'Dana', 'Phone'],
+  ].map(([city, city_slug, first_name, surname], i) => ({
+    entity_id: `00000000-0000-4000-8000-0000000c1${i}0`, first_name, surname, hide_surname: false, photo_url: null, city, city_slug, nationality: null,
+    nationality_code: null, years_teaching: 4, teaching_styles: ['Bachata'], offers_group: true, offers_private: false, languages: [], instagram: null, website: null,
+  })),
   // By slug or by id (/event/<uuid>, the link shape the build smoke opens).
   resolve_public_event_ref_v1: (args) => {
     const slug = EVENT_REFS[args.p_param] ? args.p_param : Object.keys(EVENT_REFS).find((s) => EVENT_REFS[s] === args.p_param);

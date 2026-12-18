@@ -52,6 +52,7 @@ type Teacher = {
   nationality_code: string | null;
   hide_surname: boolean | null;
   city: { name: string } | null;
+  city_slug?: string | null;
 };
 
 type FilterType = 'all' | 'name' | 'style';
@@ -225,7 +226,13 @@ const Teachers = () => {
     });
   }, [activeFilter, searchName, selectedStyle]);
   const filteredTeachers = useMemo(() => applyFilters(teachers), [applyFilters, teachers]);
-  const filteredOther = useMemo(() => applyFilters(otherTeachers), [applyFilters, otherTeachers]);
+  const filteredOther = useMemo(() => {
+    const list = applyFilters(otherTeachers);
+    // Asked-for city first (stable sort keeps city A-Z, then name, for the rest).
+    if (!wantedSlug || wantedSlug === DEFAULT_TEACHERS_CITY.slug) return list;
+    const rank = (t: Teacher) => (t.city_slug?.toLowerCase() === wantedSlug ? 0 : 1);
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }, [applyFilters, otherTeachers, wantedSlug]);
   const showOtherRows = otherOn && otherQuery.isSuccess && filteredOther.length > 0;
   const showOtherError = otherOn && otherQuery.isError;
   // London heading: shown from the first paint while the read is pending, so it never pops in.
