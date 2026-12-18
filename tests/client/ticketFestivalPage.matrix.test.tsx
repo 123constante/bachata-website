@@ -163,7 +163,7 @@ type Shape = {
 const shapes: Shape[] = [
   { name: 'live (Ritmo: buyable + not-yet rows) + link', link: LINK, types: ok([row({}), row({ id: 't2', sales_open_at: FUTURE })]), primary: 'ours', hero: 'Buy tickets', herLinkShown: false, offer: 'ours' },
   { name: 'sold out + link', link: LINK, types: ok([row({ status: 'sold_out', remaining: 0, sold_out: true })]), primary: 'quiet', hero: 'Get Tickets', herLinkShown: true, reason: 'Sold out', offer: 'hers' },
-  { name: 'closed + link', link: LINK, types: ok([row({ sales_close_at: PAST })]), primary: 'quiet', hero: 'Get Tickets', herLinkShown: true, reason: 'Closed', offer: 'hers' },
+  { name: 'closed + link', link: LINK, types: ok([row({ sales_close_at: PAST })]), primary: 'quiet', hero: 'Get Tickets', herLinkShown: true, reason: 'Online sales closed', offer: 'hers' },
   { name: 'not yet open + link', link: LINK, types: ok([row({ sales_open_at: FUTURE })]), primary: 'quiet', hero: 'Get Tickets', herLinkShown: true, reason: 'Not yet', offer: 'hers' },
   { name: 'no types + link (unchanged page)', link: LINK, types: ok([]), primary: 'hers', hero: 'Get Tickets', herLinkShown: true, offer: 'hers' },
   { name: 'no types, no link (Tickets TBA)', link: null, types: ok([]), primary: null, hero: 'Tickets TBA', herLinkShown: false, offer: 'none' },

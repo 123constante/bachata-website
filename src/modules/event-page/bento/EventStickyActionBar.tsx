@@ -1,3 +1,4 @@
+import { closedWord } from '@/modules/tickets/ticketBars';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigation, Ticket, CalendarPlus, Share2 } from 'lucide-react';
@@ -157,7 +158,9 @@ export const EventStickyActionBar = ({
   }, [inSiteTicketing, eventId, nightKey, current]);
   const barState: SiteBarStateLite = current?.state ?? 'none';
   const baseLabel = current?.label || 'Sold out';
-  const quietLabel = flags.waysInV2 && doorToo && baseLabel === 'Sold out' ? 'Sold out online. Pay at the door.' : baseLabel;
+  const quietLabel = baseLabel === 'Closed'
+    ? closedWord(!!doorToo)
+    : flags.waysInV2 && doorToo && baseLabel === 'Sold out' ? 'Sold out online. Pay at the door.' : baseLabel;
   const live = inSiteTicketing && !!eventId && barState === 'buy';
   useEffect(() => {
     onTicketingLive?.(live, occurrenceId, live ? (current?.offers ?? NO_OFFERS) : NO_OFFERS);
