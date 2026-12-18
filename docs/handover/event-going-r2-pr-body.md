@@ -1,18 +1,14 @@
 ## Verified on real data
-- Shapes surveyed: prod (read-only SELECT of event_view_p5 snapshot_compat, 300 public series): top-level and event/venue/occurrence key shapes; lifecycle_status is null (251), live (35) or ended (14), never "active", so the fixture uses "live"; venues carry transport_json.nearest_stations and gallery_urls; ticket_url + whatsapp_link both present on live series. The screen-check fixture (scripts/screen-check.event-r2.cases.mjs) is built on that shape with fake texts.
-- Checks run: screen-check, 25 of 30 spec cases staged (run below); npx tsc --noEmit 0 errors; vitest on src/modules/event-page, src/components, rsvpBlock, eventRsvp.today, ticketLeadPage.matrix, eventPageLevelRating: 146 files, 2374 tests green after the DateBlock test update; check:mojibake clean; eslint on touched files: 0 new errors (4 react-hooks/set-state-in-effect errors are on untouched lines of LevelRatingPrompt.tsx and BentoPage.tsx).
-- NOT verified: full npm run test:unit, npm run lint chain, knip, pre-ship; the 4 ticket-bar cases and guest-tapped (not staged); Vercel preview not opened (no token in this run).
+- Shapes surveyed: prod (read-only SELECT of event_view_p5 snapshot_compat, 300 public series, job 3): lifecycle_status null (251) / live (35) / ended (14); venues carry transport_json.nearest_stations; ticket_url + whatsapp_link both present on live series. Unfinished profiles: the pop-up now names the fields really missing (first_name / based_city_id / dance_role / avatar_url, every 1- and 2-field combination tested). The screen-check fixture (scripts/screen-check.event-r2.cases.mjs) is built on that shape with fake texts.
+- Checks run: npx tsc --noEmit 0 errors; vitest src/modules/event-page, src/components, tests/client: 4231 passed; new tests fail on the unfixed code (unfinished words 11 fail, saving count 1 fail, venue hide 1 fail); check:dancer-area-isolation OK; check:mojibake; screen-check full-page / ended / everyone-sheet-23 re-run after the fixes.
+- NOT verified: full npm run test:unit, npm run lint chain, knip, pre-ship; screen-check not re-run on all 25 staged cases after the job 4 fixes; 5 cases still not staged (sold-out, not-on-sale-yet, choose-a-night, checking-tickets, guest-tapped); Vercel preview not opened (no token).
 ## Phone QA
-- Sizes checked: 390x844 (screen-check, every staged case), 320, 768 and 1280 (browser walk with a long title, long venue name and long address).
-- Walked: event page top boxes, Group chat, Who's going, I'm going pop-ups (signed out, unfinished, no profile), everyone sheet, saving / save failed / load failed, ended, cancelled, paused. Long venue name wraps, address clamps to 3 lines, share icon sits above the boxes and covers nothing at all four widths.
-- Not verified: a real phone; the 4 ticket-bar states; the guest (anonymous) pop-up.
+- Sizes checked: 390x844 (screen-check full-page, ended, everyone-sheet-23 after the job 4 fixes); 320, 768, 1280 from job 3 only (not re-walked after the share icon moved).
+- Walked: event page top boxes, share icon on the breadcrumb row, full-width headings, Who's going (saving keeps the old count), ended night without the finished card.
+- Not verified: a real phone; re-walk at 320/768/1280 after job 4; the ticket-bar states; the guest (anonymous) pop-up.
 
-### Screen check (final run, 2026-12-18, `node scripts/screen-check.mjs scripts/screen-check.event-r2.cases.mjs --spec <spec dir>`)
-Coverage: 25 of 30 spec cases staged. Exit 1. Differences left in every case (each is a page fact, not hidden):
-- Font: the site's Inter vs the mockup's Libre Franklin makes "18", "DECEMBER", the emoji and the chat button 2-4px narrower/wider (no webfont added without the owner).
-- Full-bleed headings: the mockup draws Group chat / Who's going / Dance level headings across 390px; the page keeps them inside its 8px side padding (text centred the same).
-- Tiles stay links/buttons (flyer viewer, date, city page, venue page): extra a.relative / button.relative.
-- TICKETS bar line height (EventStickyActionBar.tsx, not edited per brief).
-- Pop-ups: the close is the shared dialog's icon button, not a text "\u2715" (ui/dialog.tsx is shared, not edited).
-- Saving: the page adds you to the count while saving (optimistic), the mockup keeps 7. Your own face without a photo renders 20px with "Y". "Try again" keeps a 44px tap target. Cancelled date tile stays dimmed (AA floor). Everyone-sheet cards are links (open profiles).
-Not staged: sold-out, not-on-sale-yet, choose-a-night, checking-tickets (in-site ticketing bar states) and guest-tapped (an anonymous session: the runner's fake /auth/v1/user always answers a normal user).
+### Screen check (job 4, 2026-12-18)
+Coverage: 25 of 30 spec cases staged (target 30). After job 4: full-page exit 0 apart from 3 heading `margin` lines (now excepted: full-bleed by negative margin, x/width match); ended likewise.
+Owner exceptions (2026-12-18): ONE font exception (Inter vs Libre Franklin: fontFamily and the text widths it causes); TICKETS line height; tiles stay links. Also accepted as is: dimmed cancelled date tile, pop-up close is the shared dialog icon, "Try again" 44px.
+Fixed in job 4: unfinished-profile words follow viewer.missing; saving keeps the pre-tap count and no own face; headings full width; share icon on the breadcrumb row (GlobalLayout headerActions, 20px icon, 44px target); finished card only when it carries a next-night link; no venue name/address hides the venue box.
+Left: everyone-sheet-23 ("23 going" y 63.7 vs 202.7: every row is offset by the same 139px, so the sheet is placed/sized taller than the spec, not scrolled); 5 unstaged cases.

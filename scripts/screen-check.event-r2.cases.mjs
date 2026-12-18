@@ -131,6 +131,11 @@ const SHIFTED = [
   'button.who', 'span.stack', 'span.face', 'span.names', 'button.go', 'p.line', 'div.go', 'u "Try again"', 'div.sk',
 ];
 
+// ONE font exception (owner): the site keeps Inter; the mockup's Libre Franklin was a mockup mistake. These are
+// the font family and the text widths it causes (measured 2026-12-18), nothing else.
+const FONT = 'owner click 2026-12-18: site font Inter; mockup used Libre Franklin';
+const FONT_WIDTHS = [['*', 'fontFamily'], ['span.big "18"', 'width'], ['small "DECEMBER"', 'width'], ['span.e', 'width'], ['button.wa', 'width'], ['button.wa', 'x']];
+
 export default {
   env: {
     NODE_OPTIONS: `--import ${fileURLToPath(import.meta.url)}`, SCREEN_CHECK_EVENT_SSR: '1',
@@ -173,5 +178,10 @@ export default {
     ...['ended', 'ended-went'].flatMap((c) => ['span.big "18"', 'small "FRIDAY"', 'small "DECEMBER"', 'p.night "Friday 18 Dec"', '"11"', '"Friday 11 Dec"'].map((element) => ({ case: c, element, property: '*', reason: 'Fake-data text: an ended night is the Friday before (11 Dec), past the page\u2019s 6-hour grace window; the mockup shows 18 Dec.' }))),
     { case: '*', element: 'span.flag', property: 'present', reason: 'Flag SVG in place of the emoji (CityBlock.tsx: Windows shows letters for flag emoji); its country code comes from a cities table read the runner cannot answer, so no flag is drawn here.' },
     { case: '*', element: 'span.city "LONDON"', property: 'y', reason: 'Follows the flag above it (flag SVG in place of the emoji, not drawn here; see span.flag).' },
+    ...['h2 "Group chat"', 'h2 "Who\u2019s going"', 'h2 "Who went"', 'h2 "Dance level at the Social"'].map((element) => ({ case: '*', element, property: 'margin', reason: 'Full-bleed by a negative margin (-mx-2 cancels the page wrapper padding): x and width match the mockup, the text does not move.' })),
+    // Owner decisions 2026-12-18.
+    ...FONT_WIDTHS.map(([element, property]) => ({ case: '*', element, property, reason: FONT })),
+    { case: '*', element: 'button.buy "TICKETS"', property: 'lineHeight', reason: 'owner click 2026-12-18: TICKETS bar line height accepted as is.' },
+    ...['a.relative', 'button.relative'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: tiles stay links (accepted as is).' })),
   ],
 };
