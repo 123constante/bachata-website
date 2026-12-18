@@ -1,17 +1,18 @@
 # Handover: event page round 2 (claude/event-going-r2) -- PARTIAL
 
-## Done
-- Red CI fixed by updating tests to the frozen design (not by weakening intent):
-  - `ticketLeadPage.matrix`: the old quick-actions row is gone; the same Directions / Calendar / Share facts are now read from the top boxes. The Get directions box no longer depends on the ticket shape; no ticket link + no in-site ticketing = no bar (was a "directions" bar).
-  - `rsvpBlock`: first-name hint line is gone; every viewer sees the plain "I'm going"; new specs: each viewer's tap opens the right pop-up and saves nothing, closing stores no intent, intent is stored only on Sign in.
-  - `eventRsvp.today`: gated-profile case now expects a BUTTON that opens a dialog; 16 snapshots updated (plain button, "Dance level at the Social" heading).
-- Date / City / Venue blocks restyled to the spec numbers (9px labels at 0.08em, 24px/800 day, 13px city, 17px/800 venue name #eadfc4, 9px uppercase address and walk line, venue photo fills the tile, no overlay); top slots restyle only their own shell to #1a2e2a / 1px #2b3f3a / 18px radius / no shadow.
-- Deleted unused `ShareButton.tsx`, `VenueFeedbackSheet.tsx` (+ its own test).
-- `npm run typecheck`: 0 errors. `check:mojibake`: clean.
+## Done (this run, finish2)
+- `scripts/screen-check.event-r2.cases.mjs`: 25 cases staged. The event route loads on the SERVER, so the file is also a
+  Node `--import` preload (env NODE_OPTIONS + SCREEN_CHECK_EVENT_SSR=1) answering the dev server's Supabase calls from `EVENTS`.
+  Exceptions only for stand-in / flag / svg-not-collected / fake-data dates, each with its reason.
+- Look fixes: top boxes colours (#d8ccb0 / #a59474), venue box 8px padding, walk line without icon, action boxes line height;
+  section headings (Group chat, Who's going, Dance level) 16px/500, 11/9 padding; boxes 22px radius; I'm going / Close buttons
+  fit-content 48px; flat label line height; everyone sheet names plain #e9dfc6 (no shimmer); pop-ups in px (`authPromptSizes.ts`,
+  opt-in `pxSizes` on AuthPromptModal so other pop-ups keep their look).
+- Browser walk 320/390/768/1280 with long title, venue name and address: wraps, share covers nothing.
 
-## Left
-- `scripts/screen-check.event-r2.cases.mjs` NOT written, screen-check NOT run (needs the event snapshot RPC fixture, `event_view_p5`; see tests/e2e-attic/cancelled-occurrence-proof.spec.ts for a shape).
-- No browser walk at 320/390/768/1280; share icon position (absolute above the area) unchecked visually. City flag stays the flagcdn SVG, not the emoji in the spec (Windows reason in CityBlock.tsx): expected screen-check exception.
-- INVENTORY.md not written. knip, `npm run lint`, pre-ship not run.
-- Full unit run (after the DateBlock test fix): 5 files fail, none from this work: eventViewCompat, latestEvents, occurrenceProgram, publicEventPageLineup (contracts, need a live database) and integrityCouldNotRun (typescript does not resolve in the sandbox temp repo).
-- PR #3486 body not edited (gh unavailable): body text goes in docs/handover/event-going-r2-pr-body.md.
+## Left (exact next steps)
+1. Stage sold-out, not-on-sale-yet, choose-a-night, checking-tickets: env VITE_ENABLE_PUBLIC_TICKETING + VITE_ENABLE_EVENT_SHEET_BAR,
+   then find the in-site ticketing probe RPC (bento/InSiteTicketProbe.tsx) and answer it per case.
+2. guest-tapped: the runner's /auth/v1/user always returns a normal user; needs an anonymous session the runner can serve (runner change = owner call).
+3. Owner calls listed in event-going-r2-pr-body.md (font, full-bleed headings, optimistic count while saving, own face with no photo).
+4. Full `npm run test:unit`, `npm run lint`, knip, pre-ship; update PR #3486 body from event-going-r2-pr-body.md (gh unavailable here).

@@ -45,6 +45,8 @@ const NUM_STYLE: CSSProperties = {
 };
 const SUB_STYLE: CSSProperties = { font: 'italic 22px Georgia,serif', margin: 0, color: '#f6ead0' };
 const GO_CLASS = 'mx-auto mt-[16px] flex min-h-[48px] w-fit max-w-full items-center justify-center rounded-full border px-[30px] text-[16px] font-extrabold [line-height:normal]';
+// The flat label is a div in the mockup, so it keeps the box's 1.4 line height (a button's is normal).
+const FLAT_CLASS = GO_CLASS.replace('[line-height:normal]', 'leading-[1.4]');
 const GO_STYLE: CSSProperties = { background: 'linear-gradient(180deg,#ffd64b,#ffb200)', color: '#3a2603', borderColor: 'transparent' };
 const DONE_STYLE: CSSProperties = { background: 'rgba(179,138,78,.16)', color: '#d8ccb0', borderColor: 'rgba(179,138,78,.6)' };
 const FACE_COLORS = ['#ffc94a', '#ff8a65', '#7fd6c2', '#c3a6ff', '#ff9fc0', '#9ecbff', '#b9e27a'];
@@ -313,7 +315,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
                 {box.action.label}
               </button>
             )}
-            {box.flat && <div role="status" className={GO_CLASS} style={DONE_STYLE} data-testid="rsvp-done">{box.flat}</div>}
+            {box.flat && <div role="status" className={FLAT_CLASS} style={DONE_STYLE} data-testid="rsvp-done">{box.flat}</div>}
             {box.line && <Line line={box.line} onRetry={going.retryMine} />}
           </>
         )}

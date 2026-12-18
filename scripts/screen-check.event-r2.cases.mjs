@@ -62,6 +62,12 @@ export const EVENTS = {
   [id(5)]: snapshot(id(5), { meta: { whatsapp_link: 'https://t.me/examplegroup' } }), // other chat app
   [id(6)]: snapshot(id(6), { meta: { whatsapp_link: null } }), // no chat link
   [id(7)]: snapshot(id(7), { actions: { ticket_url: null } }), // no ticket link
+  // Browser walk only, not a case (no spec): open /event/<id(8)> on a dev server started with `env`.
+  // long title, venue name and address must wrap, the share icon covers nothing.
+  [id(8)]: snapshot(id(8), {
+    event: { name: 'Bachata Sensual Social and Workshop Weekend at the Old Riverside Ballroom' },
+    venue: { name: 'The Grand Old Riverside Ballroom and Dance Studios', address_line: 'Unit 14, Riverside Industrial Estate, Long Warehouse Road' },
+  }),
 };
 
 // ---- Node preload (dev server only) ---------------------------------------------------------

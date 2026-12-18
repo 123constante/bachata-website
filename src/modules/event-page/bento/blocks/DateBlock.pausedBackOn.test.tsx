@@ -54,7 +54,8 @@ describe('hero date tile on a paused page', () => {
     const { container } = renderPage(true, true, '2026-12-15');
     expect(tile()).toBe('WEDNESDAY9DECEMBER');
     expect(container.querySelector('.line-through')).toBeNull();
-    expect(screen.getByText('9').getAttribute('style')).toBeNull();
+    // Not dimmed: the day keeps the mockup's #d8ccb0, never the muted #a59474.
+    expect(screen.getByText('9').getAttribute('style')).toContain('rgb(216, 204, 176)');
   });
   it('back-on today counts (London)', () => {
     renderPage(true, true, '2026-12-16');
