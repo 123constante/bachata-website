@@ -553,7 +553,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The bottom bar exists to sell: no ticket link and no in-site ticketing = no bar (flag on or off).
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
   const barInSite = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
-  const showBar = !removed.pending && !isLoading && Boolean(barTicketUrl || barInSite);
+  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
 
   const renderBlock = (id: GridBlockId) => {
