@@ -78,7 +78,7 @@ export const invalidateGoing = (qc: QueryClient, occurrenceId: string): Promise<
 const GOING_STALE_MS = 30_000;
 
 /** Count + people for many nights in ONE request (chunked at 200 ids). Off while the switch is off. */
-export const useNightsGoing = (
+const useNightsGoing = (
   occurrenceIds: readonly string[],
   opts: { enabled?: boolean; limit?: number } = {},
 ) => {
