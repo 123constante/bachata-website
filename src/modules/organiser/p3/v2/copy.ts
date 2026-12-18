@@ -519,6 +519,7 @@ export const V2 = {
     birdRemoveWord: 'Remove',
     birdRemoveN: (n: number) => `Remove early bird price ${n}`,
     birdTime: 'Time',
+    birdPriceWord: 'Price',
     birdRunning: 'Running now',
     birdWholeDay: (day: string) => `The whole of ${day} counts.`,
     birdWarnOne: (p: string) => `Check the price: early bird prices usually stay below ${p}.`,

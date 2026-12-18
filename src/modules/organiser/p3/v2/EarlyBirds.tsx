@@ -115,12 +115,12 @@ const S: Record<string, CSSProperties> = {
   tag: { fontSize: 12, fontWeight: 700, background: C.soft, borderRadius: 10, padding: '3px 8px', color: C.mut },
   rm: { minHeight: 44, minWidth: 44, padding: '0 8px', border: 0, background: 'none', color: C.bad, fontSize: 15, fontWeight: 600 },
   r2: { display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 8 },
-  btn: { minHeight: 52, borderRadius: 15, border: `1px solid ${C.line}`, background: '#fff', fontSize: 17, fontWeight: 600, width: '100%', color: C.ink },
+  btn: { boxSizing: 'border-box', minHeight: 52, borderRadius: 15, border: `1px solid ${C.line}`, background: '#fff', fontSize: 17, fontWeight: 600, width: '100%', color: C.ink },
   lad: { background: C.soft, borderRadius: 15, padding: 14, display: 'flex', flexDirection: 'column' },
   ladT: { fontSize: 13, fontWeight: 700, color: C.mut, marginBottom: 10 },
 };
 const fld = (bad: boolean, off: boolean, x: CSSProperties = {}): CSSProperties => ({
-  width: '100%', minWidth: 0, minHeight: 52, border: `1px solid ${bad ? C.bad : C.line}`, borderRadius: 15, padding: '0 12px', fontSize: 17,
+  boxSizing: 'border-box', width: '100%', minWidth: 0, minHeight: 52, border: `1px solid ${bad ? C.bad : C.line}`, borderRadius: 15, padding: '0 12px', fontSize: 17,
   color: off ? C.mut : C.ink, background: off ? C.soft : '#fff', fontFamily: 'inherit', ...x,
 });
 
@@ -175,7 +175,7 @@ export function EarlyBirds(p: { price: string; birds: Bird[]; oneOff: boolean; d
                 : <button type="button" data-testid={`eb-del-${i}`} aria-label={T.birdRemoveN(i + 1)} disabled={p.disabled} style={S.rm} onClick={() => p.onChange(p.birds.filter((_, k) => k !== i))}>{T.birdRemoveWord}</button>}
             </div>
             <div style={S.grp}>
-              <label style={S.lab} htmlFor={`e-price-${i}`}>{T.birdPrice}</label>
+              <label style={S.lab} htmlFor={`e-price-${i}`}>{T.birdPriceWord}</label>
               <div style={{ position: 'relative' }}>
                 <span aria-hidden style={{ position: 'absolute', left: 14, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: 17, color: C.mut }}>&pound;</span>
                 <input id={`e-price-${i}`} data-testid={`e-price-${i}`} type="number" min="0" step="0.5" inputMode="decimal" value={b.price} disabled={off}
