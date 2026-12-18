@@ -18,3 +18,7 @@ Branch `claude/going-faces-c-ui`. PR body (in the PR) has the full Verified / No
 1. 390x844 + 360x640 browser walk on the Vercel preview (blocked here: proxy denies *.vercel.app; /event is SSR so local mocks cannot reach it). Write the e2e check the brief asks for.
 2. Owner: the app has no Google or WhatsApp sign-in; both gate buttons open /auth sign-up. Keep labels or change?
 3. Regenerate Supabase types for get_nights_going_people_v1.
+
+## Status
+- PR #3493. tsc run on a2f5efd: 0 errors in branch files (25 repo-wide, baseline 106).
+- Stopped at the context limit: PARTIAL (browser walk + e2e check not done).
