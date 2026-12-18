@@ -1,0 +1,26 @@
+[
+ {
+  "case": "signedout-tile",
+  "elements": 35
+ },
+ {
+  "case": "c1-faces-open-the-list",
+  "elements": 57
+ },
+ {
+  "case": "c2-signed-out-sign-up-gate-names-hidden",
+  "elements": 57
+ },
+ {
+  "case": "c3-signed-in-names-shown-no-gate",
+  "elements": 51
+ },
+ {
+  "case": "c4-signed-in-going-is-locked-no-undo",
+  "elements": 29
+ },
+ {
+  "case": "c5-signed-in-no-profile-guest-shows-initial-no-link",
+  "elements": 52
+ }
+]
