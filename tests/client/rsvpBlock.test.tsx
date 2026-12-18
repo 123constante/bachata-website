@@ -76,7 +76,7 @@ type Gate = { status: 'complete' | 'incomplete' | 'no_profile'; missing?: Profil
 
 let qc: QueryClient;
 let gate: Gate;
-let nights: { going_count: number; people: GoingPerson[] };
+let nights: { going_count: number; people: (GoingPerson & { kind?: string })[] };
 let myGoing: boolean;
 let setReply: (args: { p_going: boolean }) => Promise<{ data: unknown; error: { message: string } | null }>;
 
@@ -139,6 +139,13 @@ beforeEach(() => {
       const ids = (args?.p_occurrence_ids as string[]) ?? [];
       return { data: ids.map((id) => ({ occurrence_id: id, ...nights })), error: null };
     }
+    if (fn === 'get_nights_going_people_v1') {
+      // As the server: signed out = kind only (no id, name or photo); same count and order.
+      const ids = (args?.p_occurrence_ids as string[]) ?? [];
+      const shown = nights.people.slice(0, (args?.p_limit as number) ?? 8).map((p) => ({ kind: 'dancer', ...p }));
+      const ppl = h.user ? shown : shown.map((p) => ({ kind: p.kind, dancer_profile_id: null, first_name: null, photo_url: null }));
+      return { data: ids.map((id) => ({ occurrence_id: id, going_count: nights.going_count, people: ppl })), error: null };
+    }
     if (fn === 'get_my_going_v1') {
       return { data: { upcoming: myGoing ? [{ occurrence_id: OCC, is_cancelled: false }] : [], past: [] }, error: null };
     }
@@ -148,7 +155,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const nightsCalls = () => callsOf('get_nights_going_v1');
+const nightsCalls = () => callsOf('get_nights_going_people_v1');
 
 describe('the box x states (owner mockup v11)', () => {
   it('nobody yet: date only, "1st / will it be you?", I\u2019m going and the hint', async () => {
@@ -162,16 +169,17 @@ describe('the box x states (owner mockup v11)', () => {
     expect(screen.queryByTestId('rsvp-line')).toBeNull();
   });
 
-  it('seven going: big number, five 46px faces, names line', async () => {
+  it('seven going: big number, five 44px faces, names line', async () => {
     nights = { going_count: 7, people: people(7) };
     await mount();
     await settled();
     expect(screen.getByTestId('going-num').textContent).toBe('7');
-    expect(screen.getAllByTestId('going-face')).toHaveLength(5);
-    expect(screen.getByTestId('going-names').textContent).toContain('Ana, Leo and 5 others');
+    expect(screen.getAllByTestId('face-initial')).toHaveLength(5);
+    expect(screen.getAllByTestId('face-initial')[0].style.width).toBe('44px');
+    expect(screen.getByTestId('going-names').textContent).toContain('Ana, Leo and 5 others are going');
   });
 
-  it('tap: optimistic "You\u2019re going" flat label (no button), the exact go payload, own face first', async () => {
+  it('tap: locked "You\u2019re going" flat label (no button, no Undo), the exact go payload, count re-read', async () => {
     nights = { going_count: 2, people: people(2) };
     await mount();
     await settled();
@@ -180,10 +188,10 @@ describe('the box x states (owner mockup v11)', () => {
     expect(screen.queryByTestId('rsvp-going')).toBeNull();
     expect(callsOf('set_my_going_v1')).toEqual([['set_my_going_v1', { p_occurrence_id: OCC, p_going: true }]]);
     await waitFor(() => expect(screen.getByTestId('going-num').textContent).toBe('3'));
-    expect(screen.getByTestId('going-face-you')).toBeTruthy();
+    expect(screen.queryByText(/undo/i)).toBeNull();
   });
 
-  it('saving: the count stays as before the tap and no own face; saved: +1 and the face (owner 2026-12-18)', async () => {
+  it('saving: the count stays as before the tap; saved: the re-read count (owner 2026-12-18)', async () => {
     nights = { going_count: 2, people: people(2) };
     let finish: () => void = () => {};
     const done = setReply;
@@ -193,12 +201,10 @@ describe('the box x states (owner mockup v11)', () => {
     fireEvent.click(btn());
     await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.saving));
     expect(screen.getByTestId('going-num').textContent).toBe('2');
-    expect(screen.queryByTestId('going-face-you')).toBeNull();
     expect(screen.getByTestId('going-names').textContent).toContain('Ana and Leo');
     finish();
     await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.youreGoing));
     await waitFor(() => expect(screen.getByTestId('going-num').textContent).toBe('3'));
-    expect(screen.getByTestId('going-face-you')).toBeTruthy();
   });
 
   it('already going: no untick is ever sent from the box', async () => {
@@ -290,7 +296,7 @@ describe('the box x states (owner mockup v11)', () => {
 
   it('list load failed: says so with Try again; I\u2019m going stays usable', async () => {
     const base = h.rpc.getMockImplementation()!;
-    h.rpc.mockImplementation(async (fn, a) => (fn === 'get_nights_going_v1' ? { data: null, error: { message: 'boom' } } : base(fn, a)));
+    h.rpc.mockImplementation(async (fn, a) => (fn === 'get_nights_going_people_v1' ? { data: null, error: { message: 'boom' } } : base(fn, a)));
     await mount();
     await waitFor(() => expect(screen.getAllByTestId('rsvp-line')[0].textContent).toContain(GOING_COPY.peopleLoadFailed));
     expect(btn().disabled).toBe(false);
@@ -303,20 +309,96 @@ describe('the box x states (owner mockup v11)', () => {
   });
 });
 
-describe('the everyone grid', () => {
-  it('opens from the faces, asks for 200, links names and counts a profile view', async () => {
-    nights = { going_count: 3, people: people(3) };
+describe('the faces sheet (going faces C)', () => {
+  const kinds = (n: number) => people(n).map((p, i) => ({ ...p, kind: i === 2 ? 'initial' : 'dancer', dancer_profile_id: i === 2 ? null : p.dancer_profile_id }));
+
+  it('reads ONLY get_nights_going_people_v1 (never the old count) and shows its going_count', async () => {
+    nights = { going_count: 12, people: people(8) };
+    await mount();
+    await settled();
+    expect(screen.getByTestId('going-num').textContent).toBe('12');
+    expect(callsOf('get_nights_going_v1')).toHaveLength(0);
+    expect(nightsCalls().length).toBeGreaterThan(0);
+  });
+
+  it('signed in: opens from the faces, asks for 200, links a dancer, an initial opens nothing', async () => {
+    nights = { going_count: 3, people: kinds(3) };
     await mount();
     await settled();
     fireEvent.click(screen.getByTestId('going-faces'));
-    const grid = await screen.findByTestId('everyone-grid');
+    const sheet = await screen.findByTestId('going-sheet');
     await waitFor(() => expect(nightsCalls().some(([, a]) => a?.p_limit === 200)).toBe(true));
-    const cards = grid.querySelectorAll('[data-testid="grid-card"]');
-    expect(cards).toHaveLength(3);
-    expect(cards[0].getAttribute('href')).toContain('d0');
+    expect(screen.queryByTestId('sheet-gate')).toBeNull();
+    const links = sheet.querySelectorAll('[data-testid="sheet-person-link"]');
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute('href')).toContain('d0');
+    expect([...sheet.querySelectorAll('[data-testid="sheet-name"]')].map((n) => n.textContent)).toEqual(['Ana', 'Leo', 'Mia']);
     const { emitProfileView } = await import('@/lib/profileViewEmit');
-    fireEvent.click(cards[0]);
+    fireEvent.click(links[0]);
     expect(emitProfileView).toHaveBeenCalledWith(expect.objectContaining({ personId: 'd0', profileType: 'dancer' }));
+  });
+
+  it('signed in: an initial face shows the no-page note and does not navigate', async () => {
+    nights = { going_count: 3, people: kinds(3) };
+    await mount();
+    await settled();
+    fireEvent.click(screen.getByTestId('going-faces'));
+    const sheet = await screen.findByTestId('going-sheet');
+    const initial = sheet.querySelector('[data-testid="sheet-person"]') as HTMLButtonElement;
+    expect(initial.tagName).toBe('BUTTON');
+    expect(initial.getAttribute('href')).toBeNull();
+    fireEvent.click(initial);
+    expect(screen.getByTestId('sheet-toast')).toBeTruthy();
+  });
+
+  it('signed out: no real name anywhere, names blurred, sheet shows the gate with Google and WhatsApp', async () => {
+    h.user = null;
+    gate = null;
+    nights = { going_count: 7, people: people(7) };
+    const { container } = await mount();
+    await settled();
+    const html = container.innerHTML;
+    for (const n of ['Mia', 'Sam', 'Kai', 'Zoe', 'Raf']) expect(html).not.toContain(n);
+    expect(screen.getAllByTestId('going-name-blurred')).toHaveLength(2);
+    expect(screen.getByTestId('going-faces').getAttribute('aria-label')).toBe('7 people are going. See all');
+    fireEvent.click(screen.getByTestId('going-faces'));
+    await screen.findByTestId('going-sheet');
+    expect(screen.getByTestId('gate-google').textContent).toBe('Continue with Google');
+    expect(screen.getByTestId('gate-whatsapp').textContent).toBe('Continue with WhatsApp');
+    expect(screen.queryAllByTestId('sheet-name')).toHaveLength(0);
+    expect(nightsCalls().some(([, a]) => a?.p_limit === 200)).toBe(false);
+  });
+
+  it.each(['sheet-close', 'sheet-scrim'])('signed out: %s closes the sheet, page as before', async (id) => {
+    h.user = null;
+    gate = null;
+    nights = { going_count: 2, people: people(2) };
+    await mount();
+    await settled();
+    fireEvent.click(screen.getByTestId('going-faces'));
+    await screen.findByTestId('going-sheet');
+    fireEvent.click(screen.getByTestId(id));
+    await waitFor(() => expect(screen.queryByTestId('going-sheet')).toBeNull());
+    expect(screen.getByTestId('going-num').textContent).toBe('2');
+  });
+
+  it('back (popstate) closes the sheet', async () => {
+    nights = { going_count: 2, people: people(2) };
+    await mount();
+    await settled();
+    fireEvent.click(screen.getByTestId('going-faces'));
+    await screen.findByTestId('going-sheet');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await waitFor(() => expect(screen.queryByTestId('going-sheet')).toBeNull());
+  });
+
+  it('cancelled night: no faces, no See all, no button', async () => {
+    nights = { going_count: 4, people: people(4) };
+    await mount({ occurrence: occ({ isCancelled: true }) });
+    await settled();
+    expect(screen.queryByTestId('going-faces')).toBeNull();
+    expect(screen.queryByTestId('rsvp-going')).toBeNull();
+    expect(screen.getByTestId('going-sub').textContent).toBe(Block.BOX_COPY.hadSaid);
   });
 });
 

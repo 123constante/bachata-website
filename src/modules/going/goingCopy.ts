@@ -180,6 +180,51 @@ export const unfinishedWords = (fields: string): string =>
 /** A person's link name: "Ana, dancer page". */
 export const personLinkLabel = (firstName: string): string => `${firstName}, dancer page`;
 
+/** The event page's faces tile and sheet (going faces C, frozen spec docs/design/who-going-spec). */
+export const FACES_COPY = {
+  seeAll: 'See all',
+  sheetTitle: 'Who\u2019s going',
+  sheetTitlePast: 'Who went',
+  gateTitle: 'See who\u2019s coming',
+  gateBody: 'Create your profile in 30 seconds. Your first name shows on nights you\u2019re going to.',
+  google: 'Continue with Google',
+  whatsapp: 'Continue with WhatsApp',
+  close: 'Close',
+  noPage: 'No profile page to open',
+  loadFailed: 'Couldn\u2019t load everyone.',
+  /** Drawn blurred for signed-out viewers: the server sends no names, so these are never real. */
+  placeholders: ['Ana', 'Leo'],
+} as const;
+
+export type FacesLinePart = { name: string } | { text: string };
+
+/**
+ * The line under the faces: "Ana, Leo and 5 others are going". Names = the first two people
+ * WITH a first name, in server order (photo people first). Signed out: placeholder names
+ * (drawn blurred), never a real one. A night nobody named: "7 people are going". 0 = no line.
+ */
+export const facesLine = (names: readonly string[], total: number, past: boolean): FacesLinePart[] => {
+  if (total <= 0) return [];
+  const shown = names.slice(0, Math.min(2, total));
+  const one = total === 1;
+  const verb = past ? 'went' : one ? 'is going' : 'are going';
+  if (shown.length === 0) return [{ text: `${total} ${one ? 'person' : 'people'} ${verb}` }];
+  const rest = total - shown.length;
+  const parts: FacesLinePart[] = [{ name: shown[0] }];
+  if (shown.length === 2) parts.push({ text: rest > 0 ? ', ' : ' and ' }, { name: shown[1] });
+  if (rest > 0) parts.push({ text: ` and ${rest} ${rest === 1 ? 'other' : 'others'} ${past ? 'went' : 'are going'}` });
+  else parts.push({ text: ` ${verb}` });
+  return parts;
+};
+
+/** The line as plain text (screen readers, tests). */
+export const facesLineText = (parts: readonly FacesLinePart[]): string =>
+  parts.map((p) => ('name' in p ? p.name : p.text)).join('');
+
+/** The sheet's sub line: "7 going to Friday 18 Dec". */
+export const sheetSubText = (total: number, past: boolean, nightDate: string | null): string =>
+  `${total} ${past ? 'went' : 'going'}${nightDate ? ` to ${nightDate}` : ''}`;
+
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NAIVE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;

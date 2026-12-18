@@ -24,6 +24,8 @@ import { goingErrorCode, type GoingErrorCode } from './goingState';
 export const GOING_RPC = {
   set: 'set_my_going_v1',
   nights: 'get_nights_going_v1',
+  /** Going faces B (admin #3607): the bigger count + faces the event page shows. */
+  people: 'get_nights_going_people_v1',
   mine: 'get_my_going_v1',
   dancerExtras: 'get_public_dancer_extras_v1',
   myEvent: 'get_my_event_going_v1',
@@ -206,6 +208,66 @@ export const fetchNightsGoing = async (
   for (const reply of replies) {
     for (const row of list(reply)) {
       const night = parseNightGoing(row);
+      if (night && night.occurrence_id in out) out[night.occurrence_id] = night;
+    }
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------- going faces (event page)
+
+/**
+ * One face of get_nights_going_people_v1. 'dancer' = a public dancer page (link it);
+ * 'initial' = hidden page, guest list, raffle or ticket guest (initial circle, never a link).
+ * Signed out, the server sends kind ONLY: dancer_profile_id, first_name and photo_url are null.
+ */
+export type GoingFacePerson = {
+  kind: 'dancer' | 'initial';
+  dancer_profile_id: string | null;
+  first_name: string | null;
+  photo_url: string | null;
+};
+
+export type NightGoingFaces = {
+  occurrence_id: string;
+  going_count: number;
+  people: GoingFacePerson[];
+  unknown?: true;
+  people_count?: number;
+};
+
+/** One face, parsed, never cast. A face's link needs kind 'dancer' AND an id. */
+const parseFace = (v: Record<string, unknown>): GoingFacePerson => {
+  const id = str(v.dancer_profile_id);
+  return {
+    kind: v.kind === 'dancer' && id ? 'dancer' : 'initial',
+    dancer_profile_id: v.kind === 'dancer' ? id : null,
+    first_name: str(v.first_name)?.trim() || null,
+    photo_url: str(v.photo_url),
+  };
+};
+
+export const parseNightGoingFaces = (v: Record<string, unknown>): NightGoingFaces | null => {
+  const id = str(v.occurrence_id);
+  if (!id) return null;
+  const people = list(v.people).map(parseFace);
+  return { occurrence_id: id, going_count: Math.max(num(v.going_count), people.length), people };
+};
+
+/** fetchNightsGoing's twin on get_nights_going_people_v1: same chunking, same `unknown` stand-in. */
+export const fetchNightsGoingFaces = async (
+  occurrenceIds: readonly string[],
+  limit: number = NIGHTS_GOING_DEFAULT_LIMIT,
+): Promise<Record<string, NightGoingFaces>> => {
+  const ids = [...new Set(occurrenceIds.filter(Boolean))];
+  const out: Record<string, NightGoingFaces> = {};
+  for (const id of ids) out[id] = { occurrence_id: id, going_count: 0, people: [], unknown: true };
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += NIGHTS_GOING_MAX_IDS) chunks.push(ids.slice(i, i + NIGHTS_GOING_MAX_IDS));
+  const replies = await Promise.all(chunks.map((c) => call(GOING_RPC.people, { p_occurrence_ids: c, p_limit: limit })));
+  for (const reply of replies) {
+    for (const row of list(reply)) {
+      const night = parseNightGoingFaces(row);
       if (night && night.occurrence_id in out) out[night.occurrence_id] = night;
     }
   }

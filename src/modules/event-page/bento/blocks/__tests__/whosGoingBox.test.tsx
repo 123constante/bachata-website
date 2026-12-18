@@ -1,12 +1,11 @@
 /**
  * The event page "Who's going" box (owner mockup v11): every state the brief
  * names, as a table over the pure mapping whosGoingBox, fed by the shared
- * goingStateFor (unchanged for the festival hub). Plus the "You" face, the
- * names line and the grid merge.
+ * goingStateFor (unchanged for the festival hub). The faces line and sheet
+ * (going faces C) are covered in src/modules/going/__tests__/goingFaces.test.tsx.
  */
 import { describe, expect, it } from 'vitest';
-import { BOX_COPY, facesWithYou, namesLine, whosGoingBox, type WhosGoingFacts } from '../RsvpBlock';
-import { mergeGridPeople } from '../EveryoneGrid';
+import { BOX_COPY, whosGoingBox, type WhosGoingFacts } from '../RsvpBlock';
 import { GOING_COPY, goingStateFor, type GoingErrorCode, type GoingNightStatus, type GoingViewer } from '@/modules/going';
 import type { ProfileField } from '@/lib/profileCompletion';
 
@@ -112,44 +111,5 @@ describe('whosGoingBox x every state', () => {
     const b = whosGoingBox(facts({ name: '', viewer: { kind: 'no_profile' }, expect: {} }));
     expect(b.action).toMatchObject({ kind: 'ask', popup: 'profile', button: 'Set up my profile' });
     expect(b.action && 'to' in b.action && b.action.to).toContain(encodeURIComponent('/event/x'));
-  });
-});
-
-const P = (id: string | null, name: string, photo: string | null = null) => ({ dancer_profile_id: id, first_name: name, photo_url: photo });
-
-describe('faces and names', () => {
-  it('own face first as "You", own row removed by profile id, own photo kept', () => {
-    const f = facesWithYou([P('a', 'Ana'), P('me', 'Rick', 'p.jpg'), P('b', 'Leo')], { id: 'me', firstName: 'Rick' }, true);
-    expect(f.map((p) => (p.you ? 'You' : p.first_name))).toEqual(['You', 'Ana', 'Leo']);
-    expect(f[0].photo_url).toBe('p.jpg');
-  });
-  it('hidden page (no id): own row removed by first name', () => {
-    const f = facesWithYou([P(null, 'Rick'), P('a', 'Ana')], { id: 'me', firstName: 'Rick' }, true);
-    expect(f.map((p) => (p.you ? 'You' : p.first_name))).toEqual(['You', 'Ana']);
-  });
-  it('not counted (no You face) leaves the list as it is', () => {
-    expect(facesWithYou([P('a', 'Ana')], null, false).some((p) => p.you)).toBe(false);
-  });
-  it.each([
-    [['Ana'], 1, 'Ana'],
-    [['Ana', 'Leo'], 2, 'Ana and Leo'],
-    [['Ana', 'Leo', 'Mia'], 3, 'Ana, Leo and 1 other'],
-    [['Ana', 'Leo', 'Mia'], 23, 'Ana, Leo and 21 others'],
-  ])('%j of %i -> %s', (names, total, line) => {
-    expect(namesLine(names.map((n) => P(n, n)), total)).toBe(line);
-  });
-  it('You leads the names line', () => {
-    expect(namesLine(facesWithYou([P('a', 'Ana'), P('b', 'Leo')], { id: 'me', firstName: 'R' }, true), 3)).toBe('You, Ana and 1 other');
-  });
-});
-
-describe('everyone grid merge', () => {
-  const shown = facesWithYou([P('a', 'Ana')], { id: 'me', firstName: 'Rick' }, true);
-  it('names already loaded first, the 200-row read appended without repeats or the own row', () => {
-    const m = mergeGridPeople(shown, [P('a', 'Ana'), P('me', 'Rick'), P('b', 'Leo'), P(null, 'Kai')], { id: 'me', firstName: 'Rick' });
-    expect(m.map((p) => (p.you ? 'You' : p.first_name))).toEqual(['You', 'Ana', 'Leo', 'Kai']);
-  });
-  it('a failed read keeps the names it has', () => {
-    expect(mergeGridPeople(shown, undefined, null)).toEqual(shown);
   });
 });
