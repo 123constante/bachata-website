@@ -51,8 +51,15 @@ const snapshot = (eventId, o = {}) => {
 };
 
 /** Event id -> server answer. A case picks its event by id in its URL. */
+const PAST = { starts_at: `${TODAY}T00:00:00+00:00`, ends_at: `${TODAY}T00:30:00+00:00`, is_past: true, is_upcoming: false };
 export const EVENTS = {
   [id(1)]: snapshot(id(1)),
+  [id(2)]: snapshot(id(2), { occ: PAST }), // ended (the night ran earlier today)
+  [id(3)]: snapshot(id(3), { occ: { is_cancelled: true, cancellation_reason_label: null } }), // cancelled
+  [id(4)]: snapshot(id(4), { event: { lifecycle_status: 'paused' } }), // not taking names
+  [id(5)]: snapshot(id(5), { meta: { whatsapp_link: 'https://t.me/examplegroup' } }), // other chat app
+  [id(6)]: snapshot(id(6), { meta: { whatsapp_link: null } }), // no chat link
+  [id(7)]: snapshot(id(7), { actions: { ticket_url: null } }), // no ticket link
 };
 
 // ---- Node preload (dev server only) ---------------------------------------------------------
@@ -82,6 +89,25 @@ const GOING = (n = NAMES.length, extra = {}) => ({
   ...extra,
 });
 const EVENT = `/event/${id(1)}`;
+const at = (n) => [{ goto: `/event/${id(n)}` }];
+const NAMES23 = [...NAMES, 'Ana', 'Luis', 'Mei', 'Tom', 'Priya', 'Nico', 'Bea', 'Omar', 'Lena', 'Jon', 'Ivy', 'Raf', 'Zoe', 'Ben', 'Mara', 'Theo'];
+const people = (names) => names.map((first_name, i) => ({ dancer_profile_id: `d1000000-0000-4000-8000-${String(i).padStart(12, '0')}`, first_name, photo_url: null }));
+const nights = (count, names) => ({ get_nights_going_v1: [{ occurrence_id: OCC, going_count: count, people: people(names) }] });
+const TAP = { waitText: 'I\u2019m going' };
+const GO = { clickRole: ['button', 'I\u2019m going'] };
+const never = () => new Promise(() => undefined);
+// Saved: the count answers 8 after the save, the viewer is on the list.
+const savedGoing = () => {
+  let saved = false;
+  return {
+    set_my_going_v1: () => { saved = true; return { body: { occurrence_id: OCC, going: true, changed: true, going_count: 8 } }; },
+    get_nights_going_v1: () => ({ body: [{ occurrence_id: OCC, going_count: saved ? 8 : 7, people: people(NAMES) }] }),
+    get_my_going_v1: () => ({ body: { upcoming: saved ? [{ occurrence_id: OCC, public_event_id: id(1), occurrence_date: TODAY }] : [], past: [] } }),
+  };
+};
+const SIGNED_OUT = { signedOut: true };
+// A guest (anonymous) session: the stored session's user is anonymous.
+const ANON = { eval: `(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token')); const v = JSON.parse(localStorage.getItem(k)); v.user.is_anonymous = true; localStorage.setItem(k, JSON.stringify(v)); })()` };
 
 export default {
   env: {
@@ -90,6 +116,31 @@ export default {
   },
   cases: [
     { key: 'full-page', steps: [{ goto: EVENT }], reach: 'Magdalen Hall', rpc: GOING(), anchors: {} },
+    { key: 'nobody-yet', steps: at(1), reach: 'will it be you?', rpc: { ...GOING(), ...nights(0, []) }, anchors: {} },
+    { key: 'one-person', steps: at(1), reach: 'Urszula \u203a', rpc: { ...GOING(), ...nights(1, ['Urszula']) }, anchors: {} },
+    { key: 'tapped-going', steps: [...at(1), TAP, GO], reach: '\u2713 You\u2019re going', rpc: { ...GOING(), ...savedGoing() }, anchors: {} },
+    { key: 'everyone-sheet', steps: [...at(1), { click: 'Urszula, Karla and 5 others \u203a' }], reach: '7 going', rpc: GOING(), anchors: {} },
+    { key: 'everyone-sheet-23', steps: [...at(1), { click: 'Urszula, Karla and 21 others \u203a' }], reach: '23 going', rpc: { ...GOING(), ...nights(23, NAMES23) }, anchors: {} },
+    { key: 'signed-out', ...SIGNED_OUT, steps: at(1), reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
+    { key: 'signed-out-tapped', ...SIGNED_OUT, steps: [...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: GOING(), anchors: {} },
+    { key: 'pop-up-closed', ...SIGNED_OUT, steps: [...at(1), TAP, GO, { waitText: 'Continue browsing' }, { clickRole: ['button', 'Continue browsing'] }, { wait: 400 }], reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
+    { key: 'guest', steps: [...at(1), ANON, ...at(1)], reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
+    { key: 'guest-tapped', steps: [...at(1), ANON, ...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: GOING(), anchors: {} },
+    { key: 'unfinished', steps: at(1), reach: 'I\u2019m going', rpc: { ...GOING(), profile_complete_v1: false }, anchors: {} },
+    { key: 'unfinished-tapped', steps: [...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: { ...GOING(), profile_complete_v1: false }, anchors: {} },
+    { key: 'no-profile', steps: at(1), reach: 'I\u2019m going', rpc: { ...GOING(), _my_dancer_profile_id_v1: null }, anchors: {} },
+    { key: 'no-profile-tapped', steps: [...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: { ...GOING(), _my_dancer_profile_id_v1: null }, anchors: {} },
+    { key: 'saving', steps: [...at(1), TAP, GO], reach: 'Saving\u2026', rpc: { ...GOING(), set_my_going_v1: never }, anchors: {} },
+    { key: 'save-failed', steps: [...at(1), TAP, GO], reach: 'Couldn\u2019t save. Check your connection and try again.', rpc: { ...GOING(), set_my_going_v1: () => ({ abort: true }) }, anchors: {} },
+    { key: 'loading', steps: at(1), reach: 'Magdalen Hall', rpc: { ...GOING(), get_nights_going_v1: never }, anchors: {} },
+    { key: 'load-failed', steps: at(1), reach: 'Try again', rpc: { ...GOING(), get_nights_going_v1: () => ({ status: 500, body: { message: 'boom' } }) }, anchors: {} },
+    { key: 'ended', steps: at(2), reach: 'This night is over.', rpc: GOING(), anchors: {} },
+    { key: 'ended-went', steps: at(2), reach: '\u2713 You went', rpc: { ...GOING(), ...nights(8, NAMES), get_my_going_v1: { upcoming: [], past: [{ occurrence_id: OCC, public_event_id: id(2), occurrence_date: TODAY }] } }, anchors: {} },
+    { key: 'cancelled', steps: at(3), reach: 'The organiser cancelled this night.', rpc: GOING(), anchors: {} },
+    { key: 'no-names-now', steps: at(4), reach: 'This event isn\u2019t taking names right now.', rpc: GOING(), anchors: {} },
+    { key: 'other-chat', steps: at(5), reach: 'Join the event\u2019s group chat', rpc: GOING(), anchors: {} },
+    { key: 'no-chat-link', steps: at(6), reach: 'Who\u2019s going', rpc: GOING(), anchors: {} },
+    { key: 'no-ticket-link', steps: at(7), reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
   ],
   exceptions: [],
 };
