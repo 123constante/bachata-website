@@ -213,6 +213,23 @@ export default {
       { case: c, element: `button.buy "${spec}"`, property: 'present', reason: `Same words on screen: the bar uppercases "${built}" with CSS (text-transform), the mockup typed capitals.` },
       { case: c, element: `button "${built}"`, property: 'present', reason: `Same words on screen: the bar uppercases "${built}" with CSS (text-transform), the mockup typed capitals.` },
     ]),
+    // Review round (finish5.md, 2026-12-18): known-good differences, each with its reason.
+    ...['signed-out-tapped', 'guest-tapped', 'unfinished-tapped', 'no-profile-tapped'].flatMap((c) =>
+      ['h3 "Say you\u2019re going"', 'p "Sign in or create', 'p "Your account has no dancer profile yet', 'button.p "', 'button.o "Create account"', 'button.g "Continue browsing"'].map((element) => ({ case: c, element, property: 'y', reason: `${FONT}. The pop-up text wraps differently in Inter, so the pop-up sits about 6.8px higher and its buttons lower; same layout.` }))),
+    ...['signed-out-tapped', 'guest-tapped'].flatMap((c) => ['button.p "Sign in"', 'button.o "Create account"'].map((element) => ({ case: c, element, property: 'backgroundColor', reason: 'Sign in is orange at 0.9 over the dark pop-up, Create account black on the dark ground; same tone to the eye (AuthPromptModal, shared).' }))),
+    ...['unfinished', 'unfinished-tapped', 'no-profile', 'no-profile-tapped'].flatMap((c) => [
+      ...['p.text-[14px] "', 'p.text-[13px] "', 'a.inline-flex "', 'button.-my-[11px]', 'span "Add your first name', 'span "Your account has no dancer profile', 'p.text-[16px] "Add your'].map((element) => ({ case: c, element, property: 'present', reason: `${STAND_IN} The old site-wide "Finish your profile" / "dancer profile is missing" banner from AppChrome, on every live page for this viewer.` })),
+      { case: c, element: 'button.share', property: 'x', reason: `${STAND_IN} The AppChrome profile banner above narrows the hero row: share at x 331 vs 340.` },
+    ]),
+    { case: 'unfinished-tapped', element: 'p "Add your city and photo', property: 'present', reason: 'The words follow the fields really missing (the fixture profile misses first name, city, dance role and photo); the mockup shows a two-field example.' },
+    { case: 'saving', element: 'div.go "Saving', property: 'width', reason: FONT },
+    { case: 'save-failed', element: 'p.line "Couldn\u2019t save', property: 'height', reason: `${FONT}: the line is a few px wider in Inter and wraps to two lines.` },
+    ...[['x'], ['width']].map(([property]) => ({ case: 'load-failed', element: 'u "Try again"', property, reason: FONT })),
+    ...['p.line "Couldn\u2019t load', 'u "Try again"'].map((element) => ({ case: 'load-failed', element, property: 'height', reason: 'owner accepted 2026-12-18: Try again is a 44px tap target.' })),
+    ...['lineHeight', 'color', 'backgroundColor'].map((property) => ({ case: 'sold-out', element: 'a.else "Tickets elsewhere"', property, reason: 'The "Tickets elsewhere" strip is 3-6 colour levels off and 19.5 vs 18.2px line height (EventStickyActionBar.tsx, shared bar); same to the eye.' })),
+    ...['x', 'width', 'margin'].flatMap((property) => [['tapped-going', 'div.go "\u2713 You\u2019re going"'], ['ended-went', 'div.go "\u2713 You went"']].map(([c, element]) => ({ case: c, element, property, reason: FONT }))),
+    { case: 'loading', element: 'a "TICKETS"', property: 'present', reason: 'This case is the going list loading on a loaded page (get_nights_going_v1 never answers); the bar hides only while the PAGE loads (BentoPage showBar !isLoading). The ticket bar never waits on the going list.' },
+    ...[['cancelled', ['div.text-[13px] "This event has been cancelled"', 'span.shrink-0 "CANCELLED"', 'div.text-[18px] "Cancelled"', 'div.mt-1 "This event will not take place"']], ['no-names-now', ['div.text-[13px] "On hiatus', 'div.mt-0.5 "Check back later', 'span.shrink-0 "PAUSED"']]].flatMap(([c, els]) => els.map((element) => ({ case: c, element, property: 'present', reason: 'Existing page behaviour kept on purpose: the old CANCELLED / PAUSED banner is information the mockup does not show (visible difference, listed for the release line).' }))),
     ...['a.relative', 'button.relative'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: tiles stay links (accepted as is).' })),
   ],
 };

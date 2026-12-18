@@ -170,7 +170,7 @@ const GlobalLayout = ({
   // Without hero: tight sticky bar, no top padding -- the row takes its
   // natural height under the header.
   const subHeaderClasses = hero
-    ? 'absolute top-0 left-0 right-0 z-10 px-4 pt-3 md:pt-20 flex items-center justify-between pointer-events-none'
+    ? 'absolute top-0 left-0 right-0 z-20 px-4 pt-3 md:pt-20 flex items-center justify-between pointer-events-none'
     : `sticky top-[var(--app-header-h,60px)] z-10 min-h-9 px-4 ${subheaderTone === 'onDark' ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'} flex items-center justify-between`;
 
   const showBackToMe = flags.dancerBackToMe && isBackToMePath(location.pathname);

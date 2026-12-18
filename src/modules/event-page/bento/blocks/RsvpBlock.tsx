@@ -211,14 +211,16 @@ type RsvpBlockProps = {
 
 const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null);
 
+const YOU_PLACEHOLDER = '#8b8f9c';
 const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
   <span
     className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold [line-height:normal]"
-    style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: FACE_COLORS[i % 7] }}
+    style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: p.you && !p.photo_url ? YOU_PLACEHOLDER : FACE_COLORS[i % 7] }}
     data-testid={p.you ? 'going-face-you' : 'going-face'}
     aria-hidden
   >
-    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : (p.first_name[0] ?? '').toUpperCase()}
+    {/* The viewer's own face with no photo is an empty photo placeholder (mockup "face ph"), never a letter. */}
+    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : p.you ? null : (p.first_name[0] ?? '').toUpperCase()}
   </span>
 );
 
