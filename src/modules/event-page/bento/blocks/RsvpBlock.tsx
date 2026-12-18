@@ -18,6 +18,7 @@ import {
   type GoingViewer,
 } from '@/modules/going';
 import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/modules/going/goingIntent';
+import { unfinishedText } from '@/modules/going/goingState';
 
 // The box and its loading look are mirrored in RsvpBlockPlaceholder (the
 // Suspense fallback): copied, not shared, because a shared module would split the
@@ -65,7 +66,6 @@ export const BOX_COPY = {
   signIn: 'Sign in to say you\u2019re going',
   setUp: 'Set up my profile',
   noProfile: 'Your account has no dancer profile yet. Set it up to say you\u2019re going.',
-  unfinished: 'Add your city and photo to say you\u2019re going.',
   youreGoing: '\u2713 You\u2019re going',
   youWent: '\u2713 You went',
   saving: 'Saving\u2026',
@@ -97,7 +97,8 @@ export type WhosGoingBox = {
 export type WhosGoingFacts = {
   view: GoingView;
   night: GoingNightStatus;
-  viewerKind: GoingViewer['kind'];
+  /** The signed-in viewer: an unfinished profile's words name exactly the fields still missing. */
+  viewer: GoingViewer;
   count: number;
   countKnown: boolean;
   peopleLoading: boolean;
@@ -108,7 +109,7 @@ export type WhosGoingFacts = {
 
 /** THE event-page box: going facts -> what shows. Pure. Never offers an untick. */
 export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
-  const { view } = f;
+  const { view, viewer } = f;
   const night: GoingNightStatus =
     view.state === 'night_ended' ? 'ended' : view.state === 'night_cancelled' ? 'cancelled' : f.night;
   const past = night === 'ended';
@@ -144,9 +145,12 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
     case 'anonymous':
       return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'auth' } };
     case 'profile_unfinished':
-      return f.viewerKind === 'no_profile'
-        ? { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } }
-        : { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.unfinished, button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
+      if (viewer.kind !== 'unfinished') {
+        return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } };
+      }
+      // The words follow what is really missing (never a fixed "city and photo").
+      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: unfinishedText(viewer.missing), button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
+
     case 'error':
     case 'rate_limited':
       return { ...b, action: { kind: 'go', label: GOING_COPY.go, enabled: true }, line: { text: view.words ?? GOING_COPY.error, bad: true } };
@@ -276,7 +280,8 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
 
   if (!occurrenceId) return null;
 
-  const box = whosGoingBox({ view: going.view, night, viewerKind: viewer.kind, count: going.count, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
+  const box = whosGoingBox({ view: going.view, night, viewer, count
+: going.count, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
   const counted = going.view.going && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';

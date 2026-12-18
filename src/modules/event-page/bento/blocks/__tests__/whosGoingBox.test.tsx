@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { BOX_COPY, facesWithYou, namesLine, whosGoingBox, type WhosGoingFacts } from '../RsvpBlock';
 import { mergeGridPeople } from '../EveryoneGrid';
 import { GOING_COPY, goingStateFor, type GoingErrorCode, type GoingNightStatus, type GoingViewer } from '@/modules/going';
+import type { ProfileField } from '@/lib/profileCompletion';
+
 
 type Case = {
   name: string;
@@ -26,7 +28,7 @@ const facts = (c: Case): WhosGoingFacts => {
   const night = c.night ?? 'live';
   const count = c.count ?? 7;
   const view = goingStateFor({ viewer, night, going: c.going === undefined ? false : c.going, pending: c.pending, error: c.error ?? null, count, returnTo: '/event/x' });
-  return { view, night, viewerKind: viewer.kind, count, countKnown: true, peopleLoading: false, peopleError: false, mineError: false, returnTo: '/event/x', ...c.more };
+  return { view, night, viewer, count, countKnown: true, peopleLoading: false, peopleError: false, mineError: false, returnTo: '/event/x', ...c.more };
 };
 
 const CASES: Case[] = [
@@ -82,6 +84,18 @@ describe('whosGoingBox x every state', () => {
       if (!f.view.going) continue;
       expect(whosGoingBox(f).action, c.name).toBeNull();
     }
+  });
+
+  // Every one- and two-field gap: the pop-up names exactly the missing fields, never a fixed "city and photo".
+  const LABEL: Record<ProfileField, string> = { first_name: 'first name', based_city_id: 'city', dance_role: 'dance role', avatar_url: 'photo' };
+  const FIELDS = Object.keys(LABEL) as ProfileField[];
+  const GAPS: ProfileField[][] = [...FIELDS.map((a) => [a]), ...FIELDS.flatMap((a, i) => FIELDS.slice(i + 1).map((b) => [a, b]))];
+  it.each(GAPS.map((missing) => ({ missing, name: missing.join(' + ') })))('unfinished profile, missing $name: words name exactly those fields', ({ missing }) => {
+    const b = whosGoingBox(facts({ name: '', viewer: { kind: 'unfinished', missing }, expect: {} }));
+    const words = b.action?.kind === 'ask' && b.action.popup === 'profile' ? b.action.words : '';
+    const m = /^Add your (.+) to say you\u2019re going\.$/.exec(words);
+    expect(m, words).not.toBeNull();
+    expect(m![1].split(/, | and /).sort()).toEqual(missing.map((f) => LABEL[f]).sort());
   });
 
   it('"Set up my profile" goes where the setup card goes (finish-profile with the way back)', () => {
