@@ -44,7 +44,7 @@ describe('calendarNoGoing', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Friday Social')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/\bgoing\b/i);
+    expect(container.textContent).not.toMatch(/going/i);
     expect(rpc).not.toHaveBeenCalled();
   });
 });
