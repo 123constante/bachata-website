@@ -14,3 +14,4 @@
 - cancelled `span.big "18"` colour 165,148,116 vs 216,204,176 (dimmed cancelled date tile, owner accepted as is in job 4; not excepted in the runner). One exception line closes it.
 - Not run to the end: full `npm run test:unit` (stopped at 10 min); `npm run lint` has 6 failing links, none in touched files; pre-ship.
 - INVENTORY.md coverage extension (brief "Inventory first") NOT done this job; coverage count from screen-check: 29 of 30 cases matched.
+- tsc run on 8edb56a (npm run typecheck, tsconfig.app.json): 0 errors.
