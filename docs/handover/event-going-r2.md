@@ -1,17 +1,13 @@
-# Handover: event page round 2 (claude/event-going-r2) -- PARTIAL (job 4, finish3.md)
+# Handover: event page round 2 (claude/event-going-r2) -- PARTIAL (job 5, finish4.md)
 
-## Done (job 4)
-- Fix 1 unfinishedText(viewer.missing) in RsvpBlock (WhosGoingFacts takes `viewer`); table test over every 1- and 2-field gap.
-- Fix 2 saving: count = peopleCount and no own face while busy (owner: match the mockup); rsvpBlock.test saving case.
-- Fix 3 headings -mx-2 (RsvpBlock, placeholder, GroupChatBlock, LevelRatingPrompt): x 0 / width 390 at 390.
-- Fix 4 EventShareButton via GlobalLayout headerActions (breadcrumb row); removed from EventTopBoxes.
-- Fix 6 FinishedNightCard only with a next night (Who went box already says it is over).
-- Fix 7 venue null when no name and no address; EventTopBoxes drops the empty cell; tests.
-- Fix 9 EventQuickActions mocks removed; TapHintSticker allowlist lines removed (isolation OK).
-- Owner exceptions written in scripts/screen-check.event-r2.cases.mjs (font, TICKETS, tiles links, heading margin).
+## Done (job 5)
+- Fix 1 everyone-sheet-23: real cause was not the sheet height (top 185.7, height 658.3 = spec) but `close.current?.focus()` in EveryoneGrid.tsx scrolling the sheet 139px down to its Close button. Now `focus({ preventScroll: true })`; a person opening a long list sees "23 going" and the first row. Card `line-height:normal` as the mockup's button. everyone-sheet and everyone-sheet-23: match.
+- Fix 2 staged sold-out, not-on-sale-yet, choose-a-night, checking-tickets (env flags + ticket_types_public_v2 rows; checking = probe never answers) and guest-tapped. The old ANON step never worked: the runner's init script re-writes the signed-in session on every navigation. Now the stored user is edited after load and supabase-js is told on its own BroadcastChannel (no reload). guest also uses it now.
+- Fix 3 share icon walk at 320/390/768/1280 (events 1 and 8 = long title): icon 20px, button 44x44, covers nothing visually, no sideways scroll. BUT the bottom ~10px of the 44px target are under the hero title wrapper (GlobalLayout breadcrumb row `absolute z-10`, title `relative z-10` later in the DOM wins). Shared cause in GlobalLayout, outside this brief; `z-10` on the button alone does not help (tried, reverted).
+- Screen check: 30 of 30 cases staged; 15 match. tsc 0 errors; vitest src/modules/event-page 582 passed; check:mojibake clean.
 
 ## Left (exact next steps)
-1. Fix 5 everyone-sheet-23: every row sits 139px higher than spec (uniform), so look at EveryoneGrid.tsx sheet height / top (max-height vs the spec's sheet top ~190 at 390x844), not scroll. Re-run `--case everyone-sheet-23`.
-2. Fix 8 stage sold-out, not-on-sale-yet, choose-a-night, checking-tickets (VITE_ENABLE_PUBLIC_TICKETING + VITE_ENABLE_EVENT_SHEET_BAR, answer the probe in bento/InSiteTicketProbe.tsx) and guest-tapped (preload's fake /auth/v1/user must answer anonymous); full-page scroll to show the whole Who's going box.
-3. Fix 4 check: the -my-[11px] -mr-[6px] on EventShareButton was set to land on spec 340,114; screen-check shows no share diff at 390, but re-walk 320/768/1280.
-4. Full screen-check run on all cases, browser walk 320/390/768/1280, knip, npm run lint, test:unit, pre-ship; fill PR #3486 body from event-going-r2-pr-body.md (gh not used here).
+1. 15 cases still differ (none caused by job 5): tapped-going / ended-went own face "Y" is 20px not 46px and "You're going" ~3-6px wider; unfinished / no-profile (+ -tapped) show the old page's "Finish your profile" / "dancer profile is missing" banners (stand-in or remove?) and share x 331.4 vs 340; *-tapped pop-ups (AuthPromptModal.tsx) ~7px higher, Sign in bg rgba .9 vs solid, Create account bg black vs transparent; load-failed line/Try again 44px tall (owner accepted 44px target: write the exception); saving width +3px; loading shows TICKETS link (spec has none while loading); cancelled / no-names-now show the old page's CANCELLED / PAUSED banners and cancelled misses the Dance level heading, date colour; sold-out "Tickets elsewhere" strip colours/line height (EventStickyActionBar.tsx).
+2. Share tap target: raise the breadcrumb row above the title in GlobalLayout (e.g. z-20) -- shared layout, needs its own small brief.
+3. `full-page` PNG: the runner scrolls to 0 before the shot, so the PNG cannot show the Who's going box without a runner change (compare still covers the whole page and matches).
+4. Not run: knip, full `npm run lint`, full `npm run test:unit`, pre-ship; PR #3486 body not edited (no gh here) -- paste docs/handover/event-going-r2-pr-body.md.
