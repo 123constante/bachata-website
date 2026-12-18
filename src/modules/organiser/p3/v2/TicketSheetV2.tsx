@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchManagedTypes, removePriceStep, setEarlyBird, setPriceStep, setTicketStatus, upsertTicketType, type WriteResult } from '../../tickets/ticketsApi';
-import { formatPence, isoToLondonInput, penceOf, reasonMessage, type TicketType } from '../../tickets/ticketModel';
+import { formatPence, penceOf, reasonMessage, type TicketType } from '../../tickets/ticketModel';
 import {
   EARLY_COUNT_LABEL, EARLY_PRICE_LABEL, earlyCommand, earlyFormOf, earlyInvalid, earlyNote, earlyReasonMessage, stepReasonMessage,
   type EarlyForm, type ManagedType, type PriceStep,
@@ -11,7 +11,7 @@ import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
 import { useTicketDraft } from './useTicketDraft';
 import { useGatedCopy } from '../onboarding/gate';
-import { EarlyBirds, formOfStored, wantedOf, type Bird } from './EarlyBirds';
+import { EarlyBirds, birdProblem, formOfStored, instantToBird, wantedOf, type Bird } from './EarlyBirds';
 
 const T = V2.ticketSheet;
 
@@ -107,16 +107,19 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
   // a sold price change still about to start (not live yet): saving again replaces or removes it, never piles on
   const pending = soldType ? [...a.steps].reverse().find((s) => !s.isLive && isCurrentStep(s, now)) : undefined;
   const keep = Math.min(cur.length, w.steps.length);
-  // a stored step at another time of day is the same step while its London day is unchanged: keep its instant
-  const sameDay = (a: string, b: string) => isoToLondonInput(a).slice(0, 10) === isoToLondonInput(b).slice(0, 10);
+  // a stored step keeps its exact instant while the sheet still shows the same date and time for it (a stored 00:00
+  // shows as 23:59 the day before and comes back as the same instant); a time-only edit is a real move
+  const sameShown = (a: string, b: string) => JSON.stringify(instantToBird(a)) === JSON.stringify(instantToBird(b));
   const moves = w.steps
     .map((s, i) => {
       const was = cur[i] as PriceStep | undefined;
-      return { s: was && sameDay(was.effectiveFrom, s.at) ? { ...s, at: was.effectiveFrom } : s, was };
+      return { s: was && sameShown(was.effectiveFrom, s.at) ? { ...s, at: was.effectiveFrom } : s, was };
     })
     .filter((m) => !m.was || !sameAt(m.was.effectiveFrom, m.s.at) || m.was.pricePence !== m.s.pence);
   const gone = cur.slice(keep);
   if (moves.some((m) => m.was?.isLive) || gone.some((g) => g.isLive)) return { ok: false, error: T.birdLive };
+  // a new or moved step must start in the future (the server refuses step_in_past)
+  if (moves.some((m) => (!m.was || !sameAt(m.was.effectiveFrom, m.s.at)) && Date.parse(m.s.at) <= now)) return { ok: false, error: T.birdPast };
   // a sold type refuses a base price change in the upsert: its new price goes in as a step that counts from now on
   // compare with the price that counts NOW (base, or the latest step already started), not the stored base
   const soldPrice = soldType && w.basePence !== nowPence;
@@ -167,6 +170,16 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
     throw e;
   }
 }
+
+/**
+ * Which tier cards are history on an UNSOLD ticket (a sold one drops started steps, formOfType): a tier whose own end
+ * or whose price (the step before it) has started is locked; it is "running now" when only its price has started.
+ */
+const birdLocks = (steps: readonly PriceStep[], sold: boolean, now = Date.now()): { locked: boolean[]; running: boolean[] } => {
+  if (sold) return { locked: [], running: [] };
+  const on = steps.map((s) => isCurrentStep(s, now));
+  return { locked: on.map((x, i) => x || (i > 0 && on[i - 1])), running: on.map((x, i) => !x && i > 0 && on[i - 1]) };
+};
 
 /** A sold type shows the price counting now and only the steps still to come (a started step is history, see writeTicket). */
 export const formOfType = (t: Pick<TicketType, 'name' | 'pricePence' | 'capacity'>, steps: readonly PriceStep[], base = t.pricePence, sold = false): TicketForm => {
@@ -270,6 +283,8 @@ export function TicketSheetV2(p: TicketSheetProps) {
     formSoldShape.current = now;
     setName(f.name); setFree(f.free); setPrice(f.price); setQty(String(f.qty)); setBirds(f.birds);
   }, [p.soldAll]); // eslint-disable-line react-hooks/exhaustive-deps
+  const locks = birdLocks(p.steps, formSoldShape.current);
+  const birdsBlocked = !free && !earlyOn && birds.some((_, i) => !locks.locked[i] && !!birdProblem(birds, i));
   const current = (): TicketForm => ({ name, free, price, qty: Math.round(Number(qty)), birds });
 
   const run = async (job: () => Promise<void>) => {
@@ -388,9 +403,9 @@ export function TicketSheetV2(p: TicketSheetProps) {
         <input id="t-qty" data-testid="t-qty" className="fld" type="number" min="0" step="1" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
         {p.soldMax ? <p className="hint" data-testid="t-busiest">{T.soldBusiest(p.soldMax)}</p> : null}
         {err ? <p className="err" role="alert" data-testid="t-err">{err}</p> : null}
-        {free || earlyOn ? null : <EarlyBirds price={price} birds={birds} oneOff={p.oneOff} disabled={busy} onChange={setBirds} />}
+        {free || earlyOn ? null : <EarlyBirds price={price} birds={birds} oneOff={p.oneOff} disabled={busy} locked={locks.locked} running={locks.running} onChange={setBirds} />}
         {isNew ? null : <p className="txt" data-testid="t-sold">{T.soldLine(sold, formatPence(p.pence))}</p>}
-        <button type="button" className="btn pri" data-testid="t-done" disabled={busy} aria-busy={busy} onClick={() => { void done(); }}>{T.done}</button>
+        <button type="button" className="btn pri" data-testid="t-done" disabled={busy || birdsBlocked} aria-busy={busy} onClick={() => { void done(); }}>{T.done}</button>
         {isNew ? null : (
           <>
             <button type="button" className="btn dan" data-testid="t-remove" disabled={busy || sold > 0 || p.soldKnown === false} aria-busy={busy} onClick={() => { void remove(); }}>{T.remove}</button>

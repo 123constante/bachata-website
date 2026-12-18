@@ -71,9 +71,13 @@ describe('WaysInSummaryView lines', () => {
     view({ now: Date.parse('2027-06-01T10:00:00Z'), tickets: [tk({ pricePence: 800, nextStep: { pricePence: 1200, effectiveFrom: '2027-06-04T23:00:00Z' } })] });
     expect(text('early-t1')).toBe('Early buyers £8 until Friday');
   });
-  it('P94 a step not at midnight names the same day the sheet shows', () => {
-    view({ tickets: [tk({ pricePence: 800, nextStep: { pricePence: 1200, effectiveFrom: '2026-12-05T12:00:00Z' } })] });
-    expect(text('early-t1')).toBe('Early buyers £8 until Friday 4 December');
+  it('a timed tier (18:00) names its own day, not the day before', () => {
+    view({ tickets: [tk({ pricePence: 800, nextStep: { pricePence: 1200, effectiveFrom: '2026-12-05T18:00:00Z' } })] });
+    expect(text('early-t1')).toBe('Early buyers £8 until Saturday 5 December');
+  });
+  it('a tier ending 23:59 (stored next-day 00:00) keeps the day it ends', () => {
+    view({ tickets: [tk({ pricePence: 800, nextStep: { pricePence: 1200, effectiveFrom: '2026-12-06T00:00:00Z' } })] });
+    expect(text('early-t1')).toBe('Early buyers £8 until Saturday 5 December');
   });
   it('P94 count early bird with old date steps: today\'s price stays the main line', () => {
     view({ tickets: [tk({ pricePence: 1000, early: { pill: 'Early bird 4 left', price: '' }, earlyPence: 800, earlyFirst: 20, nextStep: { pricePence: 1500, effectiveFrom: '2026-12-01T00:00:00Z' } })] });

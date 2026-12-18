@@ -182,7 +182,7 @@ describe('the ticket sheet when the event went live meanwhile', () => {
 // P387: a step THROWS after a new row was made: the id must reach the caller (HalfMadeTicketError) so it closes the row.
 describe('writeTicket: a throw after the new row was made keeps its id', () => {
   const net = new Error('network');
-  const bird = { ...form, birds: [{ price: '8', until: '2030-01-01' }] };
+  const bird = { ...form, birds: [{ price: '8', until: '2030-01-01', time: '23:59' }] };
   const thrown = async (p: Promise<unknown>): Promise<unknown> => { try { await p; } catch (e) { return e; } throw new Error('did not throw'); };
   it('a. on_sale throws: HalfMadeTicketError with the new id', async () => {
     h.status.mockRejectedValue(net);

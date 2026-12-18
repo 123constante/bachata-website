@@ -1,4 +1,4 @@
-import { instantToUntil } from './EarlyBirds';
+import { instantToBird } from './EarlyBirds';
 import { halfMadeIdOf, savedLine, writeTicket } from './TicketSheetV2';
 import { setTicketStatus } from '../../tickets/ticketsApi';
 import { parsePayment, toSend, type PaymentMethod } from '../../events/paymentModel';
@@ -45,7 +45,7 @@ export function useWaysInGuideSave(d: GuideSaveDeps) {
     if (r.ticket && d.ticketCount === 0 && d.organiserId) {
       const form = {
         name: '', free: false, price: (r.ticket.pence / 100).toFixed(2), qty: r.ticket.qty,
-        birds: r.early ? [{ price: (r.early.pence / 100).toFixed(2), until: instantToUntil(r.early.until) }] : [],
+        birds: r.early ? [{ price: (r.early.pence / 100).toFixed(2), ...instantToBird(r.early.until) }] : [],
       };
       const out = await writeTicket({ organiserId: d.organiserId, seriesId: d.ws.series.id, seriesLive: d.ws.series.lifecycle_status === 'live', type: null, basePence: 0, steps: [], form })
         .catch((e: unknown): { ok: false; error: string; createdId?: string } => ({ ok: false, error: V2.ticketSheet.notSaved, createdId: halfMadeIdOf(e) }));

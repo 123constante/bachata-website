@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { V2 } from './copy';
 import { formatPence, NOT_SWITCHED_ON } from '../../tickets/ticketModel';
 import type { TicketRow } from './TicketsV2';
-import { instantToUntil } from './EarlyBirds';
+import { instantToBird } from './EarlyBirds';
 
 const W = V2.waysIn;
 const S = V2.waysInSummary;
@@ -61,8 +61,8 @@ function joinNights(list: string[]): string {
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long' });
 const DAY_DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' });
 
-/** The last early day as an instant (noon UTC is that same London day all year): the SAME day the sheet shows (EarlyBirds instantToUntil). */
-const lastEarlyMoment = (effectiveFrom: string): string => `${instantToUntil(effectiveFrom)}T12:00:00Z`;
+/** The last early day as an instant (noon UTC is that same London day all year): the SAME day the sheet shows (EarlyBirds instantToBird). A tier ending 18:00 names its own day; 23:59 (stored as next-day 00:00) keeps the day it ends. */
+const lastEarlyMoment = (effectiveFrom: string): string => `${instantToBird(effectiveFrom).until}T12:00:00Z`;
 
 /** "Friday" within 6 days, "Friday 5 December" further out. */
 export function untilWords(iso: string, now: number): string {
