@@ -10,9 +10,9 @@ Size: 14 files, 1300 lines (cap 15 files / 1500 lines; if you need more, stop an
 Owner request (his words): "All we are doing is changing the faces, the line underneath it, and the behavior when people click on the pictures, and then it shows a blurred out sheet and prompts people to sign up."
 
 ## Read first
-- Spec files (exact CSS, sizes, text per case): C:/Users/ecual/.claude/plans/specs/who-going/ (six cases: signedout-tile, c1..c5; each .json + .png; _index.json). Build from the .json. The PNGs came from a different PC: use them as a guide only.
-- Mockup (frozen, do not edit): C:/Users/ecual/.claude/plans/who-going-avatars-mockups/who-going.html
-- Feature file (all owner answers, grid, done criteria): C:/Users/ecual/.claude/plans/FEATURE-whos-going-faces.md (read ALL of it). If those paths are unreadable from the cloud, stop and say so; do not guess the design.
+- Spec files (exact CSS, sizes, text per case): docs/design/who-going-spec/ in this repo, on branch brief/going-faces-c (six cases: signedout-tile, c1..c5; each .json + .png; _index.json). Build from the .json. The PNGs came from a different PC: use them as a guide only.
+- Mockup HTML is not in the cloud: the spec JSON is the source of truth. Do not guess beyond it; missing detail = list under Not verified.
+- Feature file (all owner answers, grid, done criteria): docs/design/who-going-spec/FEATURE-whos-going-faces.md (same branch; read ALL of it).
 - Database shape (already live on prod, admin PR 3607): docs/design/whos-going-faces-db.md on admin main (123constante/bachata-admin).
 
 ## Files
