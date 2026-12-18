@@ -75,7 +75,7 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
           {/* Full weekday name on its own line so long names like "WEDNESDAY"
               don't overflow when paired with the day number. */}
           <div
-            className={`text-[9px] font-bold uppercase leading-[1.1] tracking-[0.1em] ${dateText}`}
+            className={`text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] ${dateText}`}
             style={{ color: 'hsl(var(--bento-fg-muted))' }}
           >
             {label.startWeekday}
@@ -83,13 +83,13 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
           {/* Day number is now the prominent element — matches the universal
               calendar-icon pattern (weekday top, big day, month bottom). */}
           <div
-            className={`mt-[1px] text-[22px] font-black leading-none tracking-[-0.03em] ${dateText}`}
+            className={`text-[24px] font-extrabold leading-[1.1] ${dateText}`}
             style={dim ? { color: 'hsl(var(--bento-fg-muted))' } : undefined}
           >
             {label.startDay}
           </div>
           <div
-            className={`mt-[1px] text-[10px] font-bold uppercase tracking-[0.12em] ${dateText}`}
+            className={`text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] ${dateText}`}
             style={{ color: 'hsl(var(--bento-fg-muted))' }}
           >
             {label.startMonth}

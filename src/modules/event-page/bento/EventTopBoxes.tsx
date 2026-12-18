@@ -23,6 +23,10 @@ type EventTopBoxesProps = {
 // Explicit px sizes: the site's html font is about 13.5px on phones, so rem sizes render small.
 const BOX_CLASS =
   'flex h-[88px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-2 rounded-[18px] border border-[#2b3f3a] bg-[#1a2e2a] px-1.5 text-center text-[9px] font-bold uppercase tracking-[0.08em] text-[#a59474]';
+// The spec tiles are 18px-radius, #1a2e2a, 1px #2b3f3a, no shadow; the shared BentoTile shell keeps its
+// old look elsewhere, so the top slots restyle only their own shell.
+const TILE_SHELL =
+  '[&>div>:last-child]:!rounded-[18px] [&>div>:last-child]:!border-[#2b3f3a] [&>div>:last-child]:!bg-[#1a2e2a] [&>div>:last-child]:!shadow-none';
 const EMOJI_CLASS = 'text-[22px] leading-none';
 
 /** Top of the event page as separate boxes: flyer left, date + city then venue on the right,
@@ -62,10 +66,10 @@ export const EventTopBoxes = ({
       </div>
       <div className="flex h-[362px] min-w-0 flex-col gap-2">
         <div className="grid h-[88px] flex-none grid-cols-2 gap-2">
-          <div className="min-w-0 [&>div]:h-full">{date}</div>
-          <div className="min-w-0 [&>div]:h-full">{cityOrPromo}</div>
+          <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
+          <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{cityOrPromo}</div>
         </div>
-        <div className="min-h-0 min-w-0 flex-1 [&>div]:h-full">{venue}</div>
+        <div className={`min-h-0 min-w-0 flex-1 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-2 [&>div>:last-child>div]:!py-[9px]`}>{venue}</div>
       </div>
     </div>
     {!loading && (directionsUrl || canAddToCalendar) && (

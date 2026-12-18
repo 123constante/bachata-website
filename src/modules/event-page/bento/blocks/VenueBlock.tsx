@@ -55,15 +55,15 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
 
   const tile = (
     <BentoTile title={BLOCK_TITLES.venue} color={BLOCK_COLORS.venue} href={href}>
-      <div className="flex min-h-0 flex-1 flex-col gap-[4px]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[5px]">
         {location.venueName && (
-          <div className="text-[17px] font-extrabold leading-[1.1] tracking-[-0.015em]">
+          <div className="text-[17px] font-extrabold leading-[1.35]" style={{ color: '#eadfc4' }}>
             {location.venueName}
           </div>
         )}
         {addressLine && (
           <div
-            className="line-clamp-3 text-[10px] leading-[1.3] underline"
+            className="line-clamp-3 break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] underline"
             style={{ color: 'hsl(var(--bento-fg-muted))' }}
             title={addressLine}
           >
@@ -79,28 +79,22 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
           </div>
         )}
         {location.venueImageUrl && (
-          <div className="relative mt-[6px] aspect-[4/3] w-full overflow-hidden rounded-[6px]">
+          <div className="relative min-h-[40px] w-full flex-1 overflow-hidden rounded-[10px]">
             <img
               src={optimizedImageUrl(location.venueImageUrl, 480)}
               alt={location.venueName ?? 'Venue'}
               className="h-full w-full object-cover"
               loading="lazy"
             />
-            {/* 30% black overlay so the photo recedes — supporting context,
-                not the focus of the page. */}
-            <div className="absolute inset-0 bg-black/30" aria-hidden="true" />
           </div>
         )}
         {hasWalkingLine && (
           <div
-            className="mt-auto flex items-center gap-[6px] pt-[8px] text-[10px]"
-            style={{
-              borderTop: '1px solid hsl(var(--bento-fg-muted) / 0.25)',
-              color: 'hsl(var(--bento-fg))',
-            }}
+            className="mt-auto flex items-center gap-[6px] text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
+            style={{ color: 'hsl(var(--bento-fg-muted))' }}
           >
             <transportMeta.Icon className="h-[14px] w-[14px] shrink-0" />
-            <span className="leading-[1.2]">
+            <span className="leading-[1.35]">
               {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}
             </span>
           </div>
