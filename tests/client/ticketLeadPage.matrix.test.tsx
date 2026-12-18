@@ -367,12 +367,20 @@ describe('JSON-LD offers for a pure in-site event (no organiser rows) -- queue #
 
 /** Flag eventSheetBar: the Directions / Calendar / Share row above the grid, per prod shape (2026-11-30 survey). */
 describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
+  // Round 2: the old quick row is gone; the same three actions are the Get directions / Add to calendar
+  // boxes and the share icon in the top boxes (same labels as before, for the same ticket shapes).
   const rowLabels = () => {
-    const el = document.querySelector('[data-testid="event-quick-actions"]');
-    return el ? Array.from(el.querySelectorAll('a,button')).map((b) => (b.textContent ?? '').trim()) : null;
+    const top = document.querySelector('[data-testid="event-top-boxes"]');
+    if (!top) return null;
+    const names: Record<string, string> = { 'Get directions': 'Directions', 'Add to calendar': 'Calendar' };
+    const boxes = Array.from(top.querySelectorAll('[data-testid="top-action-boxes"] a,[data-testid="top-action-boxes"] button'))
+      .map((b) => (b.textContent ?? '').replace(/[^A-Za-z ]/g, '').trim()).map((t) => names[t] ?? t);
+    const share = top.querySelector('button[aria-label="Share"]') ? ['Share'] : [];
+    return [...boxes, ...share];
   };
   const ALL = ['Directions', 'Calendar', 'Share'];
-  const NO_DIR = ['Calendar', 'Share'];
+  // Round 2: the Get directions box no longer depends on the ticket shape (the bar never carries Directions).
+  const NO_DIR = ['Directions', 'Calendar', 'Share'];
   type RowShape = { name: string; link: string | null; rows?: boolean; types: (occ: string | null) => Promise<unknown[]>; want: string[] };
   const rowShapes: RowShape[] = [
     { name: 'outside link only', link: LINK, rows: true, types: ok([]), want: ALL },
@@ -437,27 +445,19 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
     expect(barKinds()).toEqual([]);
   });
-  it('directions-kind page: the quick row never lists Directions, at first render, pending or resolved', async () => {
+  it('no ticket link and no in-site ticketing: no bar, and the Directions box shows from the first resolved render', async () => {
     h.flags.eventSheetBar = true;
     h.state.venue = true; h.state.link = null; h.state.rows = false;
     h.state.types = ok([]);
-    const seen: string[][] = [];
-    const snap = () => { const l = rowLabels(); if (l) seen.push(l); };
-    const mo = new MutationObserver(snap);
-    mo.observe(document.body, { childList: true, subtree: true });
     render(page('o1'));
-    snap();
-    await waitFor(() => expect(barKinds()).toEqual(['directions']), { timeout: 3000 });
-    snap();
-    mo.disconnect();
-    expect(seen.length).toBeGreaterThan(0);
-    expect(seen.every((l) => !l.includes('Directions'))).toBe(true);
+    await waitFor(() => expect(rowLabels()).toEqual(NO_DIR), { timeout: 3000 });
+    expect(barKinds()).toEqual([]);
   });
-  it('flag off: no row', async () => {
+  it('flag off: the top boxes do not depend on the flag', async () => {
     h.state.venue = true;
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(barKinds()).toEqual(['ours']), { timeout: 3000 });
-    expect(rowLabels()).toBeNull();
+    expect(rowLabels()).toEqual(['Directions', 'Calendar', 'Share']);
   });
 });
