@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   snapshot: null as unknown,
   Null: () => null,
   rpc: vi.fn(),
+  top: null as null | { venue: unknown },
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: h.rpc } }));
@@ -27,7 +28,7 @@ vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
 vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStylesRow: h.Null }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
-vi.mock('@/modules/event-page/bento/TapHintSticker', () => ({ TapHintSticker: h.Null }));
+vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: h.Null, EventTopBoxes: (p: { venue: unknown }) => { h.top = p; return null; } }));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
@@ -36,11 +37,6 @@ vi.mock('@/modules/event-page/sections/EventScheduleGrid', () => ({
   useOccurrenceProgram: () => ({ data: [] }), useProgramItems: () => ({ data: [] }),
 }));
 vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({ EventStickyActionBar: () => <div data-testid="sticky" /> }));
-vi.mock('@/modules/event-page/bento/EventQuickActions', () => ({
-  EventQuickActions: ({ showDirections }: { showDirections: boolean }) => (
-    <div data-testid="qa">{showDirections ? 'directions-pill' : 'no-pill'}</div>
-  ),
-}));
 vi.mock('@/modules/event-page/useEventPage', async () => {
   const { buildEventPageModel } = await import('@/modules/event-page/buildEventPageModel');
   return {
@@ -67,7 +63,7 @@ h.snapshot = {
     location: null, status: 'published', lifecycleStatus: 'live', isPublished: true, createdBy: null, imageUrl: null,
     posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: null, keyTimes: null, metaDataPublic: {},
     tickets: [], promoCodes: [],
-    actions: { ticketUrl: null, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: 'https://chat.whatsapp.com/abc', tiktokUrl: null, livestreamUrl: null, pricing: null },
+    actions: { ticketUrl: 'https://tickets.example/x', websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: 'https://chat.whatsapp.com/abc', tiktokUrl: null, livestreamUrl: null, pricing: null },
   },
   organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: [occ], occurrenceEffective: occ,
   locationDefault: { city: null, venue: null, timezone: 'Europe/London' },
@@ -99,6 +95,12 @@ describe('BentoPage while the removed-date check is pending (flag organiserExtra
     mount('gone');
     expect(h.rpc).not.toHaveBeenCalled();
     expect(screen.getByTestId('sticky')).toBeTruthy();
+  });
+  it('no venue name and no address: the whole venue box hides (no empty top box)', () => {
+    h.flag.organiserExtraDate = false;
+    mount('gone');
+    expect(h.top).not.toBeNull();
+    expect(h.top!.venue).toBeNull();
   });
   it('removed date answered: the removed-date screen replaces the page', async () => {
     h.rpc.mockResolvedValue({ data: '2099-01-14', error: null });

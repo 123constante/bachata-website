@@ -18,20 +18,22 @@ import {
   type GoingViewer,
 } from '@/modules/going';
 import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/modules/going/goingIntent';
+import { unfinishedText } from '@/modules/going/goingState';
 
 // The box and its loading look are mirrored in RsvpBlockPlaceholder (the
 // Suspense fallback): copied, not shared, because a shared module would split the
 // event route chunk. rsvpBlock.test.tsx fails if the two drift apart.
 // Every size and colour is the owner-approved mockup's (docs/design/event-going-mockup.html.md), in px.
-export const BOX_TITLE_CLASS = 'mb-[10px] mt-[22px] text-center text-[16px] font-bold uppercase tracking-[0.06em]';
+// -mx-2 cancels the page wrapper's px-2: the heading runs the full page width as in the mockup; text-center keeps the text where it was.
+export const BOX_TITLE_CLASS = '-mx-2 my-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
 export const BOX_TITLE_COLOR = '#b38a4e';
-export const BOX_CLASS = 'rounded-[18px] border p-[16px] text-center text-[15px] leading-[1.4]';
+export const BOX_CLASS = 'rounded-[22px] border p-[16px] text-center text-[15px] leading-[1.4]';
 export const BOX_STYLE: CSSProperties = {
   background: 'radial-gradient(120% 70% at 50% 0,rgba(255,190,60,.28),transparent 70%),#1a2e2a',
   borderColor: 'rgba(255,200,80,.35)',
   color: '#d8ccb0',
 };
-export const NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase tracking-[0.08em]';
+export const NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase leading-[1.4] tracking-[0.08em]';
 const MUTED = '#a59474';
 export const SKELETON_COLOR = 'rgba(216,204,176,.12)';
 
@@ -44,7 +46,9 @@ const NUM_STYLE: CSSProperties = {
   margin: '6px 0 0',
 };
 const SUB_STYLE: CSSProperties = { font: 'italic 22px Georgia,serif', margin: 0, color: '#f6ead0' };
-const GO_CLASS = 'mt-[16px] flex min-h-[52px] w-full items-center justify-center rounded-full border text-[16px] font-extrabold';
+const GO_CLASS = 'mx-auto mt-[16px] flex min-h-[48px] w-fit max-w-full items-center justify-center rounded-full border px-[30px] text-[16px] font-extrabold [line-height:normal]';
+// The flat label is a div in the mockup, so it keeps the box's 1.4 line height (a button's is normal).
+const FLAT_CLASS = GO_CLASS.replace('[line-height:normal]', 'leading-[1.4]');
 const GO_STYLE: CSSProperties = { background: 'linear-gradient(180deg,#ffd64b,#ffb200)', color: '#3a2603', borderColor: 'transparent' };
 const DONE_STYLE: CSSProperties = { background: 'rgba(179,138,78,.16)', color: '#d8ccb0', borderColor: 'rgba(179,138,78,.6)' };
 const FACE_COLORS = ['#ffc94a', '#ff8a65', '#7fd6c2', '#c3a6ff', '#ff9fc0', '#9ecbff', '#b9e27a'];
@@ -60,7 +64,6 @@ export const BOX_COPY = {
   nobodyWent: 'No one said they were going',
   first: '1st',
   willItBeYou: 'will it be you?',
-  firstHint: 'Your first name shows here when you tap.',
   signIn: 'Sign in to say you\u2019re going',
   setUp: 'Set up my profile',
   noProfile: 'Your account has no dancer profile yet. Set it up to say you\u2019re going.',
@@ -72,8 +75,9 @@ export const BOX_COPY = {
 
 type BoxAction =
   | { kind: 'go'; label: string; enabled: boolean }
-  | { kind: 'sign_in'; label: string }
-  | { kind: 'link'; label: string; to: string };
+  // A plain "I'm going" button that opens a pop-up; the reason lives in the pop-up only.
+  | { kind: 'ask'; label: string; popup: 'auth' }
+  | { kind: 'ask'; label: string; popup: 'profile'; words: string; button: string; to: string };
 type BoxLine = { text: string; bad: boolean; retry?: 'people' | 'mine' };
 
 export type WhosGoingBox = {
@@ -94,7 +98,8 @@ export type WhosGoingBox = {
 export type WhosGoingFacts = {
   view: GoingView;
   night: GoingNightStatus;
-  viewerKind: GoingViewer['kind'];
+  /** The signed-in viewer: an unfinished profile's words name exactly the fields still missing. */
+  viewer: GoingViewer;
   count: number;
   countKnown: boolean;
   peopleLoading: boolean;
@@ -105,7 +110,7 @@ export type WhosGoingFacts = {
 
 /** THE event-page box: going facts -> what shows. Pure. Never offers an untick. */
 export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
-  const { view } = f;
+  const { view, viewer } = f;
   const night: GoingNightStatus =
     view.state === 'night_ended' ? 'ended' : view.state === 'night_cancelled' ? 'cancelled' : f.night;
   const past = night === 'ended';
@@ -138,13 +143,16 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
   }
   switch (view.state) {
     case 'signed_out':
-      return { ...b, action: { kind: 'sign_in', label: BOX_COPY.signIn }, line: { text: GOING_COPY.signedOut, bad: false } };
     case 'anonymous':
-      return { ...b, action: { kind: 'sign_in', label: BOX_COPY.signIn }, line: { text: GOING_COPY.anonymous, bad: false } };
+      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'auth' } };
     case 'profile_unfinished':
-      return f.viewerKind === 'no_profile'
-        ? { ...b, action: { kind: 'link', label: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) }, line: { text: BOX_COPY.noProfile, bad: false } }
-        : { ...b, action: { kind: 'link', label: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) }, line: { text: view.words ?? GOING_COPY.unfinishedGeneral, bad: false } };
+      if (viewer.kind === 'no_profile') {
+        return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } };
+      }
+      // The words follow what is really missing (never a fixed "city and photo"). A finished or
+      // unknown viewer refused as profile_incomplete has a profile: the general finish words.
+      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: viewer.kind === 'unfinished' ? unfinishedText(viewer.missing) : (view.words ?? GOING_COPY.unfinishedGeneral), button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
+
     case 'error':
     case 'rate_limited':
       return { ...b, action: { kind: 'go', label: GOING_COPY.go, enabled: true }, line: { text: view.words ?? GOING_COPY.error, bad: true } };
@@ -152,7 +160,6 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
       return {
         ...b,
         action: { kind: 'go', label: GOING_COPY.go, enabled: view.control.enabled && view.control.action === 'go' },
-        line: total || f.peopleError ? null : { text: BOX_COPY.firstHint, bad: false },
       };
   }
 };
@@ -185,6 +192,9 @@ export const namesLine = (faces: readonly FacePerson[], total: number): string =
 
 const EveryoneGrid = lazyWithRetry(() => import('./EveryoneGrid'));
 // Lazy: the dialog stack only matters after a signed-out tap.
+const GoingProfilePrompt = lazyWithRetry(() =>
+  import('@/modules/event-page/bento/blocks/GoingProfilePrompt').then((m) => ({ default: m.GoingProfilePrompt })),
+);
 const AuthPromptModal = lazyWithRetry(() =>
   import('@/components/AuthPromptModal').then((m) => ({ default: m.AuthPromptModal })),
 );
@@ -201,14 +211,16 @@ type RsvpBlockProps = {
 
 const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null);
 
+const YOU_PLACEHOLDER = '#8b8f9c';
 const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
   <span
-    className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold"
-    style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: FACE_COLORS[i % 7] }}
+    className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold [line-height:normal]"
+    style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: p.you && !p.photo_url ? YOU_PLACEHOLDER : FACE_COLORS[i % 7] }}
     data-testid={p.you ? 'going-face-you' : 'going-face'}
     aria-hidden
   >
-    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : (p.first_name[0] ?? '').toUpperCase()}
+    {/* The viewer's own face with no photo is an empty photo placeholder (mockup "face ph"), never a letter. */}
+    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : p.you ? null : (p.first_name[0] ?? '').toUpperCase()}
   </span>
 );
 
@@ -220,7 +232,7 @@ const Faces = ({ people, total, own, onOpen }: { people: readonly GoingPerson[];
       <span className="mt-[16px] flex justify-center">
         {faces.slice(0, 5).map((p, i) => <Face key={`${p.dancer_profile_id ?? p.first_name}-${i}`} p={p} i={i} size={46} />)}
       </span>
-      <span className="mt-[10px] block text-[14px]" style={{ color: MUTED }} data-testid="going-names">
+      <span className="mt-[10px] block text-[14px] [line-height:normal]" style={{ color: MUTED }} data-testid="going-names">
         {namesLine(faces, total)} &rsaquo;
       </span>
     </button>
@@ -232,7 +244,7 @@ const FacesWithYou = (props: Omit<Parameters<typeof Faces>[0], 'own'>) => {
 };
 
 const Line = ({ line, onRetry }: { line: BoxLine; onRetry: () => void }) => (
-  <p className="m-0 mt-[14px] text-[14px]" style={{ color: line.bad ? '#ffb454' : MUTED }} data-testid="rsvp-line">
+  <p className="m-0 mt-[14px] text-[14px] leading-[1.4]" style={{ color: line.bad ? '#ffb454' : MUTED }} data-testid="rsvp-line">
     {line.text}
     {line.retry && (
       <>
@@ -272,10 +284,14 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
 
   if (!occurrenceId) return null;
 
-  const box = whosGoingBox({ view: going.view, night, viewerKind: viewer.kind, count: going.count, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
+  // While "I'm going" saves, the count stays as before the tap and no own face is added (owner 2026-12-18,
+  // the mockup); only a saved go moves them. peopleCount is the count read before the optimistic bump.
+  const saving = going.view.control.busy;
+  const shownCount = saving ? going.peopleCount : going.count;
+  const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
-  const counted = going.view.going && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';
+  const counted = going.view.going && !saving && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';
 
   const onGo = () => {
     if (goingNightStatus(nightFacts, new Date()) !== night) {
@@ -285,7 +301,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
     // Only ever a "go": the event page never sends an un-go.
     if (going.view.control.action === 'go') going.tap();
   };
-  const facesProps = { people: going.people, total: going.count, onOpen: setSheet };
+  const facesProps = { people: going.people, total: shownCount, onOpen: setSheet };
 
   return (
     <section aria-label={BOX_COPY.label} data-testid="rsvp-block" data-state={going.view.state}>
@@ -303,20 +319,15 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
                 {box.action.label}
               </button>
             )}
-            {box.action?.kind === 'sign_in' && (
+            {box.action?.kind === 'ask' && (
               <button type="button" className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going" onClick={() => {
-                  // The ONE place the intent is written (never from a URL).
-                  writeGoingIntent({ eventId: publicEventId, occurrenceId });
                   setAuthMounted(true);
                   setAuthOpen(true);
                 }}>
                 {box.action.label}
               </button>
             )}
-            {box.action?.kind === 'link' && (
-              <Link to={box.action.to} className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going">{box.action.label}</Link>
-            )}
-            {box.flat && <div role="status" className={GO_CLASS} style={DONE_STYLE} data-testid="rsvp-done">{box.flat}</div>}
+            {box.flat && <div role="status" className={FLAT_CLASS} style={DONE_STYLE} data-testid="rsvp-done">{box.flat}</div>}
             {box.line && <Line line={box.line} onRetry={going.retryMine} />}
           </>
         )}
@@ -326,9 +337,15 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
           <EveryoneGrid occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} faces={sheet.faces} own={sheet.own} onClose={() => setSheet(null)} />
         </Suspense>
       )}
-      {authMounted && (
+      {authMounted && box.action?.kind === 'ask' && box.action.popup === 'auth' && (
         <Suspense fallback={null}>
-          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onDismiss={() => clearGoingIntent()} />
+          {/* The intent is written only when the person taps Sign in / Create account; any close stores nothing. */}
+          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBeforeNavigate={() => writeGoingIntent({ eventId: publicEventId, occurrenceId })} onDismiss={() => clearGoingIntent()} pxSizes />
+        </Suspense>
+      )}
+      {authMounted && box.action?.kind === 'ask' && box.action.popup === 'profile' && (
+        <Suspense fallback={null}>
+          <GoingProfilePrompt open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} words={box.action.words} button={box.action.button} to={box.action.to} />
         </Suspense>
       )}
     </section>

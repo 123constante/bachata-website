@@ -4,7 +4,6 @@ import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid
 import type { EventPageModel } from '@/modules/event-page/types';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
-import { VenueFeedbackSheet } from './VenueFeedbackSheet';
 
 type VenueBlockProps = {
   location: EventPageModel['location'];
@@ -56,16 +55,16 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
 
   const tile = (
     <BentoTile title={BLOCK_TITLES.venue} color={BLOCK_COLORS.venue} href={href}>
-      <div className="flex min-h-0 flex-1 flex-col gap-[4px]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[5px]">
         {location.venueName && (
-          <div className="text-[17px] font-extrabold leading-[1.1] tracking-[-0.015em]">
+          <div className="text-[17px] font-extrabold leading-[1.35]" style={{ color: '#eadfc4' }}>
             {location.venueName}
           </div>
         )}
         {addressLine && (
           <div
-            className="line-clamp-3 text-[10px] leading-[1.3] underline"
-            style={{ color: 'hsl(var(--bento-fg-muted))' }}
+            className="line-clamp-3 break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] underline"
+            style={{ color: '#a59474' }}
             title={addressLine}
           >
             {addressLine}
@@ -74,34 +73,28 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         {showCity && (
           <div
             className="truncate text-[10px] leading-[1.3]"
-            style={{ color: 'hsl(var(--bento-fg-muted))', opacity: 0.8 }}
+            style={{ color: '#a59474', opacity: 0.8 }}
           >
             {location.cityName}
           </div>
         )}
         {location.venueImageUrl && (
-          <div className="relative mt-[6px] aspect-[4/3] w-full overflow-hidden rounded-[6px]">
+          <div className="relative min-h-[40px] w-full flex-1 overflow-hidden rounded-[10px]">
             <img
               src={optimizedImageUrl(location.venueImageUrl, 480)}
               alt={location.venueName ?? 'Venue'}
               className="h-full w-full object-cover"
               loading="lazy"
             />
-            {/* 30% black overlay so the photo recedes — supporting context,
-                not the focus of the page. */}
-            <div className="absolute inset-0 bg-black/30" aria-hidden="true" />
           </div>
         )}
         {hasWalkingLine && (
           <div
-            className="mt-auto flex items-center gap-[6px] pt-[8px] text-[10px]"
-            style={{
-              borderTop: '1px solid hsl(var(--bento-fg-muted) / 0.25)',
-              color: 'hsl(var(--bento-fg))',
-            }}
+            className="mt-auto text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
+            style={{ color: '#a59474' }}
           >
-            <transportMeta.Icon className="h-[14px] w-[14px] shrink-0" />
-            <span className="leading-[1.2]">
+            {/* No transport icon: the round 2 mockup's walk line is plain text. */}
+            <span className="leading-[1.35]">
               {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}
             </span>
           </div>
@@ -110,13 +103,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
     </BentoTile>
   );
 
-  // Flag off: the tile alone, DOM identical to before. Flag on: the feedback
-  // control sits BESIDE the tile link, never inside it.
-  if (!venueAdd || !location.venueId) return tile;
-  return (
-    <div className="flex h-full w-full flex-col">
-      <div className="min-h-0 flex-1">{tile}</div>
-      <VenueFeedbackSheet venueId={location.venueId} />
-    </div>
-  );
+  // The whole box opens the venue page. "Something wrong?" is not shown here
+  // (the bottom-of-page link stays).
+  return tile;
 };

@@ -6,8 +6,7 @@ text "Thursday 29 Oct"
 text "4"
 text "going"
 button "Ana, Leo and 2 others ›"
-button "Sign in to say you’re going"
-text "You’re browsing as a guest. Sign in with a free account to say you’re going.""
+button "I’m going""
 `;
 
 exports[`event page Who’s going at '390x844' > 'signed in, going' 1`] = `
@@ -35,8 +34,7 @@ text "Thursday 29 Oct"
 text "4"
 text "going"
 button "Ana, Leo and 2 others ›"
-button "Sign in to say you’re going"
-text "It’s free: sign in, finish your dancer profile, and your first name shows here.""
+button "I’m going""
 `;
 
 exports[`event page Who’s going at '390x844' > closed: 'cancelled night' 1`] = `
@@ -81,8 +79,7 @@ text "Thursday 29 Oct"
 text "4"
 text "going"
 button "Ana, Leo and 2 others ›"
-button "Sign in to say you’re going"
-text "You’re browsing as a guest. Sign in with a free account to say you’re going.""
+button "I’m going""
 `;
 
 exports[`event page Who’s going at 'desktop' > 'signed in, going' 1`] = `
@@ -110,8 +107,7 @@ text "Thursday 29 Oct"
 text "4"
 text "going"
 button "Ana, Leo and 2 others ›"
-button "Sign in to say you’re going"
-text "It’s free: sign in, finish your dancer profile, and your first name shows here.""
+button "I’m going""
 `;
 
 exports[`event page Who’s going at 'desktop' > closed: 'cancelled night' 1`] = `
@@ -153,7 +149,8 @@ exports[`event page Who’s going at 'desktop' > signed-out Going sends nothing 
 exports[`level vote at '390x844' > compact=false > 'check loading' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -164,7 +161,8 @@ radiogroup "Choose the level of the dancing"
 exports[`level vote at '390x844' > compact=false > 'complete' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -175,7 +173,8 @@ radiogroup "Choose the level of the dancing"
 exports[`level vote at '390x844' > compact=false > 'incomplete (photo missing)' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [disabled] [checked=false]
   radio "Mixed" [disabled] [checked=false]
@@ -188,7 +187,8 @@ link "Finish your profile" href=/finish-profile?returnTo=%2Fevent%2Fev1%3Focc%3D
 exports[`level vote at '390x844' > compact=false > 'no profile row' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [disabled] [checked=false]
   radio "Mixed" [disabled] [checked=false]
@@ -201,7 +201,8 @@ link "Message us on WhatsApp" href=https://wa.me/447577576006?text=Hi!%20My%20Ba
 exports[`level vote at '390x844' > compact=false > 'signed out / no provider' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -265,14 +266,16 @@ exports[`level vote at '390x844' > compact=true > 'signed out / no provider' 1`]
 `;
 
 exports[`level vote at '390x844' > complete, already voted: shows the voter's level 1`] = `
-"text "You rated it StrongThanks for helping other dancers choose."
+"heading "Dance level at the Social" level=2
+text "You rated it StrongThanks for helping other dancers choose."
 button "Change your rating" [expanded=false]"
 `;
 
 exports[`level vote at 'desktop' > compact=false > 'check loading' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -283,7 +286,8 @@ radiogroup "Choose the level of the dancing"
 exports[`level vote at 'desktop' > compact=false > 'complete' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -294,7 +298,8 @@ radiogroup "Choose the level of the dancing"
 exports[`level vote at 'desktop' > compact=false > 'incomplete (photo missing)' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [disabled] [checked=false]
   radio "Mixed" [disabled] [checked=false]
@@ -307,7 +312,8 @@ link "Finish your profile" href=/finish-profile?returnTo=%2Fevent%2Fev1%3Focc%3D
 exports[`level vote at 'desktop' > compact=false > 'no profile row' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [disabled] [checked=false]
   radio "Mixed" [disabled] [checked=false]
@@ -320,7 +326,8 @@ link "Message us on WhatsApp" href=https://wa.me/447577576006?text=Hi!%20My%20Ba
 exports[`level vote at 'desktop' > compact=false > 'signed out / no provider' 1`] = `
 {
   "tilesShown": true,
-  "tree": "text "WhatLevelwas the dancing?"
+  "tree": "heading "Dance level at the Social" level=2
+text "WhatLevelwas the dancing?"
 radiogroup "Choose the level of the dancing"
   radio "Mostly beginners" [checked=false]
   radio "Mixed" [checked=false]
@@ -384,6 +391,7 @@ exports[`level vote at 'desktop' > compact=true > 'signed out / no provider' 1`]
 `;
 
 exports[`level vote at 'desktop' > complete, already voted: shows the voter's level 1`] = `
-"text "You rated it StrongThanks for helping other dancers choose."
+"heading "Dance level at the Social" level=2
+text "You rated it StrongThanks for helping other dancers choose."
 button "Change your rating" [expanded=false]"
 `;

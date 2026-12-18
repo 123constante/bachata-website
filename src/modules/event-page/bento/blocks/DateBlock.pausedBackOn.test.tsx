@@ -54,7 +54,8 @@ describe('hero date tile on a paused page', () => {
     const { container } = renderPage(true, true, '2026-12-15');
     expect(tile()).toBe('WEDNESDAY9DECEMBER');
     expect(container.querySelector('.line-through')).toBeNull();
-    expect(screen.getByText('9').getAttribute('style')).toBeNull();
+    // Not dimmed: the day keeps the mockup's #d8ccb0, never the muted #a59474.
+    expect(screen.getByText('9').getAttribute('style')).toContain('rgb(216, 204, 176)');
   });
   it('back-on today counts (London)', () => {
     renderPage(true, true, '2026-12-16');
@@ -76,8 +77,8 @@ describe('hero date tile on a paused page', () => {
   it('same three lines and sizes as today', () => {
     renderPage(true, true, '2027-01-20');
     expect(screen.getByText('WEDNESDAY').className).toContain('text-[9px]');
-    expect(screen.getByText('20').className).toContain('text-[22px]');
-    expect(screen.getByText('JANUARY').className).toContain('text-[10px]');
+    expect(screen.getByText('20').className).toContain('text-[24px]');
+    expect(screen.getByText('JANUARY').className).toContain('text-[9px]');
   });
   it('invalid strings fall back to the last night', () => {
     for (const v of ['', 'soon', '2027-02-30', '2027-01-20T00:00:00Z']) {

@@ -30,23 +30,18 @@ afterEach(() => {
 });
 
 describe('VenueBlock venue-add flag', () => {
-  it('flag off: street + postcode as before, no feedback control, tile alone', () => {
+  it('flag off: street + postcode as before, no feedback control', () => {
     vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
     const { container } = renderBlock();
     expect(screen.getByText('35-37 Battersea Rise, SW11 1HG')).toBeTruthy();
     expect(screen.queryByText('Something wrong?')).toBeNull();
-    expect(container.firstElementChild?.className).toBe('flex h-full w-full flex-col gap-1');
   });
 
-  it('flag on: one-line address, control is outside the tile link, signed out gets a sign-in prompt', () => {
+  it('flag on: one-line address, no "Something wrong?" under the box, whole box is the venue link', () => {
     vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
     const { container } = renderBlock();
     expect(screen.getByText('35-37 Battersea Rise, London SW11 1HG')).toBeTruthy();
-    const btn = screen.getByText('Something wrong?');
-    expect(btn.closest('a')).toBeNull();
+    expect(screen.queryByText('Something wrong?')).toBeNull();
     expect(container.querySelector('a')).not.toBeNull();
-    fireEvent.click(btn);
-    expect(screen.getByText('Sign in to tell us what is wrong')).toBeTruthy();
-    expect(document.querySelector('textarea')).toBeNull();
   });
 });

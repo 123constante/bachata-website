@@ -33,7 +33,7 @@ export const CityBlock = ({ cityId, cityName }: CityBlockProps) => {
   // Event pages can render on event subdomains where "/" is not the London home; the later /city/london-gb 301 covers the extra hop.
   return (
     <BentoTile title={BLOCK_TITLES.city} color={BLOCK_COLORS.city} href="/city/london-gb">
-      <div className="flex flex-1 flex-col items-center justify-center gap-[6px]">
+      <div className="flex flex-1 flex-col items-center justify-center gap-[2px]">
         {hasFlag && (
           <img
             src={`https://flagcdn.com/${isoLower}.svg`}
@@ -46,8 +46,8 @@ export const CityBlock = ({ cityId, cityName }: CityBlockProps) => {
           />
         )}
         <div
-          className="text-[14px] font-extrabold tracking-[-0.015em]"
-          style={{ color: 'hsl(var(--bento-fg))' }}
+          className="text-[13px] font-extrabold leading-[1.35]"
+          style={{ color: '#d8ccb0' }}
         >
           {displayName}
         </div>

@@ -34,8 +34,18 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (fn: string, a?: Record<string, unknown>) => h.rpc(fn, a) }));
 vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: vi.fn() }));
 vi.mock('@/components/AuthPromptModal', () => ({
-  AuthPromptModal: ({ open, title, description }: { open: boolean; title: string; description: string }) =>
-    open ? <div data-testid="auth-prompt">{`${title} | ${description}`}</div> : null,
+  AuthPromptModal: ({ open, title, description, onOpenChange, onDismiss, onBeforeNavigate }: { open: boolean; title: string; description: string; onOpenChange: (o: boolean) => void; onDismiss?: () => void; onBeforeNavigate?: () => void }) =>
+    open ? (
+      <div data-testid="auth-prompt">
+        {`${title} | ${description}`}
+        <button type="button" data-testid="auth-close" onClick={() => { onDismiss?.(); onOpenChange(false); }}>Close</button>
+        <button type="button" data-testid="auth-signin" onClick={() => { onBeforeNavigate?.(); onOpenChange(false); }}>Sign in</button>
+      </div>
+    ) : null,
+}));
+vi.mock('@/modules/event-page/bento/blocks/GoingProfilePrompt', () => ({
+  GoingProfilePrompt: ({ open, words, button }: { open: boolean; words: string; button: string }) =>
+    open ? <div data-testid="going-profile-prompt">{`${words} | ${button}`}</div> : null,
 }));
 
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -45,6 +55,7 @@ import type { RsvpBlock } from '@/modules/event-page/bento/blocks/RsvpBlock';
 import * as Block from '@/modules/event-page/bento/blocks/RsvpBlock';
 import * as Placeholder from '@/modules/event-page/bento/blocks/RsvpBlockPlaceholder';
 import { GOING_COPY, type GoingPerson } from '@/modules/going';
+import { GOING_INTENT_KEY } from '@/modules/going/goingIntent';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 
 const { RsvpBlockPlaceholder } = Placeholder;
@@ -147,7 +158,8 @@ describe('the box x states (owner mockup v11)', () => {
     expect(screen.getByTestId('rsvp-night').textContent).toBe('Thursday 29 Oct');
     expect(screen.getByTestId('going-num').textContent).toBe('1st');
     expect(btn().textContent).toBe(GOING_COPY.go);
-    expect(screen.getByTestId('rsvp-line').textContent).toBe(Block.BOX_COPY.firstHint);
+    // Round 2: the "first name shows here" line is gone.
+    expect(screen.queryByTestId('rsvp-line')).toBeNull();
   });
 
   it('seven going: big number, five 46px faces, names line', async () => {
@@ -167,6 +179,24 @@ describe('the box x states (owner mockup v11)', () => {
     await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.youreGoing));
     expect(screen.queryByTestId('rsvp-going')).toBeNull();
     expect(callsOf('set_my_going_v1')).toEqual([['set_my_going_v1', { p_occurrence_id: OCC, p_going: true }]]);
+    await waitFor(() => expect(screen.getByTestId('going-num').textContent).toBe('3'));
+    expect(screen.getByTestId('going-face-you')).toBeTruthy();
+  });
+
+  it('saving: the count stays as before the tap and no own face; saved: +1 and the face (owner 2026-12-18)', async () => {
+    nights = { going_count: 2, people: people(2) };
+    let finish: () => void = () => {};
+    const done = setReply;
+    setReply = (args) => new Promise((resolve) => { finish = () => resolve(done(args)); });
+    await mount();
+    await settled();
+    fireEvent.click(btn());
+    await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.saving));
+    expect(screen.getByTestId('going-num').textContent).toBe('2');
+    expect(screen.queryByTestId('going-face-you')).toBeNull();
+    expect(screen.getByTestId('going-names').textContent).toContain('Ana and Leo');
+    finish();
+    await waitFor(() => expect(screen.getByTestId('rsvp-done').textContent).toBe(Block.BOX_COPY.youreGoing));
     await waitFor(() => expect(screen.getByTestId('going-num').textContent).toBe('3'));
     expect(screen.getByTestId('going-face-you')).toBeTruthy();
   });
@@ -207,17 +237,45 @@ describe('the box x states (owner mockup v11)', () => {
     expect(screen.getByTestId('rsvp-line').textContent).toBe(GOING_COPY.notLive);
   });
 
+  // Round 2: every viewer sees the same plain button; the reason lives in the pop-up it opens.
   it.each([
-    ['signed out', null, null, Block.BOX_COPY.signIn],
-    ['guest', { id: 'u1', is_anonymous: true }, null, Block.BOX_COPY.signIn],
-    ['no profile', { id: 'u1' }, { status: 'no_profile' as const }, Block.BOX_COPY.setUp],
-    ['unfinished', { id: 'u1' }, { status: 'incomplete' as const, missing: ['dance_role' as ProfileField] }, GOING_COPY.finishLink],
-  ])('%s: the one button reads right', async (_n, user, g, label) => {
+    ['signed out', null, null, 'auth-prompt'],
+    ['guest', { id: 'u1', is_anonymous: true }, null, 'auth-prompt'],
+    ['no profile', { id: 'u1' }, { status: 'no_profile' as const }, 'going-profile-prompt'],
+    ['unfinished', { id: 'u1' }, { status: 'incomplete' as const, missing: ['dance_role' as ProfileField] }, 'going-profile-prompt'],
+  ])('%s: plain I\u2019m going; the tap opens the reason pop-up and saves nothing', async (_n, user, g, popup) => {
     h.user = user;
     gate = g;
     await mount();
     await settled();
-    expect(btn().textContent).toBe(label);
+    expect(btn().textContent).toBe(GOING_COPY.go);
+    fireEvent.click(btn());
+    await screen.findByTestId(popup);
+    expect(callsOf('set_my_going_v1')).toEqual([]);
+    expect(window.localStorage.getItem(GOING_INTENT_KEY)).toBeNull();
+  });
+
+  it('signed out: closing the pop-up (X or Continue browsing) stores no intent and saves nothing', async () => {
+    h.user = null;
+    gate = null;
+    await mount();
+    await settled();
+    fireEvent.click(btn());
+    fireEvent.click(await screen.findByTestId('auth-close'));
+    await waitFor(() => expect(screen.queryByTestId('auth-prompt')).toBeNull());
+    expect(window.localStorage.getItem(GOING_INTENT_KEY)).toBeNull();
+    expect(callsOf('set_my_going_v1')).toEqual([]);
+  });
+
+  it('signed out: the intent is stored only when Sign in is tapped', async () => {
+    h.user = null;
+    gate = null;
+    await mount();
+    await settled();
+    fireEvent.click(btn());
+    expect(window.localStorage.getItem(GOING_INTENT_KEY)).toBeNull();
+    fireEvent.click(await screen.findByTestId('auth-signin'));
+    expect(window.localStorage.getItem(GOING_INTENT_KEY)).toContain(OCC);
   });
 
   it('save failed: rolls back, says why, I\u2019m going stays', async () => {

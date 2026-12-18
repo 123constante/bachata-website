@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 const src = readFileSync(new URL('../BentoPage.tsx', import.meta.url), 'utf8');
 
 describe('BentoPage DerivedLevelBadge gating', () => {
-  it('shows the badge bare only for a cancelled occurrence', () => {
-    expect(src).toMatch(/\{isCancelled \? badge :/);
+  it('shows the badge (under the card heading, no card) only for a cancelled occurrence', () => {
+    expect(src).toMatch(/\{isCancelled \? \([\s\S]{0,200}?derivedLevel \? <>[\s\S]{0,400}?Dance level at the Social<\/h2>\s*\{badge\}\s*<\/> : null\s*\) :/);
     expect(src).toMatch(/isCancelled=\{Boolean\(occurrence\?\.isCancelled\)\}/);
   });
   it('hands the badge to the rating card as its no-summary fallback', () => {
