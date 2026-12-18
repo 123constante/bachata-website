@@ -26,5 +26,6 @@ export const paymentText = (picked: readonly PaymentMethod[]): string => picked.
 export function howToPayText(stored: string | null | undefined): string | null {
   const picked = parsePayment(stored);
   if (picked.length === 0) return null;
-  return picked.includes('free') ? PAYMENT_LABEL.free : paymentText(picked);
+  // Owner pick 2026-12-18: dancers read "Tickets available at the door"; the organiser screens keep PAYMENT_LABEL.
+  return picked.includes('free') ? PAYMENT_LABEL.free : picked.map((m) => (m === 'door' ? 'Tickets available at the door' : PAYMENT_LABEL[m])).join(', ');
 }
