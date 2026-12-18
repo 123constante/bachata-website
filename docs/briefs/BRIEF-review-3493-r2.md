@@ -1,6 +1,14 @@
 # BRIEF: independent delta review of website PR #3493 (round 2, test-only delta)
 
+Brief-version: 2
+
 Size: 1 files, 60 lines
+
+## What main lacks
+- changes: review doc for PR 3493 round 2 -- grep: 3493-r2
+
+## Files
+docs/review/3493-r2.md
 
 ## Head under review
 `604f787d8c52d4b266b82f582e2c267740b85224` on `claude/going-faces-c-ui`. Round 1 (PASS WITH NITS, head 0a252a533) is `docs/review/3493-r1.md` on branch `claude/review-3493-r1`. Read ONLY the delta `0a252a533..604f787d8` (test mock + snapshot file + handover doc). Do not change code.
