@@ -1,23 +1,17 @@
-# Handover: event page round 2 (claude/event-going-r2)
+# Handover: event page round 2 (claude/event-going-r2) -- PARTIAL
 
 ## Done
-- New `bento/EventTopBoxes.tsx`: flyer left, date + city/promo, venue, then "Get directions" / "Add to calendar" boxes (emoji aria-hidden), share icon only (44px tap). Click sources `bento_quick_row` / `bento_quick_row:directions` kept.
-- BentoPage: cover/date/city/venue/promo hidden from the grid and drawn by EventTopBoxes; old EventQuickActions and TapHintSticker deleted; bar never gets `directionsUrl`; no ticket link and no in-site ticketing = no bar (flag on and off); directions/calendar boxes hidden for past/ended/cancelled/paused.
-- CoverBlock: own share icon removed. VenueBlock: "Something wrong?" removed (VenueFeedbackSheet file kept, now has no importer: check knip).
-- RsvpBlock: signed out / guest / unfinished / no profile all show plain "I'm going"; reason only in the pop-up (AuthPromptModal or new GoingProfilePrompt); "first name shows here" line removed. goingIntent written only via new `AuthPromptModal.onBeforeNavigate` (Sign in / Create account tap); any close stores nothing.
-- LevelRatingPrompt: fixed title "Dance level at the Social".
-- Tests updated/added: EventTopBoxes, whosGoingBox, VenueBlock.venueAdd, primaryKindNight (no ticket = no bar), primaryKind.
+- Red CI fixed by updating tests to the frozen design (not by weakening intent):
+  - `ticketLeadPage.matrix`: the old quick-actions row is gone; the same Directions / Calendar / Share facts are now read from the top boxes. The Get directions box no longer depends on the ticket shape; no ticket link + no in-site ticketing = no bar (was a "directions" bar).
+  - `rsvpBlock`: first-name hint line is gone; every viewer sees the plain "I'm going"; new specs: each viewer's tap opens the right pop-up and saves nothing, closing stores no intent, intent is stored only on Sign in.
+  - `eventRsvp.today`: gated-profile case now expects a BUTTON that opens a dialog; 16 snapshots updated (plain button, "Dance level at the Social" heading).
+- Date / City / Venue blocks restyled to the spec numbers (9px labels at 0.08em, 24px/800 day, 13px city, 17px/800 venue name #eadfc4, 9px uppercase address and walk line, venue photo fills the tile, no overlay); top slots restyle only their own shell to #1a2e2a / 1px #2b3f3a / 18px radius / no shadow.
+- Deleted unused `ShareButton.tsx`, `VenueFeedbackSheet.tsx` (+ its own test).
+- `npm run typecheck`: 0 errors. `check:mojibake`: clean.
 
 ## Left
-- `scripts/screen-check.event-r2.cases.mjs` NOT written; no screen-check run.
-- No browser walk at 320/390/768/1280. Top boxes use existing BentoTile blocks inside fixed-height slots, so tile colours/type sizes are NOT matched to spec JSON yet (mockup: #1a2e2a tile, 24px day number, 9px labels, 17px venue name).
-- INVENTORY.md not written. Share icon position (absolute above the area) unchecked visually.
-- knip, lint, check:mojibake, pre-ship not run. Specs for pop-up closed-stores-nothing (RsvpBlock level) not added.
-- No PR opened (gh pr not available in this run).
-
-## Next steps
-1. Walk it in the browser, fix layout; restyle Date/City/Venue blocks to mockup CSS.
-2. Write screen-check cases from `origin/brief/event-going-r2:docs/design/event-going-r2/spec/_index.json`.
-3. Run lint, knip, check:mojibake; open PR with the labelled body.
-
-tsc run: `npm run typecheck` 0 errors on the working tree before commit.
+- `scripts/screen-check.event-r2.cases.mjs` NOT written, screen-check NOT run (needs the event snapshot RPC fixture, `event_view_p5`; see tests/e2e-attic/cancelled-occurrence-proof.spec.ts for a shape).
+- No browser walk at 320/390/768/1280; share icon position (absolute above the area) unchecked visually. City flag stays the flagcdn SVG, not the emoji in the spec (Windows reason in CityBlock.tsx): expected screen-check exception.
+- INVENTORY.md not written. knip, `npm run lint`, pre-ship not run.
+- Full unit run (after the DateBlock test fix): 5 files fail, none from this work: eventViewCompat, latestEvents, occurrenceProgram, publicEventPageLineup (contracts, need a live database) and integrityCouldNotRun (typescript does not resolve in the sandbox temp repo).
+- PR #3486 body not edited (gh unavailable): body text goes in docs/handover/event-going-r2-pr-body.md.
