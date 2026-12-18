@@ -11,7 +11,7 @@ const EVERYONE_GRID_LIMIT = 200;
 // The owner mockup's .sheet / .cm-* CSS, scoped under .eg-sheet. Under 360px the faces shrink to 60px.
 const CSS = `
 .eg-sheet .cm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
-.eg-sheet .cm-card{display:flex;flex-direction:column;align-items:center;padding:8px 3px;min-width:0;background:none;border:0;border-radius:10px;text-align:center;font-family:Roboto,system-ui,sans-serif}
+.eg-sheet .cm-card{display:flex;flex-direction:column;align-items:center;padding:8px 3px;min-width:0;background:none;border:0;border-radius:10px;text-align:center;line-height:normal;font-family:Roboto,system-ui,sans-serif}
 .eg-sheet .cm-ph{position:relative;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 50% 30%,#2a1f08,#0d0a06);box-shadow:0 0 16px rgba(255,166,0,.22);font-size:26px;font-weight:800;color:#FFA600;margin-bottom:7px}
 .eg-sheet .cm-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .eg-sheet .cm-ph::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(#FFA600,transparent 28%,transparent 48%,#FFD58A 62%,transparent 80%,#FFA600);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px))}
@@ -74,7 +74,8 @@ const EveryoneGrid = ({ occurrenceId, publicEventId, total, past, faces, own, on
   const more = read.isSuccess ? Math.max(0, total - people.length) : 0;
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    close.current?.focus();
+    // preventScroll: Close sits at the foot of a long sheet; focusing it must not scroll the title out of view.
+    close.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -182,6 +182,14 @@ export default {
     // Owner decisions 2026-12-18.
     ...FONT_WIDTHS.map(([element, property]) => ({ case: '*', element, property, reason: FONT })),
     { case: '*', element: 'button.buy "TICKETS"', property: 'lineHeight', reason: 'owner click 2026-12-18: TICKETS bar line height accepted as is.' },
+    // Everyone sheet: each face is a link to the dancer's profile (emitProfileView, data-contracts rule), the mockup drew
+    // a button. The runner pairs by tag, so the mockup's card buttons pair with other page buttons; the face and name
+    // inside each card (span.cm-ph, span.cm-nm) are still compared, position and size.
+    ...['everyone-sheet', 'everyone-sheet-23'].flatMap((c) => [
+      { case: c, element: 'a.cm-card', property: 'present', reason: 'owner click 2026-12-18: tiles stay links; a sheet card opens the dancer profile.' },
+      { case: c, element: 'button.cm-card', property: '*', reason: 'owner click 2026-12-18: tiles stay links; the card is a.cm-card, its face and name are compared.' },
+      { case: c, element: 'span.truncate "Search events, venues, people\u2026"', property: 'present', reason: `${STAND_IN} The site header search under the dimmed backdrop.` },
+    ]),
     ...['a.relative', 'button.relative'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: tiles stay links (accepted as is).' })),
   ],
 };
