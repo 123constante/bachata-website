@@ -175,7 +175,13 @@ const LevelSlot = memo(function LevelSlot({ eventId, isCancelled, derivedLevel, 
   const badge = <DerivedLevelBadge derivedLevel={derivedLevel} levelVoteCount={levelVoteCount} />;
   return (
     <Suspense fallback={null}>
-      {isCancelled ? badge : <LevelRatingPrompt seriesId={eventId} fallback={badge} />}
+      {isCancelled ? (
+        <>
+          {/* Same heading as LevelRatingPrompt (src/components/LevelRatingPrompt.tsx), kept inline: importing it would pull the lazy chunk in. */}
+          <h2 className="-mx-2 my-0 px-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em] text-[#b38a4e]">Dance level at the Social</h2>
+          {badge}
+        </>
+      ) : <LevelRatingPrompt seriesId={eventId} fallback={badge} />}
     </Suspense>
   );
 });
@@ -546,7 +552,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The bottom bar exists to sell: no ticket link and no in-site ticketing = no bar (flag on or off).
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
   const barInSite = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
-  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite);
+  const showBar = !removed.pending && !isLoading && Boolean(barTicketUrl || barInSite);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
 
   const renderBlock = (id: GridBlockId) => {

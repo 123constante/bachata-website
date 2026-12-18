@@ -85,6 +85,17 @@ describe('whosGoingBox x every state', () => {
     }
   });
 
+  // Review blocker (PR #3486): a FINISHED (or not-yet-known) viewer refused by the server as
+  // profile_incomplete has a profile, so never the no-profile words; the general finish words instead.
+  it.each([{ kind: 'finished' }, { kind: 'unknown' }] as GoingViewer[])('$kind viewer + profile_incomplete refusal: finish words, not no-profile', (viewer) => {
+    const b = whosGoingBox(facts({ name: '', viewer, error: 'profile_incomplete', expect: {} }));
+    expect(b.action?.kind === 'ask' && b.action.popup).toBe('profile');
+    const a = b.action?.kind === 'ask' && b.action.popup === 'profile' ? b.action : null;
+    expect(a?.words).toBe(GOING_COPY.unfinishedGeneral);
+    expect(a?.words).not.toBe(BOX_COPY.noProfile);
+    expect(a?.button).toBe(GOING_COPY.finishLink);
+  });
+
   // Every one- and two-field gap: the pop-up names exactly the missing fields, never a fixed "city and photo".
   const LABEL: Record<ProfileField, string> = { first_name: 'first name', based_city_id: 'city', dance_role: 'dance role', avatar_url: 'photo' };
   const FIELDS = Object.keys(LABEL) as ProfileField[];

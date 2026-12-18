@@ -146,11 +146,12 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
     case 'anonymous':
       return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'auth' } };
     case 'profile_unfinished':
-      if (viewer.kind !== 'unfinished') {
+      if (viewer.kind === 'no_profile') {
         return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } };
       }
-      // The words follow what is really missing (never a fixed "city and photo").
-      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: unfinishedText(viewer.missing), button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
+      // The words follow what is really missing (never a fixed "city and photo"). A finished or
+      // unknown viewer refused as profile_incomplete has a profile: the general finish words.
+      return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: viewer.kind === 'unfinished' ? unfinishedText(viewer.missing) : (view.words ?? GOING_COPY.unfinishedGeneral), button: GOING_COPY.finishLink, to: view.link?.to ?? finishProfileHref(f.returnTo) } };
 
     case 'error':
     case 'rate_limited':
