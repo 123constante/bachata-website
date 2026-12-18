@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 const TODAY = '2026-12-18'; // the mockup's night: Friday 18 December
 const id = (n) => `e1000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const OCC = 'f1000000-0000-4000-8000-000000000001';
+// Stand-in pictures (no network): plain colour fills.
+const PIC = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='800'><rect width='600' height='800' fill='${c}'/></svg>`)}`;
 const NAMES = ['Urszula', 'Karla', 'Jaroslava', 'Jacqueline', 'Orlin', 'Rebecca', 'Sam'];
 
 /** An event_view_p5 snapshot_compat answer, modelled on a live one (2026-12-18 shape survey). */
@@ -27,7 +29,7 @@ const snapshot = (eventId, o = {}) => {
       name: 'Example Social', type: 'social', level: null, format: 'social', status: 'published', category: 'social', back_on: null,
       ended_on: null, featured: false, ran_from: null, key_times: null, created_by: null, night_note: null, photo_urls: [], video_urls: [],
       description: null, signup_rule: null, is_published: true, music_styles: [], derived_level: null, hero_image_url: null,
-      cover_image_url: 'https://img.example/cover.jpg', payment_methods: null, level_vote_count: 0, lifecycle_status: 'active',
+      cover_image_url: PIC('#6b3f5a'), payment_methods: null, level_vote_count: 0, lifecycle_status: 'live',
       meta_data_public: { whatsapp_link: 'https://chat.whatsapp.com/ExampleGroup', ...o.meta },
       actions: { pricing: null, ticket_url: 'https://tickets.example/night', website_url: null, facebook_url: null, instagram_url: null, ...o.actions },
       ...o.event,
@@ -39,7 +41,7 @@ const snapshot = (eventId, o = {}) => {
       city: { id: 'c1000000-0000-4000-8000-000000000001', name: 'London', slug: 'london-gb' },
       venue: {
         id: 'v1000000-0000-4000-8000-000000000001', name: 'Magdalen Hall', address_line: 'Purbrook Street', postcode: 'SE1 3DQ',
-        timezone: 'Europe/London', image_url: 'https://img.example/venue.jpg', gallery_urls: [], facilities_new: [], capacity: null,
+        timezone: 'Europe/London', image_url: PIC('#4a5d6e'), gallery_urls: [], facilities_new: [], capacity: null,
         floor_type: null, description: null, google_maps_link: 'https://maps.example/magdalen-hall',
         transport_json: { nearest_stations: [{ mode: 'rail', station: 'London Bridge Station', line_names: [], walking_distance_minutes: 12 }] },
         ...o.venue,
@@ -75,6 +77,7 @@ const GOING = (n = NAMES.length, extra = {}) => ({
   ...FINISHED,
   event_view_p5: (b) => ({ body: EVENTS[b.p_target?.series_id] ?? null }),
   get_my_going_v1: { upcoming: [], past: [] },
+  series_level_summary_p5_v1: { series_id: id(1), vote_count: 0, threshold: 5, counts: null, derived_level: null, my_level: null },
   get_nights_going_v1: [{ occurrence_id: OCC, going_count: n, people: NAMES.slice(0, n).map((first_name, i) => ({ dancer_profile_id: `d1000000-0000-4000-8000-00000000000${i}`, first_name, photo_url: null })) }],
   ...extra,
 });
@@ -83,7 +86,7 @@ const EVENT = `/event/${id(1)}`;
 export default {
   env: {
     NODE_OPTIONS: `--import ${fileURLToPath(import.meta.url)}`, SCREEN_CHECK_EVENT_SSR: '1',
-    VERCEL_ENV: 'preview', VITE_ENABLE_GOING_PREVIEW: 'true',
+    VERCEL_ENV: 'preview', VITE_ENABLE_GOING_PREVIEW: 'true', VITE_ENABLE_VENUE_ADD: 'true',
   },
   cases: [
     { key: 'full-page', steps: [{ goto: EVENT }], reach: 'Magdalen Hall', rpc: GOING(), anchors: {} },

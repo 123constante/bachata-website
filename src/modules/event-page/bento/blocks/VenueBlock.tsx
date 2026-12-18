@@ -64,7 +64,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         {addressLine && (
           <div
             className="line-clamp-3 break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] underline"
-            style={{ color: 'hsl(var(--bento-fg-muted))' }}
+            style={{ color: '#a59474' }}
             title={addressLine}
           >
             {addressLine}
@@ -73,7 +73,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         {showCity && (
           <div
             className="truncate text-[10px] leading-[1.3]"
-            style={{ color: 'hsl(var(--bento-fg-muted))', opacity: 0.8 }}
+            style={{ color: '#a59474', opacity: 0.8 }}
           >
             {location.cityName}
           </div>
@@ -90,10 +90,10 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         )}
         {hasWalkingLine && (
           <div
-            className="mt-auto flex items-center gap-[6px] text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
-            style={{ color: 'hsl(var(--bento-fg-muted))' }}
+            className="mt-auto text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
+            style={{ color: '#a59474' }}
           >
-            <transportMeta.Icon className="h-[14px] w-[14px] shrink-0" />
+            {/* No transport icon: the round 2 mockup's walk line is plain text. */}
             <span className="leading-[1.35]">
               {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}
             </span>

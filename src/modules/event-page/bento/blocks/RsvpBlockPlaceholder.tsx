@@ -7,15 +7,15 @@ import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 // module) importing anything that lives in the event route chunk -- or this file
 // importing the going module -- splits that chunk and adds a first-load request.
 // rsvpBlock.test.tsx pins these to RsvpBlock's BOX_* / SKELETON_COLOR / BOX_COPY.
-export const PLACEHOLDER_TITLE_CLASS = 'mb-[10px] mt-[22px] text-center text-[16px] font-bold uppercase tracking-[0.06em]';
+export const PLACEHOLDER_TITLE_CLASS = 'm-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
 export const PLACEHOLDER_TITLE_COLOR = '#b38a4e';
-export const PLACEHOLDER_BODY_CLASS = 'rounded-[18px] border p-[16px] text-center text-[15px] leading-[1.4]';
+export const PLACEHOLDER_BODY_CLASS = 'rounded-[22px] border p-[16px] text-center text-[15px] leading-[1.4]';
 export const PLACEHOLDER_BODY_STYLE: CSSProperties = {
   background: 'radial-gradient(120% 70% at 50% 0,rgba(255,190,60,.28),transparent 70%),#1a2e2a',
   borderColor: 'rgba(255,200,80,.35)',
   color: '#d8ccb0',
 };
-export const PLACEHOLDER_NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase tracking-[0.08em]';
+export const PLACEHOLDER_NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase leading-[1.4] tracking-[0.08em]';
 export const PLACEHOLDER_SKELETON_COLOR = 'rgba(216,204,176,.12)';
 /** = BOX_COPY.title / .label (pinned by rsvpBlock.test.tsx). */
 export const PLACEHOLDER_WORDS = {

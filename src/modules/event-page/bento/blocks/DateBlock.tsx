@@ -30,6 +30,9 @@ export const backOnDateParts = (backOn: string | null | undefined, now: Date = n
 export const tileBackOn = (pauseUntil: boolean, isPaused: boolean, backOn: string | null | undefined): string | null =>
   pauseUntil && isPaused ? backOn ?? null : null;
 
+// The round 2 mockup's colours (screen-check.event-r2): labels #a59474, day number #d8ccb0.
+const MUTED = '#a59474';
+
 type DateBlockProps = {
   occurrence: EventPageSnapshotOccurrence | null;
   /** Series-termination arc P4: the SERIES has stopped for good. Distinct from
@@ -76,7 +79,7 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
               don't overflow when paired with the day number. */}
           <div
             className={`text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] ${dateText}`}
-            style={{ color: 'hsl(var(--bento-fg-muted))' }}
+            style={{ color: MUTED }}
           >
             {label.startWeekday}
           </div>
@@ -84,20 +87,20 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
               calendar-icon pattern (weekday top, big day, month bottom). */}
           <div
             className={`text-[24px] font-extrabold leading-[1.1] ${dateText}`}
-            style={dim ? { color: 'hsl(var(--bento-fg-muted))' } : undefined}
+            style={{ color: dim ? MUTED : '#d8ccb0' }}
           >
             {label.startDay}
           </div>
           <div
             className={`text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] ${dateText}`}
-            style={{ color: 'hsl(var(--bento-fg-muted))' }}
+            style={{ color: MUTED }}
           >
             {label.startMonth}
           </div>
           {label.isMultiDay && label.endDay && !isCancelled && (
             <div
               className="mt-[3px] font-mono text-[8px] uppercase leading-[1.2] tracking-[0.12em]"
-              style={{ color: 'hsl(var(--bento-fg-muted))' }}
+              style={{ color: MUTED }}
             >
               → {label.endWeekday} {label.endDay}
               {label.endMonth && label.endMonth !== label.startMonth ? ` ${label.endMonth}` : ''}
@@ -127,7 +130,7 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
               {cancelReason && (
                 <div
                   className="text-[8px] font-semibold uppercase tracking-[0.1em]"
-                  style={{ color: 'hsl(var(--bento-fg-muted))' }}
+                  style={{ color: MUTED }}
                   data-testid="date-cancelled-reason"
                 >
                   {cancelReason}
@@ -139,7 +142,7 @@ export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick 
       ) : (
         <div
           className="flex flex-1 items-center justify-center text-[11px]"
-          style={{ color: 'hsl(var(--bento-fg-muted))' }}
+          style={{ color: MUTED }}
         >
           TBA
         </div>

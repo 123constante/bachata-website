@@ -47,7 +47,7 @@ export const CityBlock = ({ cityId, cityName }: CityBlockProps) => {
         )}
         <div
           className="text-[13px] font-extrabold leading-[1.35]"
-          style={{ color: 'hsl(var(--bento-fg))' }}
+          style={{ color: '#d8ccb0' }}
         >
           {displayName}
         </div>

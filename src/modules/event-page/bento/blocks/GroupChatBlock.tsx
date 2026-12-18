@@ -61,13 +61,13 @@ export const GroupChatBlock = ({ url, eventId }: GroupChatBlockProps) => {
   return (
     <section>
       <h2
-        className="mb-[10px] mt-[22px] text-center text-[16px] font-bold uppercase"
-        style={{ letterSpacing: '0.06em', color: '#b38a4e' }}
+        className="m-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4]"
+        style={{ letterSpacing: '0.04em', color: '#b38a4e' }}
       >
         Group chat
       </h2>
       <div
-        className="rounded-[18px] border p-3 text-center"
+        className="rounded-[22px] border p-[12px] text-center"
         style={{ background: '#1a2e2a', borderColor: 'rgba(179,138,78,.22)' }}
       >
         <a
@@ -84,7 +84,7 @@ export const GroupChatBlock = ({ url, eventId }: GroupChatBlockProps) => {
           }
           aria-label={`Join the group chat${meta.ariaPlatform} (opens in a new tab)`}
           data-platform={meta.platform}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-transparent px-[16.5px] text-[14px] font-extrabold"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-transparent px-[16.5px] text-[14px] font-extrabold [line-height:normal]"
           style={{
             border: `1.5px solid ${isWhatsApp ? '#25d366' : '#b38a4e'}`,
             color: '#d8ccb0',

@@ -23,15 +23,15 @@ import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/mo
 // Suspense fallback): copied, not shared, because a shared module would split the
 // event route chunk. rsvpBlock.test.tsx fails if the two drift apart.
 // Every size and colour is the owner-approved mockup's (docs/design/event-going-mockup.html.md), in px.
-export const BOX_TITLE_CLASS = 'mb-[10px] mt-[22px] text-center text-[16px] font-bold uppercase tracking-[0.06em]';
+export const BOX_TITLE_CLASS = 'm-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em]';
 export const BOX_TITLE_COLOR = '#b38a4e';
-export const BOX_CLASS = 'rounded-[18px] border p-[16px] text-center text-[15px] leading-[1.4]';
+export const BOX_CLASS = 'rounded-[22px] border p-[16px] text-center text-[15px] leading-[1.4]';
 export const BOX_STYLE: CSSProperties = {
   background: 'radial-gradient(120% 70% at 50% 0,rgba(255,190,60,.28),transparent 70%),#1a2e2a',
   borderColor: 'rgba(255,200,80,.35)',
   color: '#d8ccb0',
 };
-export const NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase tracking-[0.08em]';
+export const NIGHT_CLASS = 'm-0 text-center text-[12px] font-bold uppercase leading-[1.4] tracking-[0.08em]';
 const MUTED = '#a59474';
 export const SKELETON_COLOR = 'rgba(216,204,176,.12)';
 
@@ -44,7 +44,7 @@ const NUM_STYLE: CSSProperties = {
   margin: '6px 0 0',
 };
 const SUB_STYLE: CSSProperties = { font: 'italic 22px Georgia,serif', margin: 0, color: '#f6ead0' };
-const GO_CLASS = 'mt-[16px] flex min-h-[52px] w-full items-center justify-center rounded-full border text-[16px] font-extrabold';
+const GO_CLASS = 'mx-auto mt-[16px] flex min-h-[48px] w-fit max-w-full items-center justify-center rounded-full border px-[30px] text-[16px] font-extrabold [line-height:normal]';
 const GO_STYLE: CSSProperties = { background: 'linear-gradient(180deg,#ffd64b,#ffb200)', color: '#3a2603', borderColor: 'transparent' };
 const DONE_STYLE: CSSProperties = { background: 'rgba(179,138,78,.16)', color: '#d8ccb0', borderColor: 'rgba(179,138,78,.6)' };
 const FACE_COLORS = ['#ffc94a', '#ff8a65', '#7fd6c2', '#c3a6ff', '#ff9fc0', '#9ecbff', '#b9e27a'];
@@ -205,7 +205,7 @@ const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null)
 
 const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
   <span
-    className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold"
+    className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold [line-height:normal]"
     style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: FACE_COLORS[i % 7] }}
     data-testid={p.you ? 'going-face-you' : 'going-face'}
     aria-hidden
@@ -222,7 +222,7 @@ const Faces = ({ people, total, own, onOpen }: { people: readonly GoingPerson[];
       <span className="mt-[16px] flex justify-center">
         {faces.slice(0, 5).map((p, i) => <Face key={`${p.dancer_profile_id ?? p.first_name}-${i}`} p={p} i={i} size={46} />)}
       </span>
-      <span className="mt-[10px] block text-[14px]" style={{ color: MUTED }} data-testid="going-names">
+      <span className="mt-[10px] block text-[14px] [line-height:normal]" style={{ color: MUTED }} data-testid="going-names">
         {namesLine(faces, total)} &rsaquo;
       </span>
     </button>
