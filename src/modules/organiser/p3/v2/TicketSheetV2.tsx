@@ -175,7 +175,7 @@ export async function writeTicket(a: { organiserId: string; seriesId: string; se
  * Which tier cards are history on an UNSOLD ticket (a sold one drops started steps, formOfType): a tier whose own end
  * or whose price (the step before it) has started is locked; it is "running now" when only its price has started.
  */
-export const birdLocks = (steps: readonly PriceStep[], sold: boolean, now = Date.now()): { locked: boolean[]; running: boolean[] } => {
+const birdLocks = (steps: readonly PriceStep[], sold: boolean, now = Date.now()): { locked: boolean[]; running: boolean[] } => {
   if (sold) return { locked: [], running: [] };
   const on = steps.map((s) => isCurrentStep(s, now));
   return { locked: on.map((x, i) => x || (i > 0 && on[i - 1])), running: on.map((x, i) => !x && i > 0 && on[i - 1]) };

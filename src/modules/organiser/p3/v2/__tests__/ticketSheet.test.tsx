@@ -204,7 +204,9 @@ describe('105 Done', () => {
     expect(q('eb-del-0')).toBeNull();
     expect((screen.getByTestId('e-until-0') as HTMLInputElement).disabled).toBe(true);
     expect(q('eb-err-0')).toBeNull();
-    expect(h.delStep).not.toHaveBeenCalled(); expect(h.upsert).not.toHaveBeenCalled();
+    tap('t-done');
+    await waitFor(() => expect(h.delStep).not.toHaveBeenCalled());
+    expect(h.delStep).not.toHaveBeenCalled(); expect(h.setStep).not.toHaveBeenCalled(); expect(h.upsert).not.toHaveBeenCalled();
   });
 });
 
@@ -300,7 +302,15 @@ describe('writeTicket with timed tiers', () => {
   const legacy = { id: 's1', effectiveFrom: '2027-03-21T00:00:00.000Z', pricePence: 1500, isLive: false };
   const timed = { id: 's2', effectiveFrom: '2027-03-20T18:00:00.000Z', pricePence: 1500, isLive: false };
   const run = (steps: typeof legacy[], birds: Bird[], sold = 0) => writeTicket({ organiserId: 'o1', seriesId: 'x', seriesLive: true, type, basePence: 800, steps, sold, form: { name: 'Class', free: false, price: '15', qty: 40, birds } });
-  beforeEach(() => { h.setStep.mockReset().mockResolvedValue({ ok: true }); h.upsert.mockReset(); h.delStep.mockReset(); });
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-18T12:00:00Z')); h.setStep.mockReset().mockResolvedValue({ ok: true }); h.upsert.mockReset(); h.delStep.mockReset(); });
+  afterEach(() => { vi.useRealTimers(); });
+  it('removing a live (started) step is refused, nothing is deleted', async () => {
+    const r = await run([{ ...legacy, effectiveFrom: '2026-12-01T00:00:00.000Z', isLive: true }], []);
+    expect(r).toEqual({ ok: false, error: 'An early bird price has already started, so it cannot be changed.' });
+    expect(h.delStep).not.toHaveBeenCalled();
+    expect(h.setStep).not.toHaveBeenCalled();
+    expect(h.upsert).not.toHaveBeenCalled();
+  });
   it('an untouched legacy 00:00 tier and an untouched timed tier send nothing', async () => {
     for (const st of [legacy, timed]) {
       const r = await run([st], formOfStored(800, [st]).birds);
@@ -328,6 +338,8 @@ describe('writeTicket with timed tiers', () => {
 });
 
 describe('EarlyBirds cards', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-18T12:00:00Z')); });
+  afterEach(() => { vi.useRealTimers(); });
   const show = (birds: Bird[], o: Partial<Parameters<typeof EarlyBirds>[0]> = {}) => render(<EarlyBirds price="15" birds={birds} oneOff={false} onChange={vi.fn()} {...o} />);
   it('no tiers: the one-fixed-price line and the recurring hint', () => {
     show([]);

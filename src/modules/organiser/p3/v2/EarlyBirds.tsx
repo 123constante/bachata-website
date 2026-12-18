@@ -9,7 +9,7 @@ const T = V2.ticketSheet;
 export interface Bird { price: string; until: string; time: string }
 
 /** The last minute of the day: the whole Until date counts (stored as next-day 00:00 London, as before times existed). */
-export const WHOLE_DAY = '23:59';
+const WHOLE_DAY = '23:59';
 
 const DAY = 86_400_000;
 const shiftDay = (ymd: string, by: number): string => new Date(Date.parse(`${ymd}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
@@ -92,12 +92,12 @@ const birdLooksWrong = (price: string, b: Bird): boolean => {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2027-03-20" -> "Sat 20 Mar". */
-export const dayWords = (ymd: string): string => {
+const dayWords = (ymd: string): string => {
   const d = new Date(`${ymd}T00:00:00Z`);
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
 };
 /** "18:00" -> "6:00pm". */
-export const clockWords = (hm: string): string => {
+const clockWords = (hm: string): string => {
   const h = Number(hm.slice(0, 2));
   return `${h % 12 || 12}:${hm.slice(3, 5)}${h >= 12 ? 'pm' : 'am'}`;
 };
