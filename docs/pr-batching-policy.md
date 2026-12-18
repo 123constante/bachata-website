@@ -19,6 +19,11 @@ pushes is the whole goal.
 3. **A worker fixes its own mistakes on its own branch.**
    A follow-up PR is only for a defect found after merge.
    Why: a fix-up PR doubles the deploys for one unit of work.
+   **Walk and screen-check defects (2026-12-18, owner click):** one walk or
+   screen-check report becomes ONE fix brief and ONE PR holding every defect in
+   it, never one PR per defect. Why: 12-16..18 had about 12 PRs of 1-2 files
+   under 20 lines each, every one with its own review, CI set and production
+   deploy. Brief size cap is 15 files / 1500 lines so the batch fits one job.
 4. **Push once, when the work is finished.**
    Iterate with a local build and local tests.
    Why: each push is a preview build.
