@@ -1,0 +1,24 @@
+# Spec: page/add-tier (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.cap "Nothing set yet. Example prices, main price �15." @ 0,0,390,23: font 13px/normal w400 ls normal; color rgb(95, 82, 72); pad 6px 16px 0px; display block; align start
+- div.sheet @ 0,23,390,468.6: font 16px/normal w400 ls normal; color rgb(29, 10, 3); pad 14px 16px 28px; gap 14px; display flex; align start
+- p.h "Early bird prices" @ 16,37,358,22: font 17px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- div.tier @ 16,73,358,274.2: font 16px/normal w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); radius 15px; pad 12px; gap 12px; display flex; align start
+- div.th @ 29,86,332,44: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display flex; align start
+- b "Early bird 1" @ 29,98,80,20: font 15px/normal w700 ls normal; color rgb(29, 10, 3); display block; align start
+- button.rm "Remove" @ 286.6,86,74.4,44: font 15px/normal w600 ls normal; color rgb(180, 35, 24); pad 0px 8px; display block; align center
+- div.grp @ 29,142,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Price" @ 29,142,332,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- div.money @ 29,165,332,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); display block; align start
+- span "�" @ 43,165,9.2,52: font 17px/normal w400 ls normal; color rgb(95, 82, 72); display flex; align start
+- input.fld @ 29,165,332,52: font 17px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 0px 12px 0px 30px; display inline-block; align start
+- div.r2 @ 29,229,332,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align start
+- div.grp @ 29,229,176.7,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Until" @ 29,229,176.7,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld.bad @ 29,252,176.7,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(180, 35, 24); radius 15px; pad 0px 8px; display block; align start
+- div.grp @ 213.7,229,147.3,75: font 16px/normal w400 ls normal; color rgb(29, 10, 3); gap 6px; display flex; align start
+- label.lab "Time" @ 213.7,229,147.3,17: font 13px/normal w600 ls normal; color rgb(95, 82, 72); display block; align start
+- input.fld.bad @ 213.7,252,147.3,52: font 16px/normal w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(180, 35, 24); radius 15px; pad 0px 8px; display block; align start
+- p.err "Give this price a date." @ 29,316,332,18.2: font 13px/18.2px w600 ls normal; color rgb(180, 35, 24); display block; align start
+- button.btn "Add an early bird price" @ 16,361.2,358,52: font 17px/normal w600 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 15px; pad 1px 6px; display block; align center
+- p.hint "Early bird prices end at the same date and time for every ni" @ 16,427.2,358,36.4: font 13px/18.2px w400 ls normal; color rgb(95, 82, 72); display block; align start
