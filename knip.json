@@ -10,7 +10,7 @@
     "bin/*.{mjs,js,cjs}",
     "tests/**/*.{test,spec}.{ts,tsx,mjs,js}",
     "tests/setup-env.ts",
-    "tests/e2e/harness/gateHarness.tsx",
+    "tests/e2e/harness/*.tsx",
     "tests/e2e/helpers/mockSupabaseServer.ts",
     "tests/harness/going-p3/*.{ts,tsx,mjs}"
   ],

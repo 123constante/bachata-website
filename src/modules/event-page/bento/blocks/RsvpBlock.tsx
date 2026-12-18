@@ -3,22 +3,25 @@ import { Link, useLocation } from 'react-router-dom';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { finishProfileHref } from '@/lib/profileCompletion';
-import { useMyDancerSummary } from '@/hooks/useMyDancerSummary';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 // Inside this lazy chunk, never the event route chunk (see RsvpBlockPlaceholder).
 import {
+  FACES_COPY,
   GOING_COPY,
+  facesLine,
+  facesLineText,
   goingNightStatus,
   nightLine,
   useGoingViewer,
   useNightGoing,
   type GoingNightStatus,
-  type GoingPerson,
+  type GoingFacePerson,
   type GoingView,
   type GoingViewer,
 } from '@/modules/going';
 import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/modules/going/goingIntent';
 import { unfinishedText } from '@/modules/going/goingState';
+import { FaceCircle } from '@/modules/going/GoingSheet';
 
 // The box and its loading look are mirrored in RsvpBlockPlaceholder (the
 // Suspense fallback): copied, not shared, because a shared module would split the
@@ -51,7 +54,6 @@ const GO_CLASS = 'mx-auto mt-[16px] flex min-h-[48px] w-fit max-w-full items-cen
 const FLAT_CLASS = GO_CLASS.replace('[line-height:normal]', 'leading-[1.4]');
 const GO_STYLE: CSSProperties = { background: 'linear-gradient(180deg,#ffd64b,#ffb200)', color: '#3a2603', borderColor: 'transparent' };
 const DONE_STYLE: CSSProperties = { background: 'rgba(179,138,78,.16)', color: '#d8ccb0', borderColor: 'rgba(179,138,78,.6)' };
-const FACE_COLORS = ['#ffc94a', '#ff8a65', '#7fd6c2', '#c3a6ff', '#ff9fc0', '#9ecbff', '#b9e27a'];
 
 /** The event page's own words (the festival hub keeps GOING_COPY's, with Undo). */
 export const BOX_COPY = {
@@ -164,33 +166,7 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
   }
 };
 
-export type OwnFace = { id: string | null; firstName: string | null };
-
-/** Is this row the viewer's own? By dancer profile id; a hidden page (no id) by first name. */
-export const isOwnRow = (p: GoingPerson, own: OwnFace | null): boolean =>
-  Boolean(own && (p.dancer_profile_id ? p.dancer_profile_id === own.id : own.firstName !== null && p.first_name === own.firstName));
-
-export type FacePerson = GoingPerson & { you?: boolean };
-type GridOpen = { faces: FacePerson[]; own: OwnFace | null };
-
-/** The viewer's own face first ("You"), their own row removed from the rest. */
-export const facesWithYou = (people: readonly GoingPerson[], own: OwnFace | null, showYou: boolean): FacePerson[] => {
-  if (!showYou) return [...people];
-  const mine = people.find((p) => isOwnRow(p, own));
-  const you: FacePerson = { dancer_profile_id: null, first_name: own?.firstName ?? BOX_COPY.you, photo_url: mine?.photo_url ?? null, you: true };
-  return [you, ...people.filter((p) => !isOwnRow(p, own))];
-};
-
-/** "You, Karla and 5 others". */
-export const namesLine = (faces: readonly FacePerson[], total: number): string => {
-  const names = faces.map((p) => (p.you ? BOX_COPY.you : p.first_name));
-  if (total < 3 && names.length >= total) return names.slice(0, total).join(' and ');
-  const shown = names.slice(0, Math.min(2, names.length));
-  const rest = total - shown.length;
-  return `${shown.join(', ')} and ${rest} ${rest === 1 ? 'other' : 'others'}`;
-};
-
-const EveryoneGrid = lazyWithRetry(() => import('./EveryoneGrid'));
+const GoingSheet = lazyWithRetry(() => import('@/modules/going/GoingSheet'));
 // Lazy: the dialog stack only matters after a signed-out tap.
 const GoingProfilePrompt = lazyWithRetry(() =>
   import('@/modules/event-page/bento/blocks/GoingProfilePrompt').then((m) => ({ default: m.GoingProfilePrompt })),
@@ -211,36 +187,32 @@ type RsvpBlockProps = {
 
 const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null);
 
-const YOU_PLACEHOLDER = '#8b8f9c';
-const Face = ({ p, i, size }: { p: FacePerson; i: number; size: number }) => (
-  <span
-    className="relative grid flex-none place-items-center overflow-hidden rounded-full font-extrabold [line-height:normal]"
-    style={{ width: size, height: size, fontSize: 17, color: '#23180a', border: '2px solid #1a2e2a', marginLeft: i ? -10 : 0, background: p.you && !p.photo_url ? YOU_PLACEHOLDER : FACE_COLORS[i % 7] }}
-    data-testid={p.you ? 'going-face-you' : 'going-face'}
-    aria-hidden
-  >
-    {/* The viewer's own face with no photo is an empty photo placeholder (mockup "face ph"), never a letter. */}
-    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : p.you ? null : (p.first_name[0] ?? '').toUpperCase()}
-  </span>
-);
+/** At most this many faces on the tile (spec); the line says the rest. */
+const TILE_FACES_MAX = 5;
 
-/** The overlapping faces and names line; reads the viewer's own profile only when they are going. */
-const Faces = ({ people, total, own, onOpen }: { people: readonly GoingPerson[]; total: number; own: OwnFace | null; onOpen: (s: GridOpen) => void }) => {
-  const faces = facesWithYou(people, own, own !== null);
+/**
+ * The tile's faces and the line under them (going faces C, frozen spec). Faces are clear for
+ * everyone (signed out the server sends no photo: initial circles). Signed out, the two names are
+ * placeholders drawn blurred and hidden from screen readers: the server sends no names.
+ */
+const FacesTile = ({ people, total, past, signedIn, onOpen }: { people: readonly GoingFacePerson[]; total: number; past: boolean; signedIn: boolean; onOpen: () => void }) => {
+  const names = signedIn ? people.flatMap((p) => (p.first_name ? [p.first_name] : [])) : [...FACES_COPY.placeholders];
+  const parts = facesLine(names, total, past);
+  const said = signedIn ? facesLineText(parts) : facesLine([], total, past).map((p) => ('text' in p ? p.text : '')).join('');
   return (
-    <button type="button" className="block min-h-[44px] w-full" onClick={() => onOpen({ faces, own })} data-testid="going-faces">
-      <span className="mt-[16px] flex justify-center">
-        {faces.slice(0, 5).map((p, i) => <Face key={`${p.dancer_profile_id ?? p.first_name}-${i}`} p={p} i={i} size={46} />)}
+    <button type="button" className="block w-full" onClick={onOpen} aria-label={`${said}. ${FACES_COPY.seeAll}`} data-testid="going-faces">
+      <span className="mb-[4px] mt-[10px] flex justify-center" aria-hidden>
+        {people.slice(0, TILE_FACES_MAX).map((p, i) => <FaceCircle key={`${p.dancer_profile_id ?? 'i'}-${i}`} p={p} i={i} size={44} style={{ marginLeft: i ? -10 : 0 }} />)}
       </span>
-      <span className="mt-[10px] block text-[14px] [line-height:normal]" style={{ color: MUTED }} data-testid="going-names">
-        {namesLine(faces, total)} &rsaquo;
+      <span className="mt-[6px] block truncate px-[4px] text-center text-[15px] [line-height:normal]" style={{ color: '#f4efe3' }} aria-hidden data-testid="going-names">
+        {parts.map((p, i) => ('name' in p
+          ? <span key={i} className={signedIn ? undefined : 'inline-block select-none'} style={signedIn ? undefined : { filter: 'blur(5px)' }} data-testid={signedIn ? 'going-name' : 'going-name-blurred'}>{p.name}</span>
+          : <span key={i}>{p.text}</span>))}
+        {' \u00b7 '}
+        <span className="font-bold" style={{ color: '#ffa600' }}>{FACES_COPY.seeAll} &rsaquo;</span>
       </span>
     </button>
   );
-};
-const FacesWithYou = (props: Omit<Parameters<typeof Faces>[0], 'own'>) => {
-  const me = useMyDancerSummary();
-  return <Faces {...props} own={{ id: me.data?.id ?? null, firstName: me.data?.firstName ?? null }} />;
 };
 
 const Line = ({ line, onRetry }: { line: BoxLine; onRetry: () => void }) => (
@@ -270,7 +242,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const viewer = useGoingViewer();
   const [authOpen, setAuthOpen] = useState(false);
   const [authMounted, setAuthMounted] = useState(false);
-  const [sheet, setSheet] = useState<GridOpen | null>(null);
+  const [sheet, setSheet] = useState(false);
   // The clock is read after mount, and again on every tap (the end-of-night re-check).
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), [occurrence]);
@@ -278,7 +250,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const startsAt = raw(occurrence?.startsAt);
   const nightFacts = { startsAtLocal: startsAt, endsAtLocal: raw(occurrence?.endsAt), isCancelled: Boolean(occurrence?.isCancelled), eventLive: seriesLifecycle === 'live' };
   const night = goingNightStatus(nightFacts, now);
-  const going = useNightGoing({ occurrenceId, night, enabled: now !== null, viewer });
+  const going = useNightGoing({ occurrenceId, night, enabled: now !== null, viewer, faces: true });
   // After sign-in from this box: the remembered tap, saved once through the same hook.
   useGoingIntentAutoSave({ occurrenceId, night, viewer, view: going.view, mineError: going.mineError, tap: going.tap });
 
@@ -291,7 +263,6 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
-  const counted = going.view.going && !saving && viewer.kind !== 'unfinished' && viewer.kind !== 'no_profile';
 
   const onGo = () => {
     if (goingNightStatus(nightFacts, new Date()) !== night) {
@@ -301,7 +272,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
     // Only ever a "go": the event page never sends an un-go.
     if (going.view.control.action === 'go') going.tap();
   };
-  const facesProps = { people: going.people, total: shownCount, onOpen: setSheet };
+  const signedIn = viewer.kind !== 'signed_out' && viewer.kind !== 'anonymous' && viewer.kind !== 'loading';
 
   return (
     <section aria-label={BOX_COPY.label} data-testid="rsvp-block" data-state={going.view.state}>
@@ -313,7 +284,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
             {box.topLine && <Line line={box.topLine} onRetry={going.refetchPeople} />}
             {box.num && <p style={NUM_STYLE} data-testid="going-num">{box.num}</p>}
             {box.sub && <p style={SUB_STYLE} data-testid="going-sub">{box.sub}</p>}
-            {box.faces && (counted ? <FacesWithYou {...facesProps} /> : <Faces {...facesProps} own={null} />)}
+            {box.faces && <FacesTile people={going.faces} total={shownCount} past={box.past} signedIn={signedIn} onOpen={() => setSheet(true)} />}
             {box.action?.kind === 'go' && (
               <button type="button" className={`${GO_CLASS} disabled:opacity-60`} style={GO_STYLE} disabled={!box.action.enabled} onClick={onGo} data-testid="rsvp-going">
                 {box.action.label}
@@ -334,7 +305,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       </div>
       {sheet && (
         <Suspense fallback={null}>
-          <EveryoneGrid occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} faces={sheet.faces} own={sheet.own} onClose={() => setSheet(null)} />
+          <GoingSheet occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} nightDate={line} signedIn={signedIn} faces={going.faces} returnTo={returnTo} onClose={() => setSheet(false)} />
         </Suspense>
       )}
       {authMounted && box.action?.kind === 'ask' && box.action.popup === 'auth' && (

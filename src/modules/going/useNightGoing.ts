@@ -6,10 +6,13 @@ import {
   NIGHTS_GOING_DEFAULT_LIMIT,
   fetchMyGoing,
   fetchNightsGoing,
+  fetchNightsGoingFaces,
   setMyGoing,
   GoingRpcError,
   type MyGoing,
   type MyGoingNight,
+  type GoingFacePerson,
+  type NightGoingFaces,
   type NightGoing,
   nightGoingKnown,
 } from './goingRpc';
@@ -36,6 +39,9 @@ export const goingKeys = {
   nightsPrefix: ['going', 'nights'] as const,
   nights: (occurrenceIds: readonly string[], limit: number = NIGHTS_GOING_DEFAULT_LIMIT) =>
     ['going', 'nights', limit, ...[...new Set(occurrenceIds.filter(Boolean))].sort()] as const,
+  /** get_nights_going_people_v1: same prefix and id slot, so invalidateGoing and the save's bump reach it. */
+  nightsFaces: (occurrenceIds: readonly string[], limit: number = NIGHTS_GOING_DEFAULT_LIMIT) =>
+    ['going', 'nights', `faces:${limit}`, ...[...new Set(occurrenceIds.filter(Boolean))].sort()] as const,
   mine: (userId: string | null | undefined) => ['going', 'mine', userId ?? null] as const,
   minePrefix: ['going', 'mine'] as const,
   /** get_my_event_going_v1 (Going P3, the organiser read), per viewer and event. */
@@ -48,6 +54,8 @@ export const goingKeys = {
 };
 
 /** Does a nights key cover this occurrence? */
+const isFacesKey = (key: QueryKey): boolean => typeof key[2] === 'string' && key[2].startsWith('faces:');
+
 const nightsKeyHas = (key: QueryKey, occurrenceId: string): boolean =>
   key[0] === 'going' && key[1] === 'nights' && key.slice(3).includes(occurrenceId);
 
@@ -70,7 +78,7 @@ export const invalidateGoing = (qc: QueryClient, occurrenceId: string): Promise<
 const GOING_STALE_MS = 30_000;
 
 /** Count + people for many nights in ONE request (chunked at 200 ids). Off while the switch is off. */
-export const useNightsGoing = (
+const useNightsGoing = (
   occurrenceIds: readonly string[],
   opts: { enabled?: boolean; limit?: number } = {},
 ) => {
@@ -86,6 +94,22 @@ export const useNightsGoing = (
 };
 
 /** The signed-in viewer's nights (get_my_going_v1). Never runs for signed-out or anonymous viewers. */
+/** The event page's read: get_nights_going_people_v1 (the bigger count + faces). */
+export const useNightsGoingFaces = (
+  occurrenceIds: readonly string[],
+  opts: { enabled?: boolean; limit?: number } = {},
+) => {
+  const limit = opts.limit ?? NIGHTS_GOING_DEFAULT_LIMIT;
+  const key = goingKeys.nightsFaces(occurrenceIds, limit);
+  const ids = key.slice(3) as string[];
+  return useQuery({
+    queryKey: key,
+    queryFn: () => fetchNightsGoingFaces(ids, limit),
+    enabled: GOING_CHECKIN_ENABLED && (opts.enabled ?? true) && ids.length > 0,
+    staleTime: GOING_STALE_MS,
+  });
+};
+
 export const useMyGoing = (opts: { enabled?: boolean } = {}) => {
   const { user } = useAuth();
   const signedIn = Boolean(user?.id) && !user?.is_anonymous;
@@ -122,7 +146,9 @@ const withGoing = (mine: MyGoing | undefined, occurrenceId: string, going: boole
   return { upcoming: [...mine.upcoming, stubNight(occurrenceId)], past: mine.past };
 };
 
-const bumpCount = (map: Record<string, NightGoing> | undefined, occurrenceId: string, delta: number) => {
+type CountRow = { going_count: number; people_count?: number };
+
+const bumpCount = <T extends CountRow>(map: Record<string, T> | undefined, occurrenceId: string, delta: number) => {
   const night = map?.[occurrenceId];
   if (!map || !night) return map;
   return {
@@ -131,7 +157,7 @@ const bumpCount = (map: Record<string, NightGoing> | undefined, occurrenceId: st
   };
 };
 
-const setCount = (map: Record<string, NightGoing> | undefined, occurrenceId: string, count: number) => {
+const setCount = <T extends CountRow>(map: Record<string, T> | undefined, occurrenceId: string, count: number) => {
   const night = map?.[occurrenceId];
   if (!map || !night) return map;
   return {
@@ -154,6 +180,11 @@ export type UseNightGoingArgs = {
   enabled?: boolean;
   /** Override the viewer (tests, or a surface that already knows it). */
   viewer?: GoingViewer;
+  /**
+   * true = read get_nights_going_people_v1 (the event page: bigger count + faces) instead of
+   * get_nights_going_v1. `faces` then carries the people and `people` is empty.
+   */
+  faces?: boolean;
 };
 
 export type NightGoingResult = {
@@ -165,6 +196,8 @@ export type NightGoingResult = {
   /** The count `people` was read with (GoingPeople's peopleCount): keeps "+N more" stable during a save. */
   peopleCount: number;
   people: NightGoing['people'];
+  /** get_nights_going_people_v1's faces (args.faces only; else []). */
+  faces: GoingFacePerson[];
   peopleLoading: boolean;
   peopleError: boolean;
   refetchPeople: () => void;
@@ -192,8 +225,11 @@ export const useNightGoing = (args: UseNightGoingArgs): NightGoingResult => {
   const [lastError, setLastError] = useState<GoingErrorCode | null>(null);
 
   const batch = useMemo(() => (args.batchIds && args.batchIds.length > 0 ? [...args.batchIds, id] : [id]), [args.batchIds, id]);
-  const nightsKey = goingKeys.nights(batch, limit);
-  const nights = useNightsGoing(batch, { enabled: enabled && Boolean(id), limit });
+  const useFaces = args.faces === true;
+  const nightsKey = useFaces ? goingKeys.nightsFaces(batch, limit) : goingKeys.nights(batch, limit);
+  const oldRead = useNightsGoing(batch, { enabled: enabled && Boolean(id) && !useFaces, limit });
+  const facesRead = useNightsGoingFaces(batch, { enabled: enabled && Boolean(id) && useFaces, limit });
+  const nights = useFaces ? facesRead : oldRead;
   const signedIn = viewer.kind !== 'signed_out' && viewer.kind !== 'anonymous' && viewer.kind !== 'loading';
   const mine = useMyGoing({ enabled: enabled && signedIn && Boolean(id) });
   const mineKey = goingKeys.mine(user?.id);
@@ -209,14 +245,17 @@ export const useNightGoing = (args: UseNightGoingArgs): NightGoingResult => {
       qc.setQueryData<MyGoing | undefined>(mineKey, (m) => withGoing(m, id, next));
       if (was !== next) {
         for (const [key] of prevNights) {
-          qc.setQueryData<Record<string, NightGoing> | undefined>(key, (m) => bumpCount(m, id, next ? 1 : -1));
+          // The faces count merges tickets, guest list and raffle per person: a tap's effect on it is
+          // the server's to say, so that read is only re-read (onSettled), never bumped here.
+          if (!isFacesKey(key)) qc.setQueryData<Record<string, NightGoing> | undefined>(key, (m) => bumpCount(m, id, next ? 1 : -1));
         }
       }
       return { prevMine, prevNights };
     },
     onSuccess: (data) => {
       for (const [key] of qc.getQueriesData<Record<string, NightGoing>>({ predicate: (q) => nightsKeyHas(q.queryKey, id) })) {
-        qc.setQueryData<Record<string, NightGoing> | undefined>(key, (m) => setCount(m, id, data.going_count));
+        // set_my_going_v1's going_count is the OLD (tapped-only) count: never written over the faces count.
+        if (!isFacesKey(key)) qc.setQueryData<Record<string, NightGoing> | undefined>(key, (m) => setCount(m, id, data.going_count));
       }
       qc.setQueryData<MyGoing | undefined>(mineKey, (m) => withGoing(m, id, data.going));
     },
@@ -262,7 +301,8 @@ export const useNightGoing = (args: UseNightGoingArgs): NightGoingResult => {
     count,
     countKnown,
     peopleCount,
-    people: row?.people ?? [],
+    people: useFaces ? [] : ((row as NightGoing | undefined)?.people ?? []),
+    faces: useFaces ? ((row as NightGoingFaces | undefined)?.people ?? []) : [],
     peopleLoading: nights.isPending && nights.fetchStatus !== 'idle',
     // A dropped id (no row for it) is as unknown as a failed read: the retry state, never "0 going".
     peopleError: nights.isError || (nights.isSuccess && !countKnown),

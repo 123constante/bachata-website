@@ -15808,6 +15808,10 @@ export type Database = {
       get_my_organiser_going_total_v1: { Args: never; Returns: Json }
       get_my_saved_v1: { Args: never; Returns: Json }
       get_my_series_going_v1: { Args: { p_series_id: string }; Returns: Json }
+      get_nights_going_people_v1: {
+        Args: { p_limit?: number; p_occurrence_ids: string[] }
+        Returns: Json
+      }
       get_nights_going_v1: {
         Args: { p_limit?: number; p_occurrence_ids: string[] }
         Returns: Json

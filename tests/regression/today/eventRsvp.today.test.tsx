@@ -112,6 +112,21 @@ beforeEach(() => {
         error: null,
       };
     }
+    if (name === 'get_nights_going_people_v1') {
+      // Signed out the server sends kind ONLY (names, photos and ids null); signed in it sends names.
+      const out = !h.user;
+      return {
+        data: (args?.p_occurrence_ids ?? []).map((id) => ({
+          occurrence_id: id,
+          going_count: 4,
+          people: [
+            { kind: 'dancer', dancer_profile_id: out ? null : 'd1', first_name: out ? null : 'Ana', photo_url: null },
+            { kind: 'initial', dancer_profile_id: null, first_name: out ? null : 'Leo', photo_url: null },
+          ],
+        })),
+        error: null,
+      };
+    }
     if (name === 'get_my_going_v1') return { data: { upcoming: h.myGoing ? [{ occurrence_id: OCC }] : [], past: [] }, error: null };
     if (name === 'set_my_going_v1') return { data: { occurrence_id: OCC, going: args?.p_going, changed: true, going_count: 5 }, error: null };
     if (name === 'rate_series_level_p5_v1') return h.rate();

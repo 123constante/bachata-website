@@ -5,7 +5,7 @@ exports[`event page Who’s going at '390x844' > 'anonymous session' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "4 people are going. See all"
 button "I’m going""
 `;
 
@@ -14,7 +14,7 @@ exports[`event page Who’s going at '390x844' > 'signed in, going' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "You, Ana and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 status
   text "✓ You’re going""
 `;
@@ -24,7 +24,7 @@ exports[`event page Who’s going at '390x844' > 'signed in, not going' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 button "I’m going""
 `;
 
@@ -33,7 +33,7 @@ exports[`event page Who’s going at '390x844' > 'signed out' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "4 people are going. See all"
 button "I’m going""
 `;
 
@@ -50,7 +50,7 @@ exports[`event page Who’s going at '390x844' > closed: 'ended night' 1`] = `
 text "Thursday 2 Jan"
 text "4"
 text "went"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others went. See all"
 text "This night is over.""
 `;
 
@@ -59,7 +59,7 @@ exports[`event page Who’s going at '390x844' > closed: 'series not live (draft
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 text "This event isn’t taking names right now.""
 `;
 
@@ -78,7 +78,7 @@ exports[`event page Who’s going at 'desktop' > 'anonymous session' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "4 people are going. See all"
 button "I’m going""
 `;
 
@@ -87,7 +87,7 @@ exports[`event page Who’s going at 'desktop' > 'signed in, going' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "You, Ana and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 status
   text "✓ You’re going""
 `;
@@ -97,7 +97,7 @@ exports[`event page Who’s going at 'desktop' > 'signed in, not going' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 button "I’m going""
 `;
 
@@ -106,7 +106,7 @@ exports[`event page Who’s going at 'desktop' > 'signed out' 1`] = `
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "4 people are going. See all"
 button "I’m going""
 `;
 
@@ -123,7 +123,7 @@ exports[`event page Who’s going at 'desktop' > closed: 'ended night' 1`] = `
 text "Thursday 2 Jan"
 text "4"
 text "went"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others went. See all"
 text "This night is over.""
 `;
 
@@ -132,7 +132,7 @@ exports[`event page Who’s going at 'desktop' > closed: 'series not live (draft
 text "Thursday 29 Oct"
 text "4"
 text "going"
-button "Ana, Leo and 2 others ›"
+button "Ana, Leo and 2 others are going. See all"
 text "This event isn’t taking names right now.""
 `;
 
