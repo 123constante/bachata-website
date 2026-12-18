@@ -28,6 +28,14 @@ describe('EventTopBoxes', () => {
     for (const l of ['Get directions', 'Add to calendar']) expect(!!screen.queryByText(l)).toBe(want.includes(l));
   });
 
+  it('venue box: shown with a venue, gone (no empty shell) when the page passes none', () => {
+    render(<EventTopBoxes {...base} />);
+    expect(screen.getByTestId('top-venue').textContent).toBe('venue');
+    cleanup();
+    render(<EventTopBoxes {...base} venue={null} />);
+    expect(screen.queryByTestId('top-venue')).toBeNull();
+  });
+
   it('hides the emoji from screen readers', () => {
     render(<EventTopBoxes {...base} />);
     expect(document.querySelectorAll('[data-testid="top-action-boxes"] [aria-hidden="true"]').length).toBe(2);

@@ -69,7 +69,10 @@ export const EventTopBoxes = ({
           <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
           <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{cityOrPromo}</div>
         </div>
-        <div className={`min-h-0 min-w-0 flex-1 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-[8px] [&>div>:last-child>div]:!py-[9px]`}>{venue}</div>
+        {/* No venue name and no address: the whole venue box hides (null from the page), never an empty shell. */}
+        {venue && (
+          <div className={`min-h-0 min-w-0 flex-1 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-[8px] [&>div>:last-child>div]:!py-[9px]`} data-testid="top-venue">{venue}</div>
+        )}
       </div>
     </div>
     {!loading && (directionsUrl || canAddToCalendar) && (

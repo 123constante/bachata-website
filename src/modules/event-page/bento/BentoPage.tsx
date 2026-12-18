@@ -905,7 +905,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           cover={renderBlock('cover')}
           date={renderBlock('date')}
           cityOrPromo={showPromoInTop ? renderBlock('promo') : renderBlock('city')}
-          venue={renderBlock('venue')}
+          venue={!isLoading && !pageModel.location.venueName && !pageModel.location.address ? null : renderBlock('venue')}
           directionsUrl={nightLive ? buildDirectionsUrl(pageModel.location) : null}
           canAddToCalendar={nightLive && !!occurrence?.startsAt}
           onAddToCalendar={() => setCalendarOpen(true)}

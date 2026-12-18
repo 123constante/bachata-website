@@ -51,11 +51,6 @@ vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({
     return <div data-testid="bar" />;
   },
 }));
-vi.mock('@/modules/event-page/bento/EventQuickActions', () => ({
-  EventQuickActions: ({ showDirections }: { showDirections: boolean }) => (
-    <div data-testid="qa">{showDirections ? 'directions-pill' : 'no-pill'}</div>
-  ),
-}));
 vi.mock('@/modules/event-page/useEventPage', async () => {
   const { buildEventPageModel } = await import('@/modules/event-page/buildEventPageModel');
   return {
