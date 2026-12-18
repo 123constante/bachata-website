@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { stashPendingReturnTo } from "@/lib/authRouting";
 import { AUTH_ACTION_LABELS, DIALOG_CLOSE_44 } from "@/lib/auth-labels";
+import { POP_PX } from "@/components/authPromptSizes";
 
 interface AuthPromptModalProps {
   open: boolean;
@@ -20,6 +21,8 @@ interface AuthPromptModalProps {
   onDismiss?: () => void;
   /** Runs just before the Sign in / Create account tap leaves for /auth (never on a close). */
   onBeforeNavigate?: () => void;
+  /** Px sizes of the round 2 event page mockup (authPromptSizes.ts); off keeps the shared rem look. */
+  pxSizes?: boolean;
 }
 
 const AuthPromptModal = ({
@@ -30,7 +33,9 @@ const AuthPromptModal = ({
   returnTo = null,
   onDismiss,
   onBeforeNavigate,
+  pxSizes = false,
 }: AuthPromptModalProps) => {
+  const px = pxSizes ? POP_PX : null;
   const navigate = useNavigate();
 
   const handleNavigate = (mode: "signin" | "signup") => {
@@ -53,20 +58,20 @@ const AuthPromptModal = ({
         onOpenChange(next);
       }}
     >
-      <DialogContent className={`sm:max-w-md p-6 ${DIALOG_CLOSE_44}`}>
-        <DialogHeader className="text-center space-y-2">
-          <DialogTitle className="text-2xl font-bold text-foreground">
+      <DialogContent className={`sm:max-w-md ${px?.content ?? "p-6"} ${DIALOG_CLOSE_44}`}>
+        <DialogHeader className={px?.header ?? "text-center space-y-2"}>
+          <DialogTitle className={px?.title ?? "text-2xl font-bold text-foreground"}>
             {title}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-base">
+          <DialogDescription className={px?.words ?? "text-muted-foreground text-base"}>
             {description}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 mt-6">
+        <div className={px?.actions ?? "flex flex-col gap-3 mt-6"}>
           <Button
             size="lg"
-            className="w-full h-auto min-h-[44px] font-semibold"
+            className={`${px?.button ?? "w-full h-auto min-h-[44px]"} font-semibold`}
             onClick={() => {
               handleNavigate("signin");
             }}
@@ -76,14 +81,14 @@ const AuthPromptModal = ({
           <Button
             variant="outline"
             size="lg"
-            className="w-full h-auto min-h-[44px] font-semibold"
+            className={`${px?.button ?? "w-full h-auto min-h-[44px]"} font-semibold`}
             onClick={() => {
               handleNavigate("signup");
             }}
           >
             {AUTH_ACTION_LABELS.signup}
           </Button>
-          <Button variant="ghost" className="w-full h-auto min-h-[44px]" onClick={() => { onDismiss?.(); onOpenChange(false); }}>
+          <Button variant="ghost" className={px ? `${px.button} font-medium` : "w-full h-auto min-h-[44px]"} onClick={() => { onDismiss?.(); onOpenChange(false); }}>
             Continue browsing
           </Button>
         </div>

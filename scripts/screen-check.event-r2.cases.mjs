@@ -51,7 +51,9 @@ const snapshot = (eventId, o = {}) => {
 };
 
 /** Event id -> server answer. A case picks its event by id in its URL. */
-const PAST = { starts_at: `${TODAY}T00:00:00+00:00`, ends_at: `${TODAY}T00:30:00+00:00`, is_past: true, is_upcoming: false };
+// An ended night must be over by more than the page's 6-hour grace window, so it is the Friday before
+// (its date texts differ from the mockup's: fake-data text, excepted for the two ended cases).
+const PAST = { starts_at: '2026-12-11T20:00:00+00:00', ends_at: '2026-12-12T01:00:00+00:00', local_date: '2026-12-11', is_past: true, is_upcoming: false };
 export const EVENTS = {
   [id(1)]: snapshot(id(1)),
   [id(2)]: snapshot(id(2), { occ: PAST }), // ended (the night ran earlier today)
@@ -109,6 +111,20 @@ const SIGNED_OUT = { signedOut: true };
 // A guest (anonymous) session: the stored session's user is anonymous.
 const ANON = { eval: `(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token')); const v = JSON.parse(localStorage.getItem(k)); v.user.is_anonymous = true; localStorage.setItem(k, JSON.stringify(v)); })()` };
 
+// Unchanged page around the boxes the mockup draws (header, breadcrumb, title, the bento sections,
+// the footer): the mockup has stand-in pictures there. Extras listed by label, never a catch-all.
+const STAND_IN = 'Stand-in for the unchanged page.';
+const STAND_IN_EXTRAS = [
+  'a.flex', 'button.flex', 'a.transition-colors', 'span.text-foreground', 'span.text-primary', 'span.text-[10px] "Tap to expand"',
+  'div.text-center "Schedule"', 'div.py-2', 'a.inline-flex "Something wrong on this page? Tell us"', 'h2.text-sm', 'a.rounded-sm', 'div.text-xs',
+  'span.my-0.5 "Level"', 'span.block "was the dancing?"', 'span.block "What"', 'button.relative "Strong"', 'button.relative "Mostly beginners"', 'button.relative "Mixed"',
+];
+// Every element the mockup draws below the top stand-in picture (by label), for the y offset above.
+const SHIFTED = [
+  'button.share', 'small "', 'span.big', 'h3 "Magdalen Hall"', 'span.addr', 'span.walk', 'button.tile', 'span.e "', 'h2 "', 'button.wa', 'p.night', 'p.num', 'p.sub',
+  'button.who', 'span.stack', 'span.face', 'span.names', 'button.go', 'p.line', 'div.go', 'u "Try again"', 'div.sk',
+];
+
 export default {
   env: {
     NODE_OPTIONS: `--import ${fileURLToPath(import.meta.url)}`, SCREEN_CHECK_EVENT_SSR: '1',
@@ -142,5 +158,14 @@ export default {
     { key: 'no-chat-link', steps: at(6), reach: 'Who\u2019s going', rpc: GOING(), anchors: {} },
     { key: 'no-ticket-link', steps: at(7), reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
   ],
-  exceptions: [],
+  exceptions: [
+    ...STAND_IN_EXTRAS.map((element) => ({ case: '*', element, property: 'present', reason: STAND_IN })),
+    { case: '*', element: 'img', property: '*', reason: `${STAND_IN} The mockup's three stand-in pictures (top of page, organiser to raffle, tags to footer) are images; on the page they are the real sections.` },
+    ...SHIFTED.map((element) => ({ case: '*', element, property: 'y', reason: `${STAND_IN} Its stand-in picture is a different height from the real sections above, so everything below it sits higher or lower by that amount; spacing inside each box matches.` })),
+    { case: '*', element: 'svg', property: 'present', reason: 'The runner never collects svg or path (collect() skips them); the share and chat icons are on the page.' },
+    { case: '*', element: 'path', property: 'present', reason: 'The runner never collects svg or path (collect() skips them); the share and chat icons are on the page.' },
+    ...['ended', 'ended-went'].flatMap((c) => ['span.big "18"', 'small "FRIDAY"', 'small "DECEMBER"', 'p.night "Friday 18 Dec"', '"11"', '"Friday 11 Dec"'].map((element) => ({ case: c, element, property: '*', reason: 'Fake-data text: an ended night is the Friday before (11 Dec), past the page\u2019s 6-hour grace window; the mockup shows 18 Dec.' }))),
+    { case: '*', element: 'span.flag', property: 'present', reason: 'Flag SVG in place of the emoji (CityBlock.tsx: Windows shows letters for flag emoji); its country code comes from a cities table read the runner cannot answer, so no flag is drawn here.' },
+    { case: '*', element: 'span.city "LONDON"', property: 'y', reason: 'Follows the flag above it (flag SVG in place of the emoji, not drawn here; see span.flag).' },
+  ],
 };

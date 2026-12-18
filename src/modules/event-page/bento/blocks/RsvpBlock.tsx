@@ -234,7 +234,7 @@ const FacesWithYou = (props: Omit<Parameters<typeof Faces>[0], 'own'>) => {
 };
 
 const Line = ({ line, onRetry }: { line: BoxLine; onRetry: () => void }) => (
-  <p className="m-0 mt-[14px] text-[14px]" style={{ color: line.bad ? '#ffb454' : MUTED }} data-testid="rsvp-line">
+  <p className="m-0 mt-[14px] text-[14px] leading-[1.4]" style={{ color: line.bad ? '#ffb454' : MUTED }} data-testid="rsvp-line">
     {line.text}
     {line.retry && (
       <>
@@ -326,7 +326,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       {authMounted && box.action?.kind === 'ask' && box.action.popup === 'auth' && (
         <Suspense fallback={null}>
           {/* The intent is written only when the person taps Sign in / Create account; any close stores nothing. */}
-          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBeforeNavigate={() => writeGoingIntent({ eventId: publicEventId, occurrenceId })} onDismiss={() => clearGoingIntent()} />
+          <AuthPromptModal open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} description={GOING_COPY.signInBody} returnTo={returnTo} onBeforeNavigate={() => writeGoingIntent({ eventId: publicEventId, occurrenceId })} onDismiss={() => clearGoingIntent()} pxSizes />
         </Suspense>
       )}
       {authMounted && box.action?.kind === 'ask' && box.action.popup === 'profile' && (

@@ -15,19 +15,15 @@ const CSS = `
 .eg-sheet .cm-ph{position:relative;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 50% 30%,#2a1f08,#0d0a06);box-shadow:0 0 16px rgba(255,166,0,.22);font-size:26px;font-weight:800;color:#FFA600;margin-bottom:7px}
 .eg-sheet .cm-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .eg-sheet .cm-ph::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(#FFA600,transparent 28%,transparent 48%,#FFD58A 62%,transparent 80%,#FFA600);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px))}
-.eg-sheet .cm-nm{width:100%;font-size:12px;line-height:1.2;font-weight:600;overflow:hidden;overflow-wrap:anywhere;background:linear-gradient(100deg,#e9dfc6 40%,#fff 50%,#e9dfc6 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.eg-sheet .cm-nm{width:100%;font-size:12px;line-height:1.2;font-weight:600;overflow:hidden;overflow-wrap:anywhere;color:#e9dfc6}
 @media (max-width:359px){.eg-sheet .cm-ph{width:60px;height:60px}}
 @media (prefers-reduced-motion:no-preference){
 .eg-sheet .cm-card .cm-ph::after{animation:cmRdSpin 8s linear infinite}
 .eg-sheet .cm-card:nth-child(4n+2) .cm-ph::after{animation-delay:-1.2s}
 .eg-sheet .cm-card:nth-child(4n+3) .cm-ph::after{animation-delay:-2.5s}
 .eg-sheet .cm-card:nth-child(4n) .cm-ph::after{animation-delay:-3.7s}
-.eg-sheet .cm-card .cm-nm{animation:cmNameShim 5s ease-in-out infinite}
-.eg-sheet .cm-card:nth-child(3n+2) .cm-nm{animation-delay:-1.7s}
-.eg-sheet .cm-card:nth-child(3n) .cm-nm{animation-delay:-3.3s}
 }
 @keyframes cmRdSpin{to{rotate:360deg}}
-@keyframes cmNameShim{0%,55%{background-position:100% 0}100%{background-position:0 0}}
 `;
 
 const keyOf = (p: GoingPerson) => p.dancer_profile_id ?? `${p.first_name}|${p.photo_url ?? ''}`;
@@ -96,7 +92,7 @@ const EveryoneGrid = ({ occurrenceId, publicEventId, total, past, faces, own, on
         style={{ background: '#0a0a0b', borderColor: '#b38a4e', color: '#d8ccb0' }}
         data-testid="everyone-grid"
       >
-        <h3 className="my-[8px] text-center text-[18px] font-bold">{total} {past ? 'went' : 'going'}</h3>
+        <h3 className="my-[8px] text-center text-[18px] font-bold leading-[1.4]">{total} {past ? 'went' : 'going'}</h3>
         <div className="cm-grid">
           {people.map((p, i) => <Card key={`${keyOf(p)}-${i}`} p={p} eventId={publicEventId} />)}
         </div>
@@ -105,7 +101,7 @@ const EveryoneGrid = ({ occurrenceId, publicEventId, total, past, faces, own, on
           ref={close}
           type="button"
           onClick={onClose}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-full border text-[16px] font-extrabold"
+          className="mx-auto mt-[16px] flex min-h-[48px] w-fit max-w-full items-center justify-center rounded-full border px-[30px] text-[16px] font-extrabold [line-height:normal]"
           style={{ background: 'rgba(179,138,78,.16)', color: '#d8ccb0', borderColor: 'rgba(179,138,78,.6)' }}
         >
           Close
