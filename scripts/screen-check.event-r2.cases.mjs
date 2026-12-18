@@ -114,8 +114,17 @@ const savedGoing = () => {
   };
 };
 const SIGNED_OUT = { signedOut: true };
+// In-site ticket rows (ticket_types_public_v2, the probe's read with the price-step flags off).
+const TICKET = { id: 't1000000-0000-4000-8000-000000000001', name: 'Entry', price_pence: 1200, currency: 'GBP', occurrence_id: null, kind: null, sales_open_at: null, sales_close_at: null, effective_close_at: null };
+const tickets = (rows) => ({ ticket_types_public_v2: rows === null ? never : rows.map((r) => ({ ...TICKET, ...r })) });
+const SOLD_OUT = tickets([{ status: 'sold_out', remaining: 0, sold_out: true }]);
+const NOT_YET = tickets([{ status: 'on_sale', remaining: 80, sales_open_at: '2027-01-08T10:00:00+00:00' }]);
+const CHOOSE_NIGHT = tickets([{ status: 'on_sale', remaining: null }]); // a per-night type with no night asked for
+const CHECKING = tickets(null); // the probe never answers
 // A guest (anonymous) session: the stored session's user is anonymous.
-const ANON = { eval: `(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token')); const v = JSON.parse(localStorage.getItem(k)); v.user.is_anonymous = true; localStorage.setItem(k, JSON.stringify(v)); })()` };
+// The runner's init script writes the signed-in session again on every navigation, so the stored user is
+// edited AFTER load (no reload) and supabase-js is told on its own cross-tab channel (BroadcastChannel named after the storage key).
+const ANON = { eval: `(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token')); const v = JSON.parse(localStorage.getItem(k)); v.user.is_anonymous = true; v.access_token += 'x'; localStorage.setItem(k, JSON.stringify(v)); new BroadcastChannel(k).postMessage({ event: 'SIGNED_IN', session: v }); })()` };
 
 // Unchanged page around the boxes the mockup draws (header, breadcrumb, title, the bento sections,
 // the footer): the mockup has stand-in pictures there. Extras listed by label, never a catch-all.
@@ -140,6 +149,9 @@ export default {
   env: {
     NODE_OPTIONS: `--import ${fileURLToPath(import.meta.url)}`, SCREEN_CHECK_EVENT_SSR: '1',
     VERCEL_ENV: 'preview', VITE_ENABLE_GOING_PREVIEW: 'true', VITE_ENABLE_VENUE_ADD: 'true',
+    // The in-site ticket bar states (sold out, not yet, choose a night, checking). With no ticket rows the probe
+    // answers 'none' and the bar is the organiser's TICKETS link, as in every other case.
+    VITE_ENABLE_PUBLIC_TICKETING: 'true', VITE_ENABLE_EVENT_SHEET_BAR: 'true',
   },
   cases: [
     { key: 'full-page', steps: [{ goto: EVENT }], reach: 'Magdalen Hall', rpc: GOING(), anchors: {} },
@@ -151,8 +163,8 @@ export default {
     { key: 'signed-out', ...SIGNED_OUT, steps: at(1), reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
     { key: 'signed-out-tapped', ...SIGNED_OUT, steps: [...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: GOING(), anchors: {} },
     { key: 'pop-up-closed', ...SIGNED_OUT, steps: [...at(1), TAP, GO, { waitText: 'Continue browsing' }, { clickRole: ['button', 'Continue browsing'] }, { wait: 400 }], reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
-    { key: 'guest', steps: [...at(1), ANON, ...at(1)], reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
-    { key: 'guest-tapped', steps: [...at(1), ANON, ...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: GOING(), anchors: {} },
+    { key: 'guest', steps: [...at(1), TAP, ANON, { wait: 800 }], reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
+    { key: 'guest-tapped', steps: [...at(1), TAP, ANON, { wait: 800 }, GO], reach: 'Say you\u2019re going', rpc: GOING(), anchors: {} },
     { key: 'unfinished', steps: at(1), reach: 'I\u2019m going', rpc: { ...GOING(), profile_complete_v1: false }, anchors: {} },
     { key: 'unfinished-tapped', steps: [...at(1), TAP, GO], reach: 'Say you\u2019re going', rpc: { ...GOING(), profile_complete_v1: false }, anchors: {} },
     { key: 'no-profile', steps: at(1), reach: 'I\u2019m going', rpc: { ...GOING(), _my_dancer_profile_id_v1: null }, anchors: {} },
@@ -167,6 +179,10 @@ export default {
     { key: 'no-names-now', steps: at(4), reach: 'This event isn\u2019t taking names right now.', rpc: GOING(), anchors: {} },
     { key: 'other-chat', steps: at(5), reach: 'Join the event\u2019s group chat', rpc: GOING(), anchors: {} },
     { key: 'no-chat-link', steps: at(6), reach: 'Who\u2019s going', rpc: GOING(), anchors: {} },
+    { key: 'sold-out', steps: at(1), reach: 'Tickets elsewhere', rpc: { ...GOING(), ...SOLD_OUT }, anchors: {} },
+    { key: 'not-on-sale-yet', steps: at(7), reach: 'Not yet', rpc: { ...GOING(), ...NOT_YET }, anchors: {} },
+    { key: 'choose-a-night', steps: at(7), reach: 'Choose a night', rpc: { ...GOING(), ...CHOOSE_NIGHT }, anchors: {} },
+    { key: 'checking-tickets', steps: at(1), reach: 'I\u2019m going', rpc: { ...GOING(), ...CHECKING }, anchors: {} },
     { key: 'no-ticket-link', steps: at(7), reach: 'I\u2019m going', rpc: GOING(), anchors: {} },
   ],
   exceptions: [
@@ -189,6 +205,13 @@ export default {
       { case: c, element: 'a.cm-card', property: 'present', reason: 'owner click 2026-12-18: tiles stay links; a sheet card opens the dancer profile.' },
       { case: c, element: 'button.cm-card', property: '*', reason: 'owner click 2026-12-18: tiles stay links; the card is a.cm-card, its face and name are compared.' },
       { case: c, element: 'span.truncate "Search events, venues, people\u2026"', property: 'present', reason: `${STAND_IN} The site header search under the dimmed backdrop.` },
+    ]),
+    ...['button.x "\u2715"', 'button.absolute'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: the pop-up close is the shared dialog icon (accepted as is).' })),
+    // The quiet bar draws its word with text-transform: uppercase (EventStickyActionBar.tsx); the mockup typed capitals.
+    // On screen both read SOLD OUT / NOT YET / CHOOSE A NIGHT; the runner compares the text node, so they pair by text and miss.
+    ...[['sold-out', 'SOLD OUT', 'Sold out'], ['not-on-sale-yet', 'NOT YET', 'Not yet'], ['choose-a-night', 'CHOOSE A NIGHT', 'Choose a night']].flatMap(([c, spec, built]) => [
+      { case: c, element: `button.buy "${spec}"`, property: 'present', reason: `Same words on screen: the bar uppercases "${built}" with CSS (text-transform), the mockup typed capitals.` },
+      { case: c, element: `button "${built}"`, property: 'present', reason: `Same words on screen: the bar uppercases "${built}" with CSS (text-transform), the mockup typed capitals.` },
     ]),
     ...['a.relative', 'button.relative'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: tiles stay links (accepted as is).' })),
   ],
