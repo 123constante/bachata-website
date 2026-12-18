@@ -176,11 +176,12 @@ const LevelSlot = memo(function LevelSlot({ eventId, isCancelled, derivedLevel, 
   return (
     <Suspense fallback={null}>
       {isCancelled ? (
-        <>
+        // The heading shows only with a level under it: below the vote threshold the badge is null (no orphan heading).
+        derivedLevel ? <>
           {/* Same heading as LevelRatingPrompt (src/components/LevelRatingPrompt.tsx), kept inline: importing it would pull the lazy chunk in. */}
           <h2 className="-mx-2 my-0 px-0 pb-[9px] pt-[11px] text-center text-[16px] font-medium uppercase leading-[1.4] tracking-[0.04em] text-[#b38a4e]">Dance level at the Social</h2>
           {badge}
-        </>
+        </> : null
       ) : <LevelRatingPrompt seriesId={eventId} fallback={badge} />}
     </Suspense>
   );
