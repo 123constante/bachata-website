@@ -231,5 +231,6 @@ export default {
     { case: 'loading', element: 'a "TICKETS"', property: 'present', reason: 'This case is the going list loading on a loaded page (get_nights_going_v1 never answers); the bar hides only while the PAGE loads (BentoPage showBar !isLoading). The ticket bar never waits on the going list.' },
     ...[['cancelled', ['div.text-[13px] "This event has been cancelled"', 'span.shrink-0 "CANCELLED"', 'div.text-[18px] "Cancelled"', 'div.mt-1 "This event will not take place"']], ['no-names-now', ['div.text-[13px] "On hiatus', 'div.mt-0.5 "Check back later', 'span.shrink-0 "PAUSED"']]].flatMap(([c, els]) => els.map((element) => ({ case: c, element, property: 'present', reason: 'Existing page behaviour kept on purpose: the old CANCELLED / PAUSED banner is information the mockup does not show (visible difference, listed for the release line).' }))),
     ...['a.relative', 'button.relative'].map((element) => ({ case: '*', element, property: 'present', reason: 'owner click 2026-12-18: tiles stay links (accepted as is).' })),
+    { case: 'cancelled', element: 'span.big "18"', property: 'color', reason: 'owner click 2026-12-18: dimmed cancelled date tile accepted as is.' },
   ],
 };
