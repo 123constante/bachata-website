@@ -23,13 +23,13 @@ export function quietBar(list: readonly PublicTicketType[], now: Date, opts?: { 
   }
   // Closed by date. Never the bare word "Closed": dancers read it as "event off" (owner 2026-12-18).
   // Door follows the night's own door setting; no button, the event page keeps Directions.
-  if (opts?.door) return { title: 'Pay at the door', sub: 'Online tickets have closed', button: '' };
+  if (opts?.door) return { title: 'Tickets available at the door', sub: 'Online tickets have closed', button: '' };
   return { title: 'Online sales closed', sub: 'Ticket sales for this night have ended.', button: '' };
 }
 
 /** Sticky-bar word for a closed night (the bar has one line). Same door rule as quietBar. */
 export function closedWord(door: boolean): string {
-  return door ? 'Pay at the door' : 'Online sales closed';
+  return door ? 'Tickets available at the door' : 'Online sales closed';
 }
 
 /** Summary line under the total on the amber bar, e.g. "2 × Early bird". */

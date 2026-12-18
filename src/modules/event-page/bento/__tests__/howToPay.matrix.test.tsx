@@ -15,7 +15,7 @@ const VALUES: Array<[string, string | null, string | null]> = [
   ['free', 'free', 'Free'],
   ['free + door (free wins)', 'free,door', 'Free'],
   ['ticket link', 'ticket_link', 'Ticket link'],
-  ['screen order', 'door,bank_transfer,cash', 'Pay at the door, Bank transfer, Cash'],
+  ['screen order', 'door,bank_transfer,cash', 'Tickets available at the door, Bank transfer, Cash'],
   ['null', null, null],
   ['empty', '', null],
   ['unknown only', 'bogus', null],
