@@ -24,7 +24,7 @@ const ev = (over: Partial<CalendarEventItem> = {}): CalendarEventItem => ({
   instanceDateIso: '2026-10-14', type: 'parties', isFestival: false, hasParty: true, hasClass: false,
   title: 'Friday Social', startTime: '20:00', endTime: '23:00', venueName: 'The Venue',
   eventLink: '/event/e1', coverImageUrl: null, isCancelled: false, cancellationReasonLabel: null,
-  timeTbc: false, goingCount: null, ...over,
+  timeTbc: false, ...over,
 });
 
 type Row = {

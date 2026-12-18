@@ -1,4 +1,4 @@
-import { Suspense, useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarDays, ChevronLeft, ChevronRight, List, Rss, Check, Copy, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,14 +13,6 @@ import { CalendarGrid } from '@/components/calendar/CalendarGrid';
 import { CalendarListView } from '@/components/calendar/CalendarListView';
 import { DayDetailModal } from '@/components/calendar/DayDetailModal';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import type { CalendarGoingCounts } from '@/modules/going/CalendarGoingFeed';
-
-// Lazy, and mounted only while the going switch is on: a static import of the
-// going module put it into the first load of /parties and /classes (+3 requests,
-// perf-budget chunk ratchet). See CalendarGoingFeed.
-const CalendarGoingFeed = lazyWithRetry(() => import('@/modules/going/CalendarGoingFeed'));
 
 const CalendarSkeleton = ({ view, month, year }: { view: ViewType; month: number; year: number }) => {
   if (view === 'list') {
@@ -149,32 +141,10 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   const { data: rawEvents, isLoading: isEventsLoading } = useCalendarEvents({ rangeStart: queryStart, rangeEnd: queryEnd, citySlug, enabled: Boolean(citySlug), staleTime: 1000 * 60 * 5 });
 
   // Unique raw event IDs — transform into calendar display format
-  const baseEvents = useMemo(
+  const events = useMemo(
     () => (rawEvents ? transformCalendarEvents(rawEvents) : []),
     [rawEvents],
   );
-
-  // Going count per NIGHT (Going P2), from the going module: ONE batched
-  // get_nights_going_v1 read (chunked at 200 ids) for the month's rows, and only
-  // while the going switch is on (off = no request, no count). get_calendar_events_v2
-  // returns COALESCE(legacy_occurrence_id, p5 id) -- mostly legacy ids, which
-  // get_nights_going_v1 silently drops -- so a row the reply leaves out has NO
-  // count (nightGoingKnown), never a made-up "0 going".
-  // transformCalendarEvents is a 1:1 map of rawEvents, so row i is night i.
-  const occurrenceIds = useMemo(
-    () => (rawEvents ?? []).map((r) => r.occurrence_id).filter((id): id is string => Boolean(id)),
-    [rawEvents],
-  );
-  const [goingCounts, setGoingCounts] = useState<CalendarGoingCounts | null>(null);
-
-  const events = useMemo(() => {
-    if (!GOING_CHECKIN_ENABLED || !goingCounts || !rawEvents) return baseEvents;
-    return baseEvents.map((e, i) => {
-      const occurrenceId = rawEvents[i]?.occurrence_id;
-      const count = occurrenceId ? goingCounts[occurrenceId] : undefined;
-      return count === undefined ? e : { ...e, goingCount: count };
-    });
-  }, [baseEvents, rawEvents, goingCounts]);
 
   const navigateMonth = (direction: 'prev' | 'next') => {
     setCurrentDate((prev) => {
@@ -234,11 +204,6 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
 
   return (
     <section className="py-6 sm:py-12 px-4">
-      {GOING_CHECKIN_ENABLED && occurrenceIds.length > 0 && (
-        <Suspense fallback={null}>
-          <CalendarGoingFeed occurrenceIds={occurrenceIds} onCounts={setGoingCounts} />
-        </Suspense>
-      )}
       <div className="max-w-4xl mx-auto">
         <div
           className="bg-card border border-[hsl(42_90%_50%/0.22)] rounded-3xl overflow-hidden relative shadow-[0_0_0_1px_hsl(42_90%_50%/0.06),_0_8px_48px_hsl(42_90%_50%/0.07)]"
