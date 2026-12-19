@@ -336,11 +336,11 @@ describe('L24: legal pages say the date in words', () => {
 });
 
 describe('/privacy tells the truth about Going', () => {
-  it('says what a going list shows and which switch controls the photo', () => {
+  it('says what a going list shows and when the photo shows', () => {
     mount('/privacy');
     const t = document.body.textContent ?? '';
     expect(t).toMatch(/anyone looking at that night can see your first name/);
-    expect(t).toMatch(/your photo only if you switch on/);
+    expect(t).toMatch(/plus your photo if your profile is public/);
     expect(t).toMatch(/links to your page only if your profile is public/);
   });
   it('no longer says nights are private or anonymous, or mentions interested', () => {

@@ -6,7 +6,6 @@
  *
  * Strength is NEVER computed here: it is `profile.strength` from the server.
  */
-import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { diffDelta, sameValue } from '../../api/delta';
 // Client-side refusals read the SAME copy the DB's refusal maps to (one mapping, api/errors.ts).
 import { copyFor } from '../../api/errors';
@@ -208,8 +207,6 @@ export type EditDraft = {
   website_url: string;
   whatsapp: string;
   show_whatsapp_publicly: boolean;
-  /** Going P2: "Show my photo when I'm going" (default OFF). Sent only while the going switch is on and it changed. */
-  show_going_photo: boolean;
 };
 
 export const draftFromProfile = (p: MyDancerEdit): EditDraft => ({
@@ -231,7 +228,6 @@ export const draftFromProfile = (p: MyDancerEdit): EditDraft => ({
   website_url: p.website_url ?? '',
   whatsapp: p.whatsapp ?? '',
   show_whatsapp_publicly: p.show_whatsapp_publicly,
-  show_going_photo: p.show_going_photo,
 });
 
 export type FieldMessages = Partial<Record<FormFieldId, string>>;
@@ -402,9 +398,6 @@ export const buildDelta = (current: MyDancerEdit, typed: EditDraft, opts?: Achie
     candidate.whatsapp = phoneValue(current.whatsapp, d.whatsapp);
     candidate.show_whatsapp_publicly = d.show_whatsapp_publicly;
   }
-  // Every going surface sits behind the going switch: while it is off this key is never sent.
-  // diffDelta drops it when untouched (absent = unchanged in save_my_dancer_profile_v2).
-  if (GOING_CHECKIN_ENABLED) candidate.show_going_photo = d.show_going_photo;
   if (!yearsOn(opts)) return diffDelta(current, candidate);
   // Switch on: the dated list replaces the legacy key (never both; the server sets the text[] from it).
   // Compared with the rows the form STARTED from (legacy seed included), so an untouched form sends nothing.
@@ -428,7 +421,7 @@ export const saveDisabledReason = (delta: DancerDelta, errors: Partial<Record<Fo
 
 /** The delta key -> the form field that shows its server error. */
 export const fieldForKey = (key: SaveKey): FormFieldId | null =>
-  key === 'hide_surname_publicly' || key === 'show_whatsapp_publicly' || key === 'show_going_photo'
+  key === 'hide_surname_publicly' || key === 'show_whatsapp_publicly'
     ? null
     : key === 'achievements_dated'
       ? 'achievements'

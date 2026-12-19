@@ -68,10 +68,6 @@ export const GOING_COPY = {
   mineLoadFailed: `Couldn${RSQ}t check if you${RSQ}re going.`,
   retry: 'Try again',
 
-  /** Settings switch (dancer app Edit / Options). */
-  photoSwitchLabel: `Show my photo when I${RSQ}m going`,
-  photoSwitchLine: `Your first name always shows on nights you${RSQ}re going to. This adds your photo.`,
-
   /** Public dancer page "Going next". */
   goingNextTitle: 'Going next',
   seeAll: (n: number) => `See all ${n}`,

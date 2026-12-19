@@ -131,8 +131,6 @@ export const parseMyDancerEdit = (data: unknown): MyDancerEdit => {
     website_url: str(data.website_url),
     whatsapp: str(data.whatsapp),
     show_whatsapp_publicly: data.show_whatsapp_publicly !== false,
-    // OFF unless the server says true (owner decision: off by default).
-    show_going_photo: data.show_going_photo === true,
     avatar_url: str(data.avatar_url),
     dance_started_year: typeof data.dance_started_year === 'number' ? data.dance_started_year : null,
     favorite_styles: strings(data.favorite_styles),

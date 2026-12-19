@@ -40,8 +40,8 @@ const Privacy = () => {
           <li>WhatsApp is shown publicly only if you switch &ldquo;show WhatsApp publicly&rdquo; on. Your e-mail is never shown.</li>
           <li>
             When you mark a night as going, anyone looking at that night can see your first name in its list of who is
-            going. Only your first name is shown, and your photo only if you switch on &ldquo;Show my photo when I&rsquo;m
-            going&rdquo;. Your name links to your page only if your profile is public.
+            going. Only your first name is shown, plus your photo if your profile is public. Your name links to your page
+            only if your profile is public.
           </li>
           <li>
             You can hide your whole profile at any time, and show it again whenever you like. While it is {HIDDEN_STATE_WORD},
