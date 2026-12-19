@@ -46,11 +46,6 @@ export type MyDancerEdit = {
   /** Only for a person with another profile type (other_roles non-empty); else null. */
   whatsapp: string | null;
   show_whatsapp_publicly: boolean;
-  /**
-   * Going P2: "Show my photo when I'm going" (OFF by default). The first name always
-   * shows on nights the person is going to; this adds the photo. _my_dancer_edit_shape_v1.
-   */
-  show_going_photo: boolean;
   avatar_url: string | null;
   dance_started_year: number | null;
   favorite_styles: string[];
@@ -111,7 +106,6 @@ export const SAVE_KEYS = [
   'favorite_songs',
   'achievements',
   'achievements_dated',
-  'show_going_photo',
   'looking_for_partner',
   'partner_search_role',
   'partner_years_min',
