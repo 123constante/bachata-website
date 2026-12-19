@@ -11,6 +11,8 @@ vi.mock('../selfSignupApi', () => ({
   onboardOrganiser: (...a: unknown[]) => onboard(...a),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' }) }));
+// startOrganiserGate: a finished dancer profile passes DancerProfileGate (selfSignup.test.tsx covers the gate).
+vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ status: 'complete', missing: [], profileId: 'p1', refetch: vi.fn() }) }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/breadcrumbs', () => ({ buildBreadcrumbs: () => [] }));

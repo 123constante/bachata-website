@@ -38,8 +38,10 @@ vi.mock('@/components/profile/AvatarUpload', async (orig) => {
   );
   return { AvatarUpload: (p: ComponentProps<typeof real.AvatarUpload>) => (h.stub ? <Stub {...p} /> : <real.AvatarUpload {...p} />) };
 });
+// startOrganiserGate: the organiser sign-up only opens on a finished dancer profile, so its tests set 'complete'.
+const pc = vi.hoisted(() => ({ status: 'incomplete' }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
-  useProfileCompletion: () => ({ status: 'incomplete', missing: ['first_name', 'avatar_url'], profileId: 'p1', refetch: async () => ({ status: 'complete', missing: [], profileId: 'p1' }) }),
+  useProfileCompletion: () => ({ status: pc.status, missing: ['first_name', 'avatar_url'], profileId: 'p1', refetch: async () => ({ status: 'complete', missing: [], profileId: 'p1' }) }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, authStatus: 'ready' }) }));
@@ -224,7 +226,9 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
 });
 
 describe('fix 1 (review r1)', () => {
+  afterEach(() => { pc.status = 'incomplete'; });
   const toAbout = async () => {
+    pc.status = 'complete';
     wrap(<SelfSignupPage />);
     fireEvent.change(await screen.findByTestId('signup-name'), { target: { value: 'Ana Club' } });
     fireEvent.change(screen.getByTestId('signup-city'), { target: { value: 'Lon' } });

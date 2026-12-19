@@ -1,6 +1,8 @@
 // Pure model for /start-organiser. The server (organiser_name_matches_v1, organiser_onboard_v1) owns every
 // rule; this maps its answers to plain words. Raw reasons are never shown.
 
+import { PROFILE_INCOMPLETE_CODE } from '@/lib/accountRouting';
+
 export const DEBOUNCE_MS = 350;
 const MIN_NAME_LETTERS = 2;
 
@@ -62,13 +64,22 @@ export function parseOnboardResult(raw: unknown): OnboardResult {
   return { kind: 'failed' };
 }
 
+/**
+ * An RPC error. The dancer-first server check may RAISE profile_incomplete instead of returning ok:false:
+ * that is the same refusal (the Finish screen), never the generic failure.
+ */
+export function parseOnboardError(message: string): OnboardResult {
+  if (message.includes(PROFILE_INCOMPLETE_CODE)) return { kind: 'refused', reason: PROFILE_INCOMPLETE_CODE };
+  return /not_authenticated|jwt/i.test(message) ? { kind: 'signed_out' } : { kind: 'failed' };
+}
+
 export function outcomeCopy(outcome: OnboardOutcomeKind, displayName: string): string {
   if (outcome === 'claimed') return `${displayName} is yours.`;
   if (outcome === 'created_claim_waiting') return `Your page is live. The team is checking your claim of ${displayName}; keep going.`;
   return 'Your page is live.';
 }
 
-type RefusalAction = 'not_found' | 'back_to_email' | 'back' | 'own_page' | 'retry' | 'back_to_event';
+type RefusalAction = 'not_found' | 'back_to_email' | 'back' | 'own_page' | 'retry' | 'back_to_event' | 'finish_profile';
 
 export interface FirstEventInput { name: string; date: string }
 
@@ -94,6 +105,8 @@ export const GENERIC_FAILURE = 'Something went wrong. Nothing was saved.';
 
 export function refusalView(reason: string): RefusalView {
   if (reason === 'flag_off') return { action: 'not_found', message: '' };
+  // The screen (SelfSignupPage FinishFirst) carries its own words.
+  if (reason === PROFILE_INCOMPLETE_CODE) return { action: 'finish_profile', message: '' };
   if (reason === 'email_not_proven') return { action: 'back_to_email', message: 'Please confirm your email first.' };
   if (reason === 'first_event_invalid') return { action: 'back_to_event', message: 'Check the event name and date.' };
   if (reason === 'name_taken') return { action: 'back', message: 'That name is taken in this city. Try adding a word.' };

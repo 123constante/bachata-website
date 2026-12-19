@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { firstEventPayload, parseNameMatches, parseOnboardResult, type FirstEventInput, type NameMatch, type OnboardResult } from './selfSignupModel';
+import { firstEventPayload, parseNameMatches, parseOnboardError, parseOnboardResult, type FirstEventInput, type NameMatch, type OnboardResult } from './selfSignupModel';
 
 // These RPCs are not in the generated Database type (never hand-edited): string-named boundary.
 type UntypedRpc = {
@@ -38,7 +38,7 @@ export async function onboardOrganiser(
       p_name: name.trim(), p_city: cityId, p_first_event: firstEventPayload(firstEvent), p_claim_organiser_id: claimOrganiserId,
       p_social: social?.trim() ? social.trim() : null,
     });
-    if (error) return /not_authenticated|jwt/i.test(error.message) ? { kind: 'signed_out' } : { kind: 'failed' };
+    if (error) return parseOnboardError(error.message);
     return parseOnboardResult(data);
   } catch {
     return { kind: 'failed' };

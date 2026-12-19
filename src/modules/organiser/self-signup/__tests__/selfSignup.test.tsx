@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import {
-  DEBOUNCE_MS, GENERIC_FAILURE, outcomeCopy, parseNameMatches, parseOnboardResult, refusalView, shouldSearchMatches,
+  DEBOUNCE_MS, GENERIC_FAILURE, outcomeCopy, parseNameMatches, parseOnboardError, parseOnboardResult, refusalView, shouldSearchMatches,
 } from '../selfSignupModel';
+import type { ProfileCompletionStatus, ProfileField } from '@/lib/profileCompletion';
 
 const onboard = vi.fn();
 const flag = vi.fn();
@@ -12,7 +13,14 @@ vi.mock('../selfSignupApi', () => ({
   fetchNameMatches: vi.fn(async () => [{ organiserId: 'org1', displayName: 'Salsa Club', city: 'London', claimed: false, emailMatch: true }]),
   onboardOrganiser: (...a: unknown[]) => onboard(...a),
 }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' }) }));
+const auth = vi.hoisted(() => ({ value: { user: { id: 'u1', email: 'a@b.co' } as unknown, authStatus: 'ready' } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
+const completion = vi.hoisted(() => ({ status: 'complete' as string, missing: [] as string[] }));
+vi.mock('@/hooks/useProfileCompletion', () => ({
+  useProfileCompletion: () => ({ status: completion.status, missing: completion.missing, profileId: 'p1', refetch: vi.fn() }),
+}));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/breadcrumbs', () => ({ buildBreadcrumbs: () => [] }));
@@ -59,11 +67,36 @@ describe('model', () => {
     }
     expect(refusalView('something_new')).toEqual({ action: 'retry', message: GENERIC_FAILURE });
   });
+  it('profile_incomplete is the Finish refusal, as ok:false or as an rpc error; other errors stay generic', () => {
+    expect(refusalView('profile_incomplete')).toEqual({ action: 'finish_profile', message: '' });
+    expect(parseOnboardResult({ ok: false, reason: 'profile_incomplete' })).toEqual({ kind: 'refused', reason: 'profile_incomplete' });
+    expect(parseOnboardError('ERROR: profile_incomplete')).toEqual({ kind: 'refused', reason: 'profile_incomplete' });
+    expect(parseOnboardError('JWT expired')).toEqual({ kind: 'signed_out' });
+    expect(parseOnboardError('not_authenticated')).toEqual({ kind: 'signed_out' });
+    expect(parseOnboardError('deadlock detected')).toEqual({ kind: 'failed' });
+  });
+});
+
+describe('api onboardOrganiser (real module, rpc mocked)', () => {
+  beforeEach(() => rpc.mockReset());
+  it.each([
+    ['ok:false profile_incomplete', { data: { ok: false, reason: 'profile_incomplete' }, error: null }, { kind: 'refused', reason: 'profile_incomplete' }],
+    ['rpc error profile_incomplete', { data: null, error: { message: 'profile_incomplete' } }, { kind: 'refused', reason: 'profile_incomplete' }],
+    ['unrelated rpc error', { data: null, error: { message: 'boom' } }, { kind: 'failed' }],
+  ])('%s', async (_n, reply, want) => {
+    rpc.mockResolvedValue(reply);
+    const api = await vi.importActual<typeof import('../selfSignupApi')>('../selfSignupApi');
+    expect(await api.onboardOrganiser('Latin Nights', 'c1', null)).toEqual(want);
+  });
 });
 
 describe('page', () => {
   afterEach(() => cleanup());
-  beforeEach(() => {
+  beforeEach(async () => {
+    (await import('../SelfSignupPage')).resetStartOrganiserGate();
+    auth.value = { user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' };
+    completion.status = 'complete';
+    completion.missing = [];
     flag.mockReset();
     flag.mockResolvedValue(true);
     onboard.mockReset();
@@ -79,6 +112,125 @@ describe('page', () => {
     fireEvent.click(await screen.findByTestId('signup-city-option'));
     await screen.findByTestId('signup-match-card');
   }
+
+  async function mountAt(path = '/start-organiser') {
+    const { default: Page } = await import('../SelfSignupPage');
+    const { MemoryRouter, Routes, Route, useLocation } = await import('react-router-dom');
+    const Finish = () => { const l = useLocation(); return <div data-testid="finish-screen">{l.pathname}{l.search}</div>; };
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/start-organiser" element={<Page />} />
+          <Route path="/finish-profile" element={<Finish />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it.each([
+    ['no_profile', ['first_name', 'based_city_id', 'dance_role', 'avatar_url']],
+    ['incomplete', ['avatar_url']],
+    ['error', []],
+  ] as [ProfileCompletionStatus, ProfileField[]][])('signed in, %s: sent to Finish before the who step', async (status, missing) => {
+    completion.status = status;
+    completion.missing = missing;
+    await mountAt();
+    expect((await screen.findByTestId('finish-screen')).textContent).toBe('/finish-profile?returnTo=%2Fstart-organiser');
+    expect(screen.queryByTestId('signup-name')).toBeNull();
+  });
+
+  it('flag off stays NotFound even with no profile (no hop to Finish)', async () => {
+    flag.mockResolvedValue(false);
+    completion.status = 'no_profile';
+    await mountAt();
+    expect(await screen.findByText('not found')).toBeTruthy();
+    expect(screen.queryByTestId('finish-screen')).toBeNull();
+  });
+
+  it('gate loading shows the checking skeleton', async () => {
+    completion.status = 'loading';
+    await mountAt();
+    expect(await screen.findByTestId('dancer-gate-checking')).toBeTruthy();
+    expect(screen.queryByTestId('signup-name')).toBeNull();
+  });
+
+  it('signed out: no change, the email step', async () => {
+    auth.value = { user: null, authStatus: 'ready' };
+    completion.status = 'signed_out';
+    await mountAt();
+    expect(await screen.findByTestId('signup-email')).toBeTruthy();
+    expect(screen.queryByTestId('finish-screen')).toBeNull();
+  });
+
+  it('finished profile (admin included): the who step, new label, no step bar', async () => {
+    auth.value = { user: { id: 'admin1', email: 'admin@b.co', app_metadata: { role: 'admin' } }, authStatus: 'ready' };
+    await mountAt();
+    const input = await screen.findByTestId('signup-name');
+    expect(input.getAttribute('aria-label')).toBe('What do you call your events?');
+    expect(input.getAttribute('placeholder')).toBe('For example: Latin Nights');
+    expect(screen.getByText('What do you call your events?')).toBeTruthy();
+    expect(screen.queryByText('Organiser name')).toBeNull();
+    expect(screen.queryByTestId('signup-steps')).toBeNull();
+    expect((screen.getByTestId('signup-submit') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('back after finishing: Step 2 of 2 and "profile is done"', async () => {
+    completion.status = 'no_profile';
+    const a = await mountAt();
+    await screen.findByTestId('finish-screen');
+    a.unmount();
+    completion.status = 'complete';
+    await mountAt();
+    expect((await screen.findByTestId('signup-steps')).textContent).toContain('Step 2 of 2');
+    expect(screen.getByTestId('signup-profile-done').textContent).toBe('Your dancer profile is done. One more step.');
+  });
+
+  it.each([
+    ['ok:false profile_incomplete', { kind: 'refused', reason: 'profile_incomplete' }],
+  ])('server refusal %s: the Finish-first screen, never the generic failure', async (_n, res) => {
+    onboard.mockResolvedValue(res);
+    completion.missing = [];
+    await mountAt();
+    fireEvent.change(await screen.findByTestId('signup-name'), { target: { value: 'Latin Nights' } });
+    fireEvent.change(screen.getByTestId('signup-city'), { target: { value: 'Lon' } });
+    fireEvent.click(await screen.findByTestId('signup-city-option'));
+    fireEvent.click(screen.getByTestId('signup-submit'));
+    fireEvent.click(screen.getByTestId('signup-event-skip'));
+    fireEvent.click(screen.getByTestId('signup-social-skip'));
+    const s = await screen.findByTestId('signup-finish-first');
+    expect(s.textContent).toContain('Step 1 of 2');
+    expect(screen.getByRole('heading').textContent).toBe('Finish your dancer profile first');
+    expect(screen.getByTestId('signup-still-to-add').textContent).toBe('First nameCityDance rolePhoto');
+    expect(s.textContent).toContain('You will come back here to create your page. You may need to type your details again.');
+    expect(screen.queryByText(GENERIC_FAILURE)).toBeNull();
+    fireEvent.click(screen.getByTestId('signup-finish-profile'));
+    expect((await screen.findByTestId('finish-screen')).textContent).toBe('/finish-profile?returnTo=%2Fstart-organiser');
+  });
+
+  it('an unrelated failure is still the generic failure with Try again', async () => {
+    onboard.mockResolvedValue({ kind: 'failed' });
+    await fill();
+    fireEvent.click(screen.getByTestId('signup-submit'));
+    fireEvent.click(screen.getByTestId('signup-event-skip'));
+    fireEvent.click(screen.getByTestId('signup-social-skip'));
+    expect((await screen.findByTestId('signup-refusal')).textContent).toBe(GENERIC_FAILURE);
+    expect(screen.getByTestId('signup-retry')).toBeTruthy();
+  });
+
+  it('double tap on Create my page sends one save', async () => {
+    let resolve: (v: unknown) => void = () => {};
+    onboard.mockImplementation(() => new Promise((r) => { resolve = r; }));
+    await fill();
+    fireEvent.click(screen.getByTestId('signup-yes'));
+    const create = screen.getByTestId('signup-submit');
+    fireEvent.click(create);
+    const skip = screen.getByTestId('signup-social-skip');
+    fireEvent.click(skip);
+    fireEvent.click(skip);
+    resolve({ kind: 'success', outcome: 'claimed', organiserId: 'org1', slug: 's', displayName: 'Salsa Club' });
+    await screen.findByTestId('signup-outcome');
+    expect(onboard).toHaveBeenCalledTimes(1);
+  });
 
   it('flag off = NotFound; flag on = email step', async () => {
     const { default: Page } = await import('../SelfSignupPage');

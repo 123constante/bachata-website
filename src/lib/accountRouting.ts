@@ -145,9 +145,17 @@ type DancerFactKind = 'complete' | 'incomplete' | 'no_profile' | 'unknown';
 const INVITE_PATH = '/invite';
 
 /**
+ * The organiser self sign-up page (modules/organiser/self-signup, route /start-organiser). Gated for a
+ * signed-in person (startOrganiserGate): it is organiser onboarding. It stays OPEN signed out: the email
+ * step is the way in, so it is never a signed-in-only target (isSignedInOnlyTarget leaves it out).
+ */
+export const START_ORGANISER_PATH = '/start-organiser';
+const isStartOrganiserPath = (path: string): boolean => path === START_ORGANISER_PATH || path === `${START_ORGANISER_PATH}/`;
+
+/**
  * The pages behind the gate: /account, /account/dancer, /account/o and
  * everything under it, the old /account/new|series|team links (they redirect
- * into /account/o) and /invite. NOT /account/settings or /account/deleted, and NOT /account/attendance: a person's own nights
+ * into /account/o) and /start-organiser. NOT /account/settings or /account/deleted, and NOT /account/attendance: a person's own nights
  * stay open, like the RSVPs they list. Judged case-folded, as the router matches.
  */
 export const isDancerGatedPath = (pathname: string): boolean => {
@@ -158,7 +166,7 @@ export const isDancerGatedPath = (pathname: string): boolean => {
   // The sign-in landing only reads; each side it opens is gated where it lives.
   if (path === CONTINUE_AS_PATH || path === `${CONTINUE_AS_PATH}/`) return false;
   // /invite is NOT gated (W1, Option B): the invite page asks the dancer questions inline and never leaves.
-  return isAccountPath(path);
+  return isAccountPath(path) || isStartOrganiserPath(path);
 };
 
 /**
@@ -193,6 +201,8 @@ export const DANCER_APP_PREFIX = '/app';
  */
 export const isSignedInOnlyTarget = (target: string): boolean => {
   const path = target.split('#', 1)[0].split('?', 1)[0].toLowerCase();
+  // /start-organiser is gated but open signed out (its email step): "Not now" may still go there.
+  if (isStartOrganiserPath(path)) return false;
   return (
     isAccountPath(path) || path === DANCER_APP_PREFIX || path.startsWith(`${DANCER_APP_PREFIX}/`) || isDancerGatedTarget(target)
   );
