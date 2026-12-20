@@ -3,7 +3,7 @@
 Brief-version: 2
 Design: https://claude.ai/artifact/JMCTuiPTPHWs5xcVH1vs1G (mockup v15, FROZEN, look = Design 2; page source docs/design/home-simple/mockup.html.md; spec docs/design/home-simple/spec-26-d2-switch-sheet.md and the Switch pill in spec-07). Build from the spec files, never from a description.
 Size: 6 files, about 350 lines
-Repo: 123constante/bachata-website. Base: origin/main AFTER jobs A and B are merged. Branch claude/home-simple-c, one PR. Push and report. Never merge or approve.
+Repo: 123constante/bachata-website. Base: the existing branch claude/home-simple-a (PR 3506, jobs A and B already on it; check: grep useR4Jobs and R4HomeMore). Add commits on top of it, no new branch, no new PR (owner decision 2026-12-20: Home must not go live half-built because the flags are on in prod). Push and report. Never merge or approve.
 Plan source: plans/FEATURE-home-simple.md. Owner 2026-12-20: gold dot = keep, explain in the Switch sheet ("2 answers left · Finish your profile" under the dancer card). NO new switch, no database change.
 
 ## What main lacks
