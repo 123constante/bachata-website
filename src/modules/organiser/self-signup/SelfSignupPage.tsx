@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { holdProps } from '@/lib/holdProps';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DancerProfileGate } from '@/components/account/DancerProfileGate';
+import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { PROFILE_FIELDS, PROFILE_FIELD_LABEL, finishProfileHref } from '@/lib/profileCompletion';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSetupScreen } from '@/lib/focusMode';
-import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH, START_ORGANISER_PATH, dancerGate } from '@/lib/accountRouting';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
@@ -32,12 +36,91 @@ async function sharePage(url: string) {
 
 const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
 const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center rounded-xl border border-border px-4 text-[14px] font-medium';
+// docs/design/organiser-gate specs: label 14px w500, input 44px / 16px / radius 12px / pad 0 12px.
+const LABEL = 'block text-[14px] font-medium leading-[19.6px]';
+const FIELD = 'h-[44px] rounded-xl border-border bg-background px-3 py-0 text-[16px] md:text-[16px]';
+const MUTED = 'text-[14px] leading-[19.6px] text-muted-foreground';
+
+/**
+ * startOrganiserGate (dancer first, then organiser): a signed-in person with no finished dancer profile
+ * is sent to the live Finish screen (DancerProfileGate) BEFORE the who step, and comes back here. Kept in
+ * memory only (nothing is typed before the gate, owner decision): it marks the who step "Step 2 of 2".
+ */
+const startOrganiserGate = { sentToFinish: false };
+/** Test-only reset. */
+export const resetStartOrganiserGate = () => { startOrganiserGate.sentToFinish = false; };
+
+const Steps = ({ at }: { at: 1 | 2 }) => (
+  <div className="flex items-center gap-[6px] text-[12px] leading-[16.8px] text-muted-foreground" data-testid="signup-steps">
+    <span className="shrink-0">Step {at} of 2</span>
+    <i className="block h-1 flex-1 rounded-[2px] bg-primary" />
+    <i className={`block h-1 flex-1 rounded-[2px] ${at === 2 ? 'bg-primary' : 'bg-border'}`} />
+  </div>
+);
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** spec-rare-refusal.md: the server said profile_incomplete after the gate let them through. Never the generic failure. */
+function FinishFirst() {
+  const navigate = useNavigate();
+  const { missing } = useProfileCompletion();
+  // The client thought the profile was done (the gate passed): when it lists nothing, show all four.
+  const todo = missing.length > 0 ? missing : PROFILE_FIELDS;
+  return (
+    <div className="flex flex-col gap-3" data-testid="signup-finish-first">
+      <Steps at={1} />
+      <h1 className="text-[22px] font-bold leading-[26.4px]">Finish your dancer profile first</h1>
+      <p className={MUTED}>Then you can set up your organiser page.</p>
+      <p className={LABEL}>Still to add</p>
+      <div className="rounded-2xl border border-border bg-[#121212] px-[14px] py-[6px]" data-testid="signup-still-to-add">
+        {todo.map((f) => (
+          <div key={f} className="flex items-center gap-[10px] border-b border-border py-[11px] text-[15px] leading-[21px] last:border-b-0">
+            <span className="block h-[22px] w-[22px] shrink-0 rounded-full border-2 border-[#666]" aria-hidden="true" />
+            {sentence(PROFILE_FIELD_LABEL[f])}
+          </div>
+        ))}
+      </div>
+      <button type="button" className={BTN} onClick={() => { startOrganiserGate.sentToFinish = true; navigate(finishProfileHref(START_ORGANISER_PATH)); }} data-testid="signup-finish-profile">Finish my profile</button>
+      <p className="text-[13px] leading-[18.2px] text-muted-foreground">You will come back here to create your page. You may need to type your details again.</p>
+    </div>
+  );
+}
 
 type Step = 'email' | 'code' | 'who' | 'working' | 'result' | 'refused' | 'about' | 'done' | 'event' | 'social';
 
 /** /start-organiser. Unlisted, noindex. The DB flag organiser_onboarding_v2 off = the not-found page. */
 export default function SelfSignupPage() {
   useNoindexMeta(true);
+  const [flagOn, setFlagOn] = useState(false);
+  const completion = useProfileCompletion();
+
+  // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
+  useEffect(() => {
+    let live = true;
+    void fetchFlagOn().then((on) => { if (live) setFlagOn(on); });
+    return () => { live = false; };
+  }, []);
+
+  if (!flagOn) return <NotFound />;
+  // The gate is about to send them to the Finish screen: on return the who step says "Step 2 of 2".
+  if (dancerGate(completion.status) === 'gate') startOrganiserGate.sentToFinish = true;
+  return (
+    <DancerProfileGate
+      fallback={(
+        <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
+          <div className="mx-auto w-full max-w-md space-y-3 px-4 pt-3" aria-busy="true" data-testid="dancer-gate-checking">
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+        </GlobalLayout>
+      )}
+    >
+      <SignupFlow />
+    </DancerProfileGate>
+  );
+}
+
+function SignupFlow() {
   const { user, authStatus } = useAuth();
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<Step>('email');
@@ -58,17 +141,11 @@ export default function SelfSignupPage() {
   const [socialDraft, setSocialDraft] = useState('');
   const [sentSocial, setSentSocial] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [flagOn, setFlagOn] = useState(false);
   // flags.facePhoto (or facePhoto2): the About-you photo is checked or uploading; "Save later" would leave and lose it.
   const [photoBusy, setPhotoBusy] = useState(false);
   const seq = useRef(0);
-
-  // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
-  useEffect(() => {
-    let live = true;
-    void fetchFlagOn().then((on) => { if (live) setFlagOn(on); });
-    return () => { live = false; };
-  }, []);
+  // One save at a time: a double tap must never send organiser_onboard_v1 twice.
+  const inFlight = useRef(false);
 
   // Signed in on arrival: skip the email screen. The server refuses email_not_proven if the mailbox is not proven.
   useEffect(() => {
@@ -91,27 +168,28 @@ export default function SelfSignupPage() {
   }, [name, city, step]);
 
   // Setup steps (email, code, who, result, refused, about, event, social) hide the site nav; not loading, not-found or finished.
-  useSetupScreen(flagOn && !notFound && authStatus !== 'resolving' && step !== 'working' && step !== 'done');
+  useSetupScreen(!notFound && authStatus !== 'resolving' && step !== 'working' && step !== 'done');
 
   const shell = (body: React.ReactNode, footer = false) => (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="signup-step" data-step={step}>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-10 pt-3" data-testid="signup-step" data-step={step}>
         {body}
         {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="signup-save-later">Save later</Link>}
       </div>
     </GlobalLayout>
   );
 
-  if (notFound || !flagOn) return <NotFound />;
+  if (notFound) return <NotFound />;
   if (authStatus === 'resolving') return shell(<p className="text-[14px] text-muted-foreground">One moment&hellip;</p>);
 
   const submit = async (firstEvent: FirstEventInput | null, social: string | null) => {
-    if (!city) return;
+    if (!city || inFlight.current) return;
+    inFlight.current = true;
     setStep('working');
     setEventError(null);
     setSentEvent(firstEvent);
     setSentSocial(social);
-    const res = await onboardOrganiser(name, city.id, claimTarget, firstEvent, social);
+    const res = await onboardOrganiser(name, city.id, claimTarget, firstEvent, social).finally(() => { inFlight.current = false; });
     if (res.kind === 'success') { setResult(res); setStep('result'); return; }
     if (res.kind === 'signed_out') { setStep('email'); return; }
     const view = res.kind === 'refused' ? refusalView(res.reason) : { action: 'retry' as const, message: GENERIC_FAILURE };
@@ -123,6 +201,8 @@ export default function SelfSignupPage() {
   };
 
   if (step === 'working') return shell(<p className="text-[14px] text-muted-foreground" role="status">Creating your page&hellip;</p>);
+
+  if (step === 'refused' && refusal?.action === 'finish_profile') return shell(<FinishFirst />);
 
   if (step === 'refused' && refusal) {
     return shell(
@@ -196,8 +276,11 @@ export default function SelfSignupPage() {
     const visible = matches.filter((m) => !dismissed.includes(m.organiserId));
     return shell(
       <>
-        <h1 className="text-[22px] font-bold leading-tight">Who is running it?</h1>
-        <Input value={name} onChange={(e) => { setName(e.target.value); setClaimTarget(null); setDismissed([]); }} className="min-h-[48px] text-[16px]" aria-label="Organiser name" data-testid="signup-name" />
+        {user && startOrganiserGate.sentToFinish && <Steps at={2} />}
+        <h1 className="text-[22px] font-bold leading-[26.4px]">Who is running it?</h1>
+        {user && startOrganiserGate.sentToFinish && <p className={MUTED} data-testid="signup-profile-done">Your dancer profile is done. One more step.</p>}
+        <label htmlFor="signup-name" className={LABEL}>What do you call your events?</label>
+        <Input id="signup-name" value={name} onChange={(e) => { setName(e.target.value); setClaimTarget(null); setDismissed([]); }} className={FIELD} placeholder="For example: Latin Nights" aria-label="What do you call your events?" data-testid="signup-name" />
         {visible.map((m) => (
           <div key={m.organiserId} className="rounded-xl border-2 border-primary p-3" data-testid="signup-match-card">
             <p className="text-[15px] font-semibold">Looks like it is already here: {m.displayName} &middot; {m.city}</p>
@@ -209,13 +292,17 @@ export default function SelfSignupPage() {
           </div>
         ))}
         {city ? (
-          <div className="flex items-center justify-between rounded-xl border border-border p-3 text-[15px]">
-            <span data-testid="signup-city-chosen">{city.label}</span>
-            <button type="button" className="text-[14px] underline" onClick={() => { setCity(null); setClaimTarget(null); setDismissed([]); }}>Change</button>
-          </div>
+          <>
+            <p className={LABEL}>City</p>
+            <div className="flex items-center justify-between rounded-xl border border-border p-3 text-[15px]">
+              <span data-testid="signup-city-chosen">{city.label}</span>
+              <button type="button" className="text-[14px] underline" onClick={() => { setCity(null); setClaimTarget(null); setDismissed([]); }}>Change</button>
+            </div>
+          </>
         ) : (
           <>
-            <Input value={cityQuery} onChange={(e) => setCityQuery(e.target.value)} placeholder="City" className="min-h-[48px] text-[16px]" aria-label="City" data-testid="signup-city" />
+            <label htmlFor="signup-city" className={LABEL}>City</label>
+            <Input id="signup-city" value={cityQuery} onChange={(e) => setCityQuery(e.target.value)} className={FIELD} aria-label="City" data-testid="signup-city" />
             {cityResults.map((c) => (
               <button key={c.id} type="button" className={GHOST} onClick={() => { setCity(c); setCityResults([]); }} data-testid="signup-city-option">{c.label}</button>
             ))}

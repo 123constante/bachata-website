@@ -36,6 +36,7 @@ import {
 } from '@/lib/accountRouting';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { landingPathAfterAuth } from '@/lib/auth-otp-routing';
+import { notNowTarget } from '@/modules/dancer-app/shell/focusChrome';
 
 beforeEach(() => {
   auth.value = { user: { id: 'me' }, isLoading: false, authStatus: 'ready' };
@@ -98,6 +99,12 @@ describe.each([
   ['/parties', false],
   ['/accounting', false],
   ['/invites', false],
+  // startOrganiserGate (2026-12-19): organiser self sign-up is organiser onboarding.
+  ['/start-organiser', true],
+  ['/start-organiser/', true],
+  ['/Start-Organiser', true],
+  ['/start-organisers', false],
+  ['/start-organiser/x', false],
 ])('isDancerGatedPath(%j)', (path, want) => {
   it(`-> ${want}`, () => expect(isDancerGatedPath(path)).toBe(want));
 });
@@ -111,6 +118,8 @@ describe.each([
   ['/organiser/salsa-nights?claim=0', false],
   ['/event/e1#level-rating', false],
   ['/event/e1?occ=2#level-rating', false],
+  ['/start-organiser', true],
+  ['/start-organiser?utm_source=x#top', true],
 ])('isDancerGatedTarget(%j)', (target, want) => {
   it(`-> ${want}`, () => expect(isDancerGatedTarget(target)).toBe(want));
 });
@@ -180,6 +189,15 @@ describe('the header account icon', () => {
   });
 });
 
+// The focus frame's "Not now" never goes to a gated page (it would bounce straight back into setup).
+describe('focusChrome notNowTarget', () => {
+  it.each([
+    ['?returnTo=%2Fstart-organiser', '/'],
+    ['?returnTo=%2Faccount%2Fo', '/'],
+    ['?returnTo=%2Fevent%2Fe1', '/event/e1'],
+  ])('%s -> %s', (search, want) => expect(notNowTarget(search)).toBe(want));
+});
+
 // Review #789 S2: the restated dancer-app base cannot drift from the app's own constant.
 describe('isSignedInOnlyTarget', () => {
   it('DANCER_APP_PREFIX is the dancer app base', async () => {
@@ -197,6 +215,9 @@ describe('isSignedInOnlyTarget', () => {
     ['/event/abc', false],
     ['/apple', false],
     ['/', false],
+    // Gated, but NOT signed-in-only: a signed-out visitor still reaches its email step.
+    ['/start-organiser', false],
+    ['/start-organiser/?x=1', false],
   ])('%s -> %s', async (target, expected) => {
     const { isSignedInOnlyTarget } = await import('@/lib/accountRouting');
     expect(isSignedInOnlyTarget(target)).toBe(expected);

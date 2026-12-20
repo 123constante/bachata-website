@@ -49,8 +49,11 @@ vi.mock('@/modules/organiser/shared/profileProgress', async (orig) => ({
   useProfileProgress: () => ({ status: 'success', data: { steps: [] } }),
 }));
 // Teacher profile check.
+// startOrganiserGate: the organiser sign-up only opens on a finished dancer profile, so its helper sets 'complete'.
+const pc = vi.hoisted(() => ({ status: 'incomplete' }));
+afterEach(() => { pc.status = 'incomplete'; });
 vi.mock('@/hooks/useProfileCompletion', () => ({
-  useProfileCompletion: () => ({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1', refetch: vi.fn() }),
+  useProfileCompletion: () => ({ status: pc.status, missing: ['avatar_url'], profileId: 'p1', refetch: vi.fn() }),
 }));
 // Organiser self sign-up.
 vi.mock('@/modules/organiser/self-signup/selfSignupApi', () => ({
@@ -99,6 +102,7 @@ const teacherPhotoStep = async () => {
 };
 
 const signupAboutStep = async () => {
+  pc.status = 'complete';
   render(<MemoryRouter><SelfSignupPage /></MemoryRouter>);
   fireEvent.change(await screen.findByTestId('signup-name'), { target: { value: 'Salsa Club' } });
   fireEvent.change(screen.getByTestId('signup-city'), { target: { value: 'Lon' } });
