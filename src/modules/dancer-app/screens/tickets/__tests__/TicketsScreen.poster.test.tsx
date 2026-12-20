@@ -218,7 +218,7 @@ describe('flag ON + unfinished profile', () => {
   });
 
   it('small card: title, bare date text and last line sit in ONE span, no separate date span', async () => {
-    own([row('1', { date: '2099-12-19', title: 'Example night' })]);
+    own([row('1', { date: '2026-12-19', title: 'Example night' })]);
     mount();
     const mini = await screen.findByTestId('tickets-mini');
     const spans = mini.querySelectorAll('span:not(.dt-mini-qr)');
@@ -229,7 +229,7 @@ describe('flag ON + unfinished profile', () => {
   });
 
   it('door view from the small card is a light card with Close, moves focus to Close on open, returns focus on close', async () => {
-    own([row('1', { date: '2099-12-19', title: 'Example night' })]);
+    own([row('1', { date: '2026-12-19', title: 'Example night' })]);
     mount();
     const mini = await screen.findByTestId('tickets-mini');
     mini.focus();
