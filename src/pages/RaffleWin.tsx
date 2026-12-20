@@ -16,6 +16,8 @@ import { FALLBACK_TITLE, type PickRefusal, type ShownRefusal } from '@/modules/r
 import { PickScreen } from '@/modules/raffle-win/pick/PickScreen';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { ProfileSteps, type ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
+import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
+import { extrasFrom } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
@@ -28,7 +30,7 @@ const FROM_AUTH_KEY = 'raffle_win_from_auth';
 // Same value as RAFFLE_FRESH_KEY in dancer-app/screens/home/raffleWinModel.ts (not imported: isolation).
 const FRESH_KEY = 'raffle_win_fresh';
 
-type Step = WinScreen | 'profile' | 'setup';
+type Step = WinScreen | 'profile' | 'setup' | 'extras';
 const ALL_FIELDS: ProfileField[] = ['avatar_url', 'first_name', 'dance_role', 'based_city_id', 'nationality', 'languages'];
 
 const readFromAuth = (): boolean => { try { return sessionStorage.getItem(FROM_AUTH_KEY) === '1'; } catch { return false; } };
@@ -90,6 +92,7 @@ export default function RaffleWin() {
   const [isNew, setIsNew] = useState(false);
   const [initial, setInitial] = useState<Partial<ProfileValues>>({});
   const [dancers, setDancers] = useState<number | null>(null);
+  const [extrasRow, setExtrasRow] = useState<Record<string, unknown> | null>(null);
   const profileDone = useRef(false);
   // Switch raffleBeenHereWinner: the two-button question and its "which organiser?" list.
   const [answering, setAnswering] = useState<'yes' | 'no' | null>(null);
@@ -210,7 +213,15 @@ export default function RaffleWin() {
     if (out.kind === 'qr') {
       const won = out.night ?? night;
       setNight(won); if (out.firstName) setFirstName(out.firstName);
-      setFresh(); sendEmail(winId); setStep('share'); return;
+      setFresh(); sendEmail(winId);
+      // After the lock, before the QR: the 4 optional questions the profile does not answer yet.
+      // A failed read or nothing to ask goes straight to the QR; the lock is never at risk.
+      setBusy(true);
+      let row: Record<string, unknown> | null = null;
+      try { row = await readProfile(); } catch { row = null; }
+      setBusy(false);
+      if (row && extrasFrom(row).missing.length > 0) { setExtrasRow(row); setStep('extras'); } else setStep('share');
+      return;
     }
     if (out.kind === 'back-to-pick') {
       const key = refusalKey(out.reason);
@@ -277,6 +288,8 @@ export default function RaffleWin() {
         night={night ? { date: nightParts(night.startLocal).long, title: night.title } : null}
         onDone={() => void reloadAfterProfile()} onBackToPick={() => setStep('pick')} />
     );
+  } else if (step === 'extras' && night) {
+    body = <ExtraSteps row={extrasRow} night={{ date: nightParts(night.startLocal).long, title: night.title }} onDone={() => setStep('share')} />;
   } else if (step === 'honest' && night && flags.raffleBeenHereWinner && which) {
     body = <BeenBeforeTickList organisers={which} ticked={whichTicked} busy={answering !== null} saveFailed={beenFailed}
       onToggle={(id) => setWhichTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]))}
