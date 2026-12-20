@@ -5,7 +5,7 @@
 
 export type ExtraField = 'dance_started_year' | 'favorite_styles' | 'looking_for_partner' | 'bio';
 
-export const EXTRA_ORDER: readonly ExtraField[] = ['dance_started_year', 'favorite_styles', 'looking_for_partner', 'bio'];
+const EXTRA_ORDER: readonly ExtraField[] = ['dance_started_year', 'favorite_styles', 'looking_for_partner', 'bio'];
 
 export const BIO_MAX = 1200;
 
@@ -37,7 +37,6 @@ export const bandForYear = (year: unknown, now: number = new Date().getFullYear(
 };
 
 export type ExtraValues = { band: string; styles: string[]; partner: '' | 'yes' | 'no'; bio: string };
-export const EMPTY_EXTRAS: ExtraValues = { band: '', styles: [], partner: '', bio: '' };
 
 /**
  * Which extras the profile already answers, plus the values to pre-fill.
