@@ -9,7 +9,7 @@ vi.mock('@/lib/staleChunk', () => ({
 }));
 
 const failing = () => { throw new Error('Failed to fetch dynamically imported module'); };
-const setOnline = (v: boolean) => Object.defineProperty(window.navigator, 'onLine', { value: v, configurable: true });
+const setOnline = (v: boolean) => { Object.defineProperty(window.navigator, 'onLine', { value: v, configurable: true }); };
 
 describe('openFinishProfile', () => {
   beforeEach(() => { vi.resetModules(); vi.doUnmock('@/pages/FinishProfile'); heal.reloads = 0; heal.allow = true; });
@@ -40,7 +40,7 @@ describe('openFinishProfile', () => {
     heal.allow = false;
     vi.doMock('@/pages/FinishProfile', failing);
     const { openFinishProfile } = await import('../finishProfileChunk');
-    expect(await openFinishProfile(vi.fn(), '/x')).toBe(false);
+    expect(await openFinishProfile(vi.fn() as unknown as NavigateFunction, '/x')).toBe(false);
   });
 
   it('online: navigates once the chunk is loaded', async () => {
