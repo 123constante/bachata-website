@@ -13,6 +13,8 @@ export type ProfileChrome = {
   /** introLineFor(...) result; shown on the first step only. */
   intro: string | null;
   night: { date: string; title: string } | null;
+  /** Optional lead before the night chip (after-lock steps: "You're in: "); also hides the gift icon. */
+  nightLead?: string;
   /** Previous step. */
   onBack: () => void;
   /** Called by the back arrow on the first step. */
@@ -32,9 +34,11 @@ type Props = {
   /** Opt-in (flags.facePhoto2 zoom): the step brings its own heading and buttons, so the
    * shell's heading is read by screen readers only and its Continue is not shown. */
   bare?: boolean;
+  /** Opt-in: shows a Skip button under Continue (the optional after-lock steps). */
+  onSkip?: () => void;
 };
 
-export function ProfileStep({ chrome, heading, canContinue, onContinue, children, continueLabel, bare = false }: Props) {
+export function ProfileStep({ chrome, heading, canContinue, onContinue, children, continueLabel, bare = false, onSkip }: Props) {
   const first = chrome.index === 0;
   return (
     <div className="flex min-h-full flex-col bg-[#150a1c] text-[#f7ecd9]">
@@ -65,16 +69,16 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
         </div>
         {chrome.night && (
           <span className="inline-flex max-w-full items-center gap-[8px] self-start rounded-full bg-[rgba(245,185,66,.14)] px-[12px] py-[8px] text-[13.5px] font-semibold text-[#f5b942]">
-            <Gift aria-hidden="true" className="h-[16px] w-[16px] flex-none" />
-            <span>{chrome.night.date}, {chrome.night.title}</span>
+            {!chrome.nightLead && <Gift aria-hidden="true" className="h-[16px] w-[16px] flex-none" />}
+            <span>{chrome.nightLead}{chrome.night.date}, {chrome.night.title}</span>
           </span>
         )}
         {first && chrome.intro && <p className="text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]">{chrome.intro}</p>}
-        <h2 className={bare ? 'sr-only' : 'text-[26px] font-extrabold leading-[1.05]'}>{heading}</h2>
+        <h2 className={bare ? 'sr-only' : `text-[26px] font-extrabold leading-[1.05]${chrome.nightLead ? ' text-[#f7ecd9]' : ''}`}>{heading}</h2>
         {children}
       </main>
       {!bare && (
-      <footer className="px-[20px] pb-[22px] pt-[12px]">
+      <footer className="flex flex-col gap-[8px] px-[20px] pb-[22px] pt-[12px]">
         <button
           type="button"
           disabled={!canContinue}
@@ -83,6 +87,11 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
         >
           {continueLabel ?? 'Continue'}
         </button>
+        {onSkip && (
+          <button type="button" onClick={onSkip} className="h-[48px] w-full rounded-[16px] text-[16px] font-bold text-[rgba(247,236,217,.68)]">
+            Skip
+          </button>
+        )}
       </footer>
       )}
     </div>
