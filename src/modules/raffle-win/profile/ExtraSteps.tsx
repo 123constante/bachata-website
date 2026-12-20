@@ -23,7 +23,7 @@ type Props = {
 
 const OPT = 'flex min-h-[74px] w-full items-center justify-between rounded-[16px] border-[1.5px] px-[16px] text-left text-[20px] font-bold';
 const optCls = (on: boolean) => `${OPT} ${on ? 'border-[#3ddbb4] bg-[rgba(61,219,180,.12)]' : 'border-[rgba(247,236,217,.16)]'}`;
-const Tick = ({ on }: { on: boolean }) => <b className={`text-[#3ddbb4] ${on ? 'visible' : 'invisible'}`}>&#10003;</b>;
+const Tick = ({ on }: { on: boolean }) => <b aria-hidden="true" className={`text-[#3ddbb4] ${on ? 'visible' : 'invisible'}`}>&#10003;</b>;
 const HINT = 'm-0 text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]';
 
 export function ExtraSteps({ row, night, onDone, save = defaultSave }: Props) {
