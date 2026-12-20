@@ -34,6 +34,8 @@ if (typeof window !== "undefined") {
       ev.preventDefault();
       return;
     }
+    // Offline a reload only lands on the browser offline page; the caller shows its own Try again.
+    if (navigator.onLine === false) return;
     attemptChunkReloadOnce();
   });
 
