@@ -7,7 +7,7 @@ Repo: 123constante/bachata-website. Base: origin/main AFTER jobs A and B are mer
 Plan source: plans/FEATURE-home-simple.md. Owner 2026-12-20: gold dot = keep, explain in the Switch sheet ("2 answers left · Finish your profile" under the dancer card). NO new switch, no database change.
 
 ## What main lacks
-- Gold dot on the Switch pill (SwitchPill.tsx) when another role (dancer / teacher / DJ) has a required profile step left; a status line under that role's card in SwitchSheetV2.tsx (statusFact returns undefined today, line ~40).
+- Gold dot on the Switch pill (SwitchPill.tsx) when another role (dancer / teacher / DJ) has a required profile step left; a status line under that role's card in SwitchSheetV2.tsx (statusFact returns undefined today, line ~40). -- grep: statusFact
 
 ## What to build
 0. Write INVENTORY.md first (docs/handover/home-simple-c-inventory.md): every state and option of SwitchPill.tsx, SwitchSheetV2.tsx and useProfileProgress, each with file:line, GAPs listed; report the coverage count at the end. Then the prod check (read only: node ~/.claude/bin/prod-sql.mjs --read): call my_profile_progress_v1(p_organiser_id) for a real organiser who is also a dancer and one who is not; record in docs/handover/home-simple-c.md the real shape: do steps for dancer/teacher/DJ come back, with area, required, done; declined[]; does the dancer area appear when the person holds no dancer role (my_roles_v1). If the shape does not give other-role steps: STOP and report, build nothing.
