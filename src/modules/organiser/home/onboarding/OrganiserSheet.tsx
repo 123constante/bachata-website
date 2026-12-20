@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { DANCER_GATE_REASON } from '@/lib/accountRouting';
@@ -66,6 +66,7 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<SelfServeErrorCopy | null>(null);
   const [gateOffline, setGateOffline] = useState(false);
+  const opening = useRef(false);
   const [note, setNote] = useState('');
   const [name, setName] = useState('');
   const [refusalKind, setRefusalKind] = useState<NewPageRefusalKind | null>(null);
@@ -175,10 +176,12 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
             <p className="text-[14px] text-[var(--mut)]" data-testid="onboarding-gate-missing">{stillToAddText(task.missing)}</p>
             <PrimaryButton
               onClick={async () => {
-                if (busy) return;
+                if (busy || opening.current) return;
+                opening.current = true;
                 setBusy(true);
                 setGateOffline(false);
                 const opened = await openFinishProfile(navigate, finishProfileHref(`${pathname}${search}`));
+                opening.current = false;
                 setBusy(false);
                 if (!opened) setGateOffline(true);
               }}
