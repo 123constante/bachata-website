@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import {
   DEBOUNCE_MS, GENERIC_FAILURE, outcomeCopy, parseNameMatches, parseOnboardError, parseOnboardResult, refusalView, shouldSearchMatches,
@@ -16,8 +16,9 @@ vi.mock('../selfSignupApi', () => ({
 const auth = vi.hoisted(() => ({ value: { user: { id: 'u1', email: 'a@b.co' } as unknown, authStatus: 'ready' } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
 const completion = vi.hoisted(() => ({ status: 'complete' as string, missing: [] as string[] }));
+const refetchMock = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useProfileCompletion', () => ({
-  useProfileCompletion: () => ({ status: completion.status, missing: completion.missing, profileId: 'p1', refetch: vi.fn() }),
+  useProfileCompletion: () => ({ status: completion.status, missing: completion.missing, profileId: 'p1', refetch: refetchMock }),
 }));
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
@@ -97,6 +98,8 @@ describe('page', () => {
     auth.value = { user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' };
     completion.status = 'complete';
     completion.missing = [];
+    refetchMock.mockReset();
+    refetchMock.mockResolvedValue({ status: 'complete', missing: [], profileId: 'p1' });
     flag.mockReset();
     flag.mockResolvedValue(true);
     onboard.mockReset();
@@ -203,8 +206,68 @@ describe('page', () => {
     expect(screen.getByTestId('signup-still-to-add').textContent).toBe('First nameCityDance rolePhoto');
     expect(s.textContent).toContain('You will come back here to create your page. You may need to type your details again.');
     expect(screen.queryByText(GENERIC_FAILURE)).toBeNull();
+    refetchMock.mockResolvedValue({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
     fireEvent.click(screen.getByTestId('signup-finish-profile'));
     expect((await screen.findByTestId('finish-screen')).textContent).toBe('/finish-profile?returnTo=%2Fstart-organiser');
+  });
+
+  async function refuseWithStaleCompletion() {
+    onboard.mockResolvedValue({ kind: 'refused', reason: 'profile_incomplete' });
+    await mountAt();
+    fireEvent.change(await screen.findByTestId('signup-name'), { target: { value: 'Latin Nights' } });
+    fireEvent.change(screen.getByTestId('signup-city'), { target: { value: 'Lon' } });
+    fireEvent.click(await screen.findByTestId('signup-city-option'));
+    fireEvent.click(screen.getByTestId('signup-submit'));
+    fireEvent.click(screen.getByTestId('signup-event-skip'));
+    fireEvent.click(screen.getByTestId('signup-social-skip'));
+    await screen.findByTestId('signup-finish-first');
+  }
+
+  it('stale completion refusal: refetches once, still complete = the refusal screen stays (no redirect)', async () => {
+    await refuseWithStaleCompletion();
+    fireEvent.click(screen.getByTestId('signup-finish-profile'));
+    await waitFor(() => expect(refetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect((screen.getByTestId('signup-finish-profile') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByTestId('signup-finish-first')).toBeTruthy();
+    expect(screen.queryByTestId('finish-screen')).toBeNull();
+    expect(screen.queryByTestId('dancer-gate-checking')).toBeNull();
+    // A second tap does not refetch again (refetchedOnce) and goes on to Finish.
+    fireEvent.click(screen.getByTestId('signup-finish-profile'));
+    expect((await screen.findByTestId('finish-screen')).textContent).toBe('/finish-profile?returnTo=%2Fstart-organiser');
+    expect(refetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stale completion refusal: refetch says incomplete = goes to Finish', async () => {
+    await refuseWithStaleCompletion();
+    refetchMock.mockResolvedValue({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
+    fireEvent.click(screen.getByTestId('signup-finish-profile'));
+    expect((await screen.findByTestId('finish-screen')).textContent).toBe('/finish-profile?returnTo=%2Fstart-organiser');
+    expect(refetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sign-out clears the sent-to-Finish flag; another user never sees Step 2 of 2', async () => {
+    completion.status = 'no_profile';
+    const a = await mountAt();
+    await screen.findByTestId('finish-screen');
+    a.unmount();
+    completion.status = 'complete';
+    auth.value = { user: null, authStatus: 'ready' };
+    const b = await mountAt();
+    await screen.findByTestId('signup-email');
+    b.unmount();
+    auth.value = { user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' };
+    await mountAt();
+    await screen.findByTestId('signup-name');
+    expect(screen.queryByTestId('signup-steps')).toBeNull();
+  });
+
+  it('the flag is keyed by user id', async () => {
+    const gate = await import('../startOrganiserGate');
+    gate.resetStartOrganiserGate();
+    gate.markSentToFinish('u1');
+    expect(gate.wasSentToFinish('u1')).toBe(true);
+    expect(gate.wasSentToFinish('u2')).toBe(false);
+    expect(gate.wasSentToFinish(null)).toBe(false);
   });
 
   it('an unrelated failure is still the generic failure with Try again', async () => {
@@ -225,8 +288,8 @@ describe('page', () => {
     const create = screen.getByTestId('signup-submit');
     fireEvent.click(create);
     const skip = screen.getByTestId('signup-social-skip');
-    fireEvent.click(skip);
-    fireEvent.click(skip);
+    // Both taps land before React re-renders the step away: the second hits a LIVE button, so only the inFlight guard stops it.
+    act(() => { skip.click(); skip.click(); });
     resolve({ kind: 'success', outcome: 'claimed', organiserId: 'org1', slug: 's', displayName: 'Salsa Club' });
     await screen.findByTestId('signup-outcome');
     expect(onboard).toHaveBeenCalledTimes(1);

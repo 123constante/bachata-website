@@ -15,6 +15,7 @@ import { ORGANISER_AREA_HOME_PATH, START_ORGANISER_PATH, dancerGate } from '@/li
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
+import { markSentToFinish, resetStartOrganiserGate, wasSentToFinish } from './startOrganiserGate';
 import { flags } from '@/lib/featureFlags';
 import NotFound from '@/pages/NotFound';
 import SocialStep from './SocialStep';
@@ -41,14 +42,7 @@ const LABEL = 'block text-[14px] font-medium leading-[19.6px]';
 const FIELD = 'h-[44px] rounded-xl border-border bg-background px-3 py-0 text-[16px] md:text-[16px]';
 const MUTED = 'text-[14px] leading-[19.6px] text-muted-foreground';
 
-/**
- * startOrganiserGate (dancer first, then organiser): a signed-in person with no finished dancer profile
- * is sent to the live Finish screen (DancerProfileGate) BEFORE the who step, and comes back here. Kept in
- * memory only (nothing is typed before the gate, owner decision): it marks the who step "Step 2 of 2".
- */
-const startOrganiserGate = { sentToFinish: false };
-/** Test-only reset. */
-export const resetStartOrganiserGate = () => { startOrganiserGate.sentToFinish = false; };
+export { resetStartOrganiserGate };
 
 const Steps = ({ at }: { at: 1 | 2 }) => (
   <div className="flex items-center gap-[6px] text-[12px] leading-[16.8px] text-muted-foreground" data-testid="signup-steps">
@@ -63,7 +57,22 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** spec-rare-refusal.md: the server said profile_incomplete after the gate let them through. Never the generic failure. */
 function FinishFirst() {
   const navigate = useNavigate();
-  const { missing } = useProfileCompletion();
+  const { user } = useAuth();
+  const { missing, refetch } = useProfileCompletion();
+  // The page may think the profile is complete from a stale cache while the server refused: ask the server
+  // once per refusal. refetch() keeps the cached data, so no skeleton and nothing typed is lost.
+  const refetchedOnce = useRef(false);
+  const [checking, setChecking] = useState(false);
+  const goFinish = () => { markSentToFinish(user?.id); navigate(finishProfileHref(START_ORGANISER_PATH)); };
+  const onFinish = async () => {
+    if (refetchedOnce.current) { goFinish(); return; }
+    refetchedOnce.current = true;
+    setChecking(true);
+    const fresh = await refetch();
+    setChecking(false);
+    // Still "complete" although the server refused: stay on this screen (a second tap goes on). Else go to Finish.
+    if (fresh.status !== 'complete') goFinish();
+  };
   // The client thought the profile was done (the gate passed): when it lists nothing, show all four.
   const todo = missing.length > 0 ? missing : PROFILE_FIELDS;
   return (
@@ -80,7 +89,7 @@ function FinishFirst() {
           </div>
         ))}
       </div>
-      <button type="button" className={BTN} onClick={() => { startOrganiserGate.sentToFinish = true; navigate(finishProfileHref(START_ORGANISER_PATH)); }} data-testid="signup-finish-profile">Finish my profile</button>
+      <button type="button" className={BTN} disabled={checking} onClick={() => void onFinish()} data-testid="signup-finish-profile">Finish my profile</button>
       <p className="text-[13px] leading-[18.2px] text-muted-foreground">You will come back here to create your page. You may need to type your details again.</p>
     </div>
   );
@@ -93,6 +102,10 @@ export default function SelfSignupPage() {
   useNoindexMeta(true);
   const [flagOn, setFlagOn] = useState(false);
   const completion = useProfileCompletion();
+  const { user: gateUser } = useAuth();
+
+  // Sign-out: forget the flag so the next person on this tab never sees "Step 2 of 2".
+  useEffect(() => { if (!gateUser) resetStartOrganiserGate(); }, [gateUser]);
 
   // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
   useEffect(() => {
@@ -103,7 +116,7 @@ export default function SelfSignupPage() {
 
   if (!flagOn) return <NotFound />;
   // The gate is about to send them to the Finish screen: on return the who step says "Step 2 of 2".
-  if (dancerGate(completion.status) === 'gate') startOrganiserGate.sentToFinish = true;
+  if (dancerGate(completion.status) === 'gate') markSentToFinish(gateUser?.id);
   return (
     <DancerProfileGate
       fallback={(
@@ -276,9 +289,9 @@ function SignupFlow() {
     const visible = matches.filter((m) => !dismissed.includes(m.organiserId));
     return shell(
       <>
-        {user && startOrganiserGate.sentToFinish && <Steps at={2} />}
+        {user && wasSentToFinish(user.id) && <Steps at={2} />}
         <h1 className="text-[22px] font-bold leading-[26.4px]">Who is running it?</h1>
-        {user && startOrganiserGate.sentToFinish && <p className={MUTED} data-testid="signup-profile-done">Your dancer profile is done. One more step.</p>}
+        {user && wasSentToFinish(user.id) && <p className={MUTED} data-testid="signup-profile-done">Your dancer profile is done. One more step.</p>}
         <label htmlFor="signup-name" className={LABEL}>What do you call your events?</label>
         <Input id="signup-name" value={name} onChange={(e) => { setName(e.target.value); setClaimTarget(null); setDismissed([]); }} className={FIELD} placeholder="For example: Latin Nights" aria-label="What do you call your events?" data-testid="signup-name" />
         {visible.map((m) => (
