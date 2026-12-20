@@ -12,7 +12,7 @@ import { R4_WAIT_CAP, inviteDateLabel, r4WaitingOf, type R4WaitItem } from './r4
 const SHORT_DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
 const SHORT_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));
 /** "Fri 11 Dec" from an ISO date; the text itself when it is not ISO. */
-export function shortJobDay(iso: string): string {
+function shortJobDay(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
@@ -23,7 +23,7 @@ export function shortJobDay(iso: string): string {
 export type R4Job = R4WaitItem | { key: string; title: string; detail: string; action: string; go: 'page'; id: string };
 
 /** Who may answer a join request (owner click 2026-12-20, SD6): owners and managers. */
-export const isJobEditor = (role: string | null | undefined) => role === 'owner' || role === 'manager';
+const isJobEditor = (role: string | null | undefined) => role === 'owner' || role === 'manager';
 
 /**
  * The jobs list, pure: this page's r4WaitingOf list (all seven kinds), the match-Home

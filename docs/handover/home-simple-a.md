@@ -65,3 +65,7 @@ Brief: brief/home-simple docs/briefs/BRIEF-home-simple-a2.md (sha 31ec095). Code
 - PR 3506 body not edited and checks per job not read: the dispatch forbids gh api from here.
 - Repo .githooks were not executable in this sandbox, so pre-commit / pre-push did not run.
 - Full pre-ship not run.
+
+## A3: knip fix (two unused exports)
+- INVENTORY: importers of isJobEditor / shortJobDay across src/ outside useR4Jobs.ts: none (grep -rnE). Both are used only inside useR4Jobs.ts (lines 42, 45, 96).
+- Removed `export` from both in src/modules/organiser/p3/r4/useR4Jobs.ts. Nothing else changed.
