@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { NavigateFunction } from 'react-router-dom';
 
 const heal = vi.hoisted(() => ({ reloads: 0, allow: true }));
 vi.mock('@/lib/staleChunk', () => ({
@@ -18,7 +19,7 @@ describe('openFinishProfile', () => {
     setOnline(false);
     vi.doMock('@/pages/FinishProfile', failing);
     const { openFinishProfile } = await import('../finishProfileChunk');
-    const navigate = vi.fn();
+    const navigate = vi.fn() as unknown as NavigateFunction;
     expect(await openFinishProfile(navigate, '/finish-profile?returnTo=%2Fx')).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
     expect(heal.reloads).toBe(0);
@@ -28,7 +29,7 @@ describe('openFinishProfile', () => {
     setOnline(true);
     vi.doMock('@/pages/FinishProfile', failing);
     const { openFinishProfile } = await import('../finishProfileChunk');
-    const navigate = vi.fn();
+    const navigate = vi.fn() as unknown as NavigateFunction;
     expect(await openFinishProfile(navigate, '/x')).toBe(true);
     expect(heal.reloads).toBe(1);
     expect(navigate).not.toHaveBeenCalled();
@@ -45,7 +46,7 @@ describe('openFinishProfile', () => {
   it('online: navigates once the chunk is loaded', async () => {
     vi.doMock('@/pages/FinishProfile', () => ({ default: () => null }));
     const { openFinishProfile } = await import('../finishProfileChunk');
-    const navigate = vi.fn();
+    const navigate = vi.fn() as unknown as NavigateFunction;
     expect(await openFinishProfile(navigate, '/finish-profile')).toBe(true);
     expect(navigate).toHaveBeenCalledWith('/finish-profile');
   });
