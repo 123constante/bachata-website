@@ -7,8 +7,8 @@ Repo: 123constante/bachata-website. Base: origin/main (the local checkout may be
 Plan source: plans/FEATURE-home-simple.md (journeys, grid, SD1-SD9 accepted, done sentences, critic gaps). Owner 2026-12-20: "build this". NO new switch; the existing flag organiserMatchHome stays as is. No database change.
 
 ## What main lacks
-- A bell with a jobs count and a jobs dropdown on organiser Home; the top bar on Home (R4Shell hides R4Header when matchHome).
-- One jobs list shared by the hero and the bell: the jobs reads (invites, noTeachers, requests, Resend) live inside R4Home.tsx WaitingList, not in R4HomeMatch.
+- A bell with a jobs count and a jobs dropdown on organiser Home; the top bar on Home (R4Shell hides R4Header when matchHome). -- grep: R4HomeBell
+- One jobs list shared by the hero and the bell: the jobs reads (invites, noTeachers, requests, Resend) live inside R4Home.tsx WaitingList, not in R4HomeMatch. -- grep: useR4Jobs
 
 ## What to build
 0. Write INVENTORY.md first (docs/handover/home-simple-a-inventory.md): every job kind (r4WaitingOf: draft-no-place, draft, live-no-dates, no photo, teacher invite unjoined, class has no teacher, join requests), every state and option of the current WaitingList, R4Header (both versions) and the dancer bell (src/modules/dancer-app/shell/DancerBell.tsx), each with file:line. Build only after it exists; report the coverage count at the end.
