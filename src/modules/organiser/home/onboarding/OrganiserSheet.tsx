@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { DANCER_GATE_REASON } from '@/lib/accountRouting';
 import { finishProfileHref, stillToAddText, type ProfileField } from '@/lib/profileCompletion';
+import { OFFLINE_LINE, openFinishProfile } from '@/lib/finishProfileChunk';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { claimOrganiser, requestOrganiserAccess, type ClaimCandidate } from '@/modules/organiser/shared/selfServeApi';
 import { selfServeErrorCopy, type SelfServeErrorCopy } from '@/modules/organiser/shared/selfServeErrors';
@@ -64,6 +65,8 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
   const [step, setStep] = useState<NewPageStep>('name');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<SelfServeErrorCopy | null>(null);
+  const [gateOffline, setGateOffline] = useState(false);
+  const opening = useRef(false);
   const [note, setNote] = useState('');
   const [name, setName] = useState('');
   const [refusalKind, setRefusalKind] = useState<NewPageRefusalKind | null>(null);
@@ -106,7 +109,9 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
       // The server refused an unfinished dancer profile: dancer first, then organiser.
       // The gated Finish screen says why and brings them back here.
       if (copy.next === 'finish_profile') {
-        navigate(finishProfileHref(`${pathname}${search}`));
+        if (await openFinishProfile(navigate, finishProfileHref(`${pathname}${search}`))) return;
+        setFailure({ message: OFFLINE_LINE, next: null });
+        shake();
         return;
       }
       setFailure(copy);
@@ -170,12 +175,23 @@ export function OrganiserSheet({ task, onTaskChange, email, mailboxProven, onCla
           <>
             <p className="text-[14px] text-[var(--mut)]" data-testid="onboarding-gate-missing">{stillToAddText(task.missing)}</p>
             <PrimaryButton
-              onClick={() => navigate(finishProfileHref(`${pathname}${search}`))}
+              onClick={async () => {
+                if (busy || opening.current) return;
+                opening.current = true;
+                setBusy(true);
+                setGateOffline(false);
+                const opened = await openFinishProfile(navigate, finishProfileHref(`${pathname}${search}`));
+                opening.current = false;
+                setBusy(false);
+                if (!opened) setGateOffline(true);
+              }}
+              disabled={busy}
               testId="onboarding-gate-finish"
               data-sheet-autofocus
             >
-              {task.finishLabel}
+              {gateOffline ? 'Try again' : task.finishLabel}
             </PrimaryButton>
+            {gateOffline && <p role="alert" className="text-[14px] text-[var(--danger)]" data-testid="onboarding-gate-offline">{OFFLINE_LINE}</p>}
             {screen && task.then.kind !== 'yours' && (
               <div>
                 <PrimaryButton disabled aria-describedby={offId} testId="onboarding-gate-off">{screen.primaryLabel}</PrimaryButton>

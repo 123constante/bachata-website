@@ -5,11 +5,13 @@
  * to join, Create). Written RED first: on the unfixed code a tap opens today's sheet for every shape.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const api = vi.hoisted(() => ({ search: vi.fn(), claim: vi.fn(), request: vi.fn(), create: vi.fn(), rpc: vi.fn() }));
+// The tap loads the Finish chunk before it navigates: a stub keeps this test about the gate, not the page.
+vi.mock('@/pages/FinishProfile', () => ({ default: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: api.rpc } }));
 vi.mock('@/modules/organiser/shared/selfServeApi', async () => ({
   searchClaimableOrganisers: api.search,
@@ -125,7 +127,7 @@ describe.each(SHAPES)('P3 Welcome, shape: $name', (shape) => {
         expect(document.getElementById(off!.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Finish your dancer profile first.');
       }
       fireEvent.click(screen.getByTestId('onboarding-gate-finish'));
-      expect(screen.getByTestId('where').textContent).toBe(`/finish-profile?returnTo=${encodeURIComponent('/account/p3/you/add')}`);
+      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(`/finish-profile?returnTo=${encodeURIComponent('/account/p3/you/add')}`));
     } else {
       expect(sheet.textContent).toContain('Your dancer profile, then your organiser page');
       expect(screen.queryByTestId('onboarding-gate-finish')).toBeNull();
