@@ -10,7 +10,7 @@ Plan source: plans/FEATURE-home-simple.md. Owner 2026-12-20: gold dot = keep, ex
 - Gold dot on the Switch pill (SwitchPill.tsx) when another role (dancer / teacher / DJ) has a required profile step left; a status line under that role's card in SwitchSheetV2.tsx (statusFact returns undefined today, line ~40).
 
 ## What to build
-0. FIRST, prod check (read only: node ~/.claude/bin/prod-sql.mjs --read): call my_profile_progress_v1(p_organiser_id) for a real organiser who is also a dancer and one who is not; record in docs/handover/home-simple-c.md the real shape: do steps for dancer/teacher/DJ come back, with area, required, done; declined[]; does the dancer area appear when the person holds no dancer role (my_roles_v1). If the shape does not give other-role steps: STOP and report, build nothing.
+0. Write INVENTORY.md first (docs/handover/home-simple-c-inventory.md): every state and option of SwitchPill.tsx, SwitchSheetV2.tsx and useProfileProgress, each with file:line, GAPs listed; report the coverage count at the end. Then the prod check (read only: node ~/.claude/bin/prod-sql.mjs --read): call my_profile_progress_v1(p_organiser_id) for a real organiser who is also a dancer and one who is not; record in docs/handover/home-simple-c.md the real shape: do steps for dancer/teacher/DJ come back, with area, required, done; declined[]; does the dancer area appear when the person holds no dancer role (my_roles_v1). If the shape does not give other-role steps: STOP and report, build nothing.
 1. Dot rule (done sentence 5): shown only when a non-organiser area has a required step not done and not declined, and the person holds that role. Never on a finished or declined role; never on error (no dot). Source: useProfileProgress (shared/profileProgress.ts). Dot is the same shape as the bell badge (spec).
 2. SwitchSheetV2: fill statusFact: under a role's card "N answers left · Finish your profile" (tap = that role's profile screen); nothing when finished or declined. Wording per spec 26.
 3. Tests: dot for each area, declined, finished, not-held role, error = no dot; sheet line counts; tap target.
@@ -24,4 +24,5 @@ Screen check: 390x844 against spec 26 and the pill. Handover docs/handover/home-
 - src/components/account/profiles/SwitchSheetV2.tsx
 - src/modules/organiser/p3/r4/R4Shell.tsx (only if the pill needs a prop)
 - src/components/account/profiles/__tests__/ (new tests)
+- docs/handover/home-simple-c-inventory.md (new)
 - docs/handover/home-simple-c.md (new)
