@@ -1,3 +1,4 @@
+import { loadFinishProfile } from "@/lib/finishProfileChunk";
 import { Suspense } from "react";
 import { Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { LegacyAccountRedirect } from "@/modules/organiser/shell/LegacyRedirect";
@@ -70,7 +71,7 @@ const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/Do
 const SeatDoor = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/SeatDoorPage"));
 const AmbassadorLink = lazyWithRetry(() => import("@/modules/ambassador/link/AmbassadorLinkPage"));
 const AuthCallback = lazyWithRetry(() => import("../pages/AuthCallback"));
-const FinishProfile = lazyWithRetry(() => import("../pages/FinishProfile"));
+const FinishProfile = lazyWithRetry(loadFinishProfile);
 // /account: the dancer home, or on to the organiser home (lib/accountRouting).
 // Its AuthGuard lives inside the chunk, like FinishProfile's.
 const Account = lazyWithRetry(() => import("../pages/Account"));

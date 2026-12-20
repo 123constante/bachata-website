@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Mail, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { finishProfileHref } from '@/lib/profileCompletion';
+import { OFFLINE_LINE, openFinishProfile } from '@/lib/finishProfileChunk';
 import { createOrganiserProfile, searchClaimableOrganisers, type ClaimCandidate } from '@/modules/organiser/shared/selfServeApi';
 import { selfServeErrorCopy } from '@/modules/organiser/shared/selfServeErrors';
 import { supportLinks } from '@/modules/organiser/shared/support';
@@ -98,7 +99,10 @@ export function NewPageFlow({ step, onStep, name, onName, onCreated, onAskToJoin
         const copy = selfServeErrorCopy(error);
         // An unfinished dancer profile: the gated Finish screen says why and brings them back.
         if (copy.next === 'finish_profile') {
-          navigate(finishProfileHref(`${pathname}${search}`));
+          // Load the Finish screen first: offline, stay here with the name kept and a Try again.
+          if (await openFinishProfile(navigate, finishProfileHref(`${pathname}${search}`))) return;
+          setRefusal({ kind: 'other', message: OFFLINE_LINE });
+          shake();
           return;
         }
         // Invite-only: a retry cannot work, so the screen offers the support rows instead.
