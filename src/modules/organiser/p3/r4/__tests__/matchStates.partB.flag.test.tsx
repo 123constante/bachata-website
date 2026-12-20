@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { R4_NO_JOBS } from '../useR4Jobs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -31,7 +32,7 @@ const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 const wrap = (el: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/start']}><Routes><Route path="*" element={<>{el}<Where /></>} /></Routes></MemoryRouter></QueryClientProvider>);
 const choiceOf = () => ({ loading: ev.loading, error: ev.error, retry: ev.retry, rows: ev.rows, page: { id: 'o1', role: 'owner', series: [] }, noPage: false, today: '2026-12-11', eventId: null, event: null, choose: () => {} }) as never;
 const events = () => wrap(<R4EventsMatch c={choiceOf()} redirect={{ loading: false, to: null }} confirmation={null} />);
-const home = () => wrap(<R4HomeMatch c={choiceOf()} clock="before" last={null} waiting={null} />);
+const home = () => wrap(<R4HomeMatch c={choiceOf()} clock="before" last={null} jobs={R4_NO_JOBS} />);
 const slow = () => act(() => { vi.advanceTimersByTime(6000); });
 afterEach(() => { cleanup(); vi.useRealTimers(); f.states = false; ev.loading = false; ev.error = false; ev.rows = []; stripe.pending = false; choice.pending = false; choice.data = undefined; vi.clearAllMocks(); });
 

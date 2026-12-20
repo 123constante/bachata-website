@@ -9,6 +9,7 @@ import { switchBadgeOf } from '../model/strip';
 import { isPushed } from '../shell/pushed';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EventChoiceProvider } from './EventChoice';
+import { R4HomeTopBar } from './R4HomeBell';
 import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from './r4Model';
 import '../theme/p3.css';
 import './r4.css';
@@ -145,6 +146,8 @@ export function R4Shell() {
         {pushed ? <Outlet /> : (
           <>
             {!matchHome && !matchEvents && <R4Header />}
+            {/* Design 2 (home-simple job A): Home gets its own top bar with the jobs bell; every other tab keeps R4Header. */}
+            {matchHome && flags.switchPillV2 && flags.switchSheetV2 && flags.dashboardSwitchR4 && <R4HomeTopBar />}
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
@@ -20,6 +20,8 @@ import { r4StripeCardOf } from './r4StripeCardModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
 import { draftsOf, type V2Draft } from './r4HomeV2Model';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
+import { R4_BELL_OPEN } from './R4HomeBell';
+import { jobHeroOf, type R4Jobs } from './useR4Jobs';
 import './r4HomeMatch.css';
 
 /** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
@@ -42,7 +44,7 @@ const shortDay = (iso: string, fallback: string) => {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): the frozen mockup's card, lists and tile. Same model and handlers as R4HomeV2. */
-export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; waiting: ReactNode }) {
+export function R4HomeMatch({ c, last, clock, jobs }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState<V2Draft | null>(null);
@@ -147,10 +149,10 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   if (c.error && rows.length === 0) {
     return (
       <div className="r4mh" data-testid="r4-home" data-face="error" data-v2="1" data-mh="1">
-        <section className="r4mh-card" role="alert" data-testid="r4-home-error">
-          <b className="r4mh-title">We could not load your events</b>
-          <span className="r4mh-sub">Nothing was changed.</span>
-          <button type="button" className="r4mh-main" onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
+        <section className="r4d2 r4d2-err" role="alert" data-testid="r4-home-error">
+          <b className="r4d2-big">We could not load your events</b>
+          <span className="r4d2-sub">Nothing was changed.</span>
+          <button type="button" className="r4d2-main" onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
         </section>
       </div>
     );
@@ -164,9 +166,33 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   const draftsAll = draftsOf(focusDraftId ? rows.filter((r) => r.id !== focusDraftId) : rows, draftsHome);
   const drafts = { shown: draftsAll.shown, total: draftsAll.total + (focusDraftId ? 1 : 0) };
   const left = progress.data && !progress.data.publishReady ? progress.data.requiredLeft : 0;
+  // Design 2 hero (specs 07-10): the first job, else Welcome, else the next event. Tonight / after / sales off / Stripe / draft keep their card (later job).
+  const plain = !stripeCard && !draftRow && m.face !== 'tonight' && m.face !== 'after' && m.face !== 'saleoff';
+  const job = plain ? jobs.page[0] ?? null : null;
+  const hero = job ? (() => { const h = jobHeroOf(job); return {
+    kick: 'Next job', big: h.big, sub: h.sub, label: job.go === 'resend' && jobs.resend.busyId === job.id ? 'Sending\u2026' : h.button, kind: `job-${job.go}`,
+    busy: job.go === 'resend' && jobs.resend.busyId !== null,
+    go: () => { if (job.go === 'resend') { jobs.resend.run(job.id); return; } const to = jobs.pathOf(job); if (to) navigate(to); },
+  }; })()
+    : plain && m.face === 'none' && rows.length === 0 ? { kick: 'Welcome', big: 'Add your first event', sub: 'It takes about two minutes.', label: 'Add an event', kind: 'add', busy: false, go: () => navigate(P3_PATHS.createFor(orgId)) }
+    : plain && m.face === 'selling' && focusNight ? { kick: `Next event \u00b7 ${shortDay(focusNight.date, focusNight.date)}`, big: focusNight.name, sub: card.sub, label: 'Share this event', kind: card.button.testKind, busy: card.button.disabled, go: card.button.go }
+    : null;
+  const moreJobs = Math.max(0, jobs.count - 1);
   return (
     <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
       {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
+      {hero ? (
+        <section className="r4d2" data-testid="r4-home-card" data-hero={hero.kind}>
+          <span className="r4d2-kick" data-testid="r4-home-kicker">{hero.kick}</span>
+          <b className="r4d2-big" data-testid="r4-home-title">{hero.big}</b>
+          {hero.sub && <span className="r4d2-sub" data-testid="r4-home-sub">{hero.sub}</span>}
+          <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>
+          {job && job.go === 'resend' && jobs.resend.error?.id === job.id && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
+          {job && moreJobs > 0 && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
+          {!job && hero.kind !== 'add' && <Link to={P3_PATHS.events} className="r4d2-more" data-testid="r4-home-all-events"><b>All events</b> &rsaquo;</Link>}
+          {said && <span className="r4d2-said" role="status">{said}</span>}
+        </section>
+      ) : (<>
       <h1 className="r4mh-h1">Home</h1>
       <section className="r4mh-card" data-testid="r4-home-card">
         {card.kicker && <span className={card.kickerMuted ? 'r4mh-kick r4mh-kick-mute' : 'r4mh-kick'} data-testid="r4-home-kicker">{card.kicker}</span>}
@@ -178,6 +204,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
         {b.reason && !stripeCard && !draftRow && <span className="r4mh-sub" data-testid="r4-home-reason">{b.reason}</span>}
         {said && <span className="r4mh-sub" role="status">{said}</span>}
       </section>
+      </>)}
       {drafts.total > 0 && (
         <section aria-label="Drafts" data-testid="r4-drafts">
           <b className="r4mh-label">Drafts</b>
@@ -216,7 +243,6 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
           })}
         </div>
       )}
-      <div className="r4mh-waiting">{waiting}</div>
       {left > 0 && (
         <Link to={PROFILE_WIZARD_PATH} className="r4mh-tile" data-testid="r4mh-profile-tile">
           <b className="r4mh-tile-n">{left}</b>

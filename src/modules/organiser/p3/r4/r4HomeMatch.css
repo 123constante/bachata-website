@@ -47,3 +47,34 @@
 .r4mh-new { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
 .r4mh-del { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid #b3261e; border-radius: 12px; background: #fff; color: #b3261e; font-size: 15px; font-weight: 700; cursor: pointer; }
 .r4mh-all { display: block; width: 100%; min-height: 48px; margin: -4px 0 14px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* Design 2 top bar + bell (specs 09-13, 26 top bar, 27). */
+.r4hb-hdr { position: relative; display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 12px 0 6px; background: #fff; border-bottom: 2px solid #17161a; color: #1d0a03; color-scheme: light; }
+.r4hb-cal { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; color: #17161a; }
+.r4hb-role { margin-left: 2px; font-size: 15px; line-height: 20.25px; font-weight: 700; color: #17161a; }
+.r4hb-sp { flex: 1; }
+.r4hb-wrap { position: static; flex: none; }
+.r4hb-bell { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #17161a; cursor: pointer; }
+.r4hb-pip { position: absolute; top: 0; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; border: 2px solid #fff; box-sizing: content-box; background: #17161a; color: #fff; font-size: 11px; line-height: 14.85px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.r4hb-bp { position: absolute; left: 8px; right: 8px; top: 70px; z-index: 40; background: #fff; border: 1px solid #e8e2dc; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 10, 3, .18); overflow: hidden; text-align: left; }
+.r4hb-bpr { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; }
+.r4hb-bpr + .r4hb-bpr, .r4hb-bpr + .r4hb-bpe { border-top: 1px solid #e8e2dc; }
+.r4hb-grow { flex: 1; min-width: 0; }
+.r4hb-name { display: block; font-size: 15px; line-height: 20.25px; font-weight: 700; color: #1d0a03; }
+.r4hb-meta { display: block; font-size: 14px; line-height: 18.9px; color: #6b5f57; }
+.r4hb-err { display: block; font-size: 14px; line-height: 18.9px; color: #b3261e; }
+.r4hb-btn { flex: none; min-height: 44px; padding: 4px 12px; border: 2px solid #b9481a; border-radius: 12px; background: #fff; color: #b9481a; font-size: 13px; font-weight: 700; cursor: pointer; }
+.r4hb-btn:disabled { opacity: .6; cursor: default; }
+.r4hb-bpe { margin: 0; padding: 14px 12px; font-size: 14px; line-height: 18.9px; color: #6b5f57; text-align: center; }
+.r4hb-retry { display: block; width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; border: 0; border-radius: 12px; background: #b9481a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+/* Design 2 hero (specs 07-10, 27). */
+.r4mh .r4d2 { display: block; padding-top: 36px; text-align: center; color: #1d0a03; }
+.r4mh .r4d2-kick { display: block; font-size: 14px; line-height: 18.9px; font-weight: 700; color: #b9481a; }
+.r4mh .r4d2-big { display: block; margin: 8px 0 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -.3px; color: #1d0a03; }
+.r4mh .r4d2-err .r4d2-big { font-size: 24px; }
+.r4mh .r4d2-sub { display: block; margin-top: 10px; font-size: 16px; line-height: 21.6px; color: #6b5f57; }
+.r4mh .r4d2-main { display: block; width: 100%; min-height: 60px; margin-top: 26px; border: 0; border-radius: 16px; background: #b9481a; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.r4mh .r4d2-main:disabled { opacity: .6; cursor: default; }
+.r4mh .r4d2-more { display: block; width: 100%; margin-top: 22px; padding: 0; border: 0; background: none; font-size: 14px; line-height: 18.9px; font-weight: 600; color: #6b5f57; text-align: center; cursor: pointer; text-decoration: none; }
+.r4mh .r4d2-more b { font-weight: 900; color: #b9481a; }
+.r4mh .r4d2-said { display: block; margin-top: 10px; font-size: 15px; color: #6b5f57; }
+.r4mh .r4d2 + * { margin-top: 26px; }

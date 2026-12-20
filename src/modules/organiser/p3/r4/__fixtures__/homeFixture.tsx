@@ -13,7 +13,7 @@ import type { V2Last } from '../r4HomeV2Model';
 import { R4Shell } from '../R4Shell';
 import { useEventChoice } from '../EventChoice';
 import { R4HomeMatch } from '../R4HomeMatch';
-import { WaitingList } from '../R4Home';
+import { useR4Jobs } from '../useR4Jobs';
 
 /**
  * Test page for the flag-on Home (flag organiserMatchFixtures, route /account/p3/fixture/home?case=<case>).
@@ -83,7 +83,8 @@ export function homeFixtureClient(spec: Spec, userId?: string): QueryClient {
 
 function Body({ spec }: { spec: Spec }): ReactNode {
   const c = useEventChoice();
-  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} waiting={c.page ? <WaitingList rows={c.rows} pageId={c.page.id} short /> : null} />;
+  const jobs = useR4Jobs(c.page?.id ?? null);
+  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} jobs={jobs} />;
 }
 
 export default function HomeFixture() {

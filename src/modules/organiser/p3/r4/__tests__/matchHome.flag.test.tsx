@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { R4_NO_JOBS } from '../useR4Jobs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,7 +26,7 @@ const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, l
 const choice = (rows: unknown[]) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role: 'owner' }, rows, today: '2026-12-11', eventId: null, event: null, choose: () => {} }) as never;
 const last = { seriesId: 'z', name: 'Last One', cameIn: 9, sold: 12 };
 const wrap = (el: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{el}</MemoryRouter></QueryClientProvider>);
-const match = (c: never, clock: 'before' | 'night' | 'after' = 'before', l: typeof last | null = null) => wrap(<R4HomeMatch c={c} clock={clock} last={l} waiting={<p data-testid="waiting-slot">Resend slot</p>} />);
+const match = (c: never, clock: 'before' | 'night' | 'after' = 'before', l: typeof last | null = null) => wrap(<R4HomeMatch c={c} clock={clock} last={l} jobs={R4_NO_JOBS} />);
 afterEach(() => { cleanup(); door.mockReset(); share.mockReset(); stripe.row = null; f.organiserMatchHome = false; });
 
 describe('organiserMatchHome', () => {
@@ -44,7 +45,6 @@ describe('organiserMatchHome', () => {
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Open door scanner');
     expect(screen.getByText('See who is in')).toBeTruthy();
     expect(screen.getByText('Next 3 events')).toBeTruthy();
-    expect(screen.getByTestId('waiting-slot')).toBeTruthy();
     expect(screen.getByText('answers left')).toBeTruthy();
   });
   it('after: send-the-next-one card with came-in and sold', () => {
