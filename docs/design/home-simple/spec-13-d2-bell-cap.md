@@ -1,0 +1,51 @@
+# Spec: home-simple/13-d2-bell-cap (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- header.hdr.alt @ 0,0,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); pad 0px 12px 0px 6px; margin -22px -16px 14px; gap 4px; display flex; align start
+- span.cal @ 6,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 13,18,30,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- rect @ 15,23,20,18: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- path @ 15,19,25,10: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.role "Organiser" @ 56,20.9,72.3,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); margin 0px 0px 0px 2px; display block; align start
+- span.bellbtn @ 218.8,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 227.8,18,26,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- path @ 231.1,20.2,19.5,21.7: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.pip "8" @ 233.8,9,32,22: font 11px/14.85px w700 ls normal; color rgb(255, 255, 255); bg rgb(23, 22, 26); border 2px solid rgb(255, 255, 255); radius 9px; pad 0px 5px; display flex; align start
+- span.sw "Switch" @ 266.8,9,111.2,44: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(184, 90, 20); radius 999px; pad 0px 14px 0px 5px; gap 8px; display flex; align start
+- span.logo "B" @ 271.8,14,34,34: font 15px/15px w700 ls normal; color rgb(255, 255, 255); bg rgb(143, 69, 16); border 2px solid rgb(255, 255, 255); radius 50%; display flex; align start
+- span.dot @ 358,7,22,22: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(201, 147, 26); border 2px solid rgb(255, 255, 255); radius 99px; display block; align start
+- div.bp @ 8,70,374,416: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(232, 226, 220); radius 16px; display block; align start
+- div.bpr @ 9,71,372,60: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 6px 12px; gap 10px; display flex; align start
+- div.grow @ 21,81.4,247.2,39.1: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b.name "Bachata Lounge" @ 21,81.4,247.2,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.meta "Live, but no dates coming up." @ 21,101.7,247.2,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button.btn "Add dates" @ 278.2,79,90.8,44: font 13px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 12px; display block; align center
+- div.bpr @ 9,131,372,71: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- div.grow @ 21,138,245,58: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b.name "Salsa Saturday" @ 21,138,245,20.3: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.meta "No photo yet. It is the first thing dancers see." @ 21,158.3,245,37.8: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button.btn "Add photo" @ 276,145,93,44: font 13px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 12px; display block; align center
+- div.bpr @ 9,202,372,91.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- div.grow @ 21,209,234.9,78.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b.name "Beginner Bachata has no teacher yet" @ 21,209,234.9,40.5: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.meta "At Friday Social on Friday 26 December, 7:30pm." @ 21,249.5,234.9,37.8: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button.btn "Add teacher" @ 265.9,226.2,103.1,44: font 13px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 12px; display block; align center
+- div.bpr @ 9,293.3,372,72.4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- div.grow @ 21,300.3,245,59.4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b.name "Salsa Sundays page: Salsa Sunday" @ 21,300.3,245,40.5: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.meta "No photo yet." @ 21,340.8,245,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button.btn "Add photo" @ 276,308,93,44: font 13px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 12px; display block; align center
+- div.bpr @ 9,365.7,372,72.4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); pad 6px 12px; gap 10px; display flex; align start
+- div.grow @ 21,372.7,245,59.4: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- b.name "Salsa Sundays page: Salsa Sunday" @ 21,372.7,245,40.5: font 15px/20.25px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- span.meta "No photo yet." @ 21,413.2,245,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); display block; align start
+- button.btn "Add photo" @ 276,380.4,93,44: font 13px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 4px 12px; display block; align center
+- p.bpe "and 3 more" @ 9,438.1,372,46.9: font 14px/18.9px w400 ls normal; color rgb(107, 95, 87); pad 14px 12px; display block; align center
+- section.d2 @ 16,78,358,333.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 36px 0px 0px; display block; align center
+- span.kick "Next job" @ 16,114,358,18.9: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display block; align center
+- b.big "Bachata Lounge needs dates" @ 16,140.9,358,67.2: font 28px/33.6px w800 ls -0.3px; color rgb(29, 10, 3); margin 8px 0px 0px; display block; align center
+- span.sub "It is live, but no dates are coming up." @ 16,218.1,358,21.6: font 16px/21.6px w400 ls normal; color rgb(107, 95, 87); margin 10px 0px 0px; display block; align center
+- button.main "Add dates" @ 16,265.7,358,60: font 17px/normal w700 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 16px; pad 1px 6px; margin 26px 0px 0px; display block; align center
+- a.more "under the bell :" @ 16,347.7,358,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); margin 22px 0px 0px; display block; align center
+- b "6 more jobs" @ 101.5,347.7,81.3,17: font 14px/18.9px w900 ls normal; color rgb(185, 72, 26); display inline; align center
+- a.dmore "More: drafts, events, your profile" @ 16,392.6,358,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); margin 26px 0px 0px; display block; align center
+- span ":" @ 304.4,392.6,5.8,17: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); display inline; align center
