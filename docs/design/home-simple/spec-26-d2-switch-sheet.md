@@ -1,0 +1,54 @@
+# Spec: home-simple/26-d2-switch-sheet (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- header.hdr.alt @ 0,0,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); pad 0px 12px 0px 6px; margin -22px -16px 14px; gap 4px; display flex; align start
+- span.cal @ 6,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 13,18,30,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- rect @ 15,23,20,18: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- path @ 15,19,25,10: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.role "Organiser" @ 56,20.9,72.3,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); margin 0px 0px 0px 2px; display block; align start
+- span.bellbtn @ 218.8,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 227.8,18,26,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- path @ 231.1,20.2,19.5,21.7: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.sw "Switch" @ 266.8,9,111.2,44: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(184, 90, 20); radius 999px; pad 0px 14px 0px 5px; gap 8px; display flex; align start
+- span.logo "B" @ 271.8,14,34,34: font 15px/15px w700 ls normal; color rgb(255, 255, 255); bg rgb(143, 69, 16); border 2px solid rgb(255, 255, 255); radius 50%; display flex; align start
+- span.dot @ 358,7,22,22: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(201, 147, 26); border 2px solid rgb(255, 255, 255); radius 99px; display block; align start
+- div.sheetbg @ 0,0,390,844: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgba(0, 0, 0, 0.5); display flex; align start
+- div.sheet @ 0,421.7,390,422.3: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 20px 20px 0px 0px; pad 8px 16px 18px; display block; align left
+- div.grab @ 175,429.7,40,5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(217, 217, 217); radius 3px; margin 0px 159px 6px; display block; align left
+- h2 "Switch profile" @ 16,440.7,358,27: font 20px/27px w700 ls normal; color rgb(23, 22, 26); margin 0px 0px 8px; display block; align left
+- div.card.cur @ 16,475.7,358,72: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(253, 240, 228); border 2px solid rgb(226, 121, 42); radius 14px; pad 10px 14px; margin 0px 0px 10px; gap 12px; display flex; align left
+- span.av "B" @ 32,487.7,48,48: font 20px/27px w700 ls normal; color rgb(255, 255, 255); bg rgb(226, 121, 42); radius 50%; display flex; align left
+- span.tx @ 92,490.1,183.7,43.2: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Bachata Lounge" @ 92,490.1,183.7,21.6: font 16px/21.6px w600 ls normal; color rgb(23, 22, 26); display block; align left
+- span @ 92,511.7,183.7,21.6: font 13px/17.55px w400 ls normal; color rgb(70, 70, 70); display block; align left
+- b "Organiser" @ 92,511.7,77.2,20: font 16px/21.6px w700 ls normal; color rgb(226, 121, 42); display inline; align left
+- span.tag "Showing" @ 287.7,499.6,70.3,24.2: font 12px/16.2px w600 ls normal; color rgb(255, 255, 255); bg rgb(226, 121, 42); radius 99px; pad 4px 10px; display block; align left
+- div.card @ 16,557.7,358,84.7: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(229, 229, 229); radius 14px; pad 10px 14px; margin 0px 0px 10px; gap 12px; display flex; align left
+- span.av "A" @ 31,576.1,48,48: font 20px/27px w700 ls normal; color rgb(255, 255, 255); bg rgb(47, 107, 220); radius 50%; display flex; align left
+- span.tx @ 91,568.7,250.2,62.7: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Ana" @ 91,568.7,250.2,21.6: font 16px/21.6px w600 ls normal; color rgb(23, 22, 26); display block; align left
+- span @ 91,590.3,250.2,21.6: font 13px/17.55px w400 ls normal; color rgb(70, 70, 70); display block; align left
+- b "Dancer" @ 91,590.3,56.3,20: font 16px/21.6px w700 ls normal; color rgb(47, 107, 220); display inline; align left
+- span.fin "2 answers left � Finish your profile" @ 91,613.9,250.2,17.5: font 13px/17.55px w700 ls normal; color rgb(70, 70, 70); margin 2px 0px 0px; gap 6px; display block; align left
+- i @ 91,616.9,10,10: font 13px/17.55px w700 ls normal; color rgb(70, 70, 70); bg rgb(201, 147, 26); radius 99px; display inline-block; align left
+- span ":" @ 353.2,590,5.8,20.3: font 15px/20.25px w400 ls normal; color rgb(107, 107, 107); display block; align left
+- h3 "Add a profile" @ 16,652.5,358,17.5: font 13px/17.55px w600 ls normal; color rgb(70, 70, 70); margin 6px 0px 8px; display block; align left
+- div.card.add @ 16,678,358,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(242, 235, 251); border 1px dashed rgb(122, 69, 200); radius 14px; pad 10px 14px; margin 0px 0px 10px; gap 12px; display flex; align left
+- span.tx @ 31,690.4,310.2,39.1: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "Teacher" @ 31,690.4,310.2,21.6: font 16px/21.6px w600 ls normal; color rgb(122, 69, 200); display block; align left
+- span "Get booked for classes" @ 31,712,310.2,17.5: font 13px/17.55px w400 ls normal; color rgb(70, 70, 70); display block; align left
+- span ":" @ 353.2,699.9,5.8,20.3: font 15px/20.25px w400 ls normal; color rgb(107, 107, 107); display block; align left
+- div.card.add.dj @ 16,752,358,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(251, 234, 241); border 1px dashed rgb(207, 59, 120); radius 14px; pad 10px 14px; margin 0px 0px 10px; gap 12px; display flex; align left
+- span.tx @ 31,764.4,310.2,39.1: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b "DJ" @ 31,764.4,310.2,21.6: font 16px/21.6px w600 ls normal; color rgb(207, 59, 120); display block; align left
+- span "Get booked for nights" @ 31,786,310.2,17.5: font 13px/17.55px w400 ls normal; color rgb(70, 70, 70); display block; align left
+- span ":" @ 353.2,773.9,5.8,20.3: font 15px/20.25px w400 ls normal; color rgb(107, 107, 107); display block; align left
+- section.d2 @ 16,78,358,299.9: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 36px 0px 0px; display block; align center
+- span.kick "Next event � Fri 26 Dec" @ 16,114,358,18.9: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display block; align center
+- b.big "Friday Social" @ 16,140.9,358,33.6: font 28px/33.6px w800 ls -0.3px; color rgb(29, 10, 3); margin 8px 0px 0px; display block; align center
+- span.sub "12 tickets sold so far." @ 16,184.5,358,21.6: font 16px/21.6px w400 ls normal; color rgb(107, 95, 87); margin 10px 0px 0px; display block; align center
+- button.main "Share this event" @ 16,232.1,358,60: font 17px/normal w700 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 16px; pad 1px 6px; margin 26px 0px 0px; display block; align center
+- a.more ":" @ 16,314.1,358,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); margin 22px 0px 0px; display block; align center
+- b "All events" @ 155.1,314.1,70.4,17: font 14px/18.9px w900 ls normal; color rgb(185, 72, 26); display inline; align center
+- a.dmore "More: drafts, events, your profile" @ 16,359,358,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); margin 26px 0px 0px; display block; align center
+- span ":" @ 304.4,359,5.8,17: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); display inline; align center
