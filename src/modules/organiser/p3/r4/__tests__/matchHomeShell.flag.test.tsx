@@ -8,7 +8,7 @@ vi.mock('@/lib/featureFlags', () => ({ flags: f }));
 vi.mock('../../onboarding/GateHost', () => ({ GateHost: () => null }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: null }) }));
 vi.mock('../../screens/PageScope', () => ({ usePageScope: () => ({ pageId: null, selected: null, loading: false }) }));
-vi.mock('../R4HomeBell', () => ({ R4HomeTopBar: () => <header data-testid="r4-home-topbar" /> }));
+vi.mock('../R4HomeBell', () => ({ R4HomeTopBar: () => <header data-testid="r4-home-topbar" />, R4JobsProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>, r4HomeBellOn: () => f.switchPillV2 && f.switchSheetV2 && f.dashboardSwitchR4 }));
 vi.mock('../EventChoice', () => ({ EventChoiceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 import { R4Shell } from '../R4Shell';
 import { P3_PATHS } from '../../shell/paths';

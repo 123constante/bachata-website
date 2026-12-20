@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
@@ -44,7 +44,8 @@ const shortDay = (iso: string, fallback: string) => {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): the frozen mockup's card, lists and tile. Same model and handlers as R4HomeV2. */
-export function R4HomeMatch({ c, last, clock, jobs }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs }) {
+/** `waiting`: the old inline list, given only when the Design 2 bell is not drawn (then there is no "N more jobs" link). */
+export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs; waiting?: ReactNode }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState<V2Draft | null>(null);
@@ -188,7 +189,7 @@ export function R4HomeMatch({ c, last, clock, jobs }: { c: EventChoice; last: V2
           {hero.sub && <span className="r4d2-sub" data-testid="r4-home-sub">{hero.sub}</span>}
           <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>
           {job && job.go === 'resend' && jobs.resend.error?.id === job.id && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
-          {job && moreJobs > 0 && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
+          {job && moreJobs > 0 && !waiting && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
           {!job && hero.kind !== 'add' && <Link to={P3_PATHS.events} className="r4d2-more" data-testid="r4-home-all-events"><b>All events</b> &rsaquo;</Link>}
           {said && <span className="r4d2-said" role="status">{said}</span>}
         </section>
@@ -243,6 +244,7 @@ export function R4HomeMatch({ c, last, clock, jobs }: { c: EventChoice; last: V2
           })}
         </div>
       )}
+      {waiting && <div className="r4mh-waiting">{waiting}</div>}
       {left > 0 && (
         <Link to={PROFILE_WIZARD_PATH} className="r4mh-tile" data-testid="r4mh-profile-tile">
           <b className="r4mh-tile-n">{left}</b>

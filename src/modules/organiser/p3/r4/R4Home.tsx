@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,7 +24,7 @@ import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
 import { R4HomeV2 } from './R4HomeV2';
 import { R4HomeMatch } from './R4HomeMatch';
-import { useR4Jobs } from './useR4Jobs';
+import { R4JobsCtx, R4_NO_JOBS } from './useR4Jobs';
 import { KitLoading } from '../../ui/StateKit';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
 import { moneyQuietOf, nightMoneyOf, R4_MONEY_COPY } from './r4MoneyModel';
@@ -342,13 +342,13 @@ export function R4Home() {
   const money = nightMoneyOf(moneyRead.data, afterFace ? { occurrenceId: last!.occurrenceId ?? null, date: last!.date } : { date: nextRow?.next?.date ?? null });
   const moneyQuiet = moneyQuietOf(money);
   const m = r4HomeOf({ clock, next, door, last, money });
-  // One jobs list: the hero reads it here, the top-bar bell reads the same hook (same reads, same model).
-  const jobs = useR4Jobs(flags.organiserHomeV2 && flags.organiserMatchHome ? c.page?.id ?? null : null, { refreshOnMount: true });
+  // One jobs list (A2): R4Shell's R4JobsProvider makes the only useR4Jobs call; null = no Design 2 bell, so the old inline list stays.
+  const shared = useContext(R4JobsCtx);
 
   if (r.to) return <Navigate to={r.to} replace />;
   if ((r.loading || c.loading) && flags.organiserMatchStates && flags.organiserHomeV2 && flags.organiserMatchHome) return <KitLoading layout="form" onRetry={c.retry} testId="r4-home-loading" />;
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-home-loading" aria-busy="true"><div className="r4-skel" /><div className="r4-skel" /></div>;
-  if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} jobs={jobs} />;
+  if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} jobs={shared ?? R4_NO_JOBS} waiting={!shared && c.page ? <WaitingList rows={rows} pageId={c.page.id} short /> : null} />;
   if (flags.organiserHomeV2) return <R4HomeV2 c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} />;
   if (!c.error && c.page && rows.length === 0) return <EmptyHome pageId={c.page.id} role={c.page.role ?? null} />;
 

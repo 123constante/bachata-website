@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
-import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
+import { ORGANISER_HOME_KEY, fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import { rowsOf } from '../data/home';
 import { useP3Home } from '../data/useP3Data';
 import { todoSeriesIdsOf, todosOf } from '../model/strip';
@@ -36,8 +36,8 @@ export function r4JobsOf(i: {
   const { home, pageId } = i;
   if (!home || !pageId) return { page: [], others: [], otherCount: 0 };
   const role = home.organisers.find((o) => o.id === pageId)?.role ?? null;
-  const rows = rowsOf(home, pageId);
-  const m = r4WaitingOf({ rows, todoIds: todoSeriesIdsOf(home, pageId), requests: i.requests, editor: isJobEditor(role), invites: i.invites, noTeachers: i.noTeachers });
+  // Drafts are not jobs (spec 08 has none; the Drafts block lists every draft): the old WaitingList `short` rule.
+  const rows = rowsOf(home, pageId).filter((r) => r.lifecycle !== 'draft');
   // Uncapped: the bell caps the page and other-page rows together.
   const full = r4WaitingOf({ rows, todoIds: todoSeriesIdsOf(home, pageId), requests: i.requests, editor: isJobEditor(role), invites: i.invites, noTeachers: i.noTeachers, cap: Infinity }).items;
   const page = full.map((it) => {
@@ -92,15 +92,20 @@ export function useR4Jobs(pageId: string | null, opts: { refreshOnMount?: boolea
   const home = useP3Home();
   const qc = useQueryClient();
   const id = pageId ?? '';
-  const requests = useQuery({ queryKey: incomingAccessRequestsQueryKey(id), queryFn: () => fetchIncomingAccessRequests(id), enabled: !!pageId });
+  // Join requests: owners and managers only (the RPC throws not_authorised for a viewer, which is not a jobs failure).
+  const editor = isJobEditor(home.data?.organisers.find((o) => o.id === pageId)?.role);
+  const requests = useQuery({ queryKey: incomingAccessRequestsQueryKey(id), queryFn: () => fetchIncomingAccessRequests(id), enabled: !!pageId && editor });
   const invites = useQuery({ queryKey: waitingInvitesKey(id), queryFn: () => fetchWaitingInvites(id), enabled: !!pageId && flags.organiserClassInvites });
   const noTeachers = useQuery({ queryKey: noTeachersKey(id), queryFn: () => classesWithoutTeachers(id), enabled: !!pageId && flags.organiserNoTeachersCard });
-  // Back from a job screen: Home re-reads, so a job just done is gone.
+  // Back from a job screen (pageId turns non-null on Home): re-read, so a job just done is gone. The Home key
+  // too: place / dates / photo jobs come from it. cancelRefetch false = a first load in flight is reused, not doubled.
   useEffect(() => {
     if (!opts.refreshOnMount || !pageId) return;
-    void qc.invalidateQueries({ queryKey: incomingAccessRequestsQueryKey(pageId) });
-    if (flags.organiserClassInvites) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) });
-    if (flags.organiserNoTeachersCard) void qc.invalidateQueries({ queryKey: noTeachersKey(pageId) });
+    const keep = { cancelRefetch: false };
+    void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY }, keep);
+    void qc.invalidateQueries({ queryKey: incomingAccessRequestsQueryKey(pageId) }, keep);
+    if (flags.organiserClassInvites) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) }, keep);
+    if (flags.organiserNoTeachersCard) void qc.invalidateQueries({ queryKey: noTeachersKey(pageId) }, keep);
   }, [opts.refreshOnMount, pageId, qc]);
   const inv = flags.organiserClassInvites ? invites.data ?? null : null;
   const nt = flags.organiserNoTeachersCard ? noTeachers.data ?? null : null;
@@ -116,15 +121,15 @@ export function useR4Jobs(pageId: string | null, opts: { refreshOnMount?: boolea
     onError: (_e, inviteId) => setError({ id: inviteId, text: FAIL_COPY }),
   });
   const all = [...j.page, ...j.others];
-  const failed = (requests.isError && !requests.data) || (flags.organiserClassInvites && invites.isError && !invites.data) || (home.isError && !home.data);
+  const failed = (editor && requests.isError && !requests.data) || (flags.organiserClassInvites && invites.isError && !invites.data) || (home.isError && !home.data);
   return {
     page: j.page,
     shown: all.slice(0, R4_WAIT_CAP),
     more: Math.max(0, all.length - R4_WAIT_CAP),
     count: j.page.length + j.otherCount,
     failed,
-    loading: home.isPending || requests.isPending,
-    retry: () => { void home.refetch(); void requests.refetch(); if (flags.organiserClassInvites) void invites.refetch(); if (flags.organiserNoTeachersCard) void noTeachers.refetch(); },
+    loading: home.isPending || (editor && requests.isPending),
+    retry: () => { void home.refetch(); if (editor) void requests.refetch(); if (flags.organiserClassInvites) void invites.refetch(); if (flags.organiserNoTeachersCard) void noTeachers.refetch(); },
     pathOf: (it) => jobPathOf(it, nt),
     resend: {
       // A second tap while one is sending does nothing (no double send).
@@ -152,3 +157,7 @@ export const R4_NO_JOBS: R4Jobs = {
   page: [], shown: [], more: 0, count: 0, failed: false, loading: false, retry: () => {}, pathOf: () => null,
   resend: { run: () => {}, busyId: null, error: null, ready: null, closeReady: () => {} },
 };
+
+/** The one Home jobs list: R4JobsProvider (R4HomeBell.tsx) fills it once in R4Shell; the hero and the bell read it. No provider = no jobs. */
+export const R4JobsCtx = createContext<R4Jobs | null>(null);
+export const useR4JobsShared = (): R4Jobs => useContext(R4JobsCtx) ?? R4_NO_JOBS;

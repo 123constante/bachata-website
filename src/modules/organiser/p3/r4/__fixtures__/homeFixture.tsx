@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useContext, useMemo, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { MemoryRouter, Route, Routes, UNSAFE_LocationContext, UNSAFE_RouteContext, useSearchParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +13,8 @@ import type { V2Last } from '../r4HomeV2Model';
 import { R4Shell } from '../R4Shell';
 import { useEventChoice } from '../EventChoice';
 import { R4HomeMatch } from '../R4HomeMatch';
-import { useR4Jobs } from '../useR4Jobs';
+import { R4JobsCtx, R4_NO_JOBS } from '../useR4Jobs';
+import { WaitingList } from '../R4Home';
 
 /**
  * Test page for the flag-on Home (flag organiserMatchFixtures, route /account/p3/fixture/home?case=<case>).
@@ -83,8 +84,9 @@ export function homeFixtureClient(spec: Spec, userId?: string): QueryClient {
 
 function Body({ spec }: { spec: Spec }): ReactNode {
   const c = useEventChoice();
-  const jobs = useR4Jobs(c.page?.id ?? null);
-  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} jobs={jobs} />;
+  // The fixture route is not P3_PATHS.home, so R4Shell draws no bell and no jobs provider: the old inline list, as on a real Home with the bell off.
+  const shared = useContext(R4JobsCtx);
+  return <R4HomeMatch c={c} clock={spec.clock} last={spec.last} jobs={shared ?? R4_NO_JOBS} waiting={!shared && c.page ? <WaitingList rows={c.rows} pageId={c.page.id} short /> : null} />;
 }
 
 export default function HomeFixture() {

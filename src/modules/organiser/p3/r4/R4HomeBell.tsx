@@ -1,18 +1,43 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, ArrowUpRight, Bell } from 'lucide-react';
 import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
+import { flags } from '@/lib/featureFlags';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { usePageScope } from '../screens/PageScope';
 import { InviteReadySheet } from '../v2/ClassInvites';
-import { useR4Jobs, type R4Job, type R4Jobs } from './useR4Jobs';
+import { R4JobsCtx, useR4Jobs, useR4JobsShared, type R4Job, type R4Jobs } from './useR4Jobs';
 import './r4HomeMatch.css';
 
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
 
 /** Window event: the hero's "N more jobs under the bell" link opens the bell in the top bar. */
 export const R4_BELL_OPEN = 'r4-bell-open';
+
+/** The Design 2 top bar (and so the bell) is drawn on match Home only with all three Switch-pill flags on. */
+export const r4HomeBellOn = () => flags.switchPillV2 && flags.switchSheetV2 && flags.dashboardSwitchR4;
+
+/**
+ * The ONE useR4Jobs call for organiser Home (review BLOCK on PR 3506): R4Shell mounts it once around the top bar
+ * and the screen, so the hero and the bell share one list, one Resend busy state and one InviteReadySheet.
+ * `on` false (not Home, or no bell) = no hook, no reads, no context (screens see null). Mounting on Home = the
+ * back-from-a-job refresh (useR4Jobs refreshOnMount).
+ */
+export function R4JobsProvider({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <R4JobsOn>{children}</R4JobsOn> : <>{children}</>;
+}
+
+function R4JobsOn({ children }: { children: ReactNode }) {
+  const scope = usePageScope();
+  const jobs = useR4Jobs(scope.pageId ?? null, { refreshOnMount: true });
+  return (
+    <R4JobsCtx.Provider value={jobs}>
+      {children}
+      {jobs.resend.ready && <InviteReadySheet ready={jobs.resend.ready} onClose={jobs.resend.closeReady} />}
+    </R4JobsCtx.Provider>
+  );
+}
 
 /** The bell's dropdown (specs 11 / 12 / 13, error from 27): job rows, empty line, "and N more". */
 export function R4BellPanel({ jobs, onGo }: { jobs: R4Jobs; onGo: (it: R4Job) => void }) {
@@ -80,7 +105,6 @@ export function R4HomeBell({ jobs }: { jobs: R4Jobs }) {
         {n > 0 && <span className="r4hb-pip" data-testid="r4-bell-pip">{n}</span>}
       </button>
       {open && <R4BellPanel jobs={jobs} onGo={go} />}
-      {jobs.resend.ready && <InviteReadySheet ready={jobs.resend.ready} onClose={jobs.resend.closeReady} />}
     </div>
   );
 }
@@ -89,7 +113,7 @@ export function R4HomeBell({ jobs }: { jobs: R4Jobs }) {
 export function R4HomeTopBar() {
   const scope = usePageScope();
   const pageId = scope.pageId ?? null;
-  const jobs = useR4Jobs(pageId);
+  const jobs = useR4JobsShared();
   return (
     <header className="r4hb-hdr" data-testid="r4-home-topbar">
       <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="r4hb-cal">

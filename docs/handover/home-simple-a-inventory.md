@@ -41,3 +41,18 @@ Written before the build from origin/main (bccfa67). Paths under `src/modules/or
 | empty line / error line | 15 | yes (spec 12 words / own error line) |
 
 Coverage: 7/7 job kinds, 8/8 WaitingList states, 2/2 header versions (one replaced on Home, one untouched), 5/5 bell behaviours = 22/22.
+
+## A2 inventory (before editing, base 1f06f0b)
+
+useR4Jobs call sites (the review BLOCK: two calls = two resend states):
+- src/modules/organiser/p3/r4/R4Home.tsx:346 (hero jobs, refreshOnMount)
+- src/modules/organiser/p3/r4/R4HomeBell.tsx:92 (R4HomeTopBar, second call)
+- src/modules/organiser/p3/r4/__fixtures__/homeFixture.tsx:86 (fixture page)
+
+jobs.resend / InviteReadySheet uses:
+- R4HomeMatch.tsx:173-175 hero label / busy / run; :190 hero resend error
+- R4HomeBell.tsx:31,37,39 bell row busy / error / disabled; :69 run; :83 InviteReadySheet (bell only -> hero Resend never showed the sheet)
+- R4Home.tsx:177 InviteReadySheet in the old WaitingList (own mutation, flag-off and bell-off paths)
+- v2/ClassInvites.tsx:217, v2/UnclaimedTeachers.tsx:62,105 (other screens, untouched)
+
+After A2: one call, in R4JobsProvider (R4HomeBell.tsx), mounted once by R4Shell; hero (R4Home -> R4HomeMatch) and bell (R4HomeTopBar) read useR4JobsShared(); InviteReadySheet drawn once by the provider.

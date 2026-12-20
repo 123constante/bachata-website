@@ -38,10 +38,14 @@ describe('r4JobsOf: one jobs list (home-simple A)', () => {
     expect(j.page).toEqual([]);
     expect(j.otherCount).toBe(0);
   });
-  it('all seven kinds, in r4WaitingOf order', () => {
+  it('every kind but drafts, in r4WaitingOf order (A2: drafts live in the Drafts block, never a job)', () => {
     const goes = all7().page.map((x) => x.go);
-    expect([...goes].sort()).toEqual(['answer', 'dates', 'event', 'photo', 'place', 'resend', 'teachers']);
-    expect(goes.slice(4)).toEqual(['resend', 'teachers', 'answer']);
+    expect([...goes].sort()).toEqual(['answer', 'dates', 'photo', 'resend', 'teachers']);
+    expect(goes.slice(2)).toEqual(['resend', 'teachers', 'answer']);
+  });
+  it('a draft (with or without a place) is never a job, so it can never be both the hero and in Drafts', () => {
+    const j = r4JobsOf({ home: homeOf(org('p1', 'Main', [series('place', 'No place', { lifecycle: 'draft', place: null }), series('draft', 'Draft one', { lifecycle: 'draft', cover: null })])), pageId: 'p1', requests: [], invites: null, noTeachers: null });
+    expect(j.page).toEqual([]);
   });
   it('a viewer sees every job but join requests (SD6)', () => {
     expect(all7('viewer').page.map((x) => x.go)).not.toContain('answer');
@@ -49,7 +53,7 @@ describe('r4JobsOf: one jobs list (home-simple A)', () => {
   });
   it('flags off (null reads) drop invite and no-teacher jobs', () => {
     const j = r4JobsOf({ home: homeOf(org('p1', 'Main', SEVEN)), pageId: 'p1', requests: [], invites: null, noTeachers: null });
-    expect(j.page.map((x) => x.go).sort()).toEqual(['dates', 'event', 'photo', 'place']);
+    expect(j.page.map((x) => x.go).sort()).toEqual(['dates', 'photo']);
   });
   it('a cancelled event gives no job', () => {
     const j = r4JobsOf({ home: homeOf(org('p1', 'Main', [{ ...series('c', 'Gone', { cover: null }), lifecycle_status: 'cancelled' }])), pageId: 'p1', requests: [], invites: null, noTeachers: null });
