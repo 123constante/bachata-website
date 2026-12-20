@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const heal = vi.hoisted(() => ({ reloads: 0, allow: true }));
