@@ -41,7 +41,7 @@ export function ExtraSteps({ row, night, onDone, save = defaultSave }: Props) {
   const advance = () => { setError(null); if (last) onDone(); else setIndex(index + 1); };
   const chrome: ProfileChrome = {
     index, total: steps.length, intro: null, nightLead: 'You\'re in: ', night,
-    onBack: () => { setError(null); setIndex((i) => Math.max(0, i - 1)); },
+    onBack: () => { if (busy) return; setError(null); setIndex((i) => Math.max(0, i - 1)); },
     onBackToPick: onDone,
   };
   const next = async () => {
@@ -50,8 +50,11 @@ export function ExtraSteps({ row, night, onDone, save = defaultSave }: Props) {
     try {
       const { error: err } = await save(payloadFor(field, v));
       if (err) throw new Error(err.message);
-    } catch {
-      setError('Could not save. Please try again.');
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      setError(m.includes('bio_has_link') ? 'Please take the link or web address out of your bio.'
+        : m.includes('bio_too_long') ? 'Your bio is too long. Please shorten it.'
+        : 'Could not save. Please try again.');
       setBusy(false);
       return;
     }

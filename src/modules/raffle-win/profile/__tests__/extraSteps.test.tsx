@@ -81,6 +81,15 @@ describe('ExtraSteps', () => {
     expect(screen.getByRole('button', { name: 'Zouk' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('bio with a link: specific message, text kept', async () => {
+    const save = vi.fn(() => Promise.resolve({ error: { message: 'bio_has_link' } }));
+    render(<ExtraSteps row={{ dance_started_year: 2020, favorite_styles: ['Zouk'], looking_for_partner: true }} night={night} save={save} onDone={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Your bio'), { target: { value: 'see www.x.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Please take the link or web address out of your bio.');
+    expect((screen.getByLabelText('Your bio') as HTMLTextAreaElement).value).toBe('see www.x.com');
+  });
+
   it('Back keeps answers; Back on step 1 ends the run', async () => {
     const onDone = vi.fn();
     render(<ExtraSteps row={{}} night={night} save={ok} onDone={onDone} />);
