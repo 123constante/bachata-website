@@ -29,3 +29,39 @@ Branch `claude/home-simple-a`. Status: PARTIAL (code + tests done; browser walk 
 1. Open the PR from `claude/home-simple-a`, body with the label lines from the dispatch prompt.
 2. Walk 390x844 on the preview with organiserMatchHome + organiserHomeV2 + pill flags on.
 3. Shape survey: pages with 0/1/5/6+ jobs, owners with two pages, viewer roles.
+
+---
+
+# A2: review BLOCK on PR 3506 fixed [dt_f163b8b1fdac]
+
+Brief: brief/home-simple docs/briefs/BRIEF-home-simple-a2.md (sha 31ec095). Code commit 6dce7e5 on claude/home-simple-a.
+
+## Done
+1. HIGH, one jobs call: `R4JobsProvider` (R4HomeBell.tsx) makes the ONLY `useR4Jobs` call; R4Shell mounts it around the top bar and the screen when match Home + bell flags are on (not on pushed screens). Hero (R4Home -> R4HomeMatch) and bell (R4HomeTopBar) read `R4JobsCtx` / `useR4JobsShared()`. InviteReadySheet is drawn once by the provider, so a hero Resend now shows it. One busy state: the second tap from hero or bell is ignored. The fixture page reads the context too (no own call). Inventory: home-simple-a-inventory.md "A2 inventory".
+2. MEDIUM, bell not drawn: provider off -> context null -> R4Home passes the old inline `WaitingList short` to R4HomeMatch and jobs = R4_NO_JOBS, so the hero shows no job and there is no "N more jobs" button (also guarded by `!waiting`). Finding: with the bell off the jobs live in the old inline list only (one resend path, no duplicate of the first job in hero + list).
+3. MEDIUM, drafts: spec 08 has no draft job (hero "Next job" is a live event; drafts sit under "More: drafts, ..."). `r4JobsOf` now drops lifecycle draft rows, the old WaitingList `short` rule, so a draft can never be both the hero and in the Drafts block. Kinds left as jobs: dates, photo, resend, teachers, answer ('place' / 'event' were draft-only). Bell pip for OTHER pages still uses todosOf (counts drafts there): left as is, it is SD1's count.
+4. LOW: join-request read enabled only for isJobEditor(role); its error/pending count only for editors. Prod note: organiser_home_v1 returns only owner/manager pages (entity_members member_role IN owner, manager) and prod has 0 viewer rows, so a viewer never reaches Home today; the guard is defensive.
+5. LOW: Home mount (provider mount) also invalidates ORGANISER_HOME_KEY, with cancelRefetch false so a first load in flight is not doubled.
+
+## Real-data shape survey (prod stsdtacfauprzrdebmzg, read-only SELECT, counts only)
+- entity_members organiser roles: owner 34, manager 49, viewer 0.
+- Users holding 2+ pages (owner/manager): 4 (other-page bell rows are real).
+- Pages (owner/manager): 58; pages with 0 series: 6 (Welcome hero); max series on a page: 45 (lists over the cap exist).
+- Photo-job proxy (non-draft, non-cancelled, no cover, any age): 0 -> 52 pages, 1 -> 4, 2-5 -> 0, 6+ -> 2 (bell cap + "and N more" will be hit). Proxy over-counts: it includes archived/ended, which todoSeriesIdsOf drops.
+- Drafts: 7 series in all, on 3 pages, none with 6+.
+- Series lifecycles: live 79, ended 42, archived 671, paused 2, draft 7.
+- Not surveyed: dates jobs (needs occurrence reads), waiting invites, no-teacher classes, open join requests.
+
+## Verified
+- vitest r4 __tests__ + the other R4Shell renderers (p3/new matchCreatePicker, tickets3 ticketList.routes, profiles switchPillV2): 61 files, 2162 tests pass.
+- New `__tests__/r4HomeJobsShared.test.tsx` (10, real provider + top bar + R4HomeMatch + real InviteReadySheet): hero Resend success shows the sheet; hero Resend fail shows the error in the hero; double tap hero x2 + bell rows = one send, both say Sending; "N more jobs" opens the bell; viewer: no join read, no error line; owner gets join jobs; Home key invalidated on mount; bell flags partly off: r4HomeBellOn false, provider off = null context and no reads, inline list drawn and no "N more jobs".
+- tsc run on 6dce7e5: 0 errors (whole project).
+- check:mojibake clean.
+- npm run lint: 8 links fail (rpc-typing, years-dancing-formatter x2, wallclock-brand, journey-grid, social-word, runtime architecture, onboarding unknown-write-rpc on raffle/guestlist files); none names a branch file. Not compared against main.
+
+## Not verified
+- Browser walk 390x844: not done (brief: the planner walks it).
+- New tests were not run against the unfixed code: the shared provider API they mount did not exist before; the bug is shown by the inventory (two calls, sheet only in the bell).
+- PR 3506 body not edited and checks per job not read: the dispatch forbids gh api from here.
+- Repo .githooks were not executable in this sandbox, so pre-commit / pre-push did not run.
+- Full pre-ship not run.
