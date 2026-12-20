@@ -74,7 +74,7 @@ export function ProfileStep({ chrome, heading, canContinue, onContinue, children
           </span>
         )}
         {first && chrome.intro && <p className="text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]">{chrome.intro}</p>}
-        <h2 className={bare ? 'sr-only' : 'text-[26px] font-extrabold leading-[1.05]'}>{heading}</h2>
+        <h2 className={bare ? 'sr-only' : `text-[26px] font-extrabold leading-[1.05]${chrome.nightLead ? ' text-[#f7ecd9]' : ''}`}>{heading}</h2>
         {children}
       </main>
       {!bare && (

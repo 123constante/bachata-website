@@ -289,7 +289,7 @@ export default function RaffleWin() {
         onDone={() => void reloadAfterProfile()} onBackToPick={() => setStep('pick')} />
     );
   } else if (step === 'extras' && night) {
-    body = <ExtraSteps row={extrasRow} night={{ date: nightParts(night.startLocal).long, title: night.title }} onDone={() => setStep('share')} />;
+    body = <ExtraSteps row={extrasRow} night={{ date: (() => { const p = nightParts(night.startLocal); return `${p.long.slice(0, 3)} ${p.d} ${p.mon}`; })(), title: night.title }} onDone={() => setStep('share')} />;
   } else if (step === 'honest' && night && flags.raffleBeenHereWinner && which) {
     body = <BeenBeforeTickList organisers={which} ticked={whichTicked} busy={answering !== null} saveFailed={beenFailed}
       onToggle={(id) => setWhichTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]))}

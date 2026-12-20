@@ -113,7 +113,7 @@ export function ExtraSteps({ row, night, onDone, save = defaultSave }: Props) {
         <ProfileStep key={field} heading="Say a little about you" {...common}>
           <p className={HINT}>One or two lines. Others see this on your profile.</p>
           <textarea aria-label="Your bio" value={v.bio} maxLength={BIO_MAX} onChange={(e) => setV((p) => ({ ...p, bio: e.target.value }))}
-            className="min-h-[150px] w-full resize-none rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] bg-transparent px-[16px] py-[14px] text-[16px] leading-[1.35] text-[#f7ecd9] outline-none focus:border-[#ff5470]" />
+            className="min-h-[150px] w-full resize-none rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] bg-transparent px-[16px] py-[14px] text-[16px] leading-[1.35] text-[#f7ecd9] outline-none" />
           <span className="self-end text-[12.5px] text-[rgba(247,236,217,.68)]">{v.bio.length} / {BIO_MAX}</span>
         </ProfileStep>
       )}
