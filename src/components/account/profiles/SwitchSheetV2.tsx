@@ -1,9 +1,9 @@
-import { useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { forwardRef, useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { ChevronRight, X } from 'lucide-react';
-import { ORGANISER_AREA_HOME_PATH, type SwitcherWhere } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH, type ProfileSide, type SwitcherWhere } from '@/lib/accountRouting';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { isLeaveDirty, requestLeave } from '@/modules/areas/shared/leaveGuard';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/home/rolesApi';
@@ -13,6 +13,8 @@ import { PersonAvatar } from './PersonAvatar';
 import { flags } from '@/lib/featureFlags';
 import { SwitchPill } from './SwitchPill';
 import { useProfileSides } from './useProfileSides';
+import { useAnswersLeft, type AnswersLeft } from './answersLeft';
+import { requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 import { missingRoles, sheetCards, SWITCH_TITLE, SWITCH_WORD, type SheetCard, type SheetRole } from './switchR4Model';
 
 const SHOWING_LABEL = 'Showing';
@@ -33,22 +35,25 @@ const BENEFIT: Record<'teacher' | 'dj' | 'organiser', string> = {
   organiser: 'Sell tickets online',
 };
 
-/**
- * The fact after the role word ("3 of 7 details", "2 events live"). v1: none, only facts already
- * loaded are used. The follow-up fills this ONE place.
- */
-function statusFact(_card: SheetCard): string | undefined {
-  return undefined;
+/** The fact after the role word: "2 answers left" for a held non-organiser role with required answers left; else none. */
+function statusFact(card: SheetCard, left: AnswersLeft): string | undefined {
+  const n = card.role === 'organiser' ? undefined : left[card.role];
+  return n ? requiredLeftText(n) : undefined;
 }
 
 /** Role word (bold, role colour) plus the optional fact (grey, inherited). */
-function StatusLine({ card }: { card: SheetCard }) {
-  const f = statusFact(card);
+function StatusLine({ card, left }: { card: SheetCard; left: AnswersLeft }) {
+  const f = statusFact(card, left);
   const col = ROLE_COLOUR[card.role];
   return (
     <>
       <b style={{ color: col.fg, fontWeight: 700 }}>{col.word}</b>
-      {f ? ` \u00b7 ${f}` : ''}
+      {f && (
+        <span data-testid={`switch-sheet-v2-left-${card.key}`} style={{ display: 'block', marginTop: 2, fontWeight: 700, color: '#464646' }}>
+          <i aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: '#c9931a', marginRight: 6 }} />
+          {f} &middot; Finish your profile
+        </span>
+      )}
     </>
   );
 }
@@ -91,6 +96,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
   const dancerSide = sides.find((x) => x.kind === 'dancer');
   const dancerName = dancerSide?.kind === 'dancer' ? dancerSide.firstName : null;
   const missing = state.status === 'ready' ? missingRoles(sides, roles) : [];
+  const left = useAnswersLeft(true, dancerSide !== undefined);
 
   // Same leave-guard as the R4 sheet's rows: unsaved typing asks Discard first.
   const pick = (to: string) => (e: MouseEvent) => {
@@ -169,7 +175,7 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
                 <RoleAvatar photoUrl={c.side?.avatarUrl} name={avatarName ?? null} role={c.role} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{title}</span>
-                  <span className="block text-[13px]" style={{ color: '#464646' }}><StatusLine card={c} /></span>
+                  <span className="block text-[13px]" style={{ color: '#464646' }}><StatusLine card={c} left={left} /></span>
                 </span>
                 {c.current ? (
                   <span
@@ -212,6 +218,18 @@ function Sheet({ where, onClose, titleId }: { where: SwitcherWhere; onClose: () 
   );
 }
 
+type PillProps = { open: boolean; onOpen: () => void; side?: ProfileSide; role: 'organiser' | 'teacher' | 'dj'; hasDancer: boolean; withClient: boolean };
+/** Gold dot (home-simple C): another role (not the one on screen) has required answers left. No query client = no dot. */
+const PillWithDot = forwardRef<HTMLButtonElement, PillProps>(function PillWithDot({ withClient, hasDancer, role, ...rest }, ref) {
+  if (!withClient) return <SwitchPill ref={ref} role={role} {...rest} />;
+  return <PillWithDotInner ref={ref} role={role} hasDancer={hasDancer} {...rest} />;
+});
+const PillWithDotInner = forwardRef<HTMLButtonElement, Omit<PillProps, 'withClient'>>(function PillWithDotInner({ hasDancer, role, ...rest }, ref) {
+  const left = useAnswersLeft(true, hasDancer);
+  const dot = (['dancer', 'teacher', 'dj'] as const).some((a) => a !== role && (left[a] ?? 0) > 0);
+  return <SwitchPill ref={ref} role={role} dot={dot} {...rest} />;
+});
+
 /** "Switch profile", new look (flag switchSheetV2). Same trigger as the R4 sheet; the sheet is white, light only. */
 export function SwitchSheetV2({ where, pill: pillProp = false }: { where: SwitcherWhere; pill?: boolean }) {
   const { state } = useProfileSides();
@@ -232,7 +250,7 @@ export function SwitchSheetV2({ where, pill: pillProp = false }: { where: Switch
   return (
     <>
       {pill ? (
-        <SwitchPill ref={trigger} open={open} onOpen={() => setOpen(true)} side={pillSide} role={areaRole ?? 'organiser'} />
+        <PillWithDot ref={trigger} open={open} onOpen={() => setOpen(true)} side={pillSide} role={areaRole ?? 'organiser'} hasDancer={state.status === 'ready' && state.sides.some((s) => s.kind === 'dancer')} withClient={!!client} />
       ) : (
       <button
         ref={trigger}

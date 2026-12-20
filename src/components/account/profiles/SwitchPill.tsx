@@ -18,7 +18,7 @@ const ROLE_PILL: Record<SwitchPillRole, { fill: string; dark: string; word: stri
 };
 
 /** The top-bar trigger for Organiser (flag switchPillV2), Teacher and DJ (flag switchPillAreas): role-colour pill, round photo or initial, "Switch". */
-export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide; role?: SwitchPillRole }>(function SwitchPill({ open, onOpen, side, role = 'organiser' }, ref) {
+export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; side?: ProfileSide; role?: SwitchPillRole; dot?: boolean }>(function SwitchPill({ open, onOpen, side, role = 'organiser', dot = false }, ref) {
   const look = ROLE_PILL[role];
   const url = (side?.avatarUrl ?? '').trim();
   const [failed, setFailed] = useState(false);
@@ -30,12 +30,12 @@ export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen:
     <button
       ref={ref}
       type="button"
-      aria-label={SWITCH_TITLE}
+      aria-label={dot ? `${SWITCH_TITLE}, answers left` : SWITCH_TITLE}
       aria-haspopup="dialog"
       aria-expanded={open}
       data-testid="profile-switcher-button"
       onClick={onOpen}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, minWidth: 44, padding: '0 14px 0 5px', borderRadius: 999, border: 'none', background: look.fill, color: '#ffffff', fontSize: 15, fontWeight: 700, flex: 'none' }}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, minWidth: 44, padding: '0 14px 0 5px', borderRadius: 999, border: 'none', background: look.fill, color: '#ffffff', fontSize: 15, fontWeight: 700, flex: 'none', position: 'relative' }}
     >
       {url !== '' && !failed ? (
         <img src={url} alt="" width={34} height={34} data-testid="switch-pill-avatar-img" style={{ ...circle, objectFit: 'cover' }} onError={() => setFailed(true)} />
@@ -43,6 +43,7 @@ export const SwitchPill = forwardRef<HTMLButtonElement, { open: boolean; onOpen:
         <span aria-hidden="true" data-testid="switch-pill-avatar" style={{ ...circle, display: 'flex', alignItems: 'center', justifyContent: 'center', background: look.dark, fontSize: 15, lineHeight: 1 }}>{letter}</span>
       )}
       <span data-testid="profile-switcher-label">{SWITCH_WORD}</span>
+      {dot && <span aria-hidden="true" data-testid="switch-pill-dot" style={{ position: 'absolute', top: -2, right: -2, width: 22, height: 22, borderRadius: 99, background: '#c9931a', border: '2px solid #ffffff', boxSizing: 'border-box' }} />}
     </button>
   );
 });
