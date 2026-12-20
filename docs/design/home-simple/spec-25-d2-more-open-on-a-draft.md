@@ -1,0 +1,46 @@
+# Spec: home-simple/25-d2-more-open-on-a-draft (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- header.hdr.alt @ 0,0,390,64: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); pad 0px 12px 0px 6px; margin -22px -16px 14px; gap 4px; display flex; align start
+- span.cal @ 6,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 13,18,30,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- rect @ 15,23,20,18: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- path @ 15,19,25,10: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.role "Organiser" @ 56,20.9,72.3,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); margin 0px 0px 0px 2px; display block; align start
+- span.bellbtn @ 218.8,9,44,44: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display flex; align start
+- svg @ 227.8,18,26,26: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- path @ 231.1,20.2,19.5,21.7: font 15px/20.25px w400 ls normal; color rgb(23, 22, 26); display inline; align start
+- span.sw "Switch" @ 266.8,9,111.2,44: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(184, 90, 20); radius 999px; pad 0px 14px 0px 5px; gap 8px; display flex; align start
+- span.logo "B" @ 271.8,14,34,34: font 15px/15px w700 ls normal; color rgb(255, 255, 255); bg rgb(143, 69, 16); border 2px solid rgb(255, 255, 255); radius 50%; display flex; align start
+- span.dot @ 358,7,22,22: font 15px/20.25px w700 ls normal; color rgb(255, 255, 255); bg rgb(201, 147, 26); border 2px solid rgb(255, 255, 255); radius 99px; display block; align start
+- section.d2 @ 16,78,358,677.6: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); pad 36px 0px 0px; display block; align center
+- span.kick "Fri 26 Dec � Friday Social" @ 16,114,358,18.9: font 14px/18.9px w700 ls normal; color rgb(185, 72, 26); display block; align center
+- b.big "Put it live to sell tickets" @ 16,140.9,358,33.6: font 28px/33.6px w800 ls -0.3px; color rgb(29, 10, 3); margin 8px 0px 0px; display block; align center
+- span.sub "Dancers cant see it yet." @ 16,184.5,358,21.6: font 16px/21.6px w400 ls normal; color rgb(107, 95, 87); margin 10px 0px 0px; display block; align center
+- button.main "Put it live" @ 16,232.1,358,60: font 17px/normal w700 ls normal; color rgb(255, 255, 255); bg rgb(185, 72, 26); radius 16px; pad 1px 6px; margin 26px 0px 0px; display block; align center
+- a.dmore "More: drafts, events, your profile" @ 16,318.1,358,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); margin 26px 0px 0px; display block; align center
+- span "�" @ 301.3,318.1,12,17: font 14px/18.9px w600 ls normal; color rgb(107, 95, 87); display inline; align center
+- div.dmp @ 16,351,358,404.6: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(232, 226, 220); radius 16px; pad 6px 12px 14px; margin 14px 0px 0px; display block; align left
+- b.dml "Drafts" @ 29,370,332,17.5: font 13px/17.55px w600 ls normal; color rgb(107, 95, 87); margin 12px 0px 2px; display block; align left
+- div.dmr @ 29,389.5,332,56: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 10px; display flex; align left
+- div.grow @ 29,398.6,248,37.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b.name "Friday Social" @ 29,398.6,248,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); display block; align left
+- span.meta "Draft � Fri 26 Dec" @ 29,418.9,248,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- button.btn.del "Delete" @ 287,395.5,74,44: font 14px/normal w700 ls normal; color rgb(179, 38, 30); bg rgb(255, 255, 255); border 2px solid rgb(179, 38, 30); radius 12px; pad 0px 14px; display block; align center
+- b.dml "Coming up" @ 29,457.5,332,17.5: font 13px/17.55px w600 ls normal; color rgb(107, 95, 87); margin 12px 0px 2px; display block; align left
+- div.dmr @ 29,477.1,332,56: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 10px; display flex; align left
+- div.grow @ 29,486.2,251.1,37.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b.name "Friday Social" @ 29,486.2,251.1,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); display block; align left
+- span.meta "Fri 26 Dec � 12 sold :" @ 29,506.4,251.1,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- button.btn "Share" @ 290.1,483.1,70.9,44: font 14px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 14px; display block; align center
+- div.dmr @ 29,533.1,332,56: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); border 1px solid rgb(232, 226, 220); gap 10px; display flex; align left
+- div.grow @ 29,542.7,251.1,37.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b.name "Sunday Sensual Night" @ 29,542.7,251.1,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); display block; align left
+- span.meta "Sun 28 Dec � 4 sold :" @ 29,562.9,251.1,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- button.btn "Share" @ 290.1,539.6,70.9,44: font 14px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 14px; display block; align center
+- b.dml "Your profile" @ 29,601.1,332,17.5: font 13px/17.55px w600 ls normal; color rgb(107, 95, 87); margin 12px 0px 2px; display block; align left
+- div.dmr @ 29,620.6,332,56: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); gap 10px; display flex; align left
+- div.grow @ 29,629.7,248.8,37.8: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display block; align left
+- b.name "2 answers left" @ 29,629.7,248.8,20.3: font 15px/20.25px w700 ls normal; color rgb(23, 22, 26); display block; align left
+- span.meta "Finish your profile" @ 29,650,248.8,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align left
+- button.btn "Finish" @ 287.8,626.6,73.2,44: font 14px/normal w700 ls normal; color rgb(185, 72, 26); bg rgb(255, 255, 255); border 2px solid rgb(185, 72, 26); radius 12px; pad 0px 14px; display block; align center
+- button.quiet2 "+ New event" @ 29,692.6,332,48: font 15px/normal w700 ls normal; color rgb(23, 22, 26); bg rgb(255, 255, 255); border 1px solid rgb(216, 208, 200); radius 14px; pad 1px 6px; margin 16px 0px 0px; display block; align center
