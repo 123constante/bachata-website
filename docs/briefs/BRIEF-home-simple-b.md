@@ -7,7 +7,7 @@ Repo: 123constante/bachata-website. Base: origin/main AFTER job A is merged (che
 Plan source: plans/FEATURE-home-simple.md (SD1-SD9 accepted, done sentences, critic gaps). Owner 2026-12-20: "build this". NO new switch; flag organiserMatchHome stays. No database change.
 
 ## What main lacks
-- One hero card with one button for every Home state; a "More: drafts, events, your profile" row (Drafts+Delete, Coming up+Share, Your profile+Finish, + New event).
+- One hero card with one button for every Home state; a "More: drafts, events, your profile" row (Drafts+Delete, Coming up+Share, Your profile+Finish, + New event). -- grep: R4HomeMore
 
 ## What to build
 0. Write INVENTORY.md first (docs/handover/home-simple-b-inventory.md): every face of r4HomeV2Of (night / before / after / empty, payouts, draft-to-live, saleoff), every button and link on R4HomeMatch today, each with file:line. Build only after it exists; report coverage at the end.
