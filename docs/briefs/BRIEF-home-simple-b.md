@@ -1,9 +1,9 @@
 # BRIEF: Organiser Home job B: one hero card per state, More row (Design 2)
 
 Brief-version: 2
-Design: https://claude.ai/artifact/JMCTuiPTPHWs5xcVH1vs1G (mockup v15, FROZEN, look = Design 2; page source docs/design/home-simple/mockup.html.md; exact CSS, sizes and text per state: docs/design/home-simple/spec-*.md). This job builds specs 07-10, 14-25 (hero card, More row; top bar and bell are job A, already merged). Build from the spec files, never from a description. Today and Design 1 faces are the OLD look: do not build them.
+Design: https://claude.ai/artifact/JMCTuiPTPHWs5xcVH1vs1G (mockup v15, FROZEN, look = Design 2; page source docs/design/home-simple/mockup.html.md; exact CSS, sizes and text per state: docs/design/home-simple/spec-*.md). This job builds specs 07-10, 14-25 (hero card, More row; top bar and bell are job A, on branch claude/home-simple-a / PR 3506, NOT yet in main). Build from the spec files, never from a description. Today and Design 1 faces are the OLD look: do not build them.
 Size: 8 files, about 800 lines
-Repo: 123constante/bachata-website. Base: origin/main AFTER job A is merged (check: grep useR4Jobs). Branch claude/home-simple-b, one PR. Push and report. Never merge or approve.
+Repo: 123constante/bachata-website. Base: the existing branch claude/home-simple-a (PR 3506, job A already on it; check: grep useR4Jobs). Add commits on top of it, no new branch, no new PR (owner decision 2026-12-20: Home must not go live half-built because the flags are on in prod). Push and report. Never merge or approve.
 Plan source: plans/FEATURE-home-simple.md (SD1-SD9 accepted, done sentences, critic gaps). Owner 2026-12-20: "build this". NO new switch; flag organiserMatchHome stays. No database change.
 
 ## What main lacks
