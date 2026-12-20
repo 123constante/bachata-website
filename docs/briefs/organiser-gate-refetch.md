@@ -9,7 +9,7 @@ Design: none (no screen changes; behaviour only)
 Follow-up to merged PR 3500. When the server returns profile_incomplete but the page thinks the dancer profile is complete (stale cache), FinishFirst (src/modules/organiser/self-signup/SelfSignupPage.tsx ~line 64) navigates to /finish-profile without refreshing the profile-completion query; /finish-profile then shows "done" + Continue and the person loops back to a refused who step. Fix the loop.
 
 ## What main lacks
-- refetch of profile completion before FinishFirst navigates -- grep: completion.refetch
+- refetch of profile completion before FinishFirst navigates -- grep: refetchedOnce
 
 ## Files
 - src/modules/organiser/self-signup/SelfSignupPage.tsx
@@ -18,7 +18,7 @@ Follow-up to merged PR 3500. When the server returns profile_incomplete but the 
 
 ## What to build
 1. In FinishFirst, before navigating to finishProfileHref(START_ORGANISER_PATH), refetch/invalidate the profile-completion query (useProfileCompletion) so /finish-profile sees the real state. Typed input must not be lost; never show the loading skeleton during the refetch (data stays).
-2. If after refetch the page now says the profile is incomplete, the existing DancerProfileGate sends them to Finish; if it still says complete while the server refused, show the existing refusal screen again (no infinite redirect): FinishFirst refetches at most once per refusal.
+2. If after refetch the page now says the profile is incomplete, the existing DancerProfileGate sends them to Finish; if it still says complete while the server refused, show the existing refusal screen again (no infinite redirect): FinishFirst refetches at most once per refusal (name the guard refetchedOnce).
 3. Fix the vacuous double-tap test in selfSignup.test.tsx ("double tap ... sends one save"): the second click must hit a live button (fire both clicks synchronously before the step changes, or re-query) and the test must FAIL if the inFlight guard is removed (prove by temporarily removing it).
 4. Clear the module-level sentToFinish flag in startOrganiserGate.ts on sign-out (or key it by user id) so a second person on the same tab never sees "Step 2 of 2".
 5. Tests: stale-completion refusal refetches once then shows refusal; sign-out clears the flag.
