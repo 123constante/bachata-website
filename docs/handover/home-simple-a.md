@@ -14,7 +14,8 @@ Branch `claude/home-simple-a`. Status: PARTIAL (code + tests done; browser walk 
 
 ## Verified
 - vitest `src/modules/organiser/p3/r4/__tests__`: all pass (2108 before new file + 20 new).
-- tsc run on bb1e36d: 0 errors.
+- tsc run on ecb32d8: 0 errors in branch files.
+- Pre-push full vitest: first push blocked by G1 guard (short day literals in useR4Jobs.ts, fixed ecb32d8) and tests/integrityCouldNotRun.test.ts, which fails only because the sandbox sets NODE_PATH to a global node_modules with typescript (passes with NODE_PATH empty); final push ran with NODE_PATH empty.
 - check:mojibake: clean.
 
 ## Not verified
