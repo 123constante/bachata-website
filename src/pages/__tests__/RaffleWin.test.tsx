@@ -25,7 +25,8 @@ vi.mock('@/modules/raffle-win/profile/ProfileSteps', () => ({
 const N1 = { occurrence_id: 'o1', title: 'Friday Bachata', start_local: '2026-12-04T20:00:00', venue_name: 'Bar', public_event_id: 'e1' };
 const claim = (win: Record<string, unknown> = { id: 'w1', state: 'claimed' }, nights: unknown[] = [N1]) =>
   ({ data: { ok: true, win, open_nights: nights, first_name: 'Ana' }, error: null });
-const FULL = { profile_id: 'p', avatar_url: 'a', first_name: 'Ana', dance_role: 'Lead', based_city_id: 'c', nationality: 'ES', languages: ['en'] };
+const FULL = { profile_id: 'p', avatar_url: 'a', first_name: 'Ana', dance_role: 'Lead', based_city_id: 'c', nationality: 'ES', languages: ['en'], dance_started_year: 2020, favorite_styles: ['Zouk'], looking_for_partner: true, bio: 'hi' };
+
 const lockOk = { data: { ok: true, win: { qr_token: 'qq', night: N1 } }, error: null };
 
 function setup(map: Record<string, unknown>) {
@@ -98,7 +99,18 @@ describe('RaffleWin orchestrator', () => {
     expect(h.invoke).toHaveBeenCalledWith('raffle-win-email', { body: { win_id: 'w1' } });
     expect(h.navigate).toHaveBeenCalledWith('/app/home', { replace: true });
   });
+  it('extras unanswered: 4 skippable steps show after the lock, then share', async () => {
+    const { dance_started_year: _a, favorite_styles: _b, looking_for_partner: _c, bio: _d, ...CORE } = FULL;
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: CORE, error: null }, raffle_win_lock_v2: lockOk });
+    h.invoke.mockResolvedValue({ data: { ok: true, status: 'sent' }, error: null });
+    go(); await pickAndLock(); await confirm();
+    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    for (let i = 0; i < 4; i++) fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    fireEvent.click(await screen.findByRole('button', { name: /skip, show my qr/i }));
+    expect(h.navigate).toHaveBeenCalledWith('/app/home', { replace: true });
+  });
   it('email failure does not block', async () => {
+
     setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: FULL, error: null }, raffle_win_lock_v2: lockOk });
     h.invoke.mockRejectedValue(new Error('down'));
     go(); await pickAndLock(); await confirm();
