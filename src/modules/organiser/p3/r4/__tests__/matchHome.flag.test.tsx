@@ -42,22 +42,25 @@ describe('organiserMatchHome', () => {
     match(choice([row('a', '2026-12-11')]), 'night');
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Scan tickets at the door');
     await waitFor(() => expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 of 12 are in.'));
-    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Open door scanner');
+    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Open door mode');
     expect(screen.getByText('See who is in')).toBeTruthy();
-    expect(screen.getByText('Next 3 events')).toBeTruthy();
-    expect(screen.getByText('answers left')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('r4-home-more'));
+    expect(screen.getByText('Coming up')).toBeTruthy();
+    expect(screen.getByText('3 answers left')).toBeTruthy();
   });
   it('after: send-the-next-one card with came-in and sold', () => {
     stripe.row = { charges_enabled: true };
     match(choice([row('a', '2026-12-18')]), 'after', last);
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Send the next one to your group chats');
-    expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 came in. 12 tickets sold.');
+    expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 came in.');
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Share your next event');
   });
   it('sales off: tag instead of a sold number', () => {
     match(choice([row('a', '2026-12-14')]));
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Turn on ticket sales');
-    expect(screen.getByText('Sales off')).toBeTruthy();
+    expect(screen.getByTestId('r4-home-primary').textContent).toBe('Set up payouts');
+    fireEvent.click(screen.getByTestId('r4-home-more'));
+    expect(screen.getByText('Sales off', { exact: false })).toBeTruthy();
     expect(screen.getByTestId('r4v2-row').textContent).not.toMatch(/\d+ sold/);
     expect(door).not.toHaveBeenCalled();
   });
@@ -65,8 +68,9 @@ describe('organiserMatchHome', () => {
     stripe.row = { charges_enabled: true };
     door.mockResolvedValue({ result: 'ok', totalCount: 4, inCount: 0 });
     match(choice([row('a', '2026-12-14')]));
-    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/^Ev aMon 14 Dec \u00b7 4 soldShare$/));
-    expect(document.querySelectorAll('.r4mh-list').length).toBe(1);
+    fireEvent.click(screen.getByTestId('r4-home-more'));
+    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/^Ev aMon 14 Dec \u00b7 4 sold \u203aShare$/));
+    expect(screen.getAllByTestId('r4v2-list').length).toBe(1);
     fireEvent.click(screen.getByTestId('r4mh-share'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0][0]).toBe('Ev a');
