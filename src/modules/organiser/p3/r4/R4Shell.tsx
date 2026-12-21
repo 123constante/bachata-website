@@ -9,6 +9,7 @@ import { switchBadgeOf } from '../model/strip';
 import { isPushed } from '../shell/pushed';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EventChoiceProvider } from './EventChoice';
+import { R4HomeTopBar, R4JobsProvider, r4HomeBellOn } from './R4HomeBell';
 import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from './r4Model';
 import '../theme/p3.css';
 import './r4.css';
@@ -142,12 +143,17 @@ export function R4Shell() {
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>
         )}
+        {/* One jobs list for Home (home-simple A2): the provider stays mounted; it reads only on match Home with the bell. */}
+        <R4JobsProvider on={matchHome && !pushed && r4HomeBellOn()}>
         {pushed ? <Outlet /> : (
           <>
             {!matchHome && !matchEvents && <R4Header />}
+            {/* Design 2 (home-simple job A): Home gets its own top bar with the jobs bell; every other tab keeps R4Header. */}
+            {matchHome && r4HomeBellOn() && <R4HomeTopBar />}
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
+        </R4JobsProvider>
         {!bare && !matchEvent && (
         <nav className={(youTabs || matchHome || matchEvents) ? ((matchHome || matchEvents) ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (

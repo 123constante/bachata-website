@@ -153,7 +153,7 @@ export const R4_WAIT_CAP = 5;
  * Then join requests (owners and managers only). Refunds are not here: no refund-request read
  * exists (every refund is the owner's own move on an order).
  */
-export function r4WaitingOf(i: { rows: readonly R4WaitRow[]; todoIds: ReadonlySet<string>; requests: readonly R4WaitRequest[] | null; editor: boolean; invites?: readonly WaitingInvite[] | null; noTeachers?: readonly NoTeacherClass[] | null }): R4WaitModel {
+export function r4WaitingOf(i: { rows: readonly R4WaitRow[]; todoIds: ReadonlySet<string>; requests: readonly R4WaitRequest[] | null; editor: boolean; invites?: readonly WaitingInvite[] | null; noTeachers?: readonly NoTeacherClass[] | null; cap?: number }): R4WaitModel {
   const items: R4WaitItem[] = [];
   for (const r of i.rows) {
     if (!i.todoIds.has(r.id)) continue;
@@ -184,5 +184,5 @@ export function r4WaitingOf(i: { rows: readonly R4WaitRow[]; todoIds: ReadonlySe
     }
   }
   const n = items.length;
-  return { heading: `${n} ${n === 1 ? 'thing' : 'things'} waiting for you`, items: items.slice(0, R4_WAIT_CAP), more: Math.max(0, n - R4_WAIT_CAP) };
+  return { heading: `${n} ${n === 1 ? 'thing' : 'things'} waiting for you`, items: items.slice(0, i.cap ?? R4_WAIT_CAP), more: Math.max(0, n - (i.cap ?? R4_WAIT_CAP)) };
 }

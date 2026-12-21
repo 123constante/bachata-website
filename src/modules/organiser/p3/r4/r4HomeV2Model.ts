@@ -58,10 +58,27 @@ export const V2_COPY = {
   draftDoor: 'Publish this night first.',
 } as const;
 
+/** Design 2 Home (specs 07-27): the hero and the More row. Wording uses "event" (TASTE 2026-12-08). */
+export const D2_COPY = {
+  welcome: 'Welcome', firstBig: 'Add your first event', nextBig: 'Add your next event', addSub: 'It takes about two minutes.', add: 'Add an event',
+  viewerEmptyBig: 'No events coming up', viewerEmptySub: 'The page owner adds events.',
+  nextEvent: 'Next event', share: 'Share this event', allEvents: 'All events',
+  doorBig: 'Scan tickets at the door', door: 'Open door mode', whoIsIn: 'See who is in',
+  lastNight: 'last night', afterBig: 'Send the next one to your group chats', afterShare: 'Share your next event', afterAdd: 'Add your next event',
+  liveBig: 'Put it live to sell tickets', liveSub: 'Dancers can\u2019t see it yet.', live: 'Put it live', coverSub: 'Add a cover photo first.', cover: 'Add a cover photo',
+  salesOffBig: 'Turn on ticket sales', salesOffSub: 'People can\u2019t buy tickets for your events yet.', salesOff: 'Set up payouts',
+  more: 'More: drafts, events, your profile', drafts: 'Drafts', draftMeta: 'Draft', untitled: 'Untitled event', delete: 'Delete', ownerOnly: 'Only the owner can delete a draft.',
+  comingUp: 'Coming up', noneComingUp: 'No events coming up.', profile: 'Your profile', profileMeta: 'Finish your profile', finish: 'Finish', newEvent: '+ New event',
+} as const;
+
 const num = (n: number | null) => (n === null ? null : String(n));
 
+/** Two events on one date: date, then name, then series id (stable). */
+export const byDateThenName = (a: { date: string; name: string; seriesId: string }, b: { date: string; name: string; seriesId: string }): number =>
+  a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.name !== b.name ? a.name.localeCompare(b.name) : a.seriesId < b.seriesId ? -1 : a.seriesId > b.seriesId ? 1 : 0;
+
 export function r4HomeV2Of(i: V2Input): V2Model {
-  const upcoming = i.nights.filter((n) => n.date >= i.today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const upcoming = i.nights.filter((n) => n.date >= i.today).sort(byDateThenName);
   const salesOff = i.sales === 'off';
   const hero = salesOff && i.canPayouts;
   // Sales off and the role cannot set up payouts: no numbers anywhere (they could not act on them).

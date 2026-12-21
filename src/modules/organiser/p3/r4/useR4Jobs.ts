@@ -1,0 +1,163 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { flags } from '@/lib/featureFlags';
+import { ORGANISER_HOME_KEY, fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
+import { rowsOf } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
+import { todoSeriesIdsOf, todosOf } from '../model/strip';
+import { P3_PATHS } from '../shell/paths';
+import { FAIL_COPY, classesWithoutTeachers, fetchWaitingInvites, inviteMessage, joinLink, noTeachersKey, resendClassInvite, waitingInvitesKey, type NoTeacherClass, type WaitingInvite } from '../v2/ClassInvites';
+import { R4_WAIT_CAP, inviteDateLabel, r4WaitingOf, type R4WaitItem } from './r4Model';
+
+const SHORT_DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
+const SHORT_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));
+/** "Fri 11 Dec" from an ISO date; the text itself when it is not ISO. */
+function shortJobDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${SHORT_DOW[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT_MON[d.getUTCMonth()]}`;
+}
+
+/** A bell row: a job on this page (same words and destination as the old Waiting row) or one other page's to-dos. */
+export type R4Job = R4WaitItem | { key: string; title: string; detail: string; action: string; go: 'page'; id: string };
+
+/** Who may answer a join request (owner click 2026-12-20, SD6): owners and managers. */
+const isJobEditor = (role: string | null | undefined) => role === 'owner' || role === 'manager';
+
+/**
+ * The jobs list, pure: this page's r4WaitingOf list (all seven kinds), the match-Home
+ * invite words, then one row per OTHER page with to-dos (SD1). Shared by the hook and the tests.
+ */
+export function r4JobsOf(i: {
+  home: OrganiserHome | undefined; pageId: string | null; requests: readonly { requestId: string; requesterEmail: string | null }[] | null;
+  invites: readonly WaitingInvite[] | null; noTeachers: readonly NoTeacherClass[] | null;
+}): { page: R4Job[]; others: R4Job[]; otherCount: number } {
+  const { home, pageId } = i;
+  if (!home || !pageId) return { page: [], others: [], otherCount: 0 };
+  const role = home.organisers.find((o) => o.id === pageId)?.role ?? null;
+  // Drafts are not jobs (spec 08 has none; the Drafts block lists every draft): the old WaitingList `short` rule.
+  const rows = rowsOf(home, pageId).filter((r) => r.lifecycle !== 'draft');
+  // Uncapped: the bell caps the page and other-page rows together.
+  const full = r4WaitingOf({ rows, todoIds: todoSeriesIdsOf(home, pageId), requests: i.requests, editor: isJobEditor(role), invites: i.invites, noTeachers: i.noTeachers, cap: Infinity }).items;
+  const page = full.map((it) => {
+    const v = it.go === 'resend' ? (i.invites ?? []).find((x) => x.invite_id === it.id) : undefined;
+    return v ? { ...it, title: `${v.display_name} hasn\u2019t joined yet`, detail: `Teaching ${v.class_title} at ${v.event_name} on ${shortJobDay(v.next_date)}.${v.status === 'expired' ? ' Their link has expired.' : ''}` } : it;
+  });
+  const others: R4Job[] = [];
+  let otherCount = 0;
+  for (const o of home.organisers) {
+    if (o.id === pageId) continue;
+    const n = todosOf(home, o.id);
+    if (n <= 0) continue;
+    otherCount += n;
+    others.push({ key: `o-${o.id}`, title: `${o.name || 'Your other'} page`, detail: `${n} ${n === 1 ? 'thing needs' : 'things need'} you there.`, action: 'Open', go: 'page', id: o.id });
+  }
+  return { page, others, otherCount };
+}
+
+/** Where a job row goes (the old WaitingList's destinations). Resend runs in place, so it has none. */
+export function jobPathOf(it: R4Job, noTeachers: readonly NoTeacherClass[] | null): string | null {
+  switch (it.go) {
+    case 'resend': return null;
+    case 'teachers': { const c = (noTeachers ?? []).find((x) => x.occurrence_id === it.id); return c ? P3_PATHS.eventNight(c.series_id, c.occurrence_id) : null; }
+    case 'answer': return `${P3_PATHS.youTeam}?answer=${encodeURIComponent(it.id)}`;
+    case 'place': return P3_PATHS.eventEdit(it.id);
+    case 'dates': return P3_PATHS.eventAll(it.id);
+    case 'photo': return P3_PATHS.eventDetails(it.id);
+    case 'page': return `${P3_PATHS.youSwitch}?o=${encodeURIComponent(it.id)}`;
+    default: return P3_PATHS.event(it.id);
+  }
+}
+
+export interface R4Jobs {
+  /** This page's jobs, whole list (the hero shows the first). */
+  page: R4Job[];
+  /** Bell rows: this page's jobs then other pages, capped at R4_WAIT_CAP. */
+  shown: R4Job[];
+  /** "and N more" under the bell rows. */
+  more: number;
+  /** The pip: this page's jobs plus other pages' to-dos (SD1). 0 = no pip. */
+  count: number;
+  /** A jobs read failed and there is no last known list: never a false 0. */
+  failed: boolean;
+  loading: boolean;
+  retry: () => void;
+  pathOf: (it: R4Job) => string | null;
+  resend: { run: (id: string) => void; busyId: string | null; error: { id: string; text: string } | null; ready: { name: string; message: string } | null; closeReady: () => void };
+}
+
+/** One jobs list for organiser Home: the hero and the bell both read this (same cached reads, same pure model). */
+export function useR4Jobs(pageId: string | null, opts: { refreshOnMount?: boolean } = {}): R4Jobs {
+  const home = useP3Home();
+  const qc = useQueryClient();
+  const id = pageId ?? '';
+  // Join requests: owners and managers only (the RPC throws not_authorised for a viewer, which is not a jobs failure).
+  const editor = isJobEditor(home.data?.organisers.find((o) => o.id === pageId)?.role);
+  const requests = useQuery({ queryKey: incomingAccessRequestsQueryKey(id), queryFn: () => fetchIncomingAccessRequests(id), enabled: !!pageId && editor });
+  const invites = useQuery({ queryKey: waitingInvitesKey(id), queryFn: () => fetchWaitingInvites(id), enabled: !!pageId && flags.organiserClassInvites });
+  const noTeachers = useQuery({ queryKey: noTeachersKey(id), queryFn: () => classesWithoutTeachers(id), enabled: !!pageId && flags.organiserNoTeachersCard });
+  // Back from a job screen (pageId turns non-null on Home): re-read, so a job just done is gone. The Home key
+  // too: place / dates / photo jobs come from it. cancelRefetch false = a first load in flight is reused, not doubled.
+  useEffect(() => {
+    if (!opts.refreshOnMount || !pageId) return;
+    const keep = { cancelRefetch: false };
+    void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY }, keep);
+    void qc.invalidateQueries({ queryKey: incomingAccessRequestsQueryKey(pageId) }, keep);
+    if (flags.organiserClassInvites) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) }, keep);
+    if (flags.organiserNoTeachersCard) void qc.invalidateQueries({ queryKey: noTeachersKey(pageId) }, keep);
+  }, [opts.refreshOnMount, pageId, qc]);
+  const inv = flags.organiserClassInvites ? invites.data ?? null : null;
+  const nt = flags.organiserNoTeachersCard ? noTeachers.data ?? null : null;
+  const j = useMemo(() => r4JobsOf({ home: home.data, pageId, requests: requests.data ?? null, invites: inv, noTeachers: nt }), [home.data, pageId, requests.data, inv, nt]);
+  const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const resend = useMutation({
+    mutationFn: (inviteId: string) => resendClassInvite(inviteId),
+    onSuccess: (l, inviteId) => {
+      const v = (invites.data ?? []).find((x) => x.invite_id === inviteId);
+      if (v) setReady({ name: v.display_name, message: inviteMessage({ name: v.display_name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) });
+    },
+    onError: (_e, inviteId) => setError({ id: inviteId, text: FAIL_COPY }),
+  });
+  const all = [...j.page, ...j.others];
+  const failed = (editor && requests.isError && !requests.data) || (flags.organiserClassInvites && invites.isError && !invites.data) || (home.isError && !home.data);
+  return {
+    page: j.page,
+    shown: all.slice(0, R4_WAIT_CAP),
+    more: Math.max(0, all.length - R4_WAIT_CAP),
+    count: j.page.length + j.otherCount,
+    failed,
+    loading: home.isPending || (editor && requests.isPending),
+    retry: () => { void home.refetch(); if (editor) void requests.refetch(); if (flags.organiserClassInvites) void invites.refetch(); if (flags.organiserNoTeachersCard) void noTeachers.refetch(); },
+    pathOf: (it) => jobPathOf(it, nt),
+    resend: {
+      // A second tap while one is sending does nothing (no double send).
+      run: (inviteId) => { if (resend.isPending) return; setError(null); resend.mutate(inviteId); },
+      busyId: resend.isPending ? resend.variables ?? null : null,
+      error,
+      ready,
+      closeReady: () => { setReady(null); if (pageId) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) }); },
+    },
+  };
+}
+
+/** The Design 2 hero for the first job (spec 08 / 09): big line, sub line, button word. */
+export function jobHeroOf(it: R4Job): { big: string; sub: string; button: string } {
+  switch (it.go) {
+    case 'dates': return { big: `${it.title} needs dates`, sub: 'It is live, but no dates are coming up.', button: it.action };
+    case 'photo': return { big: `${it.title} needs a photo`, sub: 'It is the first thing dancers see.', button: it.action };
+    case 'place': return { big: `${it.title} needs a place`, sub: 'It needs a place before it can go live.', button: it.action };
+    default: return { big: it.title, sub: it.detail, button: it.action };
+  }
+}
+
+/** No jobs, nothing loading: a stand-in for screens and tests that draw Home without the reads. */
+export const R4_NO_JOBS: R4Jobs = {
+  page: [], shown: [], more: 0, count: 0, failed: false, loading: false, retry: () => {}, pathOf: () => null,
+  resend: { run: () => {}, busyId: null, error: null, ready: null, closeReady: () => {} },
+};
+
+/** The one Home jobs list: R4JobsProvider (R4HomeBell.tsx) fills it once in R4Shell; the hero and the bell read it. No provider = no jobs. */
+export const R4JobsCtx = createContext<R4Jobs | null>(null);
+export const useR4JobsShared = (): R4Jobs => useContext(R4JobsCtx) ?? R4_NO_JOBS;

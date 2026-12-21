@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
-import { shortDate } from '@/modules/organiser/home/homeView';
 import { useProfileProgress, PROFILE_WIZARD_PATH } from '@/modules/organiser/shared/profileProgress';
 import { dayWord } from '../model';
 import { fetchDoorNight } from '../dash/pastNights';
@@ -15,11 +14,14 @@ import { P3_PATHS } from '../shell/paths';
 import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
-import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
+import { byDateThenName, D2_COPY, r4HomeV2Of, type V2Last, type V2Night } from './r4HomeV2Model';
 import { r4StripeCardOf } from './r4StripeCardModel';
 import { DeleteDraftSheet } from './DeleteDraftSheet';
+import { R4HomeMore } from './R4HomeMore';
 import { draftsOf, type V2Draft } from './r4HomeV2Model';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
+import { R4_BELL_OPEN } from './R4HomeBell';
+import { jobHeroOf, type R4Jobs } from './useR4Jobs';
 import './r4HomeMatch.css';
 
 /** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
@@ -41,8 +43,9 @@ const shortDay = (iso: string, fallback: string) => {
 };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): the frozen mockup's card, lists and tile. Same model and handlers as R4HomeV2. */
-export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; waiting: ReactNode }) {
+/** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): Design 2 (mockup v15) one hero card per state + the More row. Same model and handlers as R4HomeV2. */
+/** `waiting`: the old inline list, given only when the Design 2 bell is not drawn (then there is no "N more jobs" link). */
+export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs; waiting?: ReactNode }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState<V2Draft | null>(null);
@@ -62,7 +65,7 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
       ? raw.map((d) => ({ occ: d.occurrence_id as string | null, date: d.occurrence_date as string, cancelled: d.lifecycle_status === 'cancelled' }))
       : r.next ? [{ occ: null, date: r.next.date, cancelled: r.next.status === 'cancelled' }] : [];
     return dates.filter((d) => !d.cancelled && d.date >= today).map((d) => ({ r, ...d }));
-  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }).sort((a, b) => byDateThenName({ date: a.date, name: a.r.name, seriesId: a.r.id }, { date: b.date, name: b.r.name, seriesId: b.r.id }));
   const readable = nights0.filter((n) => n.r.lifecycle !== 'draft').slice(0, 3);
   const reads = useQueries({
     queries: readable.map((n) => ({
@@ -98,59 +101,78 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
 
-  // The card: one of the Stripe set-up cards, the draft card, or the V2 face re-worded for the mockup.
+
+  // Payouts cards: one of the Stripe set-up cards (r4StripeCardOf), or connected but payouts off (r4StripeCardOf only says so behind organiserGuardsB).
   const st = r4StripeCardOf({ flagOn: flags.stripeNudgeV2, role: page?.role ?? null, loaded: stripe.query.isSuccess, hasNight: true, row: stripe.query.data });
   const stripeRow = (stripe.query.data ?? {}) as { details_submitted?: unknown };
-  const faceOk = (m.face === 'selling' || m.face === 'saleoff') && !focusNight?.draft;
-  // Connected but payouts off: r4StripeCardOf only says so behind organiserGuardsB, so this screen builds that card itself.
-  const payoutsOff = faceOk && flags.stripeNudgeV2 && canPayouts && stripe.query.isSuccess && stripeStateOf(stripe.query.data) === 'connected' && (stripe.query.data as { payouts_enabled?: unknown } | null)?.payouts_enabled === false;
-  const stripeCard = faceOk && st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : payoutsOff ? ({ kind: 'more', title: '', body: null, pct: null, button: '' } as const) : null;
+  const role = page?.role ?? null;
+  // SD6: a viewer (not owner / manager) gets the next event only: no Add, no Delete, no jobs, no payouts.
+  const viewer = !!page && role !== 'owner' && role !== 'manager';
+  const hasEvent = m.face !== 'none';
+  const payoutsOff = hasEvent && flags.stripeNudgeV2 && canPayouts && stripe.query.isSuccess && stripeStateOf(stripe.query.data) === 'connected' && (stripe.query.data as { payouts_enabled?: unknown } | null)?.payouts_enabled === false;
+  const stripeCard = viewer || !hasEvent ? null : st && (st.kind !== 'more' || flags.organiserTicketing) && st.kind !== 'not_started' ? st : payoutsOff ? ({ kind: 'more', title: '', body: null, pct: null, button: '' } as const) : null;
   const needsMore = stripeCard?.kind === 'more' && stripeRow.details_submitted !== true;
-  const draftRow = m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
-  const kickerWhen = focusNight ? (focusNight.date === today ? 'Tonight' : shortDate(focusNight.date, today)) : '';
-  let card: { kicker: string | null; kickerMuted?: boolean; title: string; sub: string | null; stripePct?: number; button: { label: string; testKind: string; disabled: boolean; go: () => void }; ghost?: { label: string; go: () => void } };
+  const draftRow = !viewer && m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
   const goStripe = () => navigate(P3_TICKET_PATHS.getPaid(orgId));
+  const goNew = () => navigate(P3_PATHS.createFor(orgId));
+  const job = viewer ? null : jobs.page[0] ?? null;
+
+  // SD3 hero order: payouts > go-live > tonight door > jobs > next event share (after / selling) > add.
+  type Hero = { kind: string; kick: string | null; mute?: boolean; big: string; sub: string | null; pct?: number; label: string | null; busy: boolean; reason?: string | null; go: () => void; more?: { label: string; go: () => void } | 'events' | 'jobs' };
+  let hero: Hero;
   if (stripeCard) {
     const k = stripeCard.kind === 'half' ? null : stripeCard.kind === 'waiting' ? ST.check : needsMore ? ST.more : ST.pay;
-    card = { kicker: null, title: k ? k.title : stripeCard.title, sub: k ? k.sub : null, stripePct: stripeCard.pct ?? undefined, button: { label: k ? k.button : ST.half.button, testKind: 'payouts', disabled: false, go: goStripe } };
+    hero = { kind: 'payouts', kick: null, big: k ? k.title : stripeCard.title, sub: k ? k.sub : null, pct: stripeCard.pct ?? undefined, label: k ? k.button : ST.half.button, busy: false, go: goStripe };
+  } else if (m.face === 'saleoff') {
+    hero = { kind: 'payouts', kick: null, big: D2_COPY.salesOffBig, sub: D2_COPY.salesOffSub, label: D2_COPY.salesOff, busy: false, go: goStripe };
   } else if (draftRow && focusNight) {
     const noCover = !draftRow.cover;
-    card = {
-      kicker: `${kickerWhen} · ${focusNight.name}`, title: 'Put it live to sell tickets', sub: noCover ? 'Add a cover photo first.' : 'Dancers can\u2019t see it yet.',
-      button: { label: noCover ? 'Add a cover photo' : 'Put it live', testKind: 'live', disabled: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)) },
+    hero = {
+      kind: 'live', kick: `${focusNight.date === today ? 'Tonight' : shortDay(focusNight.date, focusNight.date)} \u00b7 ${focusNight.name}`, big: D2_COPY.liveBig, sub: noCover ? D2_COPY.coverSub : D2_COPY.liveSub,
+      label: noCover ? D2_COPY.cover : D2_COPY.live, busy: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)),
     };
   } else if (m.face === 'tonight') {
     const inn = focusDoor?.inCount;
-    card = {
-      kicker: m.card.kicker, title: 'Scan tickets at the door', sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
-      button: { label: b.label, testKind: b.kind, disabled: b.disabled, go: () => { if (m.card.seriesId) navigate(P3_PATHS.eventDoor(m.card.seriesId)); } },
-      ghost: m.card.seriesId && !b.disabled ? { label: 'See who is in', go: () => navigate(P3_PATHS.eventDoor(m.card.seriesId as string)) } : undefined,
+    const door = () => { if (m.card.seriesId) navigate(P3_PATHS.eventDoor(m.card.seriesId)); };
+    hero = {
+      kind: b.kind, kick: m.card.kicker, big: D2_COPY.doorBig, sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
+      label: D2_COPY.door, busy: b.disabled, reason: b.reason, go: door, more: m.card.seriesId && !b.disabled ? { label: D2_COPY.whoIsIn, go: door } : undefined,
     };
-  } else if (m.face === 'after') {
-    const came = m.card.big === null ? null : `${m.card.big} came in.`;
-    card = {
-      kicker: m.card.kicker, kickerMuted: true, title: 'Send the next one to your group chats', sub: [came, m.card.sub].filter(Boolean).join(' ') || null,
-      button: { label: b.kind === 'share' ? 'Share your next event' : 'Add your next event', testKind: b.kind, disabled: b.disabled, go: () => (b.kind === 'share' ? void doShare(focusNight ?? undefined) : navigate(P3_PATHS.createFor(orgId))) },
+  } else if (job) {
+    const h = jobHeroOf(job);
+    hero = {
+      kind: `job-${job.go}`, kick: 'Next job', big: h.big, sub: h.sub, label: job.go === 'resend' && jobs.resend.busyId === job.id ? 'Sending\u2026' : h.button, busy: job.go === 'resend' && jobs.resend.busyId !== null, more: 'jobs',
+      go: () => { if (job.go === 'resend') { jobs.resend.run(job.id); return; } const to = jobs.pathOf(job); if (to) navigate(to); },
     };
-  } else if (m.face === 'saleoff') {
-    card = { kicker: null, title: m.card.title ?? '', sub: 'People can\u2019t buy tickets for your events yet.', button: { label: b.label, testKind: b.kind, disabled: false, go: goStripe } };
-  } else if (m.face === 'none') {
-    card = { kicker: null, title: m.card.title ?? '', sub: m.card.sub, button: { label: b.label === 'Add a night' ? 'Add an event' : b.label, testKind: b.kind, disabled: false, go: () => navigate(P3_PATHS.createFor(orgId)) } };
+  } else if (m.face === 'after' && last) {
+    const share = b.kind === 'share';
+    hero = {
+      kind: b.kind, kick: `${last.name} \u00b7 ${D2_COPY.lastNight}`, mute: true, big: D2_COPY.afterBig, sub: m.card.big === null ? null : `${m.card.big} came in.`,
+      label: share ? D2_COPY.afterShare : viewer ? null : D2_COPY.afterAdd, busy: b.disabled, reason: b.reason, go: () => (share ? void doShare(focusNight ?? undefined) : goNew()), more: 'events',
+    };
+  } else if (m.face === 'selling' && focusNight) {
+    hero = {
+      kind: b.kind, kick: `${D2_COPY.nextEvent} \u00b7 ${shortDay(focusNight.date, focusNight.date)}`, big: focusNight.name,
+      // SD7: no sold line when the count is unknown (no read, ticketing off, sales off for this role).
+      sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
+      label: D2_COPY.share, busy: b.disabled, reason: b.reason, go: () => void doShare(focusNight), more: 'events',
+    };
+  } else if (viewer) {
+    hero = { kind: 'none', kick: null, big: D2_COPY.viewerEmptyBig, sub: D2_COPY.viewerEmptySub, label: null, busy: false, go: () => undefined };
   } else {
-    card = {
-      kicker: null, title: 'Send it to your group chats', sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
-      button: { label: 'Share this event', testKind: b.kind, disabled: b.disabled, go: () => void doShare(focusNight ?? undefined) },
-    };
+    // No upcoming event: first-time Welcome, or (past only / cancelled only / live with no dates) the "next event" face.
+    const first = rows.length === 0;
+    hero = { kind: 'add', kick: first ? D2_COPY.welcome : null, big: first ? D2_COPY.firstBig : D2_COPY.nextBig, sub: D2_COPY.addSub, label: D2_COPY.add, busy: false, go: goNew };
   }
 
   if (c.error && rows.length === 0 && flags.organiserMatchStates) return <KitScreen testId="r4-home"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
   if (c.error && rows.length === 0) {
     return (
       <div className="r4mh" data-testid="r4-home" data-face="error" data-v2="1" data-mh="1">
-        <section className="r4mh-card" role="alert" data-testid="r4-home-error">
-          <b className="r4mh-title">We could not load your events</b>
-          <span className="r4mh-sub">Nothing was changed.</span>
-          <button type="button" className="r4mh-main" onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
+        <section className="r4d2 r4d2-err" role="alert" data-testid="r4-home-error">
+          <b className="r4d2-big">We could not load your events</b>
+          <span className="r4d2-sub">Nothing was changed.</span>
+          <button type="button" className="r4d2-main" onClick={c.retry} data-testid="r4-home-primary" data-kind="retry">Try again</button>
         </section>
       </div>
     );
@@ -159,72 +181,41 @@ export function R4HomeMatch({ c, last, clock, waiting }: { c: EventChoice; last:
   if (orgId && stripe.query.isPending) return <div className="r4mh" data-testid="r4-home-skeleton" aria-busy="true"><div className="r4mh-card r4mh-skel" /></div>;
 
   const draftsHome = home.data ? { ...home.data, organisers: home.data.organisers.map((o) => ({ ...o, series: o.series ?? [] })) } : page ? { organisers: [{ ...page, series: page.series ?? [] }] } : undefined;
-  // The draft the top card is about is not a row, but it still counts in the total.
-  const focusDraftId = draftRow ? draftRow.id : null;
-  const draftsAll = draftsOf(focusDraftId ? rows.filter((r) => r.id !== focusDraftId) : rows, draftsHome);
-  const drafts = { shown: draftsAll.shown, total: draftsAll.total + (focusDraftId ? 1 : 0) };
+  // A draft can be the hero and also be in Drafts.
+  const draftsAll = draftsOf(rows, draftsHome);
+  const drafts = { shown: draftsAll.shown.map((x) => ({ ...x, day: x.date ? shortDay(x.date, x.date) : null })), total: draftsAll.total };
   const left = progress.data && !progress.data.publishReady ? progress.data.requiredLeft : 0;
+  const moreJobs = Math.max(0, jobs.count - 1);
+  const events = m.rows.map((r) => {
+    const n = nights.find((x) => x.seriesId === r.seriesId && x.date === r.date);
+    return { key: r.key, seriesId: r.seriesId, name: r.name, day: shortDay(r.date, r.day), sold: r.tag ?? r.sold, canShare: !!n?.link, onShare: () => void doShare(n) };
+  });
+  // Spec 07 (and the mockup's 'none'): no More row on the Add face, unless there are drafts to reach.
+  const showMore = viewer ? events.length > 0 : hero.kind !== 'add' || drafts.total > 0;
   return (
     <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
       {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
-      <h1 className="r4mh-h1">Home</h1>
-      <section className="r4mh-card" data-testid="r4-home-card">
-        {card.kicker && <span className={card.kickerMuted ? 'r4mh-kick r4mh-kick-mute' : 'r4mh-kick'} data-testid="r4-home-kicker">{card.kicker}</span>}
-        <b className="r4mh-title" data-testid="r4-home-title">{card.title}</b>
-        {card.sub && <span className="r4mh-sub" data-testid="r4-home-sub">{card.sub}</span>}
-        {card.stripePct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${card.stripePct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${card.stripePct}%` }} /></div>}
-        <button type="button" className="r4mh-main" onClick={card.button.go} disabled={card.button.disabled} data-testid="r4-home-primary" data-kind={card.button.testKind}>{card.button.label}</button>
-        {card.ghost && <button type="button" className="r4mh-ghost" onClick={card.ghost.go} data-testid="r4-home-ghost">{card.ghost.label}</button>}
-        {b.reason && !stripeCard && !draftRow && <span className="r4mh-sub" data-testid="r4-home-reason">{b.reason}</span>}
-        {said && <span className="r4mh-sub" role="status">{said}</span>}
+      <section className="r4d2" data-testid="r4-home-card" data-hero={hero.kind}>
+        {hero.kick && <span className={hero.mute ? 'r4d2-kick r4d2-mute' : 'r4d2-kick'} data-testid="r4-home-kicker">{hero.kick}</span>}
+        <b className="r4d2-big" data-testid="r4-home-title">{hero.big}</b>
+        {hero.sub && <span className="r4d2-sub" data-testid="r4-home-sub">{hero.sub}</span>}
+        {hero.pct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${hero.pct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${hero.pct}%` }} /></div>}
+        {hero.label && <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>}
+        {hero.busy && hero.reason && <span className="r4d2-said" data-testid="r4-home-reason">{hero.reason}</span>}
+        {job && hero.more === 'jobs' && job.go === 'resend' && jobs.resend.error?.id === job.id && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
+        {hero.more === 'jobs' && moreJobs > 0 && !waiting && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
+        {hero.more === 'events' && <Link to={P3_PATHS.events} className="r4d2-more" data-testid="r4-home-all-events"><b>{D2_COPY.allEvents}</b> &rsaquo;</Link>}
+        {hero.more && typeof hero.more === 'object' && <button type="button" className="r4d2-more" onClick={hero.more.go} data-testid="r4-home-ghost"><b>{hero.more.label}</b> &rsaquo;</button>}
+        {said && <span className="r4d2-said" role="status">{said}</span>}
+        {showMore && (
+          <R4HomeMore
+            drafts={viewer ? null : drafts} events={events} profileLeft={viewer ? 0 : left} onProfile={viewer ? null : () => navigate(PROFILE_WIZARD_PATH)}
+            onDelete={setAsking} onNew={viewer || hero.kind === 'add' ? null : goNew} onAllDrafts={() => navigate(`${P3_PATHS.events}?show=drafts`)}
+          />
+        )}
       </section>
-      {drafts.total > 0 && (
-        <section aria-label="Drafts" data-testid="r4-drafts">
-          <b className="r4mh-label">Drafts</b>
-          <div className="r4mh-list" data-testid="r4-drafts-box">
-            {drafts.shown.map((x) => (
-              <div key={x.seriesId} className="r4mh-row" data-testid="r4-draft-row">
-                <Link to={P3_PATHS.event(x.seriesId)} className="r4mh-open">
-                  <b className="r4mh-name">{x.name || 'Untitled event'}</b>
-                  <span className="r4mh-meta">Not live yet{x.date ? <> &middot; {shortDay(x.date, x.date)}</> : null}</span>
-                </Link>
-                {x.owner === true && <button type="button" className="r4mh-del" aria-label={`Delete draft ${x.name || 'Untitled event'}`} onClick={() => setAsking(x)} data-testid="r4-delete-draft">Delete</button>}
-              </div>
-            ))}
-          </div>
-          {drafts.shown.some((x) => x.owner === false) && <p className="r4mh-note-d" data-testid="r4-drafts-note">Only the owner can delete a draft.</p>}
-          {drafts.total > 3 && <button type="button" className="r4mh-all" onClick={() => navigate(`${P3_PATHS.events}?show=drafts`)} data-testid="r4-drafts-all">See all drafts ({drafts.total})</button>}
-        </section>
-      )}
+      {waiting && <div className="r4mh-waiting">{waiting}</div>}
       {asking && <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)} onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); }} />}
-      <b className="r4mh-label" id="r4mh-list-h">Next 3 events</b>
-      {m.rows.length === 0 ? (
-        <p className="r4mh-note" data-testid="r4v2-empty">{m.empty === V2_COPY.empty || m.empty === null ? 'No events yet.' : 'No events coming up.'}</p>
-      ) : (
-        <div className="r4mh-list" data-testid="r4v2-list" aria-labelledby="r4mh-list-h">
-          {m.rows.map((r) => {
-            const n = nights.find((x) => x.seriesId === r.seriesId && x.date === r.date);
-            return (
-              <div key={r.key} className="r4mh-row" data-testid="r4v2-row">
-                <Link to={P3_PATHS.event(r.seriesId)} className="r4mh-open">
-                  <b className="r4mh-name">{r.name}</b>
-                  <span className="r4mh-meta">{shortDay(r.date, r.day)}{r.tag ? <> &middot; <span className="r4mh-tag">{r.tag}</span></> : r.sold ? <> &middot; {r.sold}</> : null}</span>
-                </Link>
-                <button type="button" className="r4mh-share" disabled={!n?.link} onClick={() => void doShare(n)} data-testid="r4mh-share" aria-label={`Share ${r.name}`}>Share</button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <div className="r4mh-waiting">{waiting}</div>
-      {left > 0 && (
-        <Link to={PROFILE_WIZARD_PATH} className="r4mh-tile" data-testid="r4mh-profile-tile">
-          <b className="r4mh-tile-n">{left}</b>
-          <span className="r4mh-tile-l">{left === 1 ? 'answer left' : 'answers left'}</span>
-          <span className="r4mh-tile-go">Finish your profile &rsaquo;</span>
-        </Link>
-      )}
-      <button type="button" className="r4mh-new" onClick={() => navigate(P3_PATHS.createFor(orgId))} data-testid="r4mh-new">+ New event</button>
     </div>
   );
 }
