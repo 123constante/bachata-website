@@ -185,30 +185,38 @@ describe('the rest of the city rule is unchanged', () => {
 });
 
 // B1 (critique of PR #1049): the per-city teachers directory is a DISTINCT
-// page. A bot must read the self canonical and the teachers card -- never
-// /teachers, which client-redirects back to /city/<slug>/teachers.
+// page. Social bots read the teachers card; search bots now go straight to the
+// SSR page (next()), which owns the self canonical and head itself.
 describe('/city/:slug/teachers is served as ITSELF', () => {
-  it('gives Googlebot the self canonical, NOT /teachers', async () => {
-    const { body } = await get('/city/london-gb/teachers', GOOGLEBOT);
-    expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
-    expect(canonicalOf(body)).not.toBe('https://www.bachatacalendar.co.uk/teachers');
+  it('passes Googlebot through to the SSR page (no stub)', async () => {
+    const { next, body, status } = await get('/city/london-gb/teachers', GOOGLEBOT);
+    expect(next).toBe('1');
+    expect(status).toBe(200);
+    expect(body).toBe('');
   });
 
-  it('emits the TEACHERS card, not the city card', async () => {
-    const { body } = await get('/city/london-gb/teachers', WHATSAPP);
+  it('emits the TEACHERS card, not the city card, for a social bot', async () => {
+    const { body, next } = await get('/city/london-gb/teachers', WHATSAPP);
+    expect(next).toBeNull();
     expect(titleOf(body)).toBe('Bachata Teachers in London');
     expect(body).not.toContain(CITY_ROW.description);
+  });
+
+  it('gives a social bot the self canonical, NOT /teachers', async () => {
+    const { body } = await get('/city/london-gb/teachers', WHATSAPP);
+    expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
+    expect(canonicalOf(body)).not.toBe('https://www.bachatacalendar.co.uk/teachers');
   });
 
   it('titles the card from the DB row, as the page does', async () => {
     // The stub answers name: 'London' for every slug. /map titles from the slug
     // ("New York"); teachers must take the row, like src/pages/Teachers.tsx.
-    const { body } = await get('/city/new-york-us/teachers', GOOGLEBOT);
+    const { body } = await get('/city/new-york-us/teachers', WHATSAPP);
     expect(titleOf(body)).toBe('Bachata Teachers in London');
   });
 
-  it('is indexable (no robots tag)', async () => {
-    const { body, robots } = await get('/city/london-gb/teachers', GOOGLEBOT);
+  it('is indexable for a social bot (no robots tag)', async () => {
+    const { body, robots } = await get('/city/london-gb/teachers', WHATSAPP);
     expect(robots).toBeNull();
     expect(body).not.toContain('name="robots"');
     expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
