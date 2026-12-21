@@ -15,7 +15,8 @@
     "organiser_raffle_audience_set_v1",
     "organiser_set_night_no_door_v1",
     "ticket_early_bird_set_v1",
-    "organiser_class_invite_create_v1"
+    "organiser_class_invite_create_v1",
+    "organiser_guest_list_prices_set_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -41,7 +42,8 @@
       "ticket_early_bird_set_v1"
     ],
     "src/modules/organiser/p3/events/raffle/raffleApi.ts": ["organiser_raffle_audience_set_v1"],
-    "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"]
+    "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"],
+    "src/modules/organiser/p3/guestlist/guestListApi.ts": ["organiser_guest_list_prices_set_v1"]
   },
   "not_event_writes": [
     {
@@ -119,6 +121,14 @@
     {
       "name": "organiser_raffle_series_set_v1",
       "reason": "Raffle on/off switch for a whole series (admin PR #2212). Not an event edit; owner/manager only, refused when an admin locked it, inside the RPC."
+    },
+    {
+      "name": "organiser_raffle_night_role_set_v1",
+      "reason": "Raffle on one night: who can win (leader or follower role). Writes raffle_nights only, not an event edit. Signed-in owner or admin only, inside the RPC."
+    },
+    {
+      "name": "organiser_raffle_night_winners_set_v1",
+      "reason": "Raffle on one night: how many winners. Writes raffle_nights only, not an event edit. Signed-in owner or admin only, inside the RPC."
     },
     {
       "name": "organiser_raffle_night_set_v1",
