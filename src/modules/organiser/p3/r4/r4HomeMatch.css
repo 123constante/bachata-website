@@ -81,7 +81,9 @@
 .r4mh .r4d2-mute { color: #6b5f57; }
 .r4mh .r4d2 .r4mh-bar { margin: 14px 0 0; }
 /* Design 2 More row (specs 23-25). */
-.r4mh .r4d2-dmore { display: block; width: 100%; min-height: 44px; margin: 13.5px 0 -12.5px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; line-height: 18.9px; font-weight: 600; color: #6b5f57; text-align: center; cursor: pointer; }
+.r4mh .r4d2-dmore { position: relative; display: block; width: 100%; margin: 26px 0 0; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; line-height: 18.9px; font-weight: 600; color: #6b5f57; text-align: center; cursor: pointer; }
+/* spec 17: the row is 18.9px tall; the 44px tap area is a pseudo-element so layout stays exact. */
+.r4mh .r4d2-dmore::after { content: ''; position: absolute; left: 0; right: 0; top: -12.55px; bottom: -12.55px; }
 .r4mh .r4d2-dmp { margin-top: 14px; text-align: left; background: #fff; border: 1px solid #e8e2dc; border-radius: 16px; padding: 6px 12px 14px; }
 .r4mh .r4d2-dml { display: block; margin: 12px 0 2px; font-size: 13px; line-height: 17.55px; font-weight: 600; color: #6b5f57; }
 .r4mh .r4d2-dmr { display: flex; align-items: center; gap: 10px; min-height: 56px; }
