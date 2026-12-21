@@ -28,4 +28,8 @@ describe('spec-17 draft-no-photo hero and More row', () => {
     expect(r).not.toMatch(/min-height/);
     expect(r).not.toMatch(/-12\.5px/);
   });
+  it('shell: section top lands at y 78 (header 64 + 14), so margin-top is -20px',
+    () => {
+      expect(rule('.r4mh')).toMatch(/padding: 22px 0 20px; margin: -20px 0 -24px;/);
+    });
 });
