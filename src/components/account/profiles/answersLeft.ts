@@ -3,7 +3,7 @@ import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/hom
 import { fetchProfileProgress, profileProgressQueryKey, type ProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { heldDj, heldTeacher } from './switchR4Model';
 
-export type AnswerArea = 'dancer' | 'teacher' | 'dj';
+type AnswerArea = 'dancer' | 'teacher' | 'dj';
 export type AnswersLeft = Partial<Record<AnswerArea, number>>;
 
 /**
