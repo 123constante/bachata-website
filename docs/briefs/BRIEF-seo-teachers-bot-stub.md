@@ -10,7 +10,7 @@ Owner approved 2026-12-21 (SEO audit). No screen changes.
 middleware.ts `case 'city'` serves Googlebot/Bingbot a meta-only OG stub for /city/london-gb/teachers (about 8 words of body). The real server-rendered page exists: app/routes/city.teachers.tsx (registered in app/routes.ts under the VITE_ENABLE_PEOPLE_SSR gate, commit 563d9535b). Bare /city/:slug already does `if (isBareCity && isSearchBot) return next();`.
 
 ## What main lacks
-- search bots get the SSR teachers page: grep `isSearchBot` in middleware.ts near the city case; only the bare-city line uses it.
+- search bots get the SSR teachers page -- grep: citySubpageHasSsr
 
 ## What to build
 0. Check first: is VITE_ENABLE_PEOPLE_SSR on in prod (vercel.json, env docs, `grep -rn VITE_ENABLE_PEOPLE_SSR`)? If next() would NOT reach city.teachers.tsx in prod, STOP and report in the handover; change nothing.
