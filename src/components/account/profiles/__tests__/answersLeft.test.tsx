@@ -18,7 +18,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 const facts = { dancer: 'complete', areaAllowed: true, dancerFace: { firstName: 'Ana', avatarUrl: null }, organisers: [{ id: 'o1', name: 'Ritmo', avatarUrl: null }] };
 vi.mock('../useProfileSides', () => ({
-  useProfileSides: () => ({ facts, state: profileSides(facts as SidesFacts), openRequestCount: 0 }),
+  useProfileSides: () => ({ facts, state: profileSides(facts as unknown as SidesFacts), openRequestCount: 0 }),
 }));
 vi.mock('@/hooks/useAuth', async () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, session: null, signOut: async () => 'signed-out' }),
