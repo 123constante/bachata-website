@@ -1,5 +1,8 @@
 # BRIEF home-simple fix1: match spec-17 draft Home and the More row
 
+Brief-version: 2
+Repo: 123constante/bachata-website.
+
 Base: existing branch claude/home-simple-a (PR 3506, head ea988fe81). Add commits on top. No new branch, no new PR.
 Model: sonnet. Kind: ui.
 Size: 3 files, 120 lines
@@ -9,6 +12,15 @@ Dell walk of PR head ea988fe81 (WALK organiser, 390x844) vs spec-17 `draft-no-ph
 - Hero heading "Put it live to sell tickets": live y 91.8, spec y 140.9.
 - Hero sub "Add a cover photo first.": live y 135.4, spec y 184.5.
 - "More: drafts, events, your profile": live a 44px button at y 256.5 (margin 13.5px / -12.5px); spec a text row, 18.9px tall, y 318.1, margin-top 26px.
+
+## What main lacks
+- Draft-no-photo hero and More row do not match spec-17 (y positions, More row as a 18.9px text row). -- grep: R4HomeMore
+
+## Files
+- src/modules/organiser/p3/r4/R4HomeMatch.tsx
+- src/modules/organiser/p3/r4/R4HomeMore.tsx
+- src/modules/organiser/p3/r4/r4HomeMatch.css (only if needed)
+- tests next to them
 
 ## Spec (source of truth)
 origin/brief/home-simple: docs/design/home-simple/spec-17.md (and mockup.html.md). Use the CSS, sizes and text exactly as the spec gives them. Do not guess from a description.
