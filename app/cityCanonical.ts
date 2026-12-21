@@ -113,6 +113,19 @@ export function citySelfCanonicalListing(segments: string[]): string | null {
 }
 
 /**
+ * Self-canonical city subpages that have a server-rendered framework route
+ * (app/routes.ts, behind VITE_ENABLE_PEOPLE_SSR). Search bots on these go
+ * straight to the SSR page via next() instead of the meta-only OG stub; social
+ * bots keep the OG card. Add a listing here only when its route is registered.
+ */
+const CITY_SUBPAGES_WITH_SSR = new Set(['teachers']);
+
+export function citySubpageHasSsr(segments: string[]): boolean {
+  const listing = citySelfCanonicalListing(segments);
+  return listing !== null && CITY_SUBPAGES_WITH_SSR.has(listing);
+}
+
+/**
  * OG copy for a self-canonical city subpage, or null for anything else.
  * `listing` is expected to come from citySelfCanonicalListing(), so the
  * 3-segment rule is applied once rather than restated here.
