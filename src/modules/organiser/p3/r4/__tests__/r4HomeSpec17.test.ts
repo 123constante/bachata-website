@@ -32,4 +32,7 @@ describe('spec-17 draft-no-photo hero and More row', () => {
     () => {
       expect(rule('.r4mh')).toMatch(/padding: 22px 0 20px; margin: -20px 0 -24px;/);
     });
+  it('top bar sits outside .r4mh, so it sets Inter itself (mockup header text widths)', () => {
+    expect(css).toMatch(/\.r4hb-hdr, \.r4hb-hdr \* \{ font-family: "Inter Variable"/);
+  });
 });

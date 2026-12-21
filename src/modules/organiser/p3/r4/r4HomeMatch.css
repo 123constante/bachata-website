@@ -49,6 +49,7 @@
 .r4mh-all { display: block; width: 100%; min-height: 48px; margin: -4px 0 14px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font-size: 15px; font-weight: 600; cursor: pointer; }
 /* Design 2 top bar + bell (specs 09-13, 26 top bar, 27). */
 .r4hb-hdr { position: relative; display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 12px 0 6px; background: #fff; border-bottom: 2px solid #17161a; color: #1d0a03; color-scheme: light; }
+.r4hb-hdr, .r4hb-hdr * { font-family: "Inter Variable", system-ui, sans-serif; letter-spacing: normal; }
 .r4hb-cal { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; color: #17161a; }
 .r4hb-role { margin-left: 2px; font-size: 15px; line-height: 20.25px; font-weight: 700; color: #17161a; }
 .r4hb-sp { flex: 1; }
