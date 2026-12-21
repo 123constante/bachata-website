@@ -32,7 +32,7 @@ vi.mock('@/lib/seo', () => ({ useSeo: () => undefined }));
 vi.mock('@/lib/festivalsList', async (orig) => ({
   ...(await orig<typeof import('@/lib/festivalsList')>()),
   fetchPublicFestivalsList: async () => [
-    { id: 'fest-1', name: 'Costa Bachata Congress', city: 'Alicante', date: '2026-12-20', start_time: '2026-12-20T10:00:00Z', poster_url: null },
+    { id: 'fest-1', name: 'Costa Bachata Congress', city: 'Alicante', date: '2099-12-20', start_time: '2099-12-20T10:00:00Z', poster_url: null },
   ],
 }));
 
