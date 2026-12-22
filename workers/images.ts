@@ -119,7 +119,7 @@ export function imageError(status: number, message: string): Response {
 
 /** The last path segment of the source URL, safe inside a quoted header value:
  *  only [A-Za-z0-9._-] survive (anything else becomes "_"); never throws. */
-export function safeFileName(src: URL): string {
+function safeFileName(src: URL): string {
   const seg = src.pathname.split("/").pop() ?? "";
   let name = seg;
   try {

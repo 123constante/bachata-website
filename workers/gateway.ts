@@ -111,9 +111,9 @@ const notFound = () => new Response("Not found", { status: 404, headers: NO_STOR
  *  that such requests "can be subject to Cloudflare rules or loop back to the
  *  same Worker". So each origin fetch carries this header, and a request that
  *  already has it is answered 508 and never forwarded again. */
-export const HOP_HEADER = "x-cf-hop";
-export const isHop = (request: Request) => request.headers.has(HOP_HEADER);
-export const loopDetected = () =>
+const HOP_HEADER = "x-cf-hop";
+const isHop = (request: Request) => request.headers.has(HOP_HEADER);
+const loopDetected = () =>
   new Response("Loop detected: request already forwarded by the Worker", { status: 508, headers: NO_STORE_404 });
 /** `request` as sent to the origin: same method, headers (cookies and
  *  Authorization kept), body, plus the hop marker; redirects not followed. */
