@@ -2,9 +2,11 @@
 // `onboarding_incomplete` opens ONE "A few details first" sheet, from the P3 frame's GateHost, instead of an
 // error line with no way to act on it. A tiny store P3Shell's host subscribes to, so the sheet itself
 // (GateSheet) loads only when a refusal happens.
-import { useCallback, useContext, useEffect, useRef } from 'react';
-import { UNSAFE_LocationContext } from 'react-router-dom';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { UNSAFE_LocationContext, UNSAFE_NavigationContext } from 'react-router-dom';
 import { isOnboardingRefusal } from '../../shared/selfServeErrors';
+import { P3_PATHS } from '../shell/paths';
+import { KEPT_BACK_STATE, cameBackForKept, dropKept, keptDraft } from './keptDraft';
 
 /** What the refusal said: the page it named and the codes it listed (both from DETAIL). */
 export type RefusalFacts = { organiserId: string | null; missing: string[] };
@@ -97,4 +99,28 @@ export function useGatedCopy({ once = false }: { once?: boolean } = {}): (error:
     }
     return null;
   }, [once]);
+}
+
+/**
+ * keptVenuePick (P536): an event page the checklist's "Back to your event" (KEPT_BACK_STATE) lands on, with no
+ * Details or Prices of its own, passes a kept Details / Prices edit straight on to that screen (EditTray
+ * useKeptEdit restores it there), as EventPage and R4Night do. Without it the v2 editor page dropped the typing: a
+ * venue picked on Details before the gate came back empty. A kept Repeat edit has nowhere to open here and is let go.
+ */
+export function useKeptForward(seriesId: string): void {
+  // The router contexts, not useLocation / useNavigate: the gate also renders outside a router (tests), as useGatedCopy.
+  const state = useContext(UNSAFE_LocationContext)?.location?.state;
+  const nav = useContext(UNSAFE_NavigationContext)?.navigator;
+  const [kept] = useState(() => (cameBackForKept(state) ? keptDraft(seriesId) : null));
+  useEffect(() => {
+    if (!kept || !nav) return;
+    if (kept.screen === 'repeat') dropKept(seriesId);
+    else nav.replace(kept.screen === 'details' ? P3_PATHS.eventDetails(seriesId) : P3_PATHS.eventPrices(seriesId), KEPT_BACK_STATE);
+  }, [kept, seriesId, nav]);
+}
+
+/** useKeptForward as a part, for a page that renders the editor it hands over to. */
+export function KeptForward({ seriesId }: { seriesId: string }): null {
+  useKeptForward(seriesId);
+  return null;
 }

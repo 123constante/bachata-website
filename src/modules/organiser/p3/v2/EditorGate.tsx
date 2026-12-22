@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { WorkspaceGate } from '../screens/EventPage';
+import { KeptForward } from '../onboarding/gate';
 import { isV2Format } from './editorModel';
 import { EditorV2 } from './EditorV2';
 
@@ -10,7 +11,11 @@ import { EditorV2 } from './EditorV2';
 export function R4EditorGate({ fallback, editor }: { fallback: ReactNode; editor?: ReactNode }) {
   return (
     <WorkspaceGate>
-      {(ws) => (isV2Format(ws.series.format) && !ws.series.festival_id ? (editor ?? <EditorV2 key={ws.series.id} ws={ws} />) : <>{fallback}</>)}
+      {(ws) => (isV2Format(ws.series.format) && !ws.series.festival_id ? <>
+        {/* keptVenuePick (P536): back from the checklist with a kept Details / Prices edit, on to that screen */}
+        <KeptForward key={`kept-${ws.series.id}`} seriesId={ws.series.id} />
+        {editor ?? <EditorV2 key={ws.series.id} ws={ws} />}
+      </> : <>{fallback}</>)}
     </WorkspaceGate>
   );
 }
