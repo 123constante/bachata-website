@@ -9,7 +9,10 @@ import { vercelPreset } from "@vercel/react-router/vite";
 export default {
   appDirectory: "app",
   ssr: true,
-  presets: [vercelPreset()],
+  // SPIKE claude/cf-spike-local: CF_WORKERS=1 builds for Cloudflare Workers
+  // (@cloudflare/vite-plugin) instead of the Vercel preset. Unset = unchanged.
+  presets: process.env.CF_WORKERS === "1" ? [] : [vercelPreset()],
+  ...(process.env.CF_WORKERS === "1" ? { future: { v8_viteEnvironmentApi: true } } : {}),
   // Vercel Hobby is over its CDN request cap and the default lazy discovery sends
   // /__manifest?paths=... on client navigation -- every distinct path list is a
   // distinct URL, so it cannot be cached. "initial" ships the whole route manifest
@@ -41,4 +44,7 @@ export default {
     // indexed HTML. ISR + the `seo-landing` cache tag fixes both.
     return [];
   },
+  // SPIKE: prerender() returns [] today; on Workers its build step cannot find the
+  // server bundle (it is a dynamic chunk of the worker entry), so skip it there.
+  ...(process.env.CF_WORKERS === "1" ? { prerender: false } : {}),
 } satisfies Config;

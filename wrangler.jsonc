@@ -1,0 +1,17 @@
+// SPIKE claude/cf-spike-local -- local-only Workers config (never deployed).
+// Shape from the create-cloudflare react-router template (C3 2.x, npm).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bachata-website-spike",
+  "compatibility_date": "2026-12-01",
+  // node:stream / node:crypto / process.env are used by app/entry.server.tsx and loaders.
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  "vars": {
+    // Public values only: the same placeholders CI's e2e-smoke job uses.
+    "VITE_SUPABASE_URL": "https://stsdtacfauprzrdebmzg.supabase.co",
+    "VITE_SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIn0.e2e-test-placeholder-not-a-real-key",
+    "CF_WORKERS": "1"
+  },
+  "observability": { "enabled": false }
+}
