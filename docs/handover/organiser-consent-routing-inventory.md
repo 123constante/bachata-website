@@ -58,3 +58,20 @@ Orders of two Resends A (older) then B (newer), after A timed out:
 GAP: C1, C3, C5 on main show a link a newer send may have replaced.
 
 Coverage: A 9 items, B 5, C 7 = 21.
+
+## Fix round 1: the Resend outcomes (brief `BRIEF-consent-routing-fix1.md`)
+
+Admin app: no admin screen calls or shows a Resend (server only: `organiser_class_invite_resend_v1`).
+
+| # | Outcome / state | Website (file:line) | Note |
+|---|---|---|---|
+| F1 | Success: ready sheet with the new link | useR4Jobs.ts:159-175; src/modules/organiser/p3/v2/ClassInvites.tsx:178-192; src/modules/organiser/p3/r4/R4Home.tsx:126-130 | only Home match (useR4Jobs) holds older replies |
+| F2 | Closed (`permission_denied: invite_closed`): `CLOSED_COPY`, waiting list re-read | ClassInvites.tsx:47-51, :195; useR4Jobs.ts:179-186, :206 | fixed here: a held or later older link is dropped (`resendClosedDropsHeld`, useR4Jobs.ts:108) |
+| F3 | Closed after the time limit: the "no reply" line is replaced by `CLOSED_COPY` | useR4Jobs.ts:181-185 | |
+| F4 | Signed out: `SESSION_ENDED` | ClassInvites.tsx:52 | unchanged |
+| F5 | Time limit or offline: `NO_REPLY_COPY` | ClassInvites.tsx:53 | GAP: the server may have acted; the app cannot tell |
+| F6 | Any other refusal: `FAIL_COPY` | ClassInvites.tsx:54 | unchanged; releases a held older link |
+| F7 | Public page, dead invite (`invite_invalid/closed/revoked/expired`): "This link doesn't work any more" | src/modules/class-join/ClassJoinPage.tsx:22, :66, :137-144 | unchanged |
+| F8 | `R4Home.tsx` (older Home) Resend: error text only, no re-read on closed, no held replies | R4Home.tsx:131-133 | GAP, outside this fix |
+
+Coverage: 8 items. F1-F3 covered by r4ResendSuperseded.test.tsx (closed: 3 cases), F4-F7 unchanged, F8 a listed GAP.

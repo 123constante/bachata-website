@@ -355,13 +355,9 @@ const OnboardingV3 = () => {
   }, [poster, startTicks]);
   const savedRoles = profile?.buyer_roles ?? null;
   // Only a Teacher/DJ heading to a default destination needs the seat read; everyone else keeps `end`.
-  // P488: Organiser ticked (alone or with Teacher/DJ) and a default destination: organiser setup first, the
-  // same `todays` /auth/callback gives an organiser sign-up, which signupIntentLanding keeps (no seat read).
-  const organiserFirst = poster && done && !!savedRoles?.includes('organiser') && isDefaultEnd(end, rawReturnTo);
-  const organiserSetup = landingPathAfterAuth({ organiserSelfServe: flags.organiserSelfServe, organiserP3: flags.organiserP3, role: 'organiser', isSignup: true });
-  const readsSeat = poster && done && !organiserFirst && !!savedRoles && choseTeacherOrDj(savedRoles) && isDefaultEnd(end, rawReturnTo);
+  const readsSeat = poster && done && !!savedRoles && choseTeacherOrDj(savedRoles) && isDefaultEnd(end, rawReturnTo);
   // Poster finished screen: where its button goes (null = still deciding).
-  const landing = !poster || !done ? null : organiserFirst ? organiserSetup : readsSeat ? seatLanding : end;
+  const landing = !poster || !done ? null : readsSeat ? seatLanding : end;
   useEffect(() => {
     if (!readsSeat || !savedRoles || seatLanding !== null) return;
     let live = true;

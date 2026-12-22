@@ -104,6 +104,11 @@ const settle = (inviteId: string, n: number) => {
   s?.delete(n);
   if (s && s.size === 0) pendingSends.delete(inviteId);
 };
+/** The invite is closed: no link for it works. Drop the held reply, and any older one still to come. */
+function resendClosedDropsHeld(inviteId: string, n: number): void {
+  heldBack.delete(inviteId);
+  delivered.set(inviteId, Math.max(n, delivered.get(inviteId) ?? 0));
+}
 /** Puts a reply's sheet in the queue (or replaces this invite's entry); older than one delivered = dropped. */
 function deliver(inviteId: string, n: number, e: R4Ready | null, p: Partial<ResendState>): void {
   if ((delivered.get(inviteId) ?? 0) > n) return;
@@ -168,9 +173,18 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
     // Older than a reply already delivered for this invite: its link is dead. Dropped, and a newer error stays.
     deliver(inviteId, n, e, p);
     setRs(p);
-  }, () => {
+  }, (err: unknown) => {
     if (rs.owner !== owner) return;
     settle(inviteId, n);
+    if (resendFailure(err).closed) {
+      resendClosedDropsHeld(inviteId, n);
+      // Already past the time limit: the "no reply" line is up, so the closed words replace it here.
+      if (rs.error?.id === inviteId && rs.error.seq === n) {
+        setRs({ error: { id: inviteId, seq: n, text: `Resend to ${name}: ${resendFailure(err).text}` } });
+        void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) });
+      }
+      return;
+    }
     // This send failed: a reply held back for it is the live link again once no newer send is left to succeed.
     const h = heldBack.get(inviteId);
     if (!h || newerPending(inviteId, h.seq)) return;

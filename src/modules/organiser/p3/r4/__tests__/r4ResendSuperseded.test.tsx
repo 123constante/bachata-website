@@ -36,6 +36,7 @@ import { R4HomeMatch } from '../R4HomeMatch';
 import { R4HomeTopBar, R4JobsProvider, R4ResendReady } from '../R4HomeBell';
 import { resetR4Resend, useR4JobsShared } from '../useR4Jobs';
 import { SAVE_TIMEOUT_MS } from '@/modules/organiser/shared/venueAdd';
+import { CLOSED_COPY } from '../../v2/ClassInvites';
 
 const invite = (id: string, name: string) => ({ invite_id: id, display_name: name, class_title: 'Beginners', event_name: 'Bachata Fridays', next_date: '2026-12-26', status: 'open' });
 const choice = { loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'p1', role: 'owner' }, rows: [], today: '2026-12-20', eventId: null, event: null, choose: () => {} } as never;
@@ -117,6 +118,30 @@ describe('resendSuperseded: two timed-out Resends, the older reply first', () =>
     await act(async () => { rejects[1](new Error('boom')); });
     expect(sheetText()).toContain('/join/class/older');
     expect(screen.queryByTestId('r4-home-resend-error')).toBeNull();
+  });
+  it('older reply held, the newer refused as closed: no link, the closed words, and the waiting list is re-read', async () => {
+    await twoInFlight();
+    await act(async () => { calls[0]({ token: 'older' }); });
+    const reads = api.invites.mock.calls.length;
+    await act(async () => { rejects[1](new Error('permission_denied: invite_closed')); });
+    expect((await screen.findByTestId('r4-home-resend-error')).textContent).toContain(CLOSED_COPY);
+    expect(screen.queryByTestId('class-invite-message')).toBeNull();
+    await waitFor(() => expect(api.invites.mock.calls.length).toBeGreaterThan(reads));
+  });
+  it('the newer refused as closed first, then the older reply: still no link', async () => {
+    await twoInFlight();
+    await act(async () => { rejects[1](new Error('permission_denied: invite_closed')); });
+    await act(async () => { calls[0]({ token: 'older' }); });
+    expect(screen.queryByTestId('class-invite-message')).toBeNull();
+    expect(screen.getByTestId('r4-home-resend-error').textContent).toContain(CLOSED_COPY);
+  });
+  it('the newer times out and is then refused as closed: the closed words replace the time-limit line', async () => {
+    await twoInFlight();
+    await act(async () => { calls[0]({ token: 'older' }); });
+    await act(async () => { vi.advanceTimersByTime(SAVE_TIMEOUT_MS + 10); });
+    await act(async () => { rejects[1](new Error('permission_denied: invite_closed')); });
+    expect(screen.getByTestId('r4-home-resend-error').textContent).toContain(CLOSED_COPY);
+    expect(screen.queryByTestId('class-invite-message')).toBeNull();
   });
   it('the older fails, the newer succeeds: the newer link shows', async () => {
     await twoInFlight();
