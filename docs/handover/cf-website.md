@@ -34,6 +34,16 @@ Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e
   manual`). Workers 4xx (bad secret 401, bad body 400) is returned and NOT
   forwarded; 200 only when both are 2xx; otherwise 502.
 
+## Status (stage B)
+- Done: all four brief items; tests in `tests/cfWorkersStageB.test.ts` (70).
+- tsc run on 5c2ce78: 0 errors in branch files (`-p .`, `tsconfig.app.json`, `tsconfig.node.json`).
+- `/code-review` (one round, low): no important findings.
+- PR NOT opened: this routine forbids `gh api` and porcelain `gh pr` is refused.
+  Open it from `claude/cf-website-b` into `main` with the body below (both PR-body
+  checks exit 0 on it).
+- Left / next: the deploy workflow (build, `cf-carry-assets.mjs`, `wrangler deploy`),
+  secrets, a workers.dev test deploy to check one image URL, then the Worker Route.
+
 ## Watch at the first test deploy
 - Local `wrangler dev` of the full build sent a `fetch()` made INSIDE CachedApp back
   into CachedApp (seen in logs). A minimal two-entrypoint worker with the same
@@ -43,6 +53,33 @@ Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e
 - That a same-zone `fetch()` from a Worker on a Route reaches the origin and not the
   Worker again is from the Workers Routes docs as remembered; developers.cloudflare.com
   was blocked here, so it was not re-read. Confirm before setting `CF_VERCEL_ORIGIN=1`.
+
+## Stage B PR body (paste as-is)
+
+````markdown
+## Summary
+Cloudflare stage B (brief `docs/briefs/cf-website-b.md` v2): closes the three gaps that block moving traffic to the Worker. The ordinary (Vercel) build behaves as today; no client code changes, image URLs unchanged. No UI path changed.
+
+- `/_vercel/image` on the Worker (`workers/images.ts`, Images binding `IMAGES` in `wrangler.jsonc`). Sizes, qualities, hosts, formats and TTL read from `vercel.json` `images`; outside = 400. WebP only when Accept allows it, else the source format; never upscales; SVG refused; GIF passed through untouched. Redirects followed only to listed hosts. Handled before the auth-cookie bypass, cached in Workers Cache with a cookie-free key that carries the format. Any transform failure = 302 to the original, `no-store`.
+- Old tabs: `scripts/cf-carry-assets.mjs` (manifest `cf-assets.json`, 7 days, plain names only) and, with `CF_VERCEL_ORIGIN=1`, `/assets/*` misses fetched from the origin with the original request; otherwise 404 `no-store`, never HTML 200.
+- `/api/version` falls back to the build-time `VITE_VERCEL_DEPLOYMENT_ID` on Workers.
+- Purge both: with `CF_VERCEL_ORIGIN=1`, POST `/api/revalidate` purges Workers Cache and forwards the same request to the origin. Bad secret = 401, not forwarded; 200 only when both succeed; else 502 (an origin redirect is a failure).
+- Tidy: gateway header names `tests/cfWorkersGateway.test.ts`; handover drops the old helper name and adds a stage B section with the two switch-day settings.
+- One file outside the brief's list: `scripts/prove-entry-point-dispatch.mjs` TARGETS gains the new script (the entry-point coverage guard requires it).
+
+Live `/_vercel/image` headers: NOT observed (www.bachatacalendar.co.uk is blocked from this sandbox). Headers follow Vercel/Next optimiser conventions: `Cache-Control: public, max-age=2678400, must-revalidate`, `Vary: Accept`; errors 400 text/plain.
+
+Preview: Vercel preview for branch `claude/cf-website-b` (URL not readable here: no Vercel token).
+
+## Verified on real data
+- Shapes surveyed: read-only counts over prod image columns (event covers/posters, occurrence covers, profile avatars/photos, venues, cities, vendors): hosts media.bachatacalendar.co.uk (webp 777, jpg 143, png 68, jpeg 2, avif 1), stsdtacfauprzrdebmzg.supabase.co (webp 94, jpg 8, png 1; not in remotePatterns, so the client never routes them through /_vercel/image), plus a few images.unsplash.com / example.com / bare-domain rows (not rewritten client-side). No GIF and no SVG stored. Tests cover each stored type plus GIF, SVG and an unencodable type.
+- Checks run: `CF_WORKERS=1 react-router build` passes; `wrangler deploy --dry-run` succeeds (gzip 4157.45 KiB, total 15780.67 KiB, 1100 asset files, `env.IMAGES` bound); local workerd with the full build: `/_vercel/image` 400 for a disallowed host, width 641, quality 75 and SVG, `/assets/<missing>` 404 no-store, `/assets/<real>` 200 immutable, `/api/revalidate` bad secret 401; local workerd with the real local Images binding running `renderImage`: 200 image/webp 640x427 from a 1200x800 JPEG, 200 image/jpeg without WebP in Accept, a 200x100 PNG at w=1280 stays 200x100, an animated GIF stays 2 frames; carry script proven on two local builds (first run: no manifest, 0 carried, 1070 listed; second build: 11 files of the first carried, 1081 listed); ordinary `react-router build` passes; `tests/cfWorkersStageB.test.ts` (70) and `tests/cfWorkersGateway.test.ts` pass; `tsc --noEmit -p .`, `-p tsconfig.app.json`, `-p tsconfig.node.json`: 0 errors in branch files; check-knip PASS; check:mojibake clean; entry-point proof PASS; `npm run lint`: 7 links red (no-social-word, lint:architecture, rpc-typing, years-dancing-formatter x2, wallclock-brand, journey-grid), all 7 also red on unchanged main; `npm run test:unit` stalled at the 580 s limit after about 1021 files; of those, failures are the network contract files, `integrityCouldNotRun` (sandbox TypeScript-resolution cases), none in files this PR touches.
+- NOT verified: live `/_vercel/image` headers (host blocked here); a 200 image through the FULL local build, because local `wrangler dev` sent a fetch made inside CachedApp back into CachedApp (a minimal worker with the same cache config did not), so check one image URL on the first workers.dev test deploy; same-zone fetch reaching the origin on a Worker Route (Cloudflare docs blocked here, not re-read); no real Cloudflare deploy (no token); PR checks (this worker cannot open or read the PR).
+## Phone QA
+- Sizes checked: 390x844 not walked in a browser: the only .tsx changed is `app/routes/api.version.tsx`, a JSON resource route with no rendered UI.
+- Walked: nothing on screen; the route's id fallback is covered by unit tests (runtime id wins, build-time id when absent, empty when neither).
+- Not verified: no 390x844 browser walk of any page, on Vercel or on Workers; no page markup or CSS changed in this PR.
+````
 
 # Handover: Cloudflare stage A, Worker runtime (claude/cf-website)
 
