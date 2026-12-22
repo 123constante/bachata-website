@@ -48,7 +48,7 @@ const MAX_REDIRECTS = 3;
 // Formats the binding can encode; any other source format is passed through.
 const ENCODABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
-export function hostAllowed(u: URL, cfg: ImageConfig = IMAGE_CONFIG): boolean {
+function hostAllowed(u: URL, cfg: ImageConfig = IMAGE_CONFIG): boolean {
   return cfg.remotePatterns.some(
     (p) =>
       (!p.protocol || `${p.protocol}:` === u.protocol) &&
@@ -109,7 +109,7 @@ export function imageError(status: number, message: string): Response {
 }
 
 /** The "never break" answer: send the browser to the untouched original. */
-export function fallbackToSource(src: URL): Response {
+function fallbackToSource(src: URL): Response {
   return new Response(null, { status: 302, headers: { location: src.href, ...NO_STORE } });
 }
 

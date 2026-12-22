@@ -1,17 +1,62 @@
+# Stage B: images, old tabs, purging both copies (claude/cf-website-b)
+
+Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e45fd.
+
+## Switch-day settings (both needed, nothing else changes)
+1. Runtime var `CF_VERCEL_ORIGIN=1` on the Worker (unset everywhere else, and
+   NEVER on a workers.dev test deploy: there is no origin behind it).
+2. Before every `wrangler deploy`, after the `CF_WORKERS=1` build:
+   `node scripts/cf-carry-assets.mjs --from https://www.bachatacalendar.co.uk`
+   (exit 0 = ok; the first run finds no `cf-assets.json` and carries nothing,
+   which is fine because `CF_VERCEL_ORIGIN=1` fetches the Vercel chunks).
+
+## What it does
+- `/_vercel/image` (`workers/images.ts`, `env.IMAGES` in `wrangler.jsonc`): sizes,
+  qualities, hosts, formats and TTL READ from `vercel.json` `images`; outside = 400.
+  WebP only when Accept allows, else the source format; never upscales; SVG 400;
+  GIF passed through untouched (stays animated). Redirects followed only to listed
+  hosts (max 3). Handled before the auth-cookie bypass; the CachedApp request has
+  no cookie/auth and the format is in its URL, so Workers Cache never serves WebP
+  to a non-WebP client. Transform failure / no binding / upstream 5xx = 302 to the
+  original, `no-store`. Upstream 404/410 = 404, 403 = 403, `no-store`.
+  Headers: `Cache-Control: public, max-age=2678400, must-revalidate`, `Vary: Accept`,
+  CSP `script-src 'none'; frame-src 'none'; sandbox;`, nosniff. These follow
+  Vercel/Next's optimiser conventions: the live headers could NOT be read
+  (www.bachatacalendar.co.uk is blocked from the sandbox). Check them on day one:
+  `curl -sD- -o/dev/null 'https://www.bachatacalendar.co.uk/_vercel/image?url=<enc>&w=640&q=70'`.
+- Old tabs: `scripts/cf-carry-assets.mjs` (manifest `cf-assets.json`, 7 days,
+  plain names only). With `CF_VERCEL_ORIGIN=1` an `/assets/*` miss is fetched from
+  the origin with the original request; anything but 200 non-HTML = 404 `no-store`
+  (also without the var).
+- `/api/version`: falls back to the build-time `VITE_VERCEL_DEPLOYMENT_ID`.
+- Purge both: with `CF_VERCEL_ORIGIN=1`, POST `/api/revalidate` purges Workers Cache,
+  then forwards the same POST to the origin (`fetch` on its own host, `redirect:
+  manual`). Workers 4xx (bad secret 401, bad body 400) is returned and NOT
+  forwarded; 200 only when both are 2xx; otherwise 502.
+
+## Watch at the first test deploy
+- Local `wrangler dev` of the full build sent a `fetch()` made INSIDE CachedApp back
+  into CachedApp (seen in logs). A minimal two-entrypoint worker with the same
+  cache config did not do this, so it looks like a local-dev artefact, but the
+  stage A share-card cover fetch has the same shape. On a test deploy, check one
+  `/_vercel/image` URL returns 200 image/webp (locally the looped fetch came back as a 400).
+- That a same-zone `fetch()` from a Worker on a Route reaches the origin and not the
+  Worker again is from the Workers Routes docs as remembered; developers.cloudflare.com
+  was blocked here, so it was not re-read. Confirm before setting `CF_VERCEL_ORIGIN=1`.
+
 # Handover: Cloudflare stage A, Worker runtime (claude/cf-website)
 
 Brief: `brief/cf-website:docs/briefs/cf-website.md` (v2). Ticket dt_bddcf6afaed8.
 
 ## Review fixes (brief `docs/briefs/cf-website-fix.md`, ticket dt_6938feb121c3)
-- Merged `origin/main` (P520). Card text now uses main's `cardText`; `stripCardEmoji`
-  and `tests/ogCardEmoji.test.ts` are gone. Empty strings are checked after cleaning.
+- Merged `origin/main` (P520). Card text now uses main's `cardText`; the old
+  emoji-strip helper and its test file are gone. Empty strings are checked after cleaning.
 - `_headers` now also carries the vercel.json `/(.*)` security headers as `/*`.
 - `knip.json` lists the Workers entries; three unused exports removed
   (one in `workers/gateway.ts`, outside the brief's file list). Baseline untouched.
 - Local: check-knip exit 0; gateway + OG tests pass; tsc 0 errors in branch files.
 - Not verified: PR #3526 checks and body (this routine cannot read or edit the PR);
   no CF_WORKERS=1 build or real deploy re-run for the `_headers` change.
-- The PR body below predates this: its `stripCardEmoji` wording is historical.
 
 ## Done
 - Ported from `claude/cf-og` by file: `workers/app.ts` (Gateway + CachedApp),
@@ -28,7 +73,7 @@ Brief: `brief/cf-website:docs/briefs/cf-website.md` (v2). Ticket dt_bddcf6afaed8
 - `wrangler.jsonc`: name `bachata-website`, top-level `cache.enabled: true`,
   `exports.default` cache off, `exports.CachedApp` cache on, `workers_dev: true`, no routes.
 - Purge: missing cache, `success: false` (incl. rate limit) or a throw -> 502.
-- Share cards (both builds): `stripCardEmoji` in `renderText` + both title paths.
+- Share cards (both builds): emoji removed before drawing (now main's `cardText`).
 - Fixed a spike bug: the named `renderToReadableStream` import broke the
   ORDINARY (Vercel) build at prerender; now a namespace import.
 - `tests/ogCoverFetchRetry.test.ts` stub updated for redirect manual.
@@ -42,8 +87,8 @@ wanted to bump 5 shared transitives (ws 8.23.0, hasown 2.0.2, tinyglobby 0.2.15,
 its picomatch 4.0.3, @jridgewell/sourcemap-codec 1.5.5); they stay at main's
 versions at top level and the newer copies are nested under the new packages only.
 
-## Still needed on Workers (later jobs, unchanged here)
-- `/_vercel/image` URLs: need Cloudflare Images / a resize route.
+## Still needed on Workers (later jobs)
+- ~~`/_vercel/image` URLs~~: done in stage B (below).
 - `VERCEL_*` env reads (`VERCEL_DEPLOYMENT_ID`, `VERCEL_SKEW_PROTECTION_ENABLED`,
   `VERCEL_ENV` etc.): unset on Workers, so skew pinning is off there.
 - Skew cookie: needs a Workers versions equivalent.
