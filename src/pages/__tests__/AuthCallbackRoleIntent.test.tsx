@@ -8,7 +8,7 @@
  * the C13 "Already listed?" screen shows first, and that set_my_role_intent_v1
  * is called exactly once (zero for a sign-in).
  *
- * Landing (no honoured returnTo): an organiser seat keeps today's landing;
+ * Landing (no honoured returnTo): an Organiser tick or an organiser seat keeps today's landing;
  * else Teacher -> /account/t; else DJ -> /account/dj; else today's landing
  * (/account/o for an Organiser sign-up, its create/ask-for-a-page path; else
  * /account/continue). A returnTo wins over all of these, except that an
@@ -129,6 +129,8 @@ const carry = (roles: Role[], carrier: 'link' | 'code') => {
 const expectedLanding = (roles: Role[], seat: boolean, returnTo: boolean): string => {
   if (returnTo && !roles.includes('organiser')) return '/event/e1';
   const todays = roles.includes('organiser') ? '/account/o' : '/account/continue';
+  // P488 (owner decision): Organiser ticked, alone or with Teacher/DJ, keeps the organiser setup first.
+  if (roles.includes('organiser')) return todays;
   if (seat) return todays;
   if (roles.includes('teacher')) return '/account/t';
   if (roles.includes('dj')) return '/account/dj';
@@ -142,6 +144,9 @@ const ROLE_SETS: Role[][] = [
   ['dancer', 'dj'],
   ['dancer', 'teacher', 'dj'],
   ['organiser', 'teacher'],
+  ['organiser'],
+  ['organiser', 'dj'],
+  ['dancer', 'organiser', 'teacher', 'dj'],
   ['dj'],
 ];
 

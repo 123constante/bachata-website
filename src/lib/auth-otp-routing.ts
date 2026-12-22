@@ -446,6 +446,8 @@ export const choseTeacherOrDj = (roles: readonly SignupRole[] | null): boolean =
  * before this and always wins). `todays` is the landing it got before the
  * multi-select: the organiser home after a claim, else landingPathAfterAuth
  * (an Organiser-only sign-up keeps its create/ask-for-a-page path there).
+ * Organiser chosen (alone or with Teacher/DJ) keeps today's landing: organiser setup first (P488,
+ * owner decision), so callers must pass the organiser setup as `todays` then.
  * An organiser seat keeps today's landing; else Teacher; else DJ; else today's.
  * An unknown seat (the read failed) also keeps today's: never a guess.
  */
@@ -456,6 +458,8 @@ export const signupIntentLanding = (input: {
 }): string => {
   const { roles, holdsOrganiserSeat, todays } = input;
   if (!roles || holdsOrganiserSeat !== false) return todays;
+  const signupIntentOrganiser = roles.includes("organiser");
+  if (signupIntentOrganiser) return todays;
   if (roles.includes("teacher")) return AREA_PATHS.teacher;
   if (roles.includes("dj")) return AREA_PATHS.dj;
   return todays;

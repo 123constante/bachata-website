@@ -89,13 +89,35 @@ let rs: ResendState = NO_RESEND;
 let seq = 0;
 /** Per invite: the newest request whose reply was delivered. Kept after its sheet is closed, so an older late reply stays dropped. */
 let delivered = new Map<string, number>();
+/**
+ * resendSuperseded (P533): per invite, the Resends started and not yet answered (a timed-out one included), and
+ * the newest reply held back because a NEWER Resend for that invite can still succeed and replace its link.
+ * The held reply is shown only if every newer send fails; a newer reply drops it.
+ */
+let pendingSends = new Map<string, Set<number>>();
+let heldBack = new Map<string, R4Ready>();
+const newerPending = (inviteId: string, n: number) => [...(pendingSends.get(inviteId) ?? [])].some((m) => m > n);
+const settle = (inviteId: string, n: number) => {
+  const s = pendingSends.get(inviteId);
+  s?.delete(n);
+  if (s && s.size === 0) pendingSends.delete(inviteId);
+};
+/** Puts a reply's sheet in the queue (or replaces this invite's entry); older than one delivered = dropped. */
+function deliver(inviteId: string, n: number, e: R4Ready | null, p: Partial<ResendState>): void {
+  if ((delivered.get(inviteId) ?? 0) > n) return;
+  if (rs.error?.id === inviteId && rs.error.seq <= n) p.error = null;
+  if (!e) return;
+  delivered.set(inviteId, n);
+  const at = rs.queue.findIndex((x) => x.inviteId === inviteId);
+  p.queue = at < 0 ? [...rs.queue, e] : rs.queue.map((x, k) => (k === at ? e : x));
+}
 /** The client of the last Resend: closing its sheet re-reads the waiting list even when Home has gone. */
 let lastQc: QueryClient | null = null;
 const subs = new Set<() => void>();
 const setRs = (p: Partial<ResendState>) => { rs = { ...rs, ...p }; subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Forget everything kept; replies still in flight are dropped (owner or sequence no longer match). */
-const clearFor = (owner: string | null) => { seq += 1; delivered = new Map(); setRs({ ...NO_RESEND, owner }); };
+const clearFor = (owner: string | null) => { seq += 1; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); setRs({ ...NO_RESEND, owner }); };
 /** Sign-out clears the kept link and error wherever the user is (Home mounted or not): the app's own auth events. */
 let listening = false;
 function listenForSignOut(): void {
@@ -124,22 +146,37 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
   lastQc = qc;
   const name = v?.display_name ?? 'this teacher';
   setRs({ busyId: inviteId, error: null });
+  const sends = pendingSends.get(inviteId) ?? new Set<number>();
+  sends.add(n);
+  pendingSends.set(inviteId, sends);
   const call = resendClassInvite(inviteId);
   call.then((l) => {
     if (rs.owner !== owner) return;
+    settle(inviteId, n);
     const p: Partial<ResendState> = seq === n ? { busyId: null } : {};
-    // Older than a reply already delivered for this invite: its link is dead. Dropped, and a newer error stays.
-    if ((delivered.get(inviteId) ?? 0) <= n) {
-      if (rs.error?.id === inviteId && rs.error.seq <= n) p.error = null;
-      if (v) {
-        delivered.set(inviteId, n);
-        const e: R4Ready = { inviteId, seq: n, name, message: inviteMessage({ name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) };
-        const at = rs.queue.findIndex((x) => x.inviteId === inviteId);
-        p.queue = at < 0 ? [...rs.queue, e] : rs.queue.map((x, k) => (k === at ? e : x));
-      }
+    const e: R4Ready | null = v ? { inviteId, seq: n, name, message: inviteMessage({ name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) } : null;
+    if (newerPending(inviteId, n)) {
+      // resendSuperseded: a newer Resend started for this invite and can still replace this link. Held, not shown.
+      const h = heldBack.get(inviteId);
+      if (e && (!h || h.seq < n)) heldBack.set(inviteId, e);
+      setRs(p);
+      return;
     }
+    if ((heldBack.get(inviteId)?.seq ?? 0) <= n) heldBack.delete(inviteId);
+    // Older than a reply already delivered for this invite: its link is dead. Dropped, and a newer error stays.
+    deliver(inviteId, n, e, p);
     setRs(p);
-  }, () => undefined);
+  }, () => {
+    if (rs.owner !== owner) return;
+    settle(inviteId, n);
+    // This send failed: a reply held back for it is the live link again once no newer send is left to succeed.
+    const h = heldBack.get(inviteId);
+    if (!h || newerPending(inviteId, h.seq)) return;
+    heldBack.delete(inviteId);
+    const p: Partial<ResendState> = {};
+    deliver(inviteId, h.seq, h, p);
+    setRs(p);
+  });
   withTimeout(call, SAVE_TIMEOUT_MS).catch((e: unknown) => {
     // Left useMutation, so the MutationCache report in App.tsx no longer fires: report here, once per failed tap.
     reportClientErrorLazy(e, 'save_failed');
@@ -151,7 +188,7 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
 }
 
 /** Tests only: forget the kept Resend between cases. */
-export function resetR4Resend(): void { seq += 1; lastQc = null; delivered = new Map(); rs = NO_RESEND; subs.forEach((f) => f()); }
+export function resetR4Resend(): void { seq += 1; lastQc = null; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); rs = NO_RESEND; subs.forEach((f) => f()); }
 
 export interface R4Jobs {
   /** This page's jobs, whole list (the hero shows the first). */

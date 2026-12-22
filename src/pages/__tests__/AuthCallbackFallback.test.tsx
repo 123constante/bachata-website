@@ -191,6 +191,19 @@ describe('AuthCallback fallback after a sign-up: Teacher/DJ ticks', () => {
     signup(['dancer', 'teacher'], null);
     expect(await landedAt()).toBe('/');
   });
+  // P488 signupIntentOrganiser: an Organiser tick keeps the organiser setup, never the teacher area or a bare /.
+  it('organiser + teacher ticks, no seat -> organiser setup', async () => {
+    signup(['dancer', 'organiser', 'teacher'], []);
+    await waitFor(async () => expect(await landedAt()).toBe('/account/o'));
+  });
+  it('organiser + dj ticks, no seat -> organiser setup', async () => {
+    signup(['organiser', 'dj'], []);
+    await waitFor(async () => expect(await landedAt()).toBe('/account/o'));
+  });
+  it('organiser only -> organiser setup', async () => {
+    signup(['organiser'], []);
+    await waitFor(async () => expect(await landedAt()).toBe('/account/o'));
+  });
   it('an explicit returnTo still wins', async () => {
     signup(['dancer', 'teacher'], [], '/account');
     expect(await landedAt()).toBe('/account');
